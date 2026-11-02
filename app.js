@@ -290,31 +290,57 @@ async function submitExhibitAction(index) {
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 
-if (dropZone && fileInput) {
-  dropZone.addEventListener("click", (e) => {
-    // Prevent triggering default file browser if clicking child elements
-    if (e.target === dropZone || dropZone.contains(e.target)) {
-      fileInput.click();
+const answerDropZone = document.getElementById("answerDropZone");
+const answerFileInput = document.getElementById("answerInput");
+
+// Track target category: 'exhibits' or 'answer'
+let uploadTargetMode = 'exhibits'; 
+
+/**
+ * Helper to register drop zone events for a specific target element and category mode
+ */
+function setupDropZone(zoneEl, inputEl, mode) {
+  if (!zoneEl || !inputEl) return;
+
+  zoneEl.addEventListener("click", (e) => {
+    if (e.target === zoneEl || zoneEl.contains(e.target)) {
+      inputEl.click();
     }
   });
-  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("hover"); });
-  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("hover"));
-  dropZone.addEventListener("drop", (e) => {
+
+  zoneEl.addEventListener("dragover", (e) => { 
+    e.preventDefault(); 
+    zoneEl.classList.add("hover"); 
+  });
+
+  zoneEl.addEventListener("dragleave", () => zoneEl.classList.remove("hover"));
+
+  zoneEl.addEventListener("drop", (e) => {
     e.preventDefault();
-    dropZone.classList.remove("hover");
+    zoneEl.classList.remove("hover");
+    uploadTargetMode = mode;
     handleFiles(e.dataTransfer.files);
   });
-  fileInput.addEventListener("change", (e) => {
+
+  inputEl.addEventListener("change", (e) => {
     if (e.target.files.length > 0) {
+      uploadTargetMode = mode;
       handleFiles(e.target.files);
       e.target.value = ""; // Reset so the same file can be re-selected if needed
     }
   });
 }
+
+// Bind Exhibit upload listeners
+setupDropZone(dropZone, fileInput, 'exhibits');
+
+// Bind Answer upload listeners
+setupDropZone(answerDropZone, answerFileInput, 'answer');
+
 document.addEventListener("DOMContentLoaded", loadCaseState);
 
 /**
- * Main File Handler: Converts documents/PDF pages into grouped Exhibit pages
+ * Main File Handler: Converts documents/PDF pages into Exhibit or Answer pages
  */
 async function handleFiles(files) {
   for (let file of files) {
@@ -329,7 +355,7 @@ async function handleFiles(files) {
     }
   }
 
-  // Clear target pointer after processing complete file batch
+  // Clear target pointers after processing complete file batch
   targetAppendExhibitIndex = null;
 }
 
@@ -380,7 +406,53 @@ async function attachPageToExhibitGroup(file, pagePayload) {
 }
 
 /**
- * Splits PDF into individual page images and groups them under a single Exhibit
+ * Helper to attach a processed page to either an exhibit or the answer document based on uploadTargetMode.
+ */
+async function attachPageToExhibitGroup(file, pageData) {
+  if (uploadTargetMode === 'answer') {
+    // Ensure caseData.answer object and its pages array exist
+    if (!caseData.answer) {
+      caseData.answer = {
+        id: "Answer",
+        userDescription: "",
+        attorneyDescription: "",
+        description: `Answer Document: ${file.name}`,
+        pages: []
+      };
+    } else if (!caseData.answer.pages) {
+      caseData.answer.pages = [];
+    }
+
+    caseData.answer.pages.push(pageData);
+    saveCaseState();
+    renderAnswer();
+  } else {
+    // Exhibit Target Logic
+    let targetGroup = null;
+
+    if (targetAppendExhibitIndex !== null && caseData.exhibits[targetAppendExhibitIndex]) {
+      targetGroup = caseData.exhibits[targetAppendExhibitIndex];
+    } else if (window._currentPdfGroup) {
+      targetGroup = window._currentPdfGroup;
+    } else {
+      targetGroup = {
+        id: `Exhibit ${caseData.exhibits.length + 1}`,
+        userDescription: "",
+        description: `Uploaded file: ${file.name}`,
+        relevance: "Pending AI analysis...",
+        pages: []
+      };
+      caseData.exhibits.push(targetGroup);
+    }
+
+    targetGroup.pages.push(pageData);
+    saveCaseState();
+    renderExhibits();
+  }
+}
+
+/**
+ * Splits PDF into individual page images and groups them under a single Exhibit or Answer
  */
 async function processPdfByPage(file) {
   try {
@@ -388,16 +460,29 @@ async function processPdfByPage(file) {
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
-    // Create a new exhibit group for this PDF if not manually target-appending
-    if (targetAppendExhibitIndex === null) {
-      window._currentPdfGroup = {
-        id: `Exhibit ${caseData.exhibits.length + 1}`,
-        userDescription: "",
-        description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
-        relevance: "Pending AI analysis...",
-        pages: []
-      };
-      caseData.exhibits.push(window._currentPdfGroup);
+    if (uploadTargetMode === 'exhibits') {
+      // Create a new exhibit group for this PDF if not manually target-appending
+      if (targetAppendExhibitIndex === null) {
+        window._currentPdfGroup = {
+          id: `Exhibit ${caseData.exhibits.length + 1}`,
+          userDescription: "",
+          description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
+          relevance: "Pending AI analysis...",
+          pages: []
+        };
+        caseData.exhibits.push(window._currentPdfGroup);
+      }
+    } else if (uploadTargetMode === 'answer') {
+      // Initialize or reset Answer document group if uploading a new main file
+      if (!caseData.answer) {
+        caseData.answer = {
+          id: "Answer",
+          userDescription: "",
+          attorneyDescription: "",
+          description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
+          pages: []
+        };
+      }
     }
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
@@ -778,6 +863,92 @@ async function analyzeAndStoreExhibit(exhibitObj) {
     exhibitObj.isAnalyzing = false;
     renderAll();
   }
+}
+function renderAnswer() {
+  const listEl = document.getElementById("answerList");
+  if (!listEl) return;
+
+  const answer = caseData.answer;
+
+  if (!answer || !answer.pages || answer.pages.length === 0) {
+    listEl.innerHTML = `<p style="color:#aaa; font-style:italic;">No answer document uploaded yet.</p>`;
+    return;
+  }
+
+  const isEditing = editingState?.category === 'answer';
+
+  if (isEditing) {
+    listEl.innerHTML = `
+      <div class="exhibit-card" style="border: 2px solid #6366f1;">
+        <strong style="color: #6366f1;">Editing Answer Details</strong>
+        <div style="margin-top:8px;">
+          <label style="font-size:0.75rem; color:#aaa;">Notes / Description:</label>
+          <textarea id="edit-ans-userDesc" style="width:100%; margin-bottom:6px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;">${answer.userDescription || ''}</textarea>
+          
+          <label style="font-size:0.75rem; color:#aaa;">AI Summary:</label>
+          <textarea id="edit-ans-desc" style="width:100%; margin-bottom:6px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;">${answer.description || ''}</textarea>
+
+          <label style="font-size:0.75rem; color:#aaa;">Attorney Notes:</label>
+          <textarea id="edit-ans-attdesc" style="width:100%; margin-bottom:6px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;">${answer.attorneyDescription || ''}</textarea>
+
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="btn-action" onclick="saveInlineEdit('answer')">💾 Save</button>
+            <button class="btn-action btn-danger" onclick="cancelInlineEdit()">❌ Cancel</button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Render individual pages inside the single Answer document
+  const pagesHtml = answer.pages.map((page, pIdx) => {
+    const isFirstPg = pIdx === 0;
+    const isLastPg = pIdx === answer.pages.length - 1;
+
+    return `
+      <div class="page-card" style="background: #181825; border: 1px solid #313244; padding: 8px; border-radius: 6px; margin-top: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 4px;">
+          <strong style="font-size: 0.8rem; color: #a6adc8;">📄 ${page.pageLabel || `Pg ${pIdx + 1}`}</strong>
+          <div style="display:flex; gap:2px;">
+            <button class="btn-action" onclick="moveAnswerPage(${pIdx}, -1)" ${isFirstPg ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Page Up">⬆️</button>
+            <button class="btn-action" onclick="moveAnswerPage(${pIdx}, 1)" ${isLastPg ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Page Down">⬇️</button>
+            <button class="btn-action btn-danger" onclick="removeAnswerPage(${pIdx})" title="Delete Page">🗑️</button>
+          </div>
+        </div>
+        <small style="color:#7f849c; display:block; margin: 2px 0;">(${page.sourceFile})</small>
+        ${page.imageBase64 ? `<img src="${page.imageBase64}" style="width:100%; border-radius:4px; margin:4px 0; max-height:120px; object-fit:contain; background:#000;" />` : ''}
+        ${page.textExtract ? `<p style="font-size:0.75rem; color:#bac2de; max-height:50px; overflow:hidden; text-overflow:ellipsis;">${page.textExtract}</p>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  listEl.innerHTML = `
+    <div class="exhibit-card" style="background:#1e1e2e; border:1px solid #45475a; border-radius:8px; padding:12px; margin-bottom:12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div class="exhibit-badge" style="font-weight:bold; font-size:1rem; color:#cba6f7;">📝 Answer (${answer.pages.length} Pgs)</div>
+        <div class="action-btns" style="display: flex; gap: 3px;">
+          <button class="btn-action" onclick="triggerAddPageToAnswer()" title="Add Page to Answer">➕ Pg</button>
+          <button class="btn-action" onclick="reanalyzeAnswer()" title="Force AI Re-analysis">🔄 Reanalyze</button>
+          <button class="btn-action" onclick="editItem('answer')" title="Edit Notes">✏️</button>
+          <button class="btn-action btn-danger" onclick="removeAnswer()" title="Delete Answer Document">🗑️</button>
+        </div>
+      </div>
+
+      ${answer.userDescription 
+        ? `<p style="margin-top:4px; font-size:0.85rem; color:#f59e0b;"><strong>Notes:</strong> ${answer.userDescription}</p>` 
+        : `<p style="margin-top:4px; font-size:0.8rem; color:#6c7086; font-style:italic;">No notes added.</p>`}
+      ${answer.attorneyDescription 
+        ? `<p style="margin-top:4px; font-size:0.85rem; color:#f59e0b;"><strong>Attorney Notes:</strong> ${answer.attorneyDescription}</p>` 
+        : `<p style="margin-top:4px; font-size:0.8rem; color:#6c7086; font-style:italic;">No notes added.</p>`}
+      ${answer.description ? `<p style="margin-top:4px; font-size:0.85rem;"><strong>AI Summary:</strong> ${answer.description}</p>` : ''}
+
+      <!-- Nested Pages Container -->
+      <div class="pages-container" style="margin-top:10px; border-top:1px dashed #45475a; padding-top:6px;">
+        ${pagesHtml}
+      </div>
+    </div>
+  `;
 }
 
 function renderExhibits() {
