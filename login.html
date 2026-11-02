@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCase - Sign In</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --error-bg: #fef2f2;
+      --error-text: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 12px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+      padding: 32px;
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-header h1 {
+      font-size: 24px;
+      color: var(--text-main);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-header p {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      margin-top: 8px;
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-hover);
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      color: var(--error-text);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      display: none;
+      border: 1px solid #fecaca;
+    }
+
+    .toggle-mode {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .toggle-mode a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .toggle-mode a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-card">
+    <div class="brand-header">
+      <h1>⚖️ OpenCase</h1>
+      <p id="sub-heading">Sign in to access your legal binders</p>
+    </div>
+
+    <div id="error-box" class="alert-error"></div>
+
+    <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" required placeholder="name@firm.com" autocomplete="email">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <button type="submit" id="btn-text" class="btn-submit">Sign In</button>
+    </form>
+
+    <div class="toggle-mode">
+      <span id="toggle-text">Don't have an account?</span>
+      <a href="#" id="toggle-btn" onclick="toggleAuthMode(event)">Register</a>
+    </div>
+  </div>
+
+  <script>
+    let isRegisterMode = false;
+
+    function toggleAuthMode(event) {
+      if (event) event.preventDefault();
+      isRegisterMode = !isRegisterMode;
+
+      const subHeading = document.getElementById('sub-heading');
+      const btnText = document.getElementById('btn-text');
+      const toggleText = document.getElementById('toggle-text');
+      const toggleBtn = document.getElementById('toggle-btn');
+      const errorBox = document.getElementById('error-box');
+
+      errorBox.style.display = 'none';
+
+      if (isRegisterMode) {
+        subHeading.innerText = 'Create your account to start managing cases';
+        btnText.innerText = 'Create Account';
+        toggleText.innerText = 'Already have an account?';
+        toggleBtn.innerText = 'Sign In';
+      } else {
+        subHeading.innerText = 'Sign in to access your legal binders';
+        btnText.innerText = 'Sign In';
+        toggleText.innerText = "Don't have an account?";
+        toggleBtn.innerText = 'Register';
+      }
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const errorBox = document.getElementById('error-box');
+
+      errorBox.style.display = 'none';
+
+      const endpoint = isRegisterMode ? '/api/auth/register' : '/api/auth/login';
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          // Success: redirect to protected main app
+          window.location.href = '/';
+        } else {
+          errorBox.innerText = data.error || 'Authentication failed. Please check your credentials.';
+          errorBox.style.display = 'block';
+        }
+      } catch (err) {
+        errorBox.innerText = 'Server error. Unable to connect to authentication backend.';
+        errorBox.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

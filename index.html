@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCase</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/lib/browser.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  </script>
+</head>
+<body>
+
+  <!-- Mobile Top Navigation & Compact Log Header -->
+  <header class="mobile-nav">
+    <div class="mobile-header-top">
+      <span class="mobile-title">OpenCase</span>
+      <div class="mobile-controls">
+        <a id="admin-link-mobile" href="/admin" style="display: none; color: #818cf8; font-weight: bold; text-decoration: none; font-size: 0.8rem; margin-right: 8px;">🛡️ Admin</a>
+        <button onclick="handleLogout()" class="btn-action btn-danger">🔒 Log Out</button>
+      </div>
+    </div>
+    
+    <!-- Compact Action Log Strip for Mobile Top -->
+    <details class="mobile-log-drawer">
+      <summary>🟢 Recent Action Log</summary>
+      <div id="mobileAgentLog" class="mobile-log-content"></div>
+    </details>
+  </header>
+
+  <!-- App Main Wrapper -->
+  <div id="app-container">
+
+    <!-- CENTER WORKSPACE (Appears First on Mobile) -->
+    <main id="workspace">
+      <div class="header-bar">
+        <h2>OpenCase Workspace</h2>
+        <!-- New Role Toggle Selector -->
+      <div class="role-selector-container">
+        <label for="partyRoleSelect"><strong>Case Role:</strong></label>
+        <select id="partyRoleSelect" class="role-dropdown" onchange="handleRoleChange(this.value)">
+          <option value="PLAINTIFF">⚖️ Prosecution / Plaintiff</option>
+          <option value="DEFENDANT" selected>🛡️ Defense / Citation Appeal</option>
+        </select>
+      </div>
+        <div class="header-actions">
+          <button id="startBtn" onclick="startCase()">Start / Resume Analysis</button>
+          <button class="btn-action" style="background: #10b981; color: white;" onclick="exportPrintableBinder()">🖨️ Export Binder</button>
+          <button class="btn-action" onclick="exportCaseJSON()">💾 Export JSON</button>
+          <button class="btn-action" onclick="triggerImportJSON()">📂 Import JSON</button>
+          <input type="file" id="importJsonInput" accept=".json" hidden onchange="importCaseJSON(event)">
+          <!-- New Cloud Controls -->
+            <button id="cloudSaveBtn" class="btn-toggle" style="border-color: #6366f1; color: #818cf8;">
+                ☁️ Save Cloud
+            </button>
+            <button id="cloudLoadBtn" class="btn-toggle" style="border-color: #10b981; color: #34d399;">
+                ☁️ Load Cloud
+            </button>
+          <button class="btn-action btn-danger" onclick="resetCaseData()">🗑️ Reset All</button>
+        </div>
+      </div>
+
+      <div id="aiPromptBox" class="prompt-box hidden">
+        <p id="aiQuestionText">AI Question will appear here...</p>
+        <div class="input-group">
+          <input type="text" id="userInput" placeholder="Type response and press Enter or Submit...">
+          <button onclick="handleUserSubmit()">Submit Answer</button>
+        </div>
+      </div>
+
+      <div class="output-section">
+        <h4>⚠️ Actions Required</h4>
+        <div id="actionItemsList">
+        </div>
+      </div>
+      <button onclick="generateLegalPleading()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+  ⚖️    Generate Complaint
+      </button>
+      <button onclick="generateRequestForAdmissions()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+  ⚖️    Generate Request For Admissions
+      </button>
+      <button onclick="generateInteroggatories()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+  ⚖️    Generate Interoggatories
+      </button>
+      <button onclick="generateRequestForDocuments()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+  ⚖️    Generate Request For Documents
+      </button>
+           <!-- Pleading Generator Modal -->
+      <div id="pleadingModal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <div>
+              <button id="printPleadingBtn" onclick="window.print()" class="btn-toggle" style="background:#4f46e5; color:white;">🖨️ Print / Save PDF</button>
+              <button onclick="document.getElementById('pleadingModal').style.display='none'" class="btn-toggle">Close</button>
+            </div>
+          </div>
+    
+
+          <!-- Pleading Paper Document Container -->
+          <div id="pleadingPaper" class="pleading-paper" contenteditable="true">
+            <!-- Generated via JS -->
+          </div>
+        </div>
+      </div>
+      <div class="output-section">
+        <h4>📌 Case Info</h4>
+        <ul id="caseInfoContainer"></ul>
+      </div>
+
+      <div class="output-section">
+        <h4>📅 Chronological Timeline / Admissions</h4>
+        <div id="timelineList"></div>
+      </div>
+
+      <div class="output-section">
+        <div class="section-header">
+          <h4>⚖️ Statement of Claim</h4>
+          <button class="btn-action" onclick="editItem('claim')">✏️ Edit</button>
+        </div>
+        <p id="claimSummaryView" class="claim-box" style="white-space: pre-wrap;"><em>Not generated yet.</em></p>
+      </div>
+
+      <div class="output-section">
+        <div class="section-header">
+          <h4>⚖️ Prayer for Relief</h4>
+          <button class="btn-action" onclick="editItem('relief')">✏️ Edit</button>
+        </div>
+        <p id="reliefSummaryView" class="relief-box" style="white-space: pre-wrap;"><em>Not generated yet.</em></p>
+      </div>
+      
+ 
+    </main>
+
+    <!-- LEFT SIDEBAR (Appears Below Center Workspace on Mobile) -->
+    <aside id="sidebar-left">
+      <h3>📂 Exhibit Vault</h3>
+      <div class="drop-zone" id="dropZone">
+        <p>📥 Drag & Drop File</p>
+        <small>or click to browse</small>
+        <input type="file" id="fileInput" hidden multiple>
+      </div>
+      <div id="exhibitList"></div>
+      <h3>📂 Answer</h3>
+      <div class="drop-zone" id="answerDropZone">
+        <p>📥 Drag & Drop File</p>
+        <small>or click to browse</small>
+        <input type="file" id="answerInput" hidden multiple>
+      </div>
+      <div id="answerList"></div>
+    </aside>
+
+    <!-- RIGHT SIDEBAR (Desktop Log Panel) -->
+    <aside id="sidebar-right">
+      <div class="sidebar-top-bar">
+        <a id="admin-link" href="/admin" style="display: none; margin-right: 12px; color: #818cf8; font-weight: bold; text-decoration: none;">
+          🛡️ Admin Panel
+        </a>
+        <button onclick="handleLogout()" class="btn-logout">
+          🔒 Log Out
+        </button>
+      </div>
+
+      <h3>🟢 Action Log</h3>
+      <hr>
+      <div id="agentLog"></div>
+    </aside>
+
+  </div>
+
+  <!-- Tag Autocomplete Dropdown -->
+  <div id="exhibitTagDropdown" class="tag-dropdown hidden"></div>
+
+  <script src="app.js"></script>
+  <script>
+    // Check role on app initialization
+    fetch('/api/auth/me')
+      .then(res => res.json())
+      .then(data => {
+        if (data.user && data.user.role === 'admin') {
+          const adminLink = document.getElementById('admin-link');
+          const mobileAdminLink = document.getElementById('admin-link-mobile');
+          if (adminLink) adminLink.style.display = 'inline-block';
+          if (mobileAdminLink) mobileAdminLink.style.display = 'inline-block';
+        }
+      }).catch(() => {});
+
+    async function handleLogout() {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login.html';
+      } catch (e) {
+        window.location.href = '/login.html';
+      }
+    }
+
+    function resetCaseData() {
+      if (confirm("Are you sure you want to clear all case data? This cannot be undone.")) {
+        localStorage.removeItem("magistrateCaseData");
+        location.reload();
+      }
+    }
+
+    function exportCaseJSON(cloud=false) {
+  const paperContainer = document.getElementById("pleadingPaper");
+  if (!paperContainer) {
+    console.error("Element #pleadingPaper not found.");
+    return;
+  }
+
+  // Ensure the pleading object exists before setting properties
+  if (!caseData.pleading) {
+    caseData.pleading = {};
+  }
+
+  // 1. FIXED: Use innerHTML instead of .html
+  caseData.pleading.html = paperContainer.innerHTML;
+  caseData.pleading.lastSaved = new Date().toISOString();
+
+  // 2. Export the updated caseData object
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(caseData, null, 2));
+  const downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", `case_backup_${new Date().toISOString().slice(0,10)}.json`);
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+  if(cloud === true){
+    return dataStr;
+  }
+}
+
+    function triggerImportJSON() {
+      document.getElementById('importJsonInput').click();
+    }
+// --- Core Import Handler: Accepts Object or JSON String ---
+function processCaseData(payload, sourceName = "Imported Data") {
+  try {
+    let importedData = payload;
+
+    // 1. If payload is a string, check if it's a Data URL and clean it up
+    if (typeof importedData === "string") {
+      let str = importedData.trim();
+      if (str.startsWith("data:")) {
+        str = decodeURIComponent(str.substring(str.indexOf(",") + 1));
+      }
+      importedData = JSON.parse(str);
+    }
+
+    // 2. Validate and populate caseData (Exact original logic)
+    if (typeof importedData === "object" && importedData !== null && Array.isArray(importedData.exhibits)) {
+      caseData = importedData;
+
+      // Convert old flat format exhibits to Page 1 format upon import
+      migrateExhibitsToGroupedFormat();
+
+      renderAll();
+
+      // --- RESTORE PLEADING IF PRESENT ---
+      if (caseData.pleading && caseData.pleading.html) {
+        const paperContainer = document.getElementById("pleadingPaper");
+        const modalContainer = document.getElementById("pleadingModal");
+
+        if (paperContainer) {
+          // Restore HTML and editor capabilities
+          paperContainer.innerHTML = caseData.pleading.html;
+          paperContainer.setAttribute("contenteditable", "true");
+          paperContainer.style.outline = "none";
+
+          // Re-bind toolbar and live input syncing
+          injectPleadingToolbar(paperContainer);
+          paperContainer.oninput = () => savePleadingToCaseData(paperContainer);
+
+          // Open the pleading modal if configured to display on import
+          if (modalContainer) {
+            modalContainer.style.display = "block";
+          }
+        }
+      }
+
+      logAI("Case Imported", `Successfully imported "${sourceName}".`);
+      alert("Case successfully imported and migrated to grouped exhibit format!");
+    } else {
+      alert("Invalid case file format.");
+    }
+  } catch (err) {
+    alert("Error parsing JSON file: " + err.message);
+  }
+}
+
+// --- Event Handler: Manual File Picker ---
+function importCaseJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    processCaseData(e.target.result, file.name);
+  };
+
+  reader.readAsText(file);
+  event.target.value = '';
+}
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/idb-keyval/6.3.0/umd.js"></script>
+</body>
+</html>

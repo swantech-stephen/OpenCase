@@ -1,0 +1,492 @@
+/* --- Base Styles & Reset --- */
+* { 
+  box-sizing: border-box; 
+  margin: 0; 
+  padding: 0; 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+}
+
+body { 
+  display: flex;
+  flex-direction: column;
+  height: 100vh; 
+  background: #121214; 
+  color: #e1e1e6; 
+  overflow: hidden; 
+}
+
+/* --- Mobile Top Navigation Bar --- */
+.mobile-nav {
+  display: none;
+  flex-direction: column;
+  background-color: #18181b;
+  border-bottom: 1px solid #27272a;
+  z-index: 200;
+  padding: 10px 16px;
+}
+
+.mobile-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.mobile-title {
+  font-weight: bold;
+  color: #f4f4f5;
+  font-size: 1.1rem;
+}
+
+.mobile-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Mobile Compact Top Action Log Drawer */
+.mobile-log-drawer {
+  margin-top: 8px;
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+.mobile-log-drawer summary {
+  cursor: pointer;
+  color: #10b981;
+  font-weight: bold;
+  outline: none;
+}
+
+.mobile-log-content {
+  max-height: 120px;
+  overflow-y: auto;
+  margin-top: 8px;
+  font-family: monospace;
+}
+
+.btn-toggle {
+  background: #27272a;
+  color: #e1e1e6;
+  border: 1px solid #3f3f46;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.2s;
+}
+
+.btn-toggle:hover {
+  background: #3f3f46;
+}
+
+/* --- Responsive 3-Panel App Container --- */
+#app-container {
+  display: grid;
+  grid-template-columns: 340px 1fr 320px; /* Left sidebar expanded to 340px */
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Force explicit desktop placement regardless of HTML DOM order */
+#sidebar-left { 
+  grid-column: 1;
+  grid-row: 1;
+  background: #18181b; 
+  padding: 20px; 
+  border-right: 1px solid #27272a; 
+  overflow-y: auto; 
+}
+
+#workspace { 
+  grid-column: 2;
+  grid-row: 1;
+  padding: 24px; 
+  overflow-y: auto; 
+  background: #09090b; 
+}
+
+#sidebar-right { 
+  grid-column: 3;
+  grid-row: 1;
+  background: #121214; 
+  padding: 20px; 
+  border-left: 1px solid #27272a; 
+  overflow-y: auto; 
+  font-family: monospace; 
+}
+
+h2, h3, h4 { margin-bottom: 12px; color: #f4f4f5; }
+
+/* Right Panel Sidebar Top Bar (Admin & Logout) */
+.sidebar-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+/* Controls & Dropzone */
+.drop-zone { 
+  border: 2px dashed #3f3f46; 
+  border-radius: 8px; 
+  padding: 24px; 
+  text-align: center; 
+  cursor: pointer; 
+  background: #18181b; 
+  transition: 0.2s; 
+}
+
+.drop-zone:hover, .drop-zone.hover { 
+  border-color: #6366f1; 
+  background: #1e1b4b22; 
+}
+
+.exhibit-card { 
+  background: #27272a; 
+  border-radius: 6px; 
+  padding: 12px; 
+  margin-top: 12px; 
+  font-size: 0.88rem; 
+}
+
+.exhibit-badge { 
+  display: inline-block; 
+  background: #4f46e5; 
+  color: #fff; 
+  padding: 2px 8px; 
+  border-radius: 4px; 
+  font-weight: bold; 
+  margin-bottom: 6px; 
+}
+
+/* Prompt Box & Input Controls */
+.prompt-box { 
+  background: #1e1b4b; 
+  border: 1px solid #6366f1; 
+  padding: 16px; 
+  border-radius: 8px; 
+  margin: 16px 0; 
+}
+
+.prompt-box input { 
+  width: 100%; 
+  padding: 10px; 
+  margin: 10px 0; 
+  background: #09090b; 
+  border: 1px solid #3f3f46; 
+  color: #fff; 
+  border-radius: 4px; 
+}
+
+.input-group {
+  display: flex;
+  gap: 8px;
+}
+
+.input-group input {
+  flex: 1;
+  margin: 0;
+}
+
+.prompt-box button, #startBtn { 
+  background: #6366f1; 
+  color: white; 
+  border: none; 
+  padding: 8px 16px; 
+  border-radius: 4px; 
+  cursor: pointer; 
+  font-weight: bold; 
+  transition: background 0.2s;
+}
+
+.prompt-box button:hover, #startBtn:hover { 
+  background: #4f46e5; 
+}
+
+/* Output Modules & Header Bar */
+.header-bar { 
+  display: flex; 
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between; 
+  align-items: center; 
+  margin-bottom: 20px; 
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.output-section { 
+  background: #18181b; 
+  border: 1px solid #27272a; 
+  border-radius: 8px; 
+  padding: 16px; 
+  margin-bottom: 16px; 
+}
+
+.claim-box { font-style: italic; color: #a1a1aa; line-height: 1.5; white-space: pre-wrap; }
+.relief-box { font-style: italic; color: #a1a1aa; line-height: 1.5; white-space: pre-wrap; }
+
+.timeline-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid #27272a; font-size: 0.9rem; }
+.timeline-date { color: #818cf8; font-weight: bold; min-width: 90px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #27272a; }
+th { color: #a1a1aa; }
+
+/* Right Panel Log */
+.model-badge { font-size: 0.75rem; color: #a1a1aa; background: #27272a; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-bottom: 12px; }
+.log-entry { background: #18181b; border-left: 3px solid #10b981; padding: 10px; margin-bottom: 10px; border-radius: 4px; font-size: 0.8rem; }
+.log-title { color: #10b981; font-weight: bold; }
+.log-reasoning { color: #a1a1aa; margin-top: 4px; white-space: pre-wrap; }
+.log-time { font-size: 0.7rem; color: #52525b; margin-top: 4px; }
+
+.action-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.btn-action {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ccc;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-action:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+}
+
+.btn-logout {
+  padding: 6px 12px; 
+  background: #ef4444; 
+  color: white; 
+  border: none; 
+  border-radius: 4px; 
+  font-weight: bold; 
+  cursor: pointer;
+}
+
+/* Image Hover Zoom & Overlay Depth */
+.page-card, .exhibit-card {
+  position: relative;
+  z-index: 1;
+}
+
+.page-card:hover, .exhibit-card:hover {
+  z-index: 100;
+}
+
+.page-card img, .exhibit-card img {
+  transition: transform 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
+  transform-origin: center center;
+  cursor: zoom-in;
+}
+
+.page-card img:hover, .exhibit-card img:hover {
+  transform: scale(2.5);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+  border: 1px solid #6366f1;
+  position: relative;
+  z-index: 1000;
+}
+
+/* Exhibit Tag Dropdown Styling */
+.tag-dropdown {
+  position: absolute;
+  background: #1e1e2e;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 9999;
+  min-width: 220px;
+}
+
+.tag-dropdown-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #cdd6f4;
+  border-bottom: 1px solid #313244;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tag-dropdown-item:hover,
+.tag-dropdown-item.active {
+  background: #313244;
+  color: #89b4fa;
+}
+
+.tag-dropdown-item small {
+  color: #a6adc8;
+  font-size: 0.75rem;
+}
+
+.hidden {
+  display: none !important;
+}
+/* Pleading Paper Formatting Rules */
+.pleading-paper {
+  background: white;
+  color: black;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12pt;
+  line-height: 24pt; /* Matches 28 line grid */
+  padding: 1in;
+  border: 1px solid #ccc;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  min-height: 11in;
+}
+
+.pleading-caption {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 2px solid black;
+  border-bottom: 2px solid black;
+  margin: 1rem 0;
+  padding: 0.5rem 0;
+}
+
+.caption-left {
+  border-right: 2px solid black;
+  padding-right: 10px;
+}
+
+.caption-right {
+  padding-left: 10px;
+}
+
+.pleading-paragraph {
+  text-indent: 0.5in;
+  margin-bottom: 12pt;
+}
+
+/* Print Rules - Isolates Document and Applies Native Margins */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #pleadingModal, #pleadingPaper, #pleadingPaper * {
+    visibility: visible;
+  }
+  #pleadingModal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: auto;
+    background: white;
+  }
+  .pleading-paper {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE LAYOUT BREAKPOINTS
+   ========================================================================== */
+
+/* 1. Laptops / Small Displays (< 1200px) */
+@media (max-width: 1200px) {
+  #app-container {
+    grid-template-columns: 300px 1fr 280px;
+  }
+}
+
+/* 2. Mobile & Tablet (< 900px) - Continuous Natural Scroll Layout */
+@media (max-width: 900px) {
+  body {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto; /* Enables standard full page browser scrollbar */
+  }
+
+  .mobile-nav {
+    display: flex;
+    position: sticky;
+    top: 0;
+  }
+
+  #app-container {
+    display: block; /* Turns off grid splitting */
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Workspace & Exhibits stack continuously without fixed internal scrollbars */
+  #workspace,
+  #sidebar-left {
+    grid-column: auto;
+    grid-row: auto;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    position: static;
+    transform: none;
+    box-shadow: none;
+  }
+
+  #workspace {
+    padding: 16px;
+  }
+
+  #sidebar-left {
+    border-right: none;
+    border-top: 2px solid #27272a;
+    padding: 24px 16px;
+  }
+
+  /* Hide right sidebar panel on mobile since log is in top header drawer */
+  #sidebar-right {
+    display: none;
+  }
+
+  /* Action buttons wrap cleanly on narrower mobile viewports */
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions button {
+    flex: 1 1 calc(50% - 8px);
+    text-align: center;
+  }
+
+  .input-group {
+    flex-direction: column;
+  }
+}
