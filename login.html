@@ -116,6 +116,17 @@
       border: 1px solid #fecaca;
     }
 
+    .alert-success {
+      background: #f0fdf4;
+      color: #15803d;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      display: none;
+      border: 1px solid #bbf7d0;
+    }
+
     .toggle-mode {
       text-align: center;
       margin-top: 24px;
@@ -144,6 +155,7 @@
     </div>
 
     <div id="error-box" class="alert-error"></div>
+    <div id="notice-box" class="alert-success"></div>
 
     <form id="auth-form" onsubmit="handleAuthSubmit(event)">
       <div class="form-group">
@@ -179,6 +191,7 @@
       const errorBox = document.getElementById('error-box');
 
       errorBox.style.display = 'none';
+      document.getElementById('notice-box').style.display = 'none';
 
       if (isRegisterMode) {
         subHeading.innerText = 'Create your account to start managing cases';
@@ -199,8 +212,10 @@
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const errorBox = document.getElementById('error-box');
+      const noticeBox = document.getElementById('notice-box');
 
       errorBox.style.display = 'none';
+      noticeBox.style.display = 'none';
 
       const endpoint = isRegisterMode ? '/api/auth/register' : '/api/auth/login';
 
@@ -213,7 +228,12 @@
 
         const data = await response.json();
 
-        if (response.ok && data.success) {
+        if (response.ok && data.success && data.status === 'pending') {
+          // Registered but awaiting admin approval: no session yet, so stay here and say so
+          toggleAuthMode();
+          noticeBox.innerText = data.message;
+          noticeBox.style.display = 'block';
+        } else if (response.ok && data.success) {
           // Success: redirect to protected main app
           window.location.href = '/';
         } else {

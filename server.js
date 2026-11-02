@@ -8,6 +8,8 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
+// Local runs stay on loopback; Docker sets HOST=0.0.0.0 so the port mapping can reach the app.
+const HOST = process.env.HOST || '127.0.0.1';
 const JWT_SECRET = process.env.JWT_SECRET || 'YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE';
 
 if (!fs.existsSync('./data')) {
@@ -242,8 +244,15 @@ app.get('/', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.use(requireAuth, express.static(__dirname));
+// Only serve the frontend assets by name; a static mount of __dirname would also
+// expose data/users.db, server.js, .git, etc. to any logged-in user.
+const APP_ASSETS = ['app.js', 'style.css'];
+APP_ASSETS.forEach((file) => {
+  app.get(`/${file}`, requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, file));
+  });
+});
 
-app.listen(PORT, '127.0.0.1', () => {
+app.listen(PORT, HOST, () => {
   console.log(`OpenCase running at http://localhost:${PORT}`);
 });

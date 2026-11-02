@@ -9,6 +9,7 @@ services:
       - "0.0.0.0:13641:13641"
     environment:
       - PORT=13641
+      - HOST=0.0.0.0
       - NODE_ENV=production
       - JWT_SECRET=YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE
     volumes:
