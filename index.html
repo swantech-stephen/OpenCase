@@ -196,9 +196,17 @@
       }
     }
 
-    function resetCaseData() {
+    async function resetCaseData() {
       if (confirm("Are you sure you want to clear all case data? This cannot be undone.")) {
+        // Stop any pending autosave from writing the case back before the reload
+        clearTimeout(saveCaseTimer);
+        caseStateLoaded = false;
         localStorage.removeItem("magistrateCaseData");
+        try {
+          if (window.idbKeyval) await idbKeyval.del(CASE_STORAGE_KEY);
+        } catch (err) {
+          console.error("Failed to clear saved case:", err);
+        }
         location.reload();
       }
     }
@@ -221,15 +229,18 @@
 
   // 2. Export the updated caseData object
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(caseData, null, 2));
+
+  // Cloud save only needs the payload; don't also trigger a file download
+  if (cloud === true) {
+    return dataStr;
+  }
+
   const downloadAnchor = document.createElement('a');
   downloadAnchor.setAttribute("href", dataStr);
   downloadAnchor.setAttribute("download", `case_backup_${new Date().toISOString().slice(0,10)}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
-  if(cloud === true){
-    return dataStr;
-  }
 }
 
     function triggerImportJSON() {

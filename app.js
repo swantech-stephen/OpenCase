@@ -34,14 +34,13 @@ function handleRoleChange(role) {
 }
 
 /**
- * Syncs the UI on load with stored caseData
+ * Keeps the role dropdown in step with caseData (called from renderAll)
  */
 function syncRoleUI() {
-  const currentRole = caseData.caseInfo?.partyRole || "PLAINTIFF";
+  const currentRole = caseData.partyRole || "PLAINTIFF";
   const selectEl = document.getElementById("partyRoleSelect");
-  if (selectEl) {
+  if (selectEl && selectEl.value !== currentRole) {
     selectEl.value = currentRole;
-    handleRoleChange(currentRole);
   }
 }
 /**
@@ -81,12 +80,14 @@ function reindexExhibits() {
  * Helper to refresh all UI views at once
  */
 function renderAll() {
+  syncRoleUI();
   renderExhibits();
   renderActionItems();
   renderCaseInfo();
   renderTimeline();
   renderClaim();
   renderRelief();
+  saveCaseState();
 }
 /**
  * Renders the Basic Case Information Form.
@@ -140,7 +141,7 @@ function renderCaseInfo() {
 function updateCaseInfoField(field, value) {
   if (!caseData.caseInfo) caseData.caseInfo = {};
   caseData.caseInfo[field] = value.trim();
-   
+  saveCaseState();
 }
 
 // Log AI activity to right panel
@@ -169,7 +170,8 @@ function getActionItems() {
         type: "EXHIBIT_DESCRIPTION_MISSING",
         exhibitIndex: idx,
         exhibitId: ex.id,
-        sourceFile: ex.sourceFile,
+        // Grouped exhibits keep the file name on each page, not on the exhibit
+        sourceFile: ex.sourceFile || ex.pages?.[0]?.sourceFile || "",
         title: `Add user description to ${ex.id}`
       });
     }
@@ -211,7 +213,7 @@ function renderActionItems() {
     ${items.map(item => `
       <div class="action-item-card" style="background: #252640; border-left: 4px solid #f59e0b; border-radius: 4px; padding: 10px; margin-bottom: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-          <strong style="font-size: 0.85rem; color: #fff;">📌 ${item.exhibitId} (${item.sourceFile})</strong>
+          <strong style="font-size: 0.85rem; color: #fff;">📌 ${item.exhibitId}${item.sourceFile ? ` (${item.sourceFile})` : ''}</strong>
           <span style="font-size: 0.75rem; color: #f59e0b; background: rgba(245, 158, 11, 0.2); padding: 2px 6px; border-radius: 4px;">User Context Needed</span>
         </div>
         <p style="font-size: 0.8rem; color: #ccc; margin-bottom: 6px;">Provide your notes/description for this exhibit.</p>
@@ -309,7 +311,7 @@ if (dropZone && fileInput) {
     }
   });
 }
-document.addEventListener("DOMContentLoaded", renderAll);
+document.addEventListener("DOMContentLoaded", loadCaseState);
 
 /**
  * Main File Handler: Converts documents/PDF pages into grouped Exhibit pages
@@ -1120,7 +1122,7 @@ function exportPrintableBinder() {
   </div>
 
   <!-- Current User Text -->
-  <div id="relief-box" class="relief-box" style="white-space: pre-wrap;">${caseData.relief || '<em>No prayer for relief entered yet.</em>'}</div>
+  <div id="relief-box" class="relief-box" style="white-space: pre-wrap;">${(Array.isArray(caseData.relief) ? caseData.relief.join("\n") : caseData.relief) || '<em>No prayer for relief entered yet.</em>'}</div>
 
   <!-- AI Draft Comparison Box (Hidden by default) -->
   <div id="relief-draft-container" class="ai-draft-container" style="display: none; margin-top: 12px; padding: 12px; border: 1px dashed #3b82f6; background-color: #f0f7ff; border-radius: 6px;">
@@ -1816,9 +1818,51 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
   }
 }
 
-function saveCaseState(){
-  //TODO
-  return;
+// Case is kept in IndexedDB (via idb-keyval) rather than localStorage, which
+// overflows its ~5MB quota once exhibit page images are attached.
+const CASE_STORAGE_KEY = "magistrateCaseData";
+let caseStateLoaded = false; // blocks saves until the stored case has been restored
+let saveCaseTimer = null;
+
+function saveCaseState() {
+  if (!caseStateLoaded || !window.idbKeyval) return;
+
+  // Debounce: renderAll can fire several times for a single user action
+  clearTimeout(saveCaseTimer);
+  saveCaseTimer = setTimeout(() => {
+    idbKeyval.set(CASE_STORAGE_KEY, caseData).catch(err => {
+      console.error("Failed to save case locally:", err);
+      logAI("Error", `Could not save case in this browser: ${err.message}`);
+    });
+  }, 250);
+}
+
+/**
+ * Restores the last saved case on page load
+ */
+async function loadCaseState() {
+  try {
+    const stored = window.idbKeyval ? await idbKeyval.get(CASE_STORAGE_KEY) : null;
+    if (stored && Array.isArray(stored.exhibits)) {
+      caseData = stored;
+      migrateExhibitsToGroupedFormat();
+    }
+  } catch (err) {
+    console.error("Failed to load saved case:", err);
+  }
+
+  caseStateLoaded = true;
+  renderAll();
+}
+
+/**
+ * Keeps edits made directly in the pleading editor
+ */
+function savePleadingToCaseData(paperContainer) {
+  if (!caseData.pleading) caseData.pleading = {};
+  caseData.pleading.html = paperContainer.innerHTML;
+  caseData.pleading.lastSaved = new Date().toISOString();
+  saveCaseState();
 }
 function renderFacts() {
   document.getElementById("factsList").innerHTML = caseData.facts.map((f, idx) => {
@@ -1957,6 +2001,7 @@ function renderTimeline() {
   }
 
   container.innerHTML = html;
+  saveCaseState(); // add/move/edit timeline actions re-render here without going through renderAll
 
   container.querySelectorAll('.timeline-detail-input').forEach(input => {
     attachHashtagAutocomplete(input);
@@ -2027,7 +2072,7 @@ function renderClaim() {
     <div style="background: #181825; border: 1px solid #313244; padding: 12px; border-radius: 6px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <strong style="color: #a6adc8; font-size: 0.9rem;">Statement of Claim / Summary</strong>
-        <button class="btn-action" onclick="generateCasePackage('claim')" style="background: #6366f1; color: white; font-weight: bold; padding: 4px 10px;">
+        <button class="btn-action" onclick="generateClaimPackage()" style="background: #6366f1; color: white; font-weight: bold; padding: 4px 10px;">
           ✨ Generate Claim
         </button>
       </div>
@@ -2042,7 +2087,7 @@ function renderClaim() {
 function saveClaimText() {
   const val = document.getElementById("edit-claim-val")?.value || "";
   caseData.claimSummary = val;
-   
+  saveCaseState();
   alert("Statement of claim saved.");
 }
 
@@ -2061,7 +2106,7 @@ function renderRelief() {
     <div style="background: #181825; border: 1px solid #313244; padding: 12px; border-radius: 6px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <strong style="color: #a6adc8; font-size: 0.9rem;">Prayer for Relief / Damages Sought</strong>
-        <button class="btn-action" onclick="generateCasePackage('relief')" style="background: #6366f1; color: white; font-weight: bold; padding: 4px 10px;">
+        <button class="btn-action" onclick="generateReliefPackage()" style="background: #6366f1; color: white; font-weight: bold; padding: 4px 10px;">
           ✨ Generate Relief
         </button>
       </div>
@@ -2079,7 +2124,7 @@ function saveReliefText() {
   caseData.relief = val.includes("\n") 
     ? val.split("\n").filter(line => line.trim().length > 0) 
     : val;
-   
+  saveCaseState();
   alert("Prayer for relief saved.");
 }
 
@@ -2978,7 +3023,7 @@ async function generateLegalPleading() {
     if (isJuryDemand) {
       html += `
         <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-          DEMAND FOR JURY TRIAL
+          IV. DEMAND FOR JURY TRIAL
         </div>
         <p style="text-indent: 36pt; margin: 6pt 0;">
           ${activeRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} hereby demands a trial by jury on all issues and causes of action so triable as a matter of right pursuant to Georgia law.
@@ -3199,9 +3244,9 @@ async function generateRequestForAdmissions() {
 
   if (caseData.timeline && caseData.timeline.length > 0) {
     caseData.timeline.forEach(t => {
-      const dateStr = t.date ? `On or about ${t.date}, ` : "";
+      const dateStr = t.date ? `on or about ${t.date}, ` : "";
       const eventStr = typeof t === 'object' ? (t.event || t.description) : t;
-      admissionRequests.push(`Admit that ${dateStr.toLowerCase()}${eventStr}`);
+      admissionRequests.push(`Admit that ${dateStr}${eventStr}`);
     });
   } else if (caseData.facts && caseData.facts.length > 0) {
     caseData.facts.forEach(f => admissionRequests.push(`Admit that ${f}`));
@@ -3365,8 +3410,8 @@ async function generateInteroggatories() {
 
   // Tailor questions based on role
   const interrogatories = [
-    `Identify each person who assisted in answering these interrogatories, including their full name, address, telephone number, and relationship to ${isDefense ? 'Defendant' : 'Plaintiff'}.`,
-    `Identify all persons known to ${isDefense ? 'Defendant' : 'Plaintiff'} who have personal knowledge of any facts, circumstances, or events alleged in the pleadings, specifying the substance of their knowledge.`,
+    `Identify each person who assisted in answering these interrogatories, including their full name, address, telephone number, and relationship to ${isDefense ? 'Plaintiff' : 'Defendant'}.`,
+    `Identify all persons known to ${isDefense ? 'Plaintiff' : 'Defendant'} who have personal knowledge of any facts, circumstances, or events alleged in the pleadings, specifying the substance of their knowledge.`,
     `Set forth in detail ${isDefense ? "Plaintiff's factual and legal basis for each cause of action or claim for damages asserted in the Complaint" : "Defendant's factual and legal basis for each defense or affirmative defense raised in Defendant's Answer"}.`,
     `Identify all written communications, electronic records, text messages, emails, or notes between Plaintiff and Defendant regarding the subject matter of this action.`
   ];
