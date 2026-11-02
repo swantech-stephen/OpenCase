@@ -33,6 +33,9 @@ function createEmptyCase() {
       serveOnName: "",
       serveOnAddress: ""
     },
+    // Discovery sets: each item is { id, text, response }
+    interrogatories: [],
+    documentRequests: [],
     drafts: []
   };
 }
@@ -52,6 +55,17 @@ function normalizeCaseData() {
   caseData.timeline.forEach(item => {
     // Blank dates used to be stored as the word "Undated", which leaked into pleadings
     if (item && typeof item === "object" && item.date === "Undated") item.date = "";
+  });
+
+  Object.keys(DISCOVERY_SETS).forEach(kind => {
+    const items = Array.isArray(caseData[kind]) ? caseData[kind] : [];
+    caseData[kind] = items
+      .filter(item => item && typeof item === "object")
+      .map(item => ({
+        id: item.id || newDiscoveryId(),
+        text: String(item.text ?? ""),
+        response: String(item.response ?? "")
+      }));
   });
 
   // The single shared pleading becomes the first entry in the documents list
@@ -132,6 +146,7 @@ function renderAll() {
   renderTimeline();
   renderClaim();
   renderRelief();
+  renderDiscovery();
   renderDrafts();
   applyAiAvailability();
   saveCaseState();
@@ -2094,6 +2109,7 @@ function caseHasContent() {
   return caseData.exhibits.length > 0
     || (caseData.timeline || []).length > 0
     || (caseData.drafts || []).length > 0
+    || Object.keys(DISCOVERY_SETS).some(kind => (caseData[kind] || []).length > 0)
     || Boolean(caseData.claimSummary)
     || (Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean(caseData.relief))
     || ['plaintiff', 'defendant', 'county', 'caseNumber', 'judge'].some(field => info[field]);
@@ -3770,17 +3786,18 @@ async function generateRequestForAdmissions() {
   createDraft("rfa", docDisplayTitle(docTitle), html);
 }
 
-/**
- * Generates First Set of Interrogatories (Adapts for PLAINTIFF or DEFENDANT)
- */
-async function generateInterrogatories() {
-  const ctx = getDocumentContext();
+// --- Discovery sets: interrogatories and requests for production ----------------------------
+// Each set is a list of { id, text, response } kept in caseData. The Interrogatories and
+// Requests for production sections edit these lists, and the document generators print them,
+// so the next document created always matches what is in the case.
+
+function newDiscoveryId() {
+  return `dsc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/** Standard interrogatories, addressed to the responding party (plain text, escaped when printed) */
+function defaultInterrogatories(ctx) {
   const { isDefense } = ctx;
-  if (!(await preflightDocument(ctx, "interrogatories", { needsCaseNumber: true }))) return;
-
-  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST SET OF INTERROGATORIES TO ${ctx.opposingRole.toUpperCase()}`;
-
-  // Questions are addressed to the responding party
   const interrogatories = [
     `Identify each person who assisted in answering these interrogatories, including their full name, address, telephone number, and relationship to ${ctx.opposingRole}.`,
     `Identify all persons known to ${ctx.opposingRole} who have personal knowledge of any facts, circumstances, or events alleged in the pleadings, specifying the substance of their knowledge.`,
@@ -3796,8 +3813,8 @@ async function generateInterrogatories() {
   if (claimTitles.length > 0) {
     claimTitles.forEach(claimTitle => {
       interrogatories.push(isDefense
-        ? `State all facts, evidence, calculations, and witness testimony upon which Plaintiff relies to support the claim for: ${esc(claimTitle)}.`
-        : `State all facts, evidence, and witness testimony upon which Defendant relies to refute or contest Plaintiff's claim for: ${esc(claimTitle)}.`);
+        ? `State all facts, evidence, calculations, and witness testimony upon which Plaintiff relies to support the claim for: ${claimTitle}.`
+        : `State all facts, evidence, and witness testimony upon which Defendant relies to refute or contest Plaintiff's claim for: ${claimTitle}.`);
     });
   } else {
     interrogatories.push(isDefense
@@ -3809,52 +3826,12 @@ async function generateInterrogatories() {
     ? `Identify every document, receipt, estimate, or financial record that Plaintiff intends to introduce to substantiate the alleged monetary loss.`
     : `Itemize and detail all damages, offsets, or calculations Defendant contends should apply to reduce or bar Plaintiff's recovery in this matter.`);
 
-  let html = `
-    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
-      ${docCourtHeader(ctx)}
-      ${docCaption(ctx, "INTERROGATORIES")}
-      ${docTitleBlock(docTitle)}
-
-      <!-- Statutory Preamble -->
-      <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-33, and propounds the following First Set of Interrogatories to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>, to be answered separately, fully, and under oath within thirty (30) days of service hereof.
-      </p>
-
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
-        INTERROGATORIES
-      </div>
-  `;
-
-  interrogatories.forEach((qText, idx) => {
-    html += `
-      <p style="text-indent: 36pt; margin: 12pt 0 4pt 0;">
-        <strong>INTERROGATORY NO. ${idx + 1}:</strong> ${qText}
-      </p>
-      <div style="margin-left: 36pt; margin-bottom: 18pt; color: #555; line-height: 1.5;">
-        <strong>RESPONSE:</strong><br><br><br>
-      </div>
-    `;
-  });
-
-  html += `
-      ${docSignatureBlock(ctx)}
-      ${docCertificateOfService(ctx, docTitle)}
-    </div>
-  `;
-
-  createDraft("interrogatories", docDisplayTitle(docTitle), html);
+  return interrogatories;
 }
 
-/**
- * Generates First Request for Production of Documents (Adapts for PLAINTIFF or DEFENDANT)
- */
-async function generateRequestForDocuments() {
-  const ctx = getDocumentContext();
+/** Standard requests for production (plain text, escaped when printed) */
+function defaultDocumentRequests(ctx) {
   const { isDefense } = ctx;
-  if (!(await preflightDocument(ctx, "requests for production", { needsCaseNumber: true }))) return;
-
-  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST REQUEST FOR PRODUCTION OF DOCUMENTS TO ${ctx.opposingRole.toUpperCase()}`;
-
   const documentRequests = [
     `All documents, correspondence, text messages, emails, or written notes between Plaintiff and Defendant relating to the allegations in the Complaint or Answer.`,
     `All photographs, video recordings, audio recordings, or visual media in ${ctx.opposingRole}'s possession depicting or capturing the property, scene, or events in dispute.`
@@ -3874,6 +3851,258 @@ async function generateRequestForDocuments() {
     documentRequests.push(`All internal logs, work orders, notices, or records Defendant maintained regarding the subject matter of this action.`);
   }
 
+  return documentRequests;
+}
+
+const DISCOVERY_SETS = {
+  interrogatories: {
+    containerId: "interrogatoriesList",
+    noun: "interrogatory",
+    plural: "interrogatories",
+    itemLabel: "Interrogatory",
+    textLabel: "Question",
+    textPlaceholder: "e.g. Identify every person who inspected the property…",
+    documentLabel: "interrogatories",
+    defaults: defaultInterrogatories,
+    generate: () => generateInterrogatories()
+  },
+  documentRequests: {
+    containerId: "documentRequestsList",
+    noun: "request",
+    plural: "requests for production",
+    itemLabel: "Request",
+    textLabel: "Documents requested",
+    textPlaceholder: "e.g. All invoices issued for the Crestview Commons property…",
+    documentLabel: "requests for production",
+    defaults: defaultDocumentRequests,
+    generate: () => generateRequestForDocuments()
+  }
+};
+
+function renderDiscovery() {
+  Object.keys(DISCOVERY_SETS).forEach(renderDiscoverySet);
+}
+
+function renderDiscoverySet(kind) {
+  const set = DISCOVERY_SETS[kind];
+  const container = document.getElementById(set.containerId);
+  if (!container) return;
+
+  const items = caseData[kind] || [];
+  let html = `
+    <div class="section-header">
+      <span class="muted">${items.length ? `${items.length} ${items.length === 1 ? set.noun : set.plural}, ${items.filter(i => i.response.trim()).length} answered` : `No ${set.plural} yet.`}</span>
+      <span class="row-actions">
+        ${items.length ? "" : `<button type="button" class="btn" onclick="addStandardDiscoveryItems('${kind}')">${icon("plus")} Add standard ${set.plural}</button>`}
+        <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()">${icon("file")} Create document</button>
+      </span>
+    </div>
+  `;
+
+  html += items.map((item, idx) => {
+    const isEditing = editingState?.category === kind && editingState?.index === idx;
+    const number = `${set.itemLabel} No. ${idx + 1}`;
+
+    if (isEditing) {
+      return `
+        <div class="timeline-item is-editing">
+          <div class="field">
+            <label class="field-label" for="edit-dsc-text">${number}: ${esc(set.textLabel)}</label>
+            <textarea id="edit-dsc-text" class="field-input" rows="3">${esc(item.text)}</textarea>
+          </div>
+          <div class="field discovery-field">
+            <label class="field-label" for="edit-dsc-response">Their response</label>
+            <textarea id="edit-dsc-response" class="field-input" rows="3" placeholder="Leave blank until they answer">${esc(item.response)}</textarea>
+          </div>
+          <div class="exhibit-toolbar">
+            <button type="button" class="btn btn-primary" onclick="saveDiscoveryItem('${kind}', ${idx})">Save</button>
+            <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const answered = Boolean(item.response.trim());
+    return `
+      <div class="timeline-item">
+        <div class="timeline-row">
+          <div class="discovery-main">
+            <div class="discovery-heading">
+              <strong>${number}</strong>
+              <span class="badge ${answered ? "badge-success" : ""}">${answered ? "Answered" : "Not yet answered"}</span>
+            </div>
+            <div class="discovery-text">${esc(item.text)}</div>
+            ${answered ? `<div class="discovery-response"><strong>Response:</strong> ${esc(item.response)}</div>` : ""}
+          </div>
+          <span class="row-actions">
+            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, 1)" ${idx === items.length - 1 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="editItem('${kind}', ${idx})" title="Edit">${icon("edit", `Edit ${number}`)}</button>
+            <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveDiscoveryItem('${kind}', ${idx})" title="Delete">${icon("trash", `Delete ${number}`)}</button>
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  html += `
+    <div class="timeline-add-box discovery-add-box">
+      <div class="field">
+        <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
+        <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
+      </div>
+      <div class="exhibit-toolbar">
+        <button type="button" class="btn btn-primary" onclick="addDiscoveryItem('${kind}')">${icon("plus")} Add ${esc(set.noun)}</button>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+/** Re-renders one set and saves; add/move/edit go through here rather than renderAll */
+function refreshDiscoverySet(kind) {
+  renderDiscoverySet(kind);
+  renderMatterHeader();
+  saveCaseState();
+}
+
+function addDiscoveryItem(kind) {
+  const input = document.getElementById(`new-dsc-${kind}`);
+  const text = input?.value.trim();
+  if (!text) {
+    notify(`Write the ${DISCOVERY_SETS[kind].noun} before adding it.`, "error");
+    input?.focus();
+    return;
+  }
+  caseData[kind].push({ id: newDiscoveryId(), text, response: "" });
+  refreshDiscoverySet(kind);
+  document.getElementById(`new-dsc-${kind}`)?.focus();
+}
+
+function addStandardDiscoveryItems(kind) {
+  const set = DISCOVERY_SETS[kind];
+  const added = set.defaults(getDocumentContext()).map(text => ({ id: newDiscoveryId(), text, response: "" }));
+  caseData[kind].push(...added);
+  refreshDiscoverySet(kind);
+  logAI("Discovery Updated", `Added ${added.length} standard ${set.plural}.`);
+}
+
+function saveDiscoveryItem(kind, index) {
+  const item = caseData[kind]?.[index];
+  if (!item) return;
+  const text = document.getElementById("edit-dsc-text")?.value.trim();
+  if (!text) {
+    notify(`The ${DISCOVERY_SETS[kind].noun} can't be empty. Delete it instead if it's no longer needed.`, "error");
+    return;
+  }
+  item.text = text;
+  item.response = document.getElementById("edit-dsc-response")?.value.trim() || "";
+  editingState = null;
+  refreshDiscoverySet(kind);
+}
+
+function moveDiscoveryItem(kind, index, direction) {
+  const items = caseData[kind];
+  const target = index + direction;
+  if (!items || target < 0 || target >= items.length) return;
+  [items[index], items[target]] = [items[target], items[index]];
+  refreshDiscoverySet(kind);
+}
+
+async function confirmRemoveDiscoveryItem(kind, index) {
+  const set = DISCOVERY_SETS[kind];
+  const item = caseData[kind]?.[index];
+  if (!item) return;
+  const confirmed = await confirmDialog({
+    title: `Delete ${set.itemLabel} No. ${index + 1}?`,
+    message: item.text,
+    confirmLabel: `Delete ${set.noun}`,
+    danger: true
+  });
+  if (!confirmed) return;
+  caseData[kind].splice(index, 1);
+  if (editingState?.category === kind) editingState = null;
+  refreshDiscoverySet(kind);
+}
+
+/**
+ * The list a discovery document prints. An empty list is filled with the standard set first,
+ * so the document and the case section stay the same.
+ */
+function discoveryItemsForDocument(kind, ctx) {
+  if (caseData[kind].length === 0) {
+    caseData[kind] = DISCOVERY_SETS[kind].defaults(ctx).map(text => ({ id: newDiscoveryId(), text, response: "" }));
+    refreshDiscoverySet(kind);
+    notify(`Added the standard ${DISCOVERY_SETS[kind].plural} to the case. Edit them there and create the document again to update it.`, "info");
+  }
+  return caseData[kind];
+}
+
+/** Response block under a numbered discovery item: the saved answer, or space to write one */
+function docDiscoveryResponse(response) {
+  const answer = (response || "").trim();
+  return answer
+    ? `<strong>RESPONSE:</strong> ${esc(answer).replace(/\n/g, "<br>")}`
+    : `<strong>RESPONSE:</strong><br><br><br>`;
+}
+
+/**
+ * Generates First Set of Interrogatories (Adapts for PLAINTIFF or DEFENDANT)
+ */
+async function generateInterrogatories() {
+  const ctx = getDocumentContext();
+  if (!(await preflightDocument(ctx, "interrogatories", { needsCaseNumber: true }))) return;
+
+  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST SET OF INTERROGATORIES TO ${ctx.opposingRole.toUpperCase()}`;
+  const interrogatories = discoveryItemsForDocument("interrogatories", ctx);
+
+  let html = `
+    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
+      ${docCourtHeader(ctx)}
+      ${docCaption(ctx, "INTERROGATORIES")}
+      ${docTitleBlock(docTitle)}
+
+      <!-- Statutory Preamble -->
+      <p style="text-indent: 36pt; margin-bottom: 12pt;">
+        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-33, and propounds the following First Set of Interrogatories to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>, to be answered separately, fully, and under oath within thirty (30) days of service hereof.
+      </p>
+
+      <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
+        INTERROGATORIES
+      </div>
+  `;
+
+  interrogatories.forEach((item, idx) => {
+    html += `
+      <p style="text-indent: 36pt; margin: 12pt 0 4pt 0;">
+        <strong>INTERROGATORY NO. ${idx + 1}:</strong> ${esc(item.text)}
+      </p>
+      <div style="margin-left: 36pt; margin-bottom: 18pt; color: #555; line-height: 1.5;">
+        ${docDiscoveryResponse(item.response)}
+      </div>
+    `;
+  });
+
+  html += `
+      ${docSignatureBlock(ctx)}
+      ${docCertificateOfService(ctx, docTitle)}
+    </div>
+  `;
+
+  createDraft("interrogatories", docDisplayTitle(docTitle), html);
+}
+
+/**
+ * Generates First Request for Production of Documents (Adapts for PLAINTIFF or DEFENDANT)
+ */
+async function generateRequestForDocuments() {
+  const ctx = getDocumentContext();
+  if (!(await preflightDocument(ctx, "requests for production", { needsCaseNumber: true }))) return;
+
+  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST REQUEST FOR PRODUCTION OF DOCUMENTS TO ${ctx.opposingRole.toUpperCase()}`;
+  const documentRequests = discoveryItemsForDocument("documentRequests", ctx);
+
   let html = `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
       ${docCourtHeader(ctx)}
@@ -3890,13 +4119,13 @@ async function generateRequestForDocuments() {
       </div>
   `;
 
-  documentRequests.forEach((reqText, idx) => {
+  documentRequests.forEach((item, idx) => {
     html += `
       <p style="text-indent: 36pt; margin: 12pt 0 4pt 0;">
-        <strong>REQUEST NO. ${idx + 1}:</strong> ${reqText}
+        <strong>REQUEST NO. ${idx + 1}:</strong> ${esc(item.text)}
       </p>
       <div style="margin-left: 36pt; margin-bottom: 18pt; color: #555; line-height: 1.5;">
-        <strong>RESPONSE:</strong><br><br><br>
+        ${docDiscoveryResponse(item.response)}
       </div>
     `;
   });
