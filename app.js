@@ -141,6 +141,7 @@ function renderAll() {
   syncRoleUI();
   renderMatterHeader();
   renderExhibits();
+  renderAnswer();
   renderActionItems();
   renderCaseInfo();
   renderTimeline();
@@ -395,60 +396,82 @@ async function submitExhibitAction(index) {
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 
-if (dropZone && fileInput) {
-  dropZone.addEventListener("click", (e) => {
-    // Prevent triggering default file browser if clicking child elements
-    if (e.target === dropZone || dropZone.contains(e.target)) {
-      fileInput.click();
+const answerDropZone = document.getElementById("answerDropZone");
+const answerFileInput = document.getElementById("answerInput");
+
+/**
+ * Helper to register drop zone events for a specific target element and category mode
+ */
+function setupDropZone(zoneEl, inputEl, mode) {
+  if (!zoneEl || !inputEl) return;
+
+  zoneEl.addEventListener("click", (e) => {
+    if (e.target === zoneEl || zoneEl.contains(e.target)) {
+      inputEl.click();
     }
   });
-  // The drop zone is a role="button": open the file picker from the keyboard too
-  dropZone.addEventListener("keydown", (e) => {
+  // Drop zones are role="button": open the file picker from the keyboard too
+  zoneEl.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      fileInput.click();
+      inputEl.click();
     }
   });
-  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("hover"); });
-  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("hover"));
-  dropZone.addEventListener("drop", (e) => {
+  zoneEl.addEventListener("dragover", (e) => { e.preventDefault(); zoneEl.classList.add("hover"); });
+  zoneEl.addEventListener("dragleave", () => zoneEl.classList.remove("hover"));
+  zoneEl.addEventListener("drop", (e) => {
     e.preventDefault();
-    dropZone.classList.remove("hover");
-    handleFiles(e.dataTransfer.files);
+    zoneEl.classList.remove("hover");
+    // Copy the list: it isn't readable once the event ends
+    handleFiles([...e.dataTransfer.files], mode);
   });
-  fileInput.addEventListener("change", (e) => {
+
+  inputEl.addEventListener("change", (e) => {
     if (e.target.files.length > 0) {
-      handleFiles(e.target.files);
+      handleFiles([...e.target.files], mode); // copied, since clearing the input empties its list
       e.target.value = ""; // Reset so the same file can be re-selected if needed
     }
   });
 }
+
+// Bind Exhibit upload listeners
+setupDropZone(dropZone, fileInput, 'exhibits');
+
+// Bind Answer upload listeners
+setupDropZone(answerDropZone, answerFileInput, 'answer');
+
 document.addEventListener("DOMContentLoaded", loadCaseState);
 
 /**
- * Main File Handler: Converts documents/PDF pages into grouped Exhibit pages
+ * Main File Handler: Converts documents/PDF pages into Exhibit or Answer pages
  */
-async function handleFiles(files) {
+async function handleFiles(files, mode = 'exhibits') {
   for (let file of files) {
     const ext = file.name.split('.').pop().toLowerCase();
 
     if (ext === 'pdf') {
-      await processPdfByPage(file);
+      await processPdfByPage(file, mode);
     } else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
-      await processImageFile(file);
+      await processImageFile(file, mode);
     } else {
-      await processTextOrDocxFile(file);
+      await processTextOrDocxFile(file, mode);
     }
   }
 
-  // Clear target pointer after processing complete file batch
+  // Clear target pointers after processing complete file batch
   targetAppendExhibitIndex = null;
 }
 
 /**
- * Helper: Adds a page payload to either an existing target exhibit or a new exhibit group
+ * Helper: Adds a page payload to the answer document (answer drop zone), or to an existing
+ * target exhibit or a new exhibit group
  */
-async function attachPageToExhibitGroup(file, pagePayload) {
+async function attachPageToExhibitGroup(file, pagePayload, mode = 'exhibits') {
+  if (mode === 'answer') {
+    attachPageToAnswer(file, pagePayload);
+    return;
+  }
+
   let targetExhibit;
 
   // Option A: Append to target exhibit if its "Page" button was clicked
@@ -492,24 +515,47 @@ async function attachPageToExhibitGroup(file, pagePayload) {
 }
 
 /**
- * Splits PDF into individual page images and groups them under a single Exhibit
+ * Adds an uploaded page to the other side's answer document, creating it on the first upload.
+ * Later uploads add pages to the same answer.
  */
-async function processPdfByPage(file) {
+function attachPageToAnswer(file, pagePayload) {
+  if (!caseData.answer) {
+    caseData.answer = {
+      id: "Answer",
+      userDescription: "",
+      attorneyDescription: "",
+      description: `Answer document: ${file.name}`,
+      pages: []
+    };
+  }
+  if (!Array.isArray(caseData.answer.pages)) caseData.answer.pages = [];
+
+  pagePayload.pageLabel = `Answer, Pg ${caseData.answer.pages.length + 1}`;
+  caseData.answer.pages.push(pagePayload);
+  renderAll();
+}
+
+/**
+ * Splits PDF into individual page images and groups them under a single Exhibit or Answer
+ */
+async function processPdfByPage(file, mode) {
   try {
     logAI("PDF Processing", `Loading PDF document: ${file.name}...`);
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
-    // Create a new exhibit group for this PDF if not manually target-appending
-    if (targetAppendExhibitIndex === null) {
-      window._currentPdfGroup = {
-        id: `Exhibit ${caseData.exhibits.length + 1}`,
-        userDescription: "",
-        description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
-        relevance: "Pending AI analysis...",
-        pages: []
-      };
-      caseData.exhibits.push(window._currentPdfGroup);
+    if (mode === 'exhibits') {
+      // Create a new exhibit group for this PDF if not manually target-appending
+      if (targetAppendExhibitIndex === null) {
+        window._currentPdfGroup = {
+          id: `Exhibit ${caseData.exhibits.length + 1}`,
+          userDescription: "",
+          description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
+          relevance: "Pending AI analysis...",
+          pages: []
+        };
+        caseData.exhibits.push(window._currentPdfGroup);
+      }
     }
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
@@ -535,7 +581,7 @@ async function processPdfByPage(file) {
         sourceFile: `${file.name} (Pg ${pageNum})`,
         imageBase64: imageBase64,
         rawText: pageText
-      });
+      }, mode);
     }
 
     delete window._currentPdfGroup;
@@ -548,7 +594,7 @@ async function processPdfByPage(file) {
 /**
  * Handles standalone images (.png, .jpg)
  */
-async function processImageFile(file) {
+async function processImageFile(file, mode) {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = async (e) => {
@@ -556,7 +602,7 @@ async function processImageFile(file) {
         sourceFile: file.name,
         imageBase64: e.target.result,
         rawText: ""
-      });
+      }, mode);
       resolve();
     };
     reader.readAsDataURL(file);
@@ -566,7 +612,7 @@ async function processImageFile(file) {
 /**
  * Handles DOCX and Plain Text files
  */
-async function processTextOrDocxFile(file) {
+async function processTextOrDocxFile(file, mode) {
   const ext = file.name.split('.').pop().toLowerCase();
   let extractedText = "";
 
@@ -582,7 +628,7 @@ async function processTextOrDocxFile(file) {
     sourceFile: file.name,
     imageBase64: null,
     rawText: extractedText
-  });
+  }, mode);
 }
 
 /**
@@ -900,6 +946,143 @@ async function analyzeAndStoreExhibit(exhibitObj) {
   }
 }
 
+// --- The other side's answer: uploaded in its own drop zone, kept apart from the exhibits ----
+
+function renderAnswer() {
+  const listEl = document.getElementById("answerList");
+  if (!listEl) return;
+
+  const answer = caseData.answer;
+  if (!answer || !Array.isArray(answer.pages) || answer.pages.length === 0) {
+    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No answer uploaded yet.</p>`;
+    return;
+  }
+
+  if (editingState?.category === 'answer') {
+    listEl.innerHTML = `
+      <div class="exhibit-card is-editing">
+        <strong>Editing the answer</strong>
+        <div class="field" style="margin-top: 8px;">
+          <label class="field-label" for="edit-ans-userDesc">Description</label>
+          <textarea id="edit-ans-userDesc" class="field-input" rows="2">${esc(answer.userDescription)}</textarea>
+        </div>
+        <div class="field" style="margin-top: 8px;">
+          <label class="field-label" for="edit-ans-attdesc">Attorney notes</label>
+          <textarea id="edit-ans-attdesc" class="field-input" rows="2">${esc(answer.attorneyDescription)}</textarea>
+        </div>
+        <div class="field" style="margin-top: 8px;">
+          <label class="field-label" for="edit-ans-desc">Summary</label>
+          <textarea id="edit-ans-desc" class="field-input" rows="2">${esc(answer.description)}</textarea>
+        </div>
+        <div class="exhibit-toolbar">
+          <button type="button" class="btn btn-primary" onclick="saveAnswerDetails()">Save</button>
+          <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const pageCount = answer.pages.length;
+  const pagesHtml = answer.pages.map((page, pIdx) => {
+    const label = page.pageLabel || `Answer, Pg ${pIdx + 1}`;
+    const preview = page.textExtract || page.rawText || "";
+    return `
+      <div class="page-card">
+        <div class="page-card-head">
+          <strong>${icon("file")} ${esc(label)}</strong>
+          <span class="row-actions">
+            <button type="button" class="btn-action btn-icon" onclick="moveAnswerPage(${pIdx}, -1)" ${pIdx === 0 ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveAnswerPage(${pIdx}, 1)" ${pIdx === pageCount - 1 ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
+            <button type="button" class="btn-action btn-icon btn-danger" onclick="removeAnswerPage(${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
+          </span>
+        </div>
+        ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
+        ${page.imageBase64 ? `<img class="page-thumb" src="${esc(page.imageBase64)}" alt="${esc(label)}" />` : ""}
+        ${!page.imageBase64 && preview ? `<p class="page-text">${esc(preview)}</p>` : ""}
+      </div>
+    `;
+  }).join("");
+
+  listEl.innerHTML = `
+    <div class="exhibit-card">
+      <div class="exhibit-card-head">
+        <span class="exhibit-badge">Answer</span>
+        <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
+      </div>
+      <div class="exhibit-toolbar">
+        <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>
+        <button type="button" class="btn-action" onclick="editItem('answer')" title="Edit description and notes">${icon("edit")} Edit</button>
+        <button type="button" class="btn-action btn-danger" onclick="confirmRemoveAnswer()" title="Delete the answer">${icon("trash")} Delete</button>
+      </div>
+      ${answer.userDescription
+        ? `<p class="exhibit-note"><strong>Description:</strong> ${esc(answer.userDescription)}</p>`
+        : `<p class="exhibit-note is-empty">No description yet.</p>`}
+      ${answer.attorneyDescription ? `<p class="exhibit-note"><strong>Attorney notes:</strong> ${esc(answer.attorneyDescription)}</p>` : ""}
+      ${answer.description ? `<p class="exhibit-note"><strong>Summary:</strong> ${esc(answer.description)}</p>` : ""}
+      <div class="pages-container">
+        ${pagesHtml}
+      </div>
+    </div>
+  `;
+}
+
+/** Page labels follow page order, so they are rebuilt after any move or delete */
+function relabelAnswerPages() {
+  (caseData.answer?.pages || []).forEach((page, idx) => { page.pageLabel = `Answer, Pg ${idx + 1}`; });
+}
+
+function moveAnswerPage(pageIndex, direction) {
+  const pages = caseData.answer?.pages;
+  const target = pageIndex + direction;
+  if (!pages || target < 0 || target >= pages.length) return;
+  [pages[pageIndex], pages[target]] = [pages[target], pages[pageIndex]];
+  relabelAnswerPages();
+  renderAll();
+}
+
+async function removeAnswerPage(pageIndex) {
+  const pages = caseData.answer?.pages;
+  if (!pages?.[pageIndex]) return;
+  const isLastPage = pages.length === 1;
+  const confirmed = await confirmDialog({
+    title: `Delete page ${pageIndex + 1} of the answer?`,
+    message: isLastPage ? "This is the only page, so the answer will be removed." : "",
+    confirmLabel: "Delete page",
+    danger: true
+  });
+  if (!confirmed) return;
+  pages.splice(pageIndex, 1);
+  if (pages.length === 0) delete caseData.answer;
+  relabelAnswerPages();
+  renderAll();
+}
+
+async function confirmRemoveAnswer() {
+  if (!caseData.answer) return;
+  const confirmed = await confirmDialog({
+    title: "Delete the answer?",
+    message: "All of its pages will be removed from this case.",
+    confirmLabel: "Delete answer",
+    danger: true
+  });
+  if (!confirmed) return;
+  delete caseData.answer;
+  if (editingState?.category === 'answer') editingState = null;
+  renderAll();
+}
+
+function saveAnswerDetails() {
+  const answer = caseData.answer;
+  if (answer) {
+    answer.userDescription = document.getElementById("edit-ans-userDesc")?.value.trim() || "";
+    answer.attorneyDescription = document.getElementById("edit-ans-attdesc")?.value.trim() || "";
+    answer.description = document.getElementById("edit-ans-desc")?.value.trim() || "";
+  }
+  editingState = null;
+  renderAll();
+}
+
 function renderExhibits() {
   const listEl = document.getElementById("exhibitList");
   if (!listEl) return;
@@ -1010,6 +1193,16 @@ async function confirmRemoveExhibit(exIndex) {
  * Generates and triggers print for a complete, structured court case binder
  * with strict single-page exhibit layout and section page breaks.
  */
+/**
+ * The most recently edited complaint (or our answer, for the defense) in Documents, if any.
+ * "pleading" is the type older cases' single saved pleading was migrated to.
+ */
+function latestPleadingDraft() {
+  const ourType = caseData.partyRole === "DEFENDANT" ? "answer" : "complaint";
+  const drafts = (caseData.drafts || []).slice().sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  return drafts.find(d => d.type === ourType) || drafts.find(d => d.type === "pleading") || null;
+}
+
 function exportPrintableBinder() {
   if (!caseHasContent()) {
     notify("Add case details, evidence or a chronology before exporting a binder.", "error");
@@ -1020,8 +1213,14 @@ function exportPrintableBinder() {
   const info = caseData.caseInfo || {};
   const reliefText = Array.isArray(caseData.relief) ? caseData.relief.join("\n") : (caseData.relief || "");
 
-  // 1. Build Legal Caption Header
-  const captionHeaderHtml = `
+  // 1. The binder opens with our pleading (the complaint, or our answer when we're the defendant).
+  // Until one has been created, it opens with the caption instead.
+  const pleadingDraft = latestPleadingDraft();
+  const captionHeaderHtml = pleadingDraft ? `
+    <div class="binder-section page-break binder-pleading">
+      ${sanitizeHTML(pleadingDraft.html)}
+    </div>
+  ` : `
     <div class="header" style="text-align: center; margin-bottom: 24px;">
       <h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">In the ${esc(info.courtType || 'Superior Court')} of ${esc(info.county || '[County]')}</h2>
       <p style="margin: 2px 0 16px; font-weight: bold; font-size: 11pt;">State of Georgia</p>
@@ -2107,6 +2306,7 @@ function markCloudSynced() {
 function caseHasContent() {
   const info = caseData.caseInfo || {};
   return caseData.exhibits.length > 0
+    || (caseData.answer?.pages || []).length > 0
     || (caseData.timeline || []).length > 0
     || (caseData.drafts || []).length > 0
     || Object.keys(DISCOVERY_SETS).some(kind => (caseData[kind] || []).length > 0)
