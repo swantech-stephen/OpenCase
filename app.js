@@ -1065,33 +1065,8 @@ function exportPrintableBinder() {
 
   const info = caseData.caseInfo || {};
 
-  // 1. Build Legal Caption Header
-  const captionHeaderHtml = `
-    <div class="header" style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">In the ${info.courtType || 'Magistrate Court'} of ${info.county || '[County]'}</h2>
-      <p style="margin: 2px 0 16px; font-weight: bold; font-size: 11pt;">State of Georgia</p>
-      
-      <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 20px; font-size: 11pt;">
-        <tr style="border: none;">
-          <td style="width: 55%; border: none; padding: 0; text-align: left; vertical-align: top;">
-            <strong>${info.plaintiff || '[Plaintiff Name]'}</strong>,<br />
-            <span style="margin-left: 20px;">Plaintiff,</span><br /><br />
-            v.<br /><br />
-            <strong>${info.defendant || '[Defendant Name]'}</strong>,<br />
-            <span style="margin-left: 20px;">Defendant.</span>
-          </td>
-          <td style="width: 5%; border: none; padding: 0; text-align: center; border-right: 2px solid #000; vertical-align: middle;">
-            )<br />)<br />)<br />)<br />)<br />)
-          </td>
-          <td style="width: 40%; border: none; padding-left: 15px; text-align: left; vertical-align: top;">
-            <strong>Case No.:</strong> ${info.caseNumber || 'N/A'}<br /><br />
-            <strong>Judge:</strong> ${info.judge || 'N/A'}<br /><br />
-            <strong>Date Generated:</strong> ${new Date().toLocaleDateString()}
-          </td>
-        </tr>
-      </table>
-    </div>
-  `;
+  // 1. Build pleading
+  const captionHeaderHtml = caseData.pleading.html;
 
   // 2. Build Table of Contents & Exhibits Section
   let tocRows = "";
