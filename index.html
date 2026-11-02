@@ -76,21 +76,26 @@
         <div id="actionItemsList">
         </div>
       </div>
-      <button onclick="generateLegalPleading()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+      
+      <div style="text-align:center">
+        <button onclick="generateLegalPleading()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
   ⚖️    Generate Complaint
-      </button>
-      <button onclick="generateRequestForAdmissions()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Request For Admissions
-      </button>
-      <button onclick="generateInteroggatories()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Interoggatories
-      </button>
-      <button onclick="generateRequestForDocuments()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Request For Documents
-      </button>
+        </button>
+        <button onclick="generateRequestForAdmissions()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+    ⚖️    Generate Request For Admissions
+        </button>
+        <button onclick="generateInteroggatories()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+    ⚖️    Generate Interoggatories
+        </button>
+        <button onclick="generateRequestForDocuments()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+    ⚖️    Generate Request For Documents
+        </button>
+
+      </div>
            <!-- Pleading Generator Modal -->
-      <div id="pleadingModal" class="modal" style="display:none;">
-        <div class="modal-content" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+      <div id="pleadingModal" class="modal" style="display:none;margin:auto;">
+        
+        <div class="modal-content" style="max-width: 900px; max-height: 90vh; overflow-y: auto; margin:auto">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
             <div>
               <button id="printPleadingBtn" onclick="window.print()" class="btn-toggle" style="background:#4f46e5; color:white;">🖨️ Print / Save PDF</button>
