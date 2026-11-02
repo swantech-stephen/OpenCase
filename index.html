@@ -188,25 +188,28 @@
       }).catch(() => {});
 
     async function handleLogout() {
+      // The browser copy is cleared on logout, so offer to keep unsynced work in the cloud first
+      if (hasUnsyncedChanges()) {
+        if (!confirm("You have changes that aren't saved to the cloud. Save them and log out?\n\nChoose Cancel to stay logged in.")) return;
+        try {
+          await saveCaseToCloud();
+        } catch (err) {
+          alert(`Couldn't save to the cloud, so you're still logged in: ${err.message}`);
+          return;
+        }
+      }
+
+      await clearLocalCaseState();
       try {
         await fetch('/api/auth/logout', { method: 'POST' });
-        window.location.href = '/login.html';
-      } catch (e) {
+      } finally {
         window.location.href = '/login.html';
       }
     }
 
     async function resetCaseData() {
       if (confirm("Are you sure you want to clear all case data? This cannot be undone.")) {
-        // Stop any pending autosave from writing the case back before the reload
-        clearTimeout(saveCaseTimer);
-        caseStateLoaded = false;
-        localStorage.removeItem("magistrateCaseData");
-        try {
-          if (window.idbKeyval) await idbKeyval.del(CASE_STORAGE_KEY);
-        } catch (err) {
-          console.error("Failed to clear saved case:", err);
-        }
+        await clearLocalCaseState();
         location.reload();
       }
     }
@@ -270,35 +273,18 @@ function processCaseData(payload, sourceName = "Imported Data") {
       renderAll();
 
       // --- RESTORE PLEADING IF PRESENT ---
-      if (caseData.pleading && caseData.pleading.html) {
-        const paperContainer = document.getElementById("pleadingPaper");
-        const modalContainer = document.getElementById("pleadingModal");
-
-        if (paperContainer) {
-          // Restore HTML and editor capabilities
-          paperContainer.innerHTML = caseData.pleading.html;
-          paperContainer.setAttribute("contenteditable", "true");
-          paperContainer.style.outline = "none";
-
-          // Re-bind toolbar and live input syncing
-          injectPleadingToolbar(paperContainer);
-          paperContainer.oninput = () => savePleadingToCaseData(paperContainer);
-
-          // Open the pleading modal if configured to display on import
-          if (modalContainer) {
-            modalContainer.style.display = "block";
-          }
-        }
-      }
+      restorePleadingEditor(true);
 
       logAI("Case Imported", `Successfully imported "${sourceName}".`);
       alert("Case successfully imported and migrated to grouped exhibit format!");
+      return true;
     } else {
       alert("Invalid case file format.");
     }
   } catch (err) {
     alert("Error parsing JSON file: " + err.message);
   }
+  return false;
 }
 
 // --- Event Handler: Manual File Picker ---
