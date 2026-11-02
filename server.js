@@ -5,12 +5,23 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
 // Local runs stay on loopback; Docker sets HOST=0.0.0.0 so the port mapping can reach the app.
 const HOST = process.env.HOST || '127.0.0.1';
-const JWT_SECRET = process.env.JWT_SECRET || 'YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE';
+// A known secret lets anyone forge a login token (including admin), so never fall back to one.
+const JWT_SECRET_PLACEHOLDER = 'YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE';
+let JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET === JWT_SECRET_PLACEHOLDER) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('JWT_SECRET must be set to a long random value in production (see README). Refusing to start.');
+    process.exit(1);
+  }
+  JWT_SECRET = crypto.randomBytes(32).toString('hex');
+  console.warn('JWT_SECRET is not set; using a random secret for this run, so logins reset on restart.');
+}
 
 if (!fs.existsSync('./data')) {
   fs.mkdirSync('./data');
@@ -48,8 +59,12 @@ db.serialize(() => {
 });
 
 // Increased payload limits to support compressed or base64 embedded payloads
-app.use(express.json({ limit: '200mb' }));
-app.use(express.urlencoded({ limit: '200mb', extended: true }));
+// Only the case save needs a large body (compressed case with embedded exhibit images), and it
+// is parsed after requireAuth so anonymous requests can't make the server buffer 200mb.
+const CASE_SAVE_PATH = '/api/case/save';
+const smallJson = express.json({ limit: '100kb' });
+const caseJson = express.json({ limit: '200mb' });
+app.use((req, res, next) => (req.path === CASE_SAVE_PATH ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -172,7 +187,7 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 // --- 4. SECURE SINGLE-USER CASE API ENDPOINTS ---
 
 // Save or Update Case (UPSERT bound strictly to req.user.id)
-app.post('/api/case/save', requireAuth, (req, res) => {
+app.post(CASE_SAVE_PATH, requireAuth, caseJson, (req, res) => {
   const { caseData, isCompressed } = req.body;
   if (!caseData) return res.status(400).json({ error: 'No case data provided' });
 

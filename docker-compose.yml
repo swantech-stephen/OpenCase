@@ -11,6 +11,7 @@ services:
       - PORT=13641
       - HOST=0.0.0.0
       - NODE_ENV=production
-      - JWT_SECRET=YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE
+      # Set JWT_SECRET in a .env file next to this one (see README); compose refuses to start without it
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env to a long random value}
     volumes:
       - ./data:/usr/src/app/data

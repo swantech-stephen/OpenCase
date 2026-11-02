@@ -1,25 +1,29 @@
 const LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";
 const MODEL_NAME = "google/gemma-4-12b-qat";
 
-let caseData = {
-  stage: "INTAKE",
-  partyRole: "PLAINTIFF",
-  exhibits: [],
-  timeline: [],
-  claimSummary: "",
-  relief: "",
-  arguments: [],
-  caseInfo: {
-    plaintiff: "",
-    defendant: "",
-    county: "",
-    caseNumber: "",
-    judge: "",
-    courtType: "Superior Court"
-  },
-  pleading: {     
-  }
-};
+function createEmptyCase() {
+  return {
+    stage: "INTAKE",
+    partyRole: "PLAINTIFF",
+    exhibits: [],
+    timeline: [],
+    claimSummary: "",
+    relief: "",
+    arguments: [],
+    caseInfo: {
+      plaintiff: "",
+      defendant: "",
+      county: "",
+      caseNumber: "",
+      judge: "",
+      courtType: "Superior Court"
+    },
+    pleading: {
+    }
+  };
+}
+
+let caseData = createEmptyCase();
 
 // Tracks active inline editing { category: 'facts', index: 0 }
 let editingState = null;
@@ -1991,17 +1995,20 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
 
 // Case is kept in IndexedDB (via idb-keyval) rather than localStorage, which
 // overflows its ~5MB quota once exhibit page images are attached.
-const CASE_STORAGE_KEY = "magistrateCaseData";
-let caseStateLoaded = false; // blocks saves until the stored case has been restored
+// The key is per user so a shared browser never shows one account's case to another.
+const LEGACY_CASE_STORAGE_KEY = "magistrateCaseData"; // pre-per-user key; cleared on load
+let caseStorageKey = null;    // "opencase:case:<userId>", set once we know who is logged in
+let caseStateLoaded = false;  // blocks saves until the stored case has been restored
 let saveCaseTimer = null;
+let cloudSyncHash = null;     // fingerprint of the case at the last cloud save/load
 
 function saveCaseState() {
-  if (!caseStateLoaded || !window.idbKeyval) return;
+  if (!caseStateLoaded || !caseStorageKey || !window.idbKeyval) return;
 
   // Debounce: renderAll can fire several times for a single user action
   clearTimeout(saveCaseTimer);
   saveCaseTimer = setTimeout(() => {
-    idbKeyval.set(CASE_STORAGE_KEY, caseData).catch(err => {
+    idbKeyval.set(caseStorageKey, { caseData, cloudSyncHash }).catch(err => {
       console.error("Failed to save case locally:", err);
       logAI("Error", `Could not save case in this browser: ${err.message}`);
     });
@@ -2009,14 +2016,25 @@ function saveCaseState() {
 }
 
 /**
- * Restores the last saved case on page load
+ * Restores the logged-in user's last saved case on page load
  */
 async function loadCaseState() {
+  let restoredFromCloud = false;
   try {
-    const stored = window.idbKeyval ? await idbKeyval.get(CASE_STORAGE_KEY) : null;
-    if (stored && Array.isArray(stored.exhibits)) {
-      caseData = stored;
-      migrateExhibitsToGroupedFormat();
+    const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null));
+    if (me?.user?.id) caseStorageKey = `opencase:case:${me.user.id}`;
+
+    if (window.idbKeyval) {
+      await idbKeyval.del(LEGACY_CASE_STORAGE_KEY);
+      const stored = caseStorageKey ? await idbKeyval.get(caseStorageKey) : null;
+      if (stored && Array.isArray(stored.caseData?.exhibits)) {
+        caseData = stored.caseData;
+        cloudSyncHash = stored.cloudSyncHash ?? null;
+        migrateExhibitsToGroupedFormat();
+      } else if (caseStorageKey) {
+        // No copy in this browser (new device, or after logout): pick up the cloud copy
+        restoredFromCloud = await restoreCaseFromCloud();
+      }
     }
   } catch (err) {
     console.error("Failed to load saved case:", err);
@@ -2024,6 +2042,111 @@ async function loadCaseState() {
 
   caseStateLoaded = true;
   renderAll();
+  restorePleadingEditor(false);
+  if (restoredFromCloud) markCloudSynced();
+}
+
+/**
+ * Fetches this account's cloud case as a JSON string, or null if none is saved yet
+ */
+async function fetchCloudCasePayload() {
+  const res = await fetch('/api/case/load');
+  const result = await res.json().catch(() => ({}));
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(result.error || `Load failed (HTTP ${res.status})`);
+  return result.isCompressed ? decompressString(result.caseData) : result.caseData;
+}
+
+async function restoreCaseFromCloud() {
+  const payload = await fetchCloudCasePayload();
+  if (!payload) return false;
+
+  const restored = JSON.parse(payload);
+  if (!Array.isArray(restored?.exhibits)) return false;
+
+  caseData = restored;
+  migrateExhibitsToGroupedFormat();
+  return true;
+}
+
+/**
+ * Cheap fingerprint of the case, used to tell whether local edits differ from the cloud copy
+ */
+function fingerprintCase(data) {
+  const str = JSON.stringify(data);
+  let hash = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `${(hash >>> 0).toString(16)}:${str.length}`;
+}
+
+function markCloudSynced() {
+  cloudSyncHash = fingerprintCase(caseData);
+  saveCaseState();
+}
+
+function caseHasContent() {
+  const info = caseData.caseInfo || {};
+  return caseData.exhibits.length > 0
+    || (caseData.timeline || []).length > 0
+    || Boolean(caseData.claimSummary)
+    || (Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean(caseData.relief))
+    || ['plaintiff', 'defendant', 'county', 'caseNumber', 'judge'].some(field => info[field]);
+}
+
+function hasUnsyncedChanges() {
+  return caseHasContent() && fingerprintCase(caseData) !== cloudSyncHash;
+}
+
+/**
+ * Replaces the current case with an empty one (Reset All). The empty case is saved
+ * locally, so the cloud copy isn't automatically restored over it on the next load.
+ */
+function startEmptyCase() {
+  caseData = createEmptyCase();
+  editingState = null;
+
+  const paperContainer = document.getElementById("pleadingPaper");
+  if (paperContainer) paperContainer.innerHTML = "";
+  const modalContainer = document.getElementById("pleadingModal");
+  if (modalContainer) modalContainer.style.display = "none";
+
+  renderAll();
+}
+
+/**
+ * Removes this user's case from the browser (used on logout)
+ */
+async function clearLocalCaseState() {
+  clearTimeout(saveCaseTimer);
+  caseStateLoaded = false; // stop any further autosave before the page goes away
+  try {
+    if (window.idbKeyval && caseStorageKey) await idbKeyval.del(caseStorageKey);
+  } catch (err) {
+    console.error("Failed to clear saved case:", err);
+  }
+}
+
+/**
+ * Puts a saved pleading back into the editor. Without this, the next export reads the
+ * empty editor and overwrites caseData.pleading.html.
+ */
+function restorePleadingEditor(openEditor) {
+  const paperContainer = document.getElementById("pleadingPaper");
+  if (!paperContainer || !caseData.pleading?.html) return;
+
+  paperContainer.innerHTML = caseData.pleading.html;
+  paperContainer.setAttribute("contenteditable", "true");
+  paperContainer.style.outline = "none";
+  injectPleadingToolbar(paperContainer);
+  paperContainer.oninput = () => savePleadingToCaseData(paperContainer);
+
+  if (openEditor) {
+    const modalContainer = document.getElementById("pleadingModal");
+    if (modalContainer) modalContainer.style.display = "block";
+  }
 }
 
 /**
@@ -2643,53 +2766,50 @@ async function decompressString(base64Str) {
 }
 
 // --- CLOUD SAVE ---
+/**
+ * Compresses the case and saves it to the server. Throws on failure.
+ */
+async function saveCaseToCloud() {
+  const rawData = exportCaseJSON(true);
+
+  // Convert the data URL string into plain text through a FileReader, exactly as a file download does
+  const blob = await (await fetch(rawData)).blob();
+  const cleanJsonText = await blob.text();
+
+  console.log(`Original Size: ${(cleanJsonText.length / 1024 / 1024).toFixed(2)} MB`);
+
+  // Compress the identical text that reader.readAsText produces
+  const compressedData = await compressString(cleanJsonText);
+  console.log(`Compressed Size: ${(compressedData.length / 1024 / 1024).toFixed(2)} MB`);
+
+  const res = await fetch('/api/case/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ caseData: compressedData, isCompressed: true })
+  });
+
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.error || `Save failed (HTTP ${res.status})`);
+  markCloudSynced();
+}
+
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async () => {
   try {
-    const rawData = exportCaseJSON(true);
-
-    // Convert the data URL string into plain text through a FileReader, exactly as a file download does
-    const blob = await (await fetch(rawData)).blob();
-    const cleanJsonText = await blob.text();
-
-    console.log(`Original Size: ${(cleanJsonText.length / 1024 / 1024).toFixed(2)} MB`);
-
-    // Compress the identical text that reader.readAsText produces
-    const compressedData = await compressString(cleanJsonText);
-    console.log(`Compressed Size: ${(compressedData.length / 1024 / 1024).toFixed(2)} MB`);
-
-    const res = await fetch('/api/case/save', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caseData: compressedData, isCompressed: true })
-    });
-
-    const result = await res.json();
-    if (res.ok) {
-      alert('✅ Case compressed and saved to cloud!');
-    } else {
-      alert(`❌ Error: ${result.error}`);
-    }
+    await saveCaseToCloud();
+    alert('✅ Case compressed and saved to cloud!');
   } catch (err) {
-    alert(err);
+    alert(`❌ Error: ${err.message}`);
   }
 });
 
 // --- CLOUD LOAD ---
 document.getElementById('cloudLoadBtn')?.addEventListener('click', async () => {
   try {
-    const res = await fetch('/api/case/load');
-    const result = await res.json();
-
-    if (!res.ok) return alert(`❌ ${result.error}`);
-
-    let payload = result.caseData;
-
-    if (result.isCompressed) {
-      payload = await decompressString(payload);
-    }
+    const payload = await fetchCloudCasePayload();
+    if (!payload) return alert('❌ No cloud case saved yet for this account.');
 
     // Direct call with decompressed payload
-    processCaseData(payload, "Cloud Backup");
+    if (processCaseData(payload, "Cloud Backup")) markCloudSynced();
 
   } catch (err) {
     alert('❌ Error loading or decompressing case: ' + err.message);
