@@ -207,10 +207,9 @@
       }
     }
 
-    async function resetCaseData() {
-      if (confirm("Are you sure you want to clear all case data? This cannot be undone.")) {
-        await clearLocalCaseState();
-        location.reload();
+    function resetCaseData() {
+      if (confirm("Start over with an empty case?\n\nThis clears the case in this browser. Your cloud copy stays until you save over it.")) {
+        startEmptyCase();
       }
     }
 

@@ -1,25 +1,29 @@
 const LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";
 const MODEL_NAME = "google/gemma-4-12b-qat";
 
-let caseData = {
-  stage: "INTAKE",
-  partyRole: "PLAINTIFF",
-  exhibits: [],
-  timeline: [],
-  claimSummary: "",
-  relief: "",
-  arguments: [],
-  caseInfo: {
-    plaintiff: "",
-    defendant: "",
-    county: "",
-    caseNumber: "",
-    judge: "",
-    courtType: "Superior Court"
-  },
-  pleading: {     
-  }
-};
+function createEmptyCase() {
+  return {
+    stage: "INTAKE",
+    partyRole: "PLAINTIFF",
+    exhibits: [],
+    timeline: [],
+    claimSummary: "",
+    relief: "",
+    arguments: [],
+    caseInfo: {
+      plaintiff: "",
+      defendant: "",
+      county: "",
+      caseNumber: "",
+      judge: "",
+      courtType: "Superior Court"
+    },
+    pleading: {
+    }
+  };
+}
+
+let caseData = createEmptyCase();
 
 // Tracks active inline editing { category: 'facts', index: 0 }
 let editingState = null;
@@ -1926,7 +1930,23 @@ function hasUnsyncedChanges() {
 }
 
 /**
- * Removes this user's case from the browser (used on logout and Reset All)
+ * Replaces the current case with an empty one (Reset All). The empty case is saved
+ * locally, so the cloud copy isn't automatically restored over it on the next load.
+ */
+function startEmptyCase() {
+  caseData = createEmptyCase();
+  editingState = null;
+
+  const paperContainer = document.getElementById("pleadingPaper");
+  if (paperContainer) paperContainer.innerHTML = "";
+  const modalContainer = document.getElementById("pleadingModal");
+  if (modalContainer) modalContainer.style.display = "none";
+
+  renderAll();
+}
+
+/**
+ * Removes this user's case from the browser (used on logout)
  */
 async function clearLocalCaseState() {
   clearTimeout(saveCaseTimer);
