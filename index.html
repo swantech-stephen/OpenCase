@@ -14,165 +14,171 @@
 </head>
 <body>
 
-  <!-- Mobile Top Navigation & Compact Log Header -->
-  <header class="mobile-nav">
-    <div class="mobile-header-top">
-      <span class="mobile-title">OpenCase</span>
-      <div class="mobile-controls">
-        <a id="admin-link-mobile" href="/admin" style="display: none; color: #818cf8; font-weight: bold; text-decoration: none; font-size: 0.8rem; margin-right: 8px;">🛡️ Admin</a>
-        <button onclick="handleLogout()" class="btn-action btn-danger">🔒 Log Out</button>
-      </div>
+  <header class="app-bar">
+    <span class="brand">OpenCase</span>
+    <span id="matterTitle" class="matter-title">New case</span>
+    <div class="app-bar-status">
+      <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
+      <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
     </div>
-    
-    <!-- Compact Action Log Strip for Mobile Top -->
-    <details class="mobile-log-drawer">
-      <summary>🟢 Recent Action Log</summary>
-      <div id="mobileAgentLog" class="mobile-log-content"></div>
-    </details>
+    <a id="admin-link" href="/admin" class="hidden">Admin</a>
+    <button type="button" class="btn" onclick="handleLogout()">Log out</button>
   </header>
 
-  <!-- App Main Wrapper -->
   <div id="app-container">
 
-    <!-- CENTER WORKSPACE (Appears First on Mobile) -->
+    <!-- WORKSPACE (first on mobile) -->
     <main id="workspace">
       <div class="header-bar">
-        <h2>OpenCase Workspace</h2>
-        <!-- New Role Toggle Selector -->
-      <div class="role-selector-container">
-        <label for="partyRoleSelect"><strong>Case Role:</strong></label>
-        <select id="partyRoleSelect" class="role-dropdown" onchange="handleRoleChange(this.value)">
-          <option value="PLAINTIFF">⚖️ Prosecution / Plaintiff</option>
-          <option value="DEFENDANT" selected>🛡️ Defense / Citation Appeal</option>
-        </select>
-      </div>
+        <h2>Case workspace</h2>
         <div class="header-actions">
-          <button id="startBtn" onclick="startCase()">Start / Resume Analysis</button>
-          <button class="btn-action" style="background: #10b981; color: white;" onclick="exportPrintableBinder()">🖨️ Export Binder</button>
-          <button class="btn-action" onclick="exportCaseJSON()">💾 Export JSON</button>
-          <button class="btn-action" onclick="triggerImportJSON()">📂 Import JSON</button>
-          <input type="file" id="importJsonInput" accept=".json" hidden onchange="importCaseJSON(event)">
-          <!-- New Cloud Controls -->
-            <button id="cloudSaveBtn" class="btn-toggle" style="border-color: #6366f1; color: #818cf8;">
-                ☁️ Save Cloud
-            </button>
-            <button id="cloudLoadBtn" class="btn-toggle" style="border-color: #10b981; color: #34d399;">
-                ☁️ Load Cloud
-            </button>
-          <button class="btn-action btn-danger" onclick="resetCaseData()">🗑️ Reset All</button>
-        </div>
-      </div>
-
-      <div id="aiPromptBox" class="prompt-box hidden">
-        <p id="aiQuestionText">AI Question will appear here...</p>
-        <div class="input-group">
-          <input type="text" id="userInput" placeholder="Type response and press Enter or Submit...">
-          <button onclick="handleUserSubmit()">Submit Answer</button>
-        </div>
-      </div>
-
-      <div class="output-section">
-        <h4>⚠️ Actions Required</h4>
-        <div id="actionItemsList">
-        </div>
-      </div>
-      <button onclick="generateLegalPleading()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Complaint
-      </button>
-      <button onclick="generateRequestForAdmissions()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Request For Admissions
-      </button>
-      <button onclick="generateInteroggatories()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Interoggatories
-      </button>
-      <button onclick="generateRequestForDocuments()" class="btn-action" style="background: #6366f1; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
-  ⚖️    Generate Request For Documents
-      </button>
-           <!-- Pleading Generator Modal -->
-      <div id="pleadingModal" class="modal" style="display:none;">
-        <div class="modal-content" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-            <div>
-              <button id="printPleadingBtn" onclick="window.print()" class="btn-toggle" style="background:#4f46e5; color:white;">🖨️ Print / Save PDF</button>
-              <button onclick="document.getElementById('pleadingModal').style.display='none'" class="btn-toggle">Close</button>
+          <label class="role-selector-container" for="partyRoleSelect">
+            <span class="field-label">Our side</span>
+            <select id="partyRoleSelect" class="field-input" onchange="handleRoleChange(this.value)">
+              <option value="PLAINTIFF">Plaintiff</option>
+              <option value="DEFENDANT">Defendant</option>
+            </select>
+          </label>
+          <button id="startBtn" type="button" class="btn" data-requires-ai onclick="startCase()">Analyze case</button>
+          <details class="menu">
+            <summary class="btn btn-primary">New document</summary>
+            <div class="menu-list">
+              <button type="button" class="menu-item" id="newPleadingMenuItem" onclick="generateLegalPleading()">Complaint</button>
+              <button type="button" class="menu-item" onclick="generateRequestForAdmissions()">Requests for admission</button>
+              <button type="button" class="menu-item" onclick="generateInterrogatories()">Interrogatories</button>
+              <button type="button" class="menu-item" onclick="generateRequestForDocuments()">Requests for production</button>
             </div>
-          </div>
-    
-
-          <!-- Pleading Paper Document Container -->
-          <div id="pleadingPaper" class="pleading-paper" contenteditable="true">
-            <!-- Generated via JS -->
-          </div>
+          </details>
+          <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
+          <button id="cloudSaveBtn" type="button" class="btn">Save to cloud</button>
+          <details class="menu">
+            <summary class="btn">More</summary>
+            <div class="menu-list">
+              <button type="button" class="menu-item" id="cloudLoadBtn">Load from cloud</button>
+              <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON)</button>
+              <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file (JSON)</button>
+              <div class="menu-divider"></div>
+              <div class="menu-heading">Sample matters</div>
+              <button type="button" class="menu-item" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
+              <button type="button" class="menu-item" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
+              <div class="menu-divider"></div>
+              <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
+            </div>
+          </details>
+          <input type="file" id="importJsonInput" accept=".json" hidden onchange="importCaseJSON(event)">
         </div>
       </div>
-      <div class="output-section">
-        <h4>📌 Case Info</h4>
-        <ul id="caseInfoContainer"></ul>
+
+      <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
+        <h3 id="gettingStartedTitle">Build your case in four steps</h3>
+        <ol>
+          <li>Fill in the <strong>case details</strong>: court, county, parties and who is filing.</li>
+          <li>Add <strong>evidence</strong> in the panel on the left. Each file becomes an exhibit.</li>
+          <li>Build the <strong>chronology</strong>. Type <kbd>#</kbd> in an event to cite an exhibit.</li>
+          <li>Create <strong>documents</strong> and <strong>export the binder</strong> for court.</li>
+        </ol>
+        <div class="sample-actions">
+          <span class="muted">Want to look around first? Load a sample matter:</span>
+          <button type="button" class="btn" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
+          <button type="button" class="btn" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
+        </div>
+      </section>
+
+      <div id="aiPromptBox" class="prompt-box hidden" role="region" aria-label="Question from the AI assistant">
+        <p id="aiQuestionText">AI question will appear here.</p>
+        <div class="input-group">
+          <label for="userInput" class="visually-hidden">Your answer</label>
+          <input type="text" id="userInput" placeholder="Type your answer and press Enter">
+          <button type="button" class="btn btn-primary" onclick="handleUserSubmit()">Submit answer</button>
+        </div>
       </div>
 
-      <div class="output-section">
-        <h4>📅 Chronological Timeline / Admissions</h4>
+      <section class="output-section" aria-labelledby="actionsTitle">
+        <h4 id="actionsTitle">Actions required</h4>
+        <div id="actionItemsList"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="caseDetailsTitle">
+        <h4 id="caseDetailsTitle">Case details</h4>
+        <div id="caseInfoContainer"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="chronologyTitle">
+        <h4 id="chronologyTitle">Chronology</h4>
+        <p class="section-hint">Facts in date order. Statuses track the other side's admissions.</p>
         <div id="timelineList"></div>
-      </div>
+      </section>
 
-      <div class="output-section">
-        <div class="section-header">
-          <h4>⚖️ Statement of Claim</h4>
-          <button class="btn-action" onclick="editItem('claim')">✏️ Edit</button>
-        </div>
-        <p id="claimSummaryView" class="claim-box" style="white-space: pre-wrap;"><em>Not generated yet.</em></p>
-      </div>
+      <section class="output-section" aria-labelledby="claimTitle">
+        <h4 id="claimTitle">Statement of claim</h4>
+        <div id="claimSummaryView"></div>
+      </section>
 
-      <div class="output-section">
+      <section class="output-section" aria-labelledby="reliefTitle">
+        <h4 id="reliefTitle">Prayer for relief</h4>
+        <div id="reliefSummaryView"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="documentsTitle">
         <div class="section-header">
-          <h4>⚖️ Prayer for Relief</h4>
-          <button class="btn-action" onclick="editItem('relief')">✏️ Edit</button>
+          <h4 id="documentsTitle">Documents</h4>
         </div>
-        <p id="reliefSummaryView" class="relief-box" style="white-space: pre-wrap;"><em>Not generated yet.</em></p>
-      </div>
-      
- 
+        <p class="section-hint">Each document you create is kept here. Creating a new one never overwrites an earlier draft.</p>
+        <ul id="draftsList" class="drafts-list"></ul>
+      </section>
     </main>
 
-    <!-- LEFT SIDEBAR (Appears Below Center Workspace on Mobile) -->
-    <aside id="sidebar-left">
-      <h3>📂 Exhibit Vault</h3>
-      <div class="drop-zone" id="dropZone">
-        <p>📥 Drag & Drop File</p>
-        <small>or click to browse</small>
+    <!-- EVIDENCE -->
+    <aside id="sidebar-left" aria-labelledby="evidenceTitle">
+      <h3 id="evidenceTitle" class="panel-heading">Evidence</h3>
+      <p class="panel-hint">PDFs, images, Word documents and text files. Each file becomes an exhibit.</p>
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Add evidence files">
+        <strong>Drop files here</strong>
+        <span>or click to browse</span>
         <input type="file" id="fileInput" hidden multiple>
       </div>
       <div id="exhibitList"></div>
-      <h3>📂 Answer</h3>
-      <div class="drop-zone" id="answerDropZone">
-        <p>📥 Drag & Drop File</p>
-        <small>or click to browse</small>
-        <input type="file" id="answerInput" hidden multiple>
-      </div>
-      <div id="answerList"></div>
     </aside>
 
-    <!-- RIGHT SIDEBAR (Desktop Log Panel) -->
-    <aside id="sidebar-right">
-      <div class="sidebar-top-bar">
-        <a id="admin-link" href="/admin" style="display: none; margin-right: 12px; color: #818cf8; font-weight: bold; text-decoration: none;">
-          🛡️ Admin Panel
-        </a>
-        <button onclick="handleLogout()" class="btn-logout">
-          🔒 Log Out
-        </button>
-      </div>
-
-      <h3>🟢 Action Log</h3>
-      <hr>
-      <div id="agentLog"></div>
+    <!-- ACTIVITY -->
+    <aside id="sidebar-right" aria-labelledby="activityTitle">
+      <h3 id="activityTitle" class="panel-heading">Activity</h3>
+      <div id="agentLog" aria-live="polite"></div>
     </aside>
 
   </div>
 
-  <!-- Tag Autocomplete Dropdown -->
-  <div id="exhibitTagDropdown" class="tag-dropdown hidden"></div>
+  <!-- Document editor -->
+  <dialog id="pleadingModal" class="editor-dialog" aria-labelledby="pleadingTitle">
+    <div class="editor-header">
+      <h2 id="pleadingTitle">Document</h2>
+      <div class="editor-header-actions">
+        <button type="button" class="btn" onclick="printActiveDraft()">Print / Save PDF</button>
+        <button type="button" class="btn btn-primary" onclick="closeDraftEditor()">Done</button>
+      </div>
+    </div>
+    <div class="editor-body">
+      <div id="pleadingPaper" class="pleading-paper" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="pleadingTitle"></div>
+    </div>
+  </dialog>
 
+  <!-- Binder preview (sandboxed: no access to this page, cookies or storage) -->
+  <dialog id="binderModal" class="binder-dialog" aria-labelledby="binderTitle">
+    <div class="editor-header">
+      <h2 id="binderTitle">Case binder</h2>
+      <div class="editor-header-actions">
+        <span class="muted">Use Print in the binder to print or save a PDF.</span>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('binderModal').close()">Close</button>
+      </div>
+    </div>
+    <iframe id="binderFrame" class="binder-frame" sandbox="allow-scripts allow-modals" title="Case binder preview"></iframe>
+  </dialog>
+
+  <!-- Tag Autocomplete Dropdown -->
+  <div id="exhibitTagDropdown" class="tag-dropdown hidden" role="listbox" aria-label="Exhibits"></div>
+
+  <script src="ui.js"></script>
+  <script src="sample-matters.js"></script>
   <script src="app.js"></script>
   <script>
     // Check role on app initialization
@@ -180,22 +186,30 @@
       .then(res => res.json())
       .then(data => {
         if (data.user && data.user.role === 'admin') {
-          const adminLink = document.getElementById('admin-link');
-          const mobileAdminLink = document.getElementById('admin-link-mobile');
-          if (adminLink) adminLink.style.display = 'inline-block';
-          if (mobileAdminLink) mobileAdminLink.style.display = 'inline-block';
+          document.getElementById('admin-link')?.classList.remove('hidden');
         }
       }).catch(() => {});
 
     async function handleLogout() {
       // The browser copy is cleared on logout, so offer to keep unsynced work in the cloud first
       if (hasUnsyncedChanges()) {
-        if (!confirm("You have changes that aren't saved to the cloud. Save them and log out?\n\nChoose Cancel to stay logged in.")) return;
-        try {
-          await saveCaseToCloud();
-        } catch (err) {
-          alert(`Couldn't save to the cloud, so you're still logged in: ${err.message}`);
-          return;
+        const choice = await openDialog({
+          title: "Save before logging out?",
+          message: "Some changes aren't saved to the cloud yet. Logging out removes this case from this browser.",
+          actions: [
+            { label: "Cancel", value: "cancel" },
+            { label: "Log out without saving", value: "discard" },
+            { label: "Save and log out", value: "save", variant: "primary" }
+          ]
+        });
+        if (!choice) return;
+        if (choice === "save") {
+          try {
+            await saveCaseToCloud();
+          } catch (err) {
+            notify(`Couldn't save to the cloud, so you're still logged in: ${err.message}`, "error");
+            return;
+          }
         }
       }
 
@@ -207,27 +221,22 @@
       }
     }
 
-    function resetCaseData() {
-      if (confirm("Start over with an empty case?\n\nThis clears the case in this browser. Your cloud copy stays until you save over it.")) {
+    async function resetCaseData() {
+      const confirmed = await confirmDialog({
+        title: "Start over with an empty case?",
+        message: "This clears the case in this browser. Your cloud copy stays until you save over it.",
+        confirmLabel: "Start over",
+        danger: true
+      });
+      if (confirmed) {
         startEmptyCase();
+        notify("Started a new, empty case.", "success");
       }
     }
 
     function exportCaseJSON(cloud=false) {
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (!paperContainer) {
-    console.error("Element #pleadingPaper not found.");
-    return;
-  }
-
-  // Ensure the pleading object exists before setting properties
-  if (!caseData.pleading) {
-    caseData.pleading = {};
-  }
-
-  // 1. FIXED: Use innerHTML instead of .html
-  caseData.pleading.html = paperContainer.innerHTML;
-  caseData.pleading.lastSaved = new Date().toISOString();
+  // Make sure edits in an open document are in caseData before exporting
+  flushActiveDraft();
 
   // 2. Export the updated caseData object
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(caseData, null, 2));
@@ -264,24 +273,23 @@ function processCaseData(payload, sourceName = "Imported Data") {
 
     // 2. Validate and populate caseData (Exact original logic)
     if (typeof importedData === "object" && importedData !== null && Array.isArray(importedData.exhibits)) {
+      closeDraftEditor();
       caseData = importedData;
 
       // Convert old flat format exhibits to Page 1 format upon import
       migrateExhibitsToGroupedFormat();
+      normalizeCaseData();
 
       renderAll();
 
-      // --- RESTORE PLEADING IF PRESENT ---
-      restorePleadingEditor(true);
-
       logAI("Case Imported", `Successfully imported "${sourceName}".`);
-      alert("Case successfully imported and migrated to grouped exhibit format!");
+      notify(`Loaded "${sourceName}".`, "success");
       return true;
     } else {
-      alert("Invalid case file format.");
+      notify("That file isn't an OpenCase case file.", "error");
     }
   } catch (err) {
-    alert("Error parsing JSON file: " + err.message);
+    notify("Couldn't read that case file: " + err.message, "error");
   }
   return false;
 }

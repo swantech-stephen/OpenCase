@@ -9,6 +9,8 @@ npm run start
 
 Open http://localhost:13641. The first account you register becomes the admin; later accounts wait for the admin to approve them at `/admin`.
 
+To look around without real data, choose **More → Sample matters** in the workspace. There is one represented-by-counsel matter and one self-represented matter, and every name and detail in them is fictional.
+
 ## Configuration
 
 | Variable | Default | Notes |

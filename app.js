@@ -1,6 +1,12 @@
 const LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";
 const MODEL_NAME = "google/gemma-4-12b-qat";
 
+// Georgia trial courts offered in Case details
+const COURT_TYPES = ["Magistrate Court", "State Court", "Superior Court"];
+
+// Who signs the filings: an attorney for the party, or the party themself (pro se)
+const FILING_PARTY = { REPRESENTED: "REPRESENTED", SELF: "SELF" };
+
 function createEmptyCase() {
   return {
     stage: "INTAKE",
@@ -16,11 +22,45 @@ function createEmptyCase() {
       county: "",
       caseNumber: "",
       judge: "",
-      courtType: "Superior Court"
+      courtType: "Superior Court",
+      filingParty: FILING_PARTY.REPRESENTED,
+      counselName: "",
+      counselBarNumber: "",
+      counselFirm: "",
+      filerAddress: "",
+      filerPhone: "",
+      filerEmail: "",
+      serveOnName: "",
+      serveOnAddress: ""
     },
-    pleading: {
-    }
+    drafts: []
   };
+}
+
+/**
+ * Brings older or imported case data up to the current shape
+ */
+function normalizeCaseData() {
+  if (!caseData.caseInfo) caseData.caseInfo = {};
+  const info = caseData.caseInfo;
+  // Cases saved before filing-party mode were all built for self-represented litigants;
+  // an empty one gets the same default as a brand-new case
+  if (!info.filingParty) info.filingParty = caseHasContent() ? FILING_PARTY.SELF : FILING_PARTY.REPRESENTED;
+  if (!info.courtType) info.courtType = "Superior Court";
+
+  if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
+  caseData.timeline.forEach(item => {
+    // Blank dates used to be stored as the word "Undated", which leaked into pleadings
+    if (item && typeof item === "object" && item.date === "Undated") item.date = "";
+  });
+
+  // The single shared pleading becomes the first entry in the documents list
+  if (!Array.isArray(caseData.drafts)) caseData.drafts = [];
+  if (caseData.pleading?.html && caseData.drafts.length === 0) {
+    const savedAt = caseData.pleading.lastSaved || new Date().toISOString();
+    caseData.drafts.push({ id: newDraftId(), type: "pleading", title: "Saved document", html: caseData.pleading.html, createdAt: savedAt, updatedAt: savedAt });
+  }
+  delete caseData.pleading;
 }
 
 let caseData = createEmptyCase();
@@ -85,66 +125,123 @@ function reindexExhibits() {
  */
 function renderAll() {
   syncRoleUI();
+  renderMatterHeader();
   renderExhibits();
   renderActionItems();
   renderCaseInfo();
   renderTimeline();
   renderClaim();
   renderRelief();
+  renderDrafts();
+  applyAiAvailability();
   saveCaseState();
+}
+
+/**
+ * App bar title, sample badge, getting-started card and role-specific labels
+ */
+function renderMatterHeader() {
+  const info = caseData.caseInfo || {};
+  const titleEl = document.getElementById("matterTitle");
+  if (titleEl) {
+    const caption = info.plaintiff || info.defendant
+      ? `${info.plaintiff || "Plaintiff"} v. ${info.defendant || "Defendant"}`
+      : "New case";
+    titleEl.innerHTML = `${esc(caption)}${caseData.isSample ? '<span class="sample-badge">Sample</span>' : ""}`;
+    document.title = caption === "New case" ? "OpenCase" : `${caption} – OpenCase`;
+  }
+
+  document.getElementById("gettingStarted")?.classList.toggle("hidden", caseHasContent());
+
+  const pleadingItem = document.getElementById("newPleadingMenuItem");
+  if (pleadingItem) {
+    pleadingItem.textContent = caseData.partyRole === "DEFENDANT" ? "Answer and counterclaim" : "Complaint";
+  }
 }
 /**
  * Renders the Basic Case Information Form.
  */
 function renderCaseInfo() {
-  const container = document.getElementById("caseInfoContainer") || document.getElementById("factsContainer");
+  const container = document.getElementById("caseInfoContainer");
   if (!container) return;
 
-  if (!caseData.caseInfo) {
-    caseData.caseInfo = { plaintiff: "", defendant: "", county: "", caseNumber: "", judge: "", courtType: "Magistrate Court" };
-  }
-
+  if (!caseData.caseInfo) caseData.caseInfo = createEmptyCase().caseInfo;
   const info = caseData.caseInfo;
+  const isRepresented = info.filingParty === FILING_PARTY.REPRESENTED;
+  const ourSide = caseData.partyRole === "DEFENDANT" ? "Defendant" : "Plaintiff";
 
   container.innerHTML = `
-    <div style="background: #181825; border: 1px solid #313244; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-      <strong style="font-size: 0.9rem; color: #a6adc8; display: block; margin-bottom: 10px;">⚖️ Basic Case Information</strong>
-      
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-        <div>
-          <label style="font-size: 0.75rem; color: #7f849c; display: block;">Plaintiff(s)</label>
-          <input type="text" id="info-plaintiff" value="${(info.plaintiff || '').replace(/"/g, '&quot;')}" placeholder="e.g. John Doe" onchange="updateCaseInfoField('plaintiff', this.value)" style="width: 100%; background: #1e1e2e; color: #fff; border: 1px solid #45475a; border-radius: 4px; padding: 6px; font-size: 0.85rem;" />
-        </div>
-        <div>
-          <label style="font-size: 0.75rem; color: #7f849c; display: block;">Defendant(s)</label>
-          <input type="text" id="info-defendant" value="${(info.defendant || '').replace(/"/g, '&quot;')}" placeholder="e.g. Jane Smith / Acme Corp" onchange="updateCaseInfoField('defendant', this.value)" style="width: 100%; background: #1e1e2e; color: #fff; border: 1px solid #45475a; border-radius: 4px; padding: 6px; font-size: 0.85rem;" />
-        </div>
+    <div class="field-grid">
+      <div class="field">
+        <label class="field-label" for="info-courtType">Court</label>
+        <select id="info-courtType" class="field-input" onchange="updateCaseInfoField('courtType', this.value)">
+          ${COURT_TYPES.map(court => `<option ${info.courtType === court ? "selected" : ""}>${esc(court)}</option>`).join("")}
+        </select>
       </div>
+      ${caseField("county", "County", { placeholder: "e.g. Fulton County" })}
+      ${caseField("caseNumber", "Case / docket number", { placeholder: "Leave blank until filed" })}
+      ${caseField("judge", "Presiding judge", { placeholder: "e.g. Hon. Alex Smith" })}
+    </div>
+    <div class="field-grid">
+      ${caseField("plaintiff", "Plaintiff(s)", { placeholder: "Full legal name" })}
+      ${caseField("defendant", "Defendant(s)", { placeholder: "Full legal name" })}
+    </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-        <div>
-          <label style="font-size: 0.75rem; color: #7f849c; display: block;">County</label>
-          <input type="text" id="info-county" value="${(info.county || '').replace(/"/g, '&quot;')}" placeholder="e.g. Fulton County" onchange="updateCaseInfoField('county', this.value)" style="width: 100%; background: #1e1e2e; color: #fff; border: 1px solid #45475a; border-radius: 4px; padding: 6px; font-size: 0.85rem;" />
-        </div>
-        <div>
-          <label style="font-size: 0.75rem; color: #7f849c; display: block;">Case / Docket #</label>
-          <input type="text" id="info-caseNumber" value="${(info.caseNumber || '').replace(/"/g, '&quot;')}" placeholder="e.g. 24MC-01234" onchange="updateCaseInfoField('caseNumber', this.value)" style="width: 100%; background: #1e1e2e; color: #fff; border: 1px solid #45475a; border-radius: 4px; padding: 6px; font-size: 0.85rem;" />
-        </div>
-        <div>
-          <label style="font-size: 0.75rem; color: #7f849c; display: block;">Presiding Judge</label>
-          <input type="text" id="info-judge" value="${(info.judge || '').replace(/"/g, '&quot;')}" placeholder="e.g. Hon. Alex Smith" onchange="updateCaseInfoField('judge', this.value)" style="width: 100%; background: #1e1e2e; color: #fff; border: 1px solid #45475a; border-radius: 4px; padding: 6px; font-size: 0.85rem;" />
-        </div>
+    <p class="subsection-title">Who is filing for the ${ourSide.toLowerCase()}?</p>
+    <div class="radio-row" role="radiogroup" aria-label="Who is filing">
+      <label><input type="radio" name="filingParty" value="${FILING_PARTY.REPRESENTED}" ${isRepresented ? "checked" : ""} onchange="setFilingParty(this.value)"> An attorney (represented)</label>
+      <label><input type="radio" name="filingParty" value="${FILING_PARTY.SELF}" ${!isRepresented ? "checked" : ""} onchange="setFilingParty(this.value)"> The ${ourSide.toLowerCase()} (self-represented / pro se)</label>
+    </div>
+
+    ${isRepresented ? `
+      <p class="subsection-title">Counsel for ${ourSide}</p>
+      <div class="field-grid">
+        ${caseField("counselName", "Attorney name")}
+        ${caseField("counselBarNumber", "Georgia Bar No.")}
+        ${caseField("counselFirm", "Firm")}
       </div>
+    ` : `
+      <p class="subsection-title">${ourSide}'s contact details</p>
+    `}
+    <div class="field-grid">
+      ${caseField("filerAddress", "Mailing address", { multiline: true, placeholder: "Street\nCity, State ZIP" })}
+      ${caseField("filerPhone", "Telephone", { type: "tel" })}
+      ${caseField("filerEmail", "Email", { type: "email" })}
+    </div>
+
+    <p class="subsection-title">Serve documents on</p>
+    <div class="field-grid">
+      ${caseField("serveOnName", "Name", { placeholder: `The ${ourSide === "Plaintiff" ? "defendant" : "plaintiff"} or their attorney` })}
+      ${caseField("serveOnAddress", "Address", { multiline: true, placeholder: "Street\nCity, State ZIP" })}
     </div>
   `;
 }
 
 /**
- * Syncs case info input updates directly into application state.
+ * One labelled Case details input bound to caseData.caseInfo[field]
+ */
+function caseField(field, label, { type = "text", placeholder = "", multiline = false } = {}) {
+  const value = caseData.caseInfo?.[field] || "";
+  const id = `info-${field}`;
+  const input = multiline
+    ? `<textarea id="${id}" class="field-input" rows="2" placeholder="${esc(placeholder)}" oninput="updateCaseInfoField('${field}', this.value)">${esc(value)}</textarea>`
+    : `<input id="${id}" type="${type}" class="field-input" value="${esc(value)}" placeholder="${esc(placeholder)}" oninput="updateCaseInfoField('${field}', this.value)" />`;
+  return `<div class="field"><label class="field-label" for="${id}">${esc(label)}</label>${input}</div>`;
+}
+
+function setFilingParty(value) {
+  updateCaseInfoField("filingParty", value);
+  renderCaseInfo();
+}
+
+/**
+ * Syncs case info input updates directly into application state (on every keystroke,
+ * so a re-render elsewhere never discards what was typed).
  */
 function updateCaseInfoField(field, value) {
   if (!caseData.caseInfo) caseData.caseInfo = {};
   caseData.caseInfo[field] = value.trim();
+  if (field === "plaintiff" || field === "defendant") renderMatterHeader();
   saveCaseState();
 }
 
@@ -153,10 +250,11 @@ function logAI(action, reasoning) {
   const logDiv = document.getElementById("agentLog");
   if (!logDiv) return;
   const entry = document.createElement("div");
-  entry.className = "log-entry";
+  entry.className = action === "Error" ? "log-entry is-error" : "log-entry";
+  // Reasoning can be model output or file names, so it is always escaped
   entry.innerHTML = `
-    <div class="log-title">⚡ ${action}</div>
-    <div class="log-reasoning">${reasoning}</div>
+    <div class="log-title">${esc(action)}</div>
+    <div class="log-reasoning">${esc(reasoning)}</div>
     <div class="log-time">${new Date().toLocaleTimeString()}</div>
   `;
   logDiv.prepend(entry);
@@ -193,37 +291,24 @@ function renderActionItems() {
 
   const items = getActionItems();
 
-  if (items.length === 0 && caseData.exhibits.length > 0) {
-    actionListEl.innerHTML = `
-      <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 6px; padding: 10px; font-size: 0.85rem; color: #10b981;">
-        ✅ <strong>All actions complete!</strong> All exhibits have user context provided.
-      </div>
-    `;
+  if (caseData.exhibits.length === 0) {
+    actionListEl.innerHTML = `<p class="notice-warning">No evidence yet. Add files in the Evidence panel to start building the case.</p>`;
     return;
   }
-  else if (items.length === 0 && caseData.exhibits.length === 0) {
-    actionListEl.innerHTML = `
-      <div style="margin-bottom: 12px; font-size: 0.9rem; color: #f59e0b; font-weight: bold;">
-        ⚠️ <strong>No Exhibits Uploaded!</strong> You must add exhibits to create a case.
-      </div>
-    `;
+  if (items.length === 0) {
+    actionListEl.innerHTML = `<p class="notice-success">All exhibits have a description.</p>`;
     return;
   }
 
   actionListEl.innerHTML = `
-    <div style="margin-bottom: 12px; font-size: 0.9rem; color: #f59e0b; font-weight: bold;">
-      ⚠️ Pending Actions (${items.length} exhibit${items.length > 1 ? 's' : ''} require your input):
-    </div>
+    <p class="notice-warning">${items.length} exhibit${items.length > 1 ? "s need" : " needs"} a description:</p>
     ${items.map(item => `
-      <div class="action-item-card" style="background: #252640; border-left: 4px solid #f59e0b; border-radius: 4px; padding: 10px; margin-bottom: 8px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-          <strong style="font-size: 0.85rem; color: #fff;">📌 ${item.exhibitId}${item.sourceFile ? ` (${item.sourceFile})` : ''}</strong>
-          <span style="font-size: 0.75rem; color: #f59e0b; background: rgba(245, 158, 11, 0.2); padding: 2px 6px; border-radius: 4px;">User Context Needed</span>
-        </div>
-        <p style="font-size: 0.8rem; color: #ccc; margin-bottom: 6px;">Provide your notes/description for this exhibit.</p>
-        <div style="display: flex; gap: 6px;">
-          <input type="text" id="action-input-${item.exhibitIndex}" placeholder="Enter details about this exhibit..." style="flex: 1; background: #1e1e2e; color: #fff; border: 1px solid #444; border-radius: 4px; padding: 6px; font-size: 0.8rem;" />
-          <button class="btn-action" onclick="submitExhibitAction(${item.exhibitIndex})" style="background: #6366f1; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Save</button>
+      <div class="action-item-card">
+        <strong>${esc(item.exhibitId)}</strong>${item.sourceFile ? ` <span class="muted">(${esc(item.sourceFile)})</span>` : ""}
+        <div class="input-group">
+          <label class="visually-hidden" for="action-input-${item.exhibitIndex}">Description for ${esc(item.exhibitId)}</label>
+          <input type="text" class="field-input" id="action-input-${item.exhibitIndex}" placeholder="What is this document and why does it matter?" />
+          <button type="button" class="btn" onclick="submitExhibitAction(${item.exhibitIndex})">Save</button>
         </div>
       </div>
     `).join("")}
@@ -275,7 +360,8 @@ async function submitExhibitAction(index) {
   const val = inputEl ? inputEl.value.trim() : "";
 
   if (!val) {
-    alert("Please enter a description before saving.");
+    notify("Describe the exhibit before saving.", "error");
+    inputEl?.focus();
     return;
   }
 
@@ -298,6 +384,13 @@ if (dropZone && fileInput) {
   dropZone.addEventListener("click", (e) => {
     // Prevent triggering default file browser if clicking child elements
     if (e.target === dropZone || dropZone.contains(e.target)) {
+      fileInput.click();
+    }
+  });
+  // The drop zone is a role="button": open the file picker from the keyboard too
+  dropZone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
       fileInput.click();
     }
   });
@@ -343,7 +436,7 @@ async function handleFiles(files) {
 async function attachPageToExhibitGroup(file, pagePayload) {
   let targetExhibit;
 
-  // Option A: Append to target exhibit if "➕ Pg" was clicked
+  // Option A: Append to target exhibit if its "Page" button was clicked
   if (targetAppendExhibitIndex !== null && caseData.exhibits[targetAppendExhibitIndex]) {
     targetExhibit = caseData.exhibits[targetAppendExhibitIndex];
     // CLEAR IT IMMEDIATELY so future Drag-and-Drops don't append to this index
@@ -376,8 +469,8 @@ async function attachPageToExhibitGroup(file, pagePayload) {
    
   renderAll();
 
-  // Trigger optional AI processing
-  if (typeof analyzeAndStoreExhibit === "function") {
+  // Trigger optional AI processing (skipped when no model is connected, instead of logging a failure per file)
+  if (aiAvailable && typeof analyzeAndStoreExhibit === "function") {
     const exIdx = caseData.exhibits.indexOf(targetExhibit);
     await analyzeAndStoreExhibit(targetExhibit, exIdx);
   }
@@ -537,19 +630,27 @@ function movePage(exIndex, pageIndex, direction) {
 }
 
 // Delete a single page from an exhibit (or remove group if empty)
-function removePage(exIndex, pageIndex) {
-  if (confirm(`Delete Page ${pageIndex + 1} from ${caseData.exhibits[exIndex].id}?`)) {
-    caseData.exhibits[exIndex].pages.splice(pageIndex, 1);
-    
-    // If no pages left, delete the entire exhibit container
-    if (caseData.exhibits[exIndex].pages.length === 0) {
-      caseData.exhibits.splice(exIndex, 1);
-    }
-    
-    reindexExhibits();
-     
-    renderExhibits();
+async function removePage(exIndex, pageIndex) {
+  const exhibit = caseData.exhibits[exIndex];
+  if (!exhibit) return;
+  const isLastPage = exhibit.pages.length === 1;
+  const confirmed = await confirmDialog({
+    title: `Delete page ${pageIndex + 1} of ${exhibit.id}?`,
+    message: isLastPage ? `This is the only page, so ${exhibit.id} will be removed and later exhibits renumbered.` : "",
+    confirmLabel: "Delete page",
+    danger: true
+  });
+  if (!confirmed) return;
+
+  exhibit.pages.splice(pageIndex, 1);
+
+  // If no pages left, delete the entire exhibit container
+  if (exhibit.pages.length === 0) {
+    caseData.exhibits.splice(exIndex, 1);
   }
+
+  reindexExhibits();
+  renderAll();
 }
 
 // Trigger file prompt to append pages directly into an existing exhibit
@@ -596,8 +697,8 @@ async function streamFetchJSON(payload, actionTitle) {
     streamEntry = document.createElement("div");
     streamEntry.className = "log-entry active-stream";
     streamEntry.innerHTML = `
-      <div class="log-title">⚡ ${actionTitle} <span class="pulse-dot" style="color: #6366f1;">● Streaming</span></div>
-      <div class="stream-text" style="font-family: monospace; font-size: 0.78rem; opacity: 0.9; white-space: pre-wrap; word-break: break-word; margin-top: 6px; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 4px; border-left: 2px solid #6366f1;"></div>
+      <div class="log-title">${esc(actionTitle)} <span class="pulse-dot muted">(streaming…)</span></div>
+      <div class="stream-text"></div>
       <div class="log-time">${new Date().toLocaleTimeString()}</div>
     `;
     logDiv.prepend(streamEntry);
@@ -789,7 +890,7 @@ function renderExhibits() {
   if (!listEl) return;
 
   if (!caseData.exhibits || caseData.exhibits.length === 0) {
-    listEl.innerHTML = `<p style="color:#aaa; font-style:italic;">No exhibits uploaded yet.</p>`;
+    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No exhibits yet.</p>`;
     return;
   }
 
@@ -797,78 +898,80 @@ function renderExhibits() {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
     const isLastEx = exIdx === caseData.exhibits.length - 1;
+    const pageCount = (ex.pages || []).length;
 
     if (isEditing) {
       return `
-        <div class="exhibit-card" style="border: 2px solid #6366f1;">
-          <strong style="color: #6366f1;">Editing ${ex.id} Details</strong>
-          <div style="margin-top:8px;">
-            <label style="font-size:0.75rem; color:#aaa;">Exhibit Notes / Description:</label>
-            <textarea id="edit-ex-userDesc" style="width:100%; margin-bottom:6px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;">${ex.userDescription || ''}</textarea>
-            
-            <label style="font-size:0.75rem; color:#aaa;">AI Summary:</label>
-            <textarea id="edit-ex-desc" style="width:100%; margin-bottom:6px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;">${ex.description || ''}</textarea>
-            <label style="font-size:0.75rem; color:#aaa;">Attorney Notes:</label>
-            <textarea id="edit-ex-attdesc" style="width:100%; margin-bottom:6px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;">${ex.attorneyDescription || ''}</textarea>
-            <div style="display:flex; gap:6px; margin-top:4px;">
-              <button class="btn-action" onclick="saveInlineEdit('exhibits', ${exIdx})">💾 Save</button>
-              <button class="btn-action btn-danger" onclick="cancelInlineEdit()">❌ Cancel</button>
-            </div>
+        <div class="exhibit-card is-editing">
+          <strong>Editing ${esc(ex.id)}</strong>
+          <div class="field" style="margin-top: 8px;">
+            <label class="field-label" for="edit-ex-userDesc">Description</label>
+            <textarea id="edit-ex-userDesc" class="field-input" rows="2">${esc(ex.userDescription)}</textarea>
+          </div>
+          <div class="field" style="margin-top: 8px;">
+            <label class="field-label" for="edit-ex-attdesc">Attorney notes</label>
+            <textarea id="edit-ex-attdesc" class="field-input" rows="2">${esc(ex.attorneyDescription)}</textarea>
+          </div>
+          <div class="field" style="margin-top: 8px;">
+            <label class="field-label" for="edit-ex-desc">AI summary</label>
+            <textarea id="edit-ex-desc" class="field-input" rows="2">${esc(ex.description)}</textarea>
+          </div>
+          <div class="exhibit-toolbar">
+            <button type="button" class="btn btn-primary" onclick="saveInlineEdit('exhibits', ${exIdx})">Save</button>
+            <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
           </div>
         </div>
       `;
     }
 
     // Render individual pages inside this exhibit group
-    // Inside renderExhibits() mapping over (ex.pages || []):
-const pagesHtml = (ex.pages || []).map((page, pIdx) => {
-  const isFirstPg = pIdx === 0;
-  const isLastPg = pIdx === ex.pages.length - 1;
+    const pagesHtml = (ex.pages || []).map((page, pIdx) => {
+      const isFirstPg = pIdx === 0;
+      const isLastPg = pIdx === ex.pages.length - 1;
+      const label = page.pageLabel || `Pg ${pIdx + 1}`;
+      const preview = page.textExtract || page.rawText || "";
 
-  return `
-    <div class="page-card" style="background: #181825; border: 1px solid #313244; padding: 8px; border-radius: 6px; margin-top: 6px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 4px;">
-        <strong style="font-size: 0.8rem; color: #a6adc8;">📄 ${page.pageLabel || `Pg ${pIdx + 1}`}</strong>
-        <div style="display:flex; gap:2px;">
-          <button class="btn-action" onclick="movePage(${exIdx}, ${pIdx}, -1)" ${isFirstPg ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Page Up">⬆️</button>
-          <button class="btn-action" onclick="movePage(${exIdx}, ${pIdx}, 1)" ${isLastPg ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Page Down">⬇️</button>
-          <button class="btn-action" onclick="movePageToAnotherExhibit(${exIdx}, ${pIdx})" title="Move page to a different Exhibit group">↔️ Move</button>
-          <button class="btn-action btn-danger" onclick="removePage(${exIdx}, ${pIdx})" title="Delete Page">🗑️</button>
+      return `
+        <div class="page-card">
+          <div class="page-card-head">
+            <strong>${icon("file")} ${esc(label)}</strong>
+            <span class="row-actions">
+              <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, -1)" ${isFirstPg ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
+              <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, 1)" ${isLastPg ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
+              <button type="button" class="btn-action btn-icon" onclick="movePageToAnotherExhibit(${exIdx}, ${pIdx})" title="Move page to another exhibit">${icon("move", `Move ${label} to another exhibit`)}</button>
+              <button type="button" class="btn-action btn-icon btn-danger" onclick="removePage(${exIdx}, ${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
+            </span>
+          </div>
+          ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
+          ${page.imageBase64 ? `<img class="page-thumb" src="${esc(page.imageBase64)}" alt="${esc(label)}" />` : ""}
+          ${!page.imageBase64 && preview ? `<p class="page-text">${esc(preview)}</p>` : ""}
         </div>
-      </div>
-      <small style="color:#7f849c; display:block; margin: 2px 0;">(${page.sourceFile})</small>
-      ${page.imageBase64 ? `<img src="${page.imageBase64}" style="width:100%; border-radius:4px; margin:4px 0; max-height:120px; object-fit:contain; background:#000;" />` : ''}
-      ${page.textExtract ? `<p style="font-size:0.75rem; color:#bac2de; max-height:50px; overflow:hidden; text-overflow:ellipsis;">${page.textExtract}</p>` : ''}
-    </div>
-  `;
-}).join('');
+      `;
+    }).join("");
 
     return `
-      <div class="exhibit-card" style="background:#1e1e2e; border:1px solid #45475a; border-radius:8px; padding:12px; margin-bottom:12px;">
-        <div class="exhibit-badge" style="font-weight:bold; font-size:1rem; color:#cba6f7;">📂 ${ex.id} (${(ex.pages || []).length} Pgs)</div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <button class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Entire Exhibit Up">⬆️ Group</button>
-            <button class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Entire Exhibit Down">⬇️ Group</button>
-            <button class="btn-action" onclick="triggerAddPageToExhibit(${exIdx})" title="Add Page to this Exhibit">➕ Pg</button>  
-        <div class="action-btns" style="display: flex; gap: 3px;">
-            
-        <button class="btn-action" onclick="reanalyzeExhibit(${exIdx})" title="Force AI Re-analysis">
-          🔄 Reanalyze
-        </button>
-            <button class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit Notes">✏️</button>
-            <button class="btn-action btn-danger" onclick="removeItem('exhibits', ${exIdx})" title="Delete Entire Group">🗑️</button>
-          </div>
+      <div class="exhibit-card">
+        <div class="exhibit-card-head">
+          <span class="exhibit-badge">${esc(ex.id)}</span>
+          <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
+        </div>
+        <div class="exhibit-toolbar">
+          <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>
+          <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down">${icon("down")} Down</button>
+          <button type="button" class="btn-action" onclick="triggerAddPageToExhibit(${exIdx})" title="Add a page to this exhibit">${icon("plus")} Page</button>
+          <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
+          <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
+          <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
         </div>
 
-        ${ex.userDescription 
-          ? `<p style="margin-top:4px; font-size:0.85rem; color:#f59e0b;"><strong>Notes:</strong> ${ex.userDescription}</p>` 
-          : `<p style="margin-top:4px; font-size:0.8rem; color:#6c7086; font-style:italic;">No notes added.</p>`}
-        ${ex.attorneyDescription 
-          ? `<p style="margin-top:4px; font-size:0.85rem; color:#f59e0b;"><strong>Attorney Notes:</strong> ${ex.attorneyDescription}</p>` 
-          : `<p style="margin-top:4px; font-size:0.8rem; color:#6c7086; font-style:italic;">No notes added.</p>`}
-        ${ex.description ? `<p style="margin-top:4px; font-size:0.85rem;"><strong>AI Summary:</strong> ${ex.description}</p>` : ''}
-        <!-- Nested Pages Container -->
-        <div class="pages-container" style="margin-top:10px; border-top:1px dashed #45475a; padding-top:6px;">
+        ${ex.userDescription
+          ? `<p class="exhibit-note"><strong>Description:</strong> ${esc(ex.userDescription)}</p>`
+          : `<p class="exhibit-note is-empty">No description yet.</p>`}
+        ${ex.attorneyDescription
+          ? `<p class="exhibit-note"><strong>Attorney notes:</strong> ${esc(ex.attorneyDescription)}</p>`
+          : ""}
+        ${ex.description ? `<p class="exhibit-note"><strong>AI summary:</strong> ${esc(ex.description)}</p>` : ""}
+        <div class="pages-container">
           ${pagesHtml}
         </div>
       </div>
@@ -876,45 +979,53 @@ const pagesHtml = (ex.pages || []).map((page, pIdx) => {
   }).join("");
 }
 
+async function confirmRemoveExhibit(exIndex) {
+  const ex = caseData.exhibits[exIndex];
+  if (!ex) return;
+  const confirmed = await confirmDialog({
+    title: `Delete ${ex.id}?`,
+    message: `This removes ${ex.id} and its ${(ex.pages || []).length} page(s) from the case. Later exhibits are renumbered.`,
+    confirmLabel: "Delete exhibit",
+    danger: true
+  });
+  if (confirmed) removeItem('exhibits', exIndex);
+}
+
 /**
  * Generates and triggers print for a complete, structured court case binder
  * with strict single-page exhibit layout and section page breaks.
  */
 function exportPrintableBinder() {
-  if (!caseData || (!caseData.exhibits || caseData.exhibits.length === 0) && !caseData.claimSummary) {
-    alert("There is no case data to export to a binder.");
+  if (!caseHasContent()) {
+    notify("Add case details, evidence or a chronology before exporting a binder.", "error");
     return;
   }
 
-  const printWindow = window.open('', '_blank');
-  if (!printWindow) {
-    alert("Pop-up blocked! Please allow pop-ups for this site to generate the printable binder.");
-    return;
-  }
-
+  flushActiveDraft();
   const info = caseData.caseInfo || {};
+  const reliefText = Array.isArray(caseData.relief) ? caseData.relief.join("\n") : (caseData.relief || "");
 
   // 1. Build Legal Caption Header
   const captionHeaderHtml = `
     <div class="header" style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">In the ${info.courtType || 'Magistrate Court'} of ${info.county || '[County]'}</h2>
+      <h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">In the ${esc(info.courtType || 'Superior Court')} of ${esc(info.county || '[County]')}</h2>
       <p style="margin: 2px 0 16px; font-weight: bold; font-size: 11pt;">State of Georgia</p>
-      
+
       <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 20px; font-size: 11pt;">
         <tr style="border: none;">
           <td style="width: 55%; border: none; padding: 0; text-align: left; vertical-align: top;">
-            <strong>${info.plaintiff || '[Plaintiff Name]'}</strong>,<br />
+            <strong>${esc(info.plaintiff || '[Plaintiff Name]')}</strong>,<br />
             <span style="margin-left: 20px;">Plaintiff,</span><br /><br />
             v.<br /><br />
-            <strong>${info.defendant || '[Defendant Name]'}</strong>,<br />
+            <strong>${esc(info.defendant || '[Defendant Name]')}</strong>,<br />
             <span style="margin-left: 20px;">Defendant.</span>
           </td>
           <td style="width: 5%; border: none; padding: 0; text-align: center; border-right: 2px solid #000; vertical-align: middle;">
             )<br />)<br />)<br />)<br />)<br />)
           </td>
           <td style="width: 40%; border: none; padding-left: 15px; text-align: left; vertical-align: top;">
-            <strong>Case No.:</strong> ${info.caseNumber || 'N/A'}<br /><br />
-            <strong>Judge:</strong> ${info.judge || 'N/A'}<br /><br />
+            <strong>Case No.:</strong> ${esc(info.caseNumber || 'Not yet assigned')}<br /><br />
+            <strong>Judge:</strong> ${esc(info.judge || 'Not yet assigned')}<br /><br />
             <strong>Date Generated:</strong> ${new Date().toLocaleDateString()}
           </td>
         </tr>
@@ -930,8 +1041,8 @@ function exportPrintableBinder() {
     const pageCount = (ex.pages || []).length;
     tocRows += `
       <tr>
-        <td><strong>${ex.id}</strong></td>
-        <td>${ex.userDescription || 'No description provided.'}</td>
+        <td><strong>${esc(ex.id)}</strong></td>
+        <td>${esc(ex.userDescription || 'No description provided.')}</td>
         <td style="text-align: center;">${pageCount} Page${pageCount !== 1 ? 's' : ''}</td>
       </tr>
     `;
@@ -939,30 +1050,31 @@ function exportPrintableBinder() {
     exhibitsHtml += `
       <div class="binder-section page-break">
         <div class="exhibit-header">
-          <h2>${ex.id}</h2>
+          <h2>${esc(ex.id)}</h2>
           <span class="badge">${pageCount} Page${pageCount !== 1 ? 's' : ''}</span>
         </div>
         <div class="pages-list">
           ${(ex.pages || []).map((page, pIdx) => {
-            const pageNumText = `${ex.id} • Page ${pIdx + 1}`;
+            const pageLabel = page.pageLabel || `${ex.id}, Pg ${pIdx + 1}`;
             const imgId = `img_${exIdx}_${pIdx}`;
-            const chkId = `chk_${exIdx}_${pIdx}`;
+            const pageText = page.textExtract || page.rawText || "";
 
             return `
-                <div class="page-entry">
+              <div class="page-entry">
                 <div class="page-content-wrapper">
                   <div class="page-title-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <div class="page-title">📄 ${page.pageLabel || `${ex.id}, Pg ${pIdx + 1}`} <small style="font-weight: normal; color: #555;">(${page.sourceFile})</small></div>
+                    <div class="page-title">${esc(pageLabel)} <small style="font-weight: normal; color: #555;">(${esc(page.sourceFile || '')})</small></div>
                     ${page.imageBase64 ? `
                       <label class="no-print invert-toggle-label" style="font-size: 9pt; font-weight: normal; background: #eef2ff; border: 1px solid #c7d2fe; padding: 2px 6px; border-radius: 4px; cursor: pointer;">
-                        <input type="checkbox" id="${chkId}" class="invert-checkbox" onchange="toggleSingleInvert('${imgId}', this.checked)"> 
-                        🌗 Invert dark-mode colors
+                        <input type="checkbox" class="invert-checkbox" data-img="${imgId}"> Invert dark-mode colors
                       </label>
                     ` : ''}
                   </div>
-                  ${page.imageBase64 ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${page.imageBase64}" alt="${page.pageLabel}" /></div>` : ''}
+                  ${page.imageBase64
+                    ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" /></div>`
+                    : (pageText ? `<div class="text-page">${esc(pageText)}</div>` : '')}
                 </div>
-                <div class="flip-page-number">${pageNumText}</div>
+                <div class="flip-page-number">${esc(ex.id)} • Page ${pIdx + 1}</div>
               </div>
             `;
           }).join('')}
@@ -974,25 +1086,28 @@ function exportPrintableBinder() {
   // 3. Build Timeline Section
   const timelineHtml = (caseData.timeline || []).length > 0 ? `
     <div class="binder-section page-break">
-      <h3>📅 Chronological Timeline</h3>
+      <h3>Chronology</h3>
       <table>
         <thead>
           <tr>
-            <th style="width: 20%;">Date / Time</th>
-            <th>Event & Referenced Exhibits</th>
+            <th style="width: 20%;">Date</th>
+            <th>Event and cited exhibits</th>
+            <th style="width: 16%;">Status</th>
           </tr>
         </thead>
         <tbody>
           ${caseData.timeline.map(item => {
             const rawEvent = typeof item === 'object' ? (item.event || '') : item;
-            const formattedEvent = rawEvent.replace(
-              /#\[([^\]]+)\]/g, 
-              '<span class="exhibit-badge" style="background:#eee; color:#000; border:1px solid #999; padding:1px 5px; border-radius:3px; font-weight:bold; font-size:0.85em;">🏷️ $1</span>'
+            const formattedEvent = esc(rawEvent).replace(
+              /#\[([^\]]+)\]/g,
+              (match, tag) => `<span class="exhibit-tag">${tag}</span>`
             );
+            const status = TIMELINE_STATUS_LABELS[item.status] || item.status || '';
             return `
               <tr>
-                <td><strong>${item.date || 'Undated'}</strong></td>
-                <td>${formattedEvent}</td>
+                <td><strong>${esc(item.date || 'Undated')}</strong></td>
+                <td>${formattedEvent}${item.response ? `<div class="response">Response: ${esc(item.response)}</div>` : ''}</td>
+                <td>${esc(status)}</td>
               </tr>
             `;
           }).join('')}
@@ -1001,17 +1116,17 @@ function exportPrintableBinder() {
     </div>
   ` : '';
 
-  // 6. Construct Final HTML
+  // 4. Construct Final HTML
   const binderHTML = `
     <!DOCTYPE html>
     <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>Court Case Binder - ${info.caseNumber || 'Magistrate Court'}</title>
+      <title>Case Binder - ${esc(info.caseNumber || `${info.plaintiff || ''} v. ${info.defendant || ''}`)}</title>
       <style>
         @page { size: letter; margin: 0.4in; }
         body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #111; line-height: 1.3; font-size: 10.5pt; margin: 0; padding: 15px; }
-        
+
         .binder-section { margin-bottom: 20px; }
         h2 { font-size: 15pt; border-bottom: 2px solid #000; padding-bottom: 4px; margin-bottom: 10px; margin-top: 0; }
         h3 { font-size: 12pt; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 3px; }
@@ -1020,10 +1135,9 @@ function exportPrintableBinder() {
         th, td { border: 1px solid #999; padding: 5px 8px; text-align: left; vertical-align: top; }
         th { background-color: #f2f2f2; font-weight: bold; }
 
-        .claim-box { background: #f9f9f9; border-left: 4px solid #333; padding: 10px; margin-bottom: 15px; font-style: italic; }
-        .relief-box { background: #f9f9f9; border-left: 4px solid #333; padding: 10px; margin-bottom: 15px; font-style: italic; }
-        .meta-box { background: #fafafa; border: 1px solid #ddd; padding: 8px 10px; border-radius: 4px; margin-bottom: 10px; font-size: 9pt; }
-        .meta-box p { margin: 2px 0; }
+        .claim-box, .relief-box { background: #f9f9f9; border-left: 4px solid #333; padding: 10px; margin-bottom: 15px; white-space: pre-wrap; }
+        .exhibit-tag { background: #eee; border: 1px solid #999; padding: 0 5px; border-radius: 3px; font-weight: bold; font-size: 0.85em; }
+        .response { margin-top: 3px; font-style: italic; color: #444; }
 
         .exhibit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
         .badge { background: #000; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 8.5pt; font-weight: bold; }
@@ -1046,6 +1160,7 @@ function exportPrintableBinder() {
         .page-title { font-weight: bold; font-size: 10.5pt; }
         .img-wrapper { text-align: center; flex-grow: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .img-wrapper img { max-width: 100%; max-height: 6.2in; object-fit: contain; border: 1px solid #ccc; transition: filter 0.2s ease; }
+        .text-page { flex-grow: 1; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; font-size: 10pt; border: 1px solid #ccc; padding: 14px; overflow: hidden; }
 
         /* Inversion styles */
         img.inverted {
@@ -1066,6 +1181,10 @@ function exportPrintableBinder() {
 
         .page-break { page-break-before: always !important; break-before: page !important; }
 
+        .toolbar { background: #e9eff7; border: 1px solid #c9d6e8; padding: 10px; margin-bottom: 15px; text-align: center; border-radius: 4px; }
+        .toolbar button { padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 4px; border: 1px solid #1f3a5f; background: #fff; color: #1f3a5f; margin: 0 2px; }
+        .toolbar button.primary { background: #1f3a5f; color: #fff; }
+
         @media print {
           .no-print { display: none !important; }
           body { padding: 0; }
@@ -1075,85 +1194,53 @@ function exportPrintableBinder() {
       </style>
     </head>
     <body>
-      <div class="no-print" style="background:#fff3cd; border:1px solid #ffeeba; padding:10px; margin-bottom:15px; text-align:center; border-radius:4px;">
-        <button onclick="window.print()" style="padding:6px 14px; font-size:13px; font-weight:bold; cursor:pointer; background:#10b981; color:#fff; border:none; border-radius:4px;">🖨️ Print / Save as PDF</button>
-        <button onclick="setAllInvert(true)" style="margin-left:8px; padding:6px 10px; font-size:12px; font-weight:bold; cursor:pointer; background:#4f46e5; color:#fff; border:none; border-radius:4px;">Invert All Images</button>
-        <button onclick="setAllInvert(false)" style="margin-left:4px; padding:6px 10px; font-size:12px; font-weight:bold; cursor:pointer; background:#6b7280; color:#fff; border:none; border-radius:4px;">Reset All</button>
+      <div class="toolbar no-print">
+        <button class="primary" onclick="window.print()">Print / Save as PDF</button>
+        <button onclick="setAllInvert(true)">Invert all images</button>
+        <button onclick="setAllInvert(false)">Reset images</button>
       </div>
 
       ${captionHeaderHtml}
 
       <div class="binder-section page-break">
-        <h3>📋 Exhibit Index / Table of Contents</h3>
+        <h3>Exhibit Index</h3>
         <table>
           <thead>
             <tr>
               <th style="width: 20%;">Exhibit #</th>
-              <th>Description / Content</th>
+              <th>Description</th>
               <th style="width: 15%; text-align: center;">Pages</th>
             </tr>
           </thead>
           <tbody>
-            ${tocRows}
+            ${tocRows || '<tr><td colspan="3">No exhibits.</td></tr>'}
           </tbody>
         </table>
       </div>
 
-      <!-- Statement of Claim Section -->
-<div class="binder-section page-break">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-    <h3 style="margin: 0;">⚖️ Statement of Claim</h3>
-  </div>
-  
-  <!-- Current User Text -->
-  <div id="claim-summary-box" class="claim-box" style="white-space: pre-wrap;">${caseData.claimSummary || '<em>No statement of claim entered yet.</em>'}</div>
+      <div class="binder-section page-break">
+        <h3>Statement of Claim</h3>
+        <div class="claim-box">${caseData.claimSummary ? esc(caseData.claimSummary) : '<em>No statement of claim entered yet.</em>'}</div>
+      </div>
 
-  <!-- AI Draft Comparison Box (Hidden by default) -->
-  <div id="claim-draft-container" class="ai-draft-container" style="display: none; margin-top: 12px; padding: 12px; border: 1px dashed #3b82f6; background-color: #f0f7ff; border-radius: 6px;">
-    <h4 style="margin-top: 0; color: #1d4ed8;">🤖 AI Suggested Statement of Claim:</h4>
-    <div id="claim-draft-text" style="white-space: pre-wrap; font-family: inherit; margin-bottom: 12px;">Generating draft...</div>
-    <div style="display: flex; gap: 8px;">
-      <button onclick="acceptDraft('claimSummary')" style="background-color: #16a34a; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">✅ Use This Draft</button>
-      <button onclick="discardDraft('claim')" style="background-color: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">❌ Discard</button>
-    </div>
-  </div>
-</div>
-
-<!-- Prayer for Relief Section -->
-<div class="binder-section page-break" style="margin-top: 24px;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-    <h3 style="margin: 0;">⚖️ Prayer for Relief</h3>
-  </div>
-
-  <!-- Current User Text -->
-  <div id="relief-box" class="relief-box" style="white-space: pre-wrap;">${(Array.isArray(caseData.relief) ? caseData.relief.join("\n") : caseData.relief) || '<em>No prayer for relief entered yet.</em>'}</div>
-
-  <!-- AI Draft Comparison Box (Hidden by default) -->
-  <div id="relief-draft-container" class="ai-draft-container" style="display: none; margin-top: 12px; padding: 12px; border: 1px dashed #3b82f6; background-color: #f0f7ff; border-radius: 6px;">
-    <h4 style="margin-top: 0; color: #1d4ed8;">🤖 AI Suggested Prayer for Relief:</h4>
-    <div id="relief-draft-text" style="white-space: pre-wrap; font-family: inherit; margin-bottom: 12px;">Generating draft...</div>
-    <div style="display: flex; gap: 8px;">
-      <button onclick="acceptDraft('relief')" style="background-color: #16a34a; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">✅ Use This Draft</button>
-      <button onclick="discardDraft('relief')" style="background-color: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">❌ Discard</button>
-    </div>
-  </div>
-</div>
+      <div class="binder-section" style="margin-top: 24px;">
+        <h3>Prayer for Relief</h3>
+        <div class="relief-box">${reliefText ? esc(reliefText) : '<em>No prayer for relief entered yet.</em>'}</div>
+      </div>
 
       ${timelineHtml}
 
       ${exhibitsHtml}
 
       <script>
-        function toggleSingleInvert(imgId, isInverted) {
-          const img = document.getElementById(imgId);
-          if (img) {
-            img.classList.toggle('inverted', isInverted);
-          }
-        }
+        document.querySelectorAll('.invert-checkbox').forEach(chk => {
+          chk.addEventListener('change', () => {
+            document.getElementById(chk.dataset.img)?.classList.toggle('inverted', chk.checked);
+          });
+        });
 
         function setAllInvert(shouldInvert) {
-          const checkboxes = document.querySelectorAll('.invert-checkbox');
-          checkboxes.forEach(chk => {
+          document.querySelectorAll('.invert-checkbox').forEach(chk => {
             chk.checked = shouldInvert;
             chk.dispatchEvent(new Event('change'));
           });
@@ -1163,9 +1250,11 @@ function exportPrintableBinder() {
     </html>
   `;
 
-  printWindow.document.open();
-  printWindow.document.write(binderHTML);
-  printWindow.document.close();
+  // Shown in-app in a sandboxed frame: no pop-up to block, and the binder can't reach this page
+  const dialog = document.getElementById("binderModal");
+  const frame = document.getElementById("binderFrame");
+  frame.srcdoc = binderHTML;
+  if (!dialog.open) dialog.showModal();
 }
 // Global temporary store for current AI drafts
 let currentDrafts = {
@@ -1330,7 +1419,7 @@ function showTagDropdown(input, query) {
     // Add individual page tags
     (ex.pages || []).map((pg, pIdx) => {
       const pageLabel = pg.pageLabel || `${ex.id}, Pg ${pIdx + 1}`;
-      options.push({ tag: `${pageLabel}`, label: `📄 ${pageLabel}`, info: pg.sourceFile || '' });
+      options.push({ tag: `${pageLabel}`, label: pageLabel, info: pg.sourceFile || '' });
     });
   });
 
@@ -1343,10 +1432,10 @@ function showTagDropdown(input, query) {
   }
 
   // Render items
-  dropdown.innerHTML = filtered.map(opt => `
-    <div class="tag-dropdown-item" data-tag="#[${opt.tag}]">
-      <span>${opt.label}</span>
-      <small>${opt.info}</small>
+  dropdown.innerHTML = filtered.map((opt, idx) => `
+    <div class="tag-dropdown-item ${idx === 0 ? "active" : ""}" role="option" data-tag="#[${esc(opt.tag)}]">
+      <span>${esc(opt.label)}</span>
+      <small>${esc(opt.info)}</small>
     </div>
   `).join('');
 
@@ -1392,9 +1481,27 @@ function hideTagDropdown() {
 function handleTimelineKeydown(e) {
   const dropdown = document.getElementById('exhibitTagDropdown');
   if (dropdown && !dropdown.classList.contains('hidden')) {
+    const items = [...dropdown.querySelectorAll('.tag-dropdown-item')];
+    const current = items.findIndex(item => item.classList.contains('active'));
+
     if (e.key === 'Escape') {
       hideTagDropdown();
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) {
+      e.preventDefault();
+      const next = (current + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items.forEach((item, idx) => item.classList.toggle('active', idx === next));
+      items[next].scrollIntoView({ block: 'nearest' });
+    } else if ((e.key === 'Enter' || e.key === 'Tab') && current !== -1) {
+      e.preventDefault();
+      insertTag(items[current].getAttribute('data-tag'));
     }
+    return;
+  }
+
+  // Enter in the new-event description adds the event
+  if (e.key === 'Enter' && e.target.id === 'new-tl-event') {
+    e.preventDefault();
+    addTimelineItem();
   }
 }
 /**
@@ -1625,9 +1732,32 @@ async function executeMicroAction(decision) {
   }
 }
 
-function handleUserSubmit() {
-  // TODO
+/**
+ * Records the user's answer to the orchestrator's question and lets it take the next step
+ */
+async function handleUserSubmit() {
+  const inputEl = document.getElementById("userInput");
+  const answer = inputEl?.value.trim();
+  if (!answer) {
+    notify("Type an answer first.", "error");
+    inputEl?.focus();
+    return;
+  }
+
+  const question = document.getElementById("aiQuestionText")?.innerText || "";
+  if (!Array.isArray(caseData.arguments)) caseData.arguments = [];
+  caseData.arguments.push({ question, answer, answeredAt: new Date().toISOString() });
+  saveCaseState();
+
+  inputEl.value = "";
+  document.getElementById("aiPromptBox")?.classList.add("hidden");
+  logAI("Answer Recorded", answer);
+  await runOrchestrator({ type: "USER_ANSWER", question, answer });
 }
+
+document.getElementById("userInput")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleUserSubmit();
+});
 
 /**
  * Re-evaluates an exhibit with optional targeted page selection and focus questions.
@@ -1830,18 +1960,58 @@ let caseStorageKey = null;    // "opencase:case:<userId>", set once we know who 
 let caseStateLoaded = false;  // blocks saves until the stored case has been restored
 let saveCaseTimer = null;
 let cloudSyncHash = null;     // fingerprint of the case at the last cloud save/load
+let cloudSyncedAt = null;     // when that cloud save/load happened (ISO string)
+let saveStatusTimer = null;
 
 function saveCaseState() {
   if (!caseStateLoaded || !caseStorageKey || !window.idbKeyval) return;
 
   // Debounce: renderAll can fire several times for a single user action
   clearTimeout(saveCaseTimer);
+  renderSaveStatus("saving");
   saveCaseTimer = setTimeout(() => {
-    idbKeyval.set(caseStorageKey, { caseData, cloudSyncHash }).catch(err => {
-      console.error("Failed to save case locally:", err);
-      logAI("Error", `Could not save case in this browser: ${err.message}`);
-    });
+    idbKeyval.set(caseStorageKey, { caseData, cloudSyncHash, cloudSyncedAt })
+      .then(() => renderSaveStatus())
+      .catch(err => {
+        console.error("Failed to save case locally:", err);
+        renderSaveStatus("error");
+        logAI("Error", `Could not save case in this browser: ${err.message}`);
+      });
   }, 250);
+}
+
+/**
+ * App bar chip: whether the case is saved, and whether the cloud copy is current
+ */
+function renderSaveStatus(state) {
+  const el = document.getElementById("saveStatus");
+  if (!el) return;
+
+  if (state === "saving") {
+    el.textContent = "Saving…";
+    el.className = "status-chip";
+    return;
+  }
+  if (state === "error") {
+    el.textContent = "Not saved in this browser";
+    el.className = "status-chip is-warn";
+    return;
+  }
+
+  // Comparing with the cloud copy fingerprints the whole case, so don't do it on every keystroke
+  clearTimeout(saveStatusTimer);
+  saveStatusTimer = setTimeout(() => {
+    if (!caseHasContent()) {
+      el.textContent = "Nothing to save yet";
+      el.className = "status-chip is-off";
+      return;
+    }
+    const inSync = fingerprintCase(caseData) === cloudSyncHash;
+    el.textContent = inSync
+      ? `Saved to cloud${cloudSyncedAt ? ` · ${formatDateTime(cloudSyncedAt)}` : ""}`
+      : "Saved in this browser · not in cloud yet";
+    el.className = `status-chip ${inSync ? "is-ok" : "is-warn"}`;
+  }, 400);
 }
 
 /**
@@ -1849,6 +2019,7 @@ function saveCaseState() {
  */
 async function loadCaseState() {
   let restoredFromCloud = false;
+  checkAiAvailability();
   try {
     const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null));
     if (me?.user?.id) caseStorageKey = `opencase:case:${me.user.id}`;
@@ -1859,6 +2030,7 @@ async function loadCaseState() {
       if (stored && Array.isArray(stored.caseData?.exhibits)) {
         caseData = stored.caseData;
         cloudSyncHash = stored.cloudSyncHash ?? null;
+        cloudSyncedAt = stored.cloudSyncedAt ?? null;
         migrateExhibitsToGroupedFormat();
       } else if (caseStorageKey) {
         // No copy in this browser (new device, or after logout): pick up the cloud copy
@@ -1869,9 +2041,9 @@ async function loadCaseState() {
     console.error("Failed to load saved case:", err);
   }
 
+  normalizeCaseData();
   caseStateLoaded = true;
   renderAll();
-  restorePleadingEditor(false);
   if (restoredFromCloud) markCloudSynced();
 }
 
@@ -1913,6 +2085,7 @@ function fingerprintCase(data) {
 
 function markCloudSynced() {
   cloudSyncHash = fingerprintCase(caseData);
+  cloudSyncedAt = new Date().toISOString();
   saveCaseState();
 }
 
@@ -1920,12 +2093,14 @@ function caseHasContent() {
   const info = caseData.caseInfo || {};
   return caseData.exhibits.length > 0
     || (caseData.timeline || []).length > 0
+    || (caseData.drafts || []).length > 0
     || Boolean(caseData.claimSummary)
     || (Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean(caseData.relief))
     || ['plaintiff', 'defendant', 'county', 'caseNumber', 'judge'].some(field => info[field]);
 }
 
 function hasUnsyncedChanges() {
+  flushActiveDraft();
   return caseHasContent() && fingerprintCase(caseData) !== cloudSyncHash;
 }
 
@@ -1934,14 +2109,9 @@ function hasUnsyncedChanges() {
  * locally, so the cloud copy isn't automatically restored over it on the next load.
  */
 function startEmptyCase() {
+  closeDraftEditor();
   caseData = createEmptyCase();
   editingState = null;
-
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (paperContainer) paperContainer.innerHTML = "";
-  const modalContainer = document.getElementById("pleadingModal");
-  if (modalContainer) modalContainer.style.display = "none";
-
   renderAll();
 }
 
@@ -1959,33 +2129,62 @@ async function clearLocalCaseState() {
 }
 
 /**
- * Puts a saved pleading back into the editor. Without this, the next export reads the
- * empty editor and overwrites caseData.pleading.html.
+ * Loads one of the fictional matters from sample-matters.js (for demos and onboarding)
  */
-function restorePleadingEditor(openEditor) {
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (!paperContainer || !caseData.pleading?.html) return;
+async function loadSampleMatter(key) {
+  const sample = SAMPLE_MATTERS[key];
+  if (!sample) return;
 
-  paperContainer.innerHTML = caseData.pleading.html;
-  paperContainer.setAttribute("contenteditable", "true");
-  paperContainer.style.outline = "none";
-  injectPleadingToolbar(paperContainer);
-  paperContainer.oninput = () => savePleadingToCaseData(paperContainer);
-
-  if (openEditor) {
-    const modalContainer = document.getElementById("pleadingModal");
-    if (modalContainer) modalContainer.style.display = "block";
+  if (caseHasContent()) {
+    const confirmed = await confirmDialog({
+      title: "Replace the current case?",
+      message: `Loading the sample "${sample.label}" replaces the case in this browser. Save it to the cloud first if you want to keep it.`,
+      confirmLabel: "Load sample",
+      danger: true
+    });
+    if (!confirmed) return;
   }
+
+  closeDraftEditor();
+  caseData = structuredClone(sample.data);
+  editingState = null;
+  normalizeCaseData();
+  renderAll();
+  notify(`Loaded the sample matter. Every name and detail in it is fictional.`, "success");
 }
 
-/**
- * Keeps edits made directly in the pleading editor
- */
-function savePleadingToCaseData(paperContainer) {
-  if (!caseData.pleading) caseData.pleading = {};
-  caseData.pleading.html = paperContainer.innerHTML;
-  caseData.pleading.lastSaved = new Date().toISOString();
-  saveCaseState();
+// --- AI availability: AI controls are disabled, not left to fail, when no model is reachable ---
+
+let aiAvailable = false;
+
+async function checkAiAvailability() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+    const res = await fetch(LM_STUDIO_URL.replace(/\/chat\/completions$/, "/models"), { signal: controller.signal });
+    clearTimeout(timer);
+    aiAvailable = res.ok;
+  } catch {
+    aiAvailable = false;
+  }
+
+  const statusEl = document.getElementById("aiStatus");
+  if (statusEl) {
+    statusEl.textContent = aiAvailable ? "AI: connected" : "AI: not connected";
+    statusEl.className = `status-chip ${aiAvailable ? "is-ok" : "is-off"}`;
+    statusEl.title = aiAvailable
+      ? `Using ${MODEL_NAME}`
+      : "AI features are off. Start a local model in LM Studio to use them.";
+  }
+  applyAiAvailability();
+}
+
+function applyAiAvailability() {
+  document.querySelectorAll("[data-requires-ai]").forEach(el => {
+    if (el.dataset.titleOriginal === undefined) el.dataset.titleOriginal = el.title || "";
+    el.disabled = !aiAvailable;
+    el.title = aiAvailable ? el.dataset.titleOriginal : "Needs a connected AI model";
+  });
 }
 function renderFacts() {
   document.getElementById("factsList").innerHTML = caseData.facts.map((f, idx) => {
@@ -2024,31 +2223,37 @@ function renderTimeline() {
 
   const items = caseData.timeline || [];
 
-  // 1. Render Top Form for Adding a New Item (including default Admission status)
+  // 1. Form for adding a new event (including the other side's admission status)
   let html = `
-    <div class="timeline-add-box" style="background: #1e1e2e; border: 1px solid #45475a; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
-      <strong style="font-size: 0.85rem; color: #a6adc8; display: block; margin-bottom: 6px;">➕ Add Timeline / Fact Event</strong>
-      <div style="display: grid; gap: 6px; grid-template-columns: 1fr 2fr auto;">
-        <input id="new-tl-date" type="text" placeholder="Date (e.g., Oct 12, 2023)" style="background:#181825; color:#fff; border:1px solid #313244; border-radius:4px; padding:6px; font-size:0.85rem;" />
-        <input id="new-tl-event" class="timeline-detail-input" type="text" placeholder="Event description (type # to tag exhibit...)" style="background:#181825; color:#fff; border:1px solid #313244; border-radius:4px; padding:6px; font-size:0.85rem;" />
-        <button class="btn-action" onclick="addTimelineItem()" style="background:#6366f1; color:#fff; font-weight:bold; padding:0 12px;">Add</button>
+    <div class="timeline-add-box">
+      <div class="timeline-add-grid">
+        <div class="field">
+          <label class="field-label" for="new-tl-date">Date</label>
+          <input id="new-tl-date" class="field-input" type="text" placeholder="e.g. Oct 12, 2025" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="new-tl-event">What happened</label>
+          <input id="new-tl-event" class="field-input timeline-detail-input" type="text" placeholder="Type # to cite an exhibit" />
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addTimelineItem()">${icon("plus")} Add event</button>
       </div>
-      <div style="display: grid; gap: 6px; grid-template-columns: 1fr 2fr; margin-top: 6px;">
-        <select id="new-tl-status" style="background:#181825; color:#fff; border:1px solid #313244; border-radius:4px; padding:6px; font-size:0.85rem;">
-          <option value="Pending">Status: Pending</option>
-          <option value="Admitted">Status: Admitted</option>
-          <option value="Denied">Status: Denied</option>
-          <option value="Objection">Status: Objection</option>
-        </select>
-        <input id="new-tl-response" type="text" placeholder="Admissions Response / Notes (optional)" style="background:#181825; color:#fff; border:1px solid #313244; border-radius:4px; padding:6px; font-size:0.85rem;" />
+      <div class="timeline-add-grid">
+        <div class="field">
+          <label class="field-label" for="new-tl-status">Other side's position</label>
+          <select id="new-tl-status" class="field-input">${timelineStatusOptions("Pending")}</select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="new-tl-response">Their response or your notes (optional)</label>
+          <input id="new-tl-response" class="field-input" type="text" />
+        </div>
       </div>
     </div>
   `;
 
   if (items.length === 0) {
-    html += `<p style="color:#7f849c; font-size:0.85rem; text-align:center; padding:10px;">No timeline items added yet.</p>`;
+    html += `<p class="muted" style="text-align: center; padding: 10px;">No events yet.</p>`;
   } else {
-    // 2. Render Existing Timeline Items
+    // 2. Existing events
     html += items.map((t, idx) => {
       const isEditing = editingState?.category === 'timeline' && editingState?.index === idx;
       const isFirst = idx === 0;
@@ -2061,63 +2266,58 @@ function renderTimeline() {
 
       if (isEditing) {
         return `
-          <div class="timeline-item" style="margin-bottom: 6px; border: 1px solid #6366f1; padding: 8px; border-radius: 4px; background: #1e1e2e;">
-            <div style="display: grid; gap: 6px;">
-              <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 6px;">
-                <input id="edit-tl-date" type="text" placeholder="Date" value="${dateVal.replace(/"/g, '&quot;')}" style="background:#181825; color:#fff; border:1px solid #444; border-radius:4px; padding:6px;" />
-                <input id="edit-tl-event" class="timeline-detail-input" type="text" placeholder="Event description" value="${eventVal.replace(/"/g, '&quot;')}" style="background:#181825; color:#fff; border:1px solid #444; border-radius:4px; padding:6px;" />
+          <div class="timeline-item is-editing">
+            <div class="timeline-add-grid">
+              <div class="field">
+                <label class="field-label" for="edit-tl-date">Date</label>
+                <input id="edit-tl-date" class="field-input" type="text" value="${esc(dateVal)}" />
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 6px;">
-                <select id="edit-tl-status" style="background:#181825; color:#fff; border:1px solid #444; border-radius:4px; padding:6px;">
-                  <option value="Pending" ${statusVal === 'Pending' ? 'selected' : ''}>Status: Pending</option>
-                  <option value="Admitted" ${statusVal === 'Admitted' ? 'selected' : ''}>Status: Admitted</option>
-                  <option value="Denied" ${statusVal === 'Denied' ? 'selected' : ''}>Status: Denied</option>
-                  <option value="Objection" ${statusVal === 'Objection' ? 'selected' : ''}>Status: Objection</option>
-                </select>
-                <input id="edit-tl-response" type="text" placeholder="Admission Response / Notes" value="${responseVal.replace(/"/g, '&quot;')}" style="background:#181825; color:#fff; border:1px solid #444; border-radius:4px; padding:6px;" />
+              <div class="field">
+                <label class="field-label" for="edit-tl-event">What happened</label>
+                <input id="edit-tl-event" class="field-input timeline-detail-input" type="text" value="${esc(eventVal)}" />
               </div>
-              <div style="display:flex; gap:6px; margin-top:2px;">
-                <button class="btn-action" onclick="saveInlineEdit('timeline', ${idx})">💾 Save</button>
-                <button class="btn-action btn-danger" onclick="cancelInlineEdit()">❌ Cancel</button>
+            </div>
+            <div class="timeline-add-grid">
+              <div class="field">
+                <label class="field-label" for="edit-tl-status">Other side's position</label>
+                <select id="edit-tl-status" class="field-input">${timelineStatusOptions(statusVal)}</select>
               </div>
+              <div class="field">
+                <label class="field-label" for="edit-tl-response">Their response or your notes</label>
+                <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
+              </div>
+            </div>
+            <div class="exhibit-toolbar">
+              <button type="button" class="btn btn-primary" onclick="saveInlineEdit('timeline', ${idx})">Save</button>
+              <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
             </div>
           </div>
         `;
       }
 
-      // Format #[Exhibit Tag] references as visual badges
-      const formattedEvent = eventVal.replace(
-        /#\[([^\]]+)\]/g, 
-        '<span class="exhibit-badge" style="background:#313244; color:#89b4fa; border:1px solid #45475a; padding:1px 6px; border-radius:4px; font-weight:bold; font-size:0.85em;">🏷️ $1</span>'
+      // Escape first, then turn #[Exhibit …] citations into tags
+      const formattedEvent = esc(eventVal).replace(
+        /#\[([^\]]+)\]/g,
+        (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`
       );
-
-      // Status Badge Colors
-      let statusBg = '#313244';
-      let statusColor = '#a6adc8';
-      if (statusVal === 'Admitted') { statusBg = '#052e16'; statusColor = '#4ade80'; }
-      else if (statusVal === 'Denied') { statusBg = '#450a0a'; statusColor = '#f87171'; }
-      else if (statusVal === 'Objection') { statusBg = '#422006'; statusColor = '#fbbf24'; }
+      const statusClass = TIMELINE_STATUS_BADGES[statusVal] || "";
 
       return `
-        <div class="timeline-item" style="margin-bottom: 6px; padding: 8px 10px; background: #181825; border: 1px solid #313244; border-radius: 4px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex-grow: 1;">
-              <span class="timeline-date" style="font-weight: bold; color: #a6adc8; min-width: 90px;">${t.date || 'Undated'}</span>
-              <span style="color: #cdd6f4;">${formattedEvent}</span>
-              <span style="background:${statusBg}; color:${statusColor}; font-size:0.75rem; padding:2px 6px; border-radius:4px; font-weight:bold;">${statusVal}</span>
+        <div class="timeline-item">
+          <div class="timeline-row">
+            <div class="timeline-main">
+              <span class="timeline-date ${dateVal ? "" : "is-undated"}">${dateVal ? esc(dateVal) : "Undated"}</span>
+              <span class="timeline-event">${formattedEvent}</span>
+              <span class="badge ${statusClass}">${esc(TIMELINE_STATUS_LABELS[statusVal] || statusVal)}</span>
             </div>
-            <div class="action-btns" style="display: flex; gap: 2px; align-items: center;">
-              <button class="btn-action" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Up">⬆️</button>
-              <button class="btn-action" onclick="moveTimelineItem(${idx}, 1)" ${isLast ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''} title="Move Down">⬇️</button>
-              <button class="btn-action" onclick="editItem('timeline', ${idx})" title="Edit">✏️</button>
-              <button class="btn-action btn-danger" onclick="removeItem('timeline', ${idx})" title="Delete">🗑️</button>
-            </div>
+            <span class="row-actions">
+              <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
+              <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, 1)" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>
+              <button type="button" class="btn-action btn-icon" onclick="editItem('timeline', ${idx})" title="Edit">${icon("edit", "Edit event")}</button>
+              <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveTimelineItem(${idx})" title="Delete">${icon("trash", "Delete event")}</button>
+            </span>
           </div>
-          ${responseVal ? `
-            <div style="margin-top: 4px; padding-left: 100px; font-size: 0.82rem; color: #a6adc8;">
-              💬 <strong>Response:</strong> <em>${responseVal}</em>
-            </div>
-          ` : ''}
+          ${responseVal ? `<div class="timeline-response"><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
         </div>
       `;
     }).join("");
@@ -2129,6 +2329,28 @@ function renderTimeline() {
   container.querySelectorAll('.timeline-detail-input').forEach(input => {
     attachHashtagAutocomplete(input);
   });
+}
+
+// Admission status values are stored as-is for compatibility; these are the display names
+const TIMELINE_STATUS_LABELS = { Pending: "Not yet answered", Admitted: "Admitted", Denied: "Denied", Objection: "Objected" };
+const TIMELINE_STATUS_BADGES = { Admitted: "badge-success", Denied: "badge-danger", Objection: "badge-warning" };
+
+function timelineStatusOptions(selected) {
+  return Object.entries(TIMELINE_STATUS_LABELS)
+    .map(([value, label]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`)
+    .join("");
+}
+
+async function confirmRemoveTimelineItem(index) {
+  const item = caseData.timeline[index];
+  if (!item) return;
+  const confirmed = await confirmDialog({
+    title: "Delete this event?",
+    message: `${item.date ? `${item.date}: ` : ""}${item.event || ""}`,
+    confirmLabel: "Delete event",
+    danger: true
+  });
+  if (confirmed) removeItem('timeline', index);
 }
 
 /**
@@ -2148,14 +2370,15 @@ function addTimelineItem() {
   const responseVal = responseEl ? responseEl.value.trim() : "";
 
   if (!eventVal) {
-    alert("Please enter an event description.");
+    notify("Describe what happened before adding the event.", "error");
+    eventEl.focus();
     return;
   }
 
   if (!caseData.timeline) caseData.timeline = [];
 
   caseData.timeline.push({
-    date: dateVal || "Undated",
+    date: dateVal,
     event: eventVal,
     status: statusVal,
     response: responseVal
@@ -2189,29 +2412,21 @@ function renderClaim() {
   if (!claimEl) return;
 
   const currentVal = caseData.claimSummary || '';
-  const placeholderText = "Enter your statement of claim or describe what you want from this case and click generate";
 
   claimEl.innerHTML = `
-    <div style="background: #181825; border: 1px solid #313244; padding: 12px; border-radius: 6px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <strong style="color: #a6adc8; font-size: 0.9rem;">Statement of Claim / Summary</strong>
-        <button class="btn-action" onclick="generateClaimPackage()" style="background: #6366f1; color: white; font-weight: bold; padding: 4px 10px;">
-          ✨ Generate Claim
-        </button>
-      </div>
-      <textarea id="edit-claim-val" placeholder="${placeholderText}" style="width:100%; min-height:220px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:10px; font-family: inherit; font-size: 0.9rem; resize: vertical; box-sizing: border-box;">${currentVal}</textarea>
-      <div style="display:flex; justify-content: flex-end; gap:6px; margin-top:8px;">
-        <button class="btn-action" onclick="saveClaimText()">💾 Save Statement</button>
-      </div>
+    <div class="section-header">
+      <label class="field-label" for="edit-claim-val">What the ${caseData.partyRole === "DEFENDANT" ? "defendant's counterclaim" : "claim"} is about, in plain words</label>
+      <button type="button" class="btn-action" data-requires-ai onclick="generateClaimPackage()">${icon("refresh")} Draft with AI</button>
     </div>
+    <textarea id="edit-claim-val" class="field-input" rows="7" placeholder="e.g. Defendant failed to pay five invoices for work we completed…" oninput="saveClaimText()">${esc(currentVal)}</textarea>
+    <p class="autosave-hint">Saved automatically. Used as the claims section of the complaint.</p>
   `;
 }
 
 function saveClaimText() {
-  const val = document.getElementById("edit-claim-val")?.value || "";
-  caseData.claimSummary = val;
+  caseData.claimSummary = document.getElementById("edit-claim-val")?.value || "";
+  renderMatterHeader();
   saveCaseState();
-  alert("Statement of claim saved.");
 }
 
 function renderRelief() {
@@ -2219,36 +2434,28 @@ function renderRelief() {
   if (!reliefEl) return;
 
   // Handles either string array or raw text format
-  const currentVal = Array.isArray(caseData.relief) 
-    ? caseData.relief.join("\n") 
+  const currentVal = Array.isArray(caseData.relief)
+    ? caseData.relief.join("\n")
     : (caseData.relief || '');
 
-  const placeholderText = "Enter your requested remedies or describe what you want from this case and click generate";
-
   reliefEl.innerHTML = `
-    <div style="background: #181825; border: 1px solid #313244; padding: 12px; border-radius: 6px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <strong style="color: #a6adc8; font-size: 0.9rem;">Prayer for Relief / Damages Sought</strong>
-        <button class="btn-action" onclick="generateReliefPackage()" style="background: #6366f1; color: white; font-weight: bold; padding: 4px 10px;">
-          ✨ Generate Relief
-        </button>
-      </div>
-      <textarea id="edit-relief-val" placeholder="${placeholderText}" style="width:100%; min-height:220px; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:10px; font-family: inherit; font-size: 0.9rem; resize: vertical; box-sizing: border-box;">${currentVal}</textarea>
-      <div style="display:flex; justify-content: flex-end; gap:6px; margin-top:8px;">
-        <button class="btn-action" onclick="saveReliefText()">💾 Save Relief</button>
-      </div>
+    <div class="section-header">
+      <label class="field-label" for="edit-relief-val">What you are asking the court for, one item per line</label>
+      <button type="button" class="btn-action" data-requires-ai onclick="generateReliefPackage()">${icon("refresh")} Draft with AI</button>
     </div>
+    <textarea id="edit-relief-val" class="field-input" rows="5" placeholder="e.g. Damages of $48,500&#10;Court costs" oninput="saveReliefText()">${esc(currentVal)}</textarea>
+    <p class="autosave-hint">Saved automatically. Each line becomes a lettered item in the prayer for relief.</p>
   `;
 }
 
 function saveReliefText() {
   const val = document.getElementById("edit-relief-val")?.value || "";
   // Split into lines if non-empty, otherwise keep string
-  caseData.relief = val.includes("\n") 
-    ? val.split("\n").filter(line => line.trim().length > 0) 
+  caseData.relief = val.includes("\n")
+    ? val.split("\n").filter(line => line.trim().length > 0)
     : val;
+  renderMatterHeader();
   saveCaseState();
-  alert("Prayer for relief saved.");
 }
 
 /**
@@ -2322,7 +2529,7 @@ Instructions:
     }
   } catch (err) {
     logAI("Claim Generation Error", err.message);
-    alert("Error generating claim summary: " + err.message);
+    notify("Couldn't draft the claim: " + err.message, "error");
   }
 }
 
@@ -2389,7 +2596,7 @@ Instructions:
     }
   } catch (err) {
     logAI("Relief Generation Error", err.message);
-    alert("Error generating relief remedies: " + err.message);
+    notify("Couldn't draft the relief: " + err.message, "error");
   }
 }
 
@@ -2398,39 +2605,29 @@ Instructions:
  * @param {number} sourceExIdx - Index of the current exhibit group
  * @param {number} pageIdx - Index of the page within the source group
  */
-function movePageToAnotherExhibit(sourceExIdx, pageIdx) {
+async function movePageToAnotherExhibit(sourceExIdx, pageIdx) {
   const sourceGroup = caseData.exhibits[sourceExIdx];
   const pageToMove = sourceGroup.pages[pageIdx];
 
-  // Build a dropdown options list of all exhibit targets
+  // Every other exhibit is a possible destination
   const options = caseData.exhibits
-    .map((ex, idx) => `${idx + 1}: ${ex.id} (${(ex.pages || []).length} pages)`)
-    .filter((_, idx) => idx !== sourceExIdx) // Exclude current exhibit
-    .join("\n");
+    .map((ex, idx) => ({ value: String(idx), label: `${ex.id} (${(ex.pages || []).length} page${(ex.pages || []).length === 1 ? "" : "s"})${ex.userDescription ? `: ${ex.userDescription}` : ""}` }))
+    .filter(opt => Number(opt.value) !== sourceExIdx);
 
-  if (!options) {
-    alert("No other exhibit groups exist to move this page to. Create another exhibit first!");
+  if (options.length === 0) {
+    notify("There's no other exhibit to move this page to. Add another exhibit first.", "error");
     return;
   }
 
-  const selection = prompt(
-    `Move "${pageToMove.pageLabel || `Page ${pageIdx + 1}`}" to which Exhibit?\n\nEnter Exhibit Number (e.g., 1, 2, 3):\n\nAvailable Exhibits:\n${options}`
-  );
+  const selection = await chooseDialog({
+    title: `Move ${pageToMove.pageLabel || `page ${pageIdx + 1}`}`,
+    label: "Move to",
+    options,
+    confirmLabel: "Move page"
+  });
+  if (selection === null) return; // User cancelled
 
-  if (!selection) return; // User cancelled
-
-  const targetNum = parseInt(selection.trim(), 10);
-  const targetExIdx = targetNum - 1;
-
-  if (isNaN(targetExIdx) || targetExIdx < 0 || targetExIdx >= caseData.exhibits.length) {
-    alert("Invalid Exhibit number selected.");
-    return;
-  }
-
-  if (targetExIdx === sourceExIdx) {
-    alert("Page is already in that exhibit.");
-    return;
-  }
+  const targetExIdx = Number(selection);
 
   // Perform the transfer
   const targetGroup = caseData.exhibits[targetExIdx];
@@ -2526,7 +2723,7 @@ function saveInlineEdit(category, index) {
     const responseEl = document.getElementById("edit-tl-response");
 
     caseData.timeline[index] = {
-      date: dateEl ? dateEl.value.trim() || "Undated" : "Undated",
+      date: dateEl ? dateEl.value.trim() : "",
       event: eventEl.value.trim(),
       status: statusEl ? statusEl.value : "Pending",
       response: responseEl ? responseEl.value.trim() : ""
@@ -2537,12 +2734,13 @@ function saveInlineEdit(category, index) {
 } else if (category === 'exhibits') {
     const userDesc = document.getElementById("edit-ex-userDesc")?.value.trim();
     const desc = document.getElementById("edit-ex-desc")?.value.trim();
-    const rel = document.getElementById("edit-ex-rel")?.value.trim();
-    
+    const attorneyNotes = document.getElementById("edit-ex-attdesc")?.value.trim();
+
+    // relevance is set by the AI analysis and has no field in this form, so leave it alone
     if (caseData.exhibits[index]) {
       caseData.exhibits[index].userDescription = userDesc || "";
       caseData.exhibits[index].description = desc || "";
-      caseData.exhibits[index].relevance = rel || "";
+      caseData.exhibits[index].attorneyDescription = attorneyNotes || "";
     }
   }
 
@@ -2622,26 +2820,39 @@ async function saveCaseToCloud() {
   markCloudSynced();
 }
 
-document.getElementById('cloudSaveBtn')?.addEventListener('click', async () => {
+document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
+  const button = e.currentTarget;
+  button.disabled = true;
   try {
     await saveCaseToCloud();
-    alert('✅ Case compressed and saved to cloud!');
+    notify("Saved to the cloud.", "success");
   } catch (err) {
-    alert(`❌ Error: ${err.message}`);
+    notify(`Couldn't save to the cloud: ${err.message}`, "error");
+  } finally {
+    button.disabled = false;
   }
 });
 
 // --- CLOUD LOAD ---
 document.getElementById('cloudLoadBtn')?.addEventListener('click', async () => {
   try {
+    if (hasUnsyncedChanges()) {
+      const confirmed = await confirmDialog({
+        title: "Replace this case with the cloud copy?",
+        message: "This case has changes that aren't in the cloud. Loading the cloud copy discards them.",
+        confirmLabel: "Load cloud copy",
+        danger: true
+      });
+      if (!confirmed) return;
+    }
+
     const payload = await fetchCloudCasePayload();
-    if (!payload) return alert('❌ No cloud case saved yet for this account.');
+    if (!payload) return notify("No case has been saved to the cloud for this account yet.", "error");
 
     // Direct call with decompressed payload
-    if (processCaseData(payload, "Cloud Backup")) markCloudSynced();
-
+    if (processCaseData(payload, "your cloud copy")) markCloudSynced();
   } catch (err) {
-    alert('❌ Error loading or decompressing case: ' + err.message);
+    notify(`Couldn't load the cloud copy: ${err.message}`, "error");
   }
 });
 // Global Helper Function for Roman Numerals
@@ -2910,7 +3121,7 @@ function injectPleadingToolbar(paperContainer) {
       { label: 'Indent ¶', custom: 'toggleIndent', title: 'Toggle Legal Paragraph Indent (36pt)' },
       { label: 'Line Space', custom: 'toggleLineSpacing', title: 'Toggle 1.5x / 2.0x Spacing' },
       { type: 'separator' },
-      { label: '📄 Save PDF', custom: 'savePDF', title: 'Export / Save Document as PDF' }
+      { label: 'Save PDF', custom: 'savePDF', title: 'Export / Save Document as PDF' }
     ];
 
     buttons.forEach(btn => {
@@ -2970,294 +3181,503 @@ function injectPleadingToolbar(paperContainer) {
   }
 }
 
-async function generateLegalPleading() {
-  const modalContainer = document.getElementById("pleadingModal");
-  if (modalContainer) modalContainer.style.display = "block";
+// --- Shared building blocks for generated court documents ---------------------------------
+// Every user-entered value goes through esc(); nothing is invented when a field is empty.
 
-  const rawCourt = caseData.caseInfo?.courtType || "SUPERIOR COURT";
-  const caseNo = caseData.caseInfo?.caseNumber || "CASE NO. ____________";
-  const plaintiff = caseData.caseInfo?.plaintiff || "JOHN BUCK";
-  const defendant = caseData.caseInfo?.defendant || "JANE DOE";
-
-  // Determine Party Role
+/**
+ * Case details the document generators need
+ */
+function getDocumentContext() {
+  const info = caseData.caseInfo || {};
   const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
-  const activeParty = isDefense ? defendant : plaintiff;
-  const opposingParty = isDefense ? plaintiff : defendant;
-  const activeRole = isDefense ? "DEFENDANT" : "PLAINTIFF";
-  const opposingRole = isDefense ? "PLAINTIFF" : "DEFENDANT";
+  const plaintiff = (info.plaintiff || "").trim();
+  const defendant = (info.defendant || "").trim();
 
-  let docTitle = isDefense
-    ? "DEFENDANT'S ANSWER, AFFIRMATIVE DEFENSES, AND COUNTERCLAIM"
-    : "COMPLAINT AND DEMAND FOR JURY TRIAL";
+  // "Cobb County" / "cobb" -> "Cobb" (as typed) and "COBB" (for captions)
+  const countyName = (info.county || "").trim().replace(/\s+county$/i, "").trim();
 
-  const rawCounty = caseData.caseInfo?.county || "UNION";
-  let cleanCounty = rawCounty.toUpperCase().trim();
-  if (cleanCounty.endsWith("COUNTY")) {
-    cleanCounty = cleanCounty.substring(0, cleanCounty.lastIndexOf("COUNTY")).trim();
+  return {
+    info,
+    isDefense,
+    plaintiff,
+    defendant,
+    countyName,
+    county: countyName.toUpperCase(),
+    court: (info.courtType || "Superior Court").toUpperCase(),
+    caseNo: (info.caseNumber || "").trim(),
+    represented: info.filingParty === FILING_PARTY.REPRESENTED,
+    activeParty: isDefense ? defendant : plaintiff,
+    opposingParty: isDefense ? plaintiff : defendant,
+    activeRole: isDefense ? "Defendant" : "Plaintiff",
+    opposingRole: isDefense ? "Plaintiff" : "Defendant"
+  };
+}
+
+/**
+ * Stops generation until the details a filing can't do without are filled in.
+ * Resolves true when the document can be generated.
+ */
+async function preflightDocument(ctx, docName, { needsCaseNumber = false, needsClaim = false, needsRelief = false } = {}) {
+  const missing = [];
+  if (!ctx.plaintiff) missing.push({ label: "Plaintiff", field: "info-plaintiff" });
+  if (!ctx.defendant) missing.push({ label: "Defendant", field: "info-defendant" });
+  if (!ctx.countyName) missing.push({ label: "County", field: "info-county" });
+  if (needsCaseNumber && !ctx.caseNo) missing.push({ label: "Case / docket number", field: "info-caseNumber" });
+  if (ctx.represented && !ctx.info.counselName) missing.push({ label: "Attorney name", field: "info-counselName" });
+  if (ctx.represented && !ctx.info.counselBarNumber) missing.push({ label: "Georgia Bar No.", field: "info-counselBarNumber" });
+  if (needsClaim && !(caseData.claimSummary || "").trim() && !(caseData.claims || []).length) {
+    missing.push({ label: "Statement of claim", field: "edit-claim-val" });
   }
+  const hasRelief = Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean((caseData.relief || "").trim());
+  if (needsRelief && !hasRelief) missing.push({ label: "Prayer for relief", field: "edit-relief-val" });
 
-  const isJuryDemand = docTitle.toUpperCase().includes("JURY");
-  let court = rawCourt.toUpperCase().trim();
-  if (court.includes("MAGISTRATE") && isJuryDemand) {
-    court = "SUPERIOR COURT";
+  if (missing.length === 0) return true;
+
+  const choice = await openDialog({
+    title: `Some details are needed for the ${docName}`,
+    message: `Fill these in first, so nothing in the document is made up:\n• ${missing.map(m => m.label).join("\n• ")}`,
+    actions: [
+      { label: "Cancel", value: "cancel" },
+      { label: "Go to the first one", value: "go", variant: "primary" }
+    ]
+  });
+  if (choice === "go") {
+    const el = document.getElementById(missing[0].field);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.focus({ preventScroll: true });
   }
+  return false;
+}
 
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (!paperContainer) {
-    console.error("Element #pleadingPaper not found.");
-    return;
+function docCourtHeader(ctx) {
+  const court = ctx.court.includes("COURT") ? ctx.court : `${ctx.court} COURT`;
+  return `
+      <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
+        IN THE ${esc(court)} OF ${esc(ctx.county)} COUNTY<br>
+        STATE OF GEORGIA
+      </div>`;
+}
+
+function docCaption(ctx, captionTitle = "") {
+  return `
+      <div style="display: flex; justify-content: space-between; margin-top: 24pt; margin-bottom: 24pt; border-bottom: 1px solid #000; padding-bottom: 12pt;">
+        <div style="width: 50%; border-right: 1px solid #000; padding-right: 10px;">
+          <strong>${esc(ctx.plaintiff.toUpperCase())}</strong>,<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;Plaintiff,<br><br>
+          v.<br><br>
+          <strong>${esc(ctx.defendant.toUpperCase())}</strong>,<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
+        </div>
+        <div style="width: 45%; padding-left: 15px;">
+          <strong>CIVIL ACTION FILE NO.:</strong><br>
+          ${ctx.caseNo ? esc(ctx.caseNo) : "____________________"}
+          ${captionTitle ? `<br><br><strong>${esc(captionTitle)}</strong>` : ""}
+        </div>
+      </div>`;
+}
+
+function docTitleBlock(title) {
+  return `
+      <div style="text-align: center; margin: 18pt 0; font-weight: bold; text-transform: uppercase; text-decoration: underline;">
+        ${esc(title)}
+      </div>`;
+}
+
+/** "Plaintiff, Pro Se," or "Plaintiff, by and through undersigned counsel," */
+function docAppearance(ctx) {
+  return ctx.represented
+    ? `${ctx.activeRole}, by and through undersigned counsel,`
+    : `${ctx.activeRole}, Pro Se,`;
+}
+
+function docAddressLines(value, placeholders) {
+  const lines = String(value || "").split("\n").map(line => line.trim()).filter(Boolean);
+  return lines.length ? lines.map(esc) : placeholders;
+}
+
+/** Name block under a signature line: counsel's details, or the pro se party */
+function docSignerLines(ctx) {
+  const info = ctx.info;
+  if (ctx.represented) {
+    return [
+      `<strong>${esc(info.counselName)}</strong>`,
+      `Georgia Bar No. ${esc(info.counselBarNumber)}`,
+      ...(info.counselFirm ? [esc(info.counselFirm)] : []),
+      `Attorney for ${ctx.activeRole}`
+    ];
   }
+  return [`<strong>${esc(ctx.activeParty)}</strong>, ${ctx.activeRole} Pro Se`];
+}
 
-  paperContainer.setAttribute("contenteditable", "true");
-  paperContainer.style.outline = "none";
-  injectPleadingToolbar(paperContainer);
-
-  function renderPleadingHTML(factsArr, claimsArr, prayerArr, jurisdictionArr = []) {
-    let paragraphCount = 1;
-
-    let html = `
-      <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
-        
-        <!-- Court Header -->
-        <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
-          ${court.includes("COURT") ? court : court + " COURT"} OF ${cleanCounty} COUNTY<br>
-          STATE OF GEORGIA
-        </div>
-
-        <!-- Pleading Caption -->
-        <div style="display: flex; justify-content: space-between; margin-top: 24pt; margin-bottom: 24pt; border-bottom: 1px solid #000; padding-bottom: 12pt;">
-          <div style="width: 50%; border-right: 1px solid #000; padding-right: 10px;">
-            <strong>${plaintiff.toUpperCase()}</strong>,<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;Plaintiff,<br><br>
-            v.<br><br>
-            <strong>${defendant.toUpperCase()}</strong>,<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
-          </div>
-          <div style="width: 45%; padding-left: 15px;">
-            <strong>CIVIL ACTION FILE NO.:</strong><br>
-            ${caseNo}<br><br>
-            <strong>${docTitle.toUpperCase()}</strong>
-          </div>
-        </div>
-
-        <!-- Document Header -->
-        <div style="text-align: center; margin: 18pt 0; font-weight: bold; text-transform: uppercase; text-decoration: underline;">
-          ${docTitle.toUpperCase()}
-        </div>
-
-        <p style="text-indent: 36pt; margin-bottom: 12pt;">
-          COMES NOW ${activeRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'}, Pro Se, and files this ${isDefense ? 'Answer, Affirmative Defenses, and Counterclaim' : 'Complaint'} against ${opposingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'}, respectfully showing the Court as follows:
-        </p>
-    `;
-
-    // DEFENSE-SPECIFIC: AFFIRMATIVE DEFENSES SECTION
-    if (isDefense) {
-      html += `
-        <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-          AFFIRMATIVE DEFENSES
-        </div>
-        <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FIRST DEFENSE (Failure to State a Claim):</strong> Plaintiff's Complaint fails to state a claim upon which relief can be granted under Georgia law.</p>
-        <p style="text-indent: 36pt; margin: 6pt 0;"><strong>SECOND DEFENSE (Lack of Causation / Fault of Others):</strong> Any loss, injury, or damage alleged by Plaintiff was not caused by Defendant, but was instead proximately caused by Plaintiff's own conduct, negligence, or third parties beyond Defendant's control.</p>
-        <p style="text-indent: 36pt; margin: 6pt 0;"><strong>THIRD DEFENSE (Failure to Mitigate):</strong> Plaintiff failed to exercise ordinary care to avoid or mitigate the alleged damages claimed in this action.</p>
-        <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FOURTH DEFENSE (Statutory Bar / Accord and Satisfaction):</strong> Defendant reserves all statutory defenses under the Georgia Civil Practice Act, O.C.G.A. § 9-11-8(c), pending full completion of discovery.</p>
-      `;
-    }
-
-    // SECTION I: JURISDICTION AND VENUE
-    html += `
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-        I. JURISDICTION AND VENUE
-      </div>
-    `;
-
-    if (jurisdictionArr && jurisdictionArr.length > 0) {
-      jurisdictionArr.forEach(jText => {
-        html += `<p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> ${jText}</p>`;
-      });
-    } else {
-      if (isDefense) {
-        html += `
-          <p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> Defendant admits jurisdiction solely for the purposes of this action, while denying all liability and allegations of wrongdoing.</p>
-          <p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> Venue is proper in this Court pursuant to Georgia law.</p>
-        `;
-      } else {
-        html += `
-          <p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> Plaintiff is a resident of the State of Georgia and submits to the jurisdiction of this Court.</p>
-          <p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> Defendant is subject to the personal jurisdiction and venue of this Court as Defendant resides in, transacts business in, or committed the unlawful acts within ${cleanCounty} County, Georgia.</p>
-          <p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> This Court has subject matter jurisdiction over the claims and amount in controversy asserted herein.</p>
-        `;
-      }
-    }
-
-    // SECTION II: STATEMENT OF FACTS
-    html += `
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-        II. STATEMENT OF FACTS
-      </div>
-    `;
-
-    if (factsArr && factsArr.length > 0) {
-      factsArr.forEach(fact => {
-        let cleanFact = String(fact).split("#[").join("(").split("]").join(")");
-        html += `<p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> ${cleanFact}</p>`;
-      });
-    } else {
-      html += `<p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> ${isDefense ? 'Defendant denies all factual allegations contained in Plaintiff\'s Complaint except as explicitly admitted herein.' : 'Plaintiff incorporates by reference all relevant facts associated with this claim.'}</p>`;
-    }
-
-    // SECTION III: CAUSES OF ACTION / CLAIMS / COUNTERCLAIMS
-    html += `
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-        III. ${isDefense ? 'COUNTERCLAIMS & CAUSES OF ACTION' : 'CAUSES OF ACTION / CLAIMS'}
-      </div>
-    `;
-
-    if (claimsArr && claimsArr.length > 0) {
-      claimsArr.forEach((claim, idx) => {
-        const title = claim.title || `${isDefense ? 'COUNTERCLAIM' : 'CAUSE OF ACTION'} ${idx + 1}`;
-        const paragraphs = claim.paragraphs || [];
-        const formattedTitle = `COUNT ${getRoman(idx + 1)}: ${title.toUpperCase()}`;
-
-        html += `
-          <div style="font-weight: bold; text-align: center; margin-top: 16pt; margin-bottom: 8pt; text-transform: uppercase;">
-            ${formattedTitle}
-          </div>
-          <p style="text-indent: 36pt; margin: 6pt 0;">
-            <strong>${paragraphCount++}.</strong> ${activeRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} re-alleges and incorporates by reference all preceding paragraphs as if fully set forth herein.
-          </p>
-        `;
-
-        if (paragraphs.length > 0) {
-          paragraphs.forEach(pText => {
-            html += `
-              <p style="text-indent: 36pt; margin: 6pt 0;">
-                <strong>${paragraphCount++}.</strong> ${pText}
-              </p>
-            `;
-          });
-        }
-      });
-    }
-
-    // SECTION IV: DEMAND FOR JURY TRIAL
-    if (isJuryDemand) {
-      html += `
-        <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-          IV. DEMAND FOR JURY TRIAL
-        </div>
-        <p style="text-indent: 36pt; margin: 6pt 0;">
-          ${activeRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} hereby demands a trial by jury on all issues and causes of action so triable as a matter of right pursuant to Georgia law.
-        </p>
-      `;
-    }
-
-    // SECTION V: PRAYER FOR RELIEF
-    html += `
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
-        ${isJuryDemand ? "V." : "IV."} PRAYER FOR RELIEF
-      </div>
-      <p style="text-indent: 36pt; margin: 6pt 0;">
-        WHEREFORE, ${activeRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} respectfully prays that this Court grant judgment in favor of ${activeRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} and against ${opposingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'}, and award the following relief:
-      </p>
-    `;
-
-    let letterIdx = 0;
-    if (prayerArr && prayerArr.length > 0) {
-      let cleanedList = [];
-
-      prayerArr.forEach(item => {
-        let cleanItem = String(item).trim();
-        let upperItem = cleanItem.toUpperCase();
-        if (upperItem.startsWith("WHEREFORE")) {
-          let commaIdx = cleanItem.indexOf(",");
-          if (commaIdx !== -1) {
-            cleanItem = cleanItem.substring(commaIdx + 1).trim();
-          }
-        }
-
-        let subItems = cleanItem.split(";");
-        subItems.forEach(sub => {
-          let trimmed = sub.trim();
-          if (trimmed.startsWith("(") && trimmed.indexOf(")") !== -1) {
-            trimmed = trimmed.substring(trimmed.indexOf(")") + 1).trim();
-          }
-          if (trimmed.toLowerCase().startsWith("and ")) {
-            trimmed = trimmed.substring(4).trim();
-          }
-          while (
-            trimmed.endsWith(";") || 
-            trimmed.endsWith(".") || 
-            trimmed.toLowerCase().endsWith(" and")
-          ) {
-            if (trimmed.toLowerCase().endsWith(" and")) {
-              trimmed = trimmed.substring(0, trimmed.length - 3).trim();
-            } else {
-              trimmed = trimmed.substring(0, trimmed.length - 1).trim();
-            }
-          }
-          if (trimmed) cleanedList.push(trimmed);
-        });
-      });
-
-      cleanedList.forEach((text, index) => {
-        let formattedSub = text;
-        const isLast = index === cleanedList.length - 1;
-        const isPenultimate = index === cleanedList.length - 2;
-
-        if (isLast) formattedSub += ".";
-        else if (isPenultimate) formattedSub += "; and";
-        else formattedSub += ";";
-
-        html += `<p style="text-indent: 36pt; margin: 4pt 0; padding-left: 18pt;"><strong>(${String.fromCharCode(97 + letterIdx++)})</strong> ${formattedSub}</p>`;
-      });
-    }
-
-    // Signature Block
-    html += `
+function docSignatureBlock(ctx) {
+  const info = ctx.info;
+  const lines = [
+    ...docSignerLines(ctx),
+    ...docAddressLines(info.filerAddress, ["[Street Address]", "[City, State ZIP]"]),
+    `Telephone: ${info.filerPhone ? esc(info.filerPhone) : "[Phone]"}`,
+    `Email: ${info.filerEmail ? esc(info.filerEmail) : "[Email]"}`
+  ];
+  return `
       <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
         Dated: ${new Date().toLocaleDateString()}<br><br>
         Respectfully submitted,<br><br><br>
         ____________________________________<br>
-        <strong>${activeParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se<br>
-        [Street Address]<br>
-        [City, State, Zip Code]<br>
-        Telephone: [Phone Number]<br>
-        Email: [Email Address]
+        ${lines.join("<br>\n        ")}
       </div>
-      <div style="clear: both;"></div>
+      <div style="clear: both;"></div>`;
+}
+
+function docCertificateOfService(ctx, docTitle) {
+  const info = ctx.info;
+  const serveName = info.serveOnName || ctx.opposingParty;
+  const serveAddress = docAddressLines(info.serveOnAddress, ["[Address]", "[City, State ZIP]"]);
+  return `
+      <div style="page-break-before: always; margin-top: 36pt;">
+        <div style="text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 18pt;">
+          CERTIFICATE OF SERVICE
+        </div>
+
+        <p style="text-indent: 36pt; margin-bottom: 12pt;">
+          I hereby certify that I have this day served a true and correct copy of the foregoing <strong>${esc(docTitle)}</strong> upon ${ctx.opposingRole} by depositing a copy in the United States Mail in a properly addressed envelope with adequate postage affixed thereto, or via electronic service as agreed, addressed to:
+        </p>
+
+        <div style="margin-left: 72pt; margin-top: 18pt; margin-bottom: 24pt; line-height: 1.4;">
+          <strong>${esc(serveName)}</strong><br>
+          ${serveAddress.join("<br>")}
+        </div>
+
+        <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
+          This _____ day of __________________, 20____.<br><br><br>
+          ____________________________________<br>
+          ${docSignerLines(ctx).join("<br>")}
+        </div>
+        <div style="clear: both;"></div>
+      </div>`;
+}
+
+/** Timeline event text for a pleading: escaped, with #[Exhibit …] citations shown as (Exhibit …) */
+function docFactText(text) {
+  return esc(text).split("#[").join("(").split("]").join(")");
+}
+
+/** "COMPLAINT AND DEMAND FOR JURY TRIAL" -> "Complaint and Demand for Jury Trial" */
+function docDisplayTitle(upperTitle) {
+  const small = new Set(["and", "for", "of", "to", "the", "a", "an"]);
+  return upperTitle.toLowerCase().split(" ").map((word, i) =>
+    i > 0 && small.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)
+  ).join(" ");
+}
+
+// --- Documents (drafts): every generated document is kept, never overwritten -----------------
+
+let activeDraftId = null;
+
+function newDraftId() {
+  return `doc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function createDraft(type, title, html) {
+  if (!Array.isArray(caseData.drafts)) caseData.drafts = [];
+  const now = new Date().toISOString();
+  const sameTitleCount = caseData.drafts.filter(d => d.title === title || d.title.startsWith(`${title} (`)).length;
+  const draft = {
+    id: newDraftId(),
+    type,
+    title: sameTitleCount ? `${title} (${sameTitleCount + 1})` : title,
+    html,
+    createdAt: now,
+    updatedAt: now
+  };
+  caseData.drafts.unshift(draft);
+  renderDrafts();
+  saveCaseState();
+  logAI("Document Created", draft.title);
+  openDraft(draft.id);
+}
+
+function openDraft(id) {
+  const draft = (caseData.drafts || []).find(d => d.id === id);
+  const dialog = document.getElementById("pleadingModal");
+  const paper = document.getElementById("pleadingPaper");
+  if (!draft || !dialog || !paper) return;
+
+  flushActiveDraft();
+  activeDraftId = id;
+  paper.innerHTML = sanitizeHTML(draft.html);
+  draft.html = paper.innerHTML; // normalized form, so opening alone doesn't count as an edit
+  injectPleadingToolbar(paper);
+  paper.oninput = () => flushActiveDraft();
+  document.getElementById("pleadingTitle").textContent = draft.title;
+
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector(".editor-body").scrollTop = 0;
+}
+
+/**
+ * Copies the editor's content into the open draft
+ */
+function flushActiveDraft() {
+  const paper = document.getElementById("pleadingPaper");
+  const draft = (caseData.drafts || []).find(d => d.id === activeDraftId);
+  if (!draft || !paper || draft.html === paper.innerHTML) return;
+
+  draft.html = paper.innerHTML;
+  draft.updatedAt = new Date().toISOString();
+  saveCaseState();
+}
+
+function closeDraftEditor() {
+  flushActiveDraft();
+  activeDraftId = null;
+  const dialog = document.getElementById("pleadingModal");
+  if (dialog?.open) dialog.close();
+  renderDrafts();
+}
+
+// Esc closes the editor without going through closeDraftEditor
+document.getElementById("pleadingModal")?.addEventListener("close", () => {
+  flushActiveDraft();
+  activeDraftId = null;
+  renderDrafts();
+});
+
+function printActiveDraft() {
+  flushActiveDraft();
+  exportPleadingToPDF(document.getElementById("pleadingPaper"));
+}
+
+function renderDrafts() {
+  const list = document.getElementById("draftsList");
+  if (!list) return;
+
+  const drafts = caseData.drafts || [];
+  if (drafts.length === 0) {
+    list.innerHTML = `<li class="muted">No documents yet. Use <strong>New document</strong> to create one from the case details.</li>`;
+    return;
+  }
+
+  // Ids go in data attributes (not inline JS), since imported case files could contain anything
+  list.innerHTML = drafts.map(d => `
+    <li class="draft-row">
+      <div>
+        <div class="draft-title">${icon("file")} ${esc(d.title)}</div>
+        <div class="draft-meta">Last edited ${esc(formatDateTime(d.updatedAt))}</div>
+      </div>
+      <span class="row-actions">
+        <button type="button" class="btn" data-open-draft="${esc(d.id)}">Open</button>
+        <button type="button" class="btn btn-icon btn-danger" data-delete-draft="${esc(d.id)}" title="Delete">${icon("trash", `Delete ${d.title}`)}</button>
+      </span>
+    </li>
+  `).join("");
+}
+
+document.getElementById("draftsList")?.addEventListener("click", (e) => {
+  const openBtn = e.target.closest("[data-open-draft]");
+  if (openBtn) return openDraft(openBtn.dataset.openDraft);
+  const deleteBtn = e.target.closest("[data-delete-draft]");
+  if (deleteBtn) confirmDeleteDraft(deleteBtn.dataset.deleteDraft);
+});
+
+async function confirmDeleteDraft(id) {
+  const draft = (caseData.drafts || []).find(d => d.id === id);
+  if (!draft) return;
+  const confirmed = await confirmDialog({
+    title: "Delete this document?",
+    message: `"${draft.title}" will be removed from this case.`,
+    confirmLabel: "Delete document",
+    danger: true
+  });
+  if (!confirmed) return;
+  caseData.drafts = caseData.drafts.filter(d => d.id !== id);
+  renderDrafts();
+  saveCaseState();
+}
+
+function formatDateTime(iso) {
+  const date = new Date(iso);
+  return isNaN(date) ? "" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+// --- Complaint / Answer ---------------------------------------------------------------------
+
+async function generateLegalPleading() {
+  const ctx = getDocumentContext();
+  const { isDefense } = ctx;
+  const docName = isDefense ? "answer" : "complaint";
+  if (!(await preflightDocument(ctx, docName, { needsClaim: !isDefense, needsRelief: !isDefense }))) return;
+
+  const proceduralClaims = parseAndSanitizeClaims(caseData.claims, caseData.claimSummary);
+  const hasCounterclaim = isDefense && proceduralClaims.length > 0;
+  // Magistrate Court has no jury trials, so the complaint there carries no jury demand
+  const isJuryDemand = !isDefense && !ctx.court.includes("MAGISTRATE");
+  const docTitle = isDefense
+    ? (hasCounterclaim ? "DEFENDANT'S ANSWER, AFFIRMATIVE DEFENSES, AND COUNTERCLAIM" : "DEFENDANT'S ANSWER AND AFFIRMATIVE DEFENSES")
+    : (isJuryDemand ? "COMPLAINT AND DEMAND FOR JURY TRIAL" : "COMPLAINT");
+
+  let paragraphCount = 1;
+  let sectionCount = 0;
+  const section = (title) => `
+      <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
+        ${getRoman(++sectionCount)}. ${title}
+      </div>`;
+  const para = (text) => `
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>${paragraphCount++}.</strong> ${text}</p>`;
+
+  let html = `
+    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
+      ${docCourtHeader(ctx)}
+      ${docCaption(ctx, docTitle)}
+      ${docTitleBlock(docTitle)}
+
+      <p style="text-indent: 36pt; margin-bottom: 12pt;">
+        COMES NOW ${docAppearance(ctx)} and files this ${isDefense ? (hasCounterclaim ? 'Answer, Affirmative Defenses, and Counterclaim' : 'Answer and Affirmative Defenses') : 'Complaint'} against ${ctx.opposingRole}, respectfully showing the Court as follows:
+      </p>
+  `;
+
+  // DEFENSE-SPECIFIC: AFFIRMATIVE DEFENSES SECTION
+  if (isDefense) {
+    html += `
+      <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
+        AFFIRMATIVE DEFENSES
+      </div>
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FIRST DEFENSE (Failure to State a Claim):</strong> Plaintiff's Complaint fails to state a claim upon which relief can be granted under Georgia law.</p>
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>SECOND DEFENSE (Lack of Causation / Fault of Others):</strong> Any loss, injury, or damage alleged by Plaintiff was not caused by Defendant, but was instead proximately caused by Plaintiff's own conduct, negligence, or third parties beyond Defendant's control.</p>
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>THIRD DEFENSE (Failure to Mitigate):</strong> Plaintiff failed to exercise ordinary care to avoid or mitigate the alleged damages claimed in this action.</p>
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FOURTH DEFENSE (Statutory Bar / Accord and Satisfaction):</strong> Defendant reserves all statutory defenses under the Georgia Civil Practice Act, O.C.G.A. § 9-11-8(c), pending full completion of discovery.</p>
+    `;
+  }
+
+  // JURISDICTION AND VENUE
+  const jurisdiction = Array.isArray(caseData.jurisdiction)
+    ? caseData.jurisdiction
+    : (typeof caseData.jurisdiction === 'string' && caseData.jurisdiction.trim() ? [caseData.jurisdiction.trim()] : []);
+
+  html += section("JURISDICTION AND VENUE");
+  if (jurisdiction.length > 0) {
+    jurisdiction.forEach(jText => { html += para(esc(jText)); });
+  } else if (isDefense) {
+    html += para("Defendant admits jurisdiction solely for the purposes of this action, while denying all liability and allegations of wrongdoing.");
+    html += para("Venue is proper in this Court pursuant to Georgia law.");
+  } else {
+    html += para("Plaintiff is a resident of the State of Georgia and submits to the jurisdiction of this Court.");
+    html += para(`Defendant is subject to the personal jurisdiction and venue of this Court as Defendant resides in, transacts business in, or committed the unlawful acts within ${esc(ctx.countyName)} County, Georgia.`);
+    html += para("This Court has subject matter jurisdiction over the claims and amount in controversy asserted herein.");
+  }
+
+  // STATEMENT OF FACTS (from the chronology)
+  html += section("STATEMENT OF FACTS");
+  const facts = (caseData.timeline || []).length > 0
+    ? caseData.timeline.map(t => {
+        const event = typeof t === 'object' ? (t.event || t.description || "") : t;
+        return `${t.date ? `On or about ${t.date}, ` : ""}${event}`;
+      })
+    : (caseData.facts || []);
+
+  if (facts.length > 0) {
+    facts.forEach(fact => { html += para(docFactText(fact)); });
+  } else {
+    html += para(isDefense
+      ? "Defendant denies all factual allegations contained in Plaintiff's Complaint except as explicitly admitted herein."
+      : "Plaintiff incorporates by reference all relevant facts associated with this claim.");
+  }
+
+  // CAUSES OF ACTION / COUNTERCLAIMS
+  if (!isDefense || hasCounterclaim) {
+    html += section(isDefense ? "COUNTERCLAIMS &amp; CAUSES OF ACTION" : "CAUSES OF ACTION / CLAIMS");
+
+    proceduralClaims.forEach((claim, idx) => {
+      const title = claim.title || `${isDefense ? 'COUNTERCLAIM' : 'CAUSE OF ACTION'} ${idx + 1}`;
+      html += `
+      <div style="font-weight: bold; text-align: center; margin-top: 16pt; margin-bottom: 8pt; text-transform: uppercase;">
+        COUNT ${getRoman(idx + 1)}: ${esc(title.toUpperCase())}
+      </div>`;
+      html += para(`${ctx.activeRole} re-alleges and incorporates by reference all preceding paragraphs as if fully set forth herein.`);
+      (claim.paragraphs || []).forEach(pText => { html += para(esc(pText)); });
+    });
+  }
+
+  // DEMAND FOR JURY TRIAL
+  if (isJuryDemand) {
+    html += section("DEMAND FOR JURY TRIAL");
+    html += `
+      <p style="text-indent: 36pt; margin: 6pt 0;">
+        ${ctx.activeRole} hereby demands a trial by jury on all issues and causes of action so triable as a matter of right pursuant to Georgia law.
+      </p>`;
+  }
+
+  // PRAYER FOR RELIEF
+  html += section("PRAYER FOR RELIEF");
+  html += `
+      <p style="text-indent: 36pt; margin: 6pt 0;">
+        WHEREFORE, ${ctx.activeRole} respectfully prays that this Court grant judgment in favor of ${ctx.activeRole} and against ${ctx.opposingRole}, and award the following relief:
+      </p>`;
+
+  let prayerItems = Array.isArray(caseData.relief)
+    ? caseData.relief
+    : (typeof caseData.relief === 'string' && caseData.relief.trim() ? [caseData.relief] : []);
+  if (prayerItems.length === 0 && isDefense) {
+    // Standard relief for an answer when none was entered
+    prayerItems = [
+      "That Plaintiff's Complaint be dismissed with prejudice;",
+      "That judgment be entered in favor of Defendant on all counts;",
+      "Award of reasonable attorney fees and expenses of litigation pursuant to O.C.G.A. § 9-15-14;",
+      "Such other and further relief as this Court deems just and proper."
+    ];
+  }
+
+  const cleanedList = [];
+  prayerItems.forEach(item => {
+    let cleanItem = String(item).trim();
+    if (cleanItem.toUpperCase().startsWith("WHEREFORE")) {
+      const commaIdx = cleanItem.indexOf(",");
+      if (commaIdx !== -1) cleanItem = cleanItem.substring(commaIdx + 1).trim();
+    }
+
+    cleanItem.split(";").forEach(sub => {
+      let trimmed = sub.trim();
+      if (trimmed.startsWith("(") && trimmed.indexOf(")") !== -1) {
+        trimmed = trimmed.substring(trimmed.indexOf(")") + 1).trim();
+      }
+      if (trimmed.toLowerCase().startsWith("and ")) {
+        trimmed = trimmed.substring(4).trim();
+      }
+      while (trimmed.endsWith(";") || trimmed.endsWith(".") || trimmed.toLowerCase().endsWith(" and")) {
+        trimmed = trimmed.toLowerCase().endsWith(" and")
+          ? trimmed.substring(0, trimmed.length - 3).trim()
+          : trimmed.substring(0, trimmed.length - 1).trim();
+      }
+      if (trimmed) cleanedList.push(trimmed);
+    });
+  });
+
+  cleanedList.forEach((text, index) => {
+    const isLast = index === cleanedList.length - 1;
+    const isPenultimate = index === cleanedList.length - 2;
+    const ending = isLast ? "." : (isPenultimate ? "; and" : ";");
+    html += `
+      <p style="text-indent: 36pt; margin: 4pt 0; padding-left: 18pt;"><strong>(${String.fromCharCode(97 + index)})</strong> ${esc(text)}${ending}</p>`;
+  });
+
+  // Signature block and verification (the party verifies, even when represented)
+  html += `
+      ${docSignatureBlock(ctx)}
 
       <!-- Verification Section -->
       <div style="page-break-before: always; margin-top: 36pt;">
-        <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
-          ${court.includes("COURT") ? court : court + " COURT"} OF ${cleanCounty} COUNTY<br>
-          STATE OF GEORGIA
-        </div>
-
-        <div style="display: flex; justify-content: space-between; margin-top: 18pt; margin-bottom: 18pt; border-bottom: 1px solid #000; padding-bottom: 12pt;">
-          <div style="width: 50%; border-right: 1px solid #000; padding-right: 10px;">
-            <strong>${plaintiff.toUpperCase()}</strong>,<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;Plaintiff,<br><br>
-            v.<br><br>
-            <strong>${defendant.toUpperCase()}</strong>,<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
-          </div>
-          <div style="width: 45%; padding-left: 15px;">
-            <strong>CIVIL ACTION FILE NO.:</strong><br>
-            ${caseNo}<br>
-          </div>
-        </div>
+        ${docCourtHeader(ctx)}
+        ${docCaption(ctx)}
 
         <div style="text-align: center; font-weight: bold; text-transform: uppercase; margin: 18pt 0;">
           VERIFICATION
         </div>
 
         <p style="text-indent: 36pt; margin-bottom: 12pt;">
-          Personally appeared before the undersigned officer authorized to administer oaths, <strong>${activeParty}</strong>, who, being first duly sworn, deposes and states under oath that he/she is the ${isDefense ? 'Defendant' : 'Plaintiff'} in the above-captioned civil action, and that the facts, allegations, and matters set forth in the foregoing ${isDefense ? 'Answer and Counterclaim' : 'Complaint'} are true and correct to the best of his/her personal knowledge, information, and belief.
+          Personally appeared before the undersigned officer authorized to administer oaths, <strong>${esc(ctx.activeParty)}</strong>, who, being first duly sworn, deposes and states under oath that he/she is the ${ctx.activeRole} in the above-captioned civil action, and that the facts, allegations, and matters set forth in the foregoing ${isDefense ? 'Answer' : 'Complaint'} are true and correct to the best of his/her personal knowledge, information, and belief.
         </p>
 
         <div style="margin-top: 36pt; float: right; width: 300px; text-align: left; line-height: 1.4;">
           ____________________________________<br>
-          <strong>${activeParty}</strong>, Affiant / ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se
+          <strong>${esc(ctx.activeParty)}</strong>, Affiant${ctx.represented ? "" : ` / ${ctx.activeRole} Pro Se`}
         </div>
         <div style="clear: both;"></div>
 
@@ -3269,110 +3689,30 @@ async function generateLegalPleading() {
           My Commission Expires: _______________
         </div>
       </div>
-    `;
+    </div>
+  `;
 
-    paperContainer.innerHTML = html;
-  }
-
-  const proceduralJurisdiction = [];
-  if (Array.isArray(caseData.jurisdiction) && caseData.jurisdiction.length > 0) {
-    caseData.jurisdiction.forEach(j => proceduralJurisdiction.push(j));
-  } else if (typeof caseData.jurisdiction === 'string' && caseData.jurisdiction.trim().length > 0) {
-    proceduralJurisdiction.push(caseData.jurisdiction.trim());
-  }
-
-  const proceduralFacts = [];
-  if (caseData.timeline && caseData.timeline.length > 0) {
-    caseData.timeline.forEach(t => {
-      const dateStr = t.date ? `On or about ${t.date}, ` : "";
-      const eventStr = typeof t === 'object' ? (t.event || t.description) : t;
-      proceduralFacts.push(`${dateStr}${eventStr}`);
-    });
-  } else if (caseData.facts && caseData.facts.length > 0) {
-    caseData.facts.forEach(f => proceduralFacts.push(f));
-  }
-
-  const proceduralClaims = parseAndSanitizeClaims(caseData.claims, caseData.claimSummary);
-
-  if (proceduralClaims.length === 0) {
-    proceduralClaims.push({
-      title: isDefense ? "WRONGFUL LITIGATION & PROPERTY INTERFERENCE" : "UNLAWFUL CONVERSION & PROPERTY DAMAGE",
-      paragraphs: [isDefense ? "Plaintiff initiated this action without legal basis, causing direct injury and unnecessary litigation expense to Defendant." : "Defendant intentionally destroyed Plaintiff's property and crops."]
-    });
-  }
-
-  const proceduralPrayer = [];
-  if (Array.isArray(caseData.relief) && caseData.relief.length > 0) {
-    caseData.relief.forEach(r => proceduralPrayer.push(r));
-  } else if (typeof caseData.relief === 'string') {
-    proceduralPrayer.push(caseData.relief);
-  } else {
-    if (isDefense) {
-      proceduralPrayer.push("That Plaintiff's Complaint be dismissed with prejudice;");
-      proceduralPrayer.push("That judgment be entered in favor of Defendant on all counts;");
-      proceduralPrayer.push("Award of reasonable attorney fees and expenses of litigation pursuant to O.C.G.A. § 9-15-14;");
-      proceduralPrayer.push("Such other and further relief as this Court deems just and proper.");
-    } else {
-      proceduralPrayer.push("Compensatory damages for direct economic loss according to proof;");
-      proceduralPrayer.push("Punitive damages for willful misconduct pursuant to O.C.G.A. § 51-12-5.1;");
-      proceduralPrayer.push("Pre-judgment and post-judgment interest as allowed by law;");
-      proceduralPrayer.push("Court filing costs and necessary expenses of litigation pursuant to O.C.G.A. § 13-6-11.");
-    }
-  }
-
-  renderPleadingHTML(proceduralFacts, proceduralClaims, proceduralPrayer, proceduralJurisdiction);
+  createDraft(isDefense ? "answer" : "complaint", docDisplayTitle(docTitle), html);
 }
 
 async function generateRequestForAdmissions() {
-  const modalContainer = document.getElementById("pleadingModal");
-  if (modalContainer) modalContainer.style.display = "block";
+  const ctx = getDocumentContext();
+  const { isDefense } = ctx;
+  if (!(await preflightDocument(ctx, "requests for admission", { needsCaseNumber: true }))) return;
 
-  const rawCourt = caseData.caseInfo?.courtType || "SUPERIOR COURT";
-  const caseNo = caseData.caseInfo?.caseNumber || "CASE NO. ____________";
-  const plaintiff = caseData.caseInfo?.plaintiff || "JOHN BUCK";
-  const defendant = caseData.caseInfo?.defendant || "JANE DOE";
+  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST SET OF REQUESTS FOR ADMISSION TO ${ctx.opposingRole.toUpperCase()}`;
 
-  // Determine Party Role (Defaults to PLAINTIFF if omitted)
-  const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
-  const propoundingParty = isDefense ? defendant : plaintiff;
-  const respondingParty = isDefense ? plaintiff : defendant;
-  const propoundingRole = isDefense ? "DEFENDANT" : "PLAINTIFF";
-  const respondingRole = isDefense ? "PLAINTIFF" : "DEFENDANT";
-
-  const docTitle = `${propoundingRole}'S FIRST SET OF REQUESTS FOR ADMISSION TO ${respondingRole}`;
-
-  const rawCounty = caseData.caseInfo?.county || "UNION";
-  let cleanCounty = rawCounty.toUpperCase().trim();
-  if (cleanCounty.endsWith("COUNTY")) {
-    cleanCounty = cleanCounty.substring(0, cleanCounty.lastIndexOf("COUNTY")).trim();
-  }
-
-  let court = rawCourt.toUpperCase().trim();
-
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (!paperContainer) {
-    console.error("Element #pleadingPaper not found.");
-    return;
-  }
-
-  paperContainer.setAttribute("contenteditable", "true");
-  paperContainer.style.outline = "none";
-  injectPleadingToolbar(paperContainer);
-
-  // Build admission requests from timeline or facts
+  // Build admission requests from the chronology (escaped; citations shown as (Exhibit …))
   const admissionRequests = [];
-
-  if (caseData.timeline && caseData.timeline.length > 0) {
-    caseData.timeline.forEach(t => {
-      const dateStr = t.date ? `on or about ${t.date}, ` : "";
-      const eventStr = typeof t === 'object' ? (t.event || t.description) : t;
-      admissionRequests.push(`Admit that ${dateStr}${eventStr}`);
-    });
-  } else if (caseData.facts && caseData.facts.length > 0) {
-    caseData.facts.forEach(f => admissionRequests.push(`Admit that ${f}`));
+  (caseData.timeline || []).forEach(t => {
+    const eventStr = typeof t === 'object' ? (t.event || t.description || "") : t;
+    if (eventStr) admissionRequests.push(docFactText(`Admit that ${t.date ? `on or about ${t.date}, ` : ""}${eventStr}`));
+  });
+  if (admissionRequests.length === 0) {
+    (caseData.facts || []).forEach(f => admissionRequests.push(docFactText(`Admit that ${f}`)));
   }
 
-  // Broad, legally sound civil litigation fallbacks when no case timeline/facts are present
+  // Standard civil requests when the chronology is empty (generic, no case facts invented)
   if (admissionRequests.length === 0) {
     if (isDefense) {
       admissionRequests.push(`Admit that Plaintiff was subject to the jurisdiction and venue of this Court at the time this action was filed.`);
@@ -3389,44 +3729,19 @@ async function generateRequestForAdmissions() {
 
   let html = `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
-      
-      <!-- Court Header -->
-      <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
-        ${court.includes("COURT") ? court : court + " COURT"} OF ${cleanCounty} COUNTY<br>
-        STATE OF GEORGIA
-      </div>
-
-      <!-- Caption -->
-      <div style="display: flex; justify-content: space-between; margin-top: 24pt; margin-bottom: 24pt; border-bottom: 1px solid #000; padding-bottom: 12pt;">
-        <div style="width: 50%; border-right: 1px solid #000; padding-right: 10px;">
-          <strong>${plaintiff.toUpperCase()}</strong>,<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;Plaintiff,<br><br>
-          v.<br><br>
-          <strong>${defendant.toUpperCase()}</strong>,<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
-        </div>
-        <div style="width: 45%; padding-left: 15px;">
-          <strong>CIVIL ACTION FILE NO.:</strong><br>
-          ${caseNo}<br><br>
-          <strong>REQUESTS FOR ADMISSION</strong>
-        </div>
-      </div>
-
-      <!-- Title -->
-      <div style="text-align: center; margin: 18pt 0; font-weight: bold; text-transform: uppercase; text-decoration: underline;">
-        ${docTitle}
-      </div>
+      ${docCourtHeader(ctx)}
+      ${docCaption(ctx, "REQUESTS FOR ADMISSION")}
+      ${docTitleBlock(docTitle)}
 
       <!-- Statutory Preamble & Warning -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW, ${propoundingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'}, Pro Se, pursuant to O.C.G.A. § 9-11-36, and propounds this First Set of Requests for Admission to ${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} <strong>${respondingParty.toUpperCase()}</strong>.
+        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-36, and propounds this First Set of Requests for Admission to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>.
       </p>
 
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
         You are required to answer each request separately and fully in writing under oath within thirty (30) days after service hereof. Pursuant to O.C.G.A. § 9-11-36(a)(2), each matter of which an admission is requested shall be deemed admitted unless, within thirty (30) days after service, the party to whom the request is directed serves a written answer or objection addressed to the matter.
       </p>
 
-      <!-- REQUESTS SECTION -->
       <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
         REQUESTS FOR ADMISSION
       </div>
@@ -3446,158 +3761,65 @@ async function generateRequestForAdmissions() {
     `;
   });
 
-  // Signature Block
   html += `
-      <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
-        Dated: ${new Date().toLocaleDateString()}<br><br>
-        Respectfully submitted,<br><br><br>
-        ____________________________________<br>
-        <strong>${propoundingParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se<br>
-        [Street Address]<br>
-        [City, State, Zip Code]<br>
-        Telephone: [Phone Number]<br>
-        Email: [Email Address]
-      </div>
-      <div style="clear: both;"></div>
-
-      <!-- CERTIFICATE OF SERVICE -->
-      <div style="page-break-before: always; margin-top: 36pt;">
-        <div style="text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 18pt;">
-          CERTIFICATE OF SERVICE
-        </div>
-
-        <p style="text-indent: 36pt; margin-bottom: 12pt;">
-          I hereby certify that I have this day served a true and correct copy of the foregoing <strong>${docTitle}</strong> upon ${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} by depositing a copy in the United States Mail in a properly addressed envelope with adequate postage affixed thereto, or via electronic service as agreed, addressed to:
-        </p>
-
-        <div style="margin-left: 72pt; margin-top: 18pt; margin-bottom: 24pt; line-height: 1.4;">
-          <strong>${respondingParty.toUpperCase()}</strong><br>
-          [${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} or Counsel's Address]<br>
-          [City, State, Zip Code]
-        </div>
-
-        <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
-          This _____ day of __________________, 20____.<br><br><br>
-          ____________________________________<br>
-          <strong>${propoundingParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se
-        </div>
-        <div style="clear: both;"></div>
-      </div>
+      ${docSignatureBlock(ctx)}
+      ${docCertificateOfService(ctx, docTitle)}
     </div>
   `;
 
-  paperContainer.innerHTML = html;
+  createDraft("rfa", docDisplayTitle(docTitle), html);
 }
 
 /**
  * Generates First Set of Interrogatories (Adapts for PLAINTIFF or DEFENDANT)
  */
-async function generateInteroggatories() {
-  const modalContainer = document.getElementById("pleadingModal");
-  if (modalContainer) modalContainer.style.display = "block";
+async function generateInterrogatories() {
+  const ctx = getDocumentContext();
+  const { isDefense } = ctx;
+  if (!(await preflightDocument(ctx, "interrogatories", { needsCaseNumber: true }))) return;
 
-  const rawCourt = caseData.caseInfo?.courtType || "SUPERIOR COURT";
-  const caseNo = caseData.caseInfo?.caseNumber || "CASE NO. ____________";
-  const plaintiff = caseData.caseInfo?.plaintiff || "JOHN BUCK";
-  const defendant = caseData.caseInfo?.defendant || "JANE DOE";
-  
-  // Determine Party Role (Default to PLAINTIFF if not specified)
-  const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
-  const propoundingParty = isDefense ? defendant : plaintiff;
-  const respondingParty = isDefense ? plaintiff : defendant;
-  const propoundingRole = isDefense ? "DEFENDANT" : "PLAINTIFF";
-  const respondingRole = isDefense ? "PLAINTIFF" : "DEFENDANT";
+  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST SET OF INTERROGATORIES TO ${ctx.opposingRole.toUpperCase()}`;
 
-  const docTitle = `${propoundingRole}'S FIRST SET OF INTERROGATORIES TO ${respondingRole}`;
-
-  const rawCounty = caseData.caseInfo?.county || "UNION";
-  let cleanCounty = rawCounty.toUpperCase().trim();
-  if (cleanCounty.endsWith("COUNTY")) {
-    cleanCounty = cleanCounty.substring(0, cleanCounty.lastIndexOf("COUNTY")).trim();
-  }
-
-  let court = rawCourt.toUpperCase().trim();
-
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (!paperContainer) {
-    console.error("Element #pleadingPaper not found.");
-    return;
-  }
-
-  paperContainer.setAttribute("contenteditable", "true");
-  paperContainer.style.outline = "none";
-  injectPleadingToolbar(paperContainer);
-
-  // Tailor questions based on role
+  // Questions are addressed to the responding party
   const interrogatories = [
-    `Identify each person who assisted in answering these interrogatories, including their full name, address, telephone number, and relationship to ${isDefense ? 'Plaintiff' : 'Defendant'}.`,
-    `Identify all persons known to ${isDefense ? 'Plaintiff' : 'Defendant'} who have personal knowledge of any facts, circumstances, or events alleged in the pleadings, specifying the substance of their knowledge.`,
+    `Identify each person who assisted in answering these interrogatories, including their full name, address, telephone number, and relationship to ${ctx.opposingRole}.`,
+    `Identify all persons known to ${ctx.opposingRole} who have personal knowledge of any facts, circumstances, or events alleged in the pleadings, specifying the substance of their knowledge.`,
     `Set forth in detail ${isDefense ? "Plaintiff's factual and legal basis for each cause of action or claim for damages asserted in the Complaint" : "Defendant's factual and legal basis for each defense or affirmative defense raised in Defendant's Answer"}.`,
     `Identify all written communications, electronic records, text messages, emails, or notes between Plaintiff and Defendant regarding the subject matter of this action.`
   ];
 
-  // Dynamically generate claim-specific interrogatories
-  if (caseData.claims && Array.isArray(caseData.claims) && caseData.claims.length > 0) {
-    caseData.claims.forEach(c => {
-      const claimTitle = typeof c === 'object' ? (c.title || c.claim) : c;
-      if (claimTitle) {
-        interrogatories.push(
-          isDefense 
-            ? `State all facts, evidence, calculations, and witness testimony upon which Plaintiff relies to support the claim for: ${claimTitle}.`
-            : `State all facts, evidence, and witness testimony upon which Defendant relies to refute or contest Plaintiff's claim for: ${claimTitle}.`
-        );
-      }
+  // Claim-specific interrogatories
+  const claimTitles = (Array.isArray(caseData.claims) ? caseData.claims : [])
+    .map(c => (typeof c === 'object' ? (c.title || c.claim) : c))
+    .filter(Boolean);
+
+  if (claimTitles.length > 0) {
+    claimTitles.forEach(claimTitle => {
+      interrogatories.push(isDefense
+        ? `State all facts, evidence, calculations, and witness testimony upon which Plaintiff relies to support the claim for: ${esc(claimTitle)}.`
+        : `State all facts, evidence, and witness testimony upon which Defendant relies to refute or contest Plaintiff's claim for: ${esc(claimTitle)}.`);
     });
   } else {
-    interrogatories.push(
-      isDefense
-        ? `State all facts, itemizations, calculations, and witness testimony upon which Plaintiff relies to calculate all alleged monetary damages.`
-        : `State all facts, evidence, and witness testimony upon which Defendant relies to contest or deny liability for Plaintiff's alleged property loss and damages.`
-    );
+    interrogatories.push(isDefense
+      ? `State all facts, itemizations, calculations, and witness testimony upon which Plaintiff relies to calculate all alleged monetary damages.`
+      : `State all facts, evidence, and witness testimony upon which Defendant relies to contest or deny liability for the damages Plaintiff claims in this action.`);
   }
 
-  interrogatories.push(
-    isDefense
-      ? `Identify every document, receipt, estimate, or financial record that Plaintiff intends to introduce to substantiate the alleged monetary loss.`
-      : `Itemize and detail all damages, offsets, or calculations Defendant contends should apply to reduce or bar Plaintiff's recovery in this matter.`
-  );
+  interrogatories.push(isDefense
+    ? `Identify every document, receipt, estimate, or financial record that Plaintiff intends to introduce to substantiate the alleged monetary loss.`
+    : `Itemize and detail all damages, offsets, or calculations Defendant contends should apply to reduce or bar Plaintiff's recovery in this matter.`);
 
   let html = `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
-      
-      <!-- Court Header -->
-      <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
-        ${court.includes("COURT") ? court : court + " COURT"} OF ${cleanCounty} COUNTY<br>
-        STATE OF GEORGIA
-      </div>
-
-      <!-- Caption -->
-      <div style="display: flex; justify-content: space-between; margin-top: 24pt; margin-bottom: 24pt; border-bottom: 1px solid #000; padding-bottom: 12pt;">
-        <div style="width: 50%; border-right: 1px solid #000; padding-right: 10px;">
-          <strong>${plaintiff.toUpperCase()}</strong>,<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;Plaintiff,<br><br>
-          v.<br><br>
-          <strong>${defendant.toUpperCase()}</strong>,<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
-        </div>
-        <div style="width: 45%; padding-left: 15px;">
-          <strong>CIVIL ACTION FILE NO.:</strong><br>
-          ${caseNo}<br><br>
-          <strong>INTERROGATORIES</strong>
-        </div>
-      </div>
-
-      <!-- Document Title -->
-      <div style="text-align: center; margin: 18pt 0; font-weight: bold; text-transform: uppercase; text-decoration: underline;">
-        ${docTitle}
-      </div>
+      ${docCourtHeader(ctx)}
+      ${docCaption(ctx, "INTERROGATORIES")}
+      ${docTitleBlock(docTitle)}
 
       <!-- Statutory Preamble -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW, ${propoundingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'}, Pro Se, pursuant to O.C.G.A. § 9-11-33, and propounds the following First Set of Interrogatories to ${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} <strong>${respondingParty.toUpperCase()}</strong>, to be answered separately, fully, and under oath within thirty (30) days of service hereof.
+        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-33, and propounds the following First Set of Interrogatories to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>, to be answered separately, fully, and under oath within thirty (30) days of service hereof.
       </p>
 
-      <!-- INTERROGATORIES SECTION -->
       <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
         INTERROGATORIES
       </div>
@@ -3614,143 +3836,55 @@ async function generateInteroggatories() {
     `;
   });
 
-  // Signature & Certificate of Service
   html += `
-      <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
-        Dated: ${new Date().toLocaleDateString()}<br><br>
-        Respectfully submitted,<br><br><br>
-        ____________________________________<br>
-        <strong>${propoundingParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se<br>
-        [Street Address]<br>
-        [City, State, Zip Code]<br>
-        Telephone: [Phone Number]<br>
-        Email: [Email Address]
-      </div>
-      <div style="clear: both;"></div>
-
-      <!-- CERTIFICATE OF SERVICE -->
-      <div style="page-break-before: always; margin-top: 36pt;">
-        <div style="text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 18pt;">
-          CERTIFICATE OF SERVICE
-        </div>
-
-        <p style="text-indent: 36pt; margin-bottom: 12pt;">
-          I hereby certify that I have this day served a true and correct copy of the foregoing <strong>${docTitle}</strong> upon ${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} by depositing a copy in the United States Mail in a properly addressed envelope with adequate postage affixed thereto, or via electronic service as agreed, addressed to:
-        </p>
-
-        <div style="margin-left: 72pt; margin-top: 18pt; margin-bottom: 24pt; line-height: 1.4;">
-          <strong>${respondingParty.toUpperCase()}</strong><br>
-          [${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} or Counsel's Address]<br>
-          [City, State, Zip Code]
-        </div>
-
-        <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
-          This _____ day of __________________, 20____.<br><br><br>
-          ____________________________________<br>
-          <strong>${propoundingParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se
-        </div>
-        <div style="clear: both;"></div>
-      </div>
+      ${docSignatureBlock(ctx)}
+      ${docCertificateOfService(ctx, docTitle)}
     </div>
   `;
 
-  paperContainer.innerHTML = html;
+  createDraft("interrogatories", docDisplayTitle(docTitle), html);
 }
 
 /**
  * Generates First Request for Production of Documents (Adapts for PLAINTIFF or DEFENDANT)
  */
 async function generateRequestForDocuments() {
-  const modalContainer = document.getElementById("pleadingModal");
-  if (modalContainer) modalContainer.style.display = "block";
+  const ctx = getDocumentContext();
+  const { isDefense } = ctx;
+  if (!(await preflightDocument(ctx, "requests for production", { needsCaseNumber: true }))) return;
 
-  const rawCourt = caseData.caseInfo?.courtType || "SUPERIOR COURT";
-  const caseNo = caseData.caseInfo?.caseNumber || "CASE NO. ____________";
-  const plaintiff = caseData.caseInfo?.plaintiff || "JOHN BUCK";
-  const defendant = caseData.caseInfo?.defendant || "JANE DOE";
-
-  // Determine Party Role
-  const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
-  const propoundingParty = isDefense ? defendant : plaintiff;
-  const respondingParty = isDefense ? plaintiff : defendant;
-  const propoundingRole = isDefense ? "DEFENDANT" : "PLAINTIFF";
-  const respondingRole = isDefense ? "PLAINTIFF" : "DEFENDANT";
-
-  const docTitle = `${propoundingRole}'S FIRST REQUEST FOR PRODUCTION OF DOCUMENTS TO ${respondingRole}`;
-
-  const rawCounty = caseData.caseInfo?.county || "UNION";
-  let cleanCounty = rawCounty.toUpperCase().trim();
-  if (cleanCounty.endsWith("COUNTY")) {
-    cleanCounty = cleanCounty.substring(0, cleanCounty.lastIndexOf("COUNTY")).trim();
-  }
-
-  let court = rawCourt.toUpperCase().trim();
-
-  const paperContainer = document.getElementById("pleadingPaper");
-  if (!paperContainer) {
-    console.error("Element #pleadingPaper not found.");
-    return;
-  }
-
-  paperContainer.setAttribute("contenteditable", "true");
-  paperContainer.style.outline = "none";
-  injectPleadingToolbar(paperContainer);
+  const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST REQUEST FOR PRODUCTION OF DOCUMENTS TO ${ctx.opposingRole.toUpperCase()}`;
 
   const documentRequests = [
     `All documents, correspondence, text messages, emails, or written notes between Plaintiff and Defendant relating to the allegations in the Complaint or Answer.`,
-    `All photographs, video recordings, audio recordings, or visual media in ${respondingRole === 'DEFENDANT' ? "Defendant's" : "Plaintiff's"} possession depicting or capturing the property, scene, or events in dispute.`
+    `All photographs, video recordings, audio recordings, or visual media in ${ctx.opposingRole}'s possession depicting or capturing the property, scene, or events in dispute.`
   ];
 
-  if (caseData.exhibits && Array.isArray(caseData.exhibits) && caseData.exhibits.length > 0) {
+  if (caseData.exhibits && caseData.exhibits.length > 0) {
     documentRequests.push(`All underlying contracts, receipts, records, or original files corresponding to the Exhibits tagged or identified in the case file.`);
   }
 
   documentRequests.push(`All written statements, affidavits, or recorded reports from any witness or third party concerning the incidents giving rise to this lawsuit.`);
-  
+
   if (isDefense) {
     documentRequests.push(`All invoices, repair estimates, purchase receipts, or valuation documents supporting Plaintiff's calculated claim for damages.`);
-    documentRequests.push(`All records showing Plaintiff's ownership, title, or leasehold interest in the property alleged to be damaged or converted.`);
+    documentRequests.push(`All records showing Plaintiff's ownership of, or other interest in, any property at issue in this action.`);
   } else {
     documentRequests.push(`All insurance policies, liability agreements, or indemnification contracts that may satisfy or cover all or part of any judgment entered in this action.`);
-    documentRequests.push(`All internal logs, work orders, enforcement notices, or official citations issued or maintained regarding the property or subject matter of this civil dispute.`);
+    documentRequests.push(`All internal logs, work orders, notices, or records Defendant maintained regarding the subject matter of this action.`);
   }
 
   let html = `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
-      
-      <!-- Court Header -->
-      <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
-        ${court.includes("COURT") ? court : court + " COURT"} OF ${cleanCounty} COUNTY<br>
-        STATE OF GEORGIA
-      </div>
-
-      <!-- Caption -->
-      <div style="display: flex; justify-content: space-between; margin-top: 24pt; margin-bottom: 24pt; border-bottom: 1px solid #000; padding-bottom: 12pt;">
-        <div style="width: 50%; border-right: 1px solid #000; padding-right: 10px;">
-          <strong>${plaintiff.toUpperCase()}</strong>,<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;Plaintiff,<br><br>
-          v.<br><br>
-          <strong>${defendant.toUpperCase()}</strong>,<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
-        </div>
-        <div style="width: 45%; padding-left: 15px;">
-          <strong>CIVIL ACTION FILE NO.:</strong><br>
-          ${caseNo}<br><br>
-          <strong>REQUEST FOR PRODUCTION OF DOCUMENTS</strong>
-        </div>
-      </div>
-
-      <!-- Document Title -->
-      <div style="text-align: center; margin: 18pt 0; font-weight: bold; text-transform: uppercase; text-decoration: underline;">
-        ${docTitle}
-      </div>
+      ${docCourtHeader(ctx)}
+      ${docCaption(ctx, "REQUEST FOR PRODUCTION OF DOCUMENTS")}
+      ${docTitleBlock(docTitle)}
 
       <!-- Statutory Preamble -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW, ${propoundingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'}, Pro Se, pursuant to O.C.G.A. § 9-11-34, and requests that ${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} <strong>${respondingParty.toUpperCase()}</strong> produce and permit inspection and copying of the documents and items set forth below within thirty (30) days of service hereof.
+        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-34, and requests that ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong> produce and permit inspection and copying of the documents and items set forth below within thirty (30) days of service hereof.
       </p>
 
-      <!-- REQUESTS FOR PRODUCTION SECTION -->
       <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
         REQUESTS FOR PRODUCTION
       </div>
@@ -3767,45 +3901,11 @@ async function generateRequestForDocuments() {
     `;
   });
 
-  // Signature & Certificate of Service
   html += `
-      <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
-        Dated: ${new Date().toLocaleDateString()}<br><br>
-        Respectfully submitted,<br><br><br>
-        ____________________________________<br>
-        <strong>${propoundingParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se<br>
-        [Street Address]<br>
-        [City, State, Zip Code]<br>
-        Telephone: [Phone Number]<br>
-        Email: [Email Address]
-      </div>
-      <div style="clear: both;"></div>
-
-      <!-- CERTIFICATE OF SERVICE -->
-      <div style="page-break-before: always; margin-top: 36pt;">
-        <div style="text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 18pt;">
-          CERTIFICATE OF SERVICE
-        </div>
-
-        <p style="text-indent: 36pt; margin-bottom: 12pt;">
-          I hereby certify that I have this day served a true and correct copy of the foregoing <strong>${docTitle}</strong> upon ${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} by depositing a copy in the United States Mail in a properly addressed envelope with adequate postage affixed thereto, or via electronic service as agreed, addressed to:
-        </p>
-
-        <div style="margin-left: 72pt; margin-top: 18pt; margin-bottom: 24pt; line-height: 1.4;">
-          <strong>${respondingParty.toUpperCase()}</strong><br>
-          [${respondingRole === 'DEFENDANT' ? 'Defendant' : 'Plaintiff'} or Counsel's Address]<br>
-          [City, State, Zip Code]
-        </div>
-
-        <div style="margin-top: 36pt; float: right; width: 320px; text-align: left; line-height: 1.4;">
-          This _____ day of __________________, 20____.<br><br><br>
-          ____________________________________<br>
-          <strong>${propoundingParty}</strong>, ${isDefense ? 'Defendant' : 'Plaintiff'} Pro Se
-        </div>
-        <div style="clear: both;"></div>
-      </div>
+      ${docSignatureBlock(ctx)}
+      ${docCertificateOfService(ctx, docTitle)}
     </div>
   `;
 
-  paperContainer.innerHTML = html;
+  createDraft("rfp", docDisplayTitle(docTitle), html);
 }
