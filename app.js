@@ -13,7 +13,8 @@ function createEmptyCase() {
     partyRole: "PLAINTIFF",
     exhibits: [],
     timeline: [],
-    claimSummary: "",
+    // Counts: each item is { id, title, description, answer }
+    counts: [],
     relief: "",
     arguments: [],
     caseInfo: {
@@ -44,6 +45,8 @@ function createEmptyCase() {
  * Brings older or imported case data up to the current shape
  */
 function normalizeCaseData() {
+  migrateClaimToCounts();
+
   if (!caseData.caseInfo) caseData.caseInfo = {};
   const info = caseData.caseInfo;
   // Cases saved before filing-party mode were all built for self-represented litigants;
@@ -75,6 +78,39 @@ function normalizeCaseData() {
     caseData.drafts.push({ id: newDraftId(), type: "pleading", title: "Saved document", html: caseData.pleading.html, createdAt: savedAt, updatedAt: savedAt });
   }
   delete caseData.pleading;
+}
+
+/**
+ * Cases saved before counts kept the claim as one text box (claimSummary), or as a loose
+ * claims list. That text becomes Count I; every count is then cleaned to { id, title, description, answer }.
+ */
+function migrateClaimToCounts() {
+  if (!Array.isArray(caseData.counts)) {
+    const legacy = [];
+    if (Array.isArray(caseData.claims) && caseData.claims.length > 0) {
+      caseData.claims.forEach(claim => {
+        if (claim && typeof claim === "object") {
+          legacy.push({ title: claim.title || claim.name || claim.claim || "", description: claim.description || claim.body || claim.text || "" });
+        } else if (claim) {
+          legacy.push({ title: "", description: String(claim) });
+        }
+      });
+    } else if (String(caseData.claimSummary ?? "").trim()) {
+      legacy.push({ title: "", description: String(caseData.claimSummary).trim() });
+    }
+    caseData.counts = legacy;
+  }
+  delete caseData.claimSummary;
+  delete caseData.claims;
+
+  caseData.counts = caseData.counts
+    .filter(count => count && typeof count === "object")
+    .map(count => ({
+      id: count.id || newCountId(),
+      title: String(count.title ?? "").trim(),
+      description: String(count.description ?? ""),
+      answer: String(count.answer ?? "")
+    }));
 }
 
 let caseData = createEmptyCase();
@@ -145,7 +181,7 @@ function renderAll() {
   renderActionItems();
   renderCaseInfo();
   renderTimeline();
-  renderClaim();
+  renderCounts();
   renderRelief();
   renderDiscovery();
   renderDrafts();
@@ -1330,6 +1366,13 @@ function exportPrintableBinder() {
     </div>
   ` : '';
 
+  // Counts, each with the answer or defense when there is one
+  const answerLabel = caseData.partyRole === "DEFENDANT" ? "Defendant's answer" : "Answer or defense";
+  const countsHtml = (caseData.counts || []).length > 0
+    ? caseData.counts.map((count, idx) => `
+        <div class="claim-box"><strong>${esc(countHeading(count, idx))}</strong>\n${countTextHtml(count.description)}${count.answer.trim() ? `\n\n<strong>${answerLabel}:</strong> ${esc(count.answer)}` : ""}</div>`).join("")
+    : '<div class="claim-box"><em>No counts entered yet.</em></div>';
+
   // 4. Construct Final HTML
   const binderHTML = `
     <!DOCTYPE html>
@@ -1433,8 +1476,8 @@ function exportPrintableBinder() {
       </div>
 
       <div class="binder-section page-break">
-        <h3>Statement of Claim</h3>
-        <div class="claim-box">${caseData.claimSummary ? esc(caseData.claimSummary) : '<em>No statement of claim entered yet.</em>'}</div>
+        <h3>Counts</h3>
+        ${countsHtml}
       </div>
 
       <div class="binder-section" style="margin-top: 24px;">
@@ -1472,50 +1515,8 @@ function exportPrintableBinder() {
 }
 // Global temporary store for current AI drafts
 let currentDrafts = {
-  claimSummary: "",
   relief: ""
 };
-
-/**
- * Generate Statement of Claim draft
- */
-async function generateClaimDraft() {
-  const container = document.getElementById("claim-draft-container");
-  const draftTextEl = document.getElementById("claim-draft-text");
-  
-  container.style.display = "block";
-  draftTextEl.innerText = "⏳ Drafting Statement of Claim based on case details...";
-
-  // Prepare case context without base64 images
-  const lightCaseData = {
-    ...caseData,
-    exhibits: (caseData.exhibits || []).map(e => ({ id: e.id, description: e.description, relevance: e.relevance }))
-  };
-
-  const prompt = `
-You are a legal drafting assistant for a Court filing.
-Based on the case details below, draft a concise, formal "Statement of Claim".
-
-CASE DATA:
-${JSON.stringify(lightCaseData, null, 2)}
-  `.trim();
-
-  try {
-    const response = await streamFetchJSON({
-      model: MODEL_NAME,
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.1
-    }, "Drafting Statement of Claim");
-
-    // Adjust key extraction depending on your API wrapper return format (string or JSON)
-    const draftContent = typeof response === "string" ? response : (response.content || response.text || JSON.stringify(response));
-    
-    currentDrafts.claimSummary = draftContent;
-    draftTextEl.innerText = draftContent;
-  } catch (err) {
-    draftTextEl.innerText = "❌ Failed to generate draft: " + err.message;
-  }
-}
 
 /**
  * Generate Prayer for Relief draft
@@ -1574,10 +1575,7 @@ function acceptDraft(field) {
  * Discard AI draft and hide comparison container
  */
 function discardDraft(type) {
-  if (type === 'claim') {
-    document.getElementById("claim-draft-container").style.display = "none";
-    currentDrafts.claimSummary = "";
-  } else if (type === 'relief') {
+  if (type === 'relief') {
     document.getElementById("relief-draft-container").style.display = "none";
     currentDrafts.relief = "";
   }
@@ -1733,7 +1731,7 @@ async function runOrchestrator(notification = null) {
   const payloadContext = {
     stage: caseData.stage,
     timeline: caseData.timeline,
-    claimSummary: caseData.claimSummary,
+    counts: countsForAi(),
     arguments: caseData.arguments,
     available_exhibits: exhibitSummaries
   };
@@ -2049,7 +2047,7 @@ async function reimportExhibit(index, question = null, pageNumbers = null) {
     partyRole: caseData.partyRole || "PLAINTIFF",
     stage: caseData.stage,
     timeline: caseData.timeline || [],
-    claimSummary: caseData.claimSummary || "",
+    counts: countsForAi(),
     exhibits: (caseData.exhibits || []).map(e => ({
       id: e.id,
       description: e.description
@@ -2310,7 +2308,7 @@ function caseHasContent() {
     || (caseData.timeline || []).length > 0
     || (caseData.drafts || []).length > 0
     || Object.keys(DISCOVERY_SETS).some(kind => (caseData[kind] || []).length > 0)
-    || Boolean(caseData.claimSummary)
+    || (caseData.counts || []).length > 0
     || (Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean(caseData.relief))
     || ['plaintiff', 'defendant', 'county', 'caseNumber', 'judge'].some(field => info[field]);
 }
@@ -2623,26 +2621,201 @@ function moveTimelineItem(index, direction) {
    
   renderTimeline();
 }
-function renderClaim() {
-  const claimEl = document.getElementById("claimSummaryView");
-  if (!claimEl) return;
+// --- Counts: the claims in the case, each with an answer or defense ----------------------------
+// Each count is { id, title, description, answer }, kept in caseData.counts. The count number is
+// its place in the list, so reordering renumbers them. Exhibits are cited in the description
+// with #[Exhibit 1], the same way as in the chronology. For a plaintiff the answer is what the
+// defendant said back; for a defendant the counts are the plaintiff's, and the answer is ours.
 
-  const currentVal = caseData.claimSummary || '';
-
-  claimEl.innerHTML = `
-    <div class="section-header">
-      <label class="field-label" for="edit-claim-val">What the ${caseData.partyRole === "DEFENDANT" ? "defendant's counterclaim" : "claim"} is about, in plain words</label>
-      <button type="button" class="btn-action" data-requires-ai onclick="generateClaimPackage()">${icon("refresh")} Draft with AI</button>
-    </div>
-    <textarea id="edit-claim-val" class="field-input" rows="7" placeholder="e.g. Defendant failed to pay five invoices for work we completed…" oninput="saveClaimText()">${esc(currentVal)}</textarea>
-    <p class="autosave-hint">Saved automatically. Used as the claims section of the complaint.</p>
-  `;
+function newCountId() {
+  return `cnt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function saveClaimText() {
-  caseData.claimSummary = document.getElementById("edit-claim-val")?.value || "";
+/** "COUNT I – BREACH OF CONTRACT" (just "COUNT I" when the count has no title) */
+function countHeading(count, index) {
+  return `COUNT ${getRoman(index + 1)}${count.title ? ` – ${count.title.toUpperCase()}` : ""}`;
+}
+
+/** Count text for the binder: escaped, with #[Exhibit …] citations shown as tags */
+function countTextHtml(text) {
+  return esc(text).replace(/#\[([^\]]+)\]/g, (match, tag) => `<span class="exhibit-tag">${tag}</span>`);
+}
+
+/** The paragraphs a pleading prints for a count: one per line of its description */
+function countParagraphs(text) {
+  return String(text || "").split("\n").map(line => line.trim()).filter(Boolean);
+}
+
+/** Counts without their ids, for the prompts sent to the AI */
+function countsForAi() {
+  return (caseData.counts || []).map((count, idx) => ({
+    number: idx + 1,
+    title: count.title,
+    description: count.description,
+    answer: count.answer
+  }));
+}
+
+function renderCounts() {
+  const container = document.getElementById("countsList");
+  if (!container) return;
+
+  const items = caseData.counts || [];
+  const isDefense = caseData.partyRole === "DEFENDANT";
+  const answerLabel = isDefense ? "Your answer or defense" : "Their answer or defense";
+  const answerPlaceholder = isDefense
+    ? "e.g. Denied. Defendant paid every invoice that was due…"
+    : "Leave blank until they answer";
+  const answeredCount = items.filter(item => item.answer.trim()).length;
+
+  let html = `
+    <div class="section-header">
+      <span class="muted">${items.length ? `${items.length} ${items.length === 1 ? "count" : "counts"}, ${answeredCount} answered` : "No counts yet."}</span>
+      <span class="row-actions">
+        <button type="button" class="btn-action" data-requires-ai onclick="generateCountsDraft()">${icon("refresh")} Draft with AI</button>
+      </span>
+    </div>
+  `;
+
+  html += items.map((item, idx) => {
+    const isEditing = editingState?.category === "counts" && editingState?.index === idx;
+    const label = `Count ${getRoman(idx + 1)}`;
+
+    if (isEditing) {
+      return `
+        <div class="timeline-item is-editing">
+          <div class="field">
+            <label class="field-label" for="edit-count-title">${label}: name of the count</label>
+            <input id="edit-count-title" class="field-input" type="text" value="${esc(item.title)}" placeholder="e.g. Breach of contract" />
+          </div>
+          <div class="field discovery-field">
+            <label class="field-label" for="edit-count-description">What the count says. Type # to cite an exhibit</label>
+            <textarea id="edit-count-description" class="field-input count-detail-input" rows="5">${esc(item.description)}</textarea>
+          </div>
+          <div class="field discovery-field">
+            <label class="field-label" for="edit-count-answer">${answerLabel}</label>
+            <textarea id="edit-count-answer" class="field-input" rows="3" placeholder="${esc(answerPlaceholder)}">${esc(item.answer)}</textarea>
+          </div>
+          <div class="exhibit-toolbar">
+            <button type="button" class="btn btn-primary" onclick="saveCount(${idx})">Save</button>
+            <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const answered = Boolean(item.answer.trim());
+    // Escape first, then turn #[Exhibit …] citations into tags
+    const description = esc(item.description).replace(
+      /#\[([^\]]+)\]/g,
+      (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`
+    );
+    return `
+      <div class="timeline-item">
+        <div class="timeline-row">
+          <div class="discovery-main">
+            <div class="discovery-heading">
+              <strong>${label}${item.title ? ` – ${esc(item.title)}` : ""}</strong>
+              <span class="badge ${answered ? "badge-success" : ""}">${answered ? "Answered" : "Not yet answered"}</span>
+            </div>
+            <div class="discovery-text">${description}</div>
+            ${answered ? `<div class="discovery-response"><strong>${isDefense ? "Your answer" : "Their answer"}:</strong> ${esc(item.answer)}</div>` : ""}
+          </div>
+          <span class="row-actions">
+            <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${label} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, 1)" ${idx === items.length - 1 ? "disabled" : ""} title="Move down">${icon("down", `Move ${label} down`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="editItem('counts', ${idx})" title="Edit">${icon("edit", `Edit ${label}`)}</button>
+            <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveCount(${idx})" title="Delete">${icon("trash", `Delete ${label}`)}</button>
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  html += `
+    <div class="timeline-add-box discovery-add-box">
+      <div class="field">
+        <label class="field-label" for="new-count-title">New count: name</label>
+        <input id="new-count-title" class="field-input" type="text" placeholder="e.g. Breach of contract" />
+      </div>
+      <div class="field discovery-field">
+        <label class="field-label" for="new-count-description">What the count says, in plain words. Type # to cite an exhibit</label>
+        <textarea id="new-count-description" class="field-input count-detail-input" rows="4" placeholder="e.g. Defendant failed to pay five invoices for work we completed…"></textarea>
+      </div>
+      <div class="field discovery-field">
+        <label class="field-label" for="new-count-answer">${answerLabel} (optional)</label>
+        <textarea id="new-count-answer" class="field-input" rows="2" placeholder="${esc(answerPlaceholder)}"></textarea>
+      </div>
+      <div class="exhibit-toolbar">
+        <button type="button" class="btn btn-primary" onclick="addCount()">${icon("plus")} Add count</button>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+  container.querySelectorAll(".count-detail-input").forEach(input => attachHashtagAutocomplete(input));
+}
+
+/** Re-renders the counts and saves; add/move/edit go through here rather than renderAll */
+function refreshCounts() {
+  renderCounts();
+  applyAiAvailability();
   renderMatterHeader();
   saveCaseState();
+}
+
+function addCount() {
+  const title = document.getElementById("new-count-title")?.value.trim() || "";
+  const description = document.getElementById("new-count-description")?.value.trim() || "";
+  const answer = document.getElementById("new-count-answer")?.value.trim() || "";
+  if (!title && !description) {
+    notify("Name the count or say what it is about before adding it.", "error");
+    document.getElementById("new-count-title")?.focus();
+    return;
+  }
+  caseData.counts.push({ id: newCountId(), title, description, answer });
+  refreshCounts();
+  document.getElementById("new-count-title")?.focus();
+}
+
+function saveCount(index) {
+  const count = caseData.counts?.[index];
+  if (!count) return;
+  const title = document.getElementById("edit-count-title")?.value.trim() || "";
+  const description = document.getElementById("edit-count-description")?.value.trim() || "";
+  if (!title && !description) {
+    notify("The count can't be empty. Delete it instead if it's no longer needed.", "error");
+    return;
+  }
+  count.title = title;
+  count.description = description;
+  count.answer = document.getElementById("edit-count-answer")?.value.trim() || "";
+  editingState = null;
+  refreshCounts();
+}
+
+function moveCount(index, direction) {
+  const items = caseData.counts;
+  const target = index + direction;
+  if (!items || target < 0 || target >= items.length) return;
+  [items[index], items[target]] = [items[target], items[index]];
+  if (editingState?.category === "counts") editingState = null;
+  refreshCounts();
+}
+
+async function confirmRemoveCount(index) {
+  const count = caseData.counts?.[index];
+  if (!count) return;
+  const confirmed = await confirmDialog({
+    title: `Delete Count ${getRoman(index + 1)}?`,
+    message: count.title || count.description,
+    confirmLabel: "Delete count",
+    danger: true
+  });
+  if (!confirmed) return;
+  caseData.counts.splice(index, 1);
+  if (editingState?.category === "counts") editingState = null;
+  refreshCounts();
 }
 
 function renderRelief() {
@@ -2675,13 +2848,17 @@ function saveReliefText() {
 }
 
 /**
- * Generates/Refines the Statement of Claim / Summary via LLM
+ * Drafts the counts via LLM. It refines the counts already entered (and anything typed in the
+ * add-count boxes), keeping each count's id and answer, and adds any new counts it finds.
  */
-async function generateClaimPackage() {
-  const currentClaim = document.getElementById("edit-claim-val")?.value || caseData.claimSummary || "";
+async function generateCountsDraft() {
   const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
+  const notes = {
+    title: document.getElementById("new-count-title")?.value.trim() || "",
+    description: document.getElementById("new-count-description")?.value.trim() || ""
+  };
 
-  logAI("Generating Statement of Claim", `Refining text for ${isDefense ? 'Defense' : 'Plaintiff'}...`);
+  logAI("Drafting Counts", `Drafting counts for ${isDefense ? "Defense" : "Plaintiff"}...`);
 
   const exhibitSummaries = (caseData.exhibits || []).map(e => ({
     id: e.id,
@@ -2692,36 +2869,51 @@ async function generateClaimPackage() {
   const payloadContext = {
     partyRole: caseData.partyRole || "PLAINTIFF",
     courtInfo: caseData.caseInfo || {},
-    userDraft: currentClaim,
+    userNotes: notes.title || notes.description ? notes : undefined,
+    currentCounts: countsForAi(),
     timeline: caseData.timeline || [],
-    claims: caseData.claims || [],
     exhibits: exhibitSummaries
   };
 
   const systemInstruction = `
-You are an expert Georgia legal assistant drafting a court-ready Statement of Claim / Case Summary.
-Role Context: ${isDefense ? "DEFENDANT (Drafting Answer summary, Affirmative Defenses, and Counterclaim overview)" : "PLAINTIFF (Drafting Statement of Claim and Causes of Action)"}.
+You are an expert Georgia legal assistant drafting the counts (causes of action) of a court filing.
+Role Context: ${isDefense ? "DEFENDANT (the counts are the claims in the Plaintiff's Complaint; also draft the Defendant's answer to each count)" : "PLAINTIFF (drafting the counts of the Complaint)"}.
 
 Instructions:
-- Take the user's draft/notes and expand them into clear, professional legal narrative prose.
-- Incorporate key timeline dates, facts, and tagged exhibit references where applicable.
+- Return the full list of counts in order: refine the currentCounts and add any further counts the userNotes, timeline and exhibits support.
+- Give each count a short title, such as "Breach of Contract".
+- Write each description as clear, professional allegations, one allegation per line.
+- Cite exhibits as #[Exhibit 1] where they support an allegation.
 - Reference relevant Georgia statutes (O.C.G.A.) where appropriate.
+${isDefense ? "- Write each answer as the Defendant's admission, denial or defense to that count, based only on the facts given." : ""}
 `;
+
+  const countProperties = {
+    title: { type: "string", description: "Short name of the count, e.g. Breach of Contract." },
+    description: { type: "string", description: "The allegations of the count, one per line." }
+  };
+  if (isDefense) countProperties.answer = { type: "string", description: "The Defendant's answer or defense to this count." };
 
   const schema = {
     type: "json_schema",
     json_schema: {
-      name: "generate_claim_summary",
+      name: "generate_counts",
       strict: true,
       schema: {
         type: "object",
         properties: {
-          claimSummary: {
-            type: "string",
-            description: "A formal, comprehensive statement of claim or defense summary."
+          counts: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: countProperties,
+              required: Object.keys(countProperties),
+              additionalProperties: false
+            }
           }
         },
-        required: ["claimSummary"]
+        required: ["counts"],
+        additionalProperties: false
       }
     }
   };
@@ -2735,17 +2927,31 @@ Instructions:
       ],
       temperature: 0.1,
       response_format: schema
-    }, "Generating Statement of Claim");
+    }, "Drafting Counts");
 
-    if (result && result.claimSummary) {
-      caseData.claimSummary = result.claimSummary;
-       
-      renderClaim();
-      logAI("Success", "Statement of Claim generated and updated!");
+    if (result && Array.isArray(result.counts) && result.counts.length > 0) {
+      // Drafts land on the same-numbered count, so ids and answers already entered are kept
+      result.counts.forEach((drafted, idx) => {
+        const title = String(drafted.title ?? "").trim();
+        const description = String(drafted.description ?? "").trim();
+        if (!title && !description) return;
+        const draftedAnswer = isDefense ? String(drafted.answer ?? "").trim() : "";
+        const existing = caseData.counts[idx];
+        if (existing) {
+          existing.title = title;
+          existing.description = description;
+          if (draftedAnswer && !existing.answer.trim()) existing.answer = draftedAnswer;
+        } else {
+          caseData.counts.push({ id: newCountId(), title, description, answer: draftedAnswer });
+        }
+      });
+      editingState = null;
+      refreshCounts();
+      logAI("Success", "Counts drafted and updated!");
     }
   } catch (err) {
-    logAI("Claim Generation Error", err.message);
-    notify("Couldn't draft the claim: " + err.message, "error");
+    logAI("Count Generation Error", err.message);
+    notify("Couldn't draft the counts: " + err.message, "error");
   }
 }
 
@@ -2761,7 +2967,7 @@ async function generateReliefPackage() {
   const payloadContext = {
     partyRole: caseData.partyRole || "PLAINTIFF",
     courtInfo: caseData.caseInfo || {},
-    claimSummary: caseData.claimSummary || "",
+    counts: countsForAi(),
     userDraft: currentRelief,
   };
 
@@ -2892,12 +3098,6 @@ function streamToContainer(targetElementId, textChunk) {
  * Universal Entry Modifier Handlers
  */
 function removeItem(category, index) {
-  if (category === 'claim') {
-    caseData.claimSummary = "";
-    renderClaim();
-     
-    return;
-  }
   if (Array.isArray(caseData[category])) {
     caseData[category].splice(index, 1);
     
@@ -2925,10 +3125,7 @@ function saveInlineEdit(category, index) {
   if (category === 'facts') {
     const val = document.getElementById("edit-fact-val")?.value.trim();
     if (val) caseData.facts[index] = val;
-  } else if (category === 'claim') {
-    const val = document.getElementById("edit-claim-val")?.value.trim();
-    caseData.claimSummary = val || "";
-  }else if (category === 'relief') {
+  } else if (category === 'relief') {
     const val = document.getElementById("edit-relief-val")?.value.trim();
     caseData.relief = val || "";
   }
@@ -3075,173 +3272,6 @@ document.getElementById('cloudLoadBtn')?.addEventListener('click', async () => {
 function getRoman(num) {
   const map = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII', 9: 'IX', 10: 'X', 11: 'XI', 12: 'XII' };
   return map[num] || num;
-}
-
-// Helper to remove leading digits and dots (e.g., "35. ", "10) ") without Regex
-function stripLeadingNumber(str) {
-  let s = str.trim();
-  let idx = 0;
-  while (idx < s.length && s[idx] >= '0' && s[idx] <= '9') {
-    idx++;
-  }
-  if (idx > 0 && idx < s.length && (s[idx] === '.' || s[idx] === ')')) {
-    idx++;
-  }
-  return s.substring(idx).trim();
-}
-
-// Sanitizer without any regular expressions
-function parseAndSanitizeClaims(claimsInput, claimSummaryInput) {
-  let cleanedClaims = [];
-
-  // Case 1: Input is already an array of structured claim objects or strings
-  if (Array.isArray(claimsInput) && claimsInput.length > 0) {
-    claimsInput.forEach(c => {
-      let title = "";
-      let bodyStr = "";
-
-      if (typeof c === 'object' && c !== null) {
-        title = c.title || c.name || "";
-        bodyStr = c.description || c.body || c.text || "";
-      } else {
-        bodyStr = String(c);
-      }
-
-      // Extract title if body starts with "COUNT" or contains a colon
-      if (!title && bodyStr.toUpperCase().startsWith("COUNT")) {
-        let colonPos = bodyStr.indexOf(":");
-        let newlinePos = bodyStr.indexOf("\n");
-        let breakPos = -1;
-
-        if (colonPos !== -1 && newlinePos !== -1) {
-          breakPos = Math.min(colonPos, newlinePos);
-        } else if (colonPos !== -1) {
-          breakPos = colonPos;
-        } else {
-          breakPos = newlinePos;
-        }
-
-        if (breakPos !== -1) {
-          title = bodyStr.substring(0, breakPos).trim();
-          bodyStr = bodyStr.substring(breakPos + 1).trim();
-        }
-      }
-
-      // Strip "COUNT I:" prefix from titles if present
-      let upperTitle = title.toUpperCase();
-      if (upperTitle.startsWith("COUNT")) {
-        let colonIdx = title.indexOf(":");
-        let dashIdx = title.indexOf("-");
-        let cutIdx = -1;
-
-        if (colonIdx !== -1 && dashIdx !== -1) {
-          cutIdx = Math.min(colonIdx, dashIdx);
-        } else if (colonIdx !== -1) {
-          cutIdx = colonIdx;
-        } else {
-          cutIdx = dashIdx;
-        }
-
-        if (cutIdx !== -1) {
-          title = title.substring(cutIdx + 1).trim();
-        }
-      }
-
-      // Split body into individual lines/paragraphs
-      let lines = bodyStr.split("\n");
-      let paragraphs = [];
-
-      lines.forEach(line => {
-        let clean = stripLeadingNumber(line);
-        let upperLine = clean.toUpperCase();
-
-        // Skip re-allegation lines to prevent duplicate rendering
-        if (upperLine.includes("RE-ALLEGES") || upperLine.includes("INCORPORATES BY REFERENCE")) {
-          return;
-        }
-
-        if (clean.length > 0) {
-          let lastChar = clean[clean.length - 1];
-          if (lastChar !== '.' && lastChar !== '?' && lastChar !== '!' && lastChar !== '"' && lastChar !== "'") {
-            clean += '.';
-          }
-          paragraphs.push(clean);
-        }
-      });
-
-      if (title || paragraphs.length > 0) {
-        cleanedClaims.push({
-          title: title.toUpperCase().trim(),
-          paragraphs: paragraphs
-        });
-      }
-    });
-
-    return cleanedClaims;
-  }
-
-  // Case 2: Input is a plain block of summary text
-  let rawText = claimSummaryInput ? String(claimSummaryInput) : "";
-  if (!rawText) return cleanedClaims;
-
-  let lines = rawText.split("\n");
-  let currentTitle = "";
-  let currentParagraphs = [];
-
-  lines.forEach(line => {
-    let trimmed = line.trim();
-    if (!trimmed) return;
-
-    let upper = trimmed.toUpperCase();
-
-    // Detect section headers starting with "COUNT"
-    if (upper.startsWith("COUNT")) {
-      if (currentTitle || currentParagraphs.length > 0) {
-        cleanedClaims.push({ title: currentTitle.toUpperCase().trim(), paragraphs: currentParagraphs });
-        currentTitle = "";
-        currentParagraphs = [];
-      }
-
-      let colonIdx = trimmed.indexOf(":");
-      let dashIdx = trimmed.indexOf("-");
-      let cutIdx = -1;
-
-      if (colonIdx !== -1 && dashIdx !== -1) {
-        cutIdx = Math.min(colonIdx, dashIdx);
-      } else if (colonIdx !== -1) {
-        cutIdx = colonIdx;
-      } else {
-        cutIdx = dashIdx;
-      }
-
-      if (cutIdx !== -1) {
-        currentTitle = trimmed.substring(cutIdx + 1).trim();
-      } else {
-        currentTitle = trimmed;
-      }
-      return;
-    }
-
-    // Skip re-allegation lines
-    if (upper.includes("RE-ALLEGES") || upper.includes("INCORPORATES BY REFERENCE")) {
-      return;
-    }
-
-    let cleanLine = stripLeadingNumber(trimmed);
-    if (cleanLine.length > 0) {
-      let lastChar = cleanLine[cleanLine.length - 1];
-      if (lastChar !== '.' && lastChar !== '?' && lastChar !== '!' && lastChar !== '"' && lastChar !== "'") {
-        cleanLine += '.';
-      }
-      currentParagraphs.push(cleanLine);
-    }
-  });
-
-  if (currentTitle || currentParagraphs.length > 0) {
-    cleanedClaims.push({ title: currentTitle.toUpperCase().trim(), paragraphs: currentParagraphs });
-  }
-
-  return cleanedClaims;
 }
 
 // Function to trigger native browser Print / Save as PDF
@@ -3441,8 +3471,8 @@ async function preflightDocument(ctx, docName, { needsCaseNumber = false, needsC
   if (needsCaseNumber && !ctx.caseNo) missing.push({ label: "Case / docket number", field: "info-caseNumber" });
   if (ctx.represented && !ctx.info.counselName) missing.push({ label: "Attorney name", field: "info-counselName" });
   if (ctx.represented && !ctx.info.counselBarNumber) missing.push({ label: "Georgia Bar No.", field: "info-counselBarNumber" });
-  if (needsClaim && !(caseData.claimSummary || "").trim() && !(caseData.claims || []).length) {
-    missing.push({ label: "Statement of claim", field: "edit-claim-val" });
+  if (needsClaim && !(caseData.counts || []).some(count => count.title || count.description.trim())) {
+    missing.push({ label: "At least one count", field: "new-count-title" });
   }
   const hasRelief = Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean((caseData.relief || "").trim());
   if (needsRelief && !hasRelief) missing.push({ label: "Prayer for relief", field: "edit-relief-val" });
@@ -3722,12 +3752,11 @@ async function generateLegalPleading() {
   const docName = isDefense ? "answer" : "complaint";
   if (!(await preflightDocument(ctx, docName, { needsClaim: !isDefense, needsRelief: !isDefense }))) return;
 
-  const proceduralClaims = parseAndSanitizeClaims(caseData.claims, caseData.claimSummary);
-  const hasCounterclaim = isDefense && proceduralClaims.length > 0;
+  const counts = caseData.counts || [];
   // Magistrate Court has no jury trials, so the complaint there carries no jury demand
   const isJuryDemand = !isDefense && !ctx.court.includes("MAGISTRATE");
   const docTitle = isDefense
-    ? (hasCounterclaim ? "DEFENDANT'S ANSWER, AFFIRMATIVE DEFENSES, AND COUNTERCLAIM" : "DEFENDANT'S ANSWER AND AFFIRMATIVE DEFENSES")
+    ? "DEFENDANT'S ANSWER AND AFFIRMATIVE DEFENSES"
     : (isJuryDemand ? "COMPLAINT AND DEMAND FOR JURY TRIAL" : "COMPLAINT");
 
   let paragraphCount = 1;
@@ -3746,7 +3775,7 @@ async function generateLegalPleading() {
       ${docTitleBlock(docTitle)}
 
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} and files this ${isDefense ? (hasCounterclaim ? 'Answer, Affirmative Defenses, and Counterclaim' : 'Answer and Affirmative Defenses') : 'Complaint'} against ${ctx.opposingRole}, respectfully showing the Court as follows:
+        COMES NOW ${docAppearance(ctx)} and files this ${isDefense ? 'Answer and Affirmative Defenses' : 'Complaint'} against ${ctx.opposingRole}, respectfully showing the Court as follows:
       </p>
   `;
 
@@ -3797,18 +3826,27 @@ async function generateLegalPleading() {
       : "Plaintiff incorporates by reference all relevant facts associated with this claim.");
   }
 
-  // CAUSES OF ACTION / COUNTERCLAIMS
-  if (!isDefense || hasCounterclaim) {
-    html += section(isDefense ? "COUNTERCLAIMS &amp; CAUSES OF ACTION" : "CAUSES OF ACTION / CLAIMS");
+  // COUNTS: the complaint states them; the answer responds to each one
+  if (counts.length > 0) {
+    html += section(isDefense ? "RESPONSE TO THE COUNTS OF THE COMPLAINT" : "CAUSES OF ACTION / CLAIMS");
 
-    proceduralClaims.forEach((claim, idx) => {
-      const title = claim.title || `${isDefense ? 'COUNTERCLAIM' : 'CAUSE OF ACTION'} ${idx + 1}`;
+    counts.forEach((count, idx) => {
       html += `
       <div style="font-weight: bold; text-align: center; margin-top: 16pt; margin-bottom: 8pt; text-transform: uppercase;">
-        COUNT ${getRoman(idx + 1)}: ${esc(title.toUpperCase())}
+        ${esc(countHeading(count, idx))}
       </div>`;
-      html += para(`${ctx.activeRole} re-alleges and incorporates by reference all preceding paragraphs as if fully set forth herein.`);
-      (claim.paragraphs || []).forEach(pText => { html += para(esc(pText)); });
+      if (isDefense) {
+        html += para(`Defendant incorporates by reference all preceding paragraphs as if fully set forth herein.`);
+        const answerLines = countParagraphs(count.answer);
+        if (answerLines.length > 0) {
+          answerLines.forEach(line => { html += para(docFactText(line)); });
+        } else {
+          html += para(`[Defendant's response to Count ${getRoman(idx + 1)} has not been entered.]`);
+        }
+      } else {
+        html += para(`${ctx.activeRole} re-alleges and incorporates by reference all preceding paragraphs as if fully set forth herein.`);
+        countParagraphs(count.description).forEach(line => { html += para(docFactText(line)); });
+      }
     });
   }
 
@@ -4006,9 +4044,7 @@ function defaultInterrogatories(ctx) {
   ];
 
   // Claim-specific interrogatories
-  const claimTitles = (Array.isArray(caseData.claims) ? caseData.claims : [])
-    .map(c => (typeof c === 'object' ? (c.title || c.claim) : c))
-    .filter(Boolean);
+  const claimTitles = (caseData.counts || []).map(count => count.title).filter(Boolean);
 
   if (claimTitles.length > 0) {
     claimTitles.forEach(claimTitle => {
