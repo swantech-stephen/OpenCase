@@ -20,6 +20,7 @@
     <div class="app-bar-status">
       <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
       <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
+      <button type="button" class="btn" onclick="openAiSettings()">AI settings</button>
     </div>
     <a id="admin-link" href="/admin" class="hidden">Admin</a>
     <button type="button" class="btn" onclick="handleLogout()">Log out</button>
@@ -199,6 +200,8 @@
   <div id="exhibitTagDropdown" class="tag-dropdown hidden" role="listbox" aria-label="Exhibits"></div>
 
   <script src="ui.js"></script>
+  <script src="ai-providers.js"></script>
+  <script src="ai-settings.js"></script>
   <script src="sample-matters.js"></script>
   <script src="app.js"></script>
   <script>

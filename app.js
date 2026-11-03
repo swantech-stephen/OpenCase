@@ -737,13 +737,22 @@ function extractFirstJSONObject(str) {
  * Streams completion tokens from LM Studio in real time and updates the AI Thought Log
  */
 async function streamFetchJSON(payload, actionTitle) {
-  payload.stream = true;
+  // Every AI call comes through here. Cloud providers go through the server (which holds the key).
+  if (aiSettings.provider !== "lmstudio") return cloudFetchJSON(payload, actionTitle);
 
-  const res = await fetch(LM_STUDIO_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  payload.stream = true;
+  payload.model = activeAiModel();
+
+  let res;
+  try {
+    res = await fetch(LM_STUDIO_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    throw new Error("Couldn't reach LM Studio. Start its local server and load a model, or pick another provider in AI settings.");
+  }
 
   if (!res.ok) {
     const errorText = await res.text();
@@ -806,6 +815,38 @@ async function streamFetchJSON(payload, actionTitle) {
     if (dot) dot.remove();
   }
 
+  return parseModelJSON(fullContent);
+}
+
+/**
+ * Same as streamFetchJSON for OpenAI, Anthropic, Gemini and custom endpoints. These answer in one piece
+ * (no token stream), so the Thought Log entry shows the finished reply.
+ */
+async function cloudFetchJSON(payload, actionTitle) {
+  const logDiv = document.getElementById("agentLog");
+  let streamEntry = null;
+  if (logDiv) {
+    streamEntry = document.createElement("div");
+    streamEntry.className = "log-entry active-stream";
+    streamEntry.innerHTML = `
+      <div class="log-title">${esc(actionTitle)} <span class="pulse-dot muted">(waiting for ${esc(activeAiLabel())}…)</span></div>
+      <div class="stream-text"></div>
+      <div class="log-time">${new Date().toLocaleTimeString()}</div>
+    `;
+    logDiv.prepend(streamEntry);
+  }
+
+  try {
+    const content = await cloudChat(payload);
+    if (streamEntry) streamEntry.querySelector(".stream-text").textContent = content;
+    return parseModelJSON(content);
+  } finally {
+    streamEntry?.querySelector(".pulse-dot")?.remove();
+  }
+}
+
+/** Parses a model reply as JSON, tolerating code fences and surrounding text. */
+function parseModelJSON(fullContent) {
   let cleanContent = fullContent.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
   cleanContent = extractFirstJSONObject(cleanContent);
 
@@ -2374,14 +2415,21 @@ async function loadSampleMatter(key) {
 let aiAvailable = false;
 
 async function checkAiAvailability() {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(LM_STUDIO_URL.replace(/\/chat\/completions$/, "/models"), { signal: controller.signal });
-    clearTimeout(timer);
-    aiAvailable = res.ok;
-  } catch {
-    aiAvailable = false;
+  await fetchAiSettings();
+  const usingLocal = aiSettings.provider === "lmstudio";
+  if (usingLocal) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2000);
+      const res = await fetch(LM_STUDIO_URL.replace(/\/chat\/completions$/, "/models"), { signal: controller.signal });
+      clearTimeout(timer);
+      aiAvailable = res.ok;
+    } catch {
+      aiAvailable = false;
+    }
+  } else {
+    // Cloud providers are not pinged on every load; "Test connection" in AI settings checks the key
+    aiAvailable = cloudProviderConfigured();
   }
 
   const statusEl = document.getElementById("aiStatus");
@@ -2389,8 +2437,10 @@ async function checkAiAvailability() {
     statusEl.textContent = aiAvailable ? "AI: connected" : "AI: not connected";
     statusEl.className = `status-chip ${aiAvailable ? "is-ok" : "is-off"}`;
     statusEl.title = aiAvailable
-      ? `Using ${MODEL_NAME}`
-      : "AI features are off. Start a local model in LM Studio to use them.";
+      ? `Using ${activeAiModel()}${usingLocal ? "" : ` (${activeAiLabel()})`}`
+      : usingLocal
+        ? "AI features are off. Start a local model in LM Studio, or choose another provider in AI settings."
+        : `AI features are off. Add ${aiSettings.provider === "custom" ? "an endpoint address" : "an API key"} in AI settings.`;
   }
   applyAiAvailability();
 }

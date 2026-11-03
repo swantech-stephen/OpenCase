@@ -16,6 +16,7 @@ To look around without real data, choose **More → Sample matters** in the work
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `JWT_SECRET` | random per run (development only) | **Required** when `NODE_ENV=production`; the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it logs everyone out. |
+| `AI_KEY_SECRET` | random, saved in `data/ai-key-secret` | Encrypts the AI provider API keys stored on the server (see [AI features](#ai-features)). Set it explicitly in Docker or anywhere `data/` may be rebuilt. Changing it makes saved keys unreadable, so they have to be entered again. |
 | `PORT` | `13641` | |
 | `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |
 
@@ -31,4 +32,35 @@ Then run `docker compose up -d --build`. Accounts and saved cases persist in `./
 
 ## AI features
 
-Exhibit analysis and claim/relief drafting call an LM Studio server at `http://localhost:1234` from the browser (model `google/gemma-4-12b-qat`). Everything else works without it.
+Exhibit analysis, claim and relief drafting and the case orchestrator all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
+
+| Provider | Where the call is made | Needs |
+| --- | --- | --- |
+| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-12b-qat` | LM Studio running with its local server on and a model loaded |
+| OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
+| Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
+| Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
+| Custom endpoint | From the OpenCase server | The address of any OpenAI-compatible server (include `/v1`, for example `https://openrouter.ai/api/v1` or an Ollama or vLLM server) and a model name. The key is optional. |
+
+In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
+
+With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
+
+### How keys are stored
+
+- Keys are never kept in the browser, in `localStorage` or in the case file. After you save one, the browser only learns that a key exists.
+- The server stores them per user, encrypted with AES-256-GCM, in the `ai_settings` table of `data/users.db`. The encryption secret is `AI_KEY_SECRET`, or if that is not set, a random value created on first run in `data/ai-key-secret`. Back up or set the secret along with `data/`, or saved keys cannot be read after a restore.
+- Cloud calls go through `POST /api/ai/chat`, which needs a signed-in account and uses the saved key. Cloud answers arrive all at once, so the activity log shows the finished reply instead of streaming it.
+- A custom endpoint is called by the server, so it can reach addresses the server can reach (for example a model on the same network). Addresses that are not `http(s)` or that point at cloud metadata services are refused. In Docker, `localhost` means the container; use `host.docker.internal` for a model running on the host.
+
+### Errors
+
+Settings and AI actions report plain messages: a rejected key, a rate limit (with the wait time when the provider gives one), a model that was not found, a provider outage, or no answer within two minutes.
+
+### Tests
+
+```bash
+npm test
+```
+
+The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) with a mocked `fetch`. They make no network calls.
