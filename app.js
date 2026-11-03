@@ -442,12 +442,86 @@ setupDropZone(answerDropZone, answerFileInput, 'answer');
 
 document.addEventListener("DOMContentLoaded", loadCaseState);
 
+// --- Original files: kept byte-for-byte on the server and linked from every page made from them ---
+
+const ORIGINALS_URL = "/api/originals";
+const originalRefs = new WeakMap(); // File -> reference returned by the server
+
+async function sha256Hex(file) {
+  // crypto.subtle only exists on https and localhost; the server hashes the upload either way
+  if (!window.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Uploads the file exactly as chosen. Returns { id, name, type, size, sha256, lastModified, uploadedAt },
+ * or null (after telling the user) if it couldn't be kept; the pages are still added then.
+ */
+async function storeOriginal(file) {
+  try {
+    const headers = {
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": encodeURIComponent(file.name),
+      "X-File-Type": file.type || "application/octet-stream",
+      "X-File-Last-Modified": String(file.lastModified || "")
+    };
+    const sha256 = await sha256Hex(file);
+    if (sha256) headers["X-File-Sha256"] = sha256;
+
+    const res = await fetch(ORIGINALS_URL, { method: "POST", headers, body: file });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(result.error || `Upload failed (HTTP ${res.status})`);
+    return result.original;
+  } catch (err) {
+    logAI("Original Not Saved", `${file.name}: ${err.message}`);
+    notify(`Couldn't keep the original of ${file.name}: ${err.message} The pages were still added.`, "error");
+    return null;
+  }
+}
+
+/** Distinct original files behind an exhibit's or the answer's pages, in page order */
+function originalsOf(item) {
+  const found = new Map();
+  (item?.pages || []).forEach(page => {
+    if (page?.original?.id && !found.has(page.original.id)) found.set(page.original.id, page.original);
+  });
+  return [...found.values()];
+}
+
+/** Download buttons for the toolbar of an exhibit or the answer; empty for cases saved before originals */
+function originalDownloadButtons(item) {
+  const originals = originalsOf(item);
+  return originals.map(orig => {
+    const label = originals.length === 1 ? "Original" : orig.name;
+    const detail = `${orig.name} · ${formatFileSize(orig.size)}${orig.sha256 ? ` · SHA-256 ${orig.sha256}` : ""}`;
+    return `<a class="btn-action" href="${ORIGINALS_URL}/${encodeURIComponent(orig.id)}" download title="Download the original file: ${esc(detail)}">${icon("download")} ${esc(label)}</a>`;
+  }).join("");
+}
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes)) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Records which stored file (and which page of it) a page image or text came from */
+function linkPageToOriginal(file, pagePayload) {
+  const original = originalRefs.get(file);
+  if (original) pagePayload.original = { ...original };
+}
+
 /**
  * Main File Handler: Converts documents/PDF pages into Exhibit or Answer pages
  */
 async function handleFiles(files, mode = 'exhibits') {
   for (let file of files) {
     const ext = file.name.split('.').pop().toLowerCase();
+
+    // Keep the untouched file on the server before it is converted into page images and text
+    const original = await storeOriginal(file);
+    if (original) originalRefs.set(file, original);
 
     if (ext === 'pdf') {
       await processPdfByPage(file, mode);
@@ -467,6 +541,7 @@ async function handleFiles(files, mode = 'exhibits') {
  * target exhibit or a new exhibit group
  */
 async function attachPageToExhibitGroup(file, pagePayload, mode = 'exhibits') {
+  linkPageToOriginal(file, pagePayload);
   if (mode === 'answer') {
     attachPageToAnswer(file, pagePayload);
     return;
@@ -580,7 +655,8 @@ async function processPdfByPage(file, mode) {
       await attachPageToExhibitGroup(file, {
         sourceFile: `${file.name} (Pg ${pageNum})`,
         imageBase64: imageBase64,
-        rawText: pageText
+        rawText: pageText,
+        originalPage: pageNum
       }, mode);
     }
 
@@ -1012,6 +1088,7 @@ function renderAnswer() {
       </div>
       <div class="exhibit-toolbar">
         <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>
+        ${originalDownloadButtons(answer)}
         <button type="button" class="btn-action" onclick="editItem('answer')" title="Edit description and notes">${icon("edit")} Edit</button>
         <button type="button" class="btn-action btn-danger" onclick="confirmRemoveAnswer()" title="Delete the answer">${icon("trash")} Delete</button>
       </div>
@@ -1157,6 +1234,7 @@ function renderExhibits() {
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down">${icon("down")} Down</button>
           <button type="button" class="btn-action" onclick="triggerAddPageToExhibit(${exIdx})" title="Add a page to this exhibit">${icon("plus")} Page</button>
+          ${originalDownloadButtons(ex)}
           <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
           <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
