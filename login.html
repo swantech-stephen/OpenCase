@@ -4,10 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OpenCase - Sign In</title>
+  <script>try{var t=localStorage.getItem('opencase-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <style>
     :root {
+      color-scheme: light;
       --primary: #1f3a5f;
       --primary-hover: #162b47;
+      --on-primary: #ffffff;
       --bg-gradient: linear-gradient(135deg, #f4f3ef 0%, #e3e8ef 100%);
       --card-bg: #ffffff;
       --text-main: #0f172a;
@@ -15,6 +18,57 @@
       --border: #e2e8f0;
       --error-bg: #fef2f2;
       --error-text: #dc2626;
+      --input-bg: #ffffff;
+      --focus-ring: rgba(31, 58, 95, 0.18);
+      --error-border: #fecaca;
+      --success-bg: #f0fdf4;
+      --success-text: #15803d;
+      --success-border: #bbf7d0;
+      --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --primary: #8fb4e8;
+        --primary-hover: #adc9f0;
+        --on-primary: #0d1a2c;
+        --bg-gradient: linear-gradient(135deg, #14171c 0%, #1b2330 100%);
+        --card-bg: #1c2128;
+        --text-main: #e6e9ee;
+        --text-muted: #a5afbd;
+        --border: #4d596a;
+        --input-bg: #14171c;
+        --focus-ring: rgba(143, 180, 232, 0.35);
+        --error-bg: #3f1b18;
+        --error-text: #f4968d;
+        --error-border: #7a2f29;
+        --success-bg: #12301f;
+        --success-text: #6fd89a;
+        --success-border: #1f5a37;
+        --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --primary: #8fb4e8;
+      --primary-hover: #adc9f0;
+      --on-primary: #0d1a2c;
+      --bg-gradient: linear-gradient(135deg, #14171c 0%, #1b2330 100%);
+      --card-bg: #1c2128;
+      --text-main: #e6e9ee;
+      --text-muted: #a5afbd;
+      --border: #4d596a;
+      --input-bg: #14171c;
+      --focus-ring: rgba(143, 180, 232, 0.35);
+      --error-bg: #3f1b18;
+      --error-text: #f4968d;
+      --error-border: #7a2f29;
+      --success-bg: #12301f;
+      --success-text: #6fd89a;
+      --success-border: #1f5a37;
+      --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.5);
     }
 
     * {
@@ -38,7 +92,7 @@
       width: 100%;
       max-width: 420px;
       border-radius: 12px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+      box-shadow: var(--card-shadow);
       padding: 32px;
     }
 
@@ -77,6 +131,8 @@
       padding: 10px 14px;
       border: 1px solid var(--border);
       border-radius: 6px;
+      background: var(--input-bg);
+      color: var(--text-main);
       font-size: 14px;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -84,13 +140,13 @@
 
     .form-group input:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(31, 58, 95, 0.18);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .btn-submit {
       width: 100%;
       background: var(--primary);
-      color: #ffffff;
+      color: var(--on-primary);
       border: none;
       padding: 12px;
       border-radius: 6px;
@@ -113,18 +169,18 @@
       font-size: 13px;
       margin-bottom: 18px;
       display: none;
-      border: 1px solid #fecaca;
+      border: 1px solid var(--error-border);
     }
 
     .alert-success {
-      background: #f0fdf4;
-      color: #15803d;
+      background: var(--success-bg);
+      color: var(--success-text);
       padding: 10px 12px;
       border-radius: 6px;
       font-size: 13px;
       margin-bottom: 18px;
       display: none;
-      border: 1px solid #bbf7d0;
+      border: 1px solid var(--success-border);
     }
 
     .toggle-mode {

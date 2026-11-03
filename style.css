@@ -1,7 +1,11 @@
 /* ==========================================================================
-   Design tokens (light theme). Colors used in templates should come from here.
+   Design tokens. Colors used anywhere should come from here.
+   Light is the default. The dark set applies when the OS prefers dark (unless the
+   user picked Light) or when <html data-theme="dark"> is set (see ui.js).
+   The two dark blocks below must stay identical.
    ========================================================================== */
 :root {
+  color-scheme: light;
   --bg: #f4f3ef;
   --surface: #ffffff;
   --surface-2: #f7f7f5;
@@ -9,22 +13,144 @@
   --border-strong: #b8bec8;
   --text: #1c2430;
   --text-muted: #566070;
+  --placeholder: #8a93a2;
   --accent: #1f3a5f;
   --accent-hover: #162b47;
   --accent-soft: #e9eff7;
+  --accent-border: #c9d6e8;
   --on-accent: #ffffff;
+  --appbar-bg: #1f3a5f;
+  --appbar-text: #ffffff;
+  --appbar-chip-bg: rgba(255, 255, 255, 0.14);
+  --appbar-btn-border: rgba(255, 255, 255, 0.45);
+  --appbar-btn-hover: rgba(255, 255, 255, 0.12);
   --success: #17653a;
   --success-bg: #e3f5ea;
+  --success-solid: #17653a;
   --warning: #8a4b06;
   --warning-bg: #fdf1dc;
+  --warning-border: #d98a1c;
   --danger: #b42318;
   --danger-bg: #fdecea;
+  --danger-solid: #b42318;
+  --danger-solid-hover: #912018;
+  --on-solid: #ffffff;
   --focus: #2563eb;
+  --dot-default: #9fb3c8;
+  --dot-ok: #4ade80;
+  --dot-warn: #fbbf24;
+  --dot-off: #94a3b8;
+  --backdrop: rgba(15, 23, 42, 0.5);
+  --dialog-bg: #e9e7e1;
+  --toast-bg: #1c2430;
+  --toast-text: #ffffff;
+  --editor-toolbar-bg: #f1f3f5;
+  --editor-toolbar-border: #ced4da;
+  --editor-btn-bg: #ffffff;
+  --editor-btn-text: #000000;
+  --editor-btn-border: #adb5bd;
+  --editor-save-bg: #2b8a3e;
   --radius: 6px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
   --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.18);
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-doc: Georgia, "Times New Roman", Times, serif;
+
+  /* Documents (pleading paper, exhibit page images) stay black on white in every theme */
+  --paper: #ffffff;
+  --paper-ink: #000000;
+  --paper-border: #cccccc;
+  --paper-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14171c;
+    --surface: #1c2128;
+    --surface-2: #232a33;
+    --border: #333c48;
+    --border-strong: #4d596a;
+    --text: #e6e9ee;
+    --text-muted: #a5afbd;
+    --placeholder: #8792a2;
+    --accent: #8fb4e8;
+    --accent-hover: #adc9f0;
+    --accent-soft: #1f2d42;
+    --accent-border: #34496a;
+    --on-accent: #0d1a2c;
+    --appbar-bg: #18253a;
+    --appbar-text: #f1f4f8;
+    --appbar-chip-bg: rgba(255, 255, 255, 0.12);
+    --appbar-btn-border: rgba(255, 255, 255, 0.4);
+    --appbar-btn-hover: rgba(255, 255, 255, 0.12);
+    --success: #6fd89a;
+    --success-bg: #12301f;
+    --success-solid: #1e7a47;
+    --warning: #f2b765;
+    --warning-bg: #3a2a0e;
+    --danger: #f4968d;
+    --danger-bg: #3f1b18;
+    --danger-solid: #c2372b;
+    --danger-solid-hover: #a82c21;
+    --focus: #7fadff;
+    --backdrop: rgba(0, 0, 0, 0.65);
+    --dialog-bg: #0f1216;
+    --toast-bg: #e6e9ee;
+    --toast-text: #14171c;
+    --editor-toolbar-bg: #232a33;
+    --editor-toolbar-border: #4d596a;
+    --editor-btn-bg: #2d3541;
+    --editor-btn-text: #e6e9ee;
+    --editor-btn-border: #4d596a;
+    --editor-save-bg: #237a36;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171c;
+  --surface: #1c2128;
+  --surface-2: #232a33;
+  --border: #333c48;
+  --border-strong: #4d596a;
+  --text: #e6e9ee;
+  --text-muted: #a5afbd;
+  --placeholder: #8792a2;
+  --accent: #8fb4e8;
+  --accent-hover: #adc9f0;
+  --accent-soft: #1f2d42;
+  --accent-border: #34496a;
+  --on-accent: #0d1a2c;
+  --appbar-bg: #18253a;
+  --appbar-text: #f1f4f8;
+  --appbar-chip-bg: rgba(255, 255, 255, 0.12);
+  --appbar-btn-border: rgba(255, 255, 255, 0.4);
+  --appbar-btn-hover: rgba(255, 255, 255, 0.12);
+  --success: #6fd89a;
+  --success-bg: #12301f;
+  --success-solid: #1e7a47;
+  --warning: #f2b765;
+  --warning-bg: #3a2a0e;
+  --danger: #f4968d;
+  --danger-bg: #3f1b18;
+  --danger-solid: #c2372b;
+  --danger-solid-hover: #a82c21;
+  --focus: #7fadff;
+  --backdrop: rgba(0, 0, 0, 0.65);
+  --dialog-bg: #0f1216;
+  --toast-bg: #e6e9ee;
+  --toast-text: #14171c;
+  --editor-toolbar-bg: #232a33;
+  --editor-toolbar-border: #4d596a;
+  --editor-btn-bg: #2d3541;
+  --editor-btn-text: #e6e9ee;
+  --editor-btn-border: #4d596a;
+  --editor-save-bg: #237a36;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
 }
 
 /* --- Base --- */
@@ -77,8 +203,8 @@ h4 { font-size: 0.95rem; }
   align-items: center;
   gap: 16px;
   padding: 10px 20px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--appbar-bg);
+  color: var(--appbar-text);
   flex-shrink: 0;
 }
 
@@ -96,7 +222,7 @@ h4 { font-size: 0.95rem; }
 
 .app-bar-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.app-bar a { color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.app-bar a { color: var(--appbar-text); font-weight: 600; text-decoration: none; }
 .app-bar a:hover { text-decoration: underline; }
 
 .status-chip {
@@ -105,7 +231,7 @@ h4 { font-size: 0.95rem; }
   gap: 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--appbar-chip-bg);
   font-size: 0.78rem;
   white-space: nowrap;
 }
@@ -113,14 +239,14 @@ h4 { font-size: 0.95rem; }
   content: "";
   width: 7px; height: 7px;
   border-radius: 50%;
-  background: #9fb3c8;
+  background: var(--dot-default);
 }
-.status-chip.is-ok::before { background: #4ade80; }
-.status-chip.is-warn::before { background: #fbbf24; }
-.status-chip.is-off::before { background: #94a3b8; }
+.status-chip.is-ok::before { background: var(--dot-ok); }
+.status-chip.is-warn::before { background: var(--dot-warn); }
+.status-chip.is-off::before { background: var(--dot-off); }
 
-.app-bar .btn { background: transparent; border-color: rgba(255, 255, 255, 0.45); color: var(--on-accent); }
-.app-bar .btn:hover { background: rgba(255, 255, 255, 0.12); }
+.app-bar .btn { background: transparent; border-color: var(--appbar-btn-border); color: var(--appbar-text); }
+.app-bar .btn:hover { background: var(--appbar-btn-hover); border-color: var(--appbar-btn-border); }
 
 /* --- Buttons --- */
 .btn, .btn-toggle, .btn-action {
@@ -151,8 +277,8 @@ h4 { font-size: 0.95rem; }
 
 .btn-danger { color: var(--danger); }
 .btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
-.app-dialog .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.app-dialog .btn-danger:hover { background: #912018; color: #fff; }
+.app-dialog .btn-danger { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--on-solid); }
+.app-dialog .btn-danger:hover { background: var(--danger-solid-hover); border-color: var(--danger-solid-hover); color: var(--on-solid); }
 
 .btn-icon { padding: 5px; width: 30px; height: 30px; }
 
@@ -301,7 +427,7 @@ button:disabled, .btn[disabled] {
 /* Getting started */
 .getting-started {
   background: var(--accent-soft);
-  border: 1px solid #c9d6e8;
+  border: 1px solid var(--accent-border);
   border-radius: 8px;
   padding: 18px 20px;
   margin-bottom: 16px;
@@ -323,7 +449,7 @@ button:disabled, .btn[disabled] {
   color: var(--text);
 }
 textarea.field-input { resize: vertical; min-height: 64px; line-height: 1.45; }
-.field-input::placeholder { color: #8a93a2; }
+.field-input::placeholder { color: var(--placeholder); }
 .field-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .field-grid + .field-grid { margin-top: 12px; }
 .field-span-2 { grid-column: span 2; }
@@ -396,14 +522,14 @@ textarea.field-input { resize: vertical; min-height: 64px; line-height: 1.45; }
 .page-card-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 .page-card-head strong { font-size: 0.8rem; }
 .page-source { color: var(--text-muted); display: block; margin: 2px 0; font-size: 0.75rem; overflow-wrap: anywhere; }
-.page-thumb { width: 100%; border-radius: 4px; margin: 4px 0; max-height: 140px; object-fit: contain; background: #fff; border: 1px solid var(--border); }
+.page-thumb { width: 100%; border-radius: 4px; margin: 4px 0; max-height: 140px; object-fit: contain; background: var(--paper); border: 1px solid var(--border); }
 .page-text { font-size: 0.75rem; color: var(--text-muted); max-height: 48px; overflow: hidden; white-space: pre-wrap; }
 .row-actions { display: inline-flex; gap: 2px; }
 
 /* --- Action items --- */
 .action-item-card {
   background: var(--warning-bg);
-  border-left: 4px solid #d98a1c;
+  border-left: 4px solid var(--warning-border);
   border-radius: 4px;
   padding: 10px 12px;
   margin-bottom: 8px;
@@ -415,7 +541,7 @@ textarea.field-input { resize: vertical; min-height: 64px; line-height: 1.45; }
 /* --- Prompt box (AI questions) --- */
 .prompt-box {
   background: var(--accent-soft);
-  border: 1px solid #c9d6e8;
+  border: 1px solid var(--accent-border);
   padding: 16px;
   border-radius: 8px;
   margin: 0 0 16px;
@@ -559,22 +685,23 @@ th { color: var(--text-muted); }
 .toast {
   padding: 10px 14px;
   border-radius: var(--radius);
-  background: var(--text);
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-text);
   box-shadow: var(--shadow-lg);
   font-size: 0.88rem;
   animation: toast-in 0.15s ease-out;
 }
-.toast-success { background: var(--success); }
-.toast-error { background: var(--danger); }
+.toast-success { background: var(--success-solid); color: var(--on-solid); }
+.toast-error { background: var(--danger-solid); color: var(--on-solid); }
 @keyframes toast-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* --- Dialogs --- */
 dialog { color: var(--text); }
-dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
+dialog::backdrop { background: var(--backdrop); }
 
 .app-dialog {
   margin: auto;
+  background: var(--surface);
   width: min(480px, calc(100vw - 32px));
   border: none;
   border-radius: 10px;
@@ -596,7 +723,7 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
   border-radius: 10px;
   box-shadow: var(--shadow-lg);
   padding: 0;
-  background: #e9e7e1;
+  background: var(--dialog-bg);
 }
 .binder-dialog { width: min(1100px, calc(100vw - 32px)); height: calc(100vh - 48px); }
 .editor-dialog[open], .binder-dialog[open] { display: flex; flex-direction: column; }
@@ -612,18 +739,18 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
 .editor-header h2 { margin: 0; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-header-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .editor-body { padding: 16px; overflow-y: auto; flex: 1; }
-.binder-frame { flex: 1; width: 100%; border: none; background: #fff; }
+.binder-frame { flex: 1; width: 100%; border: none; background: var(--paper); }
 
 /* --- Pleading paper --- */
 .pleading-paper {
-  background: white;
-  color: black;
+  background: var(--paper);
+  color: var(--paper-ink);
   font-family: var(--font-doc);
   font-size: 12pt;
   line-height: 24pt;
   padding: 1in;
-  border: 1px solid #ccc;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--paper-border);
+  box-shadow: var(--paper-shadow);
   min-height: 11in;
   max-width: 8.5in;
   margin: 0 auto;
@@ -633,12 +760,12 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
 .pleading-caption {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-top: 2px solid black;
-  border-bottom: 2px solid black;
+  border-top: 2px solid var(--paper-ink);
+  border-bottom: 2px solid var(--paper-ink);
   margin: 1rem 0;
   padding: 0.5rem 0;
 }
-.caption-left { border-right: 2px solid black; padding-right: 10px; }
+.caption-left { border-right: 2px solid var(--paper-ink); padding-right: 10px; }
 .caption-right { padding-left: 10px; }
 .pleading-paragraph { text-indent: 0.5in; margin-bottom: 12pt; }
 

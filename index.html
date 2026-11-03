@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OpenCase</title>
+  <script>try{var t=localStorage.getItem('opencase-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -21,6 +22,7 @@
       <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
       <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
     </div>
+    <button type="button" id="themeToggle" class="btn" onclick="cycleTheme()">Theme: System</button>
     <a id="admin-link" href="/admin" class="hidden">Admin</a>
     <button type="button" class="btn" onclick="handleLogout()">Log out</button>
   </header>

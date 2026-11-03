@@ -181,3 +181,38 @@ document.addEventListener("keydown", (e) => {
     menu.querySelector("summary")?.focus();
   });
 });
+
+// Theme: System / Light / Dark. The saved choice is applied before first paint by a tiny
+// inline script in each page's <head>; this only handles the toggle in the app bar.
+const THEME_KEY = "opencase-theme";
+const THEME_ORDER = ["system", "light", "dark"];
+const THEME_LABELS = { system: "System", light: "Light", dark: "Dark" };
+
+function getThemeChoice() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch (e) { /* storage blocked: fall back to the system setting */ }
+  return "system";
+}
+
+function applyTheme(choice) {
+  if (choice === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", choice);
+  const button = document.getElementById("themeToggle");
+  if (button) {
+    button.textContent = `Theme: ${THEME_LABELS[choice]}`;
+    button.title = "Switch between System, Light and Dark";
+  }
+}
+
+function cycleTheme() {
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(getThemeChoice()) + 1) % THEME_ORDER.length];
+  try {
+    if (next === "system") localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, next);
+  } catch (e) { /* the choice still applies for this visit */ }
+  applyTheme(next);
+}
+
+applyTheme(getThemeChoice());

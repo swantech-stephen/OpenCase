@@ -2410,7 +2410,7 @@ function renderFacts() {
       return `
         <li style="margin-bottom: 6px; list-style: none;">
           <div style="display: flex; gap: 6px; width: 100%;">
-            <input id="edit-fact-val" type="text" value="${f.replace(/"/g, '&quot;')}" style="flex:1; background:#1e1e2e; color:#fff; border:1px solid #444; border-radius:4px; padding:4px;" />
+            <input id="edit-fact-val" type="text" value="${f.replace(/"/g, '&quot;')}" style="flex:1; background:var(--surface-2); color:var(--text); border:1px solid var(--border-strong); border-radius:4px; padding:4px;" />
             <button class="btn-action" onclick="saveInlineEdit('facts', ${idx})">💾</button>
             <button class="btn-action btn-danger" onclick="cancelInlineEdit()">❌</button>
           </div>
@@ -3307,8 +3307,8 @@ function injectPleadingToolbar(paperContainer) {
       flex-wrap: wrap;
       gap: 6px;
       padding: 10px;
-      background: #f1f3f5;
-      border: 1px solid #ced4da;
+      background: var(--editor-toolbar-bg);
+      border: 1px solid var(--editor-toolbar-border);
       border-radius: 6px 6px 0 0;
       margin-bottom: -1px;
       font-family: Arial, sans-serif;
@@ -3316,7 +3316,7 @@ function injectPleadingToolbar(paperContainer) {
       position: sticky;
       top: 0px;
       z-index: 100;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      box-shadow: var(--shadow);
     `;
 
     const buttons = [
@@ -3343,7 +3343,7 @@ function injectPleadingToolbar(paperContainer) {
     buttons.forEach(btn => {
       if (btn.type === 'separator') {
         const sep = document.createElement("span");
-        sep.style.cssText = "border-left: 1px solid #adb5bd; margin: 0 4px;";
+        sep.style.cssText = "border-left: 1px solid var(--editor-btn-border); margin: 0 4px;";
         toolbar.appendChild(sep);
         return;
       }
@@ -3353,9 +3353,9 @@ function injectPleadingToolbar(paperContainer) {
       button.innerHTML = btn.label;
       button.title = btn.title;
       button.style.cssText = `
-        background: ${btn.custom === 'savePDF' ? '#2b8a3e' : '#ffffff'};
-        color: ${btn.custom === 'savePDF' ? '#ffffff' : '#000000'};
-        border: 1px solid ${btn.custom === 'savePDF' ? '#2b8a3e' : '#adb5bd'};
+        background: ${btn.custom === 'savePDF' ? 'var(--editor-save-bg)' : 'var(--editor-btn-bg)'};
+        color: ${btn.custom === 'savePDF' ? 'var(--on-solid)' : 'var(--editor-btn-text)'};
+        border: 1px solid ${btn.custom === 'savePDF' ? 'var(--editor-save-bg)' : 'var(--editor-btn-border)'};
         font-weight: ${btn.custom === 'savePDF' ? 'bold' : 'normal'};
         border-radius: 4px;
         padding: 4px 8px;
