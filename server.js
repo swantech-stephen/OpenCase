@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
 const fs = require('fs');
 const crypto = require('crypto');
+const AIProviders = require('./ai-providers');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
@@ -64,7 +65,10 @@ db.serialize(() => {
 const CASE_SAVE_PATH = '/api/case/save';
 const smallJson = express.json({ limit: '100kb' });
 const caseJson = express.json({ limit: '200mb' });
-app.use((req, res, next) => (req.path === CASE_SAVE_PATH ? next() : smallJson(req, res, next)));
+// AI calls carry exhibit page images, so they get a larger limit too (also parsed after requireAuth)
+const AI_CHAT_PATH = '/api/ai/chat';
+const aiChatJson = express.json({ limit: '30mb' });
+app.use((req, res, next) => (req.path === CASE_SAVE_PATH || req.path === AI_CHAT_PATH ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -422,11 +426,212 @@ app.get('/', requireAuth, (req, res) => {
 
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
-const APP_ASSETS = ['app.js', 'ui.js', 'sample-matters.js', 'style.css'];
+const APP_ASSETS = ['app.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'sample-matters.js', 'style.css'];
 APP_ASSETS.forEach((file) => {
   app.get(`/${file}`, requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, file));
   });
+});
+
+// --- 7. AI PROVIDERS: SETTINGS, ENCRYPTED KEYS AND CALL PROXY ---
+// LM Studio is called straight from the browser. Cloud providers (OpenAI, Anthropic, Gemini, custom)
+// are called from here so the API key is never sent to the browser after it is saved.
+// Keys are encrypted with AES-256-GCM using AI_KEY_SECRET (or a random secret kept in data/ai-key-secret).
+
+const AI_PROVIDER_IDS = Object.keys(AIProviders.PROVIDERS);
+
+function loadAiKeySecret() {
+  if (process.env.AI_KEY_SECRET) return process.env.AI_KEY_SECRET;
+  const file = path.join('data', 'ai-key-secret');
+  try {
+    return fs.readFileSync(file, 'utf8').trim();
+  } catch {
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(file, generated, { mode: 0o600 });
+    console.warn('AI_KEY_SECRET is not set; saved API keys are encrypted with a random secret in data/ai-key-secret.');
+    return generated;
+  }
+}
+const AI_KEY = crypto.scryptSync(loadAiKeySecret(), 'opencase-ai-keys', 32);
+
+// The user id is bound in as authenticated data, so one user's stored keys can't be replayed as another's
+function encryptAiKeys(userId, keys) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', AI_KEY, iv);
+  cipher.setAAD(Buffer.from(String(userId)));
+  const enc = Buffer.concat([cipher.update(JSON.stringify(keys), 'utf8'), cipher.final()]);
+  return [iv, cipher.getAuthTag(), enc].map(b => b.toString('base64')).join('.');
+}
+
+function decryptAiKeys(userId, stored) {
+  if (!stored) return {};
+  try {
+    const [iv, tag, enc] = stored.split('.').map(p => Buffer.from(p, 'base64'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', AI_KEY, iv);
+    decipher.setAAD(Buffer.from(String(userId)));
+    decipher.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8'));
+  } catch {
+    return null; // wrong secret or damaged data
+  }
+}
+
+db.run(`
+  CREATE TABLE IF NOT EXISTS ai_settings (
+    user_id INTEGER PRIMARY KEY,
+    provider TEXT DEFAULT 'lmstudio',
+    config TEXT DEFAULT '{}',
+    keys_enc TEXT,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+`);
+
+const dbGet = (sql, params) => new Promise((resolve, reject) => db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row))));
+const dbRun = (sql, params) => new Promise((resolve, reject) => db.run(sql, params, (err) => (err ? reject(err) : resolve())));
+
+async function loadAiSettings(userId) {
+  const row = await dbGet(`SELECT provider, config, keys_enc FROM ai_settings WHERE user_id = ?`, [userId]);
+  let config = {};
+  try { config = JSON.parse(row?.config || '{}'); } catch { config = {}; }
+  const keys = decryptAiKeys(userId, row?.keys_enc);
+  return { provider: row?.provider || 'lmstudio', config, keys: keys || {}, keysUnreadable: keys === null };
+}
+
+// A custom endpoint is fetched by this server, so keep it to http(s) and away from cloud metadata addresses
+function checkEndpointUrl(value) {
+  let url;
+  try { url = new URL(String(value || '').trim()); } catch { return 'Enter the endpoint as a full web address, such as https://example.com/v1.'; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'The endpoint must start with http:// or https://.';
+  if (url.username || url.password) return 'Leave the user name and password out of the endpoint address; use the API key field.';
+  const host = url.hostname.toLowerCase();
+  if (host.startsWith('169.254.') || host === 'metadata.google.internal' || host.startsWith('[fd00:ec2:')) {
+    return 'That endpoint address is not allowed.';
+  }
+  return null;
+}
+
+function cleanAiConfig(input) {
+  const out = {};
+  for (const id of AI_PROVIDER_IDS) {
+    const src = (input && input[id]) || {};
+    const entry = {};
+    if (typeof src.model === 'string') entry.model = src.model.trim().slice(0, 200);
+    if (id === 'custom' && typeof src.baseUrl === 'string') entry.baseUrl = src.baseUrl.trim().slice(0, 500);
+    out[id] = entry;
+  }
+  return out;
+}
+
+function aiSettingsView(s) {
+  const hasKey = {};
+  AIProviders.CLOUD_PROVIDERS.forEach(id => { hasKey[id] = !!s.keys[id]; });
+  return { provider: s.provider, config: s.config, hasKey, keysUnreadable: s.keysUnreadable };
+}
+
+function sendAiError(res, err) {
+  if (!(err instanceof AIProviders.AIError)) {
+    console.error('AI route error:', err);
+    return res.status(500).json({ error: 'Something went wrong on the server.', code: 'server' });
+  }
+  res.status(err.status).json({ error: err.message, code: err.code });
+}
+
+app.get('/api/ai/settings', requireAuth, async (req, res) => {
+  try {
+    res.json(aiSettingsView(await loadAiSettings(req.user.id)));
+  } catch (err) {
+    sendAiError(res, err);
+  }
+});
+
+// Body: { provider, config: { <provider>: { model, baseUrl? } }, keys: { <provider>: "new key" | "" to remove } }
+// A provider missing from `keys` keeps its saved key.
+app.put('/api/ai/settings', requireAuth, async (req, res) => {
+  try {
+    const { provider, config, keys } = req.body || {};
+    if (!AI_PROVIDER_IDS.includes(provider)) return res.status(400).json({ error: 'Choose a provider from the list.' });
+
+    const current = await loadAiSettings(req.user.id);
+    const nextConfig = cleanAiConfig(config);
+    if (nextConfig.custom.baseUrl) {
+      const problem = checkEndpointUrl(nextConfig.custom.baseUrl);
+      if (problem) return res.status(400).json({ error: problem });
+    }
+    if (provider === 'custom' && !nextConfig.custom.baseUrl) return res.status(400).json({ error: 'Enter the endpoint address for the custom provider.' });
+
+    const nextKeys = current.keysUnreadable ? {} : { ...current.keys };
+    for (const [id, value] of Object.entries(keys || {})) {
+      if (!AIProviders.CLOUD_PROVIDERS.includes(id) || typeof value !== 'string') continue;
+      const trimmed = value.trim();
+      if (trimmed) nextKeys[id] = trimmed.slice(0, 500);
+      else delete nextKeys[id];
+    }
+
+    await dbRun(
+      `INSERT INTO ai_settings (user_id, provider, config, keys_enc, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(user_id) DO UPDATE SET provider = excluded.provider, config = excluded.config,
+         keys_enc = excluded.keys_enc, updated_at = CURRENT_TIMESTAMP`,
+      [req.user.id, provider, JSON.stringify(nextConfig), encryptAiKeys(req.user.id, nextKeys)]
+    );
+    res.json(aiSettingsView({ provider, config: nextConfig, keys: nextKeys, keysUnreadable: false }));
+  } catch (err) {
+    sendAiError(res, err);
+  }
+});
+
+// Body: { provider, model?, baseUrl?, apiKey? }. Uses the typed values, falling back to what is saved.
+app.post('/api/ai/test', requireAuth, async (req, res) => {
+  try {
+    const { provider, model, baseUrl, apiKey } = req.body || {};
+    if (!AIProviders.CLOUD_PROVIDERS.includes(provider)) return res.status(400).json({ error: 'Choose a provider from the list.' });
+    const saved = await loadAiSettings(req.user.id);
+    const settings = { model: (model || '').trim(), baseUrl: (baseUrl || saved.config.custom?.baseUrl || '').trim() };
+    const key = (typeof apiKey === 'string' && apiKey.trim()) || saved.keys[provider] || '';
+
+    if (AIProviders.PROVIDERS[provider].needsKey && !key) return res.status(400).json({ error: 'Enter an API key first.', code: 'no_key' });
+    if (provider === 'custom') {
+      const problem = settings.baseUrl ? checkEndpointUrl(settings.baseUrl) : 'Enter the endpoint address first.';
+      if (problem) return res.status(400).json({ error: problem });
+    }
+
+    const models = await AIProviders.testConnection({ provider, settings, apiKey: key });
+    res.json({ ok: true, models: models.slice(0, 300), modelFound: !settings.model || !models.length || models.includes(settings.model) });
+  } catch (err) {
+    sendAiError(res, err);
+  }
+});
+
+// Body: { payload: { messages, temperature?, response_format? } }. Always uses the saved provider, model and key.
+app.post(AI_CHAT_PATH, requireAuth, aiChatJson, async (req, res) => {
+  try {
+    const p = req.body && req.body.payload;
+    if (!p || !Array.isArray(p.messages) || p.messages.length === 0) return res.status(400).json({ error: 'No messages to send.' });
+
+    const saved = await loadAiSettings(req.user.id);
+    const provider = saved.provider;
+    if (!AIProviders.CLOUD_PROVIDERS.includes(provider)) {
+      return res.status(400).json({ error: 'The selected provider runs in the browser, not through the server.', code: 'bad_request' });
+    }
+    if (saved.keysUnreadable) {
+      return res.status(409).json({ error: 'The saved API keys can no longer be read. Enter them again in AI settings.', code: 'keys_unreadable' });
+    }
+    const settings = { ...(saved.config[provider] || {}) };
+    const key = saved.keys[provider] || '';
+    if (AIProviders.PROVIDERS[provider].needsKey && !key) {
+      return res.status(400).json({ error: `Add an API key for ${AIProviders.PROVIDERS[provider].label} in AI settings.`, code: 'no_key' });
+    }
+    if (provider === 'custom') {
+      const problem = settings.baseUrl ? checkEndpointUrl(settings.baseUrl) : 'Enter the endpoint address in AI settings.';
+      if (problem) return res.status(400).json({ error: problem, code: 'bad_request' });
+    }
+
+    const payload = { messages: p.messages, temperature: p.temperature, response_format: p.response_format };
+    const content = await AIProviders.callProvider({ provider, settings, apiKey: key, payload });
+    res.json({ content, provider, model: settings.model || AIProviders.PROVIDERS[provider].defaultModel });
+  } catch (err) {
+    sendAiError(res, err);
+  }
 });
 
 app.listen(PORT, HOST, () => {

@@ -13,5 +13,7 @@ services:
       - NODE_ENV=production
       # Set JWT_SECRET in a .env file next to this one (see README); compose refuses to start without it
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env to a long random value}
+      # Optional: encrypts saved AI API keys. When empty, a random secret is kept in ./data/ai-key-secret
+      - AI_KEY_SECRET=${AI_KEY_SECRET:-}
     volumes:
       - ./data:/usr/src/app/data
