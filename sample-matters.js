@@ -32,7 +32,20 @@ const SAMPLE_MATTERS = {
         { date: "Jul 22, 2026", event: "Defendant's property manager emailed disputing the quality of the work for the first time. #[Exhibit 4, Pg 1]", status: "Denied", response: "Defendant denies that it raised no complaints before July." },
         { date: "Aug 1, 2026", event: "Defendant terminated the Agreement effective immediately, without the 30 days' written notice required by Section 9. #[Exhibit 1, Pg 1]", status: "Pending", response: "" }
       ],
-      claimSummary: "Defendant breached the Landscaping Services Agreement by failing to pay five invoices totaling $48,500 for services Plaintiff fully performed between April and August 2026, and by terminating the Agreement without the 30 days' written notice required by Section 9.",
+      counts: [
+        {
+          id: "cnt-sample-1",
+          title: "Breach of Contract (Unpaid Invoices)",
+          description: "Defendant failed to pay five invoices totaling $48,500 for services Plaintiff fully performed between April and August 2026. #[Exhibit 2, Pg 1]\nSection 2 of the Agreement required payment within 30 days of each invoice. #[Exhibit 1, Pg 1]",
+          answer: "Defendant denies that the invoices are due and states that the work did not meet the standard required by the Agreement."
+        },
+        {
+          id: "cnt-sample-2",
+          title: "Breach of Contract (Termination Without Notice)",
+          description: "Defendant terminated the Agreement effective immediately on August 1, 2026, without the 30 days' written notice required by Section 9. #[Exhibit 1, Pg 1]",
+          answer: ""
+        }
+      ],
       relief: [
         "Damages of $48,500 for unpaid invoices",
         "Contractual late charges of 1.5% per month under Section 6 of the Agreement",
@@ -124,7 +137,20 @@ const SAMPLE_MATTERS = {
         { date: "Jul 1, 2026", event: "Midtown Transmission found the original repair was not completed correctly and fixed it for $870. #[Exhibit 3, Pg 1]", status: "Pending", response: "" },
         { date: "Jul 10, 2026", event: "I mailed Peachtree Auto Repair a letter asking for a refund of $2,400. They did not respond. #[Exhibit 4, Pg 1]", status: "Pending", response: "" }
       ],
-      claimSummary: "Defendant charged me $1,530 more than its written estimate without my approval, and did not complete the transmission repair correctly, so I had to pay another shop $870 to fix it.",
+      counts: [
+        {
+          id: "cnt-sample-1",
+          title: "Charges Above the Written Estimate",
+          description: "Defendant charged me $2,980 against a written estimate of $1,450, which is $1,530 more, without my approval. #[Exhibit 1, Pg 1] #[Exhibit 2, Pg 1]",
+          answer: ""
+        },
+        {
+          id: "cnt-sample-2",
+          title: "Repair Not Done Correctly",
+          description: "Defendant did not complete the transmission repair correctly, so I had to pay Midtown Transmission $870 to fix it. #[Exhibit 3, Pg 1]",
+          answer: ""
+        }
+      ],
       relief: [
         "$2,400 in damages ($1,530 overcharge and $870 to correct the repair)",
         "Court costs"
