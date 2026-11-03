@@ -226,6 +226,167 @@ app.get('/api/case/load', requireAuth, (req, res) => {
   });
 });
 
+// --- 4b. ORIGINAL FILES API ---
+// Uploaded exhibits and answers keep their original bytes here, per user, outside the case JSON.
+// The case only holds a small reference ({ id, name, type, size, sha256, ... }) to each file.
+const ORIGINALS_DIR = path.resolve('./data/originals');
+const MAX_ORIGINAL_BYTES = (Number(process.env.MAX_ORIGINAL_MB) || 100) * 1024 * 1024;
+const MAX_USER_ORIGINALS_BYTES = (Number(process.env.MAX_USER_ORIGINALS_MB) || 2048) * 1024 * 1024;
+const ORIGINAL_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// Each user's files live in their own folder, named by the numeric user id from the verified session
+function userOriginalsDir(userId) {
+  const dir = path.resolve(ORIGINALS_DIR, String(Number(userId)));
+  if (path.dirname(dir) !== ORIGINALS_DIR) throw new Error('Invalid user folder');
+  return dir;
+}
+
+// Only ids this server generated are accepted, so a request can't point outside the user's folder
+function originalPaths(userId, id) {
+  if (!ORIGINAL_ID_PATTERN.test(id)) return null;
+  const dir = userOriginalsDir(userId);
+  return { dir, data: path.join(dir, `${id}.bin`), meta: path.join(dir, `${id}.json`) };
+}
+
+function headerValue(req, name) {
+  const raw = req.get(name);
+  if (!raw) return '';
+  try { return decodeURIComponent(raw); } catch { return raw; }
+}
+
+function cleanFileName(name) {
+  const cleaned = String(name || '')
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .replace(/^.*[\\/]/, '')
+    .trim()
+    .slice(0, 255);
+  return cleaned || 'original';
+}
+
+function cleanMimeType(type) {
+  const value = String(type || '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(value) && value.length <= 100
+    ? value
+    : 'application/octet-stream';
+}
+
+async function userOriginalsBytes(dir) {
+  let total = 0;
+  const names = await fs.promises.readdir(dir).catch(() => []);
+  for (const name of names.filter((n) => n.endsWith('.bin'))) {
+    const stat = await fs.promises.stat(path.join(dir, name)).catch(() => null);
+    if (stat) total += stat.size;
+  }
+  return total;
+}
+
+// Upload: the request body is the file itself, streamed to disk unchanged.
+// Details travel in headers: X-File-Name (URI-encoded), X-File-Type, X-File-Last-Modified (ms),
+// and optionally X-File-Sha256, which the server checks against what it received.
+app.post('/api/originals', requireAuth, async (req, res) => {
+  let tmpPath = null;
+  try {
+    const declared = Number(req.get('content-length'));
+    if (declared > MAX_ORIGINAL_BYTES) {
+      return res.status(413).json({ error: `File is larger than the ${Math.round(MAX_ORIGINAL_BYTES / 1024 / 1024)} MB limit.` });
+    }
+
+    const id = crypto.randomUUID();
+    const paths = originalPaths(req.user.id, id);
+    await fs.promises.mkdir(paths.dir, { recursive: true });
+    if (declared && (await userOriginalsBytes(paths.dir)) + declared > MAX_USER_ORIGINALS_BYTES) {
+      return res.status(413).json({ error: 'Your stored originals have reached the storage limit.' });
+    }
+
+    tmpPath = path.join(paths.dir, `${id}.part`);
+    const hash = crypto.createHash('sha256');
+    let size = 0;
+    let tooLarge = false;
+    const out = fs.createWriteStream(tmpPath);
+
+    await new Promise((resolve, reject) => {
+      req.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > MAX_ORIGINAL_BYTES) {
+          tooLarge = true;
+          req.unpipe(out);
+          out.destroy();
+          req.resume();
+          return resolve();
+        }
+        hash.update(chunk);
+      });
+      req.on('error', reject);
+      req.on('aborted', () => reject(new Error('Upload aborted')));
+      out.on('error', reject);
+      out.on('finish', resolve);
+      req.pipe(out);
+    });
+
+    if (tooLarge) {
+      await fs.promises.unlink(tmpPath).catch(() => {});
+      return res.status(413).json({ error: `File is larger than the ${Math.round(MAX_ORIGINAL_BYTES / 1024 / 1024)} MB limit.` });
+    }
+    if (size === 0) {
+      await fs.promises.unlink(tmpPath).catch(() => {});
+      return res.status(400).json({ error: 'The file is empty.' });
+    }
+
+    const sha256 = hash.digest('hex');
+    const claimed = req.get('x-file-sha256');
+    if (claimed && claimed.toLowerCase() !== sha256) {
+      await fs.promises.unlink(tmpPath).catch(() => {});
+      return res.status(400).json({ error: 'The file changed in transit (checksum mismatch). Please try again.' });
+    }
+
+    const lastModified = Number(req.get('x-file-last-modified'));
+    const original = {
+      id,
+      name: cleanFileName(headerValue(req, 'x-file-name')),
+      type: cleanMimeType(headerValue(req, 'x-file-type')),
+      size,
+      sha256,
+      lastModified: Number.isFinite(lastModified) && lastModified > 0 ? lastModified : null,
+      uploadedAt: new Date().toISOString()
+    };
+
+    await fs.promises.writeFile(paths.meta, JSON.stringify(original));
+    await fs.promises.rename(tmpPath, paths.data);
+    tmpPath = null;
+    res.json({ original });
+  } catch (err) {
+    if (tmpPath) await fs.promises.unlink(tmpPath).catch(() => {});
+    console.error('Original upload error:', err);
+    if (!res.headersSent) res.status(500).json({ error: 'Failed to store the original file' });
+  }
+});
+
+// Download: only files in the signed-in user's own folder can be found
+app.get('/api/originals/:id', requireAuth, async (req, res) => {
+  const paths = originalPaths(req.user.id, req.params.id);
+  if (!paths) return res.status(404).json({ error: 'Original not found' });
+
+  try {
+    const meta = JSON.parse(await fs.promises.readFile(paths.meta, 'utf8'));
+    await fs.promises.access(paths.data);
+
+    const asciiName = meta.name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\%]/g, '_');
+    res.set({
+      'Content-Type': meta.type,
+      'Content-Disposition': `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
+      'Content-Security-Policy': 'sandbox',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+      'X-File-Sha256': meta.sha256
+    });
+    res.sendFile(paths.data, { dotfiles: 'allow' }, (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: 'Original not found' });
+    });
+  } catch {
+    res.status(404).json({ error: 'Original not found' });
+  }
+});
+
 // --- 5. ADMIN ENDPOINTS & ROUTE ---
 app.get('/admin', requireAuth, requireAdmin, (req, res) => {
   res.sendFile(path.join(__dirname, 'admin.html'));
