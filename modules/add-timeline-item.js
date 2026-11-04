@@ -1,0 +1,31 @@
+// Function Module: addTimelineItem
+window.addTimelineItem = function addTimelineItem() {
+  const dateEl = document.getElementById("new-tl-date");
+  const eventEl = document.getElementById("new-tl-event");
+  const statusEl = document.getElementById("new-tl-status");
+  const responseEl = document.getElementById("new-tl-response");
+
+  if (!dateEl || !eventEl) return;
+
+  const dateVal = dateEl.value.trim();
+  const eventVal = eventEl.value.trim();
+  const statusVal = statusEl ? statusEl.value : "Pending";
+  const responseVal = responseEl ? responseEl.value.trim() : "";
+
+  if (!eventVal) {
+    notify("Describe what happened before adding the event.", "error");
+    eventEl.focus();
+    return;
+  }
+
+  if (!caseData.timeline) caseData.timeline = [];
+
+  caseData.timeline.push({
+    date: dateVal,
+    event: eventVal,
+    status: statusVal,
+    response: responseVal
+  });
+
+  renderTimeline();
+}

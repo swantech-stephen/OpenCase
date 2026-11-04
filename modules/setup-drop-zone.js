@@ -1,0 +1,32 @@
+// Function Module: setupDropZone
+window.setupDropZone = function setupDropZone(zoneEl, inputEl, mode) {
+  if (!zoneEl || !inputEl) return;
+
+  zoneEl.addEventListener("click", (e) => {
+    if (e.target === zoneEl || zoneEl.contains(e.target)) {
+      inputEl.click();
+    }
+  });
+  // Drop zones are role="button": open the file picker from the keyboard too
+  zoneEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      inputEl.click();
+    }
+  });
+  zoneEl.addEventListener("dragover", (e) => { e.preventDefault(); zoneEl.classList.add("hover"); });
+  zoneEl.addEventListener("dragleave", () => zoneEl.classList.remove("hover"));
+  zoneEl.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zoneEl.classList.remove("hover");
+    // Copy the list: it isn't readable once the event ends
+    handleFiles([...e.dataTransfer.files], mode);
+  });
+
+  inputEl.addEventListener("change", (e) => {
+    if (e.target.files.length > 0) {
+      handleFiles([...e.target.files], mode); // copied, since clearing the input empties its list
+      e.target.value = ""; // Reset so the same file can be re-selected if needed
+    }
+  });
+}

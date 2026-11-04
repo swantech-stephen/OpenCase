@@ -1,0 +1,25 @@
+// Function Module: renderDrafts
+window.renderDrafts = function renderDrafts() {
+  const list = document.getElementById("draftsList");
+  if (!list) return;
+
+  const drafts = caseData.drafts || [];
+  if (drafts.length === 0) {
+    list.innerHTML = `<li class="muted">No documents yet. Use <strong>New document</strong> to create one from the case details.</li>`;
+    return;
+  }
+
+  // Ids go in data attributes (not inline JS), since imported case files could contain anything
+  list.innerHTML = drafts.map(d => `
+    <li class="draft-row">
+      <div>
+        <div class="draft-title">${icon("file")} ${esc(d.title)}</div>
+        <div class="draft-meta">Last edited ${esc(formatDateTime(d.updatedAt))}</div>
+      </div>
+      <span class="row-actions">
+        <button type="button" class="btn" data-open-draft="${esc(d.id)}">Open</button>
+        <button type="button" class="btn btn-icon btn-danger" data-delete-draft="${esc(d.id)}" title="Delete">${icon("trash", `Delete ${d.title}`)}</button>
+      </span>
+    </li>
+  `).join("");
+}

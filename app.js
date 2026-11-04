@@ -163,14 +163,6 @@ function moveExhibit(index, direction) {
 }
 
 /**
- * Re-assigns Exhibit IDs based on current array order
- */
-function reindexExhibits() {
-  caseData.exhibits.forEach((ex, idx) => {
-    ex.id = `Exhibit ${idx + 1}`;
-  });
-}
-/**
  * Helper to refresh all UI views at once
  */
 function renderAll() {

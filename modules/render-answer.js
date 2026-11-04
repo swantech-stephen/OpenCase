@@ -1,0 +1,82 @@
+// Function Module: renderAnswer
+window.renderAnswer = function renderAnswer() {
+  const listEl = document.getElementById("answerList");
+  if (!listEl) return;
+
+  const answer = caseData.answer;
+  if (!answer || !Array.isArray(answer.pages) || answer.pages.length === 0) {
+    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No answer uploaded yet.</p>`;
+    return;
+  }
+
+  if (editingState?.category === 'answer') {
+    listEl.innerHTML = `
+      <div class="exhibit-card is-editing">
+        <strong>Editing the answer</strong>
+        <div class="field" style="margin-top: 8px;">
+          <label class="field-label" for="edit-ans-userDesc">Description</label>
+          <textarea id="edit-ans-userDesc" class="field-input" rows="2">${esc(answer.userDescription)}</textarea>
+        </div>
+        <div class="field" style="margin-top: 8px;">
+          <label class="field-label" for="edit-ans-attdesc">Attorney notes</label>
+          <textarea id="edit-ans-attdesc" class="field-input" rows="2">${esc(answer.attorneyDescription)}</textarea>
+        </div>
+        <div class="field" style="margin-top: 8px;">
+          <label class="field-label" for="edit-ans-desc">Summary</label>
+          <textarea id="edit-ans-desc" class="field-input" rows="2">${esc(answer.description)}</textarea>
+        </div>
+        <div class="exhibit-toolbar">
+          <button type="button" class="btn btn-primary" onclick="saveAnswerDetails()">Save</button>
+          <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const pageCount = answer.pages.length;
+  const pagesHtml = answer.pages.map((page, pIdx) => {
+    const label = page.pageLabel || `Answer, Pg ${pIdx + 1}`;
+    const preview = page.textExtract || page.rawText || "";
+    return `
+      <div class="page-card">
+        <div class="page-card-head">
+          <strong>${icon("file")} ${esc(label)}</strong>
+          <span class="row-actions">
+            <button type="button" class="btn-action btn-icon" onclick="moveAnswerPage(${pIdx}, -1)" ${pIdx === 0 ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveAnswerPage(${pIdx}, 1)" ${pIdx === pageCount - 1 ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
+            <button type="button" class="btn-action btn-icon btn-danger" onclick="removeAnswerPage(${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
+          </span>
+        </div>
+        ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
+        ${page.imageBase64 ? `<img class="page-thumb" src="${esc(page.imageBase64)}" alt="${esc(label)}" />` : ""}
+        ${!page.imageBase64 && preview ? `<p class="page-text">${esc(preview)}</p>` : ""}
+      </div>
+    `;
+  }).join("");
+
+  listEl.innerHTML = `
+    <div class="exhibit-card">
+      <div class="exhibit-card-head">
+        <span class="exhibit-badge">Answer</span>
+        <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
+      </div>
+      <div class="exhibit-toolbar">
+        <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>
+        ${originalDownloadButtons(answer)}
+        <button type="button" class="btn-action" data-requires-ai onclick="readTheAnswer()" title="Update the timeline and counts from what the answer says">${icon("refresh")} Read the answer</button>
+        <button type="button" class="btn-action" onclick="editItem('answer')" title="Edit description and notes">${icon("edit")} Edit</button>
+        <button type="button" class="btn-action btn-danger" onclick="confirmRemoveAnswer()" title="Delete the answer">${icon("trash")} Delete</button>
+      </div>
+      ${answer.userDescription
+        ? `<p class="exhibit-note"><strong>Description:</strong> ${esc(answer.userDescription)}</p>`
+        : `<p class="exhibit-note is-empty">No description yet.</p>`}
+      ${answer.attorneyDescription ? `<p class="exhibit-note"><strong>Attorney notes:</strong> ${esc(answer.attorneyDescription)}</p>` : ""}
+      ${answer.description ? `<p class="exhibit-note"><strong>Summary:</strong> ${esc(answer.description)}</p>` : ""}
+      ${answer.readAt ? `<p class="exhibit-note">Last read ${esc(new Date(answer.readAt).toLocaleString())}</p>` : ""}
+      <div class="pages-container">
+        ${pagesHtml}
+      </div>
+    </div>
+  `;
+}

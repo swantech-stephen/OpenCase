@@ -425,9 +425,12 @@ app.get('/', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
+// Safely serve module files from the /modules directory
+app.use('/modules', requireAuth, express.static(path.join(__dirname, 'modules')));
+
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
-const APP_ASSETS = ['app.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'answer-ingest.js', 'answer-reader.js', 'discovery-ai.js', 'discovery-review.js', 'sample-matters.js', 'demo-cases.js', 'style.css', 'metadata.js'];
+const APP_ASSETS = ['main.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'answer-ingest.js', 'answer-reader.js', 'discovery-ai.js', 'discovery-review.js', 'sample-matters.js', 'demo-cases.js', 'style.css', 'metadata.js'];
 APP_ASSETS.forEach((file) => {
   app.get(`/${file}`, requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, file));

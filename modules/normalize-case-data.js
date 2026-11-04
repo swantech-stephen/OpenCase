@@ -1,0 +1,36 @@
+// Function Module: normalizeCaseData
+window.normalizeCaseData = function normalizeCaseData() {
+  migrateClaimToCounts();
+
+  if (!caseData.caseInfo) caseData.caseInfo = {};
+  const info = caseData.caseInfo;
+  // Cases saved before filing-party mode were all built for self-represented litigants;
+  // an empty one gets the same default as a brand-new case
+  if (!info.filingParty) info.filingParty = caseHasContent() ? FILING_PARTY.SELF : FILING_PARTY.REPRESENTED;
+  if (!info.courtType) info.courtType = "Superior Court";
+
+  if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
+  caseData.timeline.forEach(item => {
+    // Blank dates used to be stored as the word "Undated", which leaked into pleadings
+    if (item && typeof item === "object" && item.date === "Undated") item.date = "";
+  });
+
+  Object.keys(DISCOVERY_SETS).forEach(kind => {
+    const items = Array.isArray(caseData[kind]) ? caseData[kind] : [];
+    caseData[kind] = items
+      .filter(item => item && typeof item === "object")
+      .map(item => ({
+        id: item.id || newDiscoveryId(),
+        text: String(item.text ?? ""),
+        response: String(item.response ?? "")
+      }));
+  });
+
+  // The single shared pleading becomes the first entry in the documents list
+  if (!Array.isArray(caseData.drafts)) caseData.drafts = [];
+  if (caseData.pleading?.html && caseData.drafts.length === 0) {
+    const savedAt = caseData.pleading.lastSaved || new Date().toISOString();
+    caseData.drafts.push({ id: newDraftId(), type: "pleading", title: "Saved document", html: caseData.pleading.html, createdAt: savedAt, updatedAt: savedAt });
+  }
+  delete caseData.pleading;
+}

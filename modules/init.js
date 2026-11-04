@@ -1,0 +1,59 @@
+// Initialization & Event Listeners
+
+setupDropZone(dropZone, fileInput, 'exhibits');
+
+setupDropZone(answerDropZone, answerFileInput, 'answer');
+
+document.addEventListener("DOMContentLoaded", loadCaseState);
+
+document.getElementById("userInput")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleUserSubmit();
+});
+
+document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
+  const button = e.currentTarget;
+  button.disabled = true;
+  try {
+    await saveCaseToCloud();
+    notify("Saved to the cloud.", "success");
+  } catch (err) {
+    notify(`Couldn't save to the cloud: ${err.message}`, "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('cloudLoadBtn')?.addEventListener('click', async () => {
+  try {
+    if (hasUnsyncedChanges()) {
+      const confirmed = await confirmDialog({
+        title: "Replace this case with the cloud copy?",
+        message: "This case has changes that aren't in the cloud. Loading the cloud copy discards them.",
+        confirmLabel: "Load cloud copy",
+        danger: true
+      });
+      if (!confirmed) return;
+    }
+
+    const payload = await fetchCloudCasePayload();
+    if (!payload) return notify("No case has been saved to the cloud for this account yet.", "error");
+
+    // Direct call with decompressed payload
+    if (processCaseData(payload, "your cloud copy")) markCloudSynced();
+  } catch (err) {
+    notify(`Couldn't load the cloud copy: ${err.message}`, "error");
+  }
+});
+
+document.getElementById("pleadingModal")?.addEventListener("close", () => {
+  flushActiveDraft();
+  activeDraftId = null;
+  renderDrafts();
+});
+
+document.getElementById("draftsList")?.addEventListener("click", (e) => {
+  const openBtn = e.target.closest("[data-open-draft]");
+  if (openBtn) return openDraft(openBtn.dataset.openDraft);
+  const deleteBtn = e.target.closest("[data-delete-draft]");
+  if (deleteBtn) confirmDeleteDraft(deleteBtn.dataset.deleteDraft);
+});
