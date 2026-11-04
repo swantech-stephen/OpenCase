@@ -64,9 +64,10 @@ window.openClerkDoc = function openClerkDoc(index) {
     <div class="page-card" style="margin-bottom: 16px;">
       <div class="page-card-head" style="padding: 8px 12px;">
         <strong>${icon("file")} ${esc(pg.pageLabel || `Page ${pIdx + 1}`)}</strong>
+        ${pageViewButton("clerk", index, pIdx, pg.pageLabel || `Page ${pIdx + 1}`)}
       </div>
-      ${pg.imageBase64 ? `<img src="${esc(pg.imageBase64)}" style="max-width: 100%; height: auto; display: block; border-radius: 4px; margin-top: 8px;" alt="Page ${pIdx + 1}" />` : ''}
-      ${!pg.imageBase64 && pg.rawText ? `<p class="page-text" style="white-space: pre-wrap; padding: 8px;">${esc(pg.rawText)}</p>` : ''}
+      ${pg.imageBase64 ? `<img ${pageViewThumbAttrs("clerk", index, pIdx)} src="${esc(pg.imageBase64)}" style="max-width: 100%; height: auto; display: block; border-radius: 4px; margin-top: 8px;" alt="Page ${pIdx + 1}" />` : ''}
+      ${!pg.imageBase64 && pg.rawText ? `<p class="page-text" ${pageViewThumbAttrs("clerk", index, pIdx)} style="white-space: pre-wrap; padding: 8px;">${esc(pg.rawText)}</p>` : ''}
     </div>
   `).join('') : '<p class="panel-hint">No rendered page previews available for this document.</p>';
 
