@@ -92,3 +92,17 @@ npm test
 
 The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) with a mocked `fetch`. They make no network calls. The metadata tests also read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`).
 The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) and the answer-reading logic (chunking, mapping, merging, review changes) with a mocked `fetch`. They make no network calls. `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try the feature with.
+
+## 🤖 Contributing & Architecture Guidelines
+
+This project uses a browser-native ES module structure split into clean, single-purpose files inside the `./modules` directory.
+
+If you are a **developer** or an **AI Coding Agent** (Cursor, Windsurf, Copilot, etc.), please read [AGENTS.md](./AGENTS.md) before writing code or submitting pull requests.
+
+### Key Rules at a Glance:
+* **Scope Binding:** All functions must attach to `window` (e.g., `window.myFunction = function myFunction() {}`) to ensure compatibility with inline HTML event handlers.
+* **Global State:** Shared state variables belong in `./modules/globals.js` and are attached to `window`.
+* **New Modules:** Place new functions in `./modules/<feature-name>.js` and register the file inside `./modules/index.js`.
+* **DOM & Event Listeners:** App initializations and event listeners belong in `./modules/init.js`.
+
+For detailed instructions and examples, see **[AGENTS.md](./AGENTS.md)**.
