@@ -6,6 +6,7 @@ window.renderAll = function renderAll() {
   renderAnswer();
   renderDiscoveryDocs();
   renderClerkDocs();
+  renderClerkCalendar();
   renderActionItems();
   renderCaseInfo();
   renderTimeline();

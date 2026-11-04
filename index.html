@@ -105,20 +105,37 @@
         <div id="actionItemsList"></div>
       </section>
 
-      <section class="output-section" aria-labelledby="clerkDocsTitle">
-        <div class="section-header">
-          <h4 id="clerkDocsTitle">Clerk Accepted Documents</h4>
-        </div>
-        <p class="section-hint">Upload or archive court-stamped pleadings, accepted motions, and official filings here.</p>
+      <!-- TWO-COLUMN CLERK CONTAINER -->
+      <div class="clerk-grid-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+        
+        <!-- CLERK CALENDAR (LEFT COLUMN) -->
+        <section class="output-section" aria-labelledby="clerkCalendarTitle" style="margin: 0;">
+          <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h4 id="clerkCalendarTitle">Clerk Calendar</h4>
+            <button type="button" class="btn-action" onclick="showAddCalendarEventModal()">+ Add Event</button>
+          </div>
+          <p class="section-hint">Track filing deadlines, court dates, and clerk acceptance milestones.</p>
 
-        <div class="drop-zone" id="clerkDocsDropZone" role="button" tabindex="0" aria-label="Upload clerk accepted documents">
-          <strong>Drop court filings here</strong>
-          <span>or click to browse</span>
-          <input type="file" id="clerkDocsInput" hidden multiple>
-        </div>
+          <div id="clerkCalendarList" class="calendar-events-list" style="margin-top: 12px;"></div>
+        </section>
 
-        <ul id="clerkDocsList" class="drafts-list" style="margin-top: 12px;"></ul>
-      </section>
+        <!-- CLERK ACCEPTED DOCUMENTS (RIGHT COLUMN) -->
+        <section class="output-section" aria-labelledby="clerkDocsTitle" style="margin: 0;">
+          <div class="section-header">
+            <h4 id="clerkDocsTitle">Clerk Accepted Documents</h4>
+          </div>
+          <p class="section-hint">Upload or archive court-stamped pleadings, accepted motions, and official filings here.</p>
+
+          <div class="drop-zone" id="clerkDocsDropZone" role="button" tabindex="0" aria-label="Upload clerk accepted documents">
+            <strong>Drop court filings here</strong>
+            <span>or click to browse</span>
+            <input type="file" id="clerkDocsInput" hidden multiple>
+          </div>
+
+          <ul id="clerkDocsList" class="drafts-list" style="margin-top: 12px;"></ul>
+        </section>
+
+      </div>
 
       <section class="output-section" aria-labelledby="documentsTitle">
         <div class="section-header">
