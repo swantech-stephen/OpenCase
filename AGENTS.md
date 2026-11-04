@@ -51,6 +51,10 @@ When adding new features or expanding existing logic:
 - **Lazy Reference Execution**: If an object in globals.js or another module references a function before it has finished loading, wrap it in an arrow function to defer evaluation:
   defaults: () => window.defaultInterrogatories()
 
+
+### 4. Never keep a second copy of a function in globals.js
+`globals.js` evaluates first, so a function that runs while it loads (for example `createEmptyCase()`, called to build `caseData`) must exist before then. Do **not** paste that function into `globals.js`: the module file would then be dead code and edits to it would do nothing. Instead, `import './<that-module>.js'` at the top of `globals.js` (ES module imports run before the importing file's body), and bind anything the function reads (such as `window.FILING_PARTY`) before the call. Functions only used later (generators, defaults) stay in their own module and are reached lazily, for example `defaults: () => defaultInterrogatories()`. Each function has exactly one definition, in its own file under `./modules/`.
+
 ---
 
 ## Step-by-Step: How to Add New Code
@@ -65,7 +69,7 @@ When adding new features or expanding existing logic:
 
 ## Modules shared with Node (server.js and tests)
 
-A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js` and `demo-cases.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
+A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `doc-definitions.js` and `doc-instructions.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
 
 ```js
 (function (root, factory) {

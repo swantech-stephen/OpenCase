@@ -52,5 +52,6 @@ window.renderCaseInfo = function renderCaseInfo() {
       ${caseField("serveOnName", "Name", { placeholder: `The ${ourSide === "Plaintiff" ? "defendant" : "plaintiff"} or their attorney` })}
       ${caseField("serveOnAddress", "Address", { multiline: true, placeholder: "Street\nCity, State ZIP" })}
     </div>
+    ${discoveryDocOptionsHtml(info)}
   `;
 }
