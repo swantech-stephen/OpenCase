@@ -7,6 +7,7 @@ const cookieParser = require('cookie-parser');
 const fs = require('fs');
 const crypto = require('crypto');
 const AIProviders = require('./ai-providers');
+const DemoCases = require('./demo-cases');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
@@ -426,11 +427,25 @@ app.get('/', requireAuth, (req, res) => {
 
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
-const APP_ASSETS = ['app.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'answer-ingest.js', 'answer-reader.js', 'sample-matters.js', 'style.css', 'metadata.js'];
+const APP_ASSETS = ['app.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'answer-ingest.js', 'answer-reader.js', 'sample-matters.js', 'demo-cases.js', 'style.css', 'metadata.js'];
 APP_ASSETS.forEach((file) => {
   app.get(`/${file}`, requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, file));
   });
+});
+
+// Read-only demo cases (the same data as the "Demo cases" menu), for trying the app or scripting against it
+app.get('/api/demo-cases', requireAuth, (req, res) => {
+  res.json({ demoCases: DemoCases.list() });
+});
+
+app.get('/api/demo-cases/:key', requireAuth, (req, res) => {
+  const { key } = req.params;
+  if (!Object.prototype.hasOwnProperty.call(DemoCases.DEMO_CASES, key)) {
+    return res.status(404).json({ error: 'Demo case not found' });
+  }
+  const { label, description, data } = DemoCases.DEMO_CASES[key];
+  res.json({ key, label, description, data });
 });
 
 // --- 7. AI PROVIDERS: SETTINGS, ENCRYPTED KEYS AND CALL PROXY ---
