@@ -104,6 +104,22 @@
         <h4 id="actionsTitle">Actions required</h4>
         <div id="actionItemsList"></div>
       </section>
+
+      <section class="output-section" aria-labelledby="clerkDocsTitle">
+        <div class="section-header">
+          <h4 id="clerkDocsTitle">Clerk Accepted Documents</h4>
+        </div>
+        <p class="section-hint">Upload or archive court-stamped pleadings, accepted motions, and official filings here.</p>
+
+        <div class="drop-zone" id="clerkDocsDropZone" role="button" tabindex="0" aria-label="Upload clerk accepted documents">
+          <strong>Drop court filings here</strong>
+          <span>or click to browse</span>
+          <input type="file" id="clerkDocsInput" hidden multiple>
+        </div>
+
+        <ul id="clerkDocsList" class="drafts-list" style="margin-top: 12px;"></ul>
+      </section>
+
       <section class="output-section" aria-labelledby="documentsTitle">
         <div class="section-header">
           <h4 id="documentsTitle">Documents</h4>
@@ -111,6 +127,7 @@
         <p class="section-hint">Each document you create is kept here. Creating a new one never overwrites an earlier draft.</p>
         <ul id="draftsList" class="drafts-list"></ul>
       </section>
+
       <section class="output-section" aria-labelledby="caseDetailsTitle">
         <h4 id="caseDetailsTitle">Case details</h4>
         <div id="caseInfoContainer"></div>

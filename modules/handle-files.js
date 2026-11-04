@@ -28,6 +28,8 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   // Mode-based post-processing & UI renders
   if (mode === 'answer' && typeof window.autoReadAnswer === "function") {
     await window.autoReadAnswer();
+  } else if (mode === 'clerk' && typeof window.renderClerkDocs === "function") {
+    window.renderClerkDocs();
   } else if (mode === 'discovery' && typeof window.renderDiscoveryDocs === "function") {
     window.renderDiscoveryDocs();
   } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {

@@ -6,10 +6,11 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
     if (mode === 'exhibits') {
-      // Create a new exhibit group for this PDF if not manually target-appending
+      if (!caseData.exhibits) caseData.exhibits = [];
       if (targetAppendExhibitIndex === null) {
         window._currentPdfGroup = {
           id: `Exhibit ${caseData.exhibits.length + 1}`,
+          name: file.name,
           userDescription: "",
           description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
           relevance: "Pending AI analysis...",
@@ -17,19 +18,31 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
         };
         caseData.exhibits.push(window._currentPdfGroup);
       }
-    }
-    if (mode === 'discovery') {
-      if (!caseData.discoveryFiles){caseData.discoveryFiles = [];}
-      // Create a new exhibit group for this PDF if not manually target-appending
+    } else if (mode === 'discovery') {
+      if (!caseData.discoveryFiles) caseData.discoveryFiles = [];
       if (targetAppendExhibitIndex === null) {
         window._currentPdfGroup = {
           id: `Discovery ${caseData.discoveryFiles.length + 1}`,
+          name: file.name,
           userDescription: "",
           description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
           relevance: "Pending AI analysis...",
           pages: []
         };
         caseData.discoveryFiles.push(window._currentPdfGroup);
+      }
+    } else if (mode === 'clerk') {
+      if (!caseData.clerkDocs) caseData.clerkDocs = [];
+      if (targetAppendExhibitIndex === null) {
+        window._currentPdfGroup = {
+          id: `Filed Doc ${caseData.clerkDocs.length + 1}`,
+          name: file.name,
+          dateAdded: new Date().toISOString(),
+          userDescription: "",
+          description: `Court Filing: ${file.name} (${pdf.numPages} pages)`,
+          pages: []
+        };
+        caseData.clerkDocs.push(window._currentPdfGroup);
       }
     }
 
@@ -52,7 +65,10 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
       // Convert page canvas to Base64 image
       const imageBase64 = canvas.toDataURL("image/jpeg", 0.85);
 
+      const groupLabel = window._currentPdfGroup?.id || 'Doc';
+
       await attachPageToExhibitGroup(file, {
+        pageLabel: `${groupLabel}, Pg ${pageNum}`,
         sourceFile: `${file.name} (Pg ${pageNum})`,
         imageBase64: imageBase64,
         rawText: pageText,
@@ -65,4 +81,4 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
     logAI("Error", `PDF processing failed: ${err.message}`);
     delete window._currentPdfGroup;
   }
-}
+};

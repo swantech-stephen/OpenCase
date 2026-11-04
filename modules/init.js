@@ -64,3 +64,20 @@ document.getElementById("draftsList")?.addEventListener("click", (e) => {
   const deleteBtn = e.target.closest("[data-delete-draft]");
   if (deleteBtn) confirmDeleteDraft(deleteBtn.dataset.deleteDraft);
 });
+
+// Add alongside your other drop zone setups inside init.js
+const clerkDocsDropZone = document.getElementById("clerkDocsDropZone");
+const clerkDocsInput = document.getElementById("clerkDocsInput");
+
+if (clerkDocsDropZone && clerkDocsInput) {
+  setupDropZone(clerkDocsDropZone, clerkDocsInput, 'clerk');
+}
+
+// Delegation for opening/deleting clerk documents
+document.getElementById("clerkDocsList")?.addEventListener("click", (e) => {
+  const openBtn = e.target.closest("[data-open-clerk-doc]");
+  if (openBtn) return window.openClerkDoc(Number(openBtn.dataset.openClerkDoc));
+
+  const deleteBtn = e.target.closest("[data-delete-clerk-doc]");
+  if (deleteBtn) window.confirmDeleteClerkDoc(Number(deleteBtn.dataset.deleteClerkDoc));
+});

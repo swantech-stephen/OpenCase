@@ -161,3 +161,4 @@ import './discovery-items-for-document.js';
 import './doc-discovery-response.js';
 import './init.js';
 import './render-discovery-docs.js';
+import './render-clerk-docs.js';
