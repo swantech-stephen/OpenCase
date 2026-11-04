@@ -4,7 +4,7 @@
 // and counts, and the replies are checked, merged and turned into a list of proposed changes. Nothing
 // here writes to the case until applyChanges() is called with the changes the user accepted.
 //
-// Loaded with require() in tests and with a <script> tag in the browser (answer-reader.js drives it).
+// Dual-format, no DOM code: require()d in tests, imported as a module in the browser (sets window.AnswerIngest). read-the-answer.js drives it.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.AnswerIngest = factory();

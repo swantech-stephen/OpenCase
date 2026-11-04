@@ -1,7 +1,7 @@
 // Fictional sample matters for demos and onboarding. Every person, business, address,
 // phone number (555-01xx) and email (example.com) here is made up.
 
-const SAMPLE_MATTERS = {
+window.SAMPLE_MATTERS = {
   represented: {
     label: "Business dispute (represented by counsel)",
     data: {

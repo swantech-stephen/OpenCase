@@ -2,8 +2,8 @@
 // The demo cases must have the shape the app expects from a loaded case, and stay small and obviously fictional.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { DEMO_CASES, list } = require("../demo-cases");
-const M = require("../metadata");
+const { DEMO_CASES, list } = require("../modules/demo-cases");
+const M = require("../modules/exhibit-metadata");
 
 const STATUSES = ["Pending", "Admitted", "Denied", "Objection"];
 const COURTS = ["Magistrate Court", "State Court", "Superior Court"];

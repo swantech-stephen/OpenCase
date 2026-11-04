@@ -2,12 +2,13 @@
 // address, county, phone number (555-01xx) and email (example.com) here is made up, and the pictures are
 // simple drawings made in code, so nothing needs to be downloaded and the whole file stays small.
 //
-// Each case has the same shape as the matters in sample-matters.js. Loaded with a <script> tag in the
-// browser (which also fills the "Demo cases" menu) and with require() in the server and the tests.
+// Each case has the same shape as the matters in sample-matters.js. Pure data with no DOM code, so the same
+// file is imported by the browser (modules/index.js sets window.DEMO_CASES) and require()d by the server and
+// the tests. The "Demo cases" menu is filled by render-demo-cases-menu.js.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else root.DEMO_CASES = api.DEMO_CASES;
+  else { root.DemoCases = api; root.DEMO_CASES = api.DEMO_CASES; }
 })(typeof self !== "undefined" ? self : this, function () {
   const FOOTER = "Fictional demo document. Not a real record.";
 
@@ -516,30 +517,6 @@
       partyRole: demo.data.partyRole,
       filingParty: demo.data.caseInfo.filingParty
     }));
-  }
-
-  // In the browser, fill the "Demo cases" section of the More menu
-  if (typeof document !== "undefined") {
-    const fillMenu = () => {
-      const menu = document.getElementById("demoCasesMenu");
-      if (!menu) return;
-      list().forEach(entry => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "menu-item";
-        const title = document.createElement("span");
-        title.className = "menu-item-title";
-        title.textContent = entry.label;
-        const desc = document.createElement("span");
-        desc.className = "menu-item-desc";
-        desc.textContent = entry.description;
-        button.append(title, desc);
-        button.addEventListener("click", () => loadSampleMatter(entry.key));
-        menu.appendChild(button);
-      });
-    };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fillMenu);
-    else fillMenu();
   }
 
   return { DEMO_CASES, list };
