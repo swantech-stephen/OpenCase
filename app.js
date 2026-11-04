@@ -4453,6 +4453,7 @@ function renderDiscoverySet(kind) {
       <span class="muted">${items.length ? `${items.length} ${items.length === 1 ? set.noun : set.plural}, ${items.filter(i => i.response.trim()).length} answered` : `No ${set.plural} yet.`}</span>
       <span class="row-actions">
         ${items.length ? "" : `<button type="button" class="btn" onclick="addStandardDiscoveryItems('${kind}')">${icon("plus")} Add standard ${set.plural}</button>`}
+        <button type="button" class="btn" onclick="draftDiscoveryWithAI('${kind}')" title="Propose ${esc(set.plural)} from the counts, timeline and exhibits, for you to review">${icon("plus")} AI draft</button>
         <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()">${icon("file")} Create document</button>
       </span>
     </div>
