@@ -32,6 +32,18 @@ JWT_SECRET=<long random value>
 
 Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
 
+## Exhibit metadata
+
+When an exhibit file is uploaded, OpenCase reads the details stored inside the untouched original (not the page images made from it) in the browser and saves them on the exhibit:
+
+- Images: date taken, camera make and model, lens, software, orientation, size in pixels, GPS position, artist and copyright (read with [exifr](https://github.com/MikeKovarik/exifr) 7.1.3).
+- PDFs: title, author, subject, keywords, creator, producer, created and modified dates, page count (read with pdf.js).
+- Every file: name, type, size, last modified time and SHA-256.
+
+The details show in a collapsible **File metadata** panel on each exhibit and print in a **File details** block on the first page made from each file in the exported binder. GPS is shown as coordinates only; no map is loaded. A file with nothing embedded, or one that can't be read, still gets its file details.
+
+Exhibits uploaded before this existed show **Read metadata** in the Evidence list; it reads the stored originals on request. Exhibits with no stored original can't be read.
+
 ## AI features
 
 Exhibit analysis, claim and relief drafting and the case orchestrator all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
@@ -65,4 +77,4 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 npm test
 ```
 
-The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) with a mocked `fetch`. They make no network calls.
+The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) with a mocked `fetch`. They make no network calls. The metadata tests also read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`).

@@ -542,6 +542,165 @@ function formatFileSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// --- Exhibit metadata: read from the untouched original; shown in the sidebar and printed in the binder ---
+
+const metadataRefs = new WeakMap(); // File -> metadata record read at upload
+const openMetadataPanels = new Set(); // panels the user expanded, so they stay open when the list redraws
+
+/** Metadata record for a file as it is uploaded; null (after logging) if even the file details failed */
+async function readFileMetadata(file, original) {
+  try {
+    // Without a stored original there's no server hash, so take one here
+    const sha256 = original ? undefined : await sha256Hex(file).catch(() => null);
+    return await ExhibitMetadata.extractMetadata(file, original, { sha256 });
+  } catch (err) {
+    logAI("Metadata Not Read", `${file.name}: ${err.message}`);
+    return null;
+  }
+}
+
+function metadataList(exhibit) {
+  return Array.isArray(exhibit?.metadata) ? exhibit.metadata.filter(m => m && typeof m === "object") : [];
+}
+
+/** Stored record for one original file, wherever it was saved (it stays with its file if a page moves) */
+function findMetadataRecord(originalId) {
+  for (const ex of caseData.exhibits || []) {
+    const found = metadataList(ex).find(m => m.originalId === originalId);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Records to show for an exhibit: one per original file behind its pages, plus any kept without a stored original */
+function exhibitMetadataRecords(exhibit) {
+  const records = [];
+  originalsOf(exhibit).forEach(orig => {
+    const record = findMetadataRecord(orig.id);
+    if (record) records.push(record);
+  });
+  metadataList(exhibit).filter(m => !m.originalId).forEach(m => records.push(m));
+  return records;
+}
+
+/** Saves (or replaces) the record for its original file on this exhibit */
+function setExhibitMetadata(exhibit, record) {
+  (caseData.exhibits || []).forEach(ex => {
+    if (record.originalId && Array.isArray(ex.metadata)) ex.metadata = ex.metadata.filter(m => m?.originalId !== record.originalId);
+  });
+  exhibit.metadata = [...metadataList(exhibit), record];
+}
+
+/** Adds the metadata read at upload to the exhibit that received the file's first page */
+function addMetadataToExhibit(exhibit, file) {
+  const record = metadataRefs.get(file);
+  if (!record) return;
+  const known = metadataList(exhibit).some(m => record.originalId
+    ? m.originalId === record.originalId
+    : !m.originalId && m.file?.name === record.file.name && m.file?.size === record.file.size);
+  if (!known) exhibit.metadata = [...metadataList(exhibit), record];
+}
+
+/** True when an exhibit has a stored original but no metadata read from it yet (cases saved before this existed) */
+function exhibitNeedsMetadata(exhibit) {
+  return originalsOf(exhibit).some(orig => !findMetadataRecord(orig.id));
+}
+
+/**
+ * Reads the metadata again from the stored originals of one exhibit ("Read metadata"),
+ * or of every exhibit that is missing it when no index is given.
+ */
+async function readExhibitMetadata(exIndex) {
+  const targets = exIndex === undefined
+    ? caseData.exhibits.filter(exhibitNeedsMetadata)
+    : [caseData.exhibits[exIndex]].filter(Boolean);
+  if (targets.length === 0) return;
+  if (targets.every(ex => originalsOf(ex).length === 0)) {
+    notify("This exhibit has no stored original file to read. Metadata is read from the original when a file is uploaded.", "error");
+    return;
+  }
+
+  let read = 0;
+  let failed = 0;
+  for (const ex of targets) {
+    for (const orig of originalsOf(ex)) {
+      if (exIndex === undefined && findMetadataRecord(orig.id)) continue;
+      try {
+        const res = await fetch(`${ORIGINALS_URL}/${encodeURIComponent(orig.id)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setExhibitMetadata(ex, await ExhibitMetadata.extractMetadata(await res.blob(), orig));
+        read++;
+      } catch (err) {
+        failed++;
+        logAI("Metadata Not Read", `${orig.name}: ${err.message}`);
+      }
+    }
+  }
+  renderAll();
+  if (failed) notify(`Couldn't download ${failed} original file${failed === 1 ? "" : "s"} to read. ${read ? `Read ${read}.` : ""}`.trim(), "error");
+  else notify(`Read the metadata of ${read} file${read === 1 ? "" : "s"}.`);
+}
+
+function toggleMetadataPanel(el) {
+  if (el.open) openMetadataPanels.add(el.dataset.key);
+  else openMetadataPanels.delete(el.dataset.key);
+}
+
+/** Collapsible "File metadata" panel for the exhibit card; empty when nothing was recorded */
+function exhibitMetadataPanel(exhibit) {
+  const records = exhibitMetadataRecords(exhibit);
+  if (records.length === 0) return "";
+  const key = records[0].originalId || records[0].file?.name || exhibit.id;
+  const files = records.map(record => {
+    const { rows, note } = ExhibitMetadata.describe(record);
+    return `
+      <div class="meta-file">
+        ${records.length > 1 ? `<strong class="meta-file-name">${esc(record.file?.name || "File")}</strong>` : ""}
+        <dl class="meta-list">
+          ${rows.map(r => `<dt>${esc(r.label)}</dt><dd${r.mono ? ' class="is-mono"' : ""}>${esc(r.value)}</dd>`).join("")}
+        </dl>
+        ${note ? `<p class="meta-note">${esc(note)}</p>` : ""}
+      </div>`;
+  }).join("");
+  return `
+    <details class="meta-panel" data-key="${esc(key)}" ${openMetadataPanels.has(key) ? "open" : ""} ontoggle="toggleMetadataPanel(this)">
+      <summary>${icon("info")} File metadata <span class="muted">· ${records.length} file${records.length === 1 ? "" : "s"}</span></summary>
+      ${files}
+    </details>`;
+}
+
+/** For the binder: which page of an exhibit prints each file's metadata (the first page made from that file) */
+function binderMetadataByPage(exhibit) {
+  const byPage = new Map();
+  const add = (pageIdx, record) => byPage.set(pageIdx, [...(byPage.get(pageIdx) || []), record]);
+  const placed = new Set();
+  (exhibit.pages || []).forEach((page, pageIdx) => {
+    const id = page?.original?.id;
+    if (!id || placed.has(id)) return;
+    placed.add(id);
+    const record = findMetadataRecord(id);
+    if (record) add(pageIdx, record);
+  });
+  metadataList(exhibit).filter(m => !m.originalId).forEach(m => add(0, m));
+  return byPage;
+}
+
+/** Compact black-on-white block of file details under an exhibit page's title */
+function binderMetadataBlock(records) {
+  if (!records || records.length === 0) return "";
+  return records.map(record => {
+    const { rows, note } = ExhibitMetadata.describe(record);
+    return `
+      <div class="meta-block">
+        <div class="meta-block-title">File details${records.length > 1 ? `: ${esc(record.file?.name || "")}` : ""}</div>
+        <div class="meta-grid">
+          ${rows.map(r => `<div class="meta-item${r.mono ? " is-wide" : ""}"><span class="meta-label">${esc(r.label)}</span><span class="meta-value${r.mono ? " is-mono" : ""}">${esc(r.value)}</span></div>`).join("")}
+        </div>
+        ${note ? `<div class="meta-note">${esc(note)}</div>` : ""}
+      </div>`;
+  }).join("");
+}
+
 /** Records which stored file (and which page of it) a page image or text came from */
 function linkPageToOriginal(file, pagePayload) {
   const original = originalRefs.get(file);
@@ -558,6 +717,12 @@ async function handleFiles(files, mode = 'exhibits') {
     // Keep the untouched file on the server before it is converted into page images and text
     const original = await storeOriginal(file);
     if (original) originalRefs.set(file, original);
+
+    // Read the metadata from the same untouched file, not from the re-encoded page images
+    if (mode === 'exhibits') {
+      const metadata = await readFileMetadata(file, original);
+      if (metadata) metadataRefs.set(file, metadata);
+    }
 
     if (ext === 'pdf') {
       await processPdfByPage(file, mode);
@@ -609,6 +774,7 @@ async function attachPageToExhibitGroup(file, pagePayload, mode = 'exhibits') {
 
   // Ensure pages array exists
   if (!targetExhibit.pages) targetExhibit.pages = [];
+  addMetadataToExhibit(targetExhibit, file);
 
   // Re-calculate page label based on position
   pagePayload.pageLabel = `${targetExhibit.id}, Pg ${targetExhibit.pages.length + 1}`;
@@ -1246,7 +1412,14 @@ function renderExhibits() {
     return;
   }
 
-  listEl.innerHTML = caseData.exhibits.map((ex, exIdx) => {
+  const missingMetadata = caseData.exhibits.filter(exhibitNeedsMetadata).length;
+  const metadataNotice = missingMetadata ? `
+    <div class="meta-notice">
+      <span>${missingMetadata} exhibit${missingMetadata === 1 ? " has" : "s have"} an original file but no metadata yet.</span>
+      <button type="button" class="btn-action" onclick="readExhibitMetadata()">${icon("info")} Read metadata</button>
+    </div>` : "";
+
+  listEl.innerHTML = metadataNotice + caseData.exhibits.map((ex, exIdx) => {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
     const isLastEx = exIdx === caseData.exhibits.length - 1;
@@ -1312,6 +1485,7 @@ function renderExhibits() {
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down">${icon("down")} Down</button>
           <button type="button" class="btn-action" onclick="triggerAddPageToExhibit(${exIdx})" title="Add a page to this exhibit">${icon("plus")} Page</button>
           ${originalDownloadButtons(ex)}
+          ${originalsOf(ex).length ? `<button type="button" class="btn-action" onclick="readExhibitMetadata(${exIdx})" title="Read the dates, device, author and other details stored inside the original file">${icon("info")} Read metadata</button>` : ""}
           <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
           <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
@@ -1324,6 +1498,7 @@ function renderExhibits() {
           ? `<p class="exhibit-note"><strong>Attorney notes:</strong> ${esc(ex.attorneyDescription)}</p>`
           : ""}
         ${ex.description ? `<p class="exhibit-note"><strong>AI summary:</strong> ${esc(ex.description)}</p>` : ""}
+        ${exhibitMetadataPanel(ex)}
         <div class="pages-container">
           ${pagesHtml}
         </div>
@@ -1416,6 +1591,7 @@ function exportPrintableBinder() {
       </tr>
     `;
 
+    const metadataByPage = binderMetadataByPage(ex);
     exhibitsHtml += `
       <div class="binder-section page-break">
         <div class="exhibit-header">
@@ -1429,7 +1605,7 @@ function exportPrintableBinder() {
             const pageText = page.textExtract || page.rawText || "";
 
             return `
-              <div class="page-entry">
+              <div class="page-entry${metadataByPage.has(pIdx) ? " has-meta" : ""}">
                 <div class="page-content-wrapper">
                   <div class="page-title-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                     <div class="page-title">${esc(pageLabel)} <small style="font-weight: normal; color: #555;">(${esc(page.sourceFile || '')})</small></div>
@@ -1439,6 +1615,7 @@ function exportPrintableBinder() {
                       </label>
                     ` : ''}
                   </div>
+                  ${binderMetadataBlock(metadataByPage.get(pIdx))}
                   ${page.imageBase64
                     ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" /></div>`
                     : (pageText ? `<div class="text-page">${esc(pageText)}</div>` : '')}
@@ -1536,6 +1713,18 @@ function exportPrintableBinder() {
         .page-title { font-weight: bold; font-size: 10.5pt; }
         .img-wrapper { text-align: center; flex-grow: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .img-wrapper img { max-width: 100%; max-height: 6.2in; object-fit: contain; border: 1px solid #ccc; transition: filter 0.2s ease; }
+        /* File details: black on white whatever the app theme is */
+        .meta-block { background: #fff; color: #000; border: 1px solid #000; padding: 5px 8px; margin: 2px 0 8px; max-height: 2.3in; overflow: hidden; }
+        .meta-block + .meta-block { margin-top: 0; }
+        .meta-block-title { font-weight: bold; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 4px; }
+        .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px 12px; }
+        .meta-item { font-size: 8pt; line-height: 1.25; min-width: 0; }
+        .meta-item.is-wide { grid-column: 1 / -1; }
+        .meta-label { display: block; color: #333; font-size: 7pt; text-transform: uppercase; letter-spacing: 0.03em; }
+        .meta-value { display: block; color: #000; overflow-wrap: anywhere; }
+        .meta-value.is-mono { font-family: 'Courier New', Courier, monospace; font-size: 7.5pt; }
+        .meta-note { font-size: 8pt; font-style: italic; color: #333; margin-top: 4px; }
+        .has-meta .img-wrapper img { max-height: 5in; }
         .text-page { flex-grow: 1; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; font-size: 10pt; border: 1px solid #ccc; padding: 14px; overflow: hidden; }
 
         /* Inversion styles */
@@ -1566,6 +1755,7 @@ function exportPrintableBinder() {
           body { padding: 0; }
           .page-entry { height: 9.6in; max-height: 9.6in; }
           .img-wrapper img { max-height: 6.8in; }
+          .has-meta .img-wrapper img { max-height: 5.6in; }
         }
       </style>
     </head>

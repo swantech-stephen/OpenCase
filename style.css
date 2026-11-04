@@ -802,3 +802,51 @@ dialog::backdrop { background: var(--backdrop); }
   .input-group { flex-direction: column; }
   .pleading-paper { padding: 0.5in 0.4in; }
 }
+
+/* --- Exhibit file metadata --- */
+.meta-panel {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.meta-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.meta-panel > summary::-webkit-details-marker { display: none; }
+.meta-panel > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.meta-panel[open] > summary { border-bottom: 1px solid var(--border); }
+.meta-file { padding: 8px 10px; }
+.meta-file + .meta-file { border-top: 1px dashed var(--border); }
+.meta-file-name { display: block; margin-bottom: 4px; font-size: 0.8rem; overflow-wrap: anywhere; }
+.meta-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0;
+  font-size: 0.78rem;
+}
+.meta-list dt { color: var(--text-muted); }
+.meta-list dd { margin: 0; overflow-wrap: anywhere; }
+.meta-list dd.is-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; }
+.meta-note { margin: 6px 0 0; font-size: 0.78rem; color: var(--text-muted); font-style: italic; }
+.meta-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
