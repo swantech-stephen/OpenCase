@@ -11,6 +11,9 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.DiscoveryAI = factory();
 })(typeof self !== "undefined" ? self : this, function () {
+  // Which side an item belongs to comes from party-side.js, loaded first in the browser
+  const side = () => (typeof module === "object" && module.exports ? require("./party-side") : self.PartySide);
+
   const KINDS = {
     interrogatories: {
       noun: "interrogatory",
@@ -120,9 +123,10 @@
       answer: clip(count.answer, MAX_ITEM_CHARS)
     })).filter(count => count.title || count.description);
 
-    // Numbered the way the requests for admission number them: items without an event are skipped
+    // Numbered the way the requests for admission number them: items without an event are skipped, and
+    // so are events the other side asserted, which are not in our requests
     const facts = [];
-    (caseData.timeline || []).forEach(item => {
+    side().filterBySide(caseData.timeline, "ours", caseData.partyRole).forEach(item => {
       const event = item && typeof item === "object" ? str(item.event || item.description) : str(item);
       if (!event) return;
       facts.push({
@@ -333,18 +337,20 @@
   // --- Writing -----------------------------------------------------------------------------------
 
   /**
-   * Adds the kept proposals to the case's list, as plain { id, text, response } items. Text is trimmed;
+   * Adds the kept proposals to the case's list, as plain { id, text, response, servedBy, status } items. They
+   * are drafts of what our side serves, so servedBy is our side. Text is trimmed;
    * an item that is empty, or that repeats something already in the list (including one added just before
    * it in this call, or an edit that now matches), is skipped. Returns { added, skipped }.
    */
   function addItems(caseData, kind, texts, newId) {
     const list = caseData[kind];
+    const servedBy = side().ourSide(caseData.partyRole);
     let added = 0;
     let skipped = 0;
     texts.forEach(raw => {
       const text = str(raw);
       if (!text || findDuplicate(text, list.map(item => item.text))) { skipped++; return; }
-      list.push({ id: newId(), text, response: "" });
+      list.push({ id: newId(), text, response: "", servedBy, status: "Pending" });
       added++;
     });
     return { added, skipped };
@@ -358,7 +364,7 @@
    */
   async function draftItems({ kind, caseData, ask }) {
     const ctx = buildContext(caseData);
-    const existing = (caseData[kind] || []).map(item => item.text);
+    const existing = side().filterBySide(caseData[kind], "ours", caseData.partyRole).map(item => item.text);
     const limit = limitFor(caseData, kind);
     const count = proposalCount(kind, existing, limit);
     const raw = await ask(buildMessages({ kind, ctx, existing, count }), buildSchema(kind));

@@ -3,31 +3,45 @@ window.renderCounts = function renderCounts() {
   const container = document.getElementById("countsList");
   if (!container) return;
 
+  const role = caseData.partyRole;
   const items = caseData.counts || [];
-  const isDefense = caseData.partyRole === "DEFENDANT";
-  const answerLabel = isDefense ? "Your answer or defense" : "Their answer or defense";
-  const answerPlaceholder = isDefense
-    ? "e.g. Denied. Defendant paid every invoice that was due…"
-    : "Leave blank until they answer";
+  const filter = sideFilters.counts || "all";
   const answeredCount = items.filter(item => item.answer.trim()).length;
+  const waitingOnUs = PartySide.awaitingOurResponse("counts", items, role).length;
 
   let html = `
     <div class="section-header">
-      <span class="muted">${items.length ? `${items.length} ${items.length === 1 ? "count" : "counts"}, ${answeredCount} answered` : "No counts yet."}</span>
+      <span class="muted">${items.length ? `${items.length} ${items.length === 1 ? "count" : "counts"}, ${answeredCount} answered. ${waitingOnUs} waiting on your answer.` : "No counts yet."}</span>
       <span class="row-actions">
         <button type="button" class="btn-action" data-requires-ai onclick="generateCountsDraft()">${icon("refresh")} Draft with AI</button>
       </span>
     </div>
+    ${items.length ? sideFilterBar("counts", items) : ""}
   `;
 
-  html += items.map((item, idx) => {
+  const shown = items.map((item, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+  if (items.length && shown.length === 0) {
+    html += `<p class="muted" style="text-align: center; padding: 10px;">No counts on this side.</p>`;
+  }
+
+  html += shown.map(idx => {
+    const item = items[idx];
     const isEditing = editingState?.category === "counts" && editingState?.index === idx;
     const label = `Count ${getRoman(idx + 1)}`;
+    // Who answers a count depends on who brought it: the other side answers ours, we answer theirs
+    const theirs = PartySide.isTheirs(item, role);
+    const answerLabel = theirs ? "Your answer or defense" : "Their answer or defense";
+    const answerPlaceholder = theirs
+      ? "e.g. Denied. Defendant paid every invoice that was due…"
+      : "Leave blank until they answer";
+    const up = visibleNeighbor("counts", items, idx, -1);
+    const down = visibleNeighbor("counts", items, idx, 1);
 
     if (isEditing) {
       return `
         <div class="timeline-item is-editing">
-          <div class="field">
+          ${sideSelect("edit-count-side", item.servedBy, "Asserted by")}
+          <div class="field discovery-field">
             <label class="field-label" for="edit-count-title">${label}: name of the count</label>
             <input id="edit-count-title" class="field-input" type="text" value="${esc(item.title)}" placeholder="e.g. Breach of contract" />
           </div>
@@ -47,7 +61,6 @@ window.renderCounts = function renderCounts() {
       `;
     }
 
-    const answered = Boolean(item.answer.trim());
     // Escape first, then turn #[Exhibit …] citations into tags
     const description = esc(item.description).replace(
       /#\[([^\]]+)\]/g,
@@ -59,14 +72,15 @@ window.renderCounts = function renderCounts() {
           <div class="discovery-main">
             <div class="discovery-heading">
               <strong>${label}${item.title ? ` – ${esc(item.title)}` : ""}</strong>
-              <span class="badge ${answered ? "badge-success" : ""}">${answered ? "Answered" : "Not yet answered"}</span>
+              ${sideBadge(item)}
+              ${responseBadge("counts", item)}
             </div>
             <div class="discovery-text">${description}</div>
-            ${answered ? `<div class="discovery-response"><strong>${isDefense ? "Your answer" : "Their answer"}:</strong> ${esc(item.answer)}</div>` : ""}
+            ${item.answer.trim() ? `<div class="discovery-response"><strong>${theirs ? "Your answer" : "Their answer"}:</strong> ${esc(item.answer)}</div>` : ""}
           </div>
           <span class="row-actions">
-            <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${label} up`)}</button>
-            <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, 1)" ${idx === items.length - 1 ? "disabled" : ""} title="Move down">${icon("down", `Move ${label} down`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${label} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${label} down`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="editItem('counts', ${idx})" title="Edit">${icon("edit", `Edit ${label}`)}</button>
             <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveCount(${idx})" title="Delete">${icon("trash", `Delete ${label}`)}</button>
           </span>
@@ -77,7 +91,8 @@ window.renderCounts = function renderCounts() {
 
   html += `
     <div class="timeline-add-box discovery-add-box">
-      <div class="field">
+      ${sideSelect("new-count-side", PartySide.defaultSide("counts", role, "manual"), "Asserted by")}
+      <div class="field discovery-field">
         <label class="field-label" for="new-count-title">New count: name</label>
         <input id="new-count-title" class="field-input" type="text" placeholder="e.g. Breach of contract" />
       </div>
@@ -86,8 +101,8 @@ window.renderCounts = function renderCounts() {
         <textarea id="new-count-description" class="field-input count-detail-input" rows="4" placeholder="e.g. Defendant failed to pay five invoices for work we completed…"></textarea>
       </div>
       <div class="field discovery-field">
-        <label class="field-label" for="new-count-answer">${answerLabel} (optional)</label>
-        <textarea id="new-count-answer" class="field-input" rows="2" placeholder="${esc(answerPlaceholder)}"></textarea>
+        <label class="field-label" for="new-count-answer">Answer or defense (optional)</label>
+        <textarea id="new-count-answer" class="field-input" rows="2" placeholder="Leave blank until the other side answers, or write your own answer to a count they brought"></textarea>
       </div>
       <div class="exhibit-toolbar">
         <button type="button" class="btn btn-primary" onclick="addCount()">${icon("plus")} Add count</button>

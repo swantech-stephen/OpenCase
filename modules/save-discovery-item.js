@@ -9,6 +9,10 @@ window.saveDiscoveryItem = function saveDiscoveryItem(kind, index) {
   }
   item.text = text;
   item.response = document.getElementById("edit-dsc-response")?.value.trim() || "";
+  item.servedBy = PartySide.normalizeSide(document.getElementById("edit-dsc-side")?.value, item.servedBy);
+  item.status = PartySide.normalizeDiscoveryStatus(kind, document.getElementById("edit-dsc-status")?.value, item.response);
+  // A response with the status left on "not yet" counts as given
+  if (item.status === "Pending" && item.response) item.status = PartySide.respondedStatus(kind);
   editingState = null;
   refreshDiscoverySet(kind);
 }

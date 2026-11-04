@@ -4,6 +4,7 @@ window.addTimelineItem = function addTimelineItem() {
   const eventEl = document.getElementById("new-tl-event");
   const statusEl = document.getElementById("new-tl-status");
   const responseEl = document.getElementById("new-tl-response");
+  const sideEl = document.getElementById("new-tl-side");
 
   if (!dateEl || !eventEl) return;
 
@@ -24,7 +25,8 @@ window.addTimelineItem = function addTimelineItem() {
     date: dateVal,
     event: eventVal,
     status: statusVal,
-    response: responseVal
+    response: responseVal,
+    servedBy: PartySide.normalizeSide(sideEl?.value, PartySide.defaultSide("timeline", caseData.partyRole, "manual"))
   });
 
   renderTimeline();

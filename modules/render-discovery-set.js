@@ -4,32 +4,62 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
   const container = document.getElementById(set.containerId);
   if (!container) return;
 
+  const role = caseData.partyRole;
   const items = caseData[kind] || [];
+  const filter = sideFilters[kind] || "all";
+  const counts = PartySide.sideCounts(items, role);
+  const waitingOnThem = PartySide.awaitingTheirResponse(kind, items, role).length;
+  const waitingOnUs = PartySide.awaitingOurResponse(kind, items, role).length;
+
+  // Numbers run separately for each side, the way they do in the documents each side serves
+  const seen = { ours: 0, theirs: 0 };
+  const numbers = items.map(item => ++seen[PartySide.isOurs(item, role) ? "ours" : "theirs"]);
+
+  const summary = items.length
+    ? `${items.length} ${items.length === 1 ? set.noun : set.plural}: ${counts.ours} ours, ${counts.theirs} from the other side. ${waitingOnThem} waiting on their response, ${waitingOnUs} waiting on yours.`
+    : `No ${set.plural} yet.`;
+
   let html = `
     <div class="section-header">
-      <span class="muted">${items.length ? `${items.length} ${items.length === 1 ? set.noun : set.plural}, ${items.filter(i => i.response.trim()).length} answered` : `No ${set.plural} yet.`}</span>
+      <span class="muted">${esc(summary)}</span>
       <span class="row-actions">
-        ${items.length ? "" : `<button type="button" class="btn" onclick="addStandardDiscoveryItems('${kind}')">${icon("plus")} Add standard ${set.plural}</button>`}
+        ${counts.ours ? "" : `<button type="button" class="btn" onclick="addStandardDiscoveryItems('${kind}')">${icon("plus")} Add standard ${set.plural}</button>`}
         <button type="button" class="btn" onclick="draftDiscoveryWithAI('${kind}')" title="Propose ${esc(set.plural)} from the counts, timeline and exhibits, for you to review">${icon("plus")} AI draft</button>
-        <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()">${icon("file")} Create document</button>
+        <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()" title="Includes only our ${esc(set.plural)}">${icon("file")} Create document</button>
       </span>
     </div>
+    ${items.length ? sideFilterBar(kind, items) : ""}
   `;
 
-  html += items.map((item, idx) => {
+  const shown = items.map((item, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+  if (items.length && shown.length === 0) {
+    html += `<p class="muted" style="text-align: center; padding: 10px;">No ${esc(set.plural)} on this side.</p>`;
+  }
+
+  html += shown.map(idx => {
+    const item = items[idx];
     const isEditing = editingState?.category === kind && editingState?.index === idx;
-    const number = `${set.itemLabel} No. ${idx + 1}`;
+    const number = `${set.itemLabel} No. ${numbers[idx]}`;
+    const theirs = PartySide.isTheirs(item, role);
+    const status = PartySide.normalizeDiscoveryStatus(kind, item.status, item.response);
+    const up = visibleNeighbor(kind, items, idx, -1);
+    const down = visibleNeighbor(kind, items, idx, 1);
 
     if (isEditing) {
       return `
         <div class="timeline-item is-editing">
-          <div class="field">
+          ${sideSelect("edit-dsc-side", item.servedBy, "Served by")}
+          <div class="field discovery-field">
             <label class="field-label" for="edit-dsc-text">${number}: ${esc(set.textLabel)}</label>
             <textarea id="edit-dsc-text" class="field-input" rows="3">${esc(item.text)}</textarea>
           </div>
           <div class="field discovery-field">
-            <label class="field-label" for="edit-dsc-response">Their response</label>
-            <textarea id="edit-dsc-response" class="field-input" rows="3" placeholder="Leave blank until they answer">${esc(item.response)}</textarea>
+            <label class="field-label" for="edit-dsc-status">${theirs ? "Your response status" : "Their response status"}</label>
+            <select id="edit-dsc-status" class="field-input">${discoveryStatusOptions(kind, status)}</select>
+          </div>
+          <div class="field discovery-field">
+            <label class="field-label" for="edit-dsc-response">${theirs ? "Your response" : "Their response"}</label>
+            <textarea id="edit-dsc-response" class="field-input" rows="3" placeholder="${theirs ? "Leave blank until you respond" : "Leave blank until they answer"}">${esc(item.response)}</textarea>
           </div>
           <div class="exhibit-toolbar">
             <button type="button" class="btn btn-primary" onclick="saveDiscoveryItem('${kind}', ${idx})">Save</button>
@@ -39,21 +69,22 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
       `;
     }
 
-    const answered = Boolean(item.response.trim());
+    const responded = Boolean(item.response.trim());
     return `
       <div class="timeline-item">
         <div class="timeline-row">
           <div class="discovery-main">
             <div class="discovery-heading">
               <strong>${number}</strong>
-              <span class="badge ${answered ? "badge-success" : ""}">${answered ? "Answered" : "Not yet answered"}</span>
+              ${sideBadge(item)}
+              ${responseBadge(kind, item)}
             </div>
             <div class="discovery-text">${esc(item.text)}</div>
-            ${answered ? `<div class="discovery-response"><strong>Response:</strong> ${esc(item.response)}</div>` : ""}
+            ${responded ? `<div class="discovery-response"><strong>${theirs ? "Your response" : "Response"}:</strong> ${esc(item.response)}</div>` : ""}
           </div>
           <span class="row-actions">
-            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
-            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, 1)" ${idx === items.length - 1 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="editItem('${kind}', ${idx})" title="Edit">${icon("edit", `Edit ${number}`)}</button>
             <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveDiscoveryItem('${kind}', ${idx})" title="Delete">${icon("trash", `Delete ${number}`)}</button>
           </span>
@@ -64,7 +95,8 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
 
   html += `
     <div class="timeline-add-box discovery-add-box">
-      <div class="field">
+      ${sideSelect(`new-dsc-side-${kind}`, PartySide.defaultSide(kind, role, "manual"), "Served by")}
+      <div class="field discovery-field">
         <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
         <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
       </div>

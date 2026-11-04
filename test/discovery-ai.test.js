@@ -278,15 +278,15 @@ test("the number asked for fits the room left under the limit", () => {
 
 // --- Adding to the case ------------------------------------------------------------------------
 
-test("added items become plain discovery items with no response", () => {
+test("added items become discovery items on our side with no response", () => {
   const data = sampleCase();
   data.interrogatories.push({ id: "dsc-old", text: "Identify every witness to the signing.", response: "Mr. Hale" });
   let n = 0;
   const out = D.addItems(data, "interrogatories", ["  State the basis for denying Invoice #1042.  ", "Describe every payment made."], () => `dsc-new-${++n}`);
   assert.deepEqual(out, { added: 2, skipped: 0 });
   assert.deepEqual(data.interrogatories.slice(1), [
-    { id: "dsc-new-1", text: "State the basis for denying Invoice #1042.", response: "" },
-    { id: "dsc-new-2", text: "Describe every payment made.", response: "" }
+    { id: "dsc-new-1", text: "State the basis for denying Invoice #1042.", response: "", servedBy: "PLAINTIFF", status: "Pending" },
+    { id: "dsc-new-2", text: "Describe every payment made.", response: "", servedBy: "PLAINTIFF", status: "Pending" }
   ]);
   assert.equal(data.interrogatories[0].response, "Mr. Hale");
   assert.deepEqual(data.documentRequests, []);

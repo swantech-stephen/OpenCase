@@ -90,7 +90,7 @@ ${isDefense ? "- Write each answer as the Defendant's admission, denial or defen
           existing.description = description;
           if (draftedAnswer && !existing.answer.trim()) existing.answer = draftedAnswer;
         } else {
-          caseData.counts.push({ id: newCountId(), title, description, answer: draftedAnswer });
+          caseData.counts.push({ id: newCountId(), title, description, answer: draftedAnswer, servedBy: PartySide.PLAINTIFF });
         }
       });
       editingState = null;

@@ -99,10 +99,12 @@
   /**
    * Timeline items that become requests for admission, numbered the way the generated request document
    * numbers them (items without an event are skipped). Refs hold only short text: no images, no exhibits.
+   * `include(item)` leaves out items the answer can't respond to, such as events the other side asserted.
    */
-  function timelineRefs(timeline) {
+  function timelineRefs(timeline, include) {
     const refs = [];
     (timeline || []).forEach((item, index) => {
+      if (include && !include(item)) return;
       const event = item && typeof item === "object" ? str(item.event || item.description) : str(item);
       if (!event) return;
       refs.push({ number: refs.length + 1, index, date: str(item && item.date), event: clip(event, MAX_ITEM_CHARS) });
@@ -110,13 +112,15 @@
     return refs;
   }
 
-  function countRefs(counts) {
+  /** Numbered by position in the whole list, as the counts are labelled; `include(count)` skips the rest. */
+  function countRefs(counts, include) {
     return (counts || []).map((count, index) => ({
       number: index + 1,
       index,
       title: str(count.title),
-      description: clip(count.description, MAX_ITEM_CHARS)
-    }));
+      description: clip(count.description, MAX_ITEM_CHARS),
+      skip: Boolean(include && !include(count))
+    })).filter(ref => !ref.skip).map(({ skip, ...ref }) => ref);
   }
 
   /** The reply format: one entry per timeline item or count that this part of the answer addresses. */
@@ -403,11 +407,12 @@
       // Defenses aimed at the whole complaint go on every count, even one the answer never mentions
       if (merged.generalDefenses.length) {
         (caseData.counts || []).forEach((count, index) => {
+          const ref = cRefs.find(r => r.index === index);
+          if (!ref) return;
           if (merged.counts.some(entry => entry.number === index + 1)) return;
           const toAnswer = countAnswerText({ response: "", defenses: [] }, merged.generalDefenses);
           const fromAnswer = str(count.answer);
           if (fromAnswer.includes(toAnswer)) return;
-          const ref = cRefs[index];
           changes.push({
             id: `count-${count.id}`,
             kind: "count",
@@ -462,9 +467,9 @@
    * returns the checked, merged result. A chunk that fails is recorded in `failures`; the others still count.
    * `onProgress(done, total)` is called after each chunk.
    */
-  async function readAnswer({ pages, timeline, counts, includeCounts = true, ask, maxChars, onProgress }) {
-    const tRefs = timelineRefs(timeline);
-    const cRefs = includeCounts ? countRefs(counts) : [];
+  async function readAnswer({ pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress }) {
+    const tRefs = timelineRefs(timeline, include);
+    const cRefs = includeCounts ? countRefs(counts, include) : [];
     const chunks = chunkPages(pages, maxChars);
     const schema = buildSchema({ withCounts: includeCounts && cRefs.length > 0 });
     const withCounts = includeCounts && cRefs.length > 0;

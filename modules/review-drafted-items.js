@@ -5,7 +5,7 @@
  */
 window.reviewDraftedItems = async function reviewDraftedItems(kind, result) {
   const k = DiscoveryAI.KINDS[kind];
-  const existing = caseData[kind].map(item => item.text);
+  const existing = PartySide.filterBySide(caseData[kind], "ours", caseData.partyRole).map(item => item.text);
   let limit = result.limit;
 
   const wrap = document.createElement("div");

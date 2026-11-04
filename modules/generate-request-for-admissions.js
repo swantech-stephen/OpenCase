@@ -6,9 +6,10 @@ window.generateRequestForAdmissions = async function generateRequestForAdmission
 
   const docTitle = `${ctx.activeRole.toUpperCase()}'S FIRST SET OF REQUESTS FOR ADMISSION TO ${ctx.opposingRole.toUpperCase()}`;
 
-  // Build admission requests from the chronology (escaped; citations shown as (Exhibit …))
+  // Build admission requests from the chronology (escaped; citations shown as (Exhibit …)).
+  // Only our side's events go in; the other side's are requests we have to answer.
   const admissionRequests = [];
-  (caseData.timeline || []).forEach(t => {
+  PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole).forEach(t => {
     const eventStr = typeof t === 'object' ? (t.event || t.description || "") : t;
     if (eventStr) admissionRequests.push(docFactText(`Admit that ${t.date ? `on or about ${t.date}, ` : ""}${eventStr}`));
   });

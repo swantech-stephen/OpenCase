@@ -2,6 +2,14 @@
 import './globals.js';
 import './normalize-case-data.js';
 import './migrate-claim-to-counts.js';
+import './party-side.js';
+import './side-badge.js';
+import './side-select.js';
+import './side-filter-bar.js';
+import './set-side-filter.js';
+import './visible-neighbor.js';
+import './response-badge.js';
+import './discovery-status-options.js';
 import './handle-role-change.js';
 import './sync-role-ui.js';
 import './move-exhibit.js';
