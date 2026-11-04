@@ -2660,7 +2660,7 @@ async function clearLocalCaseState() {
  * Loads one of the fictional matters from sample-matters.js (for demos and onboarding)
  */
 async function loadSampleMatter(key) {
-  const sample = SAMPLE_MATTERS[key];
+  const sample = SAMPLE_MATTERS[key] || DEMO_CASES[key];
   if (!sample) return;
 
   if (caseHasContent()) {
