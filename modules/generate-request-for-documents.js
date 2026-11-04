@@ -14,10 +14,13 @@ window.generateRequestForDocuments = async function generateRequestForDocuments(
 
       <!-- Statutory Preamble -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-34, and requests that ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong> produce and permit inspection and copying of the documents and items set forth below within thirty (30) days of service hereof.
+        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-34, and requests that ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong> produce and permit inspection and copying of the documents and items set forth below within ${DocInstructions.daysPhrase(ctx)} of service hereof.
       </p>
 
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
+      ${DocDefinitions.build(ctx, "rfp")}
+      ${DocInstructions.build(ctx, "rfp")}
+
+      <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase; page-break-after: avoid;">
         REQUESTS FOR PRODUCTION
       </div>
   `;

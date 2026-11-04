@@ -164,6 +164,9 @@ import './move-discovery-item.js';
 import './confirm-remove-discovery-item.js';
 import './discovery-items-for-document.js';
 import './doc-discovery-response.js';
+import './doc-definitions.js';
+import './doc-instructions.js';
+import './discovery-doc-options.js';
 // Dual-format logic and data modules (server.js and the tests require() them too); each sets window.<Name> in the browser
 import './ai-providers.js';
 import './answer-ingest.js';

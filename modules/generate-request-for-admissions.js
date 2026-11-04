@@ -43,10 +43,13 @@ window.generateRequestForAdmissions = async function generateRequestForAdmission
       </p>
 
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        You are required to answer each request separately and fully in writing under oath within thirty (30) days after service hereof. Pursuant to O.C.G.A. § 9-11-36(a)(2), each matter of which an admission is requested shall be deemed admitted unless, within thirty (30) days after service, the party to whom the request is directed serves a written answer or objection addressed to the matter.
+        You are required to answer each request separately and fully in writing under oath within ${DocInstructions.daysPhrase(ctx)} after service hereof. Pursuant to O.C.G.A. § 9-11-36(a)(2), each matter of which an admission is requested shall be deemed admitted unless, within ${DocInstructions.daysPhrase(ctx)} after service, the party to whom the request is directed serves a written answer or objection addressed to the matter.
       </p>
 
-      <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase;">
+      ${DocDefinitions.build(ctx, "rfa")}
+      ${DocInstructions.build(ctx, "rfa")}
+
+      <div style="font-weight: bold; text-align: center; margin-top: 18pt; margin-bottom: 12pt; text-transform: uppercase; page-break-after: avoid;">
         REQUESTS FOR ADMISSION
       </div>
   `;
