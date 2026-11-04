@@ -11,7 +11,7 @@
 // Dates are kept as ISO text exactly as the file gave them (a camera's local time stays local) and are
 // formatted by hand, so what is shown never depends on the viewer's time zone.
 //
-// Loaded with require() in tests and with a <script> tag in the browser. Reading a file needs
+// Dual-format: require()d in tests, imported as a module in the browser (sets window.ExhibitMetadata). Reading a file needs
 // exifr (images) and pdf.js (PDFs) to be loaded as globals; see extractMetadata.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();

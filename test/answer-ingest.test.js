@@ -2,8 +2,8 @@
 // Mapping and merge logic for "Read the answer", with a mocked AI provider. No network, no real keys.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const AI = require("../answer-ingest");
-const P = require("../ai-providers");
+const AI = require("../modules/answer-ingest");
+const P = require("../modules/ai-providers");
 const { ANSWER_PAGES, makePdf } = require("../test-fixtures/make-answer-pdf");
 
 function sampleCase() {

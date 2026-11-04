@@ -6,7 +6,7 @@
 // the case already has, and counted against the interrogatory limit. Nothing here writes to the case until
 // addItems() is called with the proposals the user kept.
 //
-// Loaded with require() in tests and with a <script> tag in the browser (discovery-review.js drives it).
+// Dual-format, no DOM code: require()d in tests, imported as a module in the browser (sets window.DiscoveryAI). draft-discovery-with-ai.js drives it.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.DiscoveryAI = factory();

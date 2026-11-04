@@ -291,3 +291,45 @@ if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS
 if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES = TIMELINE_STATUS_BADGES;
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;
 if (typeof DISCOVERY_SETS !== 'undefined') window.DISCOVERY_SETS = DISCOVERY_SETS;
+
+
+// --- State moved from the former top-level scripts (ui.js, ai-settings.js, answer-reader.js, discovery-review.js) ---
+
+// Inline SVG paths used by icon()
+window.ICON_PATHS = {
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/>',
+  plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  move: '<path d="m5 9-3 3 3 3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
+  upload: '<path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/>',
+  download: '<path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/>'
+};
+
+// Theme: System / Light / Dark (see apply-theme.js and cycle-theme.js)
+window.THEME_KEY = "opencase-theme";
+window.THEME_ORDER = ["system", "light", "dark"];
+window.THEME_LABELS = { system: "System", light: "Light", dark: "Dark" };
+
+// AI provider settings. API keys live on the server; the browser only learns whether one is saved.
+window.AI_PROVIDER_HINTS = {
+  lmstudio: "Runs on this computer. Start the local server in LM Studio and load a model. Nothing leaves this computer.",
+  openai: "Get a key from platform.openai.com. Your case text and exhibit images are sent to OpenAI.",
+  anthropic: "Get a key from console.anthropic.com. Your case text and exhibit images are sent to Anthropic.",
+  gemini: "Get a key from aistudio.google.com. Your case text and exhibit images are sent to Google.",
+  custom: "Any server that supports the OpenAI chat completions API, such as Ollama, vLLM or OpenRouter. Include the /v1 part of the address."
+};
+
+window.aiSettings = { provider: "lmstudio", config: {}, hasKey: {}, keysUnreadable: false };
+
+// True while "Read the answer" is running, so it can't start twice
+window.answerReadRunning = false;
+
+// Per discovery kind: true while an AI draft for that list is running
+window.discoveryDraftRunning = {};

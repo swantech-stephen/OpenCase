@@ -2,7 +2,7 @@
 // Request/response mapping for every provider, with fetch mocked. No network, no real keys.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const P = require("../ai-providers");
+const P = require("../modules/ai-providers");
 
 const orchestratorFormat = {
   type: "json_schema",

@@ -10,6 +10,7 @@ All contributors and AI agents MUST adhere to these architectural rules when ext
 
 - **main.js**: Entrypoint script loaded by index.html (type="module")
 - **split_app.js**: Automated AST extraction script (DO NOT edit generated modules manually)
+- **server.js**: Express server (stays at the root, along with `main.js`, `split_app.js`, `style.css` and the HTML pages). Every front-end script lives in `./modules/`; `index.html` loads only `main.js`.
 - **modules/globals.js**: Top-level rebindable state variables & core default initializers
 - **modules/index.js**: Central import loader for all modules
 - **modules/init.js**: Event listeners, DOMContentLoaded handlers & DOM setup
@@ -59,3 +60,23 @@ When adding new features or expanding existing logic:
 3. **New Event Listeners / Initialization**: Place DOM listeners or DOMContentLoaded setups in ./modules/init.js.
 4. **Register Module**: Import the new file inside ./modules/index.js.
 5. **Register Render**: Add a call to the new module's render function in ./modules/render-all.js if necessary.
+
+---
+
+## Modules shared with Node (server.js and tests)
+
+A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js` and `demo-cases.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
+
+```js
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();   // Node: require()
+  else root.AIProviders = factory();                                                // browser: window.AIProviders
+})(typeof self !== "undefined" ? self : this, function () {
+  // ...logic...
+  return { PROVIDERS, callProvider /* ... */ };
+});
+```
+
+- The browser imports the file from `modules/index.js` like any other module; the wrapper attaches one namespace object to `window`, and the rest of the app calls `AIProviders.callProvider(...)`.
+- `server.js` and the tests load it with `require('./modules/ai-providers')` / `require('../modules/ai-providers')`. `package.json` has no `"type": "module"`, so Node treats `.js` files as CommonJS.
+- Keep the DOM-facing part in a separate function module (for example `render-demo-cases-menu.js` fills the menu from `DemoCases.list()`).

@@ -8,7 +8,7 @@
 //   Gemini    -> generationConfig.responseSchema
 //   Custom    -> json_schema, falling back to json_object plus the schema in the prompt
 //
-// Loaded with require() on the server and with a <script> tag in the browser.
+// Dual-format: require()d by the server and tests, imported as a module in the browser (sets window.AIProviders).
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.AIProviders = factory();

@@ -81,3 +81,24 @@ document.getElementById("clerkDocsList")?.addEventListener("click", (e) => {
   const deleteBtn = e.target.closest("[data-delete-clerk-doc]");
   if (deleteBtn) window.confirmDeleteClerkDoc(Number(deleteBtn.dataset.deleteClerkDoc));
 });
+
+// Dropdown menus are <details class="menu">: close them after a choice or an outside click
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details.menu[open]").forEach(menu => {
+    if (!menu.contains(e.target) || e.target.closest(".menu-item")) menu.removeAttribute("open");
+  });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  document.querySelectorAll("details.menu[open]").forEach(menu => {
+    menu.removeAttribute("open");
+    menu.querySelector("summary")?.focus();
+  });
+});
+
+// The saved theme choice is applied before first paint by a tiny inline script in each page's <head>;
+// this syncs the toggle button in the app bar with it.
+applyTheme(getThemeChoice());
+
+// Fill the "Demo cases" section of the More menu
+renderDemoCasesMenu();

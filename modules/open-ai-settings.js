@@ -1,71 +1,7 @@
-// AI provider settings: which provider and model the app uses, and the settings dialog.
-// Loaded after ui.js and ai-providers.js, before app.js.
-// API keys live on the server (encrypted, per user). The browser only ever learns whether one is saved.
-
-const AI_PROVIDER_HINTS = {
-  lmstudio: "Runs on this computer. Start the local server in LM Studio and load a model. Nothing leaves this computer.",
-  openai: "Get a key from platform.openai.com. Your case text and exhibit images are sent to OpenAI.",
-  anthropic: "Get a key from console.anthropic.com. Your case text and exhibit images are sent to Anthropic.",
-  gemini: "Get a key from aistudio.google.com. Your case text and exhibit images are sent to Google.",
-  custom: "Any server that supports the OpenAI chat completions API, such as Ollama, vLLM or OpenRouter. Include the /v1 part of the address."
-};
-
-let aiSettings = { provider: "lmstudio", config: {}, hasKey: {}, keysUnreadable: false };
-
-/** Loads the saved provider, model and which keys exist. Falls back to LM Studio if the server can't be reached. */
-async function fetchAiSettings() {
-  try {
-    const res = await fetch("/api/ai/settings");
-    if (res.ok) aiSettings = await res.json();
-  } catch {
-    /* keep the current settings */
-  }
-  return aiSettings;
-}
-
-function aiModelFor(provider, config = aiSettings.config) {
-  return (config[provider] && config[provider].model) || AIProviders.PROVIDERS[provider].defaultModel;
-}
-
-/** Model name to send for the active provider. */
-function activeAiModel() {
-  return aiModelFor(aiSettings.provider);
-}
-
-function activeAiLabel() {
-  return AIProviders.PROVIDERS[aiSettings.provider].label;
-}
-
-/** True when the active cloud provider has what it needs (key, or endpoint address for a custom one). */
-function cloudProviderConfigured() {
-  const p = aiSettings.provider;
-  if (p === "custom") return !!(aiSettings.config.custom && aiSettings.config.custom.baseUrl);
-  return !!aiSettings.hasKey[p];
-}
-
-/** Sends a chat payload through the server, which adds the saved key. Resolves with the answer text. */
-async function cloudChat(payload) {
-  let res;
-  try {
-    res = await fetch("/api/ai/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ payload: { messages: payload.messages, temperature: payload.temperature, response_format: payload.response_format } })
-    });
-  } catch {
-    throw new Error("Couldn't reach the OpenCase server. Check your connection and try again.");
-  }
-  let data = null;
-  try { data = await res.json(); } catch { /* not JSON */ }
-  if (res.status === 401 || res.status === 403) throw new Error("Your session has expired. Reload the page and log in again.");
-  if (res.status === 413) throw new Error("That request is too large to send. Try again with fewer pages.");
-  if (!res.ok) throw new Error((data && data.error) || `AI request failed (HTTP ${res.status}).`);
-  return data.content;
-}
-
+// Function Module: openAiSettings
 // --- Settings dialog ---------------------------------------------------------------------------
 
-async function openAiSettings() {
+window.openAiSettings = async function openAiSettings() {
   await fetchAiSettings();
   const providers = AIProviders.PROVIDERS;
 
@@ -253,23 +189,4 @@ async function openAiSettings() {
 
   if (saved && typeof checkAiAvailability === "function") await checkAiAvailability();
   return saved;
-}
-
-async function saveAiSettings(draft) {
-  const keys = { ...draft.keys };
-  Object.keys(draft.removeKey).forEach(p => { if (draft.removeKey[p]) keys[p] = ""; });
-
-  let res;
-  try {
-    res = await fetch("/api/ai/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: draft.provider, config: draft.config, keys })
-    });
-  } catch {
-    throw new Error("Couldn't reach the OpenCase server to save the settings.");
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Couldn't save the settings (HTTP ${res.status}).`);
-  aiSettings = data;
 }

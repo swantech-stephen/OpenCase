@@ -3,8 +3,8 @@
 // with a mocked AI provider. No network, no real keys.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const D = require("../discovery-ai");
-const P = require("../ai-providers");
+const D = require("../modules/discovery-ai");
+const P = require("../modules/ai-providers");
 
 function sampleCase() {
   return {

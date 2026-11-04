@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const M = require("../metadata");
+const M = require("../modules/exhibit-metadata");
 
 const HASH = "a".repeat(64);
 
