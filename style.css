@@ -871,3 +871,7 @@ dialog::backdrop { background: var(--backdrop); }
 .ingest-quote { margin: 0; padding: 4px 10px; border-left: 3px solid var(--accent-border); color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 .ingest-quote cite { font-style: normal; font-weight: 600; margin-left: 4px; }
 .ingest-flag { font-size: 0.8rem; color: var(--warning); }
+.ingest-reason { font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.ingest-limit { display: flex; align-items: center; gap: 10px; }
+.ingest-limit .field-input { width: 5.5rem; }
+.ingest-warning[hidden] { display: none; }
