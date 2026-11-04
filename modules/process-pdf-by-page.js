@@ -18,6 +18,20 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
         caseData.exhibits.push(window._currentPdfGroup);
       }
     }
+    if (mode === 'discovery') {
+      if (!caseData.discoveryFiles){caseData.discoveryFiles = [];}
+      // Create a new exhibit group for this PDF if not manually target-appending
+      if (targetAppendExhibitIndex === null) {
+        window._currentPdfGroup = {
+          id: `Discovery ${caseData.discoveryFiles.length + 1}`,
+          userDescription: "",
+          description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
+          relevance: "Pending AI analysis...",
+          pages: []
+        };
+        caseData.discoveryFiles.push(window._currentPdfGroup);
+      }
+    }
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
       logAI("Rendering Page", `Extracting ${file.name} (Page ${pageNum}/${pdf.numPages})...`);

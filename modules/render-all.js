@@ -4,6 +4,7 @@ window.renderAll = function renderAll() {
   renderMatterHeader();
   renderExhibits();
   renderAnswer();
+  renderDiscoveryDocs();
   renderActionItems();
   renderCaseInfo();
   renderTimeline();

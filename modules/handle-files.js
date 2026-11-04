@@ -7,8 +7,8 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     const original = await storeOriginal(file);
     if (original) originalRefs.set(file, original);
 
-    // Read the metadata from the same untouched file, not from the re-encoded page images
-    if (mode === 'exhibits') {
+    // Read metadata for exhibits or discovery docs
+    if (mode === 'exhibits' || mode === 'discovery') {
       const metadata = await readFileMetadata(file, original);
       if (metadata) metadataRefs.set(file, metadata);
     }
@@ -25,6 +25,12 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   // Clear target pointers after processing complete file batch
   targetAppendExhibitIndex = null;
 
-  // A newly uploaded answer is read straight away; the user reviews what it would change
-  if (mode === 'answer' && typeof autoReadAnswer === "function") await autoReadAnswer();
-}
+  // Mode-based post-processing & UI renders
+  if (mode === 'answer' && typeof window.autoReadAnswer === "function") {
+    await window.autoReadAnswer();
+  } else if (mode === 'discovery' && typeof window.renderDiscoveryDocs === "function") {
+    window.renderDiscoveryDocs();
+  } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
+    window.renderExhibits();
+  }
+};

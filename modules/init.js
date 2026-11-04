@@ -1,8 +1,15 @@
 // Initialization & Event Listeners
 
+const discoveryDropZone = document.getElementById("discoveryDropZone");
+const discoveryInput = document.getElementById("discoveryInput");
+
 setupDropZone(dropZone, fileInput, 'exhibits');
 
 setupDropZone(answerDropZone, answerFileInput, 'answer');
+
+if (discoveryDropZone && discoveryInput) {
+  setupDropZone(discoveryDropZone, discoveryInput, 'discovery');
+}
 
 document.addEventListener("DOMContentLoaded", loadCaseState);
 
