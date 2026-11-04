@@ -177,7 +177,7 @@ window.generateRequestForDocuments = async function generateRequestForDocuments(
 
 var LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";
 
-var MODEL_NAME = "google/gemma-4-12b-qat";
+var MODEL_NAME = "google/gemma-4-e4b";
 
 var COURT_TYPES = ["Magistrate Court", "State Court", "Superior Court"];
 

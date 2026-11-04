@@ -52,7 +52,7 @@ Exhibit analysis, claim and relief drafting and the case orchestrator all go thr
 
 | Provider | Where the call is made | Needs |
 | --- | --- | --- |
-| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-12b-qat` | LM Studio running with its local server on and a model loaded |
+| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-e4b` | LM Studio running with its local server on and a model loaded |
 | OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
 | Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
 | Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
