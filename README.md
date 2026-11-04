@@ -67,6 +67,17 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 - Cloud calls go through `POST /api/ai/chat`, which needs a signed-in account and uses the saved key. Cloud answers arrive all at once, so the activity log shows the finished reply instead of streaming it.
 - A custom endpoint is called by the server, so it can reach addresses the server can reach (for example a model on the same network). Addresses that are not `http(s)` or that point at cloud metadata services are refused. In Docker, `localhost` means the container; use `host.docker.internal` for a model running on the host.
 
+### Reading the answer
+
+When you upload the other side's answer (or press **Read the answer** on it), OpenCase reads its text and proposes updates to the case:
+
+- Each timeline item (these are the requests for admission, numbered in timeline order) can move to Admitted, Denied or Objected, with a note quoting the answer and its page.
+- Each count gets the answer's response and any affirmative defenses in its answer field. Defenses aimed at the whole complaint are added to every count.
+
+The text comes from the PDF's text layer. A scanned page with no text layer is read from its image by the AI model, which needs a provider and model that accept images; pages that can't be read are listed in the review. Long answers are sent in parts of about 6,000 characters, so they fit a local model's context. Only short text goes to the AI (timeline events, count titles and descriptions, the answer text), never exhibit images or the saved case.
+
+A review window lists every proposed change with the current value, the proposed value and the quoted source. Accept or reject them one by one or all at once. Nothing is written until you choose **Apply selected changes**, and changes that would replace a status or answer you already entered start unchecked. Reading the same answer again only proposes what is still different. When you are the defendant, only the timeline is updated, because the counts hold your own answer.
+
 ### Errors
 
 Settings and AI actions report plain messages: a rejected key, a rate limit (with the wait time when the provider gives one), a model that was not found, a provider outage, or no answer within two minutes.
@@ -78,3 +89,4 @@ npm test
 ```
 
 The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) with a mocked `fetch`. They make no network calls. The metadata tests also read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`).
+The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) and the answer-reading logic (chunking, mapping, merging, review changes) with a mocked `fetch`. They make no network calls. `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try the feature with.

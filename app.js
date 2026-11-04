@@ -735,6 +735,9 @@ async function handleFiles(files, mode = 'exhibits') {
 
   // Clear target pointers after processing complete file batch
   targetAppendExhibitIndex = null;
+
+  // A newly uploaded answer is read straight away; the user reviews what it would change
+  if (mode === 'answer' && typeof autoReadAnswer === "function") await autoReadAnswer();
 }
 
 /**
@@ -1332,6 +1335,7 @@ function renderAnswer() {
       <div class="exhibit-toolbar">
         <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>
         ${originalDownloadButtons(answer)}
+        <button type="button" class="btn-action" data-requires-ai onclick="readTheAnswer()" title="Update the timeline and counts from what the answer says">${icon("refresh")} Read the answer</button>
         <button type="button" class="btn-action" onclick="editItem('answer')" title="Edit description and notes">${icon("edit")} Edit</button>
         <button type="button" class="btn-action btn-danger" onclick="confirmRemoveAnswer()" title="Delete the answer">${icon("trash")} Delete</button>
       </div>
@@ -1340,6 +1344,7 @@ function renderAnswer() {
         : `<p class="exhibit-note is-empty">No description yet.</p>`}
       ${answer.attorneyDescription ? `<p class="exhibit-note"><strong>Attorney notes:</strong> ${esc(answer.attorneyDescription)}</p>` : ""}
       ${answer.description ? `<p class="exhibit-note"><strong>Summary:</strong> ${esc(answer.description)}</p>` : ""}
+      ${answer.readAt ? `<p class="exhibit-note">Last read ${esc(new Date(answer.readAt).toLocaleString())}</p>` : ""}
       <div class="pages-container">
         ${pagesHtml}
       </div>

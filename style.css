@@ -850,3 +850,24 @@ dialog::backdrop { background: var(--backdrop); }
   font-size: 0.8rem;
   color: var(--text-muted);
 }
+/* --- Reading the answer: review of proposed changes --- */
+.app-dialog:has(.ingest-review) { width: min(760px, calc(100vw - 32px)); }
+.ingest-review { display: flex; flex-direction: column; gap: 10px; }
+.ingest-warning { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--warning-bg); color: var(--warning); font-size: 0.85rem; }
+.ingest-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ingest-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.ingest-group { font-size: 0.85rem; font-weight: 700; margin: 6px 0 0; color: var(--text); }
+.ingest-change { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); cursor: pointer; }
+.ingest-change:has(input:checked) { border-color: var(--accent-border); background: var(--accent-soft); }
+.ingest-change input { margin-top: 3px; flex: none; }
+.ingest-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.ingest-title { overflow-wrap: anywhere; }
+.ingest-row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 0.85rem; }
+.ingest-field { min-width: 60px; font-weight: 600; color: var(--text-muted); }
+.ingest-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; flex: 1; min-width: 0; }
+.ingest-empty { color: var(--text-muted); font-style: italic; }
+.ingest-was { color: var(--text-muted); overflow-wrap: anywhere; white-space: pre-wrap; text-decoration: line-through; text-decoration-color: var(--border-strong); }
+.ingest-now { overflow-wrap: anywhere; white-space: pre-wrap; }
+.ingest-quote { margin: 0; padding: 4px 10px; border-left: 3px solid var(--accent-border); color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.ingest-quote cite { font-style: normal; font-weight: 600; margin-left: 4px; }
+.ingest-flag { font-size: 0.8rem; color: var(--warning); }

@@ -2,3 +2,4 @@
 * text=auto
 test/fixtures/*.pdf binary
 test/fixtures/*.jpg binary
+*.pdf binary
