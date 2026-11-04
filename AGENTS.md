@@ -58,3 +58,4 @@ When adding new features or expanding existing logic:
 2. **New Global State**: Add rebindable state variables to ./modules/globals.js.
 3. **New Event Listeners / Initialization**: Place DOM listeners or DOMContentLoaded setups in ./modules/init.js.
 4. **Register Module**: Import the new file inside ./modules/index.js.
+5. **Register Render**: Add a call to the new module's render function in ./modules/render-all.js if necessary.
