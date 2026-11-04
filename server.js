@@ -426,7 +426,7 @@ app.get('/', requireAuth, (req, res) => {
 
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
-const APP_ASSETS = ['app.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'sample-matters.js', 'style.css'];
+const APP_ASSETS = ['app.js', 'ui.js', 'ai-providers.js', 'ai-settings.js', 'answer-ingest.js', 'answer-reader.js', 'sample-matters.js', 'style.css'];
 APP_ASSETS.forEach((file) => {
   app.get(`/${file}`, requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, file));
