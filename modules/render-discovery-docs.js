@@ -57,21 +57,20 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
       const isFirstPg = pIdx === 0;
       const isLastPg = pIdx === pages.length - 1;
       const label = page.pageLabel || `Pg ${pIdx + 1}`;
-      const preview = page.textExtract || page.rawText || "";
 
       return `
         <div class="page-card">
           <div class="page-card-head">
             <strong>${icon("file")} ${esc(label)}</strong>
             <span class="row-actions">
+              ${pageViewButton("discovery", docIdx, pIdx, label)}
               <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryPage(${docIdx}, ${pIdx}, -1)" ${isFirstPg ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryPage(${docIdx}, ${pIdx}, 1)" ${isLastPg ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
               <button type="button" class="btn-action btn-icon btn-danger" onclick="removeDiscoveryPage(${docIdx}, ${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
             </span>
           </div>
           ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
-          ${page.imageBase64 ? `<img class="page-thumb" src="${esc(page.imageBase64)}" alt="${esc(label)}" />` : ""}
-          ${!page.imageBase64 && preview ? `<p class="page-text">${esc(preview)}</p>` : ""}
+          ${pagePreviewHtml("discovery", docIdx, pIdx, page, label)}
         </div>
       `;
     }).join("");

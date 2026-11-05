@@ -37,20 +37,19 @@ window.renderAnswer = function renderAnswer() {
   const pageCount = answer.pages.length;
   const pagesHtml = answer.pages.map((page, pIdx) => {
     const label = page.pageLabel || `Answer, Pg ${pIdx + 1}`;
-    const preview = page.textExtract || page.rawText || "";
     return `
       <div class="page-card">
         <div class="page-card-head">
           <strong>${icon("file")} ${esc(label)}</strong>
           <span class="row-actions">
+            ${pageViewButton("answer", 0, pIdx, label)}
             <button type="button" class="btn-action btn-icon" onclick="moveAnswerPage(${pIdx}, -1)" ${pIdx === 0 ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveAnswerPage(${pIdx}, 1)" ${pIdx === pageCount - 1 ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
             <button type="button" class="btn-action btn-icon btn-danger" onclick="removeAnswerPage(${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
           </span>
         </div>
         ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
-        ${page.imageBase64 ? `<img class="page-thumb" src="${esc(page.imageBase64)}" alt="${esc(label)}" />` : ""}
-        ${!page.imageBase64 && preview ? `<p class="page-text">${esc(preview)}</p>` : ""}
+        ${pagePreviewHtml("answer", 0, pIdx, page, label)}
       </div>
     `;
   }).join("");
