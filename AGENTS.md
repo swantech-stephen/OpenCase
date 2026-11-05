@@ -69,7 +69,7 @@ When adding new features or expanding existing logic:
 
 ## Modules shared with Node (server.js and tests)
 
-A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `doc-definitions.js` and `doc-instructions.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
+A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `doc-definitions.js` and `doc-instructions.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
 
 ```js
 (function (root, factory) {

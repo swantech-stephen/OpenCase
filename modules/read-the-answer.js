@@ -16,8 +16,10 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
   }
 
   const isDefense = caseData.partyRole === "DEFENDANT";
-  const tRefs = AnswerIngest.timelineRefs(caseData.timeline);
-  const cRefs = isDefense ? [] : AnswerIngest.countRefs(caseData.counts);
+  // The answer responds to what our side asserted, never to the other side's own events or counts
+  const ours = (item) => PartySide.isOurs(item, caseData.partyRole);
+  const tRefs = AnswerIngest.timelineRefs(caseData.timeline, ours);
+  const cRefs = isDefense ? [] : AnswerIngest.countRefs(caseData.counts, ours);
   if (tRefs.length === 0 && cRefs.length === 0) {
     if (!auto) notify("Add timeline events or counts first, so there is something to match the answer to.", "error");
     return;
@@ -39,6 +41,7 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
       timeline: caseData.timeline,
       counts: caseData.counts,
       includeCounts: !isDefense,
+      include: ours,
       ask: (messages, responseFormat) => streamFetchJSON({
         model: MODEL_NAME,
         messages,

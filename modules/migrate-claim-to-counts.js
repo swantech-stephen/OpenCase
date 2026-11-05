@@ -24,6 +24,7 @@ window.migrateClaimToCounts = function migrateClaimToCounts() {
       id: count.id || newCountId(),
       title: String(count.title ?? "").trim(),
       description: String(count.description ?? ""),
-      answer: String(count.answer ?? "")
+      answer: String(count.answer ?? ""),
+      servedBy: count.servedBy
     }));
 }

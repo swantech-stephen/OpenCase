@@ -8,7 +8,8 @@ window.addCount = function addCount() {
     document.getElementById("new-count-title")?.focus();
     return;
   }
-  caseData.counts.push({ id: newCountId(), title, description, answer });
+  const servedBy = PartySide.normalizeSide(document.getElementById("new-count-side")?.value, PartySide.defaultSide("counts", caseData.partyRole, "manual"));
+  caseData.counts.push({ id: newCountId(), title, description, answer, servedBy });
   refreshCounts();
   document.getElementById("new-count-title")?.focus();
 }

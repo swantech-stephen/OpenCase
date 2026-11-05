@@ -164,3 +164,6 @@ window.answerReadRunning = false;
 
 // Per discovery kind: true while an AI draft for that list is running
 window.discoveryDraftRunning = {};
+
+// Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
+window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };

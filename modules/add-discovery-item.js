@@ -7,7 +7,8 @@ window.addDiscoveryItem = function addDiscoveryItem(kind) {
     input?.focus();
     return;
   }
-  caseData[kind].push({ id: newDiscoveryId(), text, response: "" });
+  const servedBy = PartySide.normalizeSide(document.getElementById(`new-dsc-side-${kind}`)?.value, PartySide.defaultSide(kind, caseData.partyRole, "manual"));
+  caseData[kind].push({ id: newDiscoveryId(), text, response: "", servedBy, status: "Pending" });
   refreshDiscoverySet(kind);
   document.getElementById(`new-dsc-${kind}`)?.focus();
 }

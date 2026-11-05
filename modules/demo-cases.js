@@ -56,7 +56,11 @@
     };
   }
 
-  const item = (id, text, response = "") => ({ id, text, response });
+  const PLAINTIFF = "PLAINTIFF";
+  const DEFENDANT = "DEFENDANT";
+
+  /** An interrogatory or request for production; servedBy is the party that served it, status how it stands */
+  const item = (id, text, servedBy, status = "Pending", response = "") => ({ id, text, response, servedBy, status });
 
   // --- 1. Three Little Pigs v. Wolfe: represented plaintiff, Superior Court ---------------------------------
 
@@ -96,30 +100,42 @@
         serveOnAddress: "1 Sample Hollow Road\nHollowbrook, GA 30000"
       },
       timeline: [
-        { date: "Apr 4, 2026", event: "Penelope Porcino finished building a house of straw on Lot 1, Meadow Lane, using materials that cost $412. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 3." },
-        { date: "Apr 6, 2026", event: "Defendant came to the door of the straw house and asked to be let in. Penelope refused.", status: "Admitted", response: "Admitted in Defendant's Answer, para. 5." },
-        { date: "Apr 6, 2026", event: "Defendant said he would \"huff and puff\" and blow the house in, then blew it down. #[Exhibit 2, Pg 1]", status: "Denied", response: "Defendant denies blowing the house down and says a strong gust and a sneeze caused it to fall." },
-        { date: "Apr 20, 2026", event: "Percival Porcino's house of sticks on Lot 2, which cost $1,180 to build, was destroyed in the same way.", status: "Objection", response: "Defendant objects that this event is not connected to the first and calls for speculation about what Defendant said." },
-        { date: "May 2, 2026", event: "Defendant climbed onto the roof of Pip Porcino's brick house on Lot 3 and tried to enter through the chimney, breaking the flue cap. Repairs cost $640. #[Exhibit 3, Pg 1]", status: "Pending", response: "" },
-        { date: "May 14, 2026", event: "Plaintiffs sent Defendant a written demand for $2,232. He has not paid. #[Exhibit 4, Pg 1]", status: "Pending", response: "" }
+        { servedBy: PLAINTIFF, date: "Apr 4, 2026", event: "Penelope Porcino finished building a house of straw on Lot 1, Meadow Lane, using materials that cost $412. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 3." },
+        { servedBy: PLAINTIFF, date: "Apr 6, 2026", event: "Defendant came to the door of the straw house and asked to be let in. Penelope refused.", status: "Admitted", response: "Admitted in Defendant's Answer, para. 5." },
+        { servedBy: PLAINTIFF, date: "Apr 6, 2026", event: "Defendant said he would \"huff and puff\" and blow the house in, then blew it down. #[Exhibit 2, Pg 1]", status: "Denied", response: "Defendant denies blowing the house down and says a strong gust and a sneeze caused it to fall." },
+        { servedBy: PLAINTIFF, date: "Apr 20, 2026", event: "Percival Porcino's house of sticks on Lot 2, which cost $1,180 to build, was destroyed in the same way.", status: "Objection", response: "Defendant objects that this event is not connected to the first and calls for speculation about what Defendant said." },
+        { servedBy: PLAINTIFF, date: "May 2, 2026", event: "Defendant climbed onto the roof of Pip Porcino's brick house on Lot 3 and tried to enter through the chimney, breaking the flue cap. Repairs cost $640. #[Exhibit 3, Pg 1]", status: "Pending", response: "" },
+        { servedBy: PLAINTIFF, date: "May 14, 2026", event: "Plaintiffs sent Defendant a written demand for $2,232. He has not paid. #[Exhibit 4, Pg 1]", status: "Pending", response: "" },
+        { servedBy: DEFENDANT, date: "Apr 5, 2026", event: "The straw house was built without a building permit.", status: "Denied", response: "Denied. No permit is required for a house of this size." },
+        { servedBy: DEFENDANT, date: "Apr 6, 2026", event: "Penelope Porcino was inside the straw house when Defendant knocked.", status: "Pending", response: "" }
       ],
       counts: [
         {
+          servedBy: PLAINTIFF,
           id: "cnt-pigs-1",
           title: "Trespass and Destruction of Property (Straw House)",
           description: "On April 6, 2026, Defendant destroyed the straw house on Lot 1 after being refused entry, causing $412 in loss. #[Exhibit 1, Pg 1] #[Exhibit 2, Pg 1]",
           answer: "Defendant denies that he destroyed the house. He states that wind and an unplanned sneeze brought down a structure that was not built to withstand ordinary weather."
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-pigs-2",
           title: "Trespass and Destruction of Property (Stick House)",
           description: "On April 20, 2026, Defendant destroyed the stick house on Lot 2 in the same way, causing $1,180 in loss.",
           answer: "Defendant denies the allegations of this count and demands strict proof."
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-pigs-3",
           title: "Damage to Property and Attempted Unlawful Entry (Brick House)",
           description: "On May 2, 2026, Defendant went onto the roof of the brick house on Lot 3 and broke the chimney flue cap while trying to enter, causing $640 in loss. #[Exhibit 3, Pg 1]",
+          answer: ""
+        },
+        {
+          servedBy: DEFENDANT,
+          id: "cnt-pigs-4",
+          title: "Counterclaim: Nuisance (Noise)",
+          description: "Defendant says the Porcino family held a loud party on the night of April 7, 2026 that kept him awake and cost him a day's work.",
           answer: ""
         }
       ],
@@ -132,15 +148,18 @@
       arguments: [],
       drafts: [],
       interrogatories: [
-        item("int-pigs-1", "State where you were on April 6, 2026, between 9:00 a.m. and noon, and identify anyone who saw you."),
-        item("int-pigs-2", "Describe the weather conditions you say caused the straw house to fall, and identify the source of that information."),
-        item("int-pigs-3", "State every reason you went onto the roof of the brick house on May 2, 2026."),
-        item("int-pigs-4", "Identify every person who has knowledge of the facts in the Complaint, and describe what each person knows.")
+        item("int-pigs-1", "State where you were on April 6, 2026, between 9:00 a.m. and noon, and identify anyone who saw you.", PLAINTIFF, "Answered", "Defendant says he was at home all morning."),
+        item("int-pigs-2", "Describe the weather conditions you say caused the straw house to fall, and identify the source of that information.", PLAINTIFF),
+        item("int-pigs-3", "State every reason you went onto the roof of the brick house on May 2, 2026.", PLAINTIFF),
+        item("int-pigs-4", "Identify every person who has knowledge of the facts in the Complaint, and describe what each person knows.", PLAINTIFF),
+        item("int-pigs-5", "Identify each person who helped build the straw house on Lot 1.", DEFENDANT, "Answered", "Penelope built it alone from straw bought at Hay & Sons."),
+        item("int-pigs-6", "State what you did on April 6, 2026 after the straw house fell.", DEFENDANT)
       ],
       documentRequests: [
-        item("rfp-pigs-1", "All photographs, videos or recordings of Lots 1, 2 or 3 taken between April 1 and May 31, 2026."),
-        item("rfp-pigs-2", "All messages you sent or received about the Porcino family or their houses."),
-        item("rfp-pigs-3", "Any weather records you rely on for your statement that wind caused the straw house to fall.")
+        item("rfp-pigs-1", "All photographs, videos or recordings of Lots 1, 2 or 3 taken between April 1 and May 31, 2026.", PLAINTIFF),
+        item("rfp-pigs-2", "All messages you sent or received about the Porcino family or their houses.", PLAINTIFF, "Objection", "Objection: overbroad and unduly burdensome."),
+        item("rfp-pigs-3", "Any weather records you rely on for your statement that wind caused the straw house to fall.", PLAINTIFF),
+        item("rfp-pigs-4", "All receipts for the straw and other materials used to build the house on Lot 1.", DEFENDANT)
       ],
       answer: {
         id: "Answer",
@@ -216,31 +235,43 @@
         serveOnAddress: "7 Example Den Way\nThistlewood, GA 30001"
       },
       timeline: [
-        { date: "Jun 14, 2026", event: "I was walking in the woods and came to a house with the front door standing open. I called out and nobody answered. #[Exhibit 2, Pg 1]", status: "Denied", response: "The Bruins say the door was closed and that I opened it." },
-        { date: "Jun 14, 2026", event: "I went inside and ate some of the porridge on the table. I did not finish the smallest bowl.", status: "Admitted", response: "The Bruins agree I ate from the smallest bowl." },
-        { date: "Jun 14, 2026", event: "I sat in the small chair and it broke. The seat was already cracked. #[Exhibit 2, Pg 1]", status: "Admitted", response: "The Bruins agree the chair broke." },
-        { date: "Jun 14, 2026", event: "I lay down on a small bed and fell asleep. I left when the family came home.", status: "Objection", response: "I object to the claim that I \"stayed overnight\"; I was there under an hour." },
-        { date: "Jul 2, 2026", event: "The Bruins had the chair repaired for $135. #[Exhibit 3, Pg 1]", status: "Pending", response: "" },
-        { date: "Jul 20, 2026", event: "I wrote to the Bruins offering $139 to cover the porridge and the chair. #[Exhibit 4, Pg 1]", status: "Pending", response: "" }
+        { servedBy: DEFENDANT, date: "Jun 14, 2026", event: "I was walking in the woods and came to a house with the front door standing open. I called out and nobody answered. #[Exhibit 2, Pg 1]", status: "Denied", response: "The Bruins say the door was closed and that I opened it." },
+        { servedBy: DEFENDANT, date: "Jun 14, 2026", event: "I went inside and ate some of the porridge on the table. I did not finish the smallest bowl.", status: "Admitted", response: "The Bruins agree I ate from the smallest bowl." },
+        { servedBy: DEFENDANT, date: "Jun 14, 2026", event: "I sat in the small chair and it broke. The seat was already cracked. #[Exhibit 2, Pg 1]", status: "Admitted", response: "The Bruins agree the chair broke." },
+        { servedBy: DEFENDANT, date: "Jun 14, 2026", event: "I lay down on a small bed and fell asleep. I left when the family came home.", status: "Objection", response: "I object to the claim that I \"stayed overnight\"; I was there under an hour." },
+        { servedBy: DEFENDANT, date: "Jul 2, 2026", event: "The Bruins had the chair repaired for $135. #[Exhibit 3, Pg 1]", status: "Pending", response: "" },
+        { servedBy: DEFENDANT, date: "Jul 20, 2026", event: "I wrote to the Bruins offering $139 to cover the porridge and the chair. #[Exhibit 4, Pg 1]", status: "Pending", response: "" },
+        { servedBy: PLAINTIFF, date: "Jun 14, 2026", event: "You were inside the house for more than one hour.", status: "Denied", response: "Denied. I was there under an hour." },
+        { servedBy: PLAINTIFF, date: "Jun 14, 2026", event: "The small chair was repaired by a licensed carpenter.", status: "Pending", response: "" }
       ],
       counts: [
         {
+          servedBy: PLAINTIFF,
           id: "cnt-goldie-1",
           title: "Trespass (Entering the Home)",
           description: "The Bruins say I entered their home without permission on June 14, 2026. #[Exhibit 1, Pg 1]",
           answer: "I admit that I went inside, but I deny that I meant to trespass. The front door was standing open, I called out first, and I thought the house might be empty or someone might need help. #[Exhibit 2, Pg 1]"
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-goldie-2",
           title: "Conversion (Porridge)",
           description: "The Bruins say I ate their porridge, worth $4. #[Exhibit 1, Pg 1]",
           answer: "I admit I ate part of one bowl. I do not dispute the $4 value and have offered to pay it. #[Exhibit 4, Pg 1]"
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-goldie-3",
           title: "Damage to Personal Property (Chair)",
           description: "The Bruins say I broke a small chair and they paid $135 to repair it. #[Exhibit 3, Pg 1]",
           answer: "I admit the chair broke while I sat in it, but it was already cracked and I weigh little. I dispute that the repair cost was reasonable and ask that the Court limit it to the cost of a basic repair."
+        },
+        {
+          servedBy: DEFENDANT,
+          id: "cnt-goldie-4",
+          title: "Counterclaim: Unsafe Furniture",
+          description: "The small chair was already cracked and I was bruised when it gave way. I ask for $50 in medical costs.",
+          answer: ""
         }
       ],
       relief: [
@@ -251,13 +282,16 @@
       arguments: [],
       drafts: [],
       interrogatories: [
-        item("int-goldie-1", "State whether the front door was open or closed when you left the house on the morning of June 14, 2026, and how you know."),
-        item("int-goldie-2", "Describe any damage to the small chair before June 14, 2026."),
-        item("int-goldie-3", "Identify every person who repaired the chair, and the work done.")
+        item("int-goldie-1", "State whether the front door was open or closed when you left the house on the morning of June 14, 2026, and how you know.", DEFENDANT, "Answered", "The Bruins say the door was closed."),
+        item("int-goldie-2", "Describe any damage to the small chair before June 14, 2026.", DEFENDANT),
+        item("int-goldie-3", "Identify every person who repaired the chair, and the work done.", DEFENDANT),
+        item("int-goldie-4", "State how long you stayed in the house on June 14, 2026.", PLAINTIFF),
+        item("int-goldie-5", "Identify every person who knew you were in the house.", PLAINTIFF, "Answered", "Nobody. I was alone.")
       ],
       documentRequests: [
-        item("rfp-goldie-1", "All receipts, estimates and invoices for repair or replacement of the small chair."),
-        item("rfp-goldie-2", "All photographs of the chair taken before June 14, 2026.")
+        item("rfp-goldie-1", "All receipts, estimates and invoices for repair or replacement of the small chair.", DEFENDANT),
+        item("rfp-goldie-2", "All photographs of the chair taken before June 14, 2026.", DEFENDANT),
+        item("rfp-goldie-3", "All photographs or messages you made or sent on June 14, 2026.", PLAINTIFF)
       ],
       exhibits: [
         exhibit(1, "The Bruins' statement of claim.", [
@@ -323,31 +357,43 @@
         serveOnAddress: "900 Example Heights\nBeanstalk, GA 30002"
       },
       timeline: [
-        { date: "Mar 9, 1998", event: "Plaintiff's records show a golden goose and a harp were taken from the Hill household inventory during a dispute with Jack's late father. #[Exhibit 3, Pg 1]", status: "Denied", response: "Plaintiff denies that it ever took property from the Hill household." },
-        { date: "Apr 2, 2026", event: "Jack sold the family cow to Mortimer Beane for five beans. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Plaintiff's Complaint, para. 6." },
-        { date: "Apr 3, 2026", event: "A beanstalk grew overnight from the beans to the grounds of the Overhill castle. #[Exhibit 2, Pg 1]", status: "Admitted", response: "Admitted in Plaintiff's Complaint, para. 7." },
-        { date: "Apr 3, 2026", event: "Jack climbed the beanstalk and entered the castle through an open door.", status: "Objection", response: "Defendant objects to the word \"trespass\"; the door was open and Jack left when asked." },
-        { date: "Apr 5, 2026", event: "Jack left the castle with a golden goose. #[Exhibit 4, Pg 1]", status: "Admitted", response: "Jack admits he carried the goose out of the castle." },
-        { date: "Apr 9, 2026", event: "Jack left the castle with a harp and cut down the beanstalk. #[Exhibit 4, Pg 1]", status: "Pending", response: "" },
-        { date: "May 1, 2026", event: "Plaintiff sent a demand for return of the goose and the harp. #[Exhibit 4, Pg 1]", status: "Pending", response: "" }
+        { servedBy: DEFENDANT, date: "Mar 9, 1998", event: "Plaintiff's records show a golden goose and a harp were taken from the Hill household inventory during a dispute with Jack's late father. #[Exhibit 3, Pg 1]", status: "Denied", response: "Plaintiff denies that it ever took property from the Hill household." },
+        { servedBy: DEFENDANT, date: "Apr 2, 2026", event: "Jack sold the family cow to Mortimer Beane for five beans. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Plaintiff's Complaint, para. 6." },
+        { servedBy: DEFENDANT, date: "Apr 3, 2026", event: "A beanstalk grew overnight from the beans to the grounds of the Overhill castle. #[Exhibit 2, Pg 1]", status: "Admitted", response: "Admitted in Plaintiff's Complaint, para. 7." },
+        { servedBy: DEFENDANT, date: "Apr 3, 2026", event: "Jack climbed the beanstalk and entered the castle through an open door.", status: "Objection", response: "Defendant objects to the word \"trespass\"; the door was open and Jack left when asked." },
+        { servedBy: DEFENDANT, date: "Apr 5, 2026", event: "Jack left the castle with a golden goose. #[Exhibit 4, Pg 1]", status: "Admitted", response: "Jack admits he carried the goose out of the castle." },
+        { servedBy: DEFENDANT, date: "Apr 9, 2026", event: "Jack left the castle with a harp and cut down the beanstalk. #[Exhibit 4, Pg 1]", status: "Pending", response: "" },
+        { servedBy: DEFENDANT, date: "May 1, 2026", event: "Plaintiff sent a demand for return of the goose and the harp. #[Exhibit 4, Pg 1]", status: "Pending", response: "" },
+        { servedBy: PLAINTIFF, date: "Apr 3, 2026", event: "Defendant climbed the beanstalk without an invitation.", status: "Denied", response: "Denied. The Overhill housekeeper invited Defendant in." },
+        { servedBy: PLAINTIFF, date: "Apr 9, 2026", event: "The beanstalk was cut down after Defendant left the castle.", status: "Pending", response: "" }
       ],
       counts: [
         {
+          servedBy: PLAINTIFF,
           id: "cnt-jack-1",
           title: "Conversion (Golden Goose)",
           description: "Plaintiff says Defendant took a golden goose from the castle on April 5, 2026. #[Exhibit 4, Pg 1]",
           answer: "Defendant admits he carried the goose out of the castle but denies the goose belonged to Plaintiff. It was part of the Hill household before it was taken in 1998, and Defendant inherited the right to it. #[Exhibit 3, Pg 1]"
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-jack-2",
           title: "Conversion (Harp)",
           description: "Plaintiff says Defendant took a harp from the castle on April 9, 2026. #[Exhibit 4, Pg 1]",
           answer: "Defendant denies the allegations of this count and asserts, as an affirmative defense, that the harp was Hill family property. #[Exhibit 3, Pg 1]"
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-jack-3",
           title: "Trespass (Entering the Castle)",
           description: "Plaintiff says Defendant came onto its land and into the castle without permission on April 3, 2026. #[Exhibit 2, Pg 1]",
+          answer: ""
+        },
+        {
+          servedBy: DEFENDANT,
+          id: "cnt-jack-4",
+          title: "Counterclaim: Return of Hill Household Property",
+          description: "Defendant says the goose and the harp were taken from the Hill household in 1998 and asks the Court to order them returned to the Hill estate. #[Exhibit 3, Pg 1]",
           answer: ""
         }
       ],
@@ -360,15 +406,18 @@
       arguments: [],
       drafts: [],
       interrogatories: [
-        item("int-jack-1", "Identify every person who owned or possessed the golden goose and the harp between January 1, 1990 and April 1, 2026."),
-        item("int-jack-2", "State how and when Plaintiff acquired the golden goose and the harp."),
-        item("int-jack-3", "State the factual basis for the claim that Defendant entered the castle without permission."),
-        item("int-jack-4", "Describe the damage, if any, Plaintiff claims from the beanstalk growing onto its grounds.")
+        item("int-jack-1", "Identify every person who owned or possessed the golden goose and the harp between January 1, 1990 and April 1, 2026.", DEFENDANT),
+        item("int-jack-2", "State how and when Plaintiff acquired the golden goose and the harp.", DEFENDANT, "Answered", "Plaintiff says it bought them in 1998 from the Hill household steward."),
+        item("int-jack-3", "State the factual basis for the claim that Defendant entered the castle without permission.", DEFENDANT),
+        item("int-jack-4", "Describe the damage, if any, Plaintiff claims from the beanstalk growing onto its grounds.", DEFENDANT),
+        item("int-jack-5", "State the date and manner in which Defendant says he acquired the right to the goose.", PLAINTIFF),
+        item("int-jack-6", "Identify every person who saw Defendant leave the castle on April 5, 2026.", PLAINTIFF, "Answered", "The castle gatekeeper, Grimble Stonebridge.")
       ],
       documentRequests: [
-        item("rfp-jack-1", "All documents showing how Plaintiff acquired the golden goose and the harp."),
-        item("rfp-jack-2", "All inventories of the castle or its contents made between 1998 and 2026."),
-        item("rfp-jack-3", "All communications with Mortimer Beane about the beans.")
+        item("rfp-jack-1", "All documents showing how Plaintiff acquired the golden goose and the harp.", DEFENDANT),
+        item("rfp-jack-2", "All inventories of the castle or its contents made between 1998 and 2026.", DEFENDANT),
+        item("rfp-jack-3", "All communications with Mortimer Beane about the beans.", DEFENDANT),
+        item("rfp-jack-4", "All documents supporting the claim that the goose and the harp belonged to the Hill household.", PLAINTIFF)
       ],
       exhibits: [
         exhibit(1, "Bill of sale for the cow.", [
@@ -436,31 +485,43 @@
         serveOnAddress: "1 Example Candy Court\nCandlewick, GA 30003"
       },
       timeline: [
-        { date: "Aug 11, 2026", event: "We lost our way in Candlewick Woods while walking home and followed a trail of crumbs to Sweetmeats Cottage. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 4." },
-        { date: "Aug 11, 2026", event: "A sign and a flyer at the cottage invited visitors to \"come in and taste for free.\" #[Exhibit 2, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 5." },
-        { date: "Aug 11, 2026", event: "Defendant's owner, Agatha Crumb, put us in a locked shed and would not let us leave.", status: "Denied", response: "Defendant denies that anyone was locked in and says the shed was a \"guest pantry.\"" },
-        { date: "Aug 12, 2026", event: "Gretel was made to clean the kitchen and Hansel to carry sacks of sugar. We were not paid.", status: "Denied", response: "Defendant denies that the work was required and says it was a \"helpful gesture.\"" },
-        { date: "Aug 18, 2026", event: "We left the cottage when the oven door jammed and the shed lock broke. We went home and a clinic treated us for dehydration. #[Exhibit 3, Pg 1]", status: "Objection", response: "Defendant objects that the clinic note is hearsay." },
-        { date: "Sep 1, 2026", event: "Neighbor Wilhelm Axeman gave a written statement that he saw the shed locked from outside. #[Exhibit 4, Pg 1]", status: "Pending", response: "" }
+        { servedBy: PLAINTIFF, date: "Aug 11, 2026", event: "We lost our way in Candlewick Woods while walking home and followed a trail of crumbs to Sweetmeats Cottage. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 4." },
+        { servedBy: PLAINTIFF, date: "Aug 11, 2026", event: "A sign and a flyer at the cottage invited visitors to \"come in and taste for free.\" #[Exhibit 2, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 5." },
+        { servedBy: PLAINTIFF, date: "Aug 11, 2026", event: "Defendant's owner, Agatha Crumb, put us in a locked shed and would not let us leave.", status: "Denied", response: "Defendant denies that anyone was locked in and says the shed was a \"guest pantry.\"" },
+        { servedBy: PLAINTIFF, date: "Aug 12, 2026", event: "Gretel was made to clean the kitchen and Hansel to carry sacks of sugar. We were not paid.", status: "Denied", response: "Defendant denies that the work was required and says it was a \"helpful gesture.\"" },
+        { servedBy: PLAINTIFF, date: "Aug 18, 2026", event: "We left the cottage when the oven door jammed and the shed lock broke. We went home and a clinic treated us for dehydration. #[Exhibit 3, Pg 1]", status: "Objection", response: "Defendant objects that the clinic note is hearsay." },
+        { servedBy: PLAINTIFF, date: "Sep 1, 2026", event: "Neighbor Wilhelm Axeman gave a written statement that he saw the shed locked from outside. #[Exhibit 4, Pg 1]", status: "Pending", response: "" },
+        { servedBy: DEFENDANT, date: "Aug 11, 2026", event: "Plaintiffs entered the cottage through an unlocked door.", status: "Denied", response: "Denied. The door was open because Defendant invited visitors in." },
+        { servedBy: DEFENDANT, date: "Aug 12, 2026", event: "Plaintiffs ate part of the gingerbread wall before they were invited inside.", status: "Pending", response: "" }
       ],
       counts: [
         {
+          servedBy: PLAINTIFF,
           id: "cnt-hansel-1",
           title: "False Imprisonment",
           description: "From August 11 to 18, 2026, Defendant kept us locked in a shed and would not let us leave. #[Exhibit 4, Pg 1]",
           answer: "Defendant denies that anyone was confined and states that Plaintiffs were free to leave."
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-hansel-2",
           title: "Unpaid Work (Unjust Enrichment)",
           description: "We cleaned the kitchen and carried sugar for seven days at Defendant's direction and were not paid. #[Exhibit 2, Pg 1]",
           answer: ""
         },
         {
+          servedBy: PLAINTIFF,
           id: "cnt-hansel-3",
           title: "Negligence (Unsafe Premises)",
           description: "Defendant invited the public onto a property with a jamming oven and a lock that failed, and we were harmed. #[Exhibit 3, Pg 1]",
           answer: "Defendant denies that its premises were unsafe and says any harm was caused by Plaintiffs' own conduct."
+        },
+        {
+          servedBy: DEFENDANT,
+          id: "cnt-hansel-4",
+          title: "Counterclaim: Damage to the Cottage",
+          description: "Defendant says Plaintiffs ate part of the gingerbread wall and broke the shed lock when they left.",
+          answer: ""
         }
       ],
       relief: [
@@ -472,14 +533,17 @@
       arguments: [],
       drafts: [],
       interrogatories: [
-        item("int-hansel-1", "State the purpose of the shed and who held the key to its lock between August 11 and August 18, 2026."),
-        item("int-hansel-2", "Identify every person who worked at Sweetmeats Cottage in August 2026, and state whether each was paid."),
-        item("int-hansel-3", "Describe every inspection of the oven and the shed lock in the two years before August 11, 2026.")
+        item("int-hansel-1", "State the purpose of the shed and who held the key to its lock between August 11 and August 18, 2026.", PLAINTIFF, "Answered", "Defendant says the shed held garden tools."),
+        item("int-hansel-2", "Identify every person who worked at Sweetmeats Cottage in August 2026, and state whether each was paid.", PLAINTIFF),
+        item("int-hansel-3", "Describe every inspection of the oven and the shed lock in the two years before August 11, 2026.", PLAINTIFF),
+        item("int-hansel-4", "State every item of food you ate at the cottage and where you found it.", DEFENDANT),
+        item("int-hansel-5", "Identify each person who knew where you were between August 11 and August 18, 2026.", DEFENDANT, "Answered", "Nobody. We were lost, and our father had no way to reach us.")
       ],
       documentRequests: [
-        item("rfp-hansel-1", "All flyers, signs and advertisements inviting visitors to the cottage."),
-        item("rfp-hansel-2", "All payroll and work records for August 2026."),
-        item("rfp-hansel-3", "All inspection and repair records for the oven and the shed lock.")
+        item("rfp-hansel-1", "All flyers, signs and advertisements inviting visitors to the cottage.", PLAINTIFF),
+        item("rfp-hansel-2", "All payroll and work records for August 2026.", PLAINTIFF),
+        item("rfp-hansel-3", "All inspection and repair records for the oven and the shed lock.", PLAINTIFF),
+        item("rfp-hansel-4", "All medical records you rely on for the claim for medical bills.", DEFENDANT)
       ],
       exhibits: [
         exhibit(1, "Map of the path from our home through Candlewick Woods to the cottage.", [

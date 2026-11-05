@@ -12,8 +12,11 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
     const eventEl = document.getElementById("edit-tl-event");
     const statusEl = document.getElementById("edit-tl-status");
     const responseEl = document.getElementById("edit-tl-response");
+    const sideEl = document.getElementById("edit-tl-side");
+    const before = caseData.timeline[index];
 
     caseData.timeline[index] = {
+      servedBy: PartySide.normalizeSide(sideEl?.value, PartySide.sideOf(before, caseData.partyRole)),
       date: dateEl ? dateEl.value.trim() : "",
       event: eventEl.value.trim(),
       status: statusEl ? statusEl.value : "Pending",

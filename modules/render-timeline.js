@@ -3,11 +3,15 @@ window.renderTimeline = function renderTimeline() {
   const container = document.getElementById("timelineList");
   if (!container) return;
 
+  const role = caseData.partyRole;
   const items = caseData.timeline || [];
+  const filter = sideFilters.timeline || "all";
+  const waitingOnUs = PartySide.awaitingOurResponse("timeline", items, role).length;
 
-  // 1. Form for adding a new event (including the other side's admission status)
+  // 1. Form for adding a new event (including the admission status)
   let html = `
     <div class="timeline-add-box">
+      ${sideSelect("new-tl-side", PartySide.defaultSide("timeline", role, "manual"), "Admission requested by")}
       <div class="timeline-add-grid">
         <div class="field">
           <label class="field-label" for="new-tl-date">Date</label>
@@ -21,11 +25,11 @@ window.renderTimeline = function renderTimeline() {
       </div>
       <div class="timeline-add-grid">
         <div class="field">
-          <label class="field-label" for="new-tl-status">Other side's position</label>
+          <label class="field-label" for="new-tl-status">Response so far</label>
           <select id="new-tl-status" class="field-input">${timelineStatusOptions("Pending")}</select>
         </div>
         <div class="field">
-          <label class="field-label" for="new-tl-response">Their response or your notes (optional)</label>
+          <label class="field-label" for="new-tl-response">Response or notes (optional)</label>
           <input id="new-tl-response" class="field-input" type="text" />
         </div>
       </div>
@@ -35,11 +39,22 @@ window.renderTimeline = function renderTimeline() {
   if (items.length === 0) {
     html += `<p class="muted" style="text-align: center; padding: 10px;">No events yet.</p>`;
   } else {
+    html += `
+      <div class="section-header">
+        <span class="muted">${waitingOnUs} ${waitingOnUs === 1 ? "event" : "events"} from the other side waiting on your response.</span>
+      </div>
+      ${sideFilterBar("timeline", items)}
+    `;
+    const shown = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+    if (shown.length === 0) html += `<p class="muted" style="text-align: center; padding: 10px;">No events on this side.</p>`;
+
     // 2. Existing events
-    html += items.map((t, idx) => {
+    html += shown.map(idx => {
+      const t = items[idx];
       const isEditing = editingState?.category === 'timeline' && editingState?.index === idx;
-      const isFirst = idx === 0;
-      const isLast = idx === items.length - 1;
+      const isFirst = visibleNeighbor("timeline", items, idx, -1) < 0;
+      const isLast = visibleNeighbor("timeline", items, idx, 1) < 0;
+      const theirs = PartySide.isTheirs(t, role);
 
       const dateVal = typeof t === 'object' ? (t.date || '') : '';
       const eventVal = typeof t === 'object' ? (t.event || '') : t;
@@ -49,6 +64,7 @@ window.renderTimeline = function renderTimeline() {
       if (isEditing) {
         return `
           <div class="timeline-item is-editing">
+            ${sideSelect("edit-tl-side", t.servedBy, "Admission requested by")}
             <div class="timeline-add-grid">
               <div class="field">
                 <label class="field-label" for="edit-tl-date">Date</label>
@@ -61,11 +77,11 @@ window.renderTimeline = function renderTimeline() {
             </div>
             <div class="timeline-add-grid">
               <div class="field">
-                <label class="field-label" for="edit-tl-status">Other side's position</label>
+                <label class="field-label" for="edit-tl-status">${theirs ? "Our position" : "Other side's position"}</label>
                 <select id="edit-tl-status" class="field-input">${timelineStatusOptions(statusVal)}</select>
               </div>
               <div class="field">
-                <label class="field-label" for="edit-tl-response">Their response or your notes</label>
+                <label class="field-label" for="edit-tl-response">${theirs ? "Your response or notes" : "Their response or your notes"}</label>
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
             </div>
@@ -82,7 +98,6 @@ window.renderTimeline = function renderTimeline() {
         /#\[([^\]]+)\]/g,
         (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`
       );
-      const statusClass = TIMELINE_STATUS_BADGES[statusVal] || "";
 
       return `
         <div class="timeline-item">
@@ -90,7 +105,8 @@ window.renderTimeline = function renderTimeline() {
             <div class="timeline-main">
               <span class="timeline-date ${dateVal ? "" : "is-undated"}">${dateVal ? esc(dateVal) : "Undated"}</span>
               <span class="timeline-event">${formattedEvent}</span>
-              <span class="badge ${statusClass}">${esc(TIMELINE_STATUS_LABELS[statusVal] || statusVal)}</span>
+              ${sideBadge(t)}
+              ${responseBadge("timeline", t)}
             </div>
             <span class="row-actions">
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>

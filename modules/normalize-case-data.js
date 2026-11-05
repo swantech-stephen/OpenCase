@@ -22,9 +22,14 @@ window.normalizeCaseData = function normalizeCaseData() {
       .map(item => ({
         id: item.id || newDiscoveryId(),
         text: String(item.text ?? ""),
-        response: String(item.response ?? "")
+        response: String(item.response ?? ""),
+        servedBy: item.servedBy,
+        status: item.status
       }));
   });
+
+  // Every count, timeline item and discovery item says which side served it; older cases get defaults
+  PartySide.migrateCaseData(caseData);
 
   // The single shared pleading becomes the first entry in the documents list
   if (!Array.isArray(caseData.drafts)) caseData.drafts = [];

@@ -490,6 +490,12 @@ textarea.field-input { resize: vertical; min-height: 64px; line-height: 1.45; }
 .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
 .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 
+/* --- Which side served or asserted an item --- */
+.side-badge.side-ours { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.side-badge.side-theirs { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+.side-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.side-filter-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
 /* --- Evidence (exhibit vault) --- */
 .drop-zone {
   border: 2px dashed var(--border-strong);
