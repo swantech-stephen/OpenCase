@@ -162,6 +162,9 @@ window.aiSettings = { provider: "lmstudio", config: {}, hasKey: {}, keysUnreadab
 // True while "Read the answer" is running, so it can't start twice
 window.answerReadRunning = false;
 
+// True while a clerk document is being read for calendar dates, so it can't start twice
+window.clerkDatesRunning = false;
+
 // Per discovery kind: true while an AI draft for that list is running
 window.discoveryDraftRunning = {};
 

@@ -16,6 +16,13 @@ window.renderClerkDocs = function renderClerkDocs() {
     const pageCount = (doc.pages || []).length;
     const dateStr = doc.dateAdded ? new Date(doc.dateAdded).toLocaleDateString() : '';
     const badgeLabel = doc.id || `Filed Doc ${index + 1}`;
+    const onCalendar = doc.uid ? (window.caseData?.clerkCalendarEvents || []).filter(evt => evt.sourceDocId === doc.uid).length : 0;
+    const details = [
+      `${pageCount} page${pageCount === 1 ? '' : 's'}`,
+      doc.docType && doc.docType !== 'Other' ? doc.docType : '',
+      dateStr,
+      onCalendar ? `${onCalendar} calendar event${onCalendar === 1 ? '' : 's'}` : ''
+    ].filter(Boolean);
 
     return `
       <li class="exhibit-card clerk-doc-card" style="list-style: none; margin-top: 12px; padding: 12px 16px;">
@@ -24,12 +31,13 @@ window.renderClerkDocs = function renderClerkDocs() {
             <span class="exhibit-badge">${esc(badgeLabel)}</span>
             <div style="display: flex; flex-direction: column;">
               <strong style="font-size: 0.95rem; line-height: 1.2;">${esc(title)}</strong>
-              <small class="muted" style="margin-top: 2px;">
-                ${pageCount} page${pageCount === 1 ? '' : 's'}${dateStr ? ` • ${dateStr}` : ''}
-              </small>
+              <small class="muted" style="margin-top: 2px;">${esc(details.join(' • '))}</small>
             </div>
           </div>
           <div class="exhibit-toolbar" style="margin: 0; display: flex; gap: 6px;">
+            <button type="button" class="btn-action" data-find-clerk-dates="${index}" title="Read this document for hearing dates and deadlines">
+              ${icon("calendar")} Find dates
+            </button>
             <button type="button" class="btn-action" data-open-clerk-doc="${index}" title="View document">
               ${icon("file")} View
             </button>

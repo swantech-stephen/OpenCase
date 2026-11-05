@@ -73,10 +73,13 @@ if (clerkDocsDropZone && clerkDocsInput) {
   setupDropZone(clerkDocsDropZone, clerkDocsInput, 'clerk');
 }
 
-// Delegation for opening/deleting clerk documents
+// Delegation for opening, deleting and reading dates from clerk documents
 document.getElementById("clerkDocsList")?.addEventListener("click", (e) => {
   const openBtn = e.target.closest("[data-open-clerk-doc]");
   if (openBtn) return window.openClerkDoc(Number(openBtn.dataset.openClerkDoc));
+
+  const datesBtn = e.target.closest("[data-find-clerk-dates]");
+  if (datesBtn) return window.findClerkDates(Number(datesBtn.dataset.findClerkDates));
 
   const deleteBtn = e.target.closest("[data-delete-clerk-doc]");
   if (deleteBtn) window.confirmDeleteClerkDoc(Number(deleteBtn.dataset.deleteClerkDoc));

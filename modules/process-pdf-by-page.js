@@ -35,6 +35,7 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
       if (!caseData.clerkDocs) caseData.clerkDocs = [];
       if (targetAppendExhibitIndex === null) {
         window._currentPdfGroup = {
+          uid: ClerkDatesAI.newDocKey(),
           id: `Filed Doc ${caseData.clerkDocs.length + 1}`,
           name: file.name,
           dateAdded: new Date().toISOString(),
