@@ -124,6 +124,14 @@
     return filterBySide(items, "theirs", partyRole).filter(item => awaitingResponse(kind, item));
   }
 
+  /**
+   * The counts the complaint states, and the answer responds to one by one: the plaintiff's. A count the
+   * defendant brought as a counterclaim is not one of them. A count with no side is the plaintiff's.
+   */
+  function complaintCounts(counts) {
+    return (Array.isArray(counts) ? counts : []).filter(count => count && typeof count === "object" && normalizeSide(count.servedBy, PLAINTIFF) === PLAINTIFF);
+  }
+
   /** Our items that the other side has not yet responded to */
   function awaitingTheirResponse(kind, items, partyRole) {
     return filterBySide(items, "ours", partyRole).filter(item => awaitingResponse(kind, item));
@@ -177,6 +185,6 @@
     normalizeSide, ourSide, theirSide, oppositeSide, sideOf, isOurs, isTheirs,
     possessive, ownership, label, filterBySide, sideCounts, defaultSide,
     discoveryStatusOptions, respondedStatus, normalizeDiscoveryStatus, discoveryStatusLabel,
-    awaitingResponse, awaitingOurResponse, awaitingTheirResponse, migrateCaseData
+    awaitingResponse, awaitingOurResponse, awaitingTheirResponse, complaintCounts, migrateCaseData
   };
 });

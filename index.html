@@ -46,11 +46,16 @@
           <button id="startBtn" type="button" class="btn" data-requires-ai onclick="startCase()">Analyze case</button>
           <details class="menu">
             <summary class="btn btn-primary">New document</summary>
-            <div class="menu-list">
+            <div class="menu-list align-left">
               <button type="button" class="menu-item" id="newPleadingMenuItem" onclick="generateLegalPleading()">Complaint</button>
               <button type="button" class="menu-item" onclick="generateRequestForAdmissions()">Requests for admission</button>
               <button type="button" class="menu-item" onclick="generateInterrogatories()">Interrogatories</button>
               <button type="button" class="menu-item" onclick="generateRequestForDocuments()">Requests for production</button>
+              <div class="menu-divider"></div>
+              <div class="menu-heading">Our responses to the other side</div>
+              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('interrogatories')">Answers to interrogatories</button>
+              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('documentRequests')">Responses to requests for production</button>
+              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('admissions')">Responses to requests for admission</button>
             </div>
           </details>
           <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>

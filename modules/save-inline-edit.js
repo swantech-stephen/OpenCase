@@ -20,7 +20,8 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
       date: dateEl ? dateEl.value.trim() : "",
       event: eventEl.value.trim(),
       status: statusEl ? statusEl.value : "Pending",
-      response: responseEl ? responseEl.value.trim() : ""
+      response: responseEl ? responseEl.value.trim() : "",
+      servedOn: DiscoveryResponse.parseDate(document.getElementById("edit-tl-served")?.value)
     };
 
   editingState = null;

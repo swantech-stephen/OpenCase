@@ -8,7 +8,8 @@ window.addDiscoveryItem = function addDiscoveryItem(kind) {
     return;
   }
   const servedBy = PartySide.normalizeSide(document.getElementById(`new-dsc-side-${kind}`)?.value, PartySide.defaultSide(kind, caseData.partyRole, "manual"));
-  caseData[kind].push({ id: newDiscoveryId(), text, response: "", servedBy, status: "Pending" });
+  const servedOn = DiscoveryResponse.parseDate(document.getElementById(`new-dsc-served-${kind}`)?.value);
+  caseData[kind].push({ id: newDiscoveryId(), text, response: "", servedBy, status: "Pending", servedOn });
   refreshDiscoverySet(kind);
   document.getElementById(`new-dsc-${kind}`)?.focus();
 }

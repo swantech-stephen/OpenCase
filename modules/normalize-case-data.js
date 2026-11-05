@@ -24,7 +24,8 @@ window.normalizeCaseData = function normalizeCaseData() {
         text: String(item.text ?? ""),
         response: String(item.response ?? ""),
         servedBy: item.servedBy,
-        status: item.status
+        status: item.status,
+        servedOn: DiscoveryResponse.parseDate(item.servedOn)
       }));
   });
 

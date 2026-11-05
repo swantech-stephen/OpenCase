@@ -1018,3 +1018,11 @@ dialog::backdrop { background: var(--backdrop); }
   .clerk-date-field.is-wide { grid-column: span 2; }
   .clerk-doc-card .exhibit-toolbar { width: 100%; }
 }
+/* --- Responses to what the other side served --- */
+.deadline-line { font-size: 0.82rem; color: var(--text-muted); }
+.deadline-line.is-soon { color: var(--warning); font-weight: 600; }
+.deadline-line.is-overdue { color: var(--danger); font-weight: 600; }
+.response-missing { display: flex; flex-direction: column; gap: 8px; }
+.response-missing-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.section-header { flex-wrap: wrap; }
+.section-header > .row-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

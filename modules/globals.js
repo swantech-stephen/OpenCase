@@ -168,6 +168,9 @@ window.clerkDatesRunning = false;
 // Per discovery kind: true while an AI draft for that list is running
 window.discoveryDraftRunning = {};
 
+// Per discovery kind: true while suggested responses for that list are being drafted
+window.responseDraftRunning = {};
+
 // Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
 window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };
 
