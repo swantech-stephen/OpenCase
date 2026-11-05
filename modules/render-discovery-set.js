@@ -25,6 +25,8 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
       <span class="row-actions">
         ${counts.ours ? "" : `<button type="button" class="btn" onclick="addStandardDiscoveryItems('${kind}')">${icon("plus")} Add standard ${set.plural}</button>`}
         <button type="button" class="btn" onclick="draftDiscoveryWithAI('${kind}')" title="Propose ${esc(set.plural)} from the counts, timeline and exhibits, for you to review">${icon("plus")} AI draft</button>
+        ${counts.theirs ? `<button type="button" class="btn" onclick="suggestDiscoveryResponses('${kind}')" title="Propose responses to the other side's unanswered ${esc(set.plural)}, for you to review">${icon("plus")} Suggest responses</button>
+        <button type="button" class="btn" onclick="draftDiscoveryResponses('${kind}')" title="Create our ${esc(kind === "interrogatories" ? "answers to their interrogatories" : "responses to their requests for production")}">${icon("file")} Draft our responses</button>` : ""}
         <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()" title="Includes only our ${esc(set.plural)}">${icon("file")} Create document</button>
       </span>
     </div>
@@ -61,6 +63,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
             <label class="field-label" for="edit-dsc-response">${theirs ? "Your response" : "Their response"}</label>
             <textarea id="edit-dsc-response" class="field-input" rows="3" placeholder="${theirs ? "Leave blank until you respond" : "Leave blank until they answer"}">${esc(item.response)}</textarea>
           </div>
+          ${servedOnField("edit-dsc-served", item.servedOn)}
           <div class="exhibit-toolbar">
             <button type="button" class="btn btn-primary" onclick="saveDiscoveryItem('${kind}', ${idx})">Save</button>
             <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
@@ -81,6 +84,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
             </div>
             <div class="discovery-text">${esc(item.text)}</div>
             ${responded ? `<div class="discovery-response"><strong>${theirs ? "Your response" : "Response"}:</strong> ${esc(item.response)}</div>` : ""}
+            ${deadlineLineHtml(kind, item)}
           </div>
           <span class="row-actions">
             <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
@@ -100,6 +104,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
         <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
         <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
       </div>
+      ${servedOnField(`new-dsc-served-${kind}`, "")}
       <div class="exhibit-toolbar">
         <button type="button" class="btn btn-primary" onclick="addDiscoveryItem('${kind}')">${icon("plus")} Add ${esc(set.noun)}</button>
       </div>

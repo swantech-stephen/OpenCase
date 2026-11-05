@@ -5,7 +5,8 @@ window.generateLegalPleading = async function generateLegalPleading() {
   const docName = isDefense ? "answer" : "complaint";
   if (!(await preflightDocument(ctx, docName, { needsClaim: !isDefense, needsRelief: !isDefense }))) return;
 
-  const counts = caseData.counts || [];
+  // The complaint states the plaintiff's counts and the answer responds to those same counts, so a counterclaim is in neither
+  const counts = PartySide.complaintCounts(caseData.counts);
   // Magistrate Court has no jury trials, so the complaint there carries no jury demand
   const isJuryDemand = !isDefense && !ctx.court.includes("MAGISTRATE");
   const docTitle = isDefense

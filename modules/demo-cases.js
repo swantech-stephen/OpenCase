@@ -569,6 +569,16 @@
     }
   };
 
+  // The other side served its requests on October 14, 2026, so the lists show when our responses are due
+  [pigs, goldie, jack, hansel].forEach(demo => {
+    const theirSide = demo.data.partyRole === "DEFENDANT" ? PLAINTIFF : DEFENDANT;
+    ["interrogatories", "documentRequests", "timeline"].forEach(key => {
+      demo.data[key].forEach(entry => {
+        if (entry.servedBy === theirSide) entry.servedOn = "2026-10-14";
+      });
+    });
+  });
+
   const DEMO_CASES = { pigs, goldilocks: goldie, jack, hansel };
 
   /** Key, name and one-line description of each case, for menus and the list endpoint */

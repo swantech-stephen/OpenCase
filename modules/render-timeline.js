@@ -32,6 +32,7 @@ window.renderTimeline = function renderTimeline() {
           <label class="field-label" for="new-tl-response">Response or notes (optional)</label>
           <input id="new-tl-response" class="field-input" type="text" />
         </div>
+        ${servedOnField("new-tl-served", "")}
       </div>
     </div>
   `;
@@ -42,6 +43,10 @@ window.renderTimeline = function renderTimeline() {
     html += `
       <div class="section-header">
         <span class="muted">${waitingOnUs} ${waitingOnUs === 1 ? "event" : "events"} from the other side waiting on your response.</span>
+        ${PartySide.sideCounts(items, role).theirs ? `<span class="row-actions">
+          <button type="button" class="btn" onclick="suggestDiscoveryResponses('admissions')" title="Propose responses to the other side's unanswered requests for admission, for you to review">${icon("plus")} Suggest responses</button>
+          <button type="button" class="btn" onclick="draftDiscoveryResponses('admissions')" title="Create our responses to their requests for admission">${icon("file")} Draft our responses</button>
+        </span>` : ""}
       </div>
       ${sideFilterBar("timeline", items)}
     `;
@@ -84,6 +89,7 @@ window.renderTimeline = function renderTimeline() {
                 <label class="field-label" for="edit-tl-response">${theirs ? "Your response or notes" : "Their response or your notes"}</label>
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
+              ${servedOnField("edit-tl-served", t.servedOn)}
             </div>
             <div class="exhibit-toolbar">
               <button type="button" class="btn btn-primary" onclick="saveInlineEdit('timeline', ${idx})">Save</button>
@@ -116,6 +122,7 @@ window.renderTimeline = function renderTimeline() {
             </span>
           </div>
           ${responseVal ? `<div class="timeline-response"><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
+          ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
         </div>
       `;
     }).join("");
