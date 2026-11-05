@@ -21,7 +21,11 @@ import './set-filing-party.js';
 import './update-case-info-field.js';
 import './log-ai.js';
 import './get-action-items.js';
+import './action-due-text.js';
+import './action-item-row-html.js';
+import './action-group-html.js';
 import './render-action-items.js';
+import './go-to-action-item.js';
 import './migrate-exhibits-to-grouped-format.js';
 import './submit-exhibit-action.js';
 import './setup-drop-zone.js';
@@ -224,4 +228,5 @@ import './value-was.js';
 import './init.js';
 import './render-discovery-docs.js';
 import './render-clerk-docs.js';
-import './render-clerk-calendar.js'
+import './render-clerk-calendar.js';
+import './action-items-refresh.js';
