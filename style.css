@@ -999,6 +999,25 @@ dialog::backdrop { background: var(--backdrop); }
 .ingest-limit .field-input { width: 5.5rem; }
 .ingest-warning[hidden] { display: none; }
 
+/* --- Clerk calendar and clerk documents --- */
+/* Two columns when the workspace is wide enough for both, one when it isn't */
+.clerk-grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 16px; }
+.clerk-grid-container > section { min-width: 0; }
+.calendar-month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.calendar-month-name { font-size: 0.95rem; text-align: center; }
+.calendar-source { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; text-align: left; font-size: 0.8rem; }
+.calendar-source span { overflow-wrap: anywhere; }
+.clerk-date-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.clerk-date-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.clerk-date-field.is-wide { grid-column: span 2; }
+.clerk-date-field .field-input { width: 100%; margin: 0; }
+.clerk-date-card { cursor: default; }
+.clerk-date-source { font-size: 0.78rem; }
+@media (max-width: 640px) {
+  .clerk-date-fields { grid-template-columns: 1fr 1fr; }
+  .clerk-date-field.is-wide { grid-column: span 2; }
+  .clerk-doc-card .exhibit-toolbar { width: 100%; }
+}
 /* --- Responses to what the other side served --- */
 .deadline-line { font-size: 0.82rem; color: var(--text-muted); }
 .deadline-line.is-soon { color: var(--warning); font-weight: 600; }

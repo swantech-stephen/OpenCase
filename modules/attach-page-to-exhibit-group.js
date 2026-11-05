@@ -5,6 +5,10 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
     attachPageToAnswer(file, pagePayload);
     return;
   }
+  if (mode === 'clerk') {
+    attachPageToClerkDoc(file, pagePayload);
+    return;
+  }
 
   let targetExhibit;
 
