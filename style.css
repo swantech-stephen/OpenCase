@@ -640,6 +640,26 @@ textarea.field-input { resize: vertical; min-height: 64px; line-height: 1.45; }
 .action-item-card .input-group { margin-top: 6px; }
 .notice-success { background: var(--success-bg); color: var(--success); border-radius: 6px; padding: 10px 12px; font-size: 0.88rem; }
 .notice-warning { color: var(--warning); font-weight: 600; font-size: 0.9rem; }
+/* Discovery served on us that still needs a response */
+.action-group.is-overdue { background: var(--danger-bg); border-left-color: var(--danger); }
+.action-group-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; cursor: pointer; }
+.action-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.action-warning { margin: 8px 0 0; color: var(--danger); font-weight: 600; font-size: 0.88rem; }
+.action-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.action-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+.action-row-main { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
+.action-row .btn-action { flex: 0 0 auto; }
+.action-due { margin-left: 8px; font-size: 0.82rem; color: var(--text-muted); }
+.action-due.is-soon { color: var(--warning); font-weight: 600; }
+.action-due.is-overdue { color: var(--danger); font-weight: 600; }
+.action-row-text { margin-top: 2px; font-size: 0.85rem; color: var(--text-muted); }
+.action-group-footer { margin-top: 8px; }
+.action-highlight { outline: 3px solid var(--focus); outline-offset: 2px; background: var(--accent-soft); transition: background 0.3s; }
+@media (max-width: 640px) {
+  .action-row { flex-direction: column; align-items: stretch; }
+  .action-row .btn-action { align-self: flex-start; }
+  .action-due { display: block; margin-left: 0; }
+}
 
 /* --- Prompt box (AI questions) --- */
 .prompt-box {

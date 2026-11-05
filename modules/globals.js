@@ -170,3 +170,6 @@ window.discoveryDraftRunning = {};
 
 // Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
 window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };
+
+// Whether each Actions required group is expanded, by discovery kind. A group not listed opens when it has three items or fewer.
+window.actionGroupsOpen = {};
