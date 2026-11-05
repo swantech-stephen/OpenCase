@@ -26,7 +26,8 @@ window.addTimelineItem = function addTimelineItem() {
     event: eventVal,
     status: statusVal,
     response: responseVal,
-    servedBy: PartySide.normalizeSide(sideEl?.value, PartySide.defaultSide("timeline", caseData.partyRole, "manual"))
+    servedBy: PartySide.normalizeSide(sideEl?.value, PartySide.defaultSide("timeline", caseData.partyRole, "manual")),
+    servedOn: DiscoveryResponse.parseDate(document.getElementById("new-tl-served")?.value)
   });
 
   renderTimeline();
