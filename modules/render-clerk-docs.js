@@ -38,9 +38,7 @@ window.renderClerkDocs = function renderClerkDocs() {
             <button type="button" class="btn-action" data-find-clerk-dates="${index}" title="Read this document for hearing dates and deadlines">
               ${icon("calendar")} Find dates
             </button>
-            <button type="button" class="btn-action" data-open-clerk-doc="${index}" title="View document">
-              ${icon("file")} View
-            </button>
+            <button type="button" class="btn-action btn-icon" data-page-view="clerk:0:0" onclick="openPageViewer('clerk', 0, 0, this)" title="View Filed Doc 1, Pg 1 full size" aria-label="View Filed Doc 1, Pg 1 full size" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path></svg></button>
             <button type="button" class="btn-action btn-danger" data-delete-clerk-doc="${index}" title="Delete document">
               ${icon("trash")} Delete
             </button>
@@ -49,50 +47,6 @@ window.renderClerkDocs = function renderClerkDocs() {
       </li>
     `;
   }).join('');
-};
-
-window.openClerkDoc = function openClerkDoc(index) {
-  const doc = window.caseData?.clerkDocs?.[index];
-  if (!doc) return;
-
-  if (doc.originalUrl) {
-    return window.open(doc.originalUrl, '_blank');
-  }
-
-  let modal = document.getElementById("clerkDocPreviewModal");
-  if (!modal) {
-    modal = document.createElement("dialog");
-    modal.id = "clerkDocPreviewModal";
-    modal.className = "pleading-modal";
-    document.body.appendChild(modal);
-  }
-
-  const pages = doc.pages || [];
-  const pagesMarkup = pages.length > 0 ? pages.map((pg, pIdx) => `
-    <div class="page-card" style="margin-bottom: 16px;">
-      <div class="page-card-head" style="padding: 8px 12px;">
-        <strong>${icon("file")} ${esc(pg.pageLabel || `Page ${pIdx + 1}`)}</strong>
-        ${pageViewButton("clerk", index, pIdx, pg.pageLabel || `Page ${pIdx + 1}`)}
-      </div>
-      ${pg.imageBase64 ? `<img ${pageViewThumbAttrs("clerk", index, pIdx)} src="${esc(pg.imageBase64)}" style="max-width: 100%; height: auto; display: block; border-radius: 4px; margin-top: 8px;" alt="Page ${pIdx + 1}" />` : ''}
-      ${!pg.imageBase64 && pg.rawText ? `<p class="page-text" ${pageViewThumbAttrs("clerk", index, pIdx)} style="white-space: pre-wrap; padding: 8px;">${esc(pg.rawText)}</p>` : ''}
-    </div>
-  `).join('') : '<p class="panel-hint">No rendered page previews available for this document.</p>';
-
-  modal.innerHTML = `
-    <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color, #333); padding-bottom: 12px; margin-bottom: 16px;">
-      <div>
-        <h3 style="margin: 0;">${esc(doc.name || doc.id || 'Court Document')}</h3>
-        <small class="muted">${pages.length} page${pages.length === 1 ? '' : 's'}</small>
-      </div>
-      <button type="button" class="btn-action" onclick="document.getElementById('clerkDocPreviewModal').close()">&times; Close</button>
-    </div>
-    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
-      ${pagesMarkup}
-    </div>
-  `;
-
-  modal.showModal();
 };
 
 window.confirmDeleteClerkDoc = function confirmDeleteClerkDoc(index) {
