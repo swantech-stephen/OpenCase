@@ -130,6 +130,12 @@ window.showAddCalendarEventModal = function showAddCalendarEventModal() {
     modal = document.createElement("dialog");
     modal.id = "addCalendarEventModal";
     modal.className = "pleading-modal";
+    modal.style = ` {
+    margin: auto;
+    color: var(--text);
+    padding: 12px;
+    border-radius: 8px;
+}`
     document.body.appendChild(modal);
   }
 

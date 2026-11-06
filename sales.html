@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenCase - The Modern Litigation Operating System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2 rounded-lg font-bold text-xl flex items-center justify-center w-10 h-10 shadow-sm shadow-indigo-200">
+                        OC
+                    </div>
+                    <div>
+                        <span class="text-xl font-extrabold tracking-tight text-slate-900">OpenCase</span>
+                        <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium ml-2 border border-indigo-100">v1.0 Local</span>
+                    </div>
+                </div>
+                
+                <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+                    <a href="#features" class="hover:text-indigo-600 transition-colors">Features</a>
+                    <a href="#pro-se" class="hover:text-indigo-600 transition-colors">For Self-Represented</a>
+                    <a href="#demo" class="hover:text-indigo-600 transition-colors">Interactive Demo</a>
+                    <a href="#privacy" class="hover:text-indigo-600 transition-colors">Local Privacy</a>
+                </nav>
+
+                <div class="flex items-center gap-3">
+                    <a href="#demo" class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors">
+                        Try Workspace
+                    </a>
+                    <a href="/login.html" class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm shadow-indigo-200 transition-colors">
+                        Get Started
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="relative py-16 md:py-24 bg-gradient-to-b from-white to-slate-50 border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold mb-6">
+                    <span class="flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                    Designed for Attorneys & Pro Se (Self-Represented) Litigants
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
+                    Master Your Lawsuit. <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-600">Without the Chaos or High Costs.</span>
+                </h1>
+
+                <p class="mt-6 text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto font-normal">
+                    OpenCase turns complex litigation into a clear, modular workflow. Generate court-ready pleadings, automate Bates stamping, and organize discovery—all while keeping your data 100% private on your machine.
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <a href="#demo" class="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 transition-all">
+                        Launch Interactive Demo
+                    </a>
+                    <a href="#pro-se" class="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition-all">
+                        Filing Without a Lawyer?
+                    </a>
+                </div>
+
+                <div class="mt-10 flex flex-wrap justify-center gap-6 text-xs font-medium text-slate-500">
+                    <div class="flex items-center gap-2"><i class="fa-solid fa-shield-halved text-indigo-500"></i> 100% Local Privacy</div>
+                    <div class="flex items-center gap-2"><i class="fa-solid fa-file-pdf text-indigo-500"></i> Automated Bates Stamping</div>
+                    <div class="flex items-center gap-2"><i class="fa-solid fa-list-check text-indigo-500"></i> Discovery Matrices</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feature Grid -->
+        <section id="features" class="py-16 bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-12">
+                    <h2 class="text-3xl font-bold text-slate-900">Built for Heavy-Duty Case Prep</h2>
+                    <p class="mt-3 text-slate-600">Everything you need to build, organize, and present your case from initial complaint to final trial notebook.</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="bg-slate-50 border border-slate-200 p-6 rounded-2xl">
+                        <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl mb-4 font-bold">
+                            <i class="fa-solid fa-stamp"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">Automated Bates Stamping</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Apply custom prefixes, sequential numbering, and position tags to hundreds of PDF evidence pages in seconds.
+                        </p>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div class="bg-slate-50 border border-slate-200 p-6 rounded-2xl">
+                        <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl mb-4 font-bold">
+                            <i class="fa-solid fa-folder-tree"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">Discovery & Privilege Logs</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Organize Interrogatories, RFAs, and RFPs into dynamic matrices. Track withheld documents seamlessly.
+                        </p>
+                    </div>
+
+                    <!-- Feature 3 -->
+                    <div class="bg-slate-50 border border-slate-200 p-6 rounded-2xl">
+                        <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl mb-4 font-bold">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">Local LLM Integration</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Analyze case facts and draft responsive pleadings using local models (like Gemma via LM Studio) without sending confidential documents to third-party clouds.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pro Se Section -->
+        <section id="pro-se" class="py-16 bg-slate-100 border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="bg-white border border-slate-200 rounded-3xl p-8 md:p-12 shadow-sm flex flex-col md:flex-row gap-8 items-center">
+                    <div class="md:w-1/2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">Self-Represented Litigants</span>
+                        <h2 class="text-3xl font-extrabold text-slate-900 mt-4 leading-tight">Representing yourself in court? OpenCase keeps you on equal footing.</h2>
+                        <p class="mt-4 text-slate-600 leading-relaxed">
+                            Litigation is intimidating when you don't have legal software. OpenCase structures your case documents, keeps your evidence numbered correctly, and provides clear formats for court filings so you never miss a step.
+                        </p>
+                        <ul class="mt-6 space-y-3 text-sm text-slate-700">
+                            <li class="flex items-center gap-3 font-medium">
+                                <i class="fa-solid fa-circle-check text-emerald-500"></i> Easy-to-use pleading templates with standard court captions
+                            </li>
+                            <li class="flex items-center gap-3 font-medium">
+                                <i class="fa-solid fa-circle-check text-emerald-500"></i> Professional PDF exhibit numbering (Bates Stamping)
+                            </li>
+                            <li class="flex items-center gap-3 font-medium">
+                                <i class="fa-solid fa-circle-check text-emerald-500"></i> Completely local—your personal files stay strictly on your device
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="md:w-1/2 bg-slate-50 border border-slate-200 rounded-2xl p-6 w-full">
+                        <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wide mb-4">Discovery Matrix Preview</h4>
+                        <div class="space-y-3">
+                            <div class="bg-white border border-slate-200 p-3 rounded-lg text-xs flex justify-between items-center">
+                                <div>
+                                    <span class="font-bold text-slate-800">RFP #1: Bank Statements</span>
+                                    <div class="text-slate-500">Status: Responsive Exhibits Stamped</div>
+                                </div>
+                                <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-bold">DEF-000001 - 000045</span>
+                            </div>
+                            <div class="bg-white border border-slate-200 p-3 rounded-lg text-xs flex justify-between items-center">
+                                <div>
+                                    <span class="font-bold text-slate-800">Interrogatory #4: Witness List</span>
+                                    <div class="text-slate-500">Status: Draft Response Ready</div>
+                                </div>
+                                <span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded font-bold">Draft Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white py-8 border-t border-slate-200 text-center text-xs text-slate-500">
+        <p>&copy; 2026 OpenCase. Local-First Litigation Management System.</p>
+    </footer>
+
+</body>
+</html>

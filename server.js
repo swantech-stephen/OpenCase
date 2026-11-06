@@ -421,9 +421,16 @@ app.post('/api/admin/deny', requireAuth, requireAdmin, (req, res) => {
 });
 
 // --- 6. PROTECTED APP ROUTES ---
-app.get('/', requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+app.get('/', (req, res) => {
+  if (req.cookies.token){
+    res.sendFile(path.join(__dirname, 'index.html'));
+  }
+  else{
+    res.sendFile(path.join(__dirname, 'sales.html'));
+  }
 });
+
+
 
 // Safely serve module files from the /modules directory
 app.use('/modules', requireAuth, express.static(path.join(__dirname, 'modules')));
