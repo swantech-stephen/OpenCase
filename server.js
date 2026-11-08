@@ -55,6 +55,17 @@ db.serialize(() => {
     )
   `);
 
+  // Table to store share links for cases
+  db.run(`
+    CREATE TABLE IF NOT EXISTS case_shares (
+      user_id INTEGER PRIMARY KEY,
+      token TEXT UNIQUE,
+      permission TEXT DEFAULT 'view',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
   db.run(`ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'pending'`, () => {});
   db.run(`ALTER TABLE cases ADD COLUMN is_compressed INTEGER DEFAULT 0`, () => {});
@@ -105,6 +116,23 @@ const requireAuth = (req, res, next) => {
     }
     return res.redirect('/login.html');
   }
+};
+
+const requireAuthOrShare = (req, res, next) => {
+  if (req.cookies.token) {
+    return requireAuth(req, res, next);
+  }
+  const shareToken = req.cookies.share_token || req.query.share;
+  if (shareToken && /^[0-9a-f]{32}$/.test(shareToken)) {
+    return db.get(`SELECT user_id FROM case_shares WHERE token = ?`, [shareToken], (err, row) => {
+      if (!err && row) {
+        req.isShared = true;
+        return next();
+      }
+      return res.redirect('/login.html?error=invalid_share');
+    });
+  }
+  return requireAuth(req, res, next);
 };
 
 const requireAdmin = (req, res, next) => {
@@ -229,6 +257,72 @@ app.get('/api/case/load', requireAuth, (req, res) => {
       updatedAt: row.updated_at 
     });
   });
+});
+
+// --- 4a. LINK SHARING API ENDPOINTS ---
+
+// Get current share status/link for authenticated user
+app.get('/api/case/share', requireAuth, (req, res) => {
+  db.get(`SELECT token, created_at FROM case_shares WHERE user_id = ?`, [req.user.id], (err, row) => {
+    if (err) return res.status(500).json({ error: 'Failed to query share link' });
+    if (!row) return res.json({ shared: false });
+    const shareUrl = `${req.protocol}://${req.get('host')}/shared/${row.token}`;
+    res.json({ shared: true, token: row.token, shareUrl, createdAt: row.created_at });
+  });
+});
+
+// Create or regenerate share link for authenticated user
+app.post('/api/case/share', requireAuth, (req, res) => {
+  const token = crypto.randomBytes(16).toString('hex');
+  db.run(
+    `INSERT INTO case_shares (user_id, token, permission, created_at)
+     VALUES (?, ?, 'view', CURRENT_TIMESTAMP)
+     ON CONFLICT(user_id) DO UPDATE SET
+       token = excluded.token,
+       created_at = CURRENT_TIMESTAMP`,
+    [req.user.id, token],
+    function (err) {
+      if (err) return res.status(500).json({ error: 'Failed to create share link' });
+      const shareUrl = `${req.protocol}://${req.get('host')}/shared/${token}`;
+      res.json({ success: true, token, shareUrl });
+    }
+  );
+});
+
+// Revoke/disable share link for authenticated user
+app.delete('/api/case/share', requireAuth, (req, res) => {
+  db.run(`DELETE FROM case_shares WHERE user_id = ?`, [req.user.id], function (err) {
+    if (err) return res.status(500).json({ error: 'Failed to revoke share link' });
+    res.json({ success: true, message: 'Share link disabled' });
+  });
+});
+
+// Public read-only endpoint for shared case
+app.get('/api/shared/:token', (req, res) => {
+  const token = req.params.token;
+  if (!token || !/^[0-9a-f]{32}$/.test(token)) {
+    return res.status(400).json({ error: 'Invalid share token' });
+  }
+
+  db.get(
+    `SELECT c.case_data, c.is_compressed, c.updated_at, s.created_at as shared_at
+     FROM case_shares s
+     JOIN cases c ON c.user_id = s.user_id
+     WHERE s.token = ?`,
+    [token],
+    (err, row) => {
+      if (err) return res.status(500).json({ error: 'Failed to load shared case' });
+      if (!row) return res.status(404).json({ error: 'Shared case not found or link has expired' });
+
+      res.json({
+        caseData: row.case_data,
+        isCompressed: row.is_compressed === 1,
+        readOnly: true,
+        updatedAt: row.updated_at,
+        sharedAt: row.shared_at
+      });
+    }
+  );
 });
 
 // --- 4b. ORIGINAL FILES API ---
@@ -422,6 +516,16 @@ app.post('/api/admin/deny', requireAuth, requireAdmin, (req, res) => {
 
 // --- 6. PROTECTED APP ROUTES ---
 app.get('/', (req, res) => {
+  const shareToken = req.query.share;
+  if (shareToken && /^[0-9a-f]{32}$/.test(shareToken)) {
+    return db.get(`SELECT user_id FROM case_shares WHERE token = ?`, [shareToken], (err, row) => {
+      if (!err && row) {
+        res.cookie('share_token', shareToken, { httpOnly: true, sameSite: 'lax' });
+        return res.sendFile(path.join(__dirname, 'index.html'));
+      }
+      return res.redirect('/login.html?error=invalid_share');
+    });
+  }
   if (req.cookies.token){
     res.sendFile(path.join(__dirname, 'index.html'));
   }
@@ -430,16 +534,22 @@ app.get('/', (req, res) => {
   }
 });
 
-
+app.get('/shared/:token', (req, res) => {
+  const token = req.params.token;
+  if (token && /^[0-9a-f]{32}$/.test(token)) {
+    return res.redirect(`/?share=${token}`);
+  }
+  res.redirect('/login.html');
+});
 
 // Safely serve module files from the /modules directory
-app.use('/modules', requireAuth, express.static(path.join(__dirname, 'modules')));
+app.use('/modules', requireAuthOrShare, express.static(path.join(__dirname, 'modules')));
 
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
 const APP_ASSETS = ['main.js', 'style.css'];
 APP_ASSETS.forEach((file) => {
-  app.get(`/${file}`, requireAuth, (req, res) => {
+  app.get(`/${file}`, requireAuthOrShare, (req, res) => {
     res.sendFile(path.join(__dirname, file));
   });
 });

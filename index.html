@@ -60,6 +60,7 @@
           </details>
           <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
           <button id="cloudSaveBtn" type="button" class="btn">Save to cloud</button>
+          <button id="shareCaseBtn" type="button" class="btn" onclick="openShareDialog()">Share</button>
           <details class="menu">
             <summary class="btn">More</summary>
             <div class="menu-list">
@@ -218,10 +219,43 @@
       <div id="discoveryList"></div>
     </aside>
 
-    <!-- ACTIVITY -->
-    <aside id="sidebar-right" aria-labelledby="activityTitle">
-      <h3 id="activityTitle" class="panel-heading">Activity</h3>
-      <div id="agentLog" aria-live="polite"></div>
+    <!-- CHAT & ACTIVITY SIDEBAR -->
+    <aside id="sidebar-right" aria-label="Case Chat and Activity">
+      <div class="sidebar-tab-bar">
+        <button type="button" id="tabBtnChat" class="sidebar-tab active" onclick="switchRightTab('chat')">Chat</button>
+        <button type="button" id="tabBtnActivity" class="sidebar-tab" onclick="switchRightTab('activity')">Activity</button>
+      </div>
+
+      <!-- CHAT VIEW -->
+      <div id="caseChatPanel" class="case-chat-panel">
+        <div class="chat-header">
+          <div class="panel-heading" style="margin: 0;">Chat with OpenCase</div>
+          <button type="button" class="btn-action" onclick="clearCaseChat()" title="Clear chat history">Clear</button>
+        </div>
+        <p class="panel-hint" style="margin-top: 4px;">Ask questions about your case, evidence, timeline, or discuss strategy.</p>
+        
+        <div class="chat-suggestions">
+          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Summarize the claims and key defenses in this case.')">Summarize claims</button>
+          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('What evidence gaps or timeline inconsistencies exist in our chronology?')">Evidence gaps</button>
+          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Draft 3 key interrogatories for the opposing party based on the claims.')">Suggest questions</button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages-container" aria-live="polite"></div>
+
+        <form class="chat-input-form" onsubmit="handleCaseChatSubmit(event)">
+          <textarea id="chatInput" class="field-input chat-input" placeholder="Ask about this case or legal rules..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleCaseChatSubmit();}"></textarea>
+          <div class="chat-actions">
+            <span id="chatStatusText" class="chat-status muted"></span>
+            <button type="submit" id="chatSendBtn" class="btn btn-primary btn-chat-send" title="Send message">Send</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ACTIVITY VIEW -->
+      <div id="activityPanel" class="activity-panel hidden">
+        <h3 id="activityTitle" class="panel-heading">Activity</h3>
+        <div id="agentLog" aria-live="polite"></div>
+      </div>
     </aside>
 
   </div>

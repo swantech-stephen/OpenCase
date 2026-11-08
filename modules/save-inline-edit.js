@@ -21,6 +21,7 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
       event: eventEl.value.trim(),
       status: statusEl ? statusEl.value : "Pending",
       response: responseEl ? responseEl.value.trim() : "",
+      filed: document.getElementById("edit-tl-filed") ? document.getElementById("edit-tl-filed").checked : Boolean(before?.filed),
       servedOn: DiscoveryResponse.parseDate(document.getElementById("edit-tl-served")?.value)
     };
 

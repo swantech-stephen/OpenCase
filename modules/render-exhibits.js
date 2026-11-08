@@ -8,6 +8,18 @@ window.renderExhibits = function renderExhibits() {
     return;
   }
 
+  if (window.BatesNumbering) {
+    window.BatesNumbering.updateCaseBates(caseData);
+  }
+
+  const batesCalculation = window.BatesNumbering ? window.BatesNumbering.calculateExhibitBates(caseData) : null;
+  const batesBar = batesCalculation ? `
+    <div class="bates-toolbar-bar" style="margin: 8px 0; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: var(--bg-hover, #f1f5f9); border-radius: 4px;">
+      <small class="muted">Bates: <strong>${esc(batesCalculation.exhibits[0]?.batesStart || "")}${batesCalculation.totalPages > 1 ? ` – ${esc(batesCalculation.exhibits[batesCalculation.exhibits.length - 1]?.batesEnd || "")}` : ""}</strong> (${batesCalculation.totalPages} pp)</small>
+      <button type="button" class="btn-action" onclick="openBatesSettings()" title="Configure Bates numbering prefix and sequence">${icon("tag")} Configure Bates</button>
+    </div>
+  ` : "";
+
   const missingMetadata = caseData.exhibits.filter(exhibitNeedsMetadata).length;
   const metadataNotice = missingMetadata ? `
     <div class="meta-notice">
@@ -15,7 +27,7 @@ window.renderExhibits = function renderExhibits() {
       <button type="button" class="btn-action" onclick="readExhibitMetadata()">${icon("info")} Read metadata</button>
     </div>` : "";
 
-  listEl.innerHTML = metadataNotice + caseData.exhibits.map((ex, exIdx) => {
+  listEl.innerHTML = batesBar + metadataNotice + caseData.exhibits.map((ex, exIdx) => {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
     const isLastEx = exIdx === caseData.exhibits.length - 1;
@@ -55,6 +67,7 @@ window.renderExhibits = function renderExhibits() {
         <div class="page-card">
           <div class="page-card-head">
             <strong>${icon("file")} ${esc(label)}</strong>
+            ${page.batesNumber ? `<span class="badge badge-bates" style="font-size: 0.75rem; font-family: monospace; padding: 1px 5px;">${esc(page.batesNumber)}</span>` : ""}
             <span class="row-actions">
               ${pageViewButton("exhibit", exIdx, pIdx, label)}
               <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, -1)" ${isFirstPg ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
@@ -73,6 +86,7 @@ window.renderExhibits = function renderExhibits() {
       <div class="exhibit-card">
         <div class="exhibit-card-head">
           <span class="exhibit-badge">${esc(ex.id)}</span>
+          ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; background: var(--bg-hover, #e2e8f0); color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
         <div class="exhibit-toolbar">

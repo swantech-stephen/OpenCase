@@ -7,11 +7,13 @@ window.showTagDropdown = function showTagDropdown(input, query) {
 
   // 1. Add Exhibits + Individual Exhibit Pages
   (caseData.exhibits || []).forEach(ex => {
-    options.push({ tag: `${ex.id}`, label: `${ex.id}`, info: `${(ex.pages || []).length} pages` });
+    const batesInfo = ex.batesStart ? ` [${ex.batesStart}${ex.batesStart !== ex.batesEnd ? `..${ex.batesEnd}` : ""}]` : "";
+    options.push({ tag: `${ex.id}`, label: `${ex.id}${batesInfo}`, info: `${(ex.pages || []).length} pages` });
 
     (ex.pages || []).forEach((pg, pIdx) => {
       const pageLabel = pg.pageLabel || `${ex.id}, Pg ${pIdx + 1}`;
-      options.push({ tag: `${pageLabel}`, label: pageLabel, info: pg.sourceFile || '' });
+      const pageBates = pg.batesNumber ? ` (${pg.batesNumber})` : "";
+      options.push({ tag: `${pageLabel}`, label: `${pageLabel}${pageBates}`, info: pg.sourceFile || '' });
     });
   });
 
@@ -40,8 +42,20 @@ window.showTagDropdown = function showTagDropdown(input, query) {
     });
   });
 
-  // Filter options based on typed query after '#'
-  const filtered = options.filter(opt => opt.tag.toLowerCase().includes(query.toLowerCase()));
+  // 4. Add Local Statutes and Procedural Rules
+  if (window.LawReferences) {
+    window.LawReferences.listStatutes(caseData).forEach(s => {
+      options.push({ tag: s.tag, rawTag: `§[${s.tag}]`, label: `§ ${s.tag}`, info: s.title });
+    });
+  }
+
+  // Filter options based on typed query after '#' or '§'
+  const cleanQuery = query.replace(/^[#§]/, "").toLowerCase();
+  const filtered = options.filter(opt =>
+    opt.tag.toLowerCase().includes(cleanQuery) ||
+    (opt.label && opt.label.toLowerCase().includes(cleanQuery)) ||
+    (opt.info && opt.info.toLowerCase().includes(cleanQuery))
+  );
 
   if (filtered.length === 0) {
     hideTagDropdown();
@@ -50,7 +64,7 @@ window.showTagDropdown = function showTagDropdown(input, query) {
 
   // Render items
   dropdown.innerHTML = filtered.map((opt, idx) => `
-    <div class="tag-dropdown-item ${idx === 0 ? "active" : ""}" role="option" data-tag="#[${esc(opt.tag)}]">
+    <div class="tag-dropdown-item ${idx === 0 ? "active" : ""}" role="option" data-tag="${opt.rawTag ? esc(opt.rawTag) : `#[${esc(opt.tag)}]`}">
       <span>${esc(opt.label)}</span>
       <small>${esc(opt.info)}</small>
     </div>

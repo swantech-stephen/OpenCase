@@ -3,6 +3,10 @@ window.confirmRemoveDiscoveryItem = async function confirmRemoveDiscoveryItem(ki
   const set = DISCOVERY_SETS[kind];
   const item = caseData[kind]?.[index];
   if (!item) return;
+  if (item.filed) {
+    notify(`This ${set?.noun || "item"} is marked as Filed and locked. Unlock it first before deleting.`, "error");
+    return;
+  }
   const confirmed = await confirmDialog({
     title: `Delete ${set.itemLabel} No. ${index + 1}?`,
     message: item.text,

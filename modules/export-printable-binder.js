@@ -6,6 +6,9 @@ window.exportPrintableBinder = function exportPrintableBinder() {
   }
 
   flushActiveDraft();
+  if (window.BatesNumbering) {
+    window.BatesNumbering.updateCaseBates(caseData);
+  }
   const info = caseData.caseInfo || {};
   const reliefText = Array.isArray(caseData.relief) ? caseData.relief.join("\n") : (caseData.relief || "");
 
@@ -49,11 +52,13 @@ window.exportPrintableBinder = function exportPrintableBinder() {
 
   caseData.exhibits.forEach((ex, exIdx) => {
     const pageCount = (ex.pages || []).length;
+    const batesDisplay = ex.batesStart ? `${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}` : "—";
     tocRows += `
       <tr>
         <td><strong>${esc(ex.id)}</strong></td>
         <td>${esc(ex.userDescription || 'No description provided.')}</td>
         <td style="text-align: center;">${pageCount} Page${pageCount !== 1 ? 's' : ''}</td>
+        <td style="text-align: right; font-family: monospace; font-size: 9.5pt;">${batesDisplay}</td>
       </tr>
     `;
 
@@ -86,7 +91,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
                     ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" /></div>`
                     : (pageText ? `<div class="text-page">${esc(pageText)}</div>` : '')}
                 </div>
-                <div class="flip-page-number">${esc(ex.id)} • Page ${pIdx + 1}</div>
+                <div class="flip-page-number">${esc(ex.id)} • Page ${pIdx + 1}${page.batesNumber ? ` &nbsp;•&nbsp; <strong>${esc(page.batesNumber)}</strong>` : ""}</div>
               </div>
             `;
           }).join('')}
@@ -239,13 +244,14 @@ window.exportPrintableBinder = function exportPrintableBinder() {
         <table>
           <thead>
             <tr>
-              <th style="width: 20%;">Exhibit #</th>
+              <th style="width: 18%;">Exhibit #</th>
               <th>Description</th>
-              <th style="width: 15%; text-align: center;">Pages</th>
+              <th style="width: 12%; text-align: center;">Pages</th>
+              <th style="width: 20%; text-align: right;">Bates Range</th>
             </tr>
           </thead>
           <tbody>
-            ${tocRows || '<tr><td colspan="3">No exhibits.</td></tr>'}
+            ${tocRows || '<tr><td colspan="4">No exhibits.</td></tr>'}
           </tbody>
         </table>
       </div>

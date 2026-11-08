@@ -12,6 +12,8 @@ window.saveDiscoveryItem = function saveDiscoveryItem(kind, index) {
   const served = document.getElementById("edit-dsc-served");
   if (served) item.servedOn = DiscoveryResponse.parseDate(served.value);
   item.servedBy = PartySide.normalizeSide(document.getElementById("edit-dsc-side")?.value, item.servedBy);
+  const filedEl = document.getElementById("edit-dsc-filed");
+  if (filedEl) item.filed = filedEl.checked;
   item.status = PartySide.normalizeDiscoveryStatus(kind, document.getElementById("edit-dsc-status")?.value, item.response);
   // A response with the status left on "not yet" counts as given
   if (item.status === "Pending" && item.response) item.status = PartySide.respondedStatus(kind);

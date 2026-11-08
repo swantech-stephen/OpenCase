@@ -14,6 +14,7 @@ window.renderAll = function renderAll() {
   renderRelief();
   renderDiscovery();
   renderDrafts();
+  if (window.renderCaseChat) renderCaseChat();
   applyAiAvailability();
   saveCaseState();
 }
