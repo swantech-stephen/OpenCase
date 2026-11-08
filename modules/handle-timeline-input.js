@@ -4,15 +4,17 @@ window.handleTimelineInput = function handleTimelineInput(e) {
   const cursor = input.selectionStart;
   const textBeforeCursor = input.value.substring(0, cursor);
   
-  // Look for '#' symbol right before or surrounding current cursor position
+  // Look for '#' or '§' symbol right before current cursor position
   const lastHashIdx = textBeforeCursor.lastIndexOf('#');
+  const lastSectionIdx = textBeforeCursor.lastIndexOf('§');
+  const triggerIdx = Math.max(lastHashIdx, lastSectionIdx);
 
-  if (lastHashIdx !== -1) {
-    const query = textBeforeCursor.substring(lastHashIdx + 1);
-    // Ensure no space between # and current query (unless intentionally typing)
-    if (!query.includes(' ') || query.length < 15) {
+  if (triggerIdx !== -1) {
+    const query = textBeforeCursor.substring(triggerIdx + 1);
+    // Ensure no excessive space between symbol and current query
+    if (!query.includes('\n') && query.length < 25) {
       currentInputTarget = input;
-      hashtagStartIndex = lastHashIdx;
+      hashtagStartIndex = triggerIdx;
       showTagDropdown(input, query.toLowerCase());
       return;
     }

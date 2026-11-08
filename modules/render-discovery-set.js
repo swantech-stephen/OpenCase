@@ -64,6 +64,12 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
             <textarea id="edit-dsc-response" class="field-input" rows="3" placeholder="${theirs ? "Leave blank until you respond" : "Leave blank until they answer"}">${esc(item.response)}</textarea>
           </div>
           ${servedOnField("edit-dsc-served", item.servedOn)}
+          <div class="field discovery-field" style="margin-top: 4px;">
+            <label class="field-checkbox" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" id="edit-dsc-filed" ${item.filed ? "checked" : ""} />
+              <span>Mark as filed with court (locks against accidental edits)</span>
+            </label>
+          </div>
           <div class="exhibit-toolbar">
             <button type="button" class="btn btn-primary" onclick="saveDiscoveryItem('${kind}', ${idx})">Save</button>
             <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
@@ -81,12 +87,14 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
               <strong>${number}</strong>
               ${sideBadge(item)}
               ${responseBadge(kind, item)}
+              ${filedBadge(item)}
             </div>
             <div class="discovery-text">${esc(item.text)}</div>
             ${responded ? `<div class="discovery-response"><strong>${theirs ? "Your response" : "Response"}:</strong> ${esc(item.response)}</div>` : ""}
             ${deadlineLineHtml(kind, item)}
           </div>
           <span class="row-actions">
+            <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('${kind}', ${idx})" title="${item.filed ? `Unlock filed ${number}` : `Mark ${number} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="editItem('${kind}', ${idx})" title="Edit">${icon("edit", `Edit ${number}`)}</button>

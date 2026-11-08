@@ -12,6 +12,8 @@ window.saveCount = function saveCount(index) {
   count.description = description;
   count.answer = document.getElementById("edit-count-answer")?.value.trim() || "";
   count.servedBy = PartySide.normalizeSide(document.getElementById("edit-count-side")?.value, count.servedBy);
+  const filedEl = document.getElementById("edit-count-filed");
+  if (filedEl) count.filed = filedEl.checked;
   editingState = null;
   refreshCounts();
 }

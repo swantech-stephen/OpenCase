@@ -105,3 +105,6 @@ applyTheme(getThemeChoice());
 
 // Fill the "Demo cases" section of the More menu
 renderDemoCasesMenu();
+
+// Check if loaded from a shared link
+if (window.checkSharedLinkOnLoad) checkSharedLinkOnLoad();

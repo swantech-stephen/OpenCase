@@ -53,6 +53,12 @@ window.renderCounts = function renderCounts() {
             <label class="field-label" for="edit-count-answer">${answerLabel}</label>
             <textarea id="edit-count-answer" class="field-input" rows="3" placeholder="${esc(answerPlaceholder)}">${esc(item.answer)}</textarea>
           </div>
+          <div class="field discovery-field" style="margin-top: 4px;">
+            <label class="field-checkbox" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" id="edit-count-filed" ${item.filed ? "checked" : ""} />
+              <span>Mark as filed with court (locks against accidental edits)</span>
+            </label>
+          </div>
           <div class="exhibit-toolbar">
             <button type="button" class="btn btn-primary" onclick="saveCount(${idx})">Save</button>
             <button type="button" class="btn" onclick="cancelInlineEdit()">Cancel</button>
@@ -61,11 +67,10 @@ window.renderCounts = function renderCounts() {
       `;
     }
 
-    // Escape first, then turn #[Exhibit …] citations into tags
-    const description = esc(item.description).replace(
-      /#\[([^\]]+)\]/g,
-      (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`
-    );
+    // Escape first, then turn #[Exhibit …] citations into tags and §[…] citations into statute tags
+    const description = esc(item.description)
+      .replace(/#\[([^\]]+)\]/g, (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`)
+      .replace(/§\[([^\]]+)\]/g, (match, tag) => `<span class="statute-tag">§ ${tag}</span>`);
     return `
       <div class="timeline-item">
         <div class="timeline-row">
@@ -74,11 +79,13 @@ window.renderCounts = function renderCounts() {
               <strong>${label}${item.title ? ` – ${esc(item.title)}` : ""}</strong>
               ${sideBadge(item)}
               ${responseBadge("counts", item)}
+              ${filedBadge(item)}
             </div>
             <div class="discovery-text">${description}</div>
             ${item.answer.trim() ? `<div class="discovery-response"><strong>${theirs ? "Your answer" : "Their answer"}:</strong> ${esc(item.answer)}</div>` : ""}
           </div>
           <span class="row-actions">
+            <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('counts', ${idx})" title="${item.filed ? `Unlock filed ${label}` : `Mark ${label} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${label} up`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${label} down`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="editItem('counts', ${idx})" title="Edit">${icon("edit", `Edit ${label}`)}</button>

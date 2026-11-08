@@ -90,6 +90,12 @@ window.renderTimeline = function renderTimeline() {
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
               ${servedOnField("edit-tl-served", t.servedOn)}
+              <div class="field" style="grid-column: 1 / -1; margin-top: 4px;">
+                <label class="field-checkbox" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="edit-tl-filed" ${t.filed ? "checked" : ""} />
+                  <span>Mark as filed with court (locks against accidental edits)</span>
+                </label>
+              </div>
             </div>
             <div class="exhibit-toolbar">
               <button type="button" class="btn btn-primary" onclick="saveInlineEdit('timeline', ${idx})">Save</button>
@@ -99,11 +105,10 @@ window.renderTimeline = function renderTimeline() {
         `;
       }
 
-      // Escape first, then turn #[Exhibit …] citations into tags
-      const formattedEvent = esc(eventVal).replace(
-        /#\[([^\]]+)\]/g,
-        (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`
-      );
+      // Escape first, then turn #[Exhibit …] citations into tags and §[…] citations into statute tags
+      const formattedEvent = esc(eventVal)
+        .replace(/#\[([^\]]+)\]/g, (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`)
+        .replace(/§\[([^\]]+)\]/g, (match, tag) => `<span class="statute-tag">§ ${tag}</span>`);
 
       return `
         <div class="timeline-item">
@@ -113,8 +118,10 @@ window.renderTimeline = function renderTimeline() {
               <span class="timeline-event">${formattedEvent}</span>
               ${sideBadge(t)}
               ${responseBadge("timeline", t)}
+              ${filedBadge(t)}
             </div>
             <span class="row-actions">
+              <button type="button" class="btn-action btn-icon ${t.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('timeline', ${idx})" title="${t.filed ? "Unlock filed event" : "Mark as filed (locks against accidental edits)"}">${icon(t.filed ? "lock" : "unlock", t.filed ? "Unlock" : "Lock")}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, 1)" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>
               <button type="button" class="btn-action btn-icon" onclick="editItem('timeline', ${idx})" title="Edit">${icon("edit", "Edit event")}</button>
