@@ -187,6 +187,9 @@ import './answer-ingest.js';
 import './discovery-ai.js';
 import './exhibit-metadata.js';
 import './demo-cases.js';
+import './markdown.js';
+import './media-exhibit.js';
+import './process-media-file.js';
 import './sample-matters.js';
 // Shared UI helpers, theme, AI settings, and the answer-reading and AI-drafting flows
 import './active-ai-label.js';
@@ -222,6 +225,7 @@ import './page-viewer-gestures.js';
 import './open-page-viewer.js';
 import './read-the-answer.js';
 import './render-demo-cases-menu.js';
+import './demo-workspace.js';
 import './review-answer-changes.js';
 import './review-drafted-items.js';
 import './sanitize-html.js';

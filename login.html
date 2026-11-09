@@ -301,6 +301,9 @@
         errorBox.style.display = 'block';
       }
     }
+
+    // Links such as the demo's "Create an account" open straight on the register form
+    if (location.hash === '#register') toggleAuthMode();
   </script>
 </body>
 </html>

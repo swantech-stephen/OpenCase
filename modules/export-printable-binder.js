@@ -90,6 +90,9 @@ window.exportPrintableBinder = function exportPrintableBinder() {
                   ${page.imageBase64
                     ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" /></div>`
                     : (pageText ? `<div class="text-page">${esc(pageText)}</div>` : '')}
+                  ${page.media && page.imageBase64 && pageText.trim()
+                    ? `<div class="page-title" style="margin-top: 8px;">Transcript / notes</div><div class="text-page">${esc(pageText)}</div>`
+                    : ''}
                 </div>
                 <div class="flip-page-number">${esc(ex.id)} • Page ${pIdx + 1}${page.batesNumber ? ` &nbsp;•&nbsp; <strong>${esc(page.batesNumber)}</strong>` : ""}</div>
               </div>

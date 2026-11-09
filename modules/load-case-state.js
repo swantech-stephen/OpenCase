@@ -1,5 +1,7 @@
 // Function Module: loadCaseState
 window.loadCaseState = async function loadCaseState() {
+  // The demo never reads or writes a saved case, even for a signed-in visitor
+  if (IS_DEMO) return startDemoWorkspace();
   let restoredFromCloud = false;
   checkAiAvailability();
   try {

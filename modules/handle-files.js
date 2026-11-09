@@ -3,6 +3,13 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   const clerkDocsBefore = caseData.clerkDocs?.length || 0; // documents after this index were added by this batch
   for (let file of files) {
     const ext = file.name.split('.').pop().toLowerCase();
+    const mediaKind = MediaExhibit.kindOf(file.name, file.type);
+
+    // Recordings are evidence, not filings: they can't be part of the answer or a clerk document
+    if (mediaKind && (mode === 'answer' || mode === 'clerk')) {
+      notify(`${file.name} is a recording. Add audio and video files as exhibits instead.`, "error");
+      continue;
+    }
 
     // Keep the untouched file on the server before it is converted into page images and text
     const original = await storeOriginal(file);
@@ -14,7 +21,9 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
       if (metadata) metadataRefs.set(file, metadata);
     }
 
-    if (ext === 'pdf') {
+    if (mediaKind) {
+      await processMediaFile(file, mode);
+    } else if (ext === 'pdf') {
       await processPdfByPage(file, mode);
     } else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
       await processImageFile(file, mode);

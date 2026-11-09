@@ -38,12 +38,13 @@ window.renderCaseChat = function renderCaseChat() {
 
   container.innerHTML = caseData.chatMessages.map(msg => {
     const isUser = msg.role === "user";
-    const textHtml = esc(msg.text || "").replace(/\n/g, "<br />");
+    // Replies are Markdown (headings, lists, tables…); what the user typed is shown as written
+    const textHtml = isUser ? esc(msg.text || "").replace(/\n/g, "<br />") : Markdown.toHtml(msg.text || "");
     return `
       <div class="chat-msg ${isUser ? "chat-msg-user" : "chat-msg-assistant"}">
         <div class="chat-msg-bubble">
           <div class="chat-msg-author">${isUser ? "You" : "OpenCase AI"}</div>
-          <div class="chat-msg-content">${textHtml}</div>
+          <div class="chat-msg-content${isUser ? "" : " md"}">${textHtml}</div>
         </div>
       </div>
     `;
@@ -132,7 +133,7 @@ Instructions:
 1. Provide accurate, clear, and actionable legal and litigation assistance.
 2. Ground your analysis directly in the case facts, counts, timeline, and exhibits above.
 3. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-4. Keep answers readable with paragraphs and bullet points.`;
+4. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.`;
 
     const recentHistory = caseData.chatMessages.slice(-8, -1).map(m => ({
       role: m.role === "user" ? "user" : "assistant",

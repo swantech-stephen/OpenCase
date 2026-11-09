@@ -2,6 +2,12 @@
 window.renderSaveStatus = function renderSaveStatus(state) {
   const el = document.getElementById("saveStatus");
   if (!el) return;
+  if (IS_DEMO) {
+    el.textContent = "Demo · not saved";
+    el.className = "status-chip is-off";
+    el.title = "This is a demo. Changes last until you close or reload the page.";
+    return;
+  }
 
   if (state === "saving") {
     el.textContent = "Saving…";

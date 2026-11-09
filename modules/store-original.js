@@ -1,5 +1,6 @@
 // Function Module: storeOriginal
 window.storeOriginal = async function storeOriginal(file) {
+  if (IS_DEMO) return null; // nothing is uploaded in the demo
   try {
     const headers = {
       "Content-Type": "application/octet-stream",

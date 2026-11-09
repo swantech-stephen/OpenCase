@@ -1,7 +1,7 @@
 // File metadata for exhibits: reads it from the original upload and turns it into plain labelled rows.
 //
 // A metadata record is stored on the exhibit (exhibit.metadata is a list of them, one per original file):
-//   { originalId, kind: "image" | "pdf" | "other",
+//   { originalId, kind: "image" | "pdf" | "audio" | "video" | "other",
 //     file:   { name, type, size, lastModified (ISO text), sha256 },
 //     fields: { ...what was embedded in the file, see normalizeImage and normalizePdf },
 //     error:  "" or a short reason the embedded metadata couldn't be read,
@@ -12,7 +12,8 @@
 // formatted by hand, so what is shown never depends on the viewer's time zone.
 //
 // Dual-format: require()d in tests, imported as a module in the browser (sets window.ExhibitMetadata). Reading a file needs
-// exifr (images) and pdf.js (PDFs) to be loaded as globals; see extractMetadata.
+// exifr (images) and pdf.js (PDFs) to be loaded as globals, and probeMediaFile (process-media-file.js) for
+// recordings; see extractMetadata.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ExhibitMetadata = factory();
@@ -22,6 +23,9 @@
   const MAX_TEXT = 400;
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "tif", "tiff", "heic", "heif", "avif", "bmp"];
+  // Kept in step with media-exhibit.js, which decides what is imported as a recording
+  const AUDIO_EXTENSIONS = ["mp3", "wav", "m4a", "aac", "ogg", "oga", "opus", "flac", "weba", "amr", "aif", "aiff", "wma"];
+  const VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm", "ogv", "mkv", "avi", "3gp", "wmv", "mpg", "mpeg"];
 
   const ORIENTATIONS = {
     1: "Normal",
@@ -294,12 +298,16 @@
 
   // --- Records ------------------------------------------------------------------------------
 
-  /** "image", "pdf" or "other" from the file name and MIME type */
+  /** "image", "pdf", "audio", "video" or "other" from the file name and MIME type */
   function kindOf(name, type) {
     const mime = typeof type === "string" ? type.toLowerCase() : "";
     const ext = typeof name === "string" && name.includes(".") ? name.split(".").pop().toLowerCase() : "";
     if (mime === "application/pdf" || ext === "pdf") return "pdf";
     if (mime.startsWith("image/") || IMAGE_EXTENSIONS.includes(ext)) return "image";
+    if (mime.startsWith("video/")) return "video";
+    if (mime.startsWith("audio/")) return "audio";
+    if (VIDEO_EXTENSIONS.includes(ext)) return "video";
+    if (AUDIO_EXTENSIONS.includes(ext)) return "audio";
     return "other";
   }
 
@@ -337,6 +345,28 @@
     return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   }
 
+  /** 75 -> "1:15", 3725 -> "1:02:05" */
+  function formatLength(seconds) {
+    if (seconds === null || seconds < 0) return "";
+    const total = Math.round(seconds);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const sec = String(total % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+  }
+
+  /** Length and picture size of a recording, from probeMediaFile's result */
+  function normalizeMedia(raw) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    const out = {};
+    const duration = finiteNumber(r.duration);
+    if (duration !== null && duration >= 0) out.duration = Math.round(duration * 1000) / 1000;
+    const width = positiveInt(r.width);
+    const height = positiveInt(r.height);
+    if (width && height) { out.width = width; out.height = height; }
+    return out;
+  }
+
   function cameraText(make, model) {
     if (make && model) return model.toLowerCase().startsWith(make.toLowerCase()) ? model : `${make} ${model}`;
     return make || model || "";
@@ -351,7 +381,7 @@
     const rec = record && typeof record === "object" ? record : {};
     const file = rec.file && typeof rec.file === "object" ? rec.file : {};
     const f = rec.fields && typeof rec.fields === "object" ? rec.fields : {};
-    const kind = rec.kind === "image" || rec.kind === "pdf" ? rec.kind : "other";
+    const kind = ["image", "pdf", "audio", "video"].includes(rec.kind) ? rec.kind : "other";
     const rows = [];
     const add = (label, value, extra) => {
       const text = typeof value === "string" ? value : "";
@@ -397,12 +427,18 @@
       const pages = positiveInt(f.pageCount);
       add("Pages", pages ? String(pages) : "");
       add("PDF version", textOf(f.pdfVersion));
+    } else if (kind === "audio" || kind === "video") {
+      add("Length", formatLength(finiteNumber(f.duration)));
+      const width = positiveInt(f.width);
+      const height = positiveInt(f.height);
+      if (kind === "video") add("Picture size", width && height ? `${width} × ${height} px` : "");
     }
 
     const embedded = rows.length - rows.filter(r => ["Source file", "Type", "Size", "File modified", "SHA-256"].includes(r.label)).length;
     let note = textOf(rec.error);
     if (!note && embedded === 0 && kind === "image") note = "No camera, date or location information is embedded in this image.";
     if (!note && embedded === 0 && kind === "pdf") note = "No document information is embedded in this PDF.";
+    if (!note && embedded === 0 && (kind === "audio" || kind === "video")) note = "This browser couldn't read the length of this recording.";
     return { rows, note };
   }
 
@@ -446,7 +482,7 @@
 
   /**
    * Reads the metadata from the untouched file (a File or Blob). "original" is the server's reference to the
-   * stored copy; "lib" can supply { exifr, pdfjsLib } instead of the page's globals. Always resolves with a
+   * stored copy; "lib" can supply { exifr, pdfjsLib, probeMedia } instead of the page's globals. Always resolves with a
    * record: a file that can't be read still gets its name, type, size, dates and hash.
    */
   async function extractMetadata(file, original, lib = {}) {
@@ -464,6 +500,10 @@
     try {
       if (kind === "image") fields = await readImageFields(file, lib.exifr || globals.exifr);
       else if (kind === "pdf") fields = await readPdfFields(file, lib.pdfjsLib || globals.pdfjsLib);
+      else if (kind === "audio" || kind === "video") {
+        const probe = lib.probeMedia || globals.probeMediaFile;
+        if (probe) fields = normalizeMedia(await probe(file));
+      }
     } catch (err) {
       error = readErrorText(err);
     }
@@ -472,6 +512,6 @@
 
   return {
     kindOf, textOf, parseDate, parsePdfDate, toIsoUtc, formatDate, formatCoordinates, normalizeGps,
-    normalizeImage, normalizePdf, buildRecord, describe, extractMetadata, ORIENTATIONS
+    normalizeImage, normalizePdf, normalizeMedia, buildRecord, describe, extractMetadata, ORIENTATIONS
   };
 });
