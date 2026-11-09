@@ -313,3 +313,22 @@ test("other file types only get the file details", async () => {
   assert.equal(rec.error, "");
   assert.equal(rec.file.sha256, HASH);
 });
+
+test("recordings: kindOf, the stored fields and what is shown", async () => {
+  assert.equal(M.kindOf("call.mp3", ""), "audio");
+  assert.equal(M.kindOf("clip", "video/mp4"), "video");
+  assert.equal(M.kindOf("door-cam.MOV", "application/octet-stream"), "video");
+  assert.deepEqual(M.normalizeMedia({ duration: 75.4321, width: 1920, height: 1080 }), { duration: 75.432, width: 1920, height: 1080 });
+  assert.deepEqual(M.normalizeMedia({ duration: Infinity, width: 0 }), {});
+
+  const file = { name: "voicemail.m4a", type: "audio/mp4", size: 2048, lastModified: 0 };
+  const rec = await M.extractMetadata(file, null, { probeMedia: async () => ({ duration: 3725 }), sha256: "" });
+  assert.equal(rec.kind, "audio");
+  const shown = M.describe(rec);
+  assert.deepEqual(shown.rows.find(r => r.label === "Length"), { label: "Length", value: "1:02:05" });
+  assert.equal(shown.note, "");
+
+  const video = M.describe({ kind: "video", file: { name: "a.mp4" }, fields: { duration: 5, width: 640, height: 480 } });
+  assert.ok(video.rows.some(r => r.label === "Picture size" && r.value === "640 × 480 px"));
+  assert.match(M.describe({ kind: "audio", file: { name: "a.wav" }, fields: {} }).note, /couldn't read the length/);
+});

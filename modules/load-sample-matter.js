@@ -3,7 +3,8 @@ window.loadSampleMatter = async function loadSampleMatter(key) {
   const sample = SAMPLE_MATTERS[key] || DEMO_CASES[key];
   if (!sample) return;
 
-  if (caseHasContent()) {
+  // In the demo every case is a sample, so switching between them doesn't need a warning
+  if (!IS_DEMO && caseHasContent()) {
     const confirmed = await confirmDialog({
       title: "Replace the current case?",
       message: `Loading the sample "${sample.label}" replaces the case in this browser. Save it to the cloud first if you want to keep it.`,

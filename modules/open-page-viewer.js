@@ -110,7 +110,11 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     }
 
     stage.replaceChildren();
-    if (page.imageBase64) {
+    if (page.media) {
+      stage.className = "pv-stage is-media";
+      setImageControls(false);
+      stage.append(mediaPanel(page, pageName));
+    } else if (page.imageBase64) {
       stage.className = "pv-stage is-image";
       setImageControls(true);
       const img = new Image();
@@ -141,6 +145,65 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       stage.append(textPanel(text || "No preview is available for this page.", !text));
     }
   }
+
+  // A recording page: the player (or its slip sheet when it can't play here) and its transcript / notes
+  function mediaPanel(page, pageName) {
+    const panel = document.createElement("div");
+    panel.className = "pv-media";
+
+    const fallback = () => {
+      const img = new Image();
+      img.className = "pv-media-slip";
+      img.alt = pageName;
+      if (page.imageBase64) img.src = page.imageBase64;
+      const note = document.createElement("p");
+      note.className = "pv-media-note";
+      note.textContent = "This recording can't be played here. Download the original to listen to or watch it.";
+      player.replaceWith(img);
+      panel.insertBefore(note, img.nextSibling);
+    };
+
+    const url = mediaPlaybackUrl(page);
+    const player = document.createElement(page.media.kind === "video" ? "video" : "audio");
+    player.className = `pv-player is-${page.media.kind === "video" ? "video" : "audio"}`;
+    player.controls = true;
+    player.preload = "metadata";
+    player.playsInline = true;
+    player.setAttribute("aria-label", `${pageName}: ${MediaExhibit.summary(page.media)}`);
+    if (page.media.kind === "video" && page.imageBase64) player.poster = page.imageBase64;
+    player.addEventListener("error", fallback, { once: true });
+    panel.append(player);
+    if (url) player.src = url;
+    else queueMicrotask(fallback);
+
+    const info = document.createElement("p");
+    info.className = "pv-media-info";
+    info.textContent = MediaExhibit.summary(page.media);
+    panel.append(info);
+
+    const readOnly = !!window.isSharedReadOnly;
+    const fieldId = `pvTranscript${Date.now()}`;
+    const label = document.createElement("label");
+    label.className = "field-label";
+    label.htmlFor = fieldId;
+    label.textContent = "Transcript or notes";
+    const transcript = document.createElement("textarea");
+    transcript.id = fieldId;
+    transcript.className = "field-input pv-transcript";
+    transcript.rows = 6;
+    transcript.value = page.rawText || "";
+    transcript.readOnly = readOnly;
+    transcript.placeholder = readOnly ? "No transcript has been entered." : "Type or paste what is said, with times (for example 0:42). The AI and the binder use this text.";
+    let saveTimer = null;
+    transcript.addEventListener("input", () => {
+      page.rawText = transcript.value;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { saveCaseState(); transcriptChanged = true; }, 300);
+    });
+    panel.append(label, transcript);
+    return panel;
+  }
+  let transcriptChanged = false;
 
   function textPanel(text, isEmpty) {
     const panel = document.createElement("div");
@@ -196,6 +259,8 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Typing a transcript, or using the player's own keys, must not page or zoom the viewer
+    if (e.target.closest?.("textarea, input, audio, video")) return;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (arrow && e.shiftKey) {
       // Shift + arrows: move a zoomed page
@@ -229,8 +294,11 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     if (closed) return;
     closed = true;
     resizeObserver.disconnect();
+    stage.querySelectorAll("audio, video").forEach(player => player.pause());
     if (dialog.open) dialog.close();
     dialog.remove();
+    // A transcript typed in the viewer shows up in the page cards and case context
+    if (transcriptChanged || stage.querySelector(".pv-transcript")) { saveCaseState(); renderAll(); }
     const back = origin?.isConnected ? origin : (buttonFor(pageIdx) || buttonFor(view.index));
     back?.focus();
   }

@@ -122,6 +122,11 @@ const requireAuthOrShare = (req, res, next) => {
   if (req.cookies.token) {
     return requireAuth(req, res, next);
   }
+  // The no-account demo (/demo) only needs the front-end files; it never reaches a user's data
+  if (req.cookies.demo === '1') {
+    req.isDemo = true;
+    return next();
+  }
   const shareToken = req.cookies.share_token || req.query.share;
   if (shareToken && /^[0-9a-f]{32}$/.test(shareToken)) {
     return db.get(`SELECT user_id FROM case_shares WHERE token = ?`, [shareToken], (err, row) => {
@@ -460,7 +465,9 @@ app.post('/api/originals', requireAuth, async (req, res) => {
   }
 });
 
-// Download: only files in the signed-in user's own folder can be found
+// Download: only files in the signed-in user's own folder can be found.
+// ?inline=1 lets the page viewer play an audio or video original in place (sendFile answers the range
+// requests used for seeking); every other type is always sent as a download.
 app.get('/api/originals/:id', requireAuth, async (req, res) => {
   const paths = originalPaths(req.user.id, req.params.id);
   if (!paths) return res.status(404).json({ error: 'Original not found' });
@@ -470,9 +477,10 @@ app.get('/api/originals/:id', requireAuth, async (req, res) => {
     await fs.promises.access(paths.data);
 
     const asciiName = meta.name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\%]/g, '_');
+    const playable = req.query.inline === '1' && /^(audio|video)\//.test(meta.type);
     res.set({
       'Content-Type': meta.type,
-      'Content-Disposition': `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
+      'Content-Disposition': `${playable ? 'inline' : 'attachment'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
       'Content-Security-Policy': 'sandbox',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
@@ -534,6 +542,14 @@ app.get('/', (req, res) => {
   }
 });
 
+// No-account demo (issue #56): the workspace with a fictional demo case, linked from the sales page.
+// The cookie only unlocks the front-end files (see requireAuthOrShare); every /api route still needs an account,
+// and the page saves nothing (modules/demo-workspace.js).
+app.get('/demo', (req, res) => {
+  res.cookie('demo', '1', { httpOnly: true, sameSite: 'lax' });
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {
@@ -554,12 +570,13 @@ APP_ASSETS.forEach((file) => {
   });
 });
 
-// Read-only demo cases (the same data as the "Demo cases" menu), for trying the app or scripting against it
-app.get('/api/demo-cases', requireAuth, (req, res) => {
+// Read-only demo cases (the same data as the "Demo cases" menu), for trying the app or scripting against it.
+// Public: the cases are fictional, and the sales page lists them to open in the demo.
+app.get('/api/demo-cases', (req, res) => {
   res.json({ demoCases: DemoCases.list() });
 });
 
-app.get('/api/demo-cases/:key', requireAuth, (req, res) => {
+app.get('/api/demo-cases/:key', (req, res) => {
   const { key } = req.params;
   if (!Object.prototype.hasOwnProperty.call(DemoCases.DEMO_CASES, key)) {
     return res.status(404).json({ error: 'Demo case not found' });

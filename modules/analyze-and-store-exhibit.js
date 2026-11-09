@@ -49,7 +49,8 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
 
       pageChunk.forEach((pg, idx) => {
         const pageNum = i + idx + 1;
-        const cleanOCRText = sanitizePromptText(pg.rawText || pg.extractedText || "");
+        // A recording page carries its length and file details, then whatever transcript the user typed
+        const cleanOCRText = sanitizePromptText(pg.media ? MediaExhibit.contextText(pg) : (pg.rawText || pg.extractedText || ""));
         
         contentBlocks.push({
           type: "text",

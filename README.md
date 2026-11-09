@@ -11,6 +11,8 @@ Open http://localhost:13641. The first account you register becomes the admin; l
 
 To look around without real data, choose **More → Sample matters** in the workspace. There is one represented-by-counsel matter and one self-represented matter, and every name and detail in them is fictional.
 
+Visitors who are not signed in see the sales page at `/`. Its demo links open `/demo`, the full workspace on one of the fictional demo cases, with no account. Nothing done in the demo is saved or uploaded.
+
 **More → Demo cases** loads four fuller cases based on public-domain fairy tales (Three Little Pigs, Goldilocks, Jack and the Beanstalk, Hansel and Gretel). Between them they cover plaintiff and defendant sides, represented and self-represented filers, and all three court types. Each has counts with answers, a chronology with mixed admission statuses, discovery, and exhibits with small generated pictures. The data is in `modules/demo-cases.js`. Signed-in users can also read it as JSON from `GET /api/demo-cases` and `GET /api/demo-cases/:key`.
 
 ## Configuration
@@ -21,7 +23,7 @@ To look around without real data, choose **More → Sample matters** in the work
 | `AI_KEY_SECRET` | random, saved in `data/ai-key-secret` | Encrypts the AI provider API keys stored on the server (see [AI features](#ai-features)). Set it explicitly in Docker or anywhere `data/` may be rebuilt. Changing it makes saved keys unreadable, so they have to be entered again. |
 | `PORT` | `13641` | |
 | `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |
-| `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. |
+| `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. Raise it if you add long video recordings as exhibits. |
 | `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
 
 ## Docker
