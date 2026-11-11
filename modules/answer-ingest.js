@@ -356,7 +356,7 @@
       if (!item || typeof item !== "object") return;
       const fromStatus = item.status || "Pending";
       const fromResponse = str(item.response);
-      const toResponse = mergeNote(fromResponse, responseNote(entry));
+      const toResponse = responseNote(entry);
       if (fromStatus === entry.status && toResponse === fromResponse) return;
       changes.push({
         id: `timeline-${ref.index}`,
