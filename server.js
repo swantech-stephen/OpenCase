@@ -529,16 +529,16 @@ app.get('/', (req, res) => {
     return db.get(`SELECT user_id FROM case_shares WHERE token = ?`, [shareToken], (err, row) => {
       if (!err && row) {
         res.cookie('share_token', shareToken, { httpOnly: true, sameSite: 'lax' });
-        return res.sendFile(path.join(__dirname, 'index.html'));
+        return res.sendFile(path.join(__dirname, 'opencase.html'));
       }
       return res.redirect('/login.html?error=invalid_share');
     });
   }
   if (req.cookies.token){
-    res.sendFile(path.join(__dirname, 'index.html'));
+    res.sendFile(path.join(__dirname, 'opencase.html'));
   }
   else{
-    res.sendFile(path.join(__dirname, 'sales.html'));
+    res.sendFile(path.join(__dirname, 'index.html'));
   }
 });
 
@@ -547,7 +547,7 @@ app.get('/', (req, res) => {
 // and the page saves nothing (modules/demo-workspace.js).
 app.get('/demo', (req, res) => {
   res.cookie('demo', '1', { httpOnly: true, sameSite: 'lax' });
-  res.sendFile(path.join(__dirname, 'index.html'));
+  res.sendFile(path.join(__dirname, 'opencase.html'));
 });
 
 app.get('/shared/:token', (req, res) => {

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCase</title>
+  <script>try{var t=localStorage.getItem('opencase-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/lib/browser.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  </script>
+</head>
+<body>
+
+  <header class="app-bar">
+    <span class="brand">OpenCase</span>
+    <span id="matterTitle" class="matter-title">New case</span>
+    <div class="app-bar-status">
+      <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
+      <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
+      <button type="button" class="btn account-only" onclick="openAiSettings()">AI settings</button>
+    </div>
+    <button type="button" id="themeToggle" class="btn" onclick="cycleTheme()">Theme: System</button>
+    <a id="admin-link" href="/admin" class="hidden">Admin</a>
+    <button type="button" class="btn account-only" onclick="handleLogout()">Log out</button>
+  </header>
+
+  <div id="app-container">
+
+    <!-- WORKSPACE (first on mobile) -->
+    <main id="workspace">
+      <div class="header-bar">
+        <h2>Case workspace</h2>
+        <div class="header-actions">
+          <label class="role-selector-container" for="partyRoleSelect">
+            <span class="field-label">Our side</span>
+            <select id="partyRoleSelect" class="field-input" onchange="handleRoleChange(this.value)">
+              <option value="PLAINTIFF">Plaintiff</option>
+              <option value="DEFENDANT">Defendant</option>
+            </select>
+          </label>
+          <button id="startBtn" type="button" class="btn" data-requires-ai onclick="startCase()">Analyze case</button>
+          <details class="menu">
+            <summary class="btn btn-primary">New document</summary>
+            <div class="menu-list align-left">
+              <button type="button" class="menu-item" id="newPleadingMenuItem" onclick="generateLegalPleading()">Complaint</button>
+              <button type="button" class="menu-item" onclick="generateRequestForAdmissions()">Requests for admission</button>
+              <button type="button" class="menu-item" onclick="generateInterrogatories()">Interrogatories</button>
+              <button type="button" class="menu-item" onclick="generateRequestForDocuments()">Requests for production</button>
+              <div class="menu-divider"></div>
+              <div class="menu-heading">Our responses to the other side</div>
+              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('interrogatories')">Answers to interrogatories</button>
+              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('documentRequests')">Responses to requests for production</button>
+              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('admissions')">Responses to requests for admission</button>
+            </div>
+          </details>
+          <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
+          <button id="cloudSaveBtn" type="button" class="btn account-only">Save to cloud</button>
+          <button id="shareCaseBtn" type="button" class="btn account-only" onclick="openShareDialog()">Share</button>
+          <details class="menu">
+            <summary class="btn">More</summary>
+            <div class="menu-list">
+              <button type="button" class="menu-item account-only" id="cloudLoadBtn">Load from cloud</button>
+              <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON)</button>
+              <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file (JSON)</button>
+              <div class="menu-divider"></div>
+              <div class="menu-heading">Sample matters</div>
+              <button type="button" class="menu-item" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
+              <button type="button" class="menu-item" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
+              <div class="menu-divider"></div>
+              <div class="menu-heading">Demo cases (fairy tales)</div>
+              <div id="demoCasesMenu"></div>
+              <div class="menu-divider"></div>
+              <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
+            </div>
+          </details>
+          <input type="file" id="importJsonInput" accept=".json" hidden onchange="importCaseJSON(event)">
+        </div>
+      </div>
+
+      <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
+        <h3 id="gettingStartedTitle">Build your case in four steps</h3>
+        <ol>
+          <li>Fill in the <strong>case details</strong>: court, county, parties and who is filing.</li>
+          <li>Add <strong>evidence</strong> in the panel on the left. Each file becomes an exhibit.</li>
+          <li>Build the <strong>chronology</strong>. Type <kbd>#</kbd> in an event to cite an exhibit.</li>
+          <li>Create <strong>documents</strong> and <strong>export the binder</strong> for court.</li>
+        </ol>
+        <div class="sample-actions">
+          <span class="muted">Want to look around first? Load a sample matter:</span>
+          <button type="button" class="btn" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
+          <button type="button" class="btn" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
+        </div>
+      </section>
+
+      <div id="aiPromptBox" class="prompt-box hidden" role="region" aria-label="Question from the AI assistant">
+        <p id="aiQuestionText">AI question will appear here.</p>
+        <div class="input-group">
+          <label for="userInput" class="visually-hidden">Your answer</label>
+          <input type="text" id="userInput" placeholder="Type your answer and press Enter">
+          <button type="button" class="btn btn-primary" onclick="handleUserSubmit()">Submit answer</button>
+        </div>
+      </div>
+
+      <section class="output-section" aria-labelledby="actionsTitle">
+        <h4 id="actionsTitle">Actions required</h4>
+        <div id="actionItemsList"></div>
+      </section>
+
+      <!-- TWO-COLUMN CLERK CONTAINER -->
+      <div class="clerk-grid-container">
+        
+        <!-- CLERK CALENDAR (LEFT COLUMN) -->
+        <section class="output-section" aria-labelledby="clerkCalendarTitle" style="margin: 0;">
+          <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h4 id="clerkCalendarTitle">Clerk Calendar</h4>
+            <button type="button" class="btn-action" onclick="showAddCalendarEventModal()">+ Add Event</button>
+          </div>
+          <p class="section-hint">Track filing deadlines, court dates, and clerk acceptance milestones.</p>
+
+          <div id="clerkCalendarList" class="calendar-events-list" style="margin-top: 12px;"></div>
+        </section>
+
+        <!-- CLERK ACCEPTED DOCUMENTS (RIGHT COLUMN) -->
+        <section class="output-section" aria-labelledby="clerkDocsTitle" style="margin: 0;">
+          <div class="section-header">
+            <h4 id="clerkDocsTitle">Clerk Accepted Documents</h4>
+          </div>
+          <p class="section-hint">Upload or archive court-stamped pleadings, accepted motions, and official filings here.</p>
+
+          <div class="drop-zone" id="clerkDocsDropZone" role="button" tabindex="0" aria-label="Upload clerk accepted documents">
+            <strong>Drop court filings here</strong>
+            <span>or click to browse</span>
+            <input type="file" id="clerkDocsInput" hidden multiple>
+          </div>
+
+          <ul id="clerkDocsList" class="drafts-list" style="margin-top: 12px;"></ul>
+        </section>
+
+      </div>
+
+      <section class="output-section" aria-labelledby="documentsTitle">
+        <div class="section-header">
+          <h4 id="documentsTitle">Documents</h4>
+        </div>
+        <p class="section-hint">Each document you create is kept here. Creating a new one never overwrites an earlier draft.</p>
+        <ul id="draftsList" class="drafts-list"></ul>
+      </section>
+
+      <section class="output-section" aria-labelledby="caseDetailsTitle">
+        <h4 id="caseDetailsTitle">Case details</h4>
+        <div id="caseInfoContainer"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="chronologyTitle">
+        <h4 id="chronologyTitle">Chronology</h4>
+        <p class="section-hint">Facts in date order. Statuses track the other side's admissions.</p>
+        <div id="timelineList"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="claimTitle">
+        <h4 id="claimTitle">Counts</h4>
+        <p class="section-hint">Each claim in the case, with the answer or defense to it. The complaint and the answer list the counts in this order.</p>
+        <div id="countsList"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="reliefTitle">
+        <h4 id="reliefTitle">Prayer for relief</h4>
+        <div id="reliefSummaryView"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="interrogatoriesTitle">
+        <h4 id="interrogatoriesTitle">Interrogatories</h4>
+        <p class="section-hint">Each question and the other side's answer. New interrogatory documents print this list in this order.</p>
+        <div id="interrogatoriesList"></div>
+      </section>
+
+      <section class="output-section" aria-labelledby="documentRequestsTitle">
+        <h4 id="documentRequestsTitle">Requests for production</h4>
+        <p class="section-hint">Each document request and the other side's response. New requests for production print this list in this order.</p>
+        <div id="documentRequestsList"></div>
+      </section>
+
+      
+    </main>
+
+    <!-- EVIDENCE -->
+    <aside id="sidebar-left" aria-labelledby="evidenceTitle">
+      <h3 id="evidenceTitle" class="panel-heading">Evidence</h3>
+      <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file becomes an exhibit.</p>
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Add evidence files">
+        <strong>Drop files here</strong>
+        <span>or click to browse</span>
+        <input type="file" id="fileInput" hidden multiple>
+      </div>
+      <div id="exhibitList"></div>
+
+      <h3 id="answerTitle" class="panel-heading panel-heading-section">The other side's answer</h3>
+      <p class="panel-hint">Upload the answer you were served. It's kept apart from the exhibits; more files add pages to it.</p>
+      <div class="drop-zone" id="answerDropZone" role="button" tabindex="0" aria-label="Upload the other side's answer">
+        <strong>Drop the answer here</strong>
+        <span>or click to browse</span>
+        <input type="file" id="answerInput" hidden multiple>
+      </div>
+      <div id="answerList"></div>
+
+      <!-- DISCOVERY DOCUMENTS -->
+      <h3 id="discoveryTitle" class="panel-heading panel-heading-section">Discovery Documents</h3>
+      <p class="panel-hint">Upload served discovery requests (Interrogatories, RFPs, RFAs) to review responses or ingest text.</p>
+      <div class="drop-zone" id="discoveryDropZone" role="button" tabindex="0" aria-label="Upload discovery documents">
+        <strong>Drop discovery files here</strong>
+        <span>or click to browse</span>
+        <input type="file" id="discoveryInput" hidden multiple>
+      </div>
+      <div id="discoveryList"></div>
+    </aside>
+
+    <!-- CHAT & ACTIVITY SIDEBAR -->
+    <aside id="sidebar-right" aria-label="Case Chat and Activity">
+      <div class="sidebar-tab-bar">
+        <button type="button" id="tabBtnChat" class="sidebar-tab active" onclick="switchRightTab('chat')">Chat</button>
+        <button type="button" id="tabBtnActivity" class="sidebar-tab" onclick="switchRightTab('activity')">Activity</button>
+      </div>
+
+      <!-- CHAT VIEW -->
+      <div id="caseChatPanel" class="case-chat-panel">
+        <div class="chat-header">
+          <div class="panel-heading" style="margin: 0;">Chat with OpenCase</div>
+          <button type="button" class="btn-action" onclick="clearCaseChat()" title="Clear chat history">Clear</button>
+        </div>
+        <p class="panel-hint" style="margin-top: 4px;">Ask questions about your case, evidence, timeline, or discuss strategy.</p>
+        
+        <div class="chat-suggestions">
+          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Summarize the claims and key defenses in this case.')">Summarize claims</button>
+          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('What evidence gaps or timeline inconsistencies exist in our chronology?')">Evidence gaps</button>
+          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Draft 3 key interrogatories for the opposing party based on the claims.')">Suggest questions</button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages-container" aria-live="polite"></div>
+
+        <form class="chat-input-form" onsubmit="handleCaseChatSubmit(event)">
+          <textarea id="chatInput" class="field-input chat-input" placeholder="Ask about this case or legal rules..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleCaseChatSubmit();}"></textarea>
+          <div class="chat-actions">
+            <span id="chatStatusText" class="chat-status muted"></span>
+            <button type="submit" id="chatSendBtn" class="btn btn-primary btn-chat-send" title="Send message">Send</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ACTIVITY VIEW -->
+      <div id="activityPanel" class="activity-panel hidden">
+        <h3 id="activityTitle" class="panel-heading">Activity</h3>
+        <div id="agentLog" aria-live="polite"></div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Document editor -->
+  <dialog id="pleadingModal" class="editor-dialog" aria-labelledby="pleadingTitle">
+    <div class="editor-header">
+      <h2 id="pleadingTitle">Document</h2>
+      <div class="editor-header-actions">
+        <button type="button" class="btn" onclick="printActiveDraft()">Print / Save PDF</button>
+        <button type="button" class="btn btn-primary" onclick="closeDraftEditor()">Done</button>
+      </div>
+    </div>
+    <div class="editor-body">
+      <div id="pleadingPaper" class="pleading-paper" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="pleadingTitle"></div>
+    </div>
+  </dialog>
+
+  <!-- Binder preview (sandboxed: no access to this page, cookies or storage) -->
+  <dialog id="binderModal" class="binder-dialog" aria-labelledby="binderTitle">
+    <div class="editor-header">
+      <h2 id="binderTitle">Case binder</h2>
+      <div class="editor-header-actions">
+        <span class="muted">Use Print in the binder to print or save a PDF.</span>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('binderModal').close()">Close</button>
+      </div>
+    </div>
+    <iframe id="binderFrame" class="binder-frame" sandbox="allow-scripts allow-modals" title="Case binder preview"></iframe>
+  </dialog>
+
+  <!-- Tag Autocomplete Dropdown -->
+  <div id="exhibitTagDropdown" class="tag-dropdown hidden" role="listbox" aria-label="Exhibits"></div>
+
+  <script type="module" src="./main.js"></script>
+  <script>
+    // Check role on app initialization
+    // Runs before the modules load, so it checks the address itself; the demo has no account
+    if (location.pathname.replace(/\/+$/, '') !== '/demo') fetch('/api/auth/me')
+      .then(res => res.json())
+      .then(data => {
+        if (data.user && data.user.role === 'admin') {
+          document.getElementById('admin-link')?.classList.remove('hidden');
+        }
+      }).catch(() => {});
+
+    async function handleLogout() {
+      // The browser copy is cleared on logout, so offer to keep unsynced work in the cloud first
+      if (hasUnsyncedChanges()) {
+        const choice = await openDialog({
+          title: "Save before logging out?",
+          message: "Some changes aren't saved to the cloud yet. Logging out removes this case from this browser.",
+          actions: [
+            { label: "Cancel", value: "cancel" },
+            { label: "Log out without saving", value: "discard" },
+            { label: "Save and log out", value: "save", variant: "primary" }
+          ]
+        });
+        if (!choice) return;
+        if (choice === "save") {
+          try {
+            await saveCaseToCloud();
+          } catch (err) {
+            notify(`Couldn't save to the cloud, so you're still logged in: ${err.message}`, "error");
+            return;
+          }
+        }
+      }
+
+      await clearLocalCaseState();
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } finally {
+        window.location.href = '/login.html';
+      }
+    }
+
+    async function resetCaseData() {
+      const confirmed = await confirmDialog({
+        title: "Start over with an empty case?",
+        message: "This clears the case in this browser. Your cloud copy stays until you save over it.",
+        confirmLabel: "Start over",
+        danger: true
+      });
+      if (confirmed) {
+        startEmptyCase();
+        notify("Started a new, empty case.", "success");
+      }
+    }
+
+    function exportCaseJSON(cloud=false) {
+  // Make sure edits in an open document are in caseData before exporting
+  flushActiveDraft();
+
+  // 2. Export the updated caseData object
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(caseData, null, 2));
+
+  // Cloud save only needs the payload; don't also trigger a file download
+  if (cloud === true) {
+    return dataStr;
+  }
+
+  const downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", `case_backup_${new Date().toISOString().slice(0,10)}.json`);
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+}
+
+    function triggerImportJSON() {
+      document.getElementById('importJsonInput').click();
+    }
+// --- Core Import Handler: Accepts Object or JSON String ---
+function processCaseData(payload, sourceName = "Imported Data") {
+  try {
+    let importedData = payload;
+
+    // 1. If payload is a string, check if it's a Data URL and clean it up
+    if (typeof importedData === "string") {
+      let str = importedData.trim();
+      if (str.startsWith("data:")) {
+        str = decodeURIComponent(str.substring(str.indexOf(",") + 1));
+      }
+      importedData = JSON.parse(str);
+    }
+
+    // 2. Validate and populate caseData (Exact original logic)
+    if (typeof importedData === "object" && importedData !== null && Array.isArray(importedData.exhibits)) {
+      closeDraftEditor();
+      caseData = importedData;
+
+      // Convert old flat format exhibits to Page 1 format upon import
+      migrateExhibitsToGroupedFormat();
+      normalizeCaseData();
+
+      renderAll();
+
+      logAI("Case Imported", `Successfully imported "${sourceName}".`);
+      notify(`Loaded "${sourceName}".`, "success");
+      return true;
+    } else {
+      notify("That file isn't an OpenCase case file.", "error");
+    }
+  } catch (err) {
+    notify("Couldn't read that case file: " + err.message, "error");
+  }
+  return false;
+}
+
+// --- Event Handler: Manual File Picker ---
+function importCaseJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    processCaseData(e.target.result, file.name);
+  };
+
+  reader.readAsText(file);
+  event.target.value = '';
+}
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/idb-keyval/6.3.0/umd.js"></script>
+</body>
+</html>

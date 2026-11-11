@@ -3,422 +3,587 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenCase</title>
+  <title>OpenCase - Prepare your Georgia civil case in one place</title>
+  <meta name="description" content="OpenCase organizes evidence, deadlines, discovery and filings for Georgia civil cases. Self-hosted, with optional AI that can run on your own computer.">
   <script>try{var t=localStorage.getItem('opencase-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/lib/browser.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
-  <script>
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  </script>
+  <style>
+    /* Colors, type and radius are the dashboard's design tokens (style.css), so the sales page and the
+       workspace look like one product in light and dark. Keep these three blocks in step with style.css. */
+    :root {
+      color-scheme: light;
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --surface-2: #f7f7f5;
+      --border: #dcdfe4;
+      --border-strong: #b8bec8;
+      --text: #1c2430;
+      --text-muted: #566070;
+      --accent: #1f3a5f;
+      --accent-hover: #162b47;
+      --accent-soft: #e9eff7;
+      --accent-border: #c9d6e8;
+      --on-accent: #ffffff;
+      --appbar-bg: #1f3a5f;
+      --appbar-text: #ffffff;
+      --appbar-chip-bg: rgba(255, 255, 255, 0.14);
+      --appbar-btn-border: rgba(255, 255, 255, 0.45);
+      --appbar-btn-hover: rgba(255, 255, 255, 0.12);
+      --success: #17653a;
+      --success-bg: #e3f5ea;
+      --warning: #8a4b06;
+      --warning-bg: #fdf1dc;
+      --danger: #b42318;
+      --danger-bg: #fdecea;
+      --focus: #2563eb;
+      --dot-ok: #4ade80;
+      --radius: 6px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+      --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.18);
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-doc: Georgia, "Times New Roman", Times, serif;
+      --paper: #ffffff;
+      --paper-ink: #000000;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #14171c;
+        --surface: #1c2128;
+        --surface-2: #232a33;
+        --border: #333c48;
+        --border-strong: #4d596a;
+        --text: #e6e9ee;
+        --text-muted: #a5afbd;
+        --accent: #8fb4e8;
+        --accent-hover: #adc9f0;
+        --accent-soft: #1f2d42;
+        --accent-border: #34496a;
+        --on-accent: #0d1a2c;
+        --appbar-bg: #18253a;
+        --appbar-text: #f1f4f8;
+        --appbar-chip-bg: rgba(255, 255, 255, 0.12);
+        --appbar-btn-border: rgba(255, 255, 255, 0.4);
+        --success: #6fd89a;
+        --success-bg: #12301f;
+        --warning: #f2b765;
+        --warning-bg: #3a2a0e;
+        --danger: #f4968d;
+        --danger-bg: #3f1b18;
+        --focus: #7fadff;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.5);
+        --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #14171c;
+      --surface: #1c2128;
+      --surface-2: #232a33;
+      --border: #333c48;
+      --border-strong: #4d596a;
+      --text: #e6e9ee;
+      --text-muted: #a5afbd;
+      --accent: #8fb4e8;
+      --accent-hover: #adc9f0;
+      --accent-soft: #1f2d42;
+      --accent-border: #34496a;
+      --on-accent: #0d1a2c;
+      --appbar-bg: #18253a;
+      --appbar-text: #f1f4f8;
+      --appbar-chip-bg: rgba(255, 255, 255, 0.12);
+      --appbar-btn-border: rgba(255, 255, 255, 0.4);
+      --success: #6fd89a;
+      --success-bg: #12301f;
+      --warning: #f2b765;
+      --warning-bg: #3a2a0e;
+      --danger: #f4968d;
+      --danger-bg: #3f1b18;
+      --focus: #7fadff;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.5);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    /* --- Base --- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 16px; line-height: 1.55; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .muted { color: var(--text-muted); }
+    h1, h2, h3 { color: var(--text); line-height: 1.2; font-weight: 700; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); letter-spacing: -0.01em; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+    h3 { font-size: 1.05rem; font-weight: 600; }
+    .section { padding: 72px 0; border-top: 1px solid var(--border); }
+    .section.alt { background: var(--surface); }
+    .section-head { max-width: 720px; margin-bottom: 36px; }
+    .section-head p { margin-top: 10px; color: var(--text-muted); }
+    .eyebrow { display: inline-block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+
+    /* --- Buttons (as in the workspace) --- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius);
+      background: var(--surface); color: var(--text); font: inherit; font-weight: 600; font-size: 0.95rem;
+      text-decoration: none; cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--text-muted); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-lg { padding: 12px 22px; font-size: 1rem; }
+
+    /* --- App bar (the workspace's header) --- */
+    .app-bar { position: sticky; top: 0; z-index: 10; background: var(--appbar-bg); color: var(--appbar-text); }
+    .app-bar .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+    .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: 0.2px; color: var(--appbar-text); text-decoration: none; }
+    .app-bar nav { display: flex; gap: 20px; flex: 1; }
+    .app-bar nav a { color: var(--appbar-text); opacity: 0.88; text-decoration: none; font-size: 0.92rem; font-weight: 500; }
+    .app-bar nav a:hover { opacity: 1; text-decoration: underline; }
+    .app-bar .actions { display: flex; gap: 8px; margin-left: auto; }
+    .app-bar .btn { background: transparent; border-color: var(--appbar-btn-border); color: var(--appbar-text); font-size: 0.9rem; padding: 7px 14px; }
+    .app-bar .btn:hover { background: var(--appbar-btn-hover); }
+    .app-bar .btn-primary { background: var(--appbar-text); border-color: var(--appbar-text); color: var(--appbar-bg); }
+    .app-bar .btn-primary:hover { background: var(--accent-soft); }
+    @media (max-width: 860px) { .app-bar nav { display: none; } }
+    @media (max-width: 420px) { .app-bar .actions .btn:not(.btn-primary) { display: none; } }
+
+    /* --- Hero --- */
+    .hero { padding: 72px 0 64px; }
+    .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+    .hero p.lead { margin-top: 18px; font-size: 1.15rem; color: var(--text-muted); max-width: 560px; }
+    .hero .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
+      font-size: 0.8rem; font-weight: 600; margin-bottom: 18px;
+    }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot-ok); }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; font-size: 0.88rem; color: var(--text-muted); list-style: none; }
+    .facts li::before { content: "✓"; color: var(--success); font-weight: 700; margin-right: 6px; }
+    @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
+
+    /* Workspace preview: a small picture of the real workspace, drawn with its own styles */
+    .preview { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow-lg); font-size: 0.8rem; }
+    .preview-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--appbar-bg); color: var(--appbar-text); }
+    .preview-bar b { font-size: 0.85rem; }
+    .preview-bar span { opacity: 0.9; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-chip { padding: 2px 8px; border-radius: 999px; background: var(--appbar-chip-bg); font-size: 0.7rem; white-space: nowrap; }
+    .preview-body { display: grid; grid-template-columns: 0.9fr 1.3fr; gap: 10px; padding: 10px; }
+    .pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+    .pane h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 8px; }
+    .pane + .pane { margin-top: 10px; }
+    .ex { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+    .ex:first-of-type { border-top: 0; }
+    .thumb { width: 26px; height: 34px; flex-shrink: 0; background: var(--paper); border: 1px solid var(--border-strong); border-radius: 2px; position: relative; }
+    .thumb::after { content: ""; position: absolute; inset: 6px 5px auto; height: 14px; background: repeating-linear-gradient(var(--border-strong) 0 1px, transparent 1px 4px); }
+    .thumb.media { background: #1c2430; }
+    .thumb.media::after { inset: 11px auto auto 9px; width: 0; height: 0; background: none; border-left: 9px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+    .ex small { display: block; color: var(--text-muted); }
+    .bates { margin-left: auto; font-family: ui-monospace, Consolas, monospace; font-size: 0.68rem; color: var(--text-muted); }
+    .event { padding: 6px 0; border-top: 1px solid var(--border); }
+    .event:first-of-type { border-top: 0; }
+    .event b { color: var(--text); }
+    .cite { color: var(--accent); font-weight: 600; }
+    .action { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: var(--radius); background: var(--warning-bg); color: var(--warning); margin-top: 6px; }
+    .action.ok { background: var(--success-bg); color: var(--success); }
+    @media (max-width: 520px) { .preview-body { grid-template-columns: 1fr; } }
+
+    /* --- Cards and grids --- */
+    .grid { display: grid; gap: 20px; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px; box-shadow: var(--shadow); }
+    .section.alt .card { background: var(--bg); }
+    .card h3 { margin-bottom: 8px; }
+    .card p { color: var(--text-muted); font-size: 0.95rem; }
+    .card ul { margin-top: 12px; padding-left: 18px; color: var(--text); font-size: 0.92rem; }
+    .card li { margin: 4px 0; }
+    .icon { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; margin-bottom: 14px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); margin-bottom: 10px; }
+
+    /* --- Steps --- */
+    .steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .steps li { counter-increment: step; position: relative; padding-top: 48px; }
+    .steps li::before {
+      content: counter(step); position: absolute; top: 0; left: 0; width: 36px; height: 36px; border-radius: 50%;
+      display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700;
+    }
+    .steps h3 { margin-bottom: 6px; }
+    .steps p { color: var(--text-muted); font-size: 0.95rem; }
+    @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+
+    /* --- Demo picker --- */
+    .demo-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 720px) { .demo-list { grid-template-columns: 1fr; } }
+    .demo-case { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
+    .demo-case:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .demo-case h3 { margin: 0; }
+    .demo-case .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .demo-case .meta .tag { margin: 0; }
+    .demo-case .open { margin-top: auto; font-weight: 600; color: var(--accent); font-size: 0.92rem; }
+    .demo-note { font-size: 0.9rem; color: var(--text-muted); margin-top: 14px; }
+
+    /* --- Plans --- */
+    .plan { display: flex; flex-direction: column; }
+    .plan .price { font-size: 1.6rem; font-weight: 700; color: var(--text); margin: 4px 0 2px; }
+    .plan .price small { font-size: 0.9rem; font-weight: 500; color: var(--text-muted); }
+    .plan .btn { margin-top: 20px; align-self: flex-start; }
+    .plan.featured { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+
+    /* --- FAQ --- */
+    .faq { max-width: 820px; }
+    .faq details { border-bottom: 1px solid var(--border); padding: 16px 0; }
+    .faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--accent); font-weight: 700; }
+    .faq details[open] summary::after { content: "−"; }
+    .faq details p { margin-top: 10px; color: var(--text-muted); }
+
+    /* --- Closing call to action and footer --- */
+    .closing { background: var(--appbar-bg); color: var(--appbar-text); text-align: center; padding: 64px 0; }
+    .closing h2 { color: var(--appbar-text); }
+    .closing p { opacity: 0.9; margin: 10px auto 24px; max-width: 600px; }
+    .closing .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+    .closing .btn { background: transparent; border-color: var(--appbar-btn-border); color: var(--appbar-text); }
+    .closing .btn:hover { background: var(--appbar-btn-hover); }
+    .closing .btn-primary { background: var(--appbar-text); border-color: var(--appbar-text); color: var(--appbar-bg); }
+    .closing .btn-primary:hover { background: var(--accent-soft); }
+    footer { padding: 28px 0 40px; font-size: 0.85rem; color: var(--text-muted); }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+    footer p { max-width: 720px; }
+  </style>
 </head>
 <body>
 
   <header class="app-bar">
-    <span class="brand">OpenCase</span>
-    <span id="matterTitle" class="matter-title">New case</span>
-    <div class="app-bar-status">
-      <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
-      <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
-      <button type="button" class="btn account-only" onclick="openAiSettings()">AI settings</button>
+    <div class="wrap">
+      <a class="brand" href="/">OpenCase</a>
+      <nav aria-label="Sections">
+        <a href="#who">Who it's for</a>
+        <a href="#features">Features</a>
+        <a href="#demo">Demo</a>
+        <a href="#privacy">Your data</a>
+        <a href="#plans">Plans</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="actions">
+        <a class="btn" href="/login.html">Sign in</a>
+        <a class="btn btn-primary" href="/demo">Try the demo</a>
+      </div>
     </div>
-    <button type="button" id="themeToggle" class="btn" onclick="cycleTheme()">Theme: System</button>
-    <a id="admin-link" href="/admin" class="hidden">Admin</a>
-    <button type="button" class="btn account-only" onclick="handleLogout()">Log out</button>
   </header>
 
-  <div id="app-container">
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <span class="chip">For Georgia civil cases · Magistrate, State and Superior Court</span>
+          <h1>Prepare your Georgia civil case in one place.</h1>
+          <p class="lead">OpenCase keeps your evidence, chronology, discovery, deadlines and filings together, and puts them into a court-ready binder. Built for people representing themselves and for small firms, and you can host it yourself.</p>
+          <div class="cta">
+            <a class="btn btn-primary btn-lg" href="/demo">Try the demo, no account needed</a>
+            <a class="btn btn-lg" href="#who">Representing yourself?</a>
+          </div>
+          <ul class="facts">
+            <li>Self-hosted</li>
+            <li>Optional AI that can run on your computer</li>
+            <li>Bates numbering and binder export</li>
+          </ul>
+        </div>
 
-    <!-- WORKSPACE (first on mobile) -->
-    <main id="workspace">
-      <div class="header-bar">
-        <h2>Case workspace</h2>
-        <div class="header-actions">
-          <label class="role-selector-container" for="partyRoleSelect">
-            <span class="field-label">Our side</span>
-            <select id="partyRoleSelect" class="field-input" onchange="handleRoleChange(this.value)">
-              <option value="PLAINTIFF">Plaintiff</option>
-              <option value="DEFENDANT">Defendant</option>
-            </select>
-          </label>
-          <button id="startBtn" type="button" class="btn" data-requires-ai onclick="startCase()">Analyze case</button>
-          <details class="menu">
-            <summary class="btn btn-primary">New document</summary>
-            <div class="menu-list align-left">
-              <button type="button" class="menu-item" id="newPleadingMenuItem" onclick="generateLegalPleading()">Complaint</button>
-              <button type="button" class="menu-item" onclick="generateRequestForAdmissions()">Requests for admission</button>
-              <button type="button" class="menu-item" onclick="generateInterrogatories()">Interrogatories</button>
-              <button type="button" class="menu-item" onclick="generateRequestForDocuments()">Requests for production</button>
-              <div class="menu-divider"></div>
-              <div class="menu-heading">Our responses to the other side</div>
-              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('interrogatories')">Answers to interrogatories</button>
-              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('documentRequests')">Responses to requests for production</button>
-              <button type="button" class="menu-item" onclick="draftDiscoveryResponses('admissions')">Responses to requests for admission</button>
+        <div class="preview" aria-hidden="true">
+          <div class="preview-bar">
+            <b>OpenCase</b>
+            <span>Bruin v. Locke · Magistrate Court</span>
+            <span class="preview-chip">Saved to cloud</span>
+          </div>
+          <div class="preview-body">
+            <div>
+              <div class="pane">
+                <h4>Evidence</h4>
+                <div class="ex"><span class="thumb"></span><div>Exhibit 1<small>Lease agreement</small></div><span class="bates">DEF-0001</span></div>
+                <div class="ex"><span class="thumb"></span><div>Exhibit 2<small>Repair invoice</small></div><span class="bates">DEF-0004</span></div>
+                <div class="ex"><span class="thumb media"></span><div>Exhibit 3<small>Doorbell video · 0:42</small></div><span class="bates">DEF-0005</span></div>
+              </div>
             </div>
-          </details>
-          <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
-          <button id="cloudSaveBtn" type="button" class="btn account-only">Save to cloud</button>
-          <button id="shareCaseBtn" type="button" class="btn account-only" onclick="openShareDialog()">Share</button>
-          <details class="menu">
-            <summary class="btn">More</summary>
-            <div class="menu-list">
-              <button type="button" class="menu-item account-only" id="cloudLoadBtn">Load from cloud</button>
-              <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON)</button>
-              <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file (JSON)</button>
-              <div class="menu-divider"></div>
-              <div class="menu-heading">Sample matters</div>
-              <button type="button" class="menu-item" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
-              <button type="button" class="menu-item" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
-              <div class="menu-divider"></div>
-              <div class="menu-heading">Demo cases (fairy tales)</div>
-              <div id="demoCasesMenu"></div>
-              <div class="menu-divider"></div>
-              <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
+            <div>
+              <div class="pane">
+                <h4>Chronology</h4>
+                <div class="event"><b>Mar 3</b> Porridge left cooling on the table. <span class="cite">#[Exhibit 3, Pg 1]</span></div>
+                <div class="event"><b>Mar 4</b> Chair repaired for $86. <span class="cite">#[Exhibit 2, Pg 1]</span></div>
+              </div>
+              <div class="pane">
+                <h4>Actions required</h4>
+                <div class="action">Answer the claim · due in 6 days</div>
+                <div class="action ok">Requests for admission answered</div>
+              </div>
             </div>
-          </details>
-          <input type="file" id="importJsonInput" accept=".json" hidden onchange="importCaseJSON(event)">
+          </div>
         </div>
       </div>
+    </section>
 
-      <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
-        <h3 id="gettingStartedTitle">Build your case in four steps</h3>
-        <ol>
-          <li>Fill in the <strong>case details</strong>: court, county, parties and who is filing.</li>
-          <li>Add <strong>evidence</strong> in the panel on the left. Each file becomes an exhibit.</li>
-          <li>Build the <strong>chronology</strong>. Type <kbd>#</kbd> in an event to cite an exhibit.</li>
-          <li>Create <strong>documents</strong> and <strong>export the binder</strong> for court.</li>
+    <section id="who" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Who it's for</span>
+          <h2>One workspace for everyone working on the case</h2>
+          <p>OpenCase writes the right caption and signature block for whoever is filing, and keeps track of what is due next.</p>
+        </div>
+        <div class="grid grid-3">
+          <div class="card">
+            <span class="tag">Self-represented</span>
+            <h3>Filing without a lawyer</h3>
+            <p>Know what is due and when, in plain language, and keep every document in order.</p>
+            <ul>
+              <li>Self-represented captions and signature blocks</li>
+              <li>Deadlines worked out from what you were served</li>
+              <li>A four-step start: details, evidence, chronology, documents</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Solo and small firms</span>
+            <h3>Litigation support without the price</h3>
+            <p>Exhibits, Bates numbers, discovery and the trial binder, without per-matter e-discovery fees.</p>
+            <ul>
+              <li>Represented-party pleadings on pleading paper</li>
+              <li>Interrogatories, requests for production and admissions</li>
+              <li>Read-only share links for co-counsel or clients</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Legal aid and clinics</span>
+            <h3>Host it for your clients and students</h3>
+            <p>Run OpenCase on your own server and give staff, students and supervisors one place to work.</p>
+            <ul>
+              <li>Docker install that keeps the data in your own folder</li>
+              <li>An administrator approves every new account</li>
+              <li>Local AI, so client files need not leave your network</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">How it works</span>
+          <h2>From the first filing to the trial binder</h2>
+        </div>
+        <ol class="steps">
+          <li><h3>Enter the case details</h3><p>Court, county, parties, case number, and who is filing.</p></li>
+          <li><h3>Add your evidence</h3><p>Drop in PDFs, photos, Word files and recordings. Each one becomes a numbered exhibit.</p></li>
+          <li><h3>Build the chronology</h3><p>Type <strong>#</strong> in an event to cite the exact exhibit page that proves it.</p></li>
+          <li><h3>Draft and export</h3><p>Create pleadings and discovery, then export one binder for court.</p></li>
         </ol>
-        <div class="sample-actions">
-          <span class="muted">Want to look around first? Load a sample matter:</span>
-          <button type="button" class="btn" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
-          <button type="button" class="btn" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
-        </div>
-      </section>
-
-      <div id="aiPromptBox" class="prompt-box hidden" role="region" aria-label="Question from the AI assistant">
-        <p id="aiQuestionText">AI question will appear here.</p>
-        <div class="input-group">
-          <label for="userInput" class="visually-hidden">Your answer</label>
-          <input type="text" id="userInput" placeholder="Type your answer and press Enter">
-          <button type="button" class="btn btn-primary" onclick="handleUserSubmit()">Submit answer</button>
-        </div>
       </div>
+    </section>
 
-      <section class="output-section" aria-labelledby="actionsTitle">
-        <h4 id="actionsTitle">Actions required</h4>
-        <div id="actionItemsList"></div>
-      </section>
-
-      <!-- TWO-COLUMN CLERK CONTAINER -->
-      <div class="clerk-grid-container">
-        
-        <!-- CLERK CALENDAR (LEFT COLUMN) -->
-        <section class="output-section" aria-labelledby="clerkCalendarTitle" style="margin: 0;">
-          <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <h4 id="clerkCalendarTitle">Clerk Calendar</h4>
-            <button type="button" class="btn-action" onclick="showAddCalendarEventModal()">+ Add Event</button>
+    <section id="features" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Features</span>
+          <h2>Built for the work a case actually takes</h2>
+        </div>
+        <div class="grid grid-3">
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+            <h3>Exhibits with their originals</h3>
+            <p>Every upload keeps its untouched original, SHA-256 hash and embedded metadata, such as when and where a photo was taken.</p>
           </div>
-          <p class="section-hint">Track filing deadlines, court dates, and clerk acceptance milestones.</p>
-
-          <div id="clerkCalendarList" class="calendar-events-list" style="margin-top: 12px;"></div>
-        </section>
-
-        <!-- CLERK ACCEPTED DOCUMENTS (RIGHT COLUMN) -->
-        <section class="output-section" aria-labelledby="clerkDocsTitle" style="margin: 0;">
-          <div class="section-header">
-            <h4 id="clerkDocsTitle">Clerk Accepted Documents</h4>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></div>
+            <h3>Audio and video exhibits</h3>
+            <p>Add recordings as exhibits, play them in the viewer, and type a transcript. The binder prints a slip sheet for each one.</p>
           </div>
-          <p class="section-hint">Upload or archive court-stamped pleadings, accepted motions, and official filings here.</p>
-
-          <div class="drop-zone" id="clerkDocsDropZone" role="button" tabindex="0" aria-label="Upload clerk accepted documents">
-            <strong>Drop court filings here</strong>
-            <span>or click to browse</span>
-            <input type="file" id="clerkDocsInput" hidden multiple>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m16 15 2 2 4-4"/></svg></div>
+            <h3>Bates numbering</h3>
+            <p>Set a prefix and starting number, and every exhibit page is stamped in order, ready to produce.</p>
           </div>
-
-          <ul id="clerkDocsList" class="drafts-list" style="margin-top: 12px;"></ul>
-        </section>
-
-      </div>
-
-      <section class="output-section" aria-labelledby="documentsTitle">
-        <div class="section-header">
-          <h4 id="documentsTitle">Documents</h4>
-        </div>
-        <p class="section-hint">Each document you create is kept here. Creating a new one never overwrites an earlier draft.</p>
-        <ul id="draftsList" class="drafts-list"></ul>
-      </section>
-
-      <section class="output-section" aria-labelledby="caseDetailsTitle">
-        <h4 id="caseDetailsTitle">Case details</h4>
-        <div id="caseInfoContainer"></div>
-      </section>
-
-      <section class="output-section" aria-labelledby="chronologyTitle">
-        <h4 id="chronologyTitle">Chronology</h4>
-        <p class="section-hint">Facts in date order. Statuses track the other side's admissions.</p>
-        <div id="timelineList"></div>
-      </section>
-
-      <section class="output-section" aria-labelledby="claimTitle">
-        <h4 id="claimTitle">Counts</h4>
-        <p class="section-hint">Each claim in the case, with the answer or defense to it. The complaint and the answer list the counts in this order.</p>
-        <div id="countsList"></div>
-      </section>
-
-      <section class="output-section" aria-labelledby="reliefTitle">
-        <h4 id="reliefTitle">Prayer for relief</h4>
-        <div id="reliefSummaryView"></div>
-      </section>
-
-      <section class="output-section" aria-labelledby="interrogatoriesTitle">
-        <h4 id="interrogatoriesTitle">Interrogatories</h4>
-        <p class="section-hint">Each question and the other side's answer. New interrogatory documents print this list in this order.</p>
-        <div id="interrogatoriesList"></div>
-      </section>
-
-      <section class="output-section" aria-labelledby="documentRequestsTitle">
-        <h4 id="documentRequestsTitle">Requests for production</h4>
-        <p class="section-hint">Each document request and the other side's response. New requests for production print this list in this order.</p>
-        <div id="documentRequestsList"></div>
-      </section>
-
-      
-    </main>
-
-    <!-- EVIDENCE -->
-    <aside id="sidebar-left" aria-labelledby="evidenceTitle">
-      <h3 id="evidenceTitle" class="panel-heading">Evidence</h3>
-      <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file becomes an exhibit.</p>
-      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Add evidence files">
-        <strong>Drop files here</strong>
-        <span>or click to browse</span>
-        <input type="file" id="fileInput" hidden multiple>
-      </div>
-      <div id="exhibitList"></div>
-
-      <h3 id="answerTitle" class="panel-heading panel-heading-section">The other side's answer</h3>
-      <p class="panel-hint">Upload the answer you were served. It's kept apart from the exhibits; more files add pages to it.</p>
-      <div class="drop-zone" id="answerDropZone" role="button" tabindex="0" aria-label="Upload the other side's answer">
-        <strong>Drop the answer here</strong>
-        <span>or click to browse</span>
-        <input type="file" id="answerInput" hidden multiple>
-      </div>
-      <div id="answerList"></div>
-
-      <!-- DISCOVERY DOCUMENTS -->
-      <h3 id="discoveryTitle" class="panel-heading panel-heading-section">Discovery Documents</h3>
-      <p class="panel-hint">Upload served discovery requests (Interrogatories, RFPs, RFAs) to review responses or ingest text.</p>
-      <div class="drop-zone" id="discoveryDropZone" role="button" tabindex="0" aria-label="Upload discovery documents">
-        <strong>Drop discovery files here</strong>
-        <span>or click to browse</span>
-        <input type="file" id="discoveryInput" hidden multiple>
-      </div>
-      <div id="discoveryList"></div>
-    </aside>
-
-    <!-- CHAT & ACTIVITY SIDEBAR -->
-    <aside id="sidebar-right" aria-label="Case Chat and Activity">
-      <div class="sidebar-tab-bar">
-        <button type="button" id="tabBtnChat" class="sidebar-tab active" onclick="switchRightTab('chat')">Chat</button>
-        <button type="button" id="tabBtnActivity" class="sidebar-tab" onclick="switchRightTab('activity')">Activity</button>
-      </div>
-
-      <!-- CHAT VIEW -->
-      <div id="caseChatPanel" class="case-chat-panel">
-        <div class="chat-header">
-          <div class="panel-heading" style="margin: 0;">Chat with OpenCase</div>
-          <button type="button" class="btn-action" onclick="clearCaseChat()" title="Clear chat history">Clear</button>
-        </div>
-        <p class="panel-hint" style="margin-top: 4px;">Ask questions about your case, evidence, timeline, or discuss strategy.</p>
-        
-        <div class="chat-suggestions">
-          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Summarize the claims and key defenses in this case.')">Summarize claims</button>
-          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('What evidence gaps or timeline inconsistencies exist in our chronology?')">Evidence gaps</button>
-          <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Draft 3 key interrogatories for the opposing party based on the claims.')">Suggest questions</button>
-        </div>
-
-        <div id="chatMessages" class="chat-messages-container" aria-live="polite"></div>
-
-        <form class="chat-input-form" onsubmit="handleCaseChatSubmit(event)">
-          <textarea id="chatInput" class="field-input chat-input" placeholder="Ask about this case or legal rules..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleCaseChatSubmit();}"></textarea>
-          <div class="chat-actions">
-            <span id="chatStatusText" class="chat-status muted"></span>
-            <button type="submit" id="chatSendBtn" class="btn btn-primary btn-chat-send" title="Send message">Send</button>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M8 3v4M16 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 15h3"/></svg></div>
+            <h3>Deadlines from court filings</h3>
+            <p>Upload scheduling orders and hearing notices. OpenCase reads the dates and lists what is due.</p>
           </div>
-        </form>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></div>
+            <h3>Discovery, both directions</h3>
+            <p>Draft interrogatories, requests for production and requests for admission, and answer the ones served on you before the 30 days run out.</p>
+          </div>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+            <h3>Ask about your case</h3>
+            <p>Chat about the claims, the evidence and the rules, with your case details included automatically. Every AI answer is a draft for you to check.</p>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <!-- ACTIVITY VIEW -->
-      <div id="activityPanel" class="activity-panel hidden">
-        <h3 id="activityTitle" class="panel-heading">Activity</h3>
-        <div id="agentLog" aria-live="polite"></div>
+    <section id="demo" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Demo</span>
+          <h2>Try it on a demo case</h2>
+          <p>Open the full workspace on a fictional case. You don't need an account. Change anything and upload your own files: nothing is saved or sent, and it all resets when you reload.</p>
+        </div>
+        <div id="demoList" class="demo-list" aria-live="polite"></div>
+        <a class="btn btn-primary btn-lg" href="/demo">Open the demo</a>
+        <p class="demo-note">The demo cases are based on public-domain fairy tales. Every name, address and detail in them is made up.</p>
       </div>
-    </aside>
+    </section>
 
-  </div>
-
-  <!-- Document editor -->
-  <dialog id="pleadingModal" class="editor-dialog" aria-labelledby="pleadingTitle">
-    <div class="editor-header">
-      <h2 id="pleadingTitle">Document</h2>
-      <div class="editor-header-actions">
-        <button type="button" class="btn" onclick="printActiveDraft()">Print / Save PDF</button>
-        <button type="button" class="btn btn-primary" onclick="closeDraftEditor()">Done</button>
+    <section id="privacy" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Your data</span>
+          <h2>You decide where your case lives</h2>
+          <p>Case files are often confidential. OpenCase is built so you don't have to hand them to anyone you didn't choose.</p>
+        </div>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Host it yourself</h3>
+            <p>Run OpenCase on your own computer or server. Accounts, cases and original files stay in its data folder.</p>
+          </div>
+          <div class="card">
+            <h3>AI on your own computer</h3>
+            <p>Connect a local model through LM Studio and nothing leaves your machine. If you add your own OpenAI, Anthropic or Gemini key instead, only what you ask about is sent to that provider.</p>
+          </div>
+          <div class="card">
+            <h3>Take it with you</h3>
+            <p>Export the whole case as one file at any time, and download any original exactly as you uploaded it.</p>
+          </div>
+        </div>
       </div>
+    </section>
+
+    <section id="plans" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Plans</span>
+          <h2>Free to host yourself</h2>
+          <p>Hosted accounts are in early access while we work with the first users.</p>
+        </div>
+        <div class="grid grid-3">
+          <div class="card plan">
+            <h3>Self-hosted</h3>
+            <div class="price">Free</div>
+            <p>Every feature, on your own computer or server. Bring your own AI: a local model or your own cloud key.</p>
+            <a class="btn" href="#faq-host">How to install</a>
+          </div>
+          <div class="card plan featured">
+            <h3>Hosted, early access</h3>
+            <div class="price">Early access</div>
+            <p>We run OpenCase for you. Request an account and we will approve it as places open up.</p>
+            <a class="btn btn-primary" href="/login.html#register">Request access</a>
+          </div>
+          <div class="card plan">
+            <h3>Legal aid and clinics</h3>
+            <div class="price">Free <small>to self-host</small></div>
+            <p>Self-host for your clients, staff and students. Request an account to try the hosted version first.</p>
+            <a class="btn" href="/login.html#register">Request access</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">FAQ</span>
+          <h2>Questions</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Is OpenCase legal advice?</summary>
+            <p>No. OpenCase is a tool for organizing and drafting. It is not a law firm and does not give legal advice. Check every draft, deadline and AI answer yourself, or with a lawyer, before you rely on it or file it.</p>
+          </details>
+          <details>
+            <summary>Which courts does it support?</summary>
+            <p>Georgia civil cases in Magistrate Court, State Court and Superior Court. Captions match each court, and discovery and its deadlines follow Georgia's Civil Practice Act (O.C.G.A. Title 9, Chapter 11).</p>
+          </details>
+          <details>
+            <summary>Do I need AI to use it?</summary>
+            <p>No. Everything except the chat, exhibit summaries and AI drafts works without a model. You can connect one later in AI settings.</p>
+          </details>
+          <details>
+            <summary>Can I try it before creating an account?</summary>
+            <p>Yes. <a href="/demo">The demo</a> opens the full workspace on a fictional case. Nothing you do there is saved.</p>
+          </details>
+          <details id="faq-host">
+            <summary>How do I host it myself?</summary>
+            <p>Install Node.js, then run <code>npm install</code> and <code>npm run start</code>, or use the included Docker Compose file. The first account you create becomes the administrator, and you approve everyone after that. The README has the details.</p>
+          </details>
+          <details>
+            <summary>What happens to my files?</summary>
+            <p>Each upload is kept unchanged, with its hash, in your OpenCase data folder. The case itself is stored in your browser and, when you choose Save to cloud, on your OpenCase server. You can export the whole case as one file at any time.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap">
+        <h2>See your case in order</h2>
+        <p>Open the demo in your browser, or request a hosted account.</p>
+        <div class="cta">
+          <a class="btn btn-primary btn-lg" href="/demo">Try the demo</a>
+          <a class="btn btn-lg" href="/login.html#register">Request access</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>OpenCase is not a law firm and does not provide legal advice. Using OpenCase does not create an attorney-client relationship.</p>
+      <p>&copy; 2026 OpenCase</p>
     </div>
-    <div class="editor-body">
-      <div id="pleadingPaper" class="pleading-paper" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="pleadingTitle"></div>
-    </div>
-  </dialog>
+  </footer>
 
-  <!-- Binder preview (sandboxed: no access to this page, cookies or storage) -->
-  <dialog id="binderModal" class="binder-dialog" aria-labelledby="binderTitle">
-    <div class="editor-header">
-      <h2 id="binderTitle">Case binder</h2>
-      <div class="editor-header-actions">
-        <span class="muted">Use Print in the binder to print or save a PDF.</span>
-        <button type="button" class="btn btn-primary" onclick="document.getElementById('binderModal').close()">Close</button>
-      </div>
-    </div>
-    <iframe id="binderFrame" class="binder-frame" sandbox="allow-scripts allow-modals" title="Case binder preview"></iframe>
-  </dialog>
-
-  <!-- Tag Autocomplete Dropdown -->
-  <div id="exhibitTagDropdown" class="tag-dropdown hidden" role="listbox" aria-label="Exhibits"></div>
-
-  <script type="module" src="./main.js"></script>
   <script>
-    // Check role on app initialization
-    // Runs before the modules load, so it checks the address itself; the demo has no account
-    if (location.pathname.replace(/\/+$/, '') !== '/demo') fetch('/api/auth/me')
-      .then(res => res.json())
-      .then(data => {
-        if (data.user && data.user.role === 'admin') {
-          document.getElementById('admin-link')?.classList.remove('hidden');
-        }
-      }).catch(() => {});
-
-    async function handleLogout() {
-      // The browser copy is cleared on logout, so offer to keep unsynced work in the cloud first
-      if (hasUnsyncedChanges()) {
-        const choice = await openDialog({
-          title: "Save before logging out?",
-          message: "Some changes aren't saved to the cloud yet. Logging out removes this case from this browser.",
-          actions: [
-            { label: "Cancel", value: "cancel" },
-            { label: "Log out without saving", value: "discard" },
-            { label: "Save and log out", value: "save", variant: "primary" }
-          ]
-        });
-        if (!choice) return;
-        if (choice === "save") {
-          try {
-            await saveCaseToCloud();
-          } catch (err) {
-            notify(`Couldn't save to the cloud, so you're still logged in: ${err.message}`, "error");
-            return;
-          }
-        }
-      }
-
-      await clearLocalCaseState();
-      try {
-        await fetch('/api/auth/logout', { method: 'POST' });
-      } finally {
-        window.location.href = '/login.html';
-      }
-    }
-
-    async function resetCaseData() {
-      const confirmed = await confirmDialog({
-        title: "Start over with an empty case?",
-        message: "This clears the case in this browser. Your cloud copy stays until you save over it.",
-        confirmLabel: "Start over",
-        danger: true
-      });
-      if (confirmed) {
-        startEmptyCase();
-        notify("Started a new, empty case.", "success");
-      }
-    }
-
-    function exportCaseJSON(cloud=false) {
-  // Make sure edits in an open document are in caseData before exporting
-  flushActiveDraft();
-
-  // 2. Export the updated caseData object
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(caseData, null, 2));
-
-  // Cloud save only needs the payload; don't also trigger a file download
-  if (cloud === true) {
-    return dataStr;
-  }
-
-  const downloadAnchor = document.createElement('a');
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `case_backup_${new Date().toISOString().slice(0,10)}.json`);
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
-}
-
-    function triggerImportJSON() {
-      document.getElementById('importJsonInput').click();
-    }
-// --- Core Import Handler: Accepts Object or JSON String ---
-function processCaseData(payload, sourceName = "Imported Data") {
-  try {
-    let importedData = payload;
-
-    // 1. If payload is a string, check if it's a Data URL and clean it up
-    if (typeof importedData === "string") {
-      let str = importedData.trim();
-      if (str.startsWith("data:")) {
-        str = decodeURIComponent(str.substring(str.indexOf(",") + 1));
-      }
-      importedData = JSON.parse(str);
-    }
-
-    // 2. Validate and populate caseData (Exact original logic)
-    if (typeof importedData === "object" && importedData !== null && Array.isArray(importedData.exhibits)) {
-      closeDraftEditor();
-      caseData = importedData;
-
-      // Convert old flat format exhibits to Page 1 format upon import
-      migrateExhibitsToGroupedFormat();
-      normalizeCaseData();
-
-      renderAll();
-
-      logAI("Case Imported", `Successfully imported "${sourceName}".`);
-      notify(`Loaded "${sourceName}".`, "success");
-      return true;
-    } else {
-      notify("That file isn't an OpenCase case file.", "error");
-    }
-  } catch (err) {
-    notify("Couldn't read that case file: " + err.message, "error");
-  }
-  return false;
-}
-
-// --- Event Handler: Manual File Picker ---
-function importCaseJSON(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    processCaseData(e.target.result, file.name);
-  };
-
-  reader.readAsText(file);
-  event.target.value = '';
-}
+    // Demo case cards, from the same list as the workspace's "Demo cases" menu
+    (function () {
+      var list = document.getElementById("demoList");
+      if (!list || !window.fetch) return;
+      fetch("/api/demo-cases")
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          var cases = data && Array.isArray(data.demoCases) ? data.demoCases : [];
+          cases.forEach(function (c) {
+            var card = document.createElement("a");
+            card.className = "card demo-case";
+            card.href = "/demo?case=" + encodeURIComponent(c.key);
+            var meta = document.createElement("div");
+            meta.className = "meta";
+            [c.courtType, c.filingParty === "SELF" ? "Self-represented" : "Represented",
+              c.partyRole === "DEFENDANT" ? "Defendant's side" : "Plaintiff's side"].forEach(function (text) {
+              if (!text) return;
+              var tag = document.createElement("span");
+              tag.className = "tag";
+              tag.textContent = text;
+              meta.appendChild(tag);
+            });
+            var title = document.createElement("h3");
+            title.textContent = c.label;
+            var desc = document.createElement("p");
+            desc.textContent = c.description;
+            var open = document.createElement("span");
+            open.className = "open";
+            open.textContent = "Open this case →";
+            card.append(meta, title, desc, open);
+            list.appendChild(card);
+          });
+        })
+        .catch(function () { /* the "Open the demo" button still works */ });
+    })();
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/idb-keyval/6.3.0/umd.js"></script>
 </body>
 </html>

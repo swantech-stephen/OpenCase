@@ -259,3 +259,4 @@ import './toggle-filed-item.js';
 import './law-references.js';
 import './case-chat.js';
 import './case-sharing.js';
+import './discovery-ingest.js';

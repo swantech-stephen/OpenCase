@@ -16,7 +16,7 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     if (original) originalRefs.set(file, original);
 
     // Read metadata for exhibits or discovery docs
-    if (mode === 'exhibits' || mode === 'discovery') {
+    if (mode === 'exhibits') {
       const metadata = await readFileMetadata(file, original);
       if (metadata) metadataRefs.set(file, metadata);
     }
@@ -43,7 +43,7 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     window.renderClerkDocs();
     if (typeof window.autoFindClerkDates === "function") await window.autoFindClerkDates(clerkDocsBefore);
   } else if (mode === 'discovery' && typeof window.renderDiscoveryDocs === "function") {
-    window.renderDiscoveryDocs();
+    await window.autoReadDiscovery();
   } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
     window.renderExhibits();
   }
