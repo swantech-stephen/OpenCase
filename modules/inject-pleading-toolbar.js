@@ -39,6 +39,7 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
       { label: 'Indent ¶', custom: 'toggleIndent', title: 'Toggle Legal Paragraph Indent (36pt)' },
       { label: 'Line Space', custom: 'toggleLineSpacing', title: 'Toggle 1.5x / 2.0x Spacing' },
       { type: 'separator' },
+      { label: 'Sign & Date', custom: 'signAndDate', title: 'Stamp /s/ Signature and Today\'s Legal Dates' },
       { label: 'Save PDF', custom: 'savePDF', title: 'Export / Save Document as PDF' }
     ];
 
@@ -87,6 +88,8 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
           if (innerDoc) {
             innerDoc.style.lineHeight = innerDoc.style.lineHeight === '1.5' ? '2.0' : '1.5';
           }
+        } else if (btn.custom === 'signAndDate') {
+          applySignAndDateToContainer(paperContainer);
         } else if (btn.custom === 'savePDF') {
           exportPleadingToPDF(paperContainer);
         }
@@ -97,4 +100,66 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
 
     paperContainer.parentNode.insertBefore(toolbar, paperContainer);
   }
+};
+
+// Helper: Stamps /s/ digital signatures and today's legal dates across paperContainer
+function applySignAndDateToContainer(container) {
+  if (!container) return;
+
+  const ctx = typeof getDocumentContext === "function" ? getDocumentContext() : {};
+  const info = ctx.info || {};
+
+  const now = new Date();
+  const dayNum = now.getDate();
+  const monthName = now.toLocaleString("en-US", { month: "long" });
+  const yearFull = String(now.getFullYear());
+  const slashDate = `${now.getMonth() + 1}/${dayNum}/${yearFull}`;
+
+  const getOrdinal = (n) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+  const dayOrdinal = getOrdinal(dayNum);
+
+  const rawName = ctx.activeParty || info.activeParty || info.plaintiffName || "Stephen Swanson";
+  const formattedName = rawName
+    .toLowerCase()
+    .split(" ")
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+  const sigText = `/s/ ${formattedName}`;
+  const sigHtml = `<span style="font-family: 'Times New Roman', serif; font-style: italic;">${sigText}</span>`;
+
+  let html = container.innerHTML;
+
+  // 1. Fill Certificate of Service date blanks: "This ___ day of ______, 20___"
+  html = html.replace(
+    /This\s*(?:&nbsp;|\s|_)*\s*day of\s*(?:&nbsp;|\s|_)*,?\s*20(?:&nbsp;|\s|_)*/gi,
+    `This ${dayOrdinal} day of ${monthName}, ${yearFull}`
+  );
+
+  // 2. Fill or update "Dated: ____" lines
+  html = html.replace(
+    /Dated:\s*(?:&nbsp;|\s|_)+/gi,
+    `Dated: ${slashDate}`
+  );
+
+  // 3. Stamp /s/ signature above blank underscore signature lines (10+ underscores)
+  html = html.replace(
+    /(?<!\/s\/\s*)(_{10,})/g,
+    `${sigHtml}<br />$1`
+  );
+
+  container.innerHTML = html;
+
+  // 4. Catch any CSS border-bottom signature lines if used by docSignatureBlock/docCertificateOfService
+  container.querySelectorAll(".signature-line, [data-signature-slot]").forEach((el) => {
+    if (!el.textContent.includes("/s/")) {
+      el.innerHTML = sigHtml;
+    }
+  });
+
+  // Notify any autosave/state listeners on the editor
+  container.dispatchEvent(new Event("input", { bubbles: true }));
 }

@@ -42,9 +42,12 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   } else if (mode === 'clerk' && typeof window.renderClerkDocs === "function") {
     window.renderClerkDocs();
     if (typeof window.autoFindClerkDates === "function") await window.autoFindClerkDates(clerkDocsBefore);
-  } else if (mode === 'discovery' && typeof window.renderDiscoveryDocs === "function") {
-    await window.autoReadDiscovery();
-  } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
+  } else if (mode === 'discovery') {
+  if (typeof window.renderDiscoveryDocs === "function") window.renderDiscoveryDocs();
+  if (typeof window.readDiscovery === "function") {
+    await window.readDiscovery({ auto: true });
+  }
+} else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
     window.renderExhibits();
   }
 };

@@ -260,3 +260,5 @@ import './law-references.js';
 import './case-chat.js';
 import './case-sharing.js';
 import './discovery-ingest.js';
+import './read-discovery.js';
+import './generate-good-faith-letter.js';
