@@ -22,7 +22,21 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
   else if (window._currentPdfGroup) {
     targetExhibit = window._currentPdfGroup;
   } 
-  // Option C: Create a brand new exhibit group
+  // Option C: A Word, text or image file dropped on the discovery zone is a new discovery document
+  // (it used to be filed as an exhibit, so only PDFs could be ingested)
+  else if (mode === 'discovery') {
+    if (!caseData.discoveryFiles) caseData.discoveryFiles = [];
+    targetExhibit = {
+      id: `Discovery ${caseData.discoveryFiles.length + 1}`,
+      name: file.name,
+      userDescription: "",
+      description: `Imported document: ${file.name}`,
+      relevance: "Pending AI analysis...",
+      pages: []
+    };
+    caseData.discoveryFiles.push(targetExhibit);
+  }
+  // Option D: Create a brand new exhibit group
   else {
     targetExhibit = {
       id: `Exhibit ${caseData.exhibits.length + 1}`,

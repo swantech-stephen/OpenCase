@@ -52,6 +52,12 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
       `;
     }
 
+    // Set by ingestDiscoveryDoc once requests from this document are in the case
+    const ingested = Number(doc.ingestedItems) || 0;
+    const ingestedNote = doc.ingestedAt && ingested
+      ? `<span class="muted" title="Ingested ${esc(formatDateTime(doc.ingestedAt))}">${ingested} ${ingested === 1 ? "request" : "requests"} ingested</span>`
+      : "";
+
     // Render individual pages inside this discovery document group
     const pagesHtml = pages.map((page, pIdx) => {
       const isFirstPg = pIdx === 0;
@@ -80,8 +86,10 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
         <div class="exhibit-card-head">
           <span class="exhibit-badge">${esc(docLabel)}</span>
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
+          ${ingestedNote}
         </div>
         <div class="exhibit-toolbar">
+          <button type="button" class="btn-action" onclick="ingestDiscoveryDoc(${docIdx})" title="Read this document and add its interrogatories, requests for production and requests for admission to the case, for you to review">${icon("ingest")} Ingest</button>
           <button type="button" class="btn-action" onclick="moveDiscoveryDocGroup(${docIdx}, -1)" ${isFirstDoc ? "disabled" : ""} title="Move document up">${icon("up")} Up</button>
           <button type="button" class="btn-action" onclick="moveDiscoveryDocGroup(${docIdx}, 1)" ${isLastDoc ? "disabled" : ""} title="Move document down">${icon("down")} Down</button>
           <button type="button" class="btn-action" onclick="triggerAddPageToDiscoveryDoc(${docIdx})" title="Add a page to this discovery document">${icon("plus")} Page</button>

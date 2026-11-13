@@ -86,6 +86,21 @@ The text comes from the PDF's text layer. A scanned page with no text layer is r
 
 A review window lists every proposed change with the current value, the proposed value and the quoted source. Accept or reject them one by one or all at once. Nothing is written until you choose **Apply selected changes**, and changes that would replace a status or answer you already entered start unchecked. Reading the same answer again only proposes what is still different. When you are the defendant, only the timeline is updated, because the counts hold your own answer.
 
+### Ingesting discovery documents
+
+Each document under **Discovery Documents** has an **Ingest** button. It reads the document and proposes its numbered requests for the case:
+
+- Interrogatories and requests for production go to the interrogatories and requests for production lists.
+- Requests for admission go to the timeline, where each item is a request for admission.
+
+The requests are found by their numbering ("INTERROGATORY NO. 3:", "REQUEST NO. 2:", or numbered paragraphs under a section heading), so Ingest works with no AI model connected. Definitions, instructions, the signature block and the certificate of service are left out. With a model connected, it reads the same text in parts and adds requests the numbering missed; a request the document's own words don't support is dropped, and one that is reworded is flagged. Scanned pages are read from their image, as for the answer.
+
+A review window lists every request with its kind, its page (the page button opens the page) and editable text. It also asks who served the requests and when. Both are read from the title and the certificate of service when the document gives them, and default to the other side. The date served sets when our response is due. Nothing is added until you choose **Add selected**.
+
+A set of answers ("Defendant's Answers to Plaintiff's First Interrogatories") can be ingested too. Each request comes with the response the document gives. When the case already has that request with no response, the response is filled in on it instead of adding a second copy. A request the case already has starts unchecked, so ingesting the same document twice adds nothing.
+
+The logic is in `modules/discovery-ingest.js`. `node test-fixtures/make-discovery-pdfs.js` writes two sample PDFs to try it with: a set of requests served by the defendant and the defendant's answers to the plaintiff's interrogatories.
+
 ### Errors
 
 Settings and AI actions report plain messages: a rejected key, a rate limit (with the wait time when the provider gives one), a model that was not found, a provider outage, or no answer within two minutes.

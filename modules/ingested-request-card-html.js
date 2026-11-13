@@ -1,0 +1,37 @@
+// Function Module: ingestedRequestCardHtml
+/**
+ * One request found in a discovery document, in the ingest review: a checkbox, its kind, the editable text,
+ * the response the document gives (when it gives one), and anything the user should check before adding it.
+ */
+window.ingestedRequestCardHtml = function ingestedRequestCardHtml(proposal, idx, docIdx) {
+  const flags = [];
+  if (proposal.action === "respond") flags.push("The case already has this request with no response. Selecting it fills in the response from this document, without adding a second copy.");
+  else if (proposal.duplicateOf) flags.push("The case already has this request. Left unchecked.");
+  if (proposal.textFound === false) flags.push("This wording isn't in the document word for word. Check it against the page before adding.");
+
+  const sourceLabel = { rules: "Found by its numbering", both: "Found by its numbering, confirmed by AI", ai: "Found by AI" }[proposal.source] || "";
+  const kindOptions = DiscoveryIngest.KIND_NAMES
+    .map(kind => `<option value="${kind}" ${kind === proposal.kind ? "selected" : ""}>${esc(DiscoveryIngest.KINDS[kind].label)}</option>`)
+    .join("");
+  const noun = DiscoveryIngest.KINDS[proposal.kind].noun;
+  const number = proposal.number ? `No. ${proposal.number}` : "No number";
+  const pageLabel = `${proposal.docLabel || "Document"}, Pg ${proposal.page}`;
+
+  return `
+    <div class="ingest-change ingested-request">
+      <input type="checkbox" data-ingest="${idx}" aria-label="Add ${esc(noun)} ${esc(number)}" ${proposal.selected ? "checked" : ""}>
+      <div class="ingest-body">
+        <div class="ingested-request-head">
+          <strong>${esc(number)}</strong>
+          <select class="field-input" data-f="kind" aria-label="Kind of request" ${proposal.action === "respond" ? "disabled" : ""}>${kindOptions}</select>
+          ${proposal.page ? `<button type="button" class="btn-action" onclick="openPageViewer('discovery', ${docIdx}, ${proposal.page - 1}, this)" title="View ${esc(pageLabel)}" aria-haspopup="dialog">Pg ${proposal.page}</button>` : ""}
+          ${sourceLabel ? `<span class="muted ingested-request-source">${esc(sourceLabel)}</span>` : ""}
+        </div>
+        <textarea class="field-input" rows="3" data-f="text" aria-label="Text of the ${esc(noun)}" ${proposal.action === "respond" ? "readonly" : ""}>${esc(proposal.text)}</textarea>
+        ${proposal.response ? `
+          <label class="field-label" for="ingest-response-${idx}">Response in the document</label>
+          <textarea id="ingest-response-${idx}" class="field-input" rows="2" data-f="response">${esc(proposal.response)}</textarea>` : ""}
+        ${flags.map(flag => `<span class="ingest-flag">${esc(flag)}</span>`).join("")}
+      </div>
+    </div>`;
+}
