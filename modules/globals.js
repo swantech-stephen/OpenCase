@@ -176,6 +176,9 @@ window.clerkDatesRunning = false;
 // True while a discovery document is being ingested, so it can't start twice
 window.discoveryIngestRunning = false;
 
+// Index of the discovery document whose "Page" button was clicked, while its file picker is open
+window.targetAppendDiscoveryIndex = null;
+
 // Per discovery kind: true while an AI draft for that list is running
 window.discoveryDraftRunning = {};
 

@@ -12,8 +12,13 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
 
   let targetExhibit;
 
+  // A discovery document's "Page" button was clicked: every page of every file picked joins that document
+  // (handleFiles clears the target once the batch is done)
+  if (mode === 'discovery' && targetAppendDiscoveryIndex !== null && caseData.discoveryFiles?.[targetAppendDiscoveryIndex]) {
+    targetExhibit = caseData.discoveryFiles[targetAppendDiscoveryIndex];
+  }
   // Option A: Append to target exhibit if its "Page" button was clicked
-  if (targetAppendExhibitIndex !== null && caseData.exhibits[targetAppendExhibitIndex]) {
+  else if (mode !== 'discovery' && targetAppendExhibitIndex !== null && caseData.exhibits[targetAppendExhibitIndex]) {
     targetExhibit = caseData.exhibits[targetAppendExhibitIndex];
     // CLEAR IT IMMEDIATELY so future Drag-and-Drops don't append to this index
     targetAppendExhibitIndex = null; 

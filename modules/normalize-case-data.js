@@ -25,7 +25,8 @@ window.normalizeCaseData = function normalizeCaseData() {
         response: String(item.response ?? ""),
         servedBy: item.servedBy,
         status: item.status,
-        servedOn: DiscoveryResponse.parseDate(item.servedOn)
+        servedOn: DiscoveryResponse.parseDate(item.servedOn),
+        filed: Boolean(item.filed) // the "Filed" lock has to survive a reload
       }));
   });
 

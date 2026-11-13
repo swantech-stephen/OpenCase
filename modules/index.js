@@ -61,6 +61,7 @@ import './reindex-exhibits.js';
 import './move-page.js';
 import './remove-page.js';
 import './trigger-add-page-to-exhibit.js';
+import './trigger-add-page-to-discovery-doc.js';
 import './extract-first-jsonobject.js';
 import './stream-fetch-json.js';
 import './cloud-fetch-json.js';

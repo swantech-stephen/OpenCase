@@ -20,7 +20,8 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
       }
     } else if (mode === 'discovery') {
       if (!caseData.discoveryFiles) caseData.discoveryFiles = [];
-      if (targetAppendExhibitIndex === null) {
+      // With a document's "Page" button clicked, the pages join that document instead of starting a new one
+      if (targetAppendDiscoveryIndex === null || !caseData.discoveryFiles[targetAppendDiscoveryIndex]) {
         window._currentPdfGroup = {
           id: `Discovery ${caseData.discoveryFiles.length + 1}`,
           name: file.name,
