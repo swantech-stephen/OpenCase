@@ -7,7 +7,8 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
 
     if (mode === 'exhibits') {
       if (!caseData.exhibits) caseData.exhibits = [];
-      if (targetAppendExhibitIndex === null) {
+      // With an exhibit's "Page" button clicked, the pages join that exhibit instead of starting a new one
+      if (targetAppendExhibitIndex === null || !caseData.exhibits[targetAppendExhibitIndex]) {
         window._currentPdfGroup = {
           id: `Exhibit ${caseData.exhibits.length + 1}`,
           name: file.name,

@@ -9,8 +9,6 @@ setupDropZone(answerDropZone, answerFileInput, 'answer');
 
 if (discoveryDropZone && discoveryInput) {
   setupDropZone(discoveryDropZone, discoveryInput, 'discovery');
-  // Closing the file picker without choosing a file cancels a discovery document's "Page" button
-  discoveryInput.addEventListener("cancel", () => { targetAppendDiscoveryIndex = null; });
 }
 
 document.addEventListener("DOMContentLoaded", loadCaseState);

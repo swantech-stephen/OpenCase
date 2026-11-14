@@ -17,12 +17,12 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
   if (mode === 'discovery' && targetAppendDiscoveryIndex !== null && caseData.discoveryFiles?.[targetAppendDiscoveryIndex]) {
     targetExhibit = caseData.discoveryFiles[targetAppendDiscoveryIndex];
   }
-  // Option A: Append to target exhibit if its "Page" button was clicked
+  // Option A: Append to target exhibit if its "Page" button was clicked. The target stays set for the whole
+  // batch, so every page of a multi-page PDF joins the exhibit; handleFiles clears it when the batch is done,
+  // and a drop or a cancelled file picker clears it too.
   else if (mode !== 'discovery' && targetAppendExhibitIndex !== null && caseData.exhibits[targetAppendExhibitIndex]) {
     targetExhibit = caseData.exhibits[targetAppendExhibitIndex];
-    // CLEAR IT IMMEDIATELY so future Drag-and-Drops don't append to this index
-    targetAppendExhibitIndex = null; 
-  } 
+  }
   // Option B: Multi-page PDF group tracking
   else if (window._currentPdfGroup) {
     targetExhibit = window._currentPdfGroup;
