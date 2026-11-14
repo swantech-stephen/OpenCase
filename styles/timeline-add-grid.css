@@ -1,0 +1,3 @@
+.timeline-add-grid { display: grid; gap: 8px; grid-template-columns: 1fr 2fr auto; align-items: end; }
+
+.timeline-add-grid + .timeline-add-grid { margin-top: 8px; grid-template-columns: 1fr 2fr; }

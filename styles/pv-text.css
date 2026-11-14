@@ -1,0 +1,14 @@
+.pv-text {
+  max-width: 72ch;
+  margin: 0 auto;
+  padding: 20px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid var(--paper-border);
+  border-radius: 6px;
+  font: 1rem/1.6 var(--font-doc);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pv-text.is-empty { color: #566070; font-style: italic; text-align: center; }

@@ -1,0 +1,3 @@
+.ingest-quote { margin: 0; padding: 4px 10px; border-left: 3px solid var(--accent-border); color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.ingest-quote cite { font-style: normal; font-weight: 600; margin-left: 4px; }

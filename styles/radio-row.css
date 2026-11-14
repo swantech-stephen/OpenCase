@@ -1,0 +1,3 @@
+.radio-row { display: flex; flex-wrap: wrap; gap: 16px; }
+
+.radio-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

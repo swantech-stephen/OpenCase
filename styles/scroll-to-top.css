@@ -1,0 +1,33 @@
+.btn-scroll-top {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  z-index: 100;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-lg);
+  transition: background 0.15s, border-color 0.15s, transform 0.2s;
+}
+
+.btn-scroll-top:hover {
+  background: var(--surface-2);
+  border-color: var(--text-muted);
+  transform: scale(1.05);
+}
+
+.btn-scroll-top.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#workspace, #sidebar-left {
+  position: relative;
+}

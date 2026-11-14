@@ -1,0 +1,3 @@
+.calendar-source { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; text-align: left; font-size: 0.8rem; }
+
+.calendar-source span { overflow-wrap: anywhere; }

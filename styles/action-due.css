@@ -1,0 +1,5 @@
+.action-due { margin-left: 8px; font-size: 0.82rem; color: var(--text-muted); }
+
+.action-due.is-soon { color: var(--warning); font-weight: 600; }
+
+.action-due.is-overdue { color: var(--danger); font-weight: 600; }

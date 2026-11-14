@@ -1,0 +1,6 @@
+/* --- Responses to what the other side served --- */
+.deadline-line { font-size: 0.82rem; color: var(--text-muted); }
+
+.deadline-line.is-soon { color: var(--warning); font-weight: 600; }
+
+.deadline-line.is-overdue { color: var(--danger); font-weight: 600; }

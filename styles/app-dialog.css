@@ -1,0 +1,3 @@
+.app-dialog .btn-danger { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--on-solid); }
+
+.app-dialog .btn-danger:hover { background: var(--danger-solid-hover); border-color: var(--danger-solid-hover); color: var(--on-solid); }

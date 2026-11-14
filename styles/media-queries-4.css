@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Responsive layout
+   ========================================================================== */
+@media (max-width: 1200px) {
+  #app-container { grid-template-columns: 290px 1fr 260px; }
+}
+
+/* Mobile & tablet: one scrolling column, workspace first */
+@media (max-width: 900px) {
+  body { height: auto; min-height: 100vh; overflow-y: auto; }
+
+  .app-bar { flex-wrap: wrap; position: sticky; top: 0; z-index: 20; padding: 10px 16px; }
+  .matter-title { flex-basis: 100%; order: 3; }
+
+  #app-container { display: flex; flex-direction: column; height: auto; overflow: visible; }
+
+  #workspace, #sidebar-left, #sidebar-right {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    border: none;
+  }
+  #workspace { order: 1; padding: 16px; }
+  #sidebar-left { order: 2; border-top: 1px solid var(--border); padding: 20px 16px; }
+  #sidebar-right { order: 3; border-top: 1px solid var(--border); padding: 20px 16px; }
+
+  .header-actions { width: 100%; }
+  .field-span-2 { grid-column: auto; }
+  .timeline-add-grid, .timeline-add-grid + .timeline-add-grid { grid-template-columns: 1fr; }
+  .timeline-response { padding-left: 0; }
+  .input-group { flex-direction: column; }
+  .pleading-paper { padding: 0.5in 0.4in; }
+}

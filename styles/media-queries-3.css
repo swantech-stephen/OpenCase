@@ -1,0 +1,5 @@
+@media (max-width: 640px) {
+  .action-row { flex-direction: column; align-items: stretch; }
+  .action-row .btn-action { align-self: flex-start; }
+  .action-due { display: block; margin-left: 0; }
+}

@@ -1,0 +1,10 @@
+.panel-heading {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin: 4px 0 10px;
+}
+
+.panel-heading + .panel-hint { margin-top: -6px; }

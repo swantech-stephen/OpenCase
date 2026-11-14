@@ -1,0 +1,3 @@
+.btn-danger { color: var(--danger); }
+
+.btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }

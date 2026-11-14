@@ -1,0 +1,5 @@
+@media (max-width: 640px) {
+  .clerk-date-fields { grid-template-columns: 1fr 1fr; }
+  .clerk-date-field.is-wide { grid-column: span 2; }
+  .clerk-doc-card .exhibit-toolbar { width: 100%; }
+}

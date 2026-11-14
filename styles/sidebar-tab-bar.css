@@ -1,0 +1,10 @@
+/* --- Right Sidebar Tabs & Chat with OpenCase --- */
+.sidebar-tab-bar {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}

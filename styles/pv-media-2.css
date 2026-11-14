@@ -1,0 +1,3 @@
+.pv-media .field-label, .pv-transcript { width: min(100%, 960px); }
+
+.pv-media .field-label { margin-top: 6px; color: var(--text); }

@@ -1,0 +1,8 @@
+/* --- Chronology --- */
+.timeline-add-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}

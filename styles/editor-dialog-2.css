@@ -1,0 +1,1 @@
+.editor-dialog[open], .binder-dialog[open] { display: flex; flex-direction: column; }

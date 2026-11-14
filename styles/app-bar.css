@@ -1,0 +1,10 @@
+/* --- App bar --- */
+.app-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--appbar-bg);
+  color: var(--appbar-text);
+  flex-shrink: 0;
+}

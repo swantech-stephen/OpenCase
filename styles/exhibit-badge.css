@@ -1,0 +1,9 @@
+.exhibit-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.82rem;
+}

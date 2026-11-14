@@ -55,6 +55,13 @@ When adding new features or expanding existing logic:
 ### 4. Never keep a second copy of a function in globals.js
 `globals.js` evaluates first, so a function that runs while it loads (for example `createEmptyCase()`, called to build `caseData`) must exist before then. Do **not** paste that function into `globals.js`: the module file would then be dead code and edits to it would do nothing. Instead, `import './<that-module>.js'` at the top of `globals.js` (ES module imports run before the importing file's body), and bind anything the function reads (such as `window.FILING_PARTY`) before the call. Functions only used later (generators, defaults) stay in their own module and are reached lazily, for example `defaults: () => defaultInterrogatories()`. Each function has exactly one definition, in its own file under `./modules/`.
 
+### 5. CSS Architecture & Styling Rules
+
+- **Modular CSS**: Every new UI component or feature should have its own dedicated CSS file in the `./styles/` directory (e.g., `./styles/scroll-to-top.css`).
+- **Centralized Entrypoint**: All CSS files must be imported into the root `style.css` file. This ensures they are loaded in the correct order and shared across the application.
+- **Design Tokens**: Use the CSS variables defined in `./styles/variables.css` (e.g., `--surface`, `--text`, `--border-strong`, `--radius`, `--shadow-lg`) for all colors, spacing, and typography. This ensures consistent theming and makes it easy to update the look and feel globally.
+- **Scoped Styling**: While CSS is global, try to scope styles to specific IDs or classes (e.g., `#workspace .btn-scroll-top`) to prevent unintended side effects on other components.
+
 ---
 
 ## Step-by-Step: How to Add New Code
@@ -64,6 +71,7 @@ When adding new features or expanding existing logic:
 3. **New Event Listeners / Initialization**: Place DOM listeners or DOMContentLoaded setups in ./modules/init.js.
 4. **Register Module**: Import the new file inside ./modules/index.js.
 5. **Register Render**: Add a call to the new module's render function in ./modules/render-all.js if necessary.
+6. **Add Styles**: Create a new CSS file in `./styles/` and import it into `style.css`. Use design tokens from `./styles/variables.css`.
 
 ---
 

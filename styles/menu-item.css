@@ -1,0 +1,14 @@
+.menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.menu-item:hover, .menu-item:focus-visible { background: var(--accent-soft); }
+
+.menu-item.is-danger { color: var(--danger); }

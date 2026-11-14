@@ -1,0 +1,23 @@
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--appbar-chip-bg);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.status-chip::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--dot-default);
+}
+
+.status-chip.is-ok::before { background: var(--dot-ok); }
+
+.status-chip.is-warn::before { background: var(--dot-warn); }
+
+.status-chip.is-off::before { background: var(--dot-off); }

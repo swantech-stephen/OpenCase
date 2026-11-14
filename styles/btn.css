@@ -1,0 +1,18 @@
+/* --- Buttons --- */
+.btn, .btn-toggle, .btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn:hover, .btn-toggle:hover, .btn-action:hover { background: var(--surface-2); border-color: var(--text-muted); }

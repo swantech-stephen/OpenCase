@@ -1,0 +1,11 @@
+/* --- Workspace header --- */
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.header-bar h2 { margin: 0; }

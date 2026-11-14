@@ -1,0 +1,5 @@
+.pv-player { display: block; width: min(100%, 960px); }
+
+.pv-player.is-video { max-height: 60vh; background: #000; border-radius: var(--radius); }
+
+.pv-player.is-audio { margin-top: 24px; }

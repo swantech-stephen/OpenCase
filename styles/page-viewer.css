@@ -1,0 +1,16 @@
+.page-viewer {
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--viewer-bg);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  width: min(1100px, calc(100vw - 32px));
+  height: min(900px, calc(100dvh - 32px));
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+}
+
+.page-viewer[open] { display: flex; flex-direction: column; }

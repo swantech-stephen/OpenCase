@@ -1,0 +1,15 @@
+/* --- Evidence (exhibit vault) --- */
+.drop-zone {
+  border: 2px dashed var(--border-strong);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  transition: 0.15s;
+}
+
+.drop-zone strong { display: block; color: var(--text); margin-bottom: 2px; }
+
+.drop-zone:hover, .drop-zone.hover, .drop-zone:focus-visible { border-color: var(--accent); background: var(--accent-soft); }

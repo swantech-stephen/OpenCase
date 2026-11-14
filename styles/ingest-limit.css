@@ -1,0 +1,3 @@
+.ingest-limit { display: flex; align-items: center; gap: 10px; }
+
+.ingest-limit .field-input { width: 5.5rem; }

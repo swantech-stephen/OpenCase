@@ -1,0 +1,11 @@
+.pv-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+.pv-controls .btn-icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+
+.pv-controls .btn-action:hover { background: var(--viewer-control-hover); }
+
+.pv-controls [aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+
+.pv-controls [aria-disabled="true"]:hover { background: var(--surface); }
+
+.pv-controls a[hidden] { display: none; }

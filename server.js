@@ -541,7 +541,7 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
   }
 });
-
+app.use('/styles', express.static(path.join(__dirname, 'styles')));
 // No-account demo (issue #56): the workspace with a fictional demo case, linked from the sales page.
 // The cookie only unlocks the front-end files (see requireAuthOrShare); every /api route still needs an account,
 // and the page saves nothing (modules/demo-workspace.js).

@@ -1,0 +1,11 @@
+.stream-text {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 6px;
+  background: var(--surface-2);
+  padding: 8px;
+  border-radius: 4px;
+  border-left: 2px solid var(--accent);
+}

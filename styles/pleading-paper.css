@@ -1,0 +1,16 @@
+/* --- Pleading paper --- */
+.pleading-paper {
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-doc);
+  font-size: 12pt;
+  line-height: 24pt;
+  padding: 1in;
+  border: 1px solid var(--paper-border);
+  box-shadow: var(--paper-shadow);
+  min-height: 11in;
+  max-width: 8.5in;
+  margin: 0 auto;
+}
+
+.pleading-paper:focus { outline: none; }

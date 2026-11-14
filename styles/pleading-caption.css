@@ -1,0 +1,8 @@
+.pleading-caption {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 2px solid var(--paper-ink);
+  border-bottom: 2px solid var(--paper-ink);
+  margin: 1rem 0;
+  padding: 0.5rem 0;
+}
