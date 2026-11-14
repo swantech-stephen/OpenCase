@@ -1070,7 +1070,7 @@ dialog::backdrop { background: var(--backdrop); }
 
 /* --- Clerk calendar and clerk documents --- */
 /* Two columns when the workspace is wide enough for both, one when it isn't */
-.clerk-grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 16px; }
+.clerk-grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
 .clerk-grid-container > section { min-width: 0; }
 .calendar-month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .calendar-month-name { font-size: 0.95rem; text-align: center; }

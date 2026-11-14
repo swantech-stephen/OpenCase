@@ -51,7 +51,7 @@ window.renderClerkCalendar = function renderClerkCalendar() {
       <strong class="calendar-month-name" aria-live="polite">${monthName}</strong>
       <button type="button" class="btn-action btn-icon" onclick="shiftClerkCalendar(1)" aria-label="Next month" title="Next month">${icon('next')}</button>
     </div>
-    <div class="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--border);">
+    <div class="calendar-grid" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--border);">
       ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => 
         `<div style="background: var(--surface-2); padding: 6px 2px; text-align: center; font-size: 0.75rem; font-weight: bold; color: var(--text-muted);">${d}</div>`
       ).join('')}
@@ -76,9 +76,9 @@ window.renderClerkCalendar = function renderClerkCalendar() {
     }).join('');
 
     gridHtml += `
-      <div style="min-height: 52px; padding: 4px; background: var(--surface); ${isToday ? 'box-shadow: inset 0 0 0 2px var(--accent);' : ''}">
+      <div style="min-height: 52px; padding: 4px; background: var(--surface); ${isToday ? 'box-shadow: inset 0 0 0 2px var(--accent);' : ''}; overflow: hidden;">
         <span style="font-size: 0.75rem; font-weight: bold; color: ${isToday ? 'var(--accent)' : 'var(--text)'};">${day}</span>
-        <div>${markers}</div>
+        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${markers}</div>
       </div>
     `;
   }
