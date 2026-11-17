@@ -11,8 +11,8 @@ window.fillMissingDocText = async function fillMissingDocText(doc, label) {
 
   for (let i = 0; i < doc.pages.length; i++) {
     const page = doc.pages[i];
-    if (AnswerIngest.pageText(page)) continue;
-    if (!AnswerIngest.needsVision(page) || visionFailed) {
+    if (DocIngest.pageText(page)) continue;
+    if (!DocIngest.needsVision(page) || visionFailed) {
       left.pages.push(i + 1);
       continue;
     }

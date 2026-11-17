@@ -45,7 +45,7 @@ let caseData = {};
 ### 3. Modular File Creation Rules
 When adding new features or expanding existing logic:
 
-- **One Feature / Domain Per File**: Create a single kebab-case JavaScript file inside ./modules/ (e.g., ./modules/render-answer.js, ./modules/answer-ingest.js).
+- **One Feature / Domain Per File**: Create a single kebab-case JavaScript file inside ./modules/ (e.g., ./modules/render-answer.js, ./modules/doc-ingest.js).
 - **Register in modules/index.js**: Whenever a new file is added to ./modules/, add an import entry in modules/index.js so it gets auto-loaded at application startup:
   import './render-answer.js';
 - **Lazy Reference Execution**: If an object in globals.js or another module references a function before it has finished loading, wrap it in an arrow function to defer evaluation:
@@ -77,7 +77,7 @@ When adding new features or expanding existing logic:
 
 ## Modules shared with Node (server.js and tests)
 
-A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `clerk-dates.js`, `clerk-dates-ai.js`, `doc-definitions.js`, `doc-instructions.js`, `discovery-response.js` and `response-ai.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
+A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `doc-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `clerk-dates.js`, `clerk-dates-ai.js`, `doc-definitions.js`, `doc-instructions.js`, `discovery-response.js` and `response-ai.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
 
 ```js
 (function (root, factory) {

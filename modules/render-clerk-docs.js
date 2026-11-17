@@ -38,7 +38,7 @@ window.renderClerkDocs = function renderClerkDocs() {
             <button type="button" class="btn-action" data-find-clerk-dates="${index}" title="Read this document for hearing dates and deadlines">
               ${icon("calendar")} Find dates
             </button>
-            <button type="button" class="btn-action btn-icon" data-page-view="clerk:0:0" onclick="openPageViewer('clerk', 0, 0, this)" title="View Filed Doc 1, Pg 1 full size" aria-label="View Filed Doc 1, Pg 1 full size" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path></svg></button>
+            <button type="button" class="btn-action btn-icon" data-page-view="clerk:0:0" onclick="openPageViewer('clerk', ${index}, 0, this)" title="View Filed Doc 1, Pg 1 full size" aria-label="View Filed Doc 1, Pg 1 full size" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path></svg></button>
             <button type="button" class="btn-action btn-danger" data-delete-clerk-doc="${index}" title="Delete document">
               ${icon("trash")} Delete
             </button>
