@@ -1,5 +1,8 @@
 // Function Module: renderAll
-window.renderAll = function renderAll() {
+// renderAllNow does the full, synchronous re-render of every panel. renderAll is the entry point everything
+// calls: it coalesces repeated calls within one burst into a single trailing render (see render-scheduler.js,
+// issue #70). Use renderAllNow() where a caller truly needs a second fresh render in the same burst.
+window.renderAllNow = function renderAllNow() {
   syncRoleUI();
   renderMatterHeader();
   renderExhibits();
@@ -17,4 +20,11 @@ window.renderAll = function renderAll() {
   if (window.renderCaseChat) renderCaseChat();
   applyAiAvailability();
   saveCaseState();
+}
+
+window.renderAll = function renderAll() {
+  if (!window.renderAllScheduler) {
+    window.renderAllScheduler = RenderScheduler.createCoalescer(() => window.renderAllNow());
+  }
+  window.renderAllScheduler.request();
 }
