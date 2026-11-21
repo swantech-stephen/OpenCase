@@ -208,6 +208,7 @@ import "./remove-answer-page.js";
 import "./remove-item.js";
 import "./remove-page.js";
 import "./render-action-items.js";
+import "./render-scheduler.js";
 import "./render-all.js";
 import "./render-answer.js";
 import "./render-case-info.js";
