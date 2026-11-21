@@ -39,6 +39,8 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
       { label: 'Indent ¶', custom: 'toggleIndent', title: 'Toggle Legal Paragraph Indent (36pt)' },
       { label: 'Line Space', custom: 'toggleLineSpacing', title: 'Toggle 1.5x / 2.0x Spacing' },
       { type: 'separator' },
+      { label: '28-line paper: Off', custom: 'togglePleadingPaper', title: 'Print on numbered 28-line pleading paper', id: 'pleadingPaperToggle' },
+      { type: 'separator' },
       { label: 'Sign & Date', custom: 'signAndDate', title: 'Stamp /s/ Signature and Today\'s Legal Dates' },
       { label: 'Save PDF', custom: 'savePDF', title: 'Export / Save Document as PDF' }
     ];
@@ -53,6 +55,7 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
 
       const button = document.createElement("button");
       button.type = "button";
+      if (btn.id) button.id = btn.id;
       button.innerHTML = btn.label;
       button.title = btn.title;
       button.style.cssText = `
@@ -88,6 +91,8 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
           if (innerDoc) {
             innerDoc.style.lineHeight = innerDoc.style.lineHeight === '1.5' ? '2.0' : '1.5';
           }
+        } else if (btn.custom === 'togglePleadingPaper') {
+          togglePleadingPaper(paperContainer);
         } else if (btn.custom === 'signAndDate') {
           applySignAndDateToContainer(paperContainer);
         } else if (btn.custom === 'savePDF') {
@@ -100,6 +105,7 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
 
     paperContainer.parentNode.insertBefore(toolbar, paperContainer);
   }
+  syncPleadingPaperToggle(paperContainer);
 };
 
 // Helper: Stamps /s/ digital signatures and today's legal dates across paperContainer
