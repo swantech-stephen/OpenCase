@@ -49,6 +49,14 @@ window.showTagDropdown = function showTagDropdown(input, query) {
     });
   }
 
+  // 5. Add saved case law (inserts plain citation text built from the saved fields)
+  if (window.PrecedentSearch) {
+    (caseData.precedents || []).forEach(p => {
+      const cite = PrecedentSearch.citationText(p);
+      options.push({ tag: p.caseName, rawTag: cite, label: `Case: ${p.caseName}`, info: [(p.citations || [])[0], p.dateFiled && p.dateFiled.slice(0, 4)].filter(Boolean).join(", ") });
+    });
+  }
+
   // Filter options based on typed query after '#' or '§'
   const cleanQuery = query.replace(/^[#§]/, "").toLowerCase();
   const filtered = options.filter(opt =>
