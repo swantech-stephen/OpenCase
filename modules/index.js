@@ -265,4 +265,8 @@ import "./toggle-metadata-panel.js";
 import "./trigger-add-page-to-exhibit.js";
 import "./update-case-info-field.js";
 import "./visible-neighbor.js";
+import "./precedent-search.js";
+import "./precedent-library.js";
+import "./suggest-precedent-searches.js";
+import "./open-precedent-search.js";
 import "./init.js";

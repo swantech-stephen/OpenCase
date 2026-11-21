@@ -8,6 +8,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const AIProviders = require('./modules/ai-providers');
 const DemoCases = require('./modules/demo-cases');
+const PrecedentSearch = require('./modules/precedent-search');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
@@ -783,6 +784,52 @@ app.post(AI_CHAT_PATH, requireAuth, aiChatJson, async (req, res) => {
     res.json({ content, provider, model: settings.model || AIProviders.PROVIDERS[provider].defaultModel });
   } catch (err) {
     sendAiError(res, err);
+  }
+});
+
+// --- Case-law search (CourtListener) -------------------------------------------------------------
+// GET /api/precedent/search?q=&court=&after=&before=. When tested without a token the v4 search API answered 401, so set COURTLISTENER_TOKEN (free).
+const PRECEDENT_TIMEOUT_MS = 15000;
+const PRECEDENT_CACHE_MS = 10 * 60 * 1000;
+const PRECEDENT_CACHE_MAX = 200;
+const precedentCache = new Map();
+
+// The only function that talks to CourtListener; fix the call here if their API changes.
+async function fetchCourtListener(url) {
+  const headers = { Accept: 'application/json', 'User-Agent': 'OpenCase' };
+  if (process.env.COURTLISTENER_TOKEN) headers.Authorization = `Token ${process.env.COURTLISTENER_TOKEN}`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), PRECEDENT_TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { headers, signal: ctrl.signal });
+    if (r.status === 429) { const e = new Error('CourtListener is limiting requests right now. Wait a minute and try again.'); e.status = 429; throw e; }
+    if (r.status === 401 || r.status === 403) { const e = new Error((process.env.COURTLISTENER_TOKEN ? 'CourtListener rejected the server\'s COURTLISTENER_TOKEN. Check that it is valid.' : 'CourtListener needs a free API token. Create one at courtlistener.com (profile, API) and set COURTLISTENER_TOKEN on the server.')); e.status = 502; throw e; }
+    if (!r.ok) { const e = new Error(`CourtListener returned an error (HTTP ${r.status}).`); e.status = 502; throw e; }
+    return await r.json();
+  } catch (err) {
+    if (err.status) throw err;
+    const e = new Error(err.name === 'AbortError' ? 'CourtListener took too long to answer. Try again.' : "Could not reach CourtListener. Check the server's internet connection.");
+    e.status = 504;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/precedent/search', requireAuth, async (req, res) => {
+  const built = PrecedentSearch.buildSearchRequest({
+    query: req.query.q, court: req.query.court, filedAfter: req.query.after, filedBefore: req.query.before
+  });
+  if (!built.ok) return res.status(400).json({ error: built.error });
+  const hit = precedentCache.get(built.url);
+  if (hit && Date.now() - hit.at < PRECEDENT_CACHE_MS) return res.json(hit.data);
+  try {
+    const data = PrecedentSearch.normalizeResponse(await fetchCourtListener(built.url));
+    if (precedentCache.size >= PRECEDENT_CACHE_MAX) precedentCache.delete(precedentCache.keys().next().value);
+    precedentCache.set(built.url, { at: Date.now(), data });
+    res.json(data);
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
   }
 });
 

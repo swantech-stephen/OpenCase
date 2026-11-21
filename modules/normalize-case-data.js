@@ -29,6 +29,9 @@ window.normalizeCaseData = function normalizeCaseData() {
       }));
   });
 
+  // Saved case law (see precedent-search.js)
+  caseData.precedents = PrecedentSearch.normalizeSaved(caseData.precedents);
+
   // Every count, timeline item and discovery item says which side served it; older cases get defaults
   PartySide.migrateCaseData(caseData);
 
