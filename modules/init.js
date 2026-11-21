@@ -108,3 +108,6 @@ renderDemoCasesMenu();
 
 // Check if loaded from a shared link
 if (window.checkSharedLinkOnLoad) checkSharedLinkOnLoad();
+
+// Ctrl+F / Cmd+F opens the case search (see case-search-widget.js)
+document.addEventListener("keydown", handleCaseSearchShortcut);

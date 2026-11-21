@@ -183,3 +183,6 @@ window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", d
 
 // Whether each Actions required group is expanded, by discovery kind. A group not listed opens when it has three items or fewer.
 window.actionGroupsOpen = {};
+
+// Ctrl+F case search (see case-search-widget.js): whether the panel is open, what was typed and its results
+window.caseSearchState = { open: false, query: "", results: null, rows: [], selected: 0, more: {}, timer: null, returnFocus: null, panel: null };
