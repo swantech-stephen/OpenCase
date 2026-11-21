@@ -15,7 +15,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
   const ZoomMath = PageViewerMath;
   const PAD = 16;       // gap between the fitted page and the window edge
   const PAN_KEY_STEP = 80;
-  const { dialog, label, source, stage, readout, download, buttons } = buildPageViewerDialog();
+  const { dialog, label, source, stage, readout, download, buttons, tools } = buildPageViewerDialog();
   const view = { index: 0, zoom: 1, x: 0, y: 0, nat: null, dragging: false, rotation: {} };
 
   const buttonFor = (i) => document.querySelector(`[data-page-view="${kind}:${docIdx}:${i}"]`);
@@ -30,6 +30,18 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
   const setDisabled = (el, disabled) => el.setAttribute("aria-disabled", String(!!disabled));
   const isDisabled = (el) => el.getAttribute("aria-disabled") === "true";
 
+  // Annotate mode (highlights, boxes, pen, notes) on exhibit pages; see create-page-annotator.js
+  let annotationsChanged = false;
+  const annotator = createPageAnnotator({
+    stage, tools, toggle: buttons.annotate,
+    getGeometry: () => (view.nat ? geometry() : null),
+    getPan: () => ({ x: view.x, y: view.y }),
+    getReadOnly: () => (window.isSharedReadOnly
+      ? "This case is shared read-only, so annotations can't be changed."
+      : (src.item?.filed ? "This exhibit is marked as filed and locked. Unlock it to change its annotations." : "")),
+    onChange: () => { annotationsChanged = true; saveCaseState(); }
+  });
+
   // Draws the current zoom / pan / rotation
   function apply(animate = false) {
     const img = stage.querySelector(".pv-img");
@@ -40,6 +52,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     view.y = pan.y;
     img.classList.toggle("is-animated", animate && !view.dragging);
     img.style.transform = `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) rotate(${g.rotation}deg) scale(${g.scale})`;
+    annotator.layout(img.style.transform, g.scale, g.rotation, animate && !view.dragging);
     readout.textContent = `${Math.round(view.zoom * 100)}%`;
     stage.classList.toggle("is-pannable", canPan());
     setDisabled(buttons.zoomOut, view.zoom <= ZoomMath.MIN_ZOOM);
@@ -110,6 +123,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     }
 
     stage.replaceChildren();
+    annotator.setPage(page, kind === "exhibit" && !page.media && !!page.imageBase64);
     if (page.media) {
       stage.className = "pv-stage is-media";
       setImageControls(false);
@@ -128,6 +142,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
         img.style.width = `${view.nat.w}px`;
         img.style.height = `${view.nat.h}px`;
         img.classList.remove("is-loading");
+        annotator.attach(img, view.nat);
         apply(false);
       });
       img.addEventListener("error", () => {
@@ -233,6 +248,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
 
   attachPageViewerGestures(stage, {
     isImage: () => !!view.nat,
+    ignorePointer: () => annotator.ignorePointer(),
     canPan,
     panBy(dx, dy) {
       if (!view.nat) return;
@@ -258,6 +274,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       return;
     }
+    if (annotator.handleKey(e)) { e.preventDefault(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // Typing a transcript, or using the player's own keys, must not page or zoom the viewer
     if (e.target.closest?.("textarea, input, audio, video")) return;
@@ -294,15 +311,16 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     if (closed) return;
     closed = true;
     resizeObserver.disconnect();
+    annotator.destroy();
     stage.querySelectorAll("audio, video").forEach(player => player.pause());
     if (dialog.open) dialog.close();
     dialog.remove();
     // A transcript typed in the viewer shows up in the page cards and case context
-    if (transcriptChanged || stage.querySelector(".pv-transcript")) { saveCaseState(); renderAll(); }
+    if (transcriptChanged || annotationsChanged || stage.querySelector(".pv-transcript")) { saveCaseState(); renderAll(); }
     const back = origin?.isConnected ? origin : (buttonFor(pageIdx) || buttonFor(view.index));
     back?.focus();
   }
-  dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeViewer(); });
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); if (!annotator.handleEscape()) closeViewer(); });
   dialog.addEventListener("close", closeViewer);
 
   document.body.appendChild(dialog);

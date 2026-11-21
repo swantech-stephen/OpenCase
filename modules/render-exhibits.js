@@ -70,6 +70,7 @@ window.renderExhibits = function renderExhibits() {
           <div class="page-card-head">
             <strong>${icon("file")} ${esc(label)}</strong>
             ${page.batesNumber ? `<span class="badge badge-bates" style="font-size: 0.75rem; font-family: monospace; padding: 1px 5px;">${esc(page.batesNumber)}</span>` : ""}
+            ${annotationBadge(page)}
           </div>
           ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
           <span class="row-actions">
@@ -113,6 +114,7 @@ window.renderExhibits = function renderExhibits() {
           : ""}
         ${ex.description ? `<p class="exhibit-note"><strong>AI summary:</strong> ${esc(ex.description)}</p>` : ""}
         ${exhibitMetadataPanel(ex)}
+        ${exhibitNotesHtml(ex)}
         <div class="pages-container">
           ${pagesHtml}
         </div>

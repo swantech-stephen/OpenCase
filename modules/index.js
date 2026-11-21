@@ -279,3 +279,7 @@ import "./visible-neighbor.js";
 import "./collapse-state.js";
 import "./collapse-toggle.js";
 import "./init.js";
+import "./page-annotations.js";
+import "./page-annotation-toolbar.js";
+import "./create-page-annotator.js";
+import "./binder-annotations.js";
