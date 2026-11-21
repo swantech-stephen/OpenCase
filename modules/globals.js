@@ -171,6 +171,8 @@ window.answerReadRunning = false;
 
 // True while a clerk document is being read for calendar dates, so it can't start twice
 window.clerkDatesRunning = false;
+// True while the clerk documents are being read for case details, so it can't start twice
+window.clerkCaseSyncRunning = false;
 
 // Per discovery kind: true while an AI draft for that list is running
 window.discoveryDraftRunning = {};

@@ -73,6 +73,8 @@ if (clerkDocsDropZone && clerkDocsInput) {
   setupDropZone(clerkDocsDropZone, clerkDocsInput, 'clerk');
 }
 
+document.getElementById("syncCaseFromClerkBtn")?.addEventListener("click", () => window.syncCaseFromClerk());
+
 // Delegation for opening, deleting and reading dates from clerk documents
 document.getElementById("clerkDocsList")?.addEventListener("click", (e) => {
   const openBtn = e.target.closest("[data-open-clerk-doc]");
