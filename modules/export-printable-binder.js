@@ -74,6 +74,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
             const pageLabel = page.pageLabel || `${ex.id}, Pg ${pIdx + 1}`;
             const imgId = `img_${exIdx}_${pIdx}`;
             const pageText = page.textExtract || page.rawText || "";
+            const annotated = binderPageAnnotations(page);
 
             return `
               <div class="page-entry${metadataByPage.has(pIdx) ? " has-meta" : ""}">
@@ -88,7 +89,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
                   </div>
                   ${binderMetadataBlock(metadataByPage.get(pIdx))}
                   ${page.imageBase64
-                    ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" /></div>`
+                    ? `<div class="img-wrapper">${annotated.wrap(`<img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" />`)}</div>${annotated.notes}`
                     : (pageText ? `<div class="text-page">${esc(pageText)}</div>` : '')}
                   ${page.media && page.imageBase64 && pageText.trim()
                     ? `<div class="page-title" style="margin-top: 8px;">Transcript / notes</div><div class="text-page">${esc(pageText)}</div>`
@@ -218,6 +219,8 @@ window.exportPrintableBinder = function exportPrintableBinder() {
           text-transform: uppercase;
         }
 
+        ${binderAnnotationCss()}
+
         .page-break { page-break-before: always !important; break-before: page !important; }
 
         .toolbar { background: #e9eff7; border: 1px solid #c9d6e8; padding: 10px; margin-bottom: 15px; text-align: center; border-radius: 4px; }
@@ -237,7 +240,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
       <div class="toolbar no-print">
         <button class="primary" onclick="window.print()">Print / Save as PDF</button>
         <button onclick="setAllInvert(true)">Invert all images</button>
-        <button onclick="setAllInvert(false)">Reset images</button>
+        <button onclick="setAllInvert(false)">Reset images</button>${binderAnnotationControls(caseData)}
       </div>
 
       ${captionHeaderHtml}
@@ -279,6 +282,8 @@ window.exportPrintableBinder = function exportPrintableBinder() {
             document.getElementById(chk.dataset.img)?.classList.toggle('inverted', chk.checked);
           });
         });
+
+        ${binderAnnotationScript()}
 
         function setAllInvert(shouldInvert) {
           document.querySelectorAll('.invert-checkbox').forEach(chk => {

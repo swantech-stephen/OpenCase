@@ -32,6 +32,11 @@ window.normalizeCaseData = function normalizeCaseData() {
   // Every count, timeline item and discovery item says which side served it; older cases get defaults
   PartySide.migrateCaseData(caseData);
 
+  // Exhibit page annotations (highlights, boxes, pen strokes, notes): cases saved before they existed have none
+  if (window.PageAnnotations && Array.isArray(caseData.exhibits)) {
+    caseData.exhibits.forEach(ex => PageAnnotations.normalizePages(ex?.pages));
+  }
+
   // The single shared pleading becomes the first entry in the documents list
   if (!Array.isArray(caseData.drafts)) caseData.drafts = [];
   if (caseData.pleading?.html && caseData.drafts.length === 0) {

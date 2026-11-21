@@ -28,11 +28,13 @@ window.buildPageViewerDialog = function buildPageViewerDialog() {
         ${button("zoom-in", "zoom-in", "Zoom in", "+")}
         ${button("fit", "fit", "Fit page to window", "0")}
         ${button("rotate", "rotate-cw", "Rotate 90 degrees", "R")}
+        ${button("annotate", "annotate", "Annotate this page")}
         <span class="pv-sep" aria-hidden="true"></span>
         <a class="btn-action btn-icon" data-pv="download" download hidden>${icon("download")}</a>
         ${button("close", "close", "Close", "Esc")}
       </div>
     </div>
+    <div class="pv-tools" data-pv="tools" hidden>${pageAnnotationToolbarHtml()}</div>
     <div class="pv-stage" tabindex="0" role="group" aria-label="Page preview. Left and right arrows change page. Plus and minus zoom. Shift with the arrow keys moves a zoomed page."></div>
   `;
 
@@ -46,7 +48,8 @@ window.buildPageViewerDialog = function buildPageViewerDialog() {
     download: part("download"),
     buttons: {
       prev: part("prev"), next: part("next"), zoomOut: part("zoom-out"), zoomIn: part("zoom-in"),
-      fit: part("fit"), rotate: part("rotate"), close: part("close")
-    }
+      fit: part("fit"), rotate: part("rotate"), annotate: part("annotate"), close: part("close")
+    },
+    tools: part("tools")
   };
 }

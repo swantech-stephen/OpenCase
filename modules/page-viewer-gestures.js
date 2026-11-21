@@ -23,7 +23,7 @@ window.attachPageViewerGestures = function attachPageViewerGestures(stage, api) 
   };
 
   stage.addEventListener("pointerdown", (e) => {
-    if (!api.isImage() || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (!api.isImage() || api.ignorePointer?.() || (e.pointerType === "mouse" && e.button !== 0)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stage.setPointerCapture(e.pointerId);
     if (pointers.size === 2) pinchDistance = spread();
@@ -69,7 +69,7 @@ window.attachPageViewerGestures = function attachPageViewerGestures(stage, api) 
   }, { passive: false });
 
   stage.addEventListener("dblclick", (e) => {
-    if (!api.isImage()) return;
+    if (!api.isImage() || api.ignorePointer?.()) return;
     const point = fromCentre(e.clientX, e.clientY);
     api.toggleZoom(point.x, point.y);
   });

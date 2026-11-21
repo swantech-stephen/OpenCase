@@ -266,3 +266,7 @@ import "./trigger-add-page-to-exhibit.js";
 import "./update-case-info-field.js";
 import "./visible-neighbor.js";
 import "./init.js";
+import "./page-annotations.js";
+import "./page-annotation-toolbar.js";
+import "./create-page-annotator.js";
+import "./binder-annotations.js";
