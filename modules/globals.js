@@ -183,3 +183,5 @@ window.responseDraftRunning = {};
 // Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
 window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };
 
+// Ctrl+F case search (see case-search-widget.js): whether the panel is open, what was typed and its results
+window.caseSearchState = { open: false, query: "", results: null, rows: [], selected: 0, more: {}, timer: null, returnFocus: null, panel: null };

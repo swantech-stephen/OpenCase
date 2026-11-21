@@ -113,3 +113,5 @@ if (window.checkSharedLinkOnLoad) checkSharedLinkOnLoad();
 
 // Chat widget: restore saved open/expanded state, Escape closes it
 initChatWidget();
+// Ctrl+F / Cmd+F opens the case search (see case-search-widget.js)
+document.addEventListener("keydown", handleCaseSearchShortcut);
