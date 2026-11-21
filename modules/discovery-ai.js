@@ -13,6 +13,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   // Which side an item belongs to comes from party-side.js, loaded first in the browser
   const side = () => (typeof module === "object" && module.exports ? require("./party-side") : self.PartySide);
+  const jurisdictions = () => (typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions);
 
   const KINDS = {
     interrogatories: {
@@ -51,13 +52,16 @@
 
   /**
    * The cap on how many items a set may hold, or null when the kind has none. It is kept on the case
-   * (`discoveryLimits`) because the limit depends on the court: 25 under FRCP 33, more in some states.
+   * (`discoveryLimits`) because the limit depends on the court: set by the jurisdiction (25 under FRCP 33; the default when the case names none).
    */
   function limitFor(caseData, kind) {
     const fallback = KINDS[kind].defaultLimit;
     if (fallback === null) return null;
     const saved = Number(caseData && caseData.discoveryLimits && caseData.discoveryLimits[kind]);
-    return Number.isInteger(saved) && saved > 0 ? saved : fallback;
+    if (Number.isInteger(saved) && saved > 0) return saved;
+    // A case with a jurisdiction uses that jurisdiction's cap, which is null (no cap shown) where none is known
+    if (jurisdictions().isSet(caseData)) return jurisdictions().limit(jurisdictions().forCase(caseData), "interrogatories");
+    return fallback;
   }
 
   /** Stores the limit on the case. Anything that isn't a whole number above zero goes back to the default. */
@@ -146,6 +150,7 @@
     })).filter(ex => ex.description && !/^(pending|no description generated)/i.test(ex.description));
 
     return {
+      jurisdictionId: jurisdictions().forInfo(info).id,
       isDefense,
       ourRole: isDefense ? "Defendant" : "Plaintiff",
       opposingRole: isDefense ? "Plaintiff" : "Defendant",
@@ -221,7 +226,7 @@
     const k = KINDS[kind];
 
     const rules = [
-      `You help a party in a Georgia civil case draft ${isRogs ? "interrogatories" : "requests for production of documents"} to serve on the other side.`,
+      `You help a party in ${jurisdictions().aCase(jurisdictions().get(ctx.jurisdictionId))} draft ${isRogs ? "interrogatories" : "requests for production of documents"} to serve on the other side.`,
       "",
       "Rules:",
       `- Propose at most ${count} ${k.plural}. Fewer is fine when the case does not support more.`,

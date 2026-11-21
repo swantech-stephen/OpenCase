@@ -1,9 +1,8 @@
 // Function Module: docCourtHeader
 window.docCourtHeader = function docCourtHeader(ctx) {
-  const court = ctx.court.includes("COURT") ? ctx.court : `${ctx.court} COURT`;
+  const lines = Jurisdictions.headerLines(ctx.jurisdiction, { courtType: ctx.info.courtType, county: ctx.county, district: ctx.district });
   return `
       <div style="text-align: center; font-weight: bold; text-transform: uppercase;">
-        IN THE ${esc(court)} OF ${esc(ctx.county)} COUNTY<br>
-        STATE OF GEORGIA
+        ${lines.map(esc).join("<br>\n        ")}
       </div>`;
 }

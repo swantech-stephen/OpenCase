@@ -14,7 +14,7 @@ window.generateInterrogatories = async function generateInterrogatories() {
 
       <!-- Statutory Preamble -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-33, and propounds the following First Set of Interrogatories to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>, to be answered separately, fully, and under oath within ${DocInstructions.daysPhrase(ctx)} of service hereof.
+        COMES NOW ${docAppearance(ctx)} pursuant to ${esc(Jurisdictions.citeOr(ctx.jurisdiction, "interrogatories"))}, and propounds the following First Set of Interrogatories to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>, to be answered separately, fully, and under oath within ${DocInstructions.daysPhrase(ctx)} of service hereof.
       </p>
 
       ${DocDefinitions.build(ctx, "interrogatories")}

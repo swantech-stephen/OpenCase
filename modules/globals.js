@@ -1,6 +1,7 @@
 // Global State & Helper Declarations
 // createEmptyCase() runs while this file loads (see caseData below), so it is imported here to be defined first.
 // The other discovery functions live in their own modules; they are only called later, through lazy references.
+import './jurisdictions.js';   // createEmptyCase() reads the default jurisdiction from it
 import './create-empty-case.js';
 
 var LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";

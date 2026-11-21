@@ -5,6 +5,9 @@ window.generateReliefPackage = async function generateReliefPackage() {
 
   logAI("Generating Prayer for Relief", `Refining remedies for ${isDefense ? 'Defense' : 'Plaintiff'}...`);
 
+  const jurisdiction = Jurisdictions.forCase(caseData);
+  const pleadCite = (key, lead = "") => (Jurisdictions.pleadingCite(jurisdiction, key) ? `${lead} ${Jurisdictions.pleadingCite(jurisdiction, key)}` : "");
+
   const payloadContext = {
     partyRole: caseData.partyRole || "PLAINTIFF",
     courtInfo: caseData.caseInfo || {},
@@ -13,8 +16,8 @@ window.generateReliefPackage = async function generateReliefPackage() {
   };
 
   const systemInstruction = `
-You are an expert Georgia legal assistant drafting a formal Prayer for Relief / Demand for Remedies.
-Role Context: ${isDefense ? "DEFENDANT (Seeking dismissal with prejudice, judgment, costs under O.C.G.A. § 9-15-14, and counterclaim damages)" : "PLAINTIFF (Seeking compensatory damages, punitive damages O.C.G.A. § 51-12-5.1, pre/post-judgment interest, and litigation expenses O.C.G.A. § 13-6-11)"}.
+You are an expert ${jurisdiction.adjective} legal assistant drafting a formal Prayer for Relief / Demand for Remedies.
+Role Context: ${isDefense ? `DEFENDANT (Seeking dismissal with prejudice, judgment, costs${pleadCite("lawsuitFees", " under")}, and counterclaim damages)` : `PLAINTIFF (Seeking compensatory damages, punitive damages${pleadCite("punitiveDamages")}, pre/post-judgment interest, and litigation expenses${pleadCite("litigationExpenses")})`}.
 
 Instructions:
 - Take the user's notes/draft and convert them into an itemized, formal legal Prayer for Relief.

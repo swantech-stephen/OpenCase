@@ -14,6 +14,14 @@ window.exportPrintableBinder = function exportPrintableBinder() {
 
   // 1. The binder opens with our pleading (the complaint, or our answer when we're the defendant).
   // Until one has been created, it opens with the caption instead.
+  const jurisdiction = Jurisdictions.forInfo(info);
+  const headingLines = Jurisdictions.headerLines(jurisdiction, {
+    courtType: info.courtType,
+    county: (info.county || "").replace(/\s+county$/i, "") || `[${jurisdiction.locationLabel}]`,
+    district: info.courtDistrict
+  });
+  const courtHeadingHtml = `<h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">${esc(headingLines[0])}</h2>`
+    + headingLines.slice(1).map((line, i, rest) => `<p style="margin: 2px 0 ${i === rest.length - 1 ? 16 : 2}px; font-weight: bold; font-size: 11pt;">${esc(line)}</p>`).join("");
   const pleadingDraft = latestPleadingDraft();
   const captionHeaderHtml = pleadingDraft ? `
     <div class="binder-section page-break binder-pleading">
@@ -21,8 +29,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
     </div>
   ` : `
     <div class="header" style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">In the ${esc(info.courtType || 'Superior Court')} of ${esc(info.county || '[County]')}</h2>
-      <p style="margin: 2px 0 16px; font-weight: bold; font-size: 11pt;">State of Georgia</p>
+      ${courtHeadingHtml}
 
       <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 20px; font-size: 11pt;">
         <tr style="border: none;">

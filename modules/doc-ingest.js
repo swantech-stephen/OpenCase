@@ -239,13 +239,19 @@
     };
   }
 
+  /** "a Georgia civil case", "an Alabama civil case": from a jurisdiction id; Georgia when none */
+  function caseKind(jurisdiction) {
+    const jurisdictions = typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions;
+    return jurisdictions.aCase(jurisdictions.get(jurisdiction));
+  }
+
   /** Chat messages for one chunk. Defaults to `"answer"` if `docType` is omitted. */
-  function buildMessages({ chunk, tRefs, cRefs, withCounts = true, docType = "answer" }) {
+  function buildMessages({ jurisdiction, chunk, tRefs, cRefs, withCounts = true, docType = "answer" }) {
     const mode = resolveDocType(docType);
 
     if (mode === "discovery") {
       const system = [
-        "You read opposing counsel's discovery requests in a Georgia civil case and extract each individual request so the user can prepare responses.",
+        `You read opposing counsel's discovery requests in ${caseKind(jurisdiction)} and extract each individual request so the user can prepare responses.`,
         "",
         "Rules:",
         "- Use only what the discovery text says. Never invent requests.",
@@ -281,7 +287,7 @@
 
     // Default: "answer"
     const system = [
-      "You read the other side's answer in a Georgia civil case and report what it says about the items below.",
+      `You read the other side's answer in ${caseKind(jurisdiction)} and report what it says about the items below.`,
       "",
       "Rules:",
       "- Use only what the answer text says. Never guess, and never infer a response from silence.",
@@ -717,7 +723,7 @@
    * Generalized document reader. Defaults to `docType: "answer"`.
    * Pass `docType: "discovery"` to extract incoming Interrogatories, RFPs, and RFAs.
    */
-  async function readDocument({ docType = "answer", pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress }) {
+  async function readDocument({ jurisdiction, docType = "answer", pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress }) {
     const mode = resolveDocType(docType);
     const tRefs = timelineRefs(timeline, include);
     const cRefs = (mode === "discovery" || includeCounts) ? countRefs(counts, include) : [];
@@ -730,7 +736,7 @@
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
       try {
-        const raw = await ask(buildMessages({ chunk, tRefs, cRefs, withCounts, docType: mode }), schema);
+        const raw = await ask(buildMessages({ jurisdiction, chunk, tRefs, cRefs, withCounts, docType: mode }), schema);
         results.push(normalizeResult(raw, { tRefs, cRefs, docType: mode }));
       } catch (err) {
         failures.push({ chunk, error: err });

@@ -265,4 +265,6 @@ import "./toggle-metadata-panel.js";
 import "./trigger-add-page-to-exhibit.js";
 import "./update-case-info-field.js";
 import "./visible-neighbor.js";
+import "./jurisdictions.js";
+import "./set-jurisdiction.js";
 import "./init.js";

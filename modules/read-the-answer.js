@@ -37,6 +37,7 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
     }
 
     const result = await DocIngest.readAnswer({
+      jurisdiction: caseData.caseInfo && caseData.caseInfo.jurisdiction,
       pages,
       timeline: caseData.timeline,
       counts: caseData.counts,
