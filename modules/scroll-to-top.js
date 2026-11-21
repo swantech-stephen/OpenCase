@@ -1,51 +1,49 @@
-// Scroll to top button for specific panels
-window.scrollToTop = function scrollToTop() {
-  const target = window.scrollToTop.target;
-  if (target) {
-    target.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  }
+// Function Module: scrollToTop
+// Adds a floating "scroll to top" button to each scrollable panel. The button lives in a
+// zero-height sticky anchor appended to the panel container itself, so re-rendering the
+// panel's contents never removes it and it never adds scroll height.
+window.scrollToTop = function scrollToTop(panel) {
+  if (!panel || typeof panel.scrollTo !== "function") return;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  panel.scrollTo({ top: 0, behavior: ScrollTopMath.scrollTopBehavior(reduce) });
 };
 
-// Initialize buttons
-function initScrollToTop() {
-  const panels = ['#sidebar-left', '#workspace'];
-  
-  panels.forEach(selector => {
+window.initScrollToTop = function initScrollToTop() {
+  const panels = [
+    { selector: "#sidebar-left", label: "Scroll evidence panel to top" },
+    { selector: "#workspace", label: "Scroll workspace to top" },
+    { selector: "#sidebar-right", label: "Scroll chat and activity panel to top" }
+  ];
+  panels.forEach(({ selector, label }) => {
     const panel = document.querySelector(selector);
-    if (panel) {
-      const btn = document.createElement('button');
-      btn.className = 'btn-scroll-top';
-      btn.innerHTML = '↑';
-      btn.title = 'Scroll to top';
-      
-      // Only show button when scrolled down
-      const updateVisibility = () => {
-        const scrolled = panel.scrollTop > 100;
-        btn.classList.toggle('hidden', !scrolled);
-      };
+    if (!panel || panel.querySelector(":scope > .scroll-top-anchor")) return;
 
-      panel.addEventListener('scroll', updateVisibility);
-      
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        window.scrollToTop.target = panel;
-        window.scrollToTop();
-      });
+    const anchor = document.createElement("div");
+    anchor.className = "scroll-top-anchor";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-scroll-top is-hidden";
+    btn.setAttribute("aria-label", label);
+    btn.title = "Scroll to top";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    btn.tabIndex = -1;
 
-      // Position the button relative to the panel
-      // We'll use CSS for positioning, but we need to ensure it's inside the panel's flow or absolute
-      panel.appendChild(btn);
-      updateVisibility();
-    }
+    const update = () => {
+      const show = ScrollTopMath.shouldShowScrollTop(panel.scrollTop);
+      btn.classList.toggle("is-hidden", !show);
+      btn.tabIndex = show ? 0 : -1;
+    };
+    panel.addEventListener("scroll", update, { passive: true });
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.scrollToTop(panel);
+    });
+    anchor.appendChild(btn);
+    panel.appendChild(anchor);
+    update();
   });
-}
+};
 
-// Run on load
-if (document.readyState === 'complete') {
-  initScrollToTop();
-} else {
-  window.addEventListener('load', initScrollToTop);
-}
+// Modules load deferred, so the panels already exist; run once the DOM is ready.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", window.initScrollToTop);
+else window.initScrollToTop();
