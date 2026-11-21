@@ -108,3 +108,6 @@ renderDemoCasesMenu();
 
 // Check if loaded from a shared link
 if (window.checkSharedLinkOnLoad) checkSharedLinkOnLoad();
+
+// Chat widget: restore saved open/expanded state, Escape closes it
+initChatWidget();

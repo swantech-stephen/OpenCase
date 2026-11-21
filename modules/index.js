@@ -81,6 +81,7 @@ import "./binder-metadata-block.js";
 import "./binder-metadata-by-page.js";
 import "./cancel-inline-edit.js";
 import "./case-chat.js";
+import "./chat-widget.js";
 import "./case-field.js";
 import "./case-has-content.js";
 import "./case-sharing.js";

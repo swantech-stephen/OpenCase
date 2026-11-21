@@ -1,23 +1,4 @@
 // Function Module: Case Chat (Chat with OpenCase)
-window.switchRightTab = function switchRightTab(tabName) {
-  const chatPanel = document.getElementById("caseChatPanel");
-  const activityPanel = document.getElementById("activityPanel");
-  const tabBtnChat = document.getElementById("tabBtnChat");
-  const tabBtnActivity = document.getElementById("tabBtnActivity");
-
-  if (tabName === "chat") {
-    chatPanel?.classList.remove("hidden");
-    activityPanel?.classList.add("hidden");
-    tabBtnChat?.classList.add("active");
-    tabBtnActivity?.classList.remove("active");
-  } else {
-    chatPanel?.classList.add("hidden");
-    activityPanel?.classList.remove("hidden");
-    tabBtnChat?.classList.remove("active");
-    tabBtnActivity?.classList.add("active");
-  }
-};
-
 window.renderCaseChat = function renderCaseChat() {
   const container = document.getElementById("chatMessages");
   if (!container) return;

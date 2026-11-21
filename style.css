@@ -227,8 +227,6 @@
 @import "./styles/response-missing.css";
 @import "./styles/response-missing-list.css";
 @import "./styles/section-header-2.css";
-@import "./styles/sidebar-tab-bar.css";
-@import "./styles/sidebar-tab.css";
 @import "./styles/case-chat-panel.css";
 @import "./styles/chat-header.css";
 @import "./styles/chat-suggestions.css";
@@ -247,4 +245,5 @@
 @import "./styles/chat-input.css";
 @import "./styles/chat-actions.css";
 @import "./styles/chat-status.css";
+@import "./styles/chat-widget.css";
 @import "./styles/scroll-to-top.css";
