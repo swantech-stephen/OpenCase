@@ -27,7 +27,9 @@ window.renderExhibits = function renderExhibits() {
       <button type="button" class="btn-action" onclick="readExhibitMetadata()">${icon("info")} Read metadata</button>
     </div>` : "";
 
-  listEl.innerHTML = batesBar + metadataNotice + caseData.exhibits.map((ex, exIdx) => {
+  const allBar = caseData.exhibits.length > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("exhibit:")}</div>` : "";
+
+  listEl.innerHTML = batesBar + metadataNotice + allBar + caseData.exhibits.map((ex, exIdx) => {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
     const isLastEx = exIdx === caseData.exhibits.length - 1;
@@ -82,13 +84,16 @@ window.renderExhibits = function renderExhibits() {
       `;
     }).join("");
 
+    const sectionId = "exhibit:" + ex.id;
+    const open = collapseIsOpen(sectionId, true);
     return `
       <div class="exhibit-card">
         <div class="exhibit-card-head">
-          <span class="exhibit-badge">${esc(ex.id)}</span>
+          ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(ex.id)}</span>`)}
           ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; background: var(--bg-hover, #e2e8f0); color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
+        <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down">${icon("down")} Down</button>
@@ -110,6 +115,7 @@ window.renderExhibits = function renderExhibits() {
         ${exhibitMetadataPanel(ex)}
         <div class="pages-container">
           ${pagesHtml}
+        </div>
         </div>
       </div>
     `;
