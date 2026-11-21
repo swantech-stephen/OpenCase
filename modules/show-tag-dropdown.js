@@ -43,15 +43,19 @@ window.showTagDropdown = function showTagDropdown(input, query) {
   });
 
   // 4. Add Local Statutes and Procedural Rules
+  // Law options are ranked and capped by LawReferences.searchStatutes, grouped by type, and carry a source link
+  const cleanQuery = query.replace(/^[#§]/, "").toLowerCase();
   if (window.LawReferences) {
-    window.LawReferences.listStatutes(caseData).forEach(s => {
-      options.push({ tag: s.tag, rawTag: `§[${s.tag}]`, label: `§ ${s.tag}`, info: s.title });
+    const lawLimit = cleanQuery ? 40 : 10;
+    window.LawReferences.groupStatutes(window.LawReferences.searchStatutes(cleanQuery, caseData, { limit: lawLimit })).forEach(group => {
+      group.items.forEach(s => {
+        options.push({ tag: s.tag, rawTag: `§[${s.tag}]`, label: `§ ${s.tag}`, info: s.title, ranked: true, group: group.label, source: s.source });
+      });
     });
   }
 
-  // Filter options based on typed query after '#' or '§'
-  const cleanQuery = query.replace(/^[#§]/, "").toLowerCase();
-  const filtered = options.filter(opt =>
+  // Filter the other options based on typed query after '#' or '§' (law options are already filtered)
+  const filtered = options.filter(opt => opt.ranked ||
     opt.tag.toLowerCase().includes(cleanQuery) ||
     (opt.label && opt.label.toLowerCase().includes(cleanQuery)) ||
     (opt.info && opt.info.toLowerCase().includes(cleanQuery))
@@ -62,17 +66,27 @@ window.showTagDropdown = function showTagDropdown(input, query) {
     return;
   }
 
-  // Render items
-  dropdown.innerHTML = filtered.map((opt, idx) => `
-    <div class="tag-dropdown-item ${idx === 0 ? "active" : ""}" role="option" data-tag="${opt.rawTag ? esc(opt.rawTag) : `#[${esc(opt.tag)}]`}">
+  // Render items; a group heading (not selectable) precedes each run of grouped options
+  let lastGroup = null;
+  let itemIdx = 0;
+  dropdown.innerHTML = filtered.map(opt => {
+    let heading = "";
+    if (opt.group && opt.group !== lastGroup) heading = `<div class="tag-dropdown-group" role="presentation">${esc(opt.group)}</div>`;
+    lastGroup = opt.group || null;
+    const sourceLink = /^https?:\/\//i.test(opt.source || "")
+      ? `<a class="tag-source" href="${esc(opt.source)}" target="_blank" rel="noopener noreferrer" tabindex="-1">source</a>`
+      : "";
+    return `${heading}
+    <div class="tag-dropdown-item ${itemIdx++ === 0 ? "active" : ""}" role="option" data-tag="${opt.rawTag ? esc(opt.rawTag) : `#[${esc(opt.tag)}]`}">
       <span>${esc(opt.label)}</span>
-      <small>${esc(opt.info)}</small>
-    </div>
-  `).join('');
+      <small>${esc(opt.info)} ${sourceLink}</small>
+    </div>`;
+  }).join('');
 
-  // Attach click listeners to options
+  // Attach click listeners to options (clicking the source link opens it instead of inserting)
   dropdown.querySelectorAll('.tag-dropdown-item').forEach(item => {
     item.addEventListener('mousedown', (evt) => {
+      if (evt.target.closest && evt.target.closest('a.tag-source')) return;
       evt.preventDefault();
       insertTag(item.getAttribute('data-tag'));
     });

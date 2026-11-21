@@ -1,0 +1,26 @@
+/* Source links on statute tags and in the # autocomplete */
+.statute-tag .statute-source {
+  color: inherit;
+  font-size: 0.8em;
+  font-weight: 400;
+  text-decoration: underline;
+  opacity: 0.8;
+}
+.tag-dropdown .tag-dropdown-group {
+  padding: 4px 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+}
+.tag-dropdown .tag-dropdown-item .tag-source {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  text-decoration: underline;
+  white-space: nowrap;
+}
