@@ -151,7 +151,6 @@ import "./generate-relief-draft.js";
 import "./generate-relief-package.js";
 import "./generate-request-for-admissions.js";
 import "./generate-request-for-documents.js";
-import "./party-side.js";
 import "./party-side.js"; // get-action-items.js reads PartySide while it loads, so party-side.js must run first
 import "./get-action-items.js";
 import "./get-document-context.js";

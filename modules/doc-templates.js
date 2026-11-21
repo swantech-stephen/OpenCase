@@ -37,16 +37,27 @@
 
   const lines = (text) => str(text).split("\n").map(line => line.trim()).filter(Boolean);
 
-  /** Federal court when the case says so; every court type the app offers today is a Georgia state court */
+  /** Federal court when the case's jurisdiction (or court) says so */
   function isFederal(ctx) {
-    return ctx?.info?.federal === true || /federal|united states district|u\.s\. district/i.test(str(ctx?.info?.courtType) + " " + str(ctx?.jurisdiction?.name));
+    return ctx?.jurisdiction?.kind === "federal" || ctx?.info?.federal === true || /federal|united states district|u\.s\. district/i.test(str(ctx?.info?.courtType) + " " + str(ctx?.jurisdiction?.name));
   }
 
   /** The rule citations for a case: only ones that are certain */
   function rules(ctx) {
-    return isFederal(ctx)
-      ? { mtd: "Fed. R. Civ. P. 12(b)(6)", process: "Fed. R. Civ. P. 4", proof: "Fed. R. Civ. P. 4(l)", summons: "Fed. R. Civ. P. 4(b)", name: "the Federal Rules of Civil Procedure" }
-      : { mtd: "O.C.G.A. § 9-11-12(b)(6)", process: "O.C.G.A. § 9-11-4", proof: "O.C.G.A. § 9-11-4(g)", summons: "O.C.G.A. § 9-11-4(a)", name: "the Georgia Civil Practice Act, O.C.G.A. § 9-11-1 et seq." };
+    if (isFederal(ctx)) return { mtd: "Fed. R. Civ. P. 12(b)(6)", mtdTiming: "Fed. R. Civ. P. 12(b)", process: "Fed. R. Civ. P. 4", proof: "Fed. R. Civ. P. 4(l)", summons: "Fed. R. Civ. P. 4(b)", name: "the Federal Rules of Civil Procedure" };
+    if (isGeorgia(ctx)) return { mtd: "O.C.G.A. § 9-11-12(b)(6)", mtdTiming: "O.C.G.A. § 9-11-12(b)", process: "O.C.G.A. § 9-11-4", proof: "O.C.G.A. § 9-11-4(g)", summons: "O.C.G.A. § 9-11-4(a)", name: "the Georgia Civil Practice Act, O.C.G.A. § 9-11-1 et seq." };
+    // Other states: these rule numbers are not on record here, so leave bracketed placeholders rather than guess
+    const name = str(ctx?.jurisdiction?.rules?.name) || "the applicable rules of civil procedure";
+    return {
+      mtd: "[rule on dismissal for failure to state a claim]", mtdTiming: "[rule on raising defenses by motion]",
+      process: "[rule on service of process]", proof: "[rule on proof of service]", summons: "[rule on issuance of summons]",
+      name: /^the /i.test(name) ? name : `the ${name}`
+    };
+  }
+
+  /** Georgia when the case says so, or when no jurisdiction is set (older cases) */
+  function isGeorgia(ctx) {
+    return !isFederal(ctx) && (!ctx?.jurisdiction?.id || ctx.jurisdiction.id === "GA");
   }
 
   // --- Case fields a template can require ---------------------------------------------------------
@@ -61,7 +72,7 @@
     defendant: { label: "Defendant", field: "info-defendant", base: true, ok: (ctx) => has(ctx.defendant) },
     county: { label: "County", field: "info-county", base: true, ok: (ctx) => has(ctx.countyName) },
     counselName: { label: "Attorney name", field: "info-counselName", base: true, applies: (ctx) => ctx.represented, ok: (ctx) => has(ctx.info?.counselName) },
-    counselBarNumber: { label: "Georgia Bar No.", field: "info-counselBarNumber", base: true, applies: (ctx) => ctx.represented, ok: (ctx) => has(ctx.info?.counselBarNumber) },
+    counselBarNumber: { label: (ctx) => str(ctx?.jurisdiction?.barLabel) || "Georgia Bar No.", field: "info-counselBarNumber", base: true, applies: (ctx) => ctx.represented, ok: (ctx) => has(ctx.info?.counselBarNumber) },
     caseNumber: { label: "Case / docket number", field: "info-caseNumber", byPreflight: true, ok: (ctx) => has(ctx.caseNo) },
     counts: { label: "At least one count", field: "new-count-title", byPreflight: true, ok: (ctx, caseData) => hasCounts(caseData) },
     relief: { label: "Prayer for relief", field: "edit-relief-val", byPreflight: true, ok: (ctx, caseData) => hasRelief(caseData) },
@@ -82,7 +93,7 @@
       seen.add(token);
       if (req.applies && !req.applies(ctx)) continue;
       if (extrasOnly && (req.base || req.byPreflight)) continue;
-      if (!req.ok(ctx, caseData)) missing.push({ label: req.label, field: req.field });
+      if (!req.ok(ctx, caseData)) missing.push({ label: typeof req.label === "function" ? req.label(ctx) : req.label, field: req.field });
     }
     return missing;
   }
@@ -123,10 +134,11 @@
       today: str(d.today) || "[Date]",
       rules: rules(ctx),
       federal: isFederal(ctx),
+      georgia: isGeorgia(ctx),
       esc: escapeHtml, val, bracket, lines,
       caseTitle: `${val(ctx.plaintiff, "Plaintiff")} v. ${val(ctx.defendant, "Defendant")}`,
       court: [ctx.info?.courtType, ctx.countyName ? `${ctx.countyName} County` : ""].filter(Boolean).map(escapeHtml).join(", ") || bracket("Court"),
-      docketRef: ctx.caseNo ? `Civil Action File No. ${escapeHtml(ctx.caseNo)}` : "Civil Action File No. [not yet assigned]"
+      docketRef: `${isGeorgia(ctx) ? "Civil Action File No." : "Case No."} ${ctx.caseNo ? escapeHtml(ctx.caseNo) : "[not yet assigned]"}`
     };
   }
 
@@ -223,11 +235,11 @@
       },
       {
         id: "termination", heading: "7. Ending the representation",
-        build: (c) => c.w.p(`Client may end the representation at any time by written notice. Attorney may withdraw as the Georgia Rules of Professional Conduct and the Court allow, including if Client does not pay as agreed, does not cooperate, or insists on a course of action Attorney considers improper. Client remains responsible for fees and costs incurred before the end of the representation, and Attorney will take reasonable steps to protect Client’s interests when it ends. Client’s file will be kept for ${c.bracket("six")} years after the matter closes and may then be destroyed without further notice.`)
+        build: (c) => c.w.p(`Client may end the representation at any time by written notice. Attorney may withdraw as ${c.georgia ? "the Georgia Rules of Professional Conduct" : "the applicable rules of professional conduct"} and the Court allow, including if Client does not pay as agreed, does not cooperate, or insists on a course of action Attorney considers improper. Client remains responsible for fees and costs incurred before the end of the representation, and Attorney will take reasonable steps to protect Client’s interests when it ends. Client’s file will be kept for ${c.bracket("six")} years after the matter closes and may then be destroyed without further notice.`)
       },
       {
         id: "disputes", heading: "8. Fee disputes and entire agreement",
-        build: (c) => c.w.p(`Any dispute about fees will be handled by ${c.bracket("negotiation, then the State Bar fee arbitration program / court")}. This Agreement is the entire agreement between Client and Attorney about this matter. It may be changed only in writing signed by both. Georgia law governs it.`)
+        build: (c) => c.w.p(`Any dispute about fees will be handled by ${c.bracket("negotiation, then the State Bar fee arbitration program / court")}. This Agreement is the entire agreement between Client and Attorney about this matter. It may be changed only in writing signed by both. ${c.federal ? c.bracket("State") + " law" : c.esc(str(c.ctx.jurisdiction?.lawName) || "Georgia law")} governs it.`)
       },
       {
         id: "signatures", heading: "Signatures",
@@ -507,7 +519,7 @@
     ],
     ai: null,
     docTitle: () => "AFFIDAVIT OF SERVICE",
-    intro: (c) => c.w.plain(`STATE OF GEORGIA<br>COUNTY OF ${c.val(c.ctx.countyName, "County").toUpperCase()}`),
+    intro: (c) => c.w.plain(`STATE OF ${c.esc(c.federal ? c.bracket("State") : str(c.ctx.jurisdiction?.name) || "Georgia").toUpperCase()}<br>COUNTY OF ${c.val(c.ctx.countyName, "County").toUpperCase()}`),
     sections: [
       {
         id: "affidavit", heading: "",
@@ -551,7 +563,7 @@
         id: "motion", heading: "Motion",
         build: (c) => [
           `${c.val(c.ctx.opposingParty, c.ctx.opposingRole)} filed the Complaint in this action on ${c.val(c.inputs.filedOn, "date filed")}, and ${c.val(c.ctx.activeParty, c.ctx.activeRole)} was served on ${c.val(c.inputs.servedOn, "date served")}.`,
-          `${c.federal ? "Under Fed. R. Civ. P. 12(b), a motion asserting the defense of failure to state a claim must be made before a responsive pleading is filed." : "Under O.C.G.A. § 9-11-12(b), the defense of failure to state a claim upon which relief can be granted may be raised by motion made before a responsive pleading is filed."} This motion is timely and is filed in lieu of an answer.`,
+          `${c.federal ? "Under Fed. R. Civ. P. 12(b), a motion asserting the defense of failure to state a claim must be made before a responsive pleading is filed." : `Under ${c.esc(c.rules.mtdTiming)}, the defense of failure to state a claim upon which relief can be granted may be raised by motion made before a responsive pleading is filed.`} This motion is timely and is filed in lieu of an answer.`,
           `The Complaint asserts ${c.counts.length ? `${c.counts.length} ${c.counts.length === 1 ? "count" : "counts"}: ${c.counts.map((n, i) => c.esc(c.chrome.countHeading(n, i))).join("; ")}` : c.bracket("the counts asserted")}.`,
           `As set out in the brief below, the facts alleged, even taken as true, do not state a claim on which relief can be granted. ${c.val(c.ctx.activeParty, c.ctx.activeRole)} therefore asks that the Complaint be dismissed.`
         ].map(t => c.w.numbered(t)).join("")
@@ -675,7 +687,7 @@
     const payload = {
       document: template.title,
       court: [ctx.info?.courtType, ctx.countyName ? `${ctx.countyName} County` : ""].filter(Boolean).join(", "),
-      jurisdiction: isFederal(ctx) ? "Federal" : "Georgia",
+      jurisdiction: isFederal(ctx) ? "Federal" : (str(ctx?.jurisdiction?.name) || "Georgia"),
       ourSide: ctx.activeRole,
       ourParty: ctx.activeParty,
       otherSide: ctx.opposingRole,

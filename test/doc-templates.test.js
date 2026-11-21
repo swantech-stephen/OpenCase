@@ -239,3 +239,16 @@ test("pleading paper is off by default and turns on in the document and in the e
   assert.match(PleadingPaperLayout.css(), /line-height: 24pt/);
   assert.equal(28 * PleadingPaperLayout.LINE_HEIGHT_PT, 672); // fits the 9.5in between 0.75in margins
 });
+
+test("templates follow the case's jurisdiction: no Georgia citations in a Florida case", () => {
+  const Jurisdictions = require("../modules/jurisdictions");
+  const fl = makeCtx({ jurisdiction: Jurisdictions.get("FL") });
+  for (const t of DocTemplates.list().filter(x => x.format !== "existing")) {
+    const body = text(render(t.id, fl));
+    assert.ok(!/O\.C\.G\.A|Georgia|Civil Action File No/.test(body), `${t.id} still cites Georgia in a Florida case`);
+  }
+  assert.match(text(render("motion-to-dismiss", fl)), /\[rule on dismissal for failure to state a claim\]/);
+  assert.match(text(render("affidavit-of-service", fl)), /STATE OF FLORIDA/);
+  assert.match(text(render("motion-to-dismiss", makeCtx({ jurisdiction: Jurisdictions.get("GA") }))), /O\.C\.G\.A\. § 9-11-12\(b\)\(6\)/);
+  assert.match(text(render("motion-to-dismiss", makeCtx({ jurisdiction: Jurisdictions.get("US") }))), /Fed\. R\. Civ\. P\. 12\(b\)\(6\)/);
+});
