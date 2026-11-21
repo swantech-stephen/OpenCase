@@ -1,5 +1,5 @@
 // Function Module: preflightDocument
-window.preflightDocument = async function preflightDocument(ctx, docName, { needsCaseNumber = false, needsClaim = false, needsRelief = false } = {}) {
+window.preflightDocument = async function preflightDocument(ctx, docName, { needsCaseNumber = false, needsClaim = false, needsRelief = false, extra = [] } = {}) {
   const missing = [];
   if (!ctx.plaintiff) missing.push({ label: "Plaintiff", field: "info-plaintiff" });
   if (!ctx.defendant) missing.push({ label: "Defendant", field: "info-defendant" });
@@ -12,6 +12,9 @@ window.preflightDocument = async function preflightDocument(ctx, docName, { need
   }
   const hasRelief = Array.isArray(caseData.relief) ? caseData.relief.length > 0 : Boolean((caseData.relief || "").trim());
   if (needsRelief && !hasRelief) missing.push({ label: "Prayer for relief", field: "edit-relief-val" });
+
+  // Details a document template needs beyond the standard ones (see DocTemplates.missingFields)
+  extra.forEach(item => missing.push(item));
 
   if (missing.length === 0) return true;
 
