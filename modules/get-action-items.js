@@ -66,7 +66,9 @@
         if (Number.isFinite(n) && n > 0) return Math.round(n);
       }
     }
-    return DEFAULT_RESPONSE_DAYS;
+    // Otherwise the rule of the case's jurisdiction (30 days when unknown)
+    const jurisdictions = typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions;
+    return jurisdictions ? jurisdictions.responseDays(jurisdictions.forCase(data)) : DEFAULT_RESPONSE_DAYS;
   }
 
   /** The date an item was served: its own `servedOn`, else one for its whole set (data.servedOn[kind]) */

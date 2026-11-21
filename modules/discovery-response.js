@@ -18,6 +18,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
   const instructions = () => (isNode ? require("./doc-instructions") : self.DocInstructions);
 
   const KINDS = {
@@ -30,7 +31,7 @@
       menuLabel: "Answers to interrogatories",
       documentName: "answers to interrogatories",
       draftType: "interrogatory-answers",
-      statute: "O.C.G.A. § 9-11-33",
+      ruleKey: "interrogatories",
       statuses: ["Answered", "Objection"]
     },
     documentRequests: {
@@ -42,7 +43,7 @@
       menuLabel: "Responses to requests for production",
       documentName: "responses to requests for production",
       draftType: "rfp-responses",
-      statute: "O.C.G.A. § 9-11-34",
+      ruleKey: "rfp",
       statuses: ["Produced", "Objection"]
     },
     admissions: {
@@ -54,7 +55,7 @@
       menuLabel: "Responses to requests for admission",
       documentName: "responses to requests for admission",
       draftType: "rfa-responses",
-      statute: "O.C.G.A. § 9-11-36",
+      ruleKey: "rfa",
       statuses: ["Admitted", "Denied", "Objection"]
     }
   };
@@ -263,7 +264,8 @@
       admissions: `First Set of Requests for Admission`
     }[kind];
     const verb = kind === "interrogatories" ? "answers" : "responds to";
-    const lead = `COMES NOW ${who} pursuant to ${k.statute}, and ${verb} ${ctx.opposingRole}’s ${theirDocument}${servedPhrase(list)}, as follows:`;
+    const j = ctx.jurisdiction || jurisdictions().get();
+    const lead = `COMES NOW ${who} pursuant to ${jurisdictions().citeOr(j, k.ruleKey)}, and ${verb} ${ctx.opposingRole}’s ${theirDocument}${servedPhrase(list)}, as follows:`;
     return `
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
         ${escapeHtml(lead)}

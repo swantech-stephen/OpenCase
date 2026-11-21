@@ -73,7 +73,8 @@ window.buildCaseChatContext = function buildCaseChatContext() {
   return [
     `CASE DETAILS:`,
     `Our Role: ${role}`,
-    `Court: ${info.courtType || 'Superior Court'} of ${info.county || '[County]'}`,
+    `Jurisdiction: ${Jurisdictions.forInfo(info).name}`,
+    `Court: ${info.courtType || Jurisdictions.forInfo(info).defaultCourtType} of ${info.county || '[' + Jurisdictions.forInfo(info).locationLabel + ']'}`,
     `Parties: ${info.plaintiff || '[Plaintiff]'} vs. ${info.defendant || '[Defendant]'}`,
     `Case Number: ${info.caseNumber || 'Not assigned'}`,
     `\nCOUNTS / CLAIMS:\n${counts || 'None yet'}`,

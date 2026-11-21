@@ -67,6 +67,7 @@ window.readDocument = async function readDocument({
 
     const readerFn = ingest.readDocument || ingest.readAnswer;
     const result = await readerFn({
+      jurisdiction: caseData.caseInfo && caseData.caseInfo.jurisdiction,
       docType: isDiscovery ? "discovery" : "answer",
       pages,
       timeline: caseData.timeline,

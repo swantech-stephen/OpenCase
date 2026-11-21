@@ -14,6 +14,8 @@ window.generateCountsDraft = async function generateCountsDraft() {
     description: e.userDescription || e.description || "No description"
   }));
 
+  const jurisdiction = Jurisdictions.forCase(caseData);
+
   const payloadContext = {
     partyRole: caseData.partyRole || "PLAINTIFF",
     courtInfo: caseData.caseInfo || {},
@@ -24,7 +26,7 @@ window.generateCountsDraft = async function generateCountsDraft() {
   };
 
   const systemInstruction = `
-You are an expert Georgia legal assistant drafting the counts (causes of action) of a court filing.
+You are an expert ${jurisdiction.adjective} legal assistant drafting the counts (causes of action) of a court filing.
 Role Context: ${isDefense ? "DEFENDANT (the counts are the claims in the Plaintiff's Complaint; also draft the Defendant's answer to each count)" : "PLAINTIFF (drafting the counts of the Complaint)"}.
 
 Instructions:
@@ -32,7 +34,7 @@ Instructions:
 - Give each count a short title, such as "Breach of Contract".
 - Write each description as clear, professional allegations, one allegation per line.
 - Cite exhibits as #[Exhibit 1] where they support an allegation.
-- Reference relevant Georgia statutes (O.C.G.A.) where appropriate.
+- Reference relevant ${jurisdiction.adjective} statutes (${jurisdiction.statutePrefix}) where appropriate, and only where you are certain of the citation.
 ${isDefense ? "- Write each answer as the Defendant's admission, denial or defense to that count, based only on the facts given." : ""}
 `;
 

@@ -8,15 +8,24 @@ window.renderCaseInfo = function renderCaseInfo() {
   const isRepresented = info.filingParty === FILING_PARTY.REPRESENTED;
   const ourSide = caseData.partyRole === "DEFENDANT" ? "Defendant" : "Plaintiff";
 
+  const jurisdiction = Jurisdictions.forInfo(info);
+
   container.innerHTML = `
     <div class="field-grid">
       <div class="field">
-        <label class="field-label" for="info-courtType">Court</label>
-        <select id="info-courtType" class="field-input" onchange="updateCaseInfoField('courtType', this.value)">
-          ${COURT_TYPES.map(court => `<option ${info.courtType === court ? "selected" : ""}>${esc(court)}</option>`).join("")}
+        <label class="field-label" for="info-jurisdiction">Jurisdiction</label>
+        <select id="info-jurisdiction" class="field-input" onchange="setJurisdiction(this.value)">
+          ${Jurisdictions.list().map(j => `<option value="${esc(j.id)}" ${jurisdiction.id === j.id ? "selected" : ""}>${esc(j.name)}</option>`).join("")}
         </select>
       </div>
-      ${caseField("county", "County", { placeholder: "e.g. Fulton County" })}
+      <div class="field">
+        <label class="field-label" for="info-courtType">Court</label>
+        <select id="info-courtType" class="field-input" onchange="updateCaseInfoField('courtType', this.value)">
+          ${Jurisdictions.courtTypes(jurisdiction).map(court => `<option ${info.courtType === court ? "selected" : ""}>${esc(court)}</option>`).join("")}
+        </select>
+      </div>
+      ${caseField("county", jurisdiction.locationLabel, { placeholder: jurisdiction.locationPlaceholder })}
+      ${Jurisdictions.usesDistrict(jurisdiction) ? caseField("courtDistrict", jurisdiction.districtLabel, { placeholder: jurisdiction.districtPlaceholder || "" }) : ""}
       ${caseField("caseNumber", "Case / docket number", { placeholder: "Leave blank until filed" })}
       ${caseField("judge", "Presiding judge", { placeholder: "e.g. Hon. Alex Smith" })}
     </div>
@@ -35,7 +44,7 @@ window.renderCaseInfo = function renderCaseInfo() {
       <p class="subsection-title">Counsel for ${ourSide}</p>
       <div class="field-grid">
         ${caseField("counselName", "Attorney name")}
-        ${caseField("counselBarNumber", "Georgia Bar No.")}
+        ${caseField("counselBarNumber", jurisdiction.barLabel)}
         ${caseField("counselFirm", "Firm")}
       </div>
     ` : `

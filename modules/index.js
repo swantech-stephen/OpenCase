@@ -292,6 +292,8 @@ import "./generate-court-document.js";
 import "./open-document-picker.js";
 import "./toggle-pleading-paper.js";
 import "./sync-pleading-paper-toggle.js";
+import "./jurisdictions.js";
+import "./set-jurisdiction.js";
 import "./init.js";
 import "./page-annotations.js";
 import "./page-annotation-toolbar.js";

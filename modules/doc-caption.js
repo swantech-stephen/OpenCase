@@ -10,7 +10,7 @@ window.docCaption = function docCaption(ctx, captionTitle = "") {
           &nbsp;&nbsp;&nbsp;&nbsp;Defendant.
         </div>
         <div style="width: 45%; padding-left: 15px;">
-          <strong>CIVIL ACTION FILE NO.:</strong><br>
+          <strong>${esc(Jurisdictions.fileNoLabel(ctx.jurisdiction))}</strong><br>
           ${ctx.caseNo ? esc(ctx.caseNo) : "____________________"}
           ${captionTitle ? `<br><br><strong>${esc(captionTitle)}</strong>` : ""}
         </div>

@@ -7,7 +7,10 @@ window.normalizeCaseData = function normalizeCaseData() {
   // Cases saved before filing-party mode were all built for self-represented litigants;
   // an empty one gets the same default as a brand-new case
   if (!info.filingParty) info.filingParty = caseHasContent() ? FILING_PARTY.SELF : FILING_PARTY.REPRESENTED;
-  if (!info.courtType) info.courtType = "Superior Court";
+  // Cases saved before jurisdictions existed were all Georgia
+  if (!Jurisdictions.find(info.jurisdiction)) info.jurisdiction = Jurisdictions.DEFAULT_ID;
+  if (!info.courtType) info.courtType = Jurisdictions.get(info.jurisdiction).defaultCourtType;
+  if (info.courtDistrict == null) info.courtDistrict = "";
 
   if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
   caseData.timeline.forEach(item => {

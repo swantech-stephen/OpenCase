@@ -7,8 +7,10 @@ window.generateLegalPleading = async function generateLegalPleading() {
 
   // The complaint states the plaintiff's counts and the answer responds to those same counts, so a counterclaim is in neither
   const counts = PartySide.complaintCounts(caseData.counts);
-  // Magistrate Court has no jury trials, so the complaint there carries no jury demand
-  const isJuryDemand = !isDefense && !ctx.court.includes("MAGISTRATE");
+  const jur = ctx.jurisdiction;
+  const lawName = jur.lawName;
+  // Some courts (Georgia Magistrate Court) have no jury trials, so the complaint there carries no jury demand
+  const isJuryDemand = !isDefense && Jurisdictions.allowsJury(jur, ctx.info.courtType);
   const docTitle = isDefense
     ? "DEFENDANT'S ANSWER AND AFFIRMATIVE DEFENSES"
     : (isJuryDemand ? "COMPLAINT AND DEMAND FOR JURY TRIAL" : "COMPLAINT");
@@ -39,10 +41,10 @@ window.generateLegalPleading = async function generateLegalPleading() {
       <div style="font-weight: bold; text-align: center; margin-top: 18pt; text-transform: uppercase;">
         AFFIRMATIVE DEFENSES
       </div>
-      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FIRST DEFENSE (Failure to State a Claim):</strong> Plaintiff's Complaint fails to state a claim upon which relief can be granted under Georgia law.</p>
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FIRST DEFENSE (Failure to State a Claim):</strong> Plaintiff's Complaint fails to state a claim upon which relief can be granted under ${esc(lawName)}.</p>
       <p style="text-indent: 36pt; margin: 6pt 0;"><strong>SECOND DEFENSE (Lack of Causation / Fault of Others):</strong> Any loss, injury, or damage alleged by Plaintiff was not caused by Defendant, but was instead proximately caused by Plaintiff's own conduct, negligence, or third parties beyond Defendant's control.</p>
       <p style="text-indent: 36pt; margin: 6pt 0;"><strong>THIRD DEFENSE (Failure to Mitigate):</strong> Plaintiff failed to exercise ordinary care to avoid or mitigate the alleged damages claimed in this action.</p>
-      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FOURTH DEFENSE (Statutory Bar / Accord and Satisfaction):</strong> Defendant reserves all statutory defenses under the Georgia Civil Practice Act, O.C.G.A. § 9-11-8(c), pending full completion of discovery.</p>
+      <p style="text-indent: 36pt; margin: 6pt 0;"><strong>FOURTH DEFENSE (Statutory Bar / Accord and Satisfaction):</strong> Defendant reserves all statutory defenses under ${esc(Jurisdictions.pleadingCite(jur, "affirmativeDefenses") || jur.rules.name)}, pending full completion of discovery.</p>
     `;
   }
 
@@ -56,10 +58,10 @@ window.generateLegalPleading = async function generateLegalPleading() {
     jurisdiction.forEach(jText => { html += para(esc(jText)); });
   } else if (isDefense) {
     html += para("Defendant admits jurisdiction solely for the purposes of this action, while denying all liability and allegations of wrongdoing.");
-    html += para("Venue is proper in this Court pursuant to Georgia law.");
+    html += para(`Venue is proper in this Court pursuant to ${esc(lawName)}.`);
   } else {
-    html += para("Plaintiff is a resident of the State of Georgia and submits to the jurisdiction of this Court.");
-    html += para(`Defendant is subject to the personal jurisdiction and venue of this Court as Defendant resides in, transacts business in, or committed the unlawful acts within ${esc(ctx.countyName)} County, Georgia.`);
+    html += para(jur.kind === "federal" ? "Plaintiff submits to the jurisdiction of this Court." : `Plaintiff is a resident of the State of ${esc(jur.name)} and submits to the jurisdiction of this Court.`);
+    html += para(`Defendant is subject to the personal jurisdiction and venue of this Court as Defendant resides in, transacts business in, or committed the unlawful acts within ${esc(ctx.countyName)}${esc(jur.locationSuffix)}${jur.kind === "federal" ? "" : `, ${esc(jur.name)}`}.`);
     html += para("This Court has subject matter jurisdiction over the claims and amount in controversy asserted herein.");
   }
 
@@ -110,7 +112,7 @@ window.generateLegalPleading = async function generateLegalPleading() {
     html += section("DEMAND FOR JURY TRIAL");
     html += `
       <p style="text-indent: 36pt; margin: 6pt 0;">
-        ${ctx.activeRole} hereby demands a trial by jury on all issues and causes of action so triable as a matter of right pursuant to Georgia law.
+        ${ctx.activeRole} hereby demands a trial by jury on all issues and causes of action so triable as a matter of right pursuant to ${esc(lawName)}.
       </p>`;
   }
 
@@ -129,7 +131,7 @@ window.generateLegalPleading = async function generateLegalPleading() {
     prayerItems = [
       "That Plaintiff's Complaint be dismissed with prejudice;",
       "That judgment be entered in favor of Defendant on all counts;",
-      "Award of reasonable attorney fees and expenses of litigation pursuant to O.C.G.A. § 9-15-14;",
+      `Award of reasonable attorney fees and expenses of litigation${Jurisdictions.pleadingCite(jur, "lawsuitFees") ? ` pursuant to ${Jurisdictions.pleadingCite(jur, "lawsuitFees")}` : " as allowed by law"};`,
       "Such other and further relief as this Court deems just and proper."
     ];
   }
