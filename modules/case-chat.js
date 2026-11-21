@@ -1,23 +1,4 @@
 // Function Module: Case Chat (Chat with OpenCase)
-window.switchRightTab = function switchRightTab(tabName) {
-  const chatPanel = document.getElementById("caseChatPanel");
-  const activityPanel = document.getElementById("activityPanel");
-  const tabBtnChat = document.getElementById("tabBtnChat");
-  const tabBtnActivity = document.getElementById("tabBtnActivity");
-
-  if (tabName === "chat") {
-    chatPanel?.classList.remove("hidden");
-    activityPanel?.classList.add("hidden");
-    tabBtnChat?.classList.add("active");
-    tabBtnActivity?.classList.remove("active");
-  } else {
-    chatPanel?.classList.add("hidden");
-    activityPanel?.classList.remove("hidden");
-    tabBtnChat?.classList.remove("active");
-    tabBtnActivity?.classList.add("active");
-  }
-};
-
 window.renderCaseChat = function renderCaseChat() {
   const container = document.getElementById("chatMessages");
   if (!container) return;
@@ -92,7 +73,8 @@ window.buildCaseChatContext = function buildCaseChatContext() {
   return [
     `CASE DETAILS:`,
     `Our Role: ${role}`,
-    `Court: ${info.courtType || 'Superior Court'} of ${info.county || '[County]'}`,
+    `Jurisdiction: ${Jurisdictions.forInfo(info).name}`,
+    `Court: ${info.courtType || Jurisdictions.forInfo(info).defaultCourtType} of ${info.county || '[' + Jurisdictions.forInfo(info).locationLabel + ']'}`,
     `Parties: ${info.plaintiff || '[Plaintiff]'} vs. ${info.defendant || '[Defendant]'}`,
     `Case Number: ${info.caseNumber || 'Not assigned'}`,
     `\nCOUNTS / CLAIMS:\n${counts || 'None yet'}`,

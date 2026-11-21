@@ -40,11 +40,11 @@ window.generateRequestForAdmissions = async function generateRequestForAdmission
 
       <!-- Statutory Preamble & Warning -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-36, and propounds this First Set of Requests for Admission to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>.
+        COMES NOW ${docAppearance(ctx)} pursuant to ${esc(Jurisdictions.citeOr(ctx.jurisdiction, "rfa"))}, and propounds this First Set of Requests for Admission to ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong>.
       </p>
 
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        You are required to answer each request separately and fully in writing under oath within ${DocInstructions.daysPhrase(ctx)} after service hereof. Pursuant to O.C.G.A. § 9-11-36(a)(2), each matter of which an admission is requested shall be deemed admitted unless, within ${DocInstructions.daysPhrase(ctx)} after service, the party to whom the request is directed serves a written answer or objection addressed to the matter.
+        You are required to answer each request separately and fully in writing under oath within ${DocInstructions.daysPhrase(ctx)} after service hereof. Pursuant to ${esc(Jurisdictions.citeOr(ctx.jurisdiction, "rfaDeemed"))}, each matter of which an admission is requested shall be deemed admitted unless, within ${DocInstructions.daysPhrase(ctx)} after service, the party to whom the request is directed serves a written answer or objection addressed to the matter.
       </p>
 
       ${DocDefinitions.build(ctx, "rfa")}

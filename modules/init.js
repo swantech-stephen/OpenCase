@@ -73,6 +73,8 @@ if (clerkDocsDropZone && clerkDocsInput) {
   setupDropZone(clerkDocsDropZone, clerkDocsInput, 'clerk');
 }
 
+document.getElementById("syncCaseFromClerkBtn")?.addEventListener("click", () => window.syncCaseFromClerk());
+
 // Delegation for opening, deleting and reading dates from clerk documents
 document.getElementById("clerkDocsList")?.addEventListener("click", (e) => {
   const openBtn = e.target.closest("[data-open-clerk-doc]");
@@ -108,3 +110,8 @@ renderDemoCasesMenu();
 
 // Check if loaded from a shared link
 if (window.checkSharedLinkOnLoad) checkSharedLinkOnLoad();
+
+// Chat widget: restore saved open/expanded state, Escape closes it
+initChatWidget();
+// Ctrl+F / Cmd+F opens the case search (see case-search-widget.js)
+document.addEventListener("keydown", handleCaseSearchShortcut);

@@ -5,4 +5,5 @@ window.applyAiAvailability = function applyAiAvailability() {
     el.disabled = !aiAvailable;
     el.title = aiAvailable ? el.dataset.titleOriginal : "Needs a connected AI model";
   });
+  if (window.updateChatWidgetVisibility) updateChatWidgetVisibility();
 }

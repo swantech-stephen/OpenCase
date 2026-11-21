@@ -17,18 +17,13 @@ window.renderClerkCalendar = function renderClerkCalendar() {
 
   const validKeys = Object.keys(eventMap).sort();
 
-  // Determine view date: use earliest event date or default to current date
+  // The calendar opens on the current month (today highlighted), whatever
+  // month the filings are in; the arrows move away from there.
   const now = new Date();
   let year = now.getFullYear();
   let month = now.getMonth(); // 0-indexed
 
-  if (validKeys.length > 0) {
-    const [yearStr, monthStr] = validKeys[0].split('-');
-    year = parseInt(yearStr, 10);
-    month = parseInt(monthStr, 10) - 1;
-  }
-
-  // Previous / next month arrows move off the earliest event's month
+  // Previous / next month arrows move off the current month
   const shift = window.clerkCalendarShift || 0;
   if (shift) {
     const moved = new Date(year, month + shift, 1);
@@ -41,7 +36,7 @@ window.renderClerkCalendar = function renderClerkCalendar() {
   const startDayOfWeek = firstDay.getDay();
 
   const monthStr = String(month + 1).padStart(2, '0');
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const monthName = firstDay.toLocaleString('default', { month: 'long', year: 'numeric' });
 
   // 1. Build Visual Calendar Grid HTML

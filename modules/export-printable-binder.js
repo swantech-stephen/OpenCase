@@ -14,6 +14,14 @@ window.exportPrintableBinder = function exportPrintableBinder() {
 
   // 1. The binder opens with our pleading (the complaint, or our answer when we're the defendant).
   // Until one has been created, it opens with the caption instead.
+  const jurisdiction = Jurisdictions.forInfo(info);
+  const headingLines = Jurisdictions.headerLines(jurisdiction, {
+    courtType: info.courtType,
+    county: (info.county || "").replace(/\s+county$/i, "") || `[${jurisdiction.locationLabel}]`,
+    district: info.courtDistrict
+  });
+  const courtHeadingHtml = `<h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">${esc(headingLines[0])}</h2>`
+    + headingLines.slice(1).map((line, i, rest) => `<p style="margin: 2px 0 ${i === rest.length - 1 ? 16 : 2}px; font-weight: bold; font-size: 11pt;">${esc(line)}</p>`).join("");
   const pleadingDraft = latestPleadingDraft();
   const captionHeaderHtml = pleadingDraft ? `
     <div class="binder-section page-break binder-pleading">
@@ -21,8 +29,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
     </div>
   ` : `
     <div class="header" style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0; font-size: 14pt; text-transform: uppercase;">In the ${esc(info.courtType || 'Superior Court')} of ${esc(info.county || '[County]')}</h2>
-      <p style="margin: 2px 0 16px; font-weight: bold; font-size: 11pt;">State of Georgia</p>
+      ${courtHeadingHtml}
 
       <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 20px; font-size: 11pt;">
         <tr style="border: none;">
@@ -74,6 +81,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
             const pageLabel = page.pageLabel || `${ex.id}, Pg ${pIdx + 1}`;
             const imgId = `img_${exIdx}_${pIdx}`;
             const pageText = page.textExtract || page.rawText || "";
+            const annotated = binderPageAnnotations(page);
 
             return `
               <div class="page-entry${metadataByPage.has(pIdx) ? " has-meta" : ""}">
@@ -88,7 +96,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
                   </div>
                   ${binderMetadataBlock(metadataByPage.get(pIdx))}
                   ${page.imageBase64
-                    ? `<div class="img-wrapper"><img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" /></div>`
+                    ? `<div class="img-wrapper">${annotated.wrap(`<img id="${imgId}" class="printable-img" src="${esc(page.imageBase64)}" alt="${esc(pageLabel)}" />`)}</div>${annotated.notes}`
                     : (pageText ? `<div class="text-page">${esc(pageText)}</div>` : '')}
                   ${page.media && page.imageBase64 && pageText.trim()
                     ? `<div class="page-title" style="margin-top: 8px;">Transcript / notes</div><div class="text-page">${esc(pageText)}</div>`
@@ -218,6 +226,8 @@ window.exportPrintableBinder = function exportPrintableBinder() {
           text-transform: uppercase;
         }
 
+        ${binderAnnotationCss()}
+
         .page-break { page-break-before: always !important; break-before: page !important; }
 
         .toolbar { background: #e9eff7; border: 1px solid #c9d6e8; padding: 10px; margin-bottom: 15px; text-align: center; border-radius: 4px; }
@@ -237,7 +247,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
       <div class="toolbar no-print">
         <button class="primary" onclick="window.print()">Print / Save as PDF</button>
         <button onclick="setAllInvert(true)">Invert all images</button>
-        <button onclick="setAllInvert(false)">Reset images</button>
+        <button onclick="setAllInvert(false)">Reset images</button>${binderAnnotationControls(caseData)}
       </div>
 
       ${captionHeaderHtml}
@@ -279,6 +289,8 @@ window.exportPrintableBinder = function exportPrintableBinder() {
             document.getElementById(chk.dataset.img)?.classList.toggle('inverted', chk.checked);
           });
         });
+
+        ${binderAnnotationScript()}
 
         function setAllInvert(shouldInvert) {
           document.querySelectorAll('.invert-checkbox').forEach(chk => {

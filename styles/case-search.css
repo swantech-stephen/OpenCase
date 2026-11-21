@@ -1,0 +1,61 @@
+/* Ctrl+F case search panel (see modules/case-search-widget.js) */
+.case-search {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(70vh, 620px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 500;
+}
+.case-search-bar { display: flex; gap: 6px; align-items: center; }
+.case-search-input { flex: 1; min-width: 0; }
+.case-search-close { font-size: 1.2rem; line-height: 1; }
+.case-search-status { font-size: 0.8rem; }
+.case-search-results { overflow-y: auto; min-height: 0; border-top: 1px solid var(--border); }
+.case-search-scope {
+  margin-top: 8px;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.case-search-group {
+  position: sticky;
+  top: 0;
+  padding: 6px 4px 3px;
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+.case-search-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.case-search-row:hover { background: var(--surface-2); }
+.case-search-row[aria-selected="true"] { background: var(--accent-soft); outline: 1px solid var(--accent-border); }
+.case-search-where { font-size: 0.75rem; color: var(--text-muted); }
+.case-search-snippet { font-size: 0.85rem; overflow-wrap: anywhere; }
+.case-search-snippet mark {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-bottom: 2px solid var(--warning-border);
+  font-weight: 600;
+  padding: 0 1px;
+}
+.case-search-more { display: block; margin: 4px 8px 6px; font-size: 0.8rem; }
+.case-search-hint { font-size: 0.7rem; }

@@ -11,7 +11,8 @@ window.renderActionItems = function renderActionItems() {
   const typed = {};
   actionListEl.querySelectorAll("input[id^='action-input-']").forEach(input => { if (input.value) typed[input.id] = input.value; });
 
-  let html = groups.map(actionGroupHtml).join("");
+  let html = groups.length + (exhibits.length ? 1 : 0) > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("action:")}</div>` : "";
+  html += groups.map(actionGroupHtml).join("");
 
   if (caseData.exhibits.length === 0) {
     if (!groups.length) html += `<p class="notice-warning">No evidence yet. Add files in the Evidence panel to start building the case.</p>`;
@@ -20,8 +21,11 @@ window.renderActionItems = function renderActionItems() {
       ? `<p class="muted">All exhibits have a description.</p>`
       : `<p class="notice-success">All exhibits have a description.</p>`;
   } else {
+    const missingId = "action:exhibit-descriptions";
+    const missingOpen = collapseIsOpen(missingId, true);
     html += `
-      <p class="notice-warning">${exhibits.length} exhibit${exhibits.length > 1 ? "s need" : " needs"} a description:</p>
+      <p class="notice-warning">${collapseButtonHtml(missingId, missingOpen, `${exhibits.length} exhibit${exhibits.length > 1 ? "s need" : " needs"} a description:`)}</p>
+      <div ${collapseBodyAttrs(missingId, missingOpen)}>
       ${exhibits.map(item => `
         <div class="action-item-card">
           <strong>${esc(item.exhibitId)}</strong>${item.sourceFile ? ` <span class="muted">(${esc(item.sourceFile)})</span>` : ""}
@@ -32,6 +36,7 @@ window.renderActionItems = function renderActionItems() {
           </div>
         </div>
       `).join("")}
+      </div>
     `;
   }
 

@@ -34,7 +34,10 @@
   /** The case's response deadline in days: a whole number from 1 to 365, else the default of 30 */
   function responseDays(ctx) {
     const days = Number.parseInt(ctx?.info?.responseDays, 10);
-    return Number.isInteger(days) && days >= 1 && days <= MAX_RESPONSE_DAYS ? days : DEFAULT_RESPONSE_DAYS;
+    if (Number.isInteger(days) && days >= 1 && days <= MAX_RESPONSE_DAYS) return days;
+    // No setting on the case: the rule of the case's jurisdiction (30 days when unknown)
+    const jurisdictions = typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions;
+    return jurisdictions ? jurisdictions.responseDays(jurisdictions.forInfo(ctx && ctx.info)) : DEFAULT_RESPONSE_DAYS;
   }
 
   /** "thirty (30) days", "one (1) day" */

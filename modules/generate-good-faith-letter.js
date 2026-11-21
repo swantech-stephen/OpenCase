@@ -1,6 +1,7 @@
 /**
  * Function Module: generateGoodFaithLetter
- * Generates a Universal USCR 6.4 / Discovery Conferral Letter for any Georgia Civil Action.
+ * Generates a Discovery Conferral Letter. Georgia cases cite USCR 6.4; other jurisdictions get the same letter
+ * with the rule citations taken from the jurisdiction registry (or neutral wording where none is on record).
  * Minimizes personal name usage, using role-based references ("Defendant") throughout.
  */
 window.generateGoodFaithLetter = async function generateGoodFaithLetter() {
@@ -9,7 +10,13 @@ window.generateGoodFaithLetter = async function generateGoodFaithLetter() {
   // 1. Preflight validation
   if (!(await preflightDocument(ctx, "good faith letter", { needsCaseNumber: true }))) return;
 
-  const docTitle = `NOTICE OF UNTIMELY DISCOVERY RESPONSES AND UNIFORM SUPERIOR COURT RULE 6.4 GOOD FAITH CONFERRAL`;
+  const jur = ctx.jurisdiction;
+  const conferral = jur.conferral || {};
+  const rfaRule = Jurisdictions.citeOr(jur, "rfa");
+  const deadlineCite = conferral.deadlineCite || rfaRule;
+  const deemedCite = conferral.deemedCite || Jurisdictions.citeOr(jur, "rfaDeemed");
+  const docTitle = conferral.title || `NOTICE OF UNTIMELY DISCOVERY RESPONSES AND GOOD FAITH CONFERRAL`;
+  const responseDays = DocInstructions.responseDays(ctx);
   
   // 2. Resolve Dynamic Context Variables
   const serviceDate = ctx.discoveryServedDate || "October 9, 2026";
@@ -21,11 +28,11 @@ window.generateGoodFaithLetter = async function generateGoodFaithLetter() {
   
   // Role-based conferral points (no personal names used)
   const conferralPoints = ctx.conferralPoints || [
-    `On ${serviceDate}, ${ctx.activeRole} served ${ctx.opposingRole} via ${esc(ctx.serviceMethod || "PeachCourt eService")} with ${ctx.activeRole}'s First Requests for Admission, Interrogatories, and Requests for Production of Documents.`,
-    `Pursuant to O.C.G.A. § 9-11-36(a) and USCR 36.16(D), ${ctx.opposingRole}'s statutory 30-day response deadline expired on ${deadlineDate}.`,
+    `On ${serviceDate}, ${ctx.activeRole} served ${ctx.opposingRole} via ${esc(ctx.serviceMethod || conferral.eService || "electronic service or mail")} with ${ctx.activeRole}'s First Requests for Admission, Interrogatories, and Requests for Production of Documents.`,
+    `Pursuant to ${deadlineCite}, ${ctx.opposingRole}'s statutory ${responseDays}-day response deadline expired on ${deadlineDate}.`,
     `To date, no written answers, objections, or requests for an extension of time have been received.`,
-    `Pursuant to O.C.G.A. § 9-11-36(a), all Requests for Admission served on ${serviceDate} are now conclusively deemed admitted as a matter of law.`,
-    `In a good faith effort to resolve this discovery matter prior to court intervention, ${ctx.activeRole} requests that opposing counsel confirm in writing within five (5) business days that ${ctx.opposingRole} acknowledges these deemed admissions under O.C.G.A. § 9-11-36(a).`,
+    `Pursuant to ${deemedCite}, all Requests for Admission served on ${serviceDate} are now conclusively deemed admitted as a matter of law.`,
+    `In a good faith effort to resolve this discovery matter prior to court intervention, ${ctx.activeRole} requests that opposing counsel confirm in writing within five (5) business days that ${ctx.opposingRole} acknowledges these deemed admissions under ${deemedCite}.`,
     `If no response or cure is provided by ${cureDeadlineDate}, ${ctx.activeRole} will proceed with filing a Motion for Partial Summary Judgment on Liability based upon the established deemed admissions.`
   ];
 
@@ -44,7 +51,7 @@ window.generateGoodFaithLetter = async function generateGoodFaithLetter() {
 
       <!-- Statutory Preamble -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} and submits this formal Notice of Untimely Discovery Responses and Good Faith Conferral pursuant to Uniform Superior Court Rule 6.4(B), respectfully showing the Court and opposing counsel as follows:
+        COMES NOW ${docAppearance(ctx)} and submits this formal Notice of Untimely Discovery Responses and Good Faith Conferral ${conferral.ruleCite ? `pursuant to ${conferral.ruleCite}, ` : ""}respectfully showing the Court and opposing counsel as follows:
       </p>
 
       <!-- Clean Numbered Conferral Points -->

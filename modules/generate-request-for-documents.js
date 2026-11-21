@@ -14,7 +14,7 @@ window.generateRequestForDocuments = async function generateRequestForDocuments(
 
       <!-- Statutory Preamble -->
       <p style="text-indent: 36pt; margin-bottom: 12pt;">
-        COMES NOW ${docAppearance(ctx)} pursuant to O.C.G.A. § 9-11-34, and requests that ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong> produce and permit inspection and copying of the documents and items set forth below within ${DocInstructions.daysPhrase(ctx)} of service hereof.
+        COMES NOW ${docAppearance(ctx)} pursuant to ${esc(Jurisdictions.citeOr(ctx.jurisdiction, "rfp"))}, and requests that ${ctx.opposingRole} <strong>${esc(ctx.opposingParty.toUpperCase())}</strong> produce and permit inspection and copying of the documents and items set forth below within ${DocInstructions.daysPhrase(ctx)} of service hereof.
       </p>
 
       ${DocDefinitions.build(ctx, "rfp")}

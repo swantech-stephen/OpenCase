@@ -77,7 +77,7 @@ When adding new features or expanding existing logic:
 
 ## Modules shared with Node (server.js and tests)
 
-A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `doc-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `clerk-dates.js`, `clerk-dates-ai.js`, `doc-definitions.js`, `doc-instructions.js`, `discovery-response.js` and `response-ai.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
+A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `doc-ingest.js`, `discovery-ai.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `clerk-dates.js`, `clerk-dates-ai.js`, `doc-definitions.js`, `doc-instructions.js`, `discovery-response.js`, `response-ai.js`, `jurisdictions.js`, `doc-templates.js`, `pleading-paper-layout.js`, `ga-law-library.js`, `precedent-search.js`, `clerk-case-details.js`, `case-search.js`, `page-annotations.js`, `collapse-state.js`, `render-scheduler.js` and `scroll-top-math.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
 
 ```js
 (function (root, factory) {
