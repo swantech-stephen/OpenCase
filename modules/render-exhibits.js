@@ -14,7 +14,7 @@ window.renderExhibits = function renderExhibits() {
 
   const batesCalculation = window.BatesNumbering ? window.BatesNumbering.calculateExhibitBates(caseData) : null;
   const batesBar = batesCalculation ? `
-    <div class="bates-toolbar-bar" style="margin: 8px 0; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: var(--bg-hover, #f1f5f9); border-radius: 4px;">
+    <div class="bates-toolbar-bar">
       <small class="muted">Bates: <strong>${esc(batesCalculation.exhibits[0]?.batesStart || "")}${batesCalculation.totalPages > 1 ? ` – ${esc(batesCalculation.exhibits[batesCalculation.exhibits.length - 1]?.batesEnd || "")}` : ""}</strong> (${batesCalculation.totalPages} pp)</small>
       <button type="button" class="btn-action" onclick="openBatesSettings()" title="Configure Bates numbering prefix and sequence">${icon("tag")} Configure Bates</button>
     </div>
