@@ -91,7 +91,7 @@ window.renderExhibits = function renderExhibits() {
       <div class="exhibit-card">
         <div class="exhibit-card-head">
           ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(ex.id)}</span>`)}
-          ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; background: var(--bg-hover, #e2e8f0); color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
+          ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
         <div ${collapseBodyAttrs(sectionId, open)}>
