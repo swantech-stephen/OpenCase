@@ -57,3 +57,49 @@ test("unlocked item can be updated without restriction while filed item preserve
   items[0].filed = false;
   assert.equal(canModifyWithoutPrompt(items[0]), true);
 });
+
+// normalizeCaseData runs every time a case is loaded. It is a browser module, so it is run here in a small sandbox
+// with the globals it reads.
+test("filed flag on interrogatories and requests for production survives loading the case", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const read = name => fs.readFileSync(path.join(__dirname, "..", "modules", name), "utf8");
+
+  const sandbox = {
+    caseData: {
+      partyRole: "Plaintiff",
+      caseInfo: {},
+      timeline: [{ date: "Oct 12, 2025", event: "Incident occurred", filed: true }],
+      counts: [{ title: "Breach of Contract", description: "Failure to pay invoice", filed: true }],
+      interrogatories: [
+        { id: "a", text: "Identify all employees present", response: "", filed: true },
+        { id: "b", text: "State the basis for the claim", response: "" }
+      ],
+      documentRequests: [{ id: "c", text: "All invoices", response: "", filed: true }]
+    },
+    DISCOVERY_SETS: { interrogatories: {}, documentRequests: {} },
+    FILING_PARTY: { SELF: "self", REPRESENTED: "represented" },
+    PartySide: require("../modules/party-side"),
+    DiscoveryResponse: require("../modules/discovery-response"),
+    Jurisdictions: require("../modules/jurisdictions"),
+    PrecedentSearch: require("../modules/precedent-search"),
+    migrateClaimToCounts() {},
+    caseHasContent: () => true,
+    newDiscoveryId: () => "new-id",
+    newDraftId: () => "draft-id"
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(read("normalize-case-data.js"), sandbox);
+  sandbox.normalizeCaseData();
+  sandbox.normalizeCaseData(); // loading twice changes nothing more
+
+  const data = sandbox.caseData;
+  assert.equal(data.interrogatories[0].filed, true);
+  assert.equal(data.interrogatories[1].filed, false);
+  assert.equal(data.documentRequests[0].filed, true);
+  assert.equal(data.timeline[0].filed, true);
+  assert.equal(data.counts[0].filed, true);
+  assert.equal(data.interrogatories[0].text, "Identify all employees present");
+});

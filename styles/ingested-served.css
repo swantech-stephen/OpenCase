@@ -1,0 +1,5 @@
+.ingested-served { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; align-items: end; }
+
+.ingested-served .field { margin: 0; }
+
+.ingested-served small { grid-column: 1 / -1; }

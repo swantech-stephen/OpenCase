@@ -1,0 +1,9 @@
+.ingested-request { cursor: default; }
+
+.ingested-request-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.ingested-request-head .field-input { width: auto; margin: 0; padding-top: 3px; padding-bottom: 3px; }
+
+.ingested-request-source { font-size: 0.78rem; margin-left: auto; }
+
+.ingested-request textarea[readonly] { color: var(--text-muted); }

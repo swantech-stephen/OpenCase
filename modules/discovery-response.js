@@ -166,6 +166,8 @@
     if (kind !== "admissions") return str(item.text).trim();
     const event = str(item.event || item.description).trim();
     if (!event) return "";
+    // A request ingested from the other side's document keeps its own wording ("Admit the genuineness of…")
+    if (/^(?:please\s+)?admit\b/i.test(event)) return event;
     const date = str(item.date).trim();
     return `Admit that ${date ? `on or about ${date}, ` : ""}${event}`.replace(/^Admit that Admit that/i, "Admit that");
   }

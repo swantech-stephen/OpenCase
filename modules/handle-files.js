@@ -34,7 +34,7 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
 
   // Clear target pointers after processing complete file batch
   targetAppendExhibitIndex = null;
-
+  targetAppendDiscoveryIndex = null;
 
   // Mode-based post-processing & UI renders
   if (mode === 'answer' && typeof window.autoReadAnswer === "function") {

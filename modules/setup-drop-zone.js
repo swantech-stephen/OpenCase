@@ -19,8 +19,16 @@ window.setupDropZone = function setupDropZone(zoneEl, inputEl, mode) {
   zoneEl.addEventListener("drop", (e) => {
     e.preventDefault();
     zoneEl.classList.remove("hover");
+    // A dropped file is never an answer to a "Page" button, so it starts a new exhibit or document
+    targetAppendExhibitIndex = null;
+    targetAppendDiscoveryIndex = null;
     // Copy the list: it isn't readable once the event ends
     handleFiles([...e.dataTransfer.files], mode);
+  });
+  // Closing the file picker without choosing a file cancels a "Page" button
+  inputEl.addEventListener("cancel", () => {
+    targetAppendExhibitIndex = null;
+    targetAppendDiscoveryIndex = null;
   });
 
   inputEl.addEventListener("change", (e) => {

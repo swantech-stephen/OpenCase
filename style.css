@@ -213,6 +213,8 @@
 @import "./styles/ingest-reason.css";
 @import "./styles/ingest-limit.css";
 @import "./styles/ingest-warning-2.css";
+@import "./styles/ingested-served.css";
+@import "./styles/ingested-request.css";
 @import "./styles/misc-5.css";
 @import "./styles/clerk-grid-container.css";
 @import "./styles/calendar-month-bar.css";
