@@ -11,7 +11,7 @@ window.renderCaseChat = function renderCaseChat() {
     container.innerHTML = `
       <div class="chat-welcome">
         <p><strong>Welcome to Chat with OpenCase!</strong></p>
-        <p class="muted">Ask questions about your claims, evidence, timeline, or civil procedure rules. Case details and exhibits are included automatically in the conversation context.</p>
+        <p class="muted">Ask questions about your claims, evidence, timeline, discovery, or civil procedure rules. OpenCase AI can inspect your exhibits, interrogatories, and timeline automatically.</p>
       </div>
     `;
     return;
@@ -19,7 +19,6 @@ window.renderCaseChat = function renderCaseChat() {
 
   container.innerHTML = caseData.chatMessages.map(msg => {
     const isUser = msg.role === "user";
-    // Replies are Markdown (headings, lists, tables…); what the user typed is shown as written
     const textHtml = isUser ? esc(msg.text || "").replace(/\n/g, "<br />") : Markdown.toHtml(msg.text || "");
     return `
       <div class="chat-msg ${isUser ? "chat-msg-user" : "chat-msg-assistant"}">
@@ -70,6 +69,18 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     `- Exhibit ${i + 1} (${ex.id}): ${ex.userDescription || ex.description || 'No description'} [Bates: ${ex.batesStart || 'N/A'} - ${ex.batesEnd || 'N/A'}]`
   ).join("\n");
 
+  const interrogatories = (caseData.interrogatories || []).map((it, i) => {
+    const q = typeof it === "string" ? it : (it.text || "");
+    const ans = typeof it === "object" && it.response ? ` [Response: ${it.response}]` : " [Needs answer]";
+    return `- Interrogatory No. ${i + 1}: ${q}${ans}`;
+  }).join("\n");
+
+  const docRequests = (caseData.documentRequests || []).map((it, i) => {
+    const q = typeof it === "string" ? it : (it.text || "");
+    const ans = typeof it === "object" && it.response ? ` [Response: ${it.response}]` : " [Needs response]";
+    return `- Document Request No. ${i + 1}: ${q}${ans}`;
+  }).join("\n");
+
   return [
     `CASE DETAILS:`,
     `Our Role: ${role}`,
@@ -77,11 +88,146 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     `Court: ${info.courtType || Jurisdictions.forInfo(info).defaultCourtType} of ${info.county || '[' + Jurisdictions.forInfo(info).locationLabel + ']'}`,
     `Parties: ${info.plaintiff || '[Plaintiff]'} vs. ${info.defendant || '[Defendant]'}`,
     `Case Number: ${info.caseNumber || 'Not assigned'}`,
+    caseData.claimSummary ? `\nSTATEMENT OF CLAIM / SUMMARY:\n${caseData.claimSummary}` : "",
     `\nCOUNTS / CLAIMS:\n${counts || 'None yet'}`,
     `\nCHRONOLOGY / TIMELINE:\n${timeline || 'None yet'}`,
-    `\nEXHIBITS / EVIDENCE:\n${exhibits || 'None yet'}`
-  ].join("\n");
+    `\nEXHIBITS / EVIDENCE:\n${exhibits || 'None yet'}`,
+    `\nINTERROGATORIES (${(caseData.interrogatories || []).length}):\n${interrogatories || 'None yet'}`,
+    `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${docRequests || 'None yet'}`
+  ].filter(Boolean).join("\n");
 };
+
+/**
+ * Creates or updates a live streaming assistant bubble in #chatMessages without re-rendering prior messages.
+ */
+function updateStreamingBubble(text) {
+  const container = document.getElementById("chatMessages");
+  if (!container) return;
+
+  let contentEl = document.getElementById("chatStreamingContent");
+  if (!contentEl) {
+    const wrapper = document.createElement("div");
+    wrapper.id = "chatStreamingBubble";
+    wrapper.className = "chat-msg chat-msg-assistant";
+    wrapper.innerHTML = `
+      <div class="chat-msg-bubble">
+        <div class="chat-msg-author">OpenCase AI</div>
+        <div id="chatStreamingContent" class="chat-msg-content md"></div>
+      </div>
+    `;
+    container.appendChild(wrapper);
+    contentEl = document.getElementById("chatStreamingContent");
+  }
+
+  contentEl.innerHTML = Markdown.toHtml(text || "");
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeStreamingBubble() {
+  const el = document.getElementById("chatStreamingBubble");
+  if (el) el.remove();
+}
+
+/**
+ * Streams a completion from LM Studio (or falls back to cloudChat if configured),
+ * assembling both incremental content tokens and streamed tool_calls.
+ */
+async function streamChatCompletion(messages, tools, onToken) {
+  if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
+    const res = await window.cloudChat({ messages, tools, temperature: 0.3 });
+    const msg = typeof res === "string" ? { role: "assistant", content: res } : res;
+    if (msg?.content && onToken) onToken(msg.content);
+    return msg;
+  }
+
+  const payload = {
+    model: window.MODEL_NAME || "google/gemma-4-e4b",
+    messages,
+    ...(tools ? { tools, tool_choice: "auto" } : {}),
+    temperature: 0.3,
+    stream: true
+  };
+
+  const res = await fetch(window.LM_STUDIO_URL || "http://localhost:1234/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    throw new Error(`AI model returned HTTP ${res.status}. Check AI settings or verify local model is running.`);
+  }
+
+  if (!res.body) {
+    const data = await res.json();
+    const fallbackMsg = data?.choices?.[0]?.message || { role: "assistant", content: "(No response received from model)" };
+    if (fallbackMsg.content && onToken) onToken(fallbackMsg.content);
+    return fallbackMsg;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let fullContent = "";
+  const toolCallsMap = new Map();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || !line.startsWith("data:")) continue;
+      const dataStr = line.slice(5).trim();
+      if (dataStr === "[DONE]") continue;
+
+      let parsed;
+      try {
+        parsed = JSON.parse(dataStr);
+      } catch {
+        continue;
+      }
+
+      const delta = parsed?.choices?.[0]?.delta;
+      if (!delta) continue;
+
+      // Streamed text tokens
+      if (typeof delta.content === "string" && delta.content.length > 0) {
+        fullContent += delta.content;
+        if (onToken) onToken(fullContent);
+      }
+
+      // Streamed tool_calls fragments
+      if (Array.isArray(delta.tool_calls)) {
+        for (const tc of delta.tool_calls) {
+          const idx = tc.index ?? 0;
+          if (!toolCallsMap.has(idx)) {
+            toolCallsMap.set(idx, {
+              id: tc.id || `call_${Date.now()}_${idx}`,
+              type: "function",
+              function: { name: "", arguments: "" }
+            });
+          }
+          const entry = toolCallsMap.get(idx);
+          if (tc.id) entry.id = tc.id;
+          if (tc.function?.name) entry.function.name += tc.function.name;
+          if (tc.function?.arguments) entry.function.arguments += tc.function.arguments;
+        }
+      }
+    }
+  }
+
+  const tool_calls = Array.from(toolCallsMap.values());
+  const assembled = { role: "assistant", content: fullContent || null };
+  if (tool_calls.length > 0) {
+    assembled.tool_calls = tool_calls;
+  }
+  return assembled;
+}
 
 window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (e && e.preventDefault) e.preventDefault();
@@ -102,7 +248,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   renderCaseChat();
 
   if (sendBtn) sendBtn.disabled = true;
-  if (statusText) statusText.textContent = "Thinking…";
+  if (statusText) statusText.textContent = "Building case context and connecting to AI model…";
 
   try {
     const caseContext = buildCaseChatContext();
@@ -113,43 +259,80 @@ ${caseContext}
 
 Instructions:
 1. Provide accurate, clear, and actionable legal and litigation assistance.
-2. Ground your analysis directly in the case facts, counts, timeline, and exhibits above.
-3. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-4. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.`;
+2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
+3. Use your read-only tools (get_exhibit, get_discovery_item, get_answer, get_timeline, get_case_overview, search_case) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
+4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
+5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.`;
 
     const recentHistory = caseData.chatMessages.slice(-8, -1).map(m => ({
       role: m.role === "user" ? "user" : "assistant",
       content: m.text
     }));
 
-    const messages = [
+    const thread = [
       { role: "system", content: systemPrompt },
       ...recentHistory,
       { role: "user", content: text }
     ];
 
+    const tools = Array.isArray(window.CHAT_TOOLS) ? window.CHAT_TOOLS : undefined;
+
     let reply = "";
-    if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
-      reply = await window.cloudChat({ messages, temperature: 0.3 });
-    } else {
-      // Local LM Studio or local model fallback
-      const payload = {
-        model: window.MODEL_NAME || "google/gemma-4-e4b",
-        messages,
-        temperature: 0.3
-      };
-      const res = await fetch(window.LM_STUDIO_URL || "http://localhost:1234/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        throw new Error(`AI model returned HTTP ${res.status}. Check AI settings or verify local model is running.`);
+    const MAX_TOOL_TURNS = 4;
+
+    for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
+      if (statusText) {
+        statusText.textContent = turn === 0
+          ? "Waiting for AI model to analyze your question…"
+          : `Sending retrieved case records back to AI model (step ${turn + 1} of ${MAX_TOOL_TURNS})…`;
       }
-      const data = await res.json();
-      reply = data?.choices?.[0]?.message?.content || "(No response received from model)";
+
+      let isStreamingText = false;
+      const msg = await streamChatCompletion(thread, tools, (partialText) => {
+        if (!isStreamingText) {
+          isStreamingText = true;
+          if (statusText) statusText.textContent = "Streaming AI response…";
+        }
+        updateStreamingBubble(partialText);
+      });
+
+      if (!msg?.tool_calls || msg.tool_calls.length === 0 || typeof window.executeChatTool !== "function") {
+        reply = msg?.content || "(No response received from model)";
+        break;
+      }
+
+      // If the model emitted any pre-tool text, clear the temporary bubble before running tools
+      removeStreamingBubble();
+      thread.push(msg);
+
+      for (let i = 0; i < msg.tool_calls.length; i++) {
+        const call = msg.tool_calls[i];
+        const toolName = call.function?.name;
+        const stepPrefix = msg.tool_calls.length > 1 ? `[${i + 1}/${msg.tool_calls.length}] ` : "";
+
+        if (typeof window.describeToolActivity === "function") {
+          window.describeToolActivity(toolName, call.function?.arguments, stepPrefix);
+        } else if (statusText) {
+          statusText.textContent = `${stepPrefix}Running ${toolName}…`;
+        }
+
+        const result = await window.executeChatTool(toolName, call.function?.arguments);
+        thread.push({
+          role: "tool",
+          tool_call_id: call.id,
+          name: toolName,
+          content: JSON.stringify(result)
+        });
+      }
+
+      if (statusText) statusText.textContent = "Synthesizing findings from case records…";
     }
 
+    if (!reply) {
+      reply = "Reached maximum lookup steps while inspecting the case. Please narrow your question.";
+    }
+
+    removeStreamingBubble();
     caseData.chatMessages.push({
       role: "assistant",
       text: reply,
@@ -157,6 +340,7 @@ Instructions:
     });
     saveCaseState();
   } catch (err) {
+    removeStreamingBubble();
     caseData.chatMessages.push({
       role: "assistant",
       text: `⚠️ Could not reach AI provider: ${err.message}. Please verify your connection in AI Settings.`,
