@@ -1,0 +1,2 @@
+/* --- Reading the answer: review of proposed changes --- */
+.app-dialog:has(.ingest-review) { width: min(760px, calc(100vw - 32px)); }

@@ -1,0 +1,9 @@
+.exhibit-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+
+.exhibit-card.is-editing { border: 2px solid var(--accent); }

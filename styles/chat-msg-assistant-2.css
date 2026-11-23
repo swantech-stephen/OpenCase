@@ -1,0 +1,6 @@
+.chat-msg-assistant .chat-msg-bubble {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 2px;
+}

@@ -1,0 +1,14 @@
+.precedent-dialog { width: min(760px, 94vw); max-height: 90vh; }
+.precedent-search-row { display: flex; gap: 8px; }
+.precedent-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.precedent-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.precedent-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.precedent-chip { cursor: pointer; }
+.precedent-results { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; }
+.precedent-saved-heading { margin: 12px 0 4px; font-size: 0.95rem; color: var(--text); }
+.precedent-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); padding: 8px 10px; }
+.precedent-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.precedent-name { color: var(--accent); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.precedent-meta { color: var(--text-muted); font-size: 0.8rem; margin-top: 2px; }
+.precedent-snippet { margin: 6px 0 0; font-size: 0.85rem; color: var(--text); }
+@media (max-width: 600px) { .precedent-filters { grid-template-columns: 1fr; } }

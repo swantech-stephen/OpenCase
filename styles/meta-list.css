@@ -1,0 +1,13 @@
+.meta-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.meta-list dt { color: var(--text-muted); }
+
+.meta-list dd { margin: 0; overflow-wrap: anywhere; }
+
+.meta-list dd.is-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; }

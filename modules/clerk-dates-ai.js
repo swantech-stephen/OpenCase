@@ -7,14 +7,14 @@
 // case until applyEvents() is called with the proposals the user accepted.
 //
 // Dual-format, no DOM code: require()d in tests, imported as a module in the browser (sets window.ClerkDatesAI).
-// clerk-dates.js and answer-ingest.js are loaded first in the browser.
+// clerk-dates.js and doc-ingest.js are loaded first in the browser.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ClerkDatesAI = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const dates = () => (isNode ? require("./clerk-dates") : self.ClerkDates);
-  const ingest = () => (isNode ? require("./answer-ingest") : self.AnswerIngest);
+  const ingest = () => (isNode ? require("./doc-ingest") : self.DocIngest);
 
   const MAX_TITLE_CHARS = 90;
   const MAX_EVENTS = 40;   // per document; more than this is a sign the model is listing every date it sees

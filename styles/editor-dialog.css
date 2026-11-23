@@ -1,0 +1,11 @@
+/* Document editor and binder preview */
+.editor-dialog, .binder-dialog {
+  margin: 24px auto;
+  width: min(960px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  border: none;
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 0;
+  background: var(--dialog-bg);
+}

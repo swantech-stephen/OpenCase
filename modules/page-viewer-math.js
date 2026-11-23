@@ -59,5 +59,24 @@
     return { x: px - (px - state.x) * ratio, y: py - (py - state.y) * ratio };
   }
 
-  return { MIN_ZOOM, MAX_ZOOM, ZOOM_STEP, isSideways, rotatedSize, fitScale, clampZoom, stepZoom, maxPan, clampPan, zoomAround };
+  // Screen point (pixels from the window centre) -> page coordinates (0-1 across the unrotated image).
+  // The image is drawn as: translate(pan) rotate(rotation) scale(scale) about the window centre.
+  function pointToPage(px, py, pan, { imgW, imgH, rotation, scale }) {
+    const a = 0 - (rotation * Math.PI) / 180;
+    const dx = px - pan.x;
+    const dy = py - pan.y;
+    const rx = dx * Math.cos(a) - dy * Math.sin(a);
+    const ry = dx * Math.sin(a) + dy * Math.cos(a);
+    return { x: rx / scale / imgW + 0.5, y: ry / scale / imgH + 0.5 };
+  }
+
+  // Page coordinates -> screen point (pixels from the window centre); the inverse of pointToPage
+  function pageToPoint(nx, ny, pan, { imgW, imgH, rotation, scale }) {
+    const a = (rotation * Math.PI) / 180;
+    const ix = (nx - 0.5) * imgW * scale;
+    const iy = (ny - 0.5) * imgH * scale;
+    return { x: pan.x + ix * Math.cos(a) - iy * Math.sin(a), y: pan.y + ix * Math.sin(a) + iy * Math.cos(a) };
+  }
+
+  return { MIN_ZOOM, MAX_ZOOM, ZOOM_STEP, isSideways, rotatedSize, fitScale, clampZoom, stepZoom, maxPan, clampPan, zoomAround, pointToPage, pageToPoint };
 });

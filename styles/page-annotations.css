@@ -1,0 +1,91 @@
+/* Exhibit page annotations: the page viewer's annotate mode, its overlay, and the indicators in the exhibit list.
+   Mark colours (highlight, box, pen) are the same in light and dark themes because they sit on the page image;
+   everything else uses theme tokens. */
+
+.pv-controls [hidden] { display: none; }
+.pv-controls [aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+html[data-theme="dark"] .pv-controls [aria-pressed="true"] { color: var(--text); }
+
+.pv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 12px;
+  background: var(--viewer-bar-bg);
+  border-bottom: 1px solid var(--border);
+}
+.pv-tools[hidden] { display: none; }
+.pv-tools-group { display: inline-flex; align-items: center; gap: 4px; }
+.pv-tools .btn-icon { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+.pv-tools .btn-action:hover { background: var(--viewer-control-hover); }
+.pv-tools [aria-pressed="true"]:not(.pv-swatch) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+html[data-theme="dark"] .pv-tools [aria-pressed="true"]:not(.pv-swatch) { color: var(--text); }
+.pv-tools [aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.pv-tools-status { margin-left: auto; font-size: 0.8rem; color: var(--text-muted); }
+
+.pv-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: var(--swatch);
+  cursor: pointer;
+}
+.pv-swatch[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--viewer-bar-bg), 0 0 0 4px var(--focus); }
+
+/* The overlay sits on the image and takes the same transform */
+.pv-ann { position: absolute; left: 50%; top: 50%; transform-origin: center center; pointer-events: none; }
+.pv-ann.is-animated { transition: transform 0.12s ease-out; }
+.pv-ann-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pv-ann-selection { fill: none; stroke: var(--focus); stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.pv-ann-pins { position: absolute; inset: 0; }
+
+.pv-pin {
+  position: absolute;
+  pointer-events: auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--swatch);
+  background: #ffffff;
+  color: #111111;
+  font: 700 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%) rotate(var(--pv-rot, 0deg)) scale(var(--pv-inv, 1));
+}
+.pv-pin.is-selected { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.pv-stage.is-annotating[data-ann-tool="highlight"],
+.pv-stage.is-annotating[data-ann-tool="box"],
+.pv-stage.is-annotating[data-ann-tool="pen"] { cursor: crosshair; }
+.pv-stage.is-annotating[data-ann-tool="note"] { cursor: copy; }
+
+.pv-note-editor {
+  position: absolute;
+  z-index: 3;
+  width: min(280px, calc(100% - 16px));
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  cursor: default;
+}
+.pv-note-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.pv-note-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+
+/* Indicators in the exhibit list */
+.badge-annotated { display: inline-flex; align-items: center; gap: 3px; font-size: 0.75rem; padding: 1px 6px; }
+.exhibit-notes { margin: 6px 0; font-size: 0.85rem; }
+.exhibit-notes summary { cursor: pointer; color: var(--text-muted); }
+.exhibit-notes ul { margin: 4px 0 0; padding-left: 18px; }
+.exhibit-notes li { margin-bottom: 3px; overflow-wrap: anywhere; }
+.ann-note-ref { display: inline-block; font-weight: 600; font-size: 0.75rem; padding: 0 5px; border-left: 4px solid var(--swatch); background: var(--surface-2); border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .pv-ann.is-animated { transition: none; } }
+@media (max-width: 640px) { .pv-tools { padding: 6px 8px; } .pv-tools-status { display: none; } }

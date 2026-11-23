@@ -1,0 +1,7 @@
+.page-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 6px;
+  margin-top: 6px;
+}

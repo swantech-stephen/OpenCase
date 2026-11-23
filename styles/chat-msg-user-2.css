@@ -1,0 +1,5 @@
+.chat-msg-user .chat-msg-bubble {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-bottom-right-radius: 2px;
+}

@@ -1,0 +1,7 @@
+.btn-primary, #startBtn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover, #startBtn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }

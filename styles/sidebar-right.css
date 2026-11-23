@@ -1,0 +1,8 @@
+#sidebar-right {
+  grid-column: 3;
+  grid-row: 1;
+  background: var(--surface-2);
+  padding: 20px;
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+}

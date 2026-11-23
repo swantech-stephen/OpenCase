@@ -1,0 +1,3 @@
+.section-header { flex-wrap: wrap; }
+
+.section-header > .row-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

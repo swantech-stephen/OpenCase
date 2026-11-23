@@ -1,0 +1,10 @@
+.timeline-item {
+  display: block;
+  margin-bottom: 6px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.timeline-item.is-editing { border-color: var(--accent); background: var(--accent-soft); }

@@ -1,0 +1,46 @@
+/* Zero-height sticky anchor: pins the button to the panel's visible bottom-right without adding scroll height */
+.scroll-top-anchor {
+  position: sticky;
+  bottom: 0;
+  height: 0;
+  overflow: visible;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.btn-scroll-top {
+  position: absolute;
+  bottom: 12px;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow);
+  opacity: 0.9;
+  pointer-events: auto;
+  transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.btn-scroll-top:hover {
+  background: var(--surface-2);
+  border-color: var(--text-muted);
+  opacity: 1;
+}
+
+.btn-scroll-top:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.btn-scroll-top.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}

@@ -1,0 +1,10 @@
+/* --- Prompt box (AI questions) --- */
+.prompt-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 16px;
+  border-radius: 8px;
+  margin: 0 0 16px;
+}
+
+.prompt-box input { margin: 10px 0 0; }

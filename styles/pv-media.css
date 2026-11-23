@@ -1,0 +1,5 @@
+/* Audio and video pages: the player, its details and the transcript (open-page-viewer.js) */
+.pv-media {
+  position: absolute; inset: 0; overflow: auto; padding: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}

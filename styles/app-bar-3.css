@@ -1,0 +1,3 @@
+.app-bar .btn { background: transparent; border-color: var(--appbar-btn-border); color: var(--appbar-text); }
+
+.app-bar .btn:hover { background: var(--appbar-btn-hover); border-color: var(--appbar-btn-border); }

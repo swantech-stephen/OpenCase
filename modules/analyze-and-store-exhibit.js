@@ -15,12 +15,16 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
     }
   };
 
-  // Strip heavy base64 image data from caseData to avoid context overflow
+  // FIX: Explicitly extract ONLY basic case metadata.
+  // DO NOT spread `...caseData` as it leaks massive timeline, transcript, and discovery arrays into JSON.stringify()
+  const info = caseData.caseInfo || {};
   const lightCaseData = {
-    ...caseData,
-    exhibits: (caseData.exhibits || []).map(e => ({
-      id: e.id,
-      description: e.description
+    partyRole: caseData.partyRole || "",
+    plaintiff: info.plaintiff || "",
+    defendant: info.defendant || "",
+    exhibits: (caseData.exhibits || []).slice(-15).map(e => ({
+      id: String(e.id || "").slice(0, 50),
+      description: String(e.description || e.userDescription || "").slice(0, 200)
     }))
   };
 
@@ -28,7 +32,6 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
     ? exhibitObj.pages 
     : [{ rawText: exhibitObj.rawText || "", imageBase64: exhibitObj.imageBase64 || null }];
 
-  // Reduced from 4 to 2 pages per call to prevent LM Studio OOM errors
   const MAX_PAGES_PER_CHUNK = 2; 
   const chunkedDescriptions = [];
 
@@ -43,14 +46,16 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
         },
         {
           type: "text",
-          text: `You are a OpenCourt evidence analyzer inspecting ${exhibitObj.id} (Pages ${i + 1} to ${i + pageChunk.length} of ${pages.length}). Analyze all attached text and image evidence for this segment considering the case context above:`
+          text: `You are an OpenCourt evidence analyzer inspecting ${exhibitObj.id} (Pages ${i + 1} to ${i + pageChunk.length} of ${pages.length}). Analyze all attached text and image evidence for this segment considering the case context above:`
         }
       ];
 
       pageChunk.forEach((pg, idx) => {
         const pageNum = i + idx + 1;
-        // A recording page carries its length and file details, then whatever transcript the user typed
-        const cleanOCRText = sanitizePromptText(pg.media ? MediaExhibit.contextText(pg) : (pg.rawText || pg.extractedText || ""));
+        const rawPageText = pg.media ? MediaExhibit.contextText(pg) : (pg.rawText || pg.extractedText || "");
+        
+        // FIX: Clip raw page text per page so OCR text dumps cannot blow up context
+        const cleanOCRText = sanitizePromptText(rawPageText).slice(0, 4000);
         
         contentBlocks.push({
           type: "text",
@@ -68,12 +73,12 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
       const parsedChunk = await streamFetchJSON({
         model: MODEL_NAME,
         messages: [{ role: "user", content: contentBlocks }],
-        temperature: 0.1, // Reduced temperature for stable JSON output
+        temperature: 0.1,
         response_format: indexerSchema
       }, `Indexing ${exhibitObj.id} (Pages ${i + 1}-${i + pageChunk.length})`);
 
-      if (parsedChunk) {
-        if (parsedChunk.description) chunkedDescriptions.push(`[Pages ${i + 1}-${i + pageChunk.length}]: ${parsedChunk.description}`);
+      if (parsedChunk && parsedChunk.description) {
+        chunkedDescriptions.push(`[Pages ${i + 1}-${i + pageChunk.length}]: ${parsedChunk.description}`);
       }
     }
 
@@ -91,7 +96,6 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
       caseData.exhibits.push(finalExhibit);
     }
 
-     
     renderAll();
 
   } catch (err) {
@@ -99,4 +103,4 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
     exhibitObj.isAnalyzing = false;
     renderAll();
   }
-}
+};

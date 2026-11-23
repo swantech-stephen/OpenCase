@@ -1,0 +1,59 @@
+/* Floating "Chat with OpenCase" widget: launcher at the viewport's bottom-right corner + panel */
+.chat-launcher {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 900;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-hover);
+  background: var(--accent);
+  color: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+}
+.chat-launcher:hover { background: var(--accent-hover); }
+.chat-launcher:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.chat-widget-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 88px;
+  z-index: 901;
+  width: 380px;
+  height: min(560px, calc(100vh - 108px));
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+}
+.chat-widget-panel:focus { outline: none; }
+.chat-widget-panel.is-expanded {
+  width: min(860px, calc(100vw - 40px));
+  height: calc(100vh - 108px);
+}
+.chat-widget-panel .chat-header-actions .btn-action { min-width: 30px; }
+
+@media (max-width: 600px) {
+  .chat-launcher { right: 14px; bottom: 14px; }
+  .chat-widget-panel,
+  .chat-widget-panel.is-expanded {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(100dvh - 60px);
+    border-radius: 12px 12px 0 0;
+    border-width: 1px 0 0;
+  }
+  /* The panel covers the launcher on phones; the Close button is in its header */
+  .chat-launcher[aria-expanded="true"] { display: none; }
+}

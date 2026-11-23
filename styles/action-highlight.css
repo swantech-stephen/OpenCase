@@ -1,0 +1,1 @@
+.action-highlight { outline: 3px solid var(--focus); outline-offset: 2px; background: var(--accent-soft); transition: background 0.3s; }

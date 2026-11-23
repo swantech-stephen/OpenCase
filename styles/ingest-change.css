@@ -1,0 +1,5 @@
+.ingest-change { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); cursor: pointer; }
+
+.ingest-change:has(input:checked) { border-color: var(--accent-border); background: var(--accent-soft); }
+
+.ingest-change input { margin-top: 3px; flex: none; }

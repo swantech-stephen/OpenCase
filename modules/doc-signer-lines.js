@@ -4,7 +4,7 @@ window.docSignerLines = function docSignerLines(ctx) {
   if (ctx.represented) {
     return [
       `<strong>${esc(info.counselName)}</strong>`,
-      `Georgia Bar No. ${esc(info.counselBarNumber)}`,
+      `${esc(ctx.jurisdiction.barLabel)} ${esc(info.counselBarNumber)}`,
       ...(info.counselFirm ? [esc(info.counselFirm)] : []),
       `Attorney for ${ctx.activeRole}`
     ];

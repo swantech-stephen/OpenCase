@@ -1,0 +1,16 @@
+.pv-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  max-height: none;
+  transform-origin: center center;
+  background: var(--paper);
+  box-shadow: var(--paper-shadow);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pv-img.is-loading { visibility: hidden; }
+
+.pv-img.is-animated { transition: transform 0.12s ease-out; }

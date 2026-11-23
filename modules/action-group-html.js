@@ -1,7 +1,8 @@
 // Function Module: actionGroupHtml
 /** One card for a kind of discovery the other side served that we have not responded to, with its items inside */
 window.actionGroupHtml = function actionGroupHtml(group) {
-  const open = actionGroupsOpen[group.kind] ?? group.count <= 3;
+  const sectionId = "action:" + group.kind;
+  const open = collapseIsOpen(sectionId, group.count <= 3);
   const canDraft = Boolean(group.draftKind) && typeof window.draftDiscoveryResponses === "function";
 
   const badges = [];
@@ -15,16 +16,16 @@ window.actionGroupHtml = function actionGroupHtml(group) {
 
   return `
     <div class="action-item-card action-group${group.overdue ? " is-overdue" : ""}" data-action-kind="${esc(group.kind)}">
-      <details${open ? " open" : ""} ontoggle="actionGroupsOpen['${group.kind}'] = this.open">
-        <summary class="action-group-summary">
-          <strong>${esc(group.title)}</strong>
-          <span class="action-badges">${badges.join("")}</span>
-        </summary>
+      <div class="action-group-summary">
+        ${collapseButtonHtml(sectionId, open, `<strong>${esc(group.title)}</strong>`)}
+        <span class="action-badges">${badges.join("")}</span>
+      </div>
+      <div ${collapseBodyAttrs(sectionId, open)}>
         ${warning}
         <ul class="action-list">
           ${group.items.map(item => actionItemRowHtml(group, item)).join("")}
         </ul>
-      </details>
+      </div>
       ${canDraft ? `<div class="action-group-footer"><button type="button" class="btn" onclick="draftDiscoveryResponses('${group.draftKind}')">Draft our responses</button></div>` : ""}
     </div>
   `;

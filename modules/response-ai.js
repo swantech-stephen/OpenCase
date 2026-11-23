@@ -15,6 +15,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
   const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
 
   const MAX_ITEM_CHARS = 400;      // counts, facts and exhibit descriptions are shortened in the prompt
@@ -70,6 +71,7 @@
     })).filter(ex => ex.description && !/^(pending|no description generated)/i.test(ex.description));
 
     return {
+      jurisdictionId: jurisdictions().forInfo(info).id,
       isDefense,
       ourRole: isDefense ? "Defendant" : "Plaintiff",
       opposingRole: isDefense ? "Plaintiff" : "Defendant",
@@ -148,7 +150,7 @@
   function buildMessages({ kind, ctx, list }) {
     const k = responses().KINDS[kind];
     const rules = [
-      `You help a party in a Georgia civil case respond to ${k.plural} that the other side served on them.`,
+      `You help a party in ${jurisdictions().aCase(jurisdictions().get(ctx.jurisdictionId))} respond to ${k.plural} that the other side served on them.`,
       "",
       "Rules:",
       "- Use only what the case below says. Never invent a fact, a date, a document, a person or an exhibit.",

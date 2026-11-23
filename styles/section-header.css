@@ -1,0 +1,10 @@
+/* --- Sections --- */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.section-header h4 { margin: 0; }

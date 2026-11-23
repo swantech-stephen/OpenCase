@@ -1,0 +1,12 @@
+/* --- Exhibit tag autocomplete --- */
+.tag-dropdown {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-lg);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 9999;
+  min-width: 240px;
+}

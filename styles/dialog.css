@@ -1,0 +1,4 @@
+/* --- Dialogs --- */
+dialog { color: var(--text); }
+
+dialog::backdrop { background: var(--backdrop); }

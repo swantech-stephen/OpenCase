@@ -1,0 +1,6 @@
+.chat-msg-bubble {
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}

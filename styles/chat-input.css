@@ -1,0 +1,7 @@
+.chat-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 48px;
+  max-height: 120px;
+  font-size: 0.84rem;
+}

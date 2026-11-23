@@ -1,0 +1,3 @@
+/* --- Clerk calendar and clerk documents --- */
+/* Two columns when the workspace is wide enough for both, one when it isn't */
+.clerk-grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }

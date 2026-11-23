@@ -1,0 +1,12 @@
+/* --- Activity log (right panel) --- */
+.log-entry {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.log-entry.is-error { border-left-color: var(--danger); }

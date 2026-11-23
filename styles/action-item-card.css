@@ -1,0 +1,10 @@
+/* --- Action items --- */
+.action-item-card {
+  background: var(--warning-bg);
+  border-left: 4px solid var(--warning-border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.action-item-card .input-group { margin-top: 6px; }

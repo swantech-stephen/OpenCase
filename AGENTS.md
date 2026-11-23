@@ -45,7 +45,7 @@ let caseData = {};
 ### 3. Modular File Creation Rules
 When adding new features or expanding existing logic:
 
-- **One Feature / Domain Per File**: Create a single kebab-case JavaScript file inside ./modules/ (e.g., ./modules/render-answer.js, ./modules/answer-ingest.js).
+- **One Feature / Domain Per File**: Create a single kebab-case JavaScript file inside ./modules/ (e.g., ./modules/render-answer.js, ./modules/doc-ingest.js).
 - **Register in modules/index.js**: Whenever a new file is added to ./modules/, add an import entry in modules/index.js so it gets auto-loaded at application startup:
   import './render-answer.js';
 - **Lazy Reference Execution**: If an object in globals.js or another module references a function before it has finished loading, wrap it in an arrow function to defer evaluation:
@@ -54,6 +54,13 @@ When adding new features or expanding existing logic:
 
 ### 4. Never keep a second copy of a function in globals.js
 `globals.js` evaluates first, so a function that runs while it loads (for example `createEmptyCase()`, called to build `caseData`) must exist before then. Do **not** paste that function into `globals.js`: the module file would then be dead code and edits to it would do nothing. Instead, `import './<that-module>.js'` at the top of `globals.js` (ES module imports run before the importing file's body), and bind anything the function reads (such as `window.FILING_PARTY`) before the call. Functions only used later (generators, defaults) stay in their own module and are reached lazily, for example `defaults: () => defaultInterrogatories()`. Each function has exactly one definition, in its own file under `./modules/`.
+
+### 5. CSS Architecture & Styling Rules
+
+- **Modular CSS**: Every new UI component or feature should have its own dedicated CSS file in the `./styles/` directory (e.g., `./styles/scroll-to-top.css`).
+- **Centralized Entrypoint**: All CSS files must be imported into the root `style.css` file. This ensures they are loaded in the correct order and shared across the application.
+- **Design Tokens**: Use the CSS variables defined in `./styles/variables.css` (e.g., `--surface`, `--text`, `--border-strong`, `--radius`, `--shadow-lg`) for all colors, spacing, and typography. This ensures consistent theming and makes it easy to update the look and feel globally.
+- **Scoped Styling**: While CSS is global, try to scope styles to specific IDs or classes (e.g., `#workspace .btn-scroll-top`) to prevent unintended side effects on other components.
 
 ---
 
@@ -64,12 +71,13 @@ When adding new features or expanding existing logic:
 3. **New Event Listeners / Initialization**: Place DOM listeners or DOMContentLoaded setups in ./modules/init.js.
 4. **Register Module**: Import the new file inside ./modules/index.js.
 5. **Register Render**: Add a call to the new module's render function in ./modules/render-all.js if necessary.
+6. **Add Styles**: Create a new CSS file in `./styles/` and import it into `style.css`. Use design tokens from `./styles/variables.css`.
 
 ---
 
 ## Modules shared with Node (server.js and tests)
 
-A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `answer-ingest.js`, `discovery-ai.js`, `discovery-ingest.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `clerk-dates.js`, `clerk-dates-ai.js`, `doc-definitions.js`, `doc-instructions.js`, `discovery-response.js` and `response-ai.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
+A few modules hold pure logic or data that `server.js` and `test/` also use: `ai-providers.js`, `doc-ingest.js`, `discovery-ai.js`, `discovery-ingest.js`, `exhibit-metadata.js`, `demo-cases.js`, `party-side.js`, `clerk-dates.js`, `clerk-dates-ai.js`, `doc-definitions.js`, `doc-instructions.js`, `discovery-response.js`, `response-ai.js`, `jurisdictions.js`, `doc-templates.js`, `pleading-paper-layout.js`, `ga-law-library.js`, `precedent-search.js`, `clerk-case-details.js`, `case-search.js`, `page-annotations.js`, `collapse-state.js`, `render-scheduler.js` and `scroll-top-math.js`. They contain **no DOM code** and use a small dual-format wrapper instead of `window.fn = function fn()`:
 
 ```js
 (function (root, factory) {

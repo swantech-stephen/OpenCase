@@ -1,0 +1,9 @@
+/* --- Layout --- */
+#app-container {
+  display: grid;
+  grid-template-columns: 330px 1fr 300px;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

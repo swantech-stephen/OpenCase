@@ -1,0 +1,7 @@
+.chat-msg-author {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+  opacity: 0.8;
+}

@@ -1,0 +1,24 @@
+/* --- Exhibit file metadata --- */
+.meta-panel {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.meta-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.meta-panel > summary::-webkit-details-marker { display: none; }
+
+.meta-panel > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+.meta-panel[open] > summary { border-bottom: 1px solid var(--border); }

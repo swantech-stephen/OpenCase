@@ -1,0 +1,4 @@
+/* --- Which side served or asserted an item --- */
+.side-badge.side-ours { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+
+.side-badge.side-theirs { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }

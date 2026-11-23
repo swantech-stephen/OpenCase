@@ -1,0 +1,3 @@
+.field-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+.field-grid + .field-grid { margin-top: 12px; }

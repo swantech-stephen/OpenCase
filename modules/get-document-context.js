@@ -8,6 +8,8 @@ window.getDocumentContext = function getDocumentContext() {
   // "Cobb County" / "cobb" -> "Cobb" (as typed) and "COBB" (for captions)
   const countyName = (info.county || "").trim().replace(/\s+county$/i, "").trim();
 
+  const jurisdiction = Jurisdictions.forInfo(info);
+
   return {
     info,
     isDefense,
@@ -15,7 +17,9 @@ window.getDocumentContext = function getDocumentContext() {
     defendant,
     countyName,
     county: countyName.toUpperCase(),
-    court: (info.courtType || "Superior Court").toUpperCase(),
+    jurisdiction,
+    district: (info.courtDistrict || "").trim(),
+    court: (info.courtType || jurisdiction.defaultCourtType).toUpperCase(),
     caseNo: (info.caseNumber || "").trim(),
     represented: info.filingParty === FILING_PARTY.REPRESENTED,
     activeParty: isDefense ? defendant : plaintiff,

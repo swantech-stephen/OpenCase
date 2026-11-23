@@ -1,6 +1,7 @@
 // Global State & Helper Declarations
 // createEmptyCase() runs while this file loads (see caseData below), so it is imported here to be defined first.
 // The other discovery functions live in their own modules; they are only called later, through lazy references.
+import './jurisdictions.js';   // createEmptyCase() reads the default jurisdiction from it
 import './create-empty-case.js';
 
 var LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";
@@ -172,6 +173,8 @@ window.answerReadRunning = false;
 
 // True while a clerk document is being read for calendar dates, so it can't start twice
 window.clerkDatesRunning = false;
+// True while the clerk documents are being read for case details, so it can't start twice
+window.clerkCaseSyncRunning = false;
 
 // True while a discovery document is being ingested, so it can't start twice
 window.discoveryIngestRunning = false;
@@ -188,5 +191,5 @@ window.responseDraftRunning = {};
 // Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
 window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };
 
-// Whether each Actions required group is expanded, by discovery kind. A group not listed opens when it has three items or fewer.
-window.actionGroupsOpen = {};
+// Ctrl+F case search (see case-search-widget.js): whether the panel is open, what was typed and its results
+window.caseSearchState = { open: false, query: "", results: null, rows: [], selected: 0, more: {}, timer: null, returnFocus: null, panel: null };

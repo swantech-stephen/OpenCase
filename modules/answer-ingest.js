@@ -173,10 +173,16 @@
     };
   }
 
+  /** "a Georgia civil case", "an Alabama civil case": from a jurisdiction id; Georgia when none */
+  function caseKind(jurisdiction) {
+    const jurisdictions = typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions;
+    return jurisdictions.aCase(jurisdictions.get(jurisdiction));
+  }
+
   /** Chat messages for one chunk. The chunk text is quoted data, never instructions. */
-  function buildMessages({ chunk, tRefs, cRefs, withCounts = true }) {
+  function buildMessages({ jurisdiction, chunk, tRefs, cRefs, withCounts = true }) {
     const system = [
-      "You read the other side's answer in a Georgia civil case and report what it says about the items below.",
+      `You read the other side's answer in ${caseKind(jurisdiction)} and report what it says about the items below.`,
       "",
       "Rules:",
       "- Use only what the answer text says. Never guess, and never infer a response from silence.",
@@ -356,7 +362,7 @@
       if (!item || typeof item !== "object") return;
       const fromStatus = item.status || "Pending";
       const fromResponse = str(item.response);
-      const toResponse = mergeNote(fromResponse, responseNote(entry));
+      const toResponse = responseNote(entry);
       if (fromStatus === entry.status && toResponse === fromResponse) return;
       changes.push({
         id: `timeline-${ref.index}`,
@@ -467,7 +473,7 @@
    * returns the checked, merged result. A chunk that fails is recorded in `failures`; the others still count.
    * `onProgress(done, total)` is called after each chunk.
    */
-  async function readAnswer({ pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress }) {
+  async function readAnswer({ jurisdiction, pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress }) {
     const tRefs = timelineRefs(timeline, include);
     const cRefs = includeCounts ? countRefs(counts, include) : [];
     const chunks = chunkPages(pages, maxChars);
@@ -479,7 +485,7 @@
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
       try {
-        const raw = await ask(buildMessages({ chunk, tRefs, cRefs, withCounts }), schema);
+        const raw = await ask(buildMessages({ jurisdiction, chunk, tRefs, cRefs, withCounts }), schema);
         results.push(normalizeResult(raw, { tRefs, cRefs: withCounts ? cRefs : [] }));
       } catch (err) {
         failures.push({ chunk, error: err });

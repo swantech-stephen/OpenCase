@@ -82,6 +82,8 @@ test("filed flag on interrogatories and requests for production survives loading
     FILING_PARTY: { SELF: "self", REPRESENTED: "represented" },
     PartySide: require("../modules/party-side"),
     DiscoveryResponse: require("../modules/discovery-response"),
+    Jurisdictions: require("../modules/jurisdictions"),
+    PrecedentSearch: require("../modules/precedent-search"),
     migrateClaimToCounts() {},
     caseHasContent: () => true,
     newDiscoveryId: () => "new-id",

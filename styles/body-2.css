@@ -1,0 +1,2 @@
+/* No-account demo (demo-workspace.js): hide what needs an account, explain what this is */
+body.is-demo .account-only { display: none !important; }

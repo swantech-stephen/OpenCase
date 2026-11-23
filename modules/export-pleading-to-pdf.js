@@ -9,6 +9,9 @@ window.exportPleadingToPDF = function exportPleadingToPDF(paperContainer) {
   printFrame.style.border = '0';
   document.body.appendChild(printFrame);
 
+  // Numbered 28-line pleading paper, when the document is marked for it (see pleading-paper-layout.js)
+  const numbered = Boolean(paperContainer.querySelector(`[${PleadingPaperLayout.ATTRIBUTE}]`));
+
   const frameDoc = printFrame.contentWindow.document;
   frameDoc.open();
   frameDoc.write(`
@@ -32,9 +35,11 @@ window.exportPleadingToPDF = function exportPleadingToPDF(paperContainer) {
           p {
             margin: 6pt 0;
           }
+          ${numbered ? PleadingPaperLayout.css() : ""}
         </style>
       </head>
       <body>
+        ${numbered ? PleadingPaperLayout.gutterHtml() : ""}
         ${paperContainer.innerHTML}
       </body>
     </html>
