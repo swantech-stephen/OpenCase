@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "screenshots": "node \"dev tools/readme-screenshots.js\""
+    "screenshots": "node \"dev tools/readme-screenshots.js\"",
+    "test:e2e": "playwright test -c test/e2e"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -18,6 +19,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "exifr": "7.1.3"
   }
 }
