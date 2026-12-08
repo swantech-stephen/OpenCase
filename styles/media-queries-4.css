@@ -10,7 +10,7 @@
   body { height: auto; min-height: 100vh; overflow-y: auto; }
 
   .app-bar { flex-wrap: wrap; position: sticky; top: 0; z-index: 20; padding: 10px 16px; }
-  .matter-title { flex-basis: 100%; order: 3; }
+  .matter-heading { flex-basis: 100%; order: 3; }
 
   #app-container { display: flex; flex-direction: column; height: auto; overflow: visible; }
 

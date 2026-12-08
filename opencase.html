@@ -18,7 +18,10 @@
 
   <header class="app-bar">
     <span class="brand">OpenCase</span>
-    <span id="matterTitle" class="matter-title">New case</span>
+    <div class="matter-heading">
+      <span id="matterTitle" class="matter-title">New case</span>
+      <span id="matterHash" class="matter-hash" aria-label="Case hash"></span>
+    </div>
     <div class="app-bar-status">
       <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
       <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
@@ -323,6 +326,8 @@
     function exportCaseJSON(cloud=false) {
   // Make sure edits in an open document are in caseData before exporting
   flushActiveDraft();
+  // The exported file carries the case hash for its exact contents (issue #79)
+  updateCaseHash();
 
   // 2. Export the updated caseData object
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(caseData, null, 2));

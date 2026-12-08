@@ -297,6 +297,8 @@ import "./toggle-pleading-paper.js";
 import "./sync-pleading-paper-toggle.js";
 import "./jurisdictions.js";
 import "./set-jurisdiction.js";
+import "./case-hash.js";
+import "./update-case-hash.js";
 import "./init.js";
 import "./page-annotations.js";
 import "./page-annotation-toolbar.js";
