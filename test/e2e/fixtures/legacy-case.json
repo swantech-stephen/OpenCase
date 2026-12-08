@@ -1,0 +1,80 @@
+{
+  "stage": "INTAKE",
+  "partyRole": "PLAINTIFF",
+  "caseInfo": {
+    "plaintiff": "Legacy Plaintiff",
+    "defendant": "Old Defendant",
+    "jurisdiction": "GA",
+    "courtType": "State Court"
+  },
+  "exhibits": [
+    {
+      "id": "Exhibit 1",
+      "userDescription": "Signed lease",
+      "description": "Lease agreement",
+      "relevance": "core",
+      "pages": [
+        {
+          "pageLabel": "Exhibit 1, Pg 1",
+          "sourceFile": "lease.pdf (Pg 1)",
+          "imageBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          "rawText": "lease agreement rent due monthly"
+        },
+        {
+          "pageLabel": "Exhibit 1, Pg 2",
+          "sourceFile": "lease.pdf (Pg 2)",
+          "imageBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          "rawText": "signatures of landlord and tenant"
+        }
+      ]
+    },
+    {
+      "id": "Exhibit 2",
+      "userDescription": "",
+      "description": "Old flat exhibit",
+      "imageBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "rawText": "flat exhibit text about the roof leak",
+      "sourceFile": "roof.jpg"
+    }
+  ],
+  "answer": {
+    "id": "Answer",
+    "userDescription": "Their answer",
+    "description": "",
+    "readAt": "2026-03-01T10:00:00Z",
+    "pages": [
+      {
+        "pageLabel": "Answer, Pg 1",
+        "sourceFile": "answer.pdf (Pg 1)",
+        "imageBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "rawText": "defendant denies paragraph 7"
+      }
+    ]
+  },
+  "discoveryFiles": [
+    {
+      "id": "Exhibit 1",
+      "userDescription": "First interrogatories",
+      "pages": [
+        {
+          "pageLabel": "Exhibit 1, Pg 1",
+          "sourceFile": "rogs.pdf (Pg 1)",
+          "imageBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          "rawText": "INTERROGATORY NO. 1: Identify every witness."
+        }
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "date": "2026-01-05",
+      "event": "Lease signed #[Exhibit 1, Pg 2], roof leak #[Exhibit 2], answer #[Answer, Pg 1], rogs #[Discovery 1, Pg 1]",
+      "status": "Pending"
+    }
+  ],
+  "counts": [],
+  "relief": "",
+  "interrogatories": [],
+  "documentRequests": [],
+  "drafts": []
+}
