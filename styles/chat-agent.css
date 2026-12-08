@@ -1,0 +1,67 @@
+/* Chat / Agent switch and the agent's step lines in the chat widget (issue #80) */
+#chatWidgetPanel .chat-mode-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+#chatWidgetPanel .chat-mode-toggle button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 3px 14px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+#chatWidgetPanel .chat-mode-toggle button + button { border-left: 1px solid var(--border-strong); }
+
+#chatWidgetPanel .chat-mode-toggle button:hover { background: var(--accent-soft); color: var(--accent); }
+
+#chatWidgetPanel .chat-mode-toggle button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+#chatWidgetPanel .chat-mode-toggle button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* Each mode has its own suggestion chips */
+#chatWidgetPanel .chat-suggestions[data-chat-mode="agent"],
+#chatWidgetPanel.is-agent .chat-suggestions[data-chat-mode="chat"] { display: none; }
+
+#chatWidgetPanel.is-agent .chat-suggestions[data-chat-mode="agent"] { display: flex; }
+
+/* While a message is being answered the chips would queue nothing */
+#chatWidgetPanel.is-running .chat-chip { opacity: 0.5; pointer-events: none; }
+
+#chatWidgetPanel .chat-step {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  align-self: stretch;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  padding: 4px 8px;
+  border-left: 3px solid var(--accent-border);
+  background: var(--surface);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+#chatWidgetPanel .chat-step-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+#chatWidgetPanel .chat-step.is-failed { border-left-color: var(--danger); color: var(--danger); }
+
+#chatWidgetPanel .chat-step-link {
+  font: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}

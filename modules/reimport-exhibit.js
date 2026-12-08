@@ -1,7 +1,8 @@
 // Function Module: reimportExhibit
 window.reimportExhibit = async function reimportExhibit(index, question = null, pageNumbers = null) {
+  // Resolves true once the exhibit is updated, false when it isn't (the chat agent reports which, issue #80)
   const ex = CaseDocs.exhibits(caseData)[index];
-  if (!ex) return;
+  if (!ex) return false;
 
   const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
 
@@ -176,10 +177,12 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
     saveCaseState();
     renderAll();
     logAI("Re-index Complete", `Successfully updated ${ex.id} (${targetedPageListStr}) description and relevance.`);
-    
+    return true;
+
   } catch (err) {
     logAI("Error", `Re-analysis failed for ${ex.id}: ${err.message}`);
     ex.isAnalyzing = false;
     renderAll();
+    return false;
   }
 }

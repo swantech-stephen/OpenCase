@@ -67,6 +67,10 @@ var aiAvailable = false;
 // See document-list.js; kept for this page visit only.
 var documentView = { filter: "all", sort: "category" };
 
+// The chat message being answered right now (issue #80): { mode, stopped, actions, perExhibit } from
+// ChatAgent.createRun, or null. Stop sets stopped; one message runs at a time.
+var caseChatRun = null;
+
 var TIMELINE_STATUS_LABELS = { Pending: "Not yet answered", Admitted: "Admitted", Denied: "Denied", Objection: "Objected" };
 
 var TIMELINE_STATUS_BADGES = { Admitted: "badge-success", Denied: "badge-danger", Objection: "badge-warning" };
@@ -126,6 +130,7 @@ if (typeof cloudSyncedAt !== 'undefined') window.cloudSyncedAt = cloudSyncedAt;
 if (typeof saveStatusTimer !== 'undefined') window.saveStatusTimer = saveStatusTimer;
 if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
 if (typeof documentView !== 'undefined') window.documentView = documentView;
+if (typeof caseChatRun !== 'undefined') window.caseChatRun = caseChatRun;
 if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS = TIMELINE_STATUS_LABELS;
 if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES = TIMELINE_STATUS_BADGES;
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;

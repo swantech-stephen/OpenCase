@@ -11,10 +11,6 @@ setupDropZone(null, discoveryInput, 'discovery');
 
 document.addEventListener("DOMContentLoaded", loadCaseState);
 
-document.getElementById("userInput")?.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") handleUserSubmit();
-});
-
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
   const button = e.currentTarget;
   button.disabled = true;

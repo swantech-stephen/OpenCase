@@ -8,16 +8,26 @@ window.renderCaseChat = function renderCaseChat() {
   }
 
   if (caseData.chatMessages.length === 0) {
-    container.innerHTML = `
+    container.innerHTML = currentChatMode() === "agent" ? `
+      <div class="chat-welcome">
+        <p><strong>Agent mode</strong></p>
+        <p class="muted">Tell OpenCase what to work on, such as "analyze the case" or "check Exhibit 2 for the payment date". It reads your case, re-analyzes exhibits where needed and reports each step here. You can stop it at any time.</p>
+      </div>
+    ` : `
       <div class="chat-welcome">
         <p><strong>Welcome to Chat with OpenCase!</strong></p>
-        <p class="muted">Ask questions about your claims, evidence, timeline, discovery, or civil procedure rules. OpenCase AI can inspect your exhibits, interrogatories, and timeline automatically.</p>
+        <p class="muted">Ask questions about your claims, evidence, timeline, discovery, or civil procedure rules. OpenCase AI can inspect your exhibits, interrogatories, and timeline automatically. Switch to <strong>Agent</strong> to let it work on the case for you.</p>
       </div>
     `;
     return;
   }
 
   container.innerHTML = caseData.chatMessages.map(msg => {
+    // A step the agent took (issue #80): one line, linking to the exhibit it changed
+    if (msg.kind === "step") {
+      const ref = msg.ref ? ` <button type="button" class="chat-step-link" data-ref="${esc(msg.ref)}" onclick="goToExhibitRef(this.dataset.ref)" title="Show ${esc(msg.ref)}">Show</button>` : "";
+      return `<div class="chat-step${msg.failed ? " is-failed" : ""}"><span class="chat-step-text">${esc(msg.text || "")}</span>${ref}</div>`;
+    }
     const isUser = msg.role === "user";
     const textHtml = isUser ? esc(msg.text || "").replace(/\n/g, "<br />") : Markdown.toHtml(msg.text || "");
     return `
@@ -31,6 +41,10 @@ window.renderCaseChat = function renderCaseChat() {
   }).join("");
 
   container.scrollTop = container.scrollHeight;
+};
+
+window.currentChatMode = function currentChatMode() {
+  return ChatAgent.normalizeMode(window.chatWidgetState?.mode);
 };
 
 window.sendQuickChatMessage = function sendQuickChatMessage(prompt) {
@@ -49,6 +63,7 @@ window.clearCaseChat = async function clearCaseChat() {
     danger: true
   });
   if (!ok) return;
+  if (caseChatRun) caseChatRun.stopped = true;
   caseData.chatMessages = [];
   saveCaseState();
   renderCaseChat();
@@ -81,6 +96,12 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     return `- Document Request No. ${i + 1}: ${q}${ans}`;
   }).join("\n");
 
+  // Answers given to the old "Analyze case" orchestrator's questions, kept in older cases
+  const earlierAnswers = (Array.isArray(caseData.arguments) ? caseData.arguments : [])
+    .filter(a => a && (a.answer || a.question))
+    .map(a => `- Q: ${a.question || "(question)"}\n  A: ${a.answer || ""}`)
+    .join("\n");
+
   return [
     `CASE DETAILS:`,
     `Our Role: ${role}`,
@@ -93,7 +114,8 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     `\nCHRONOLOGY / TIMELINE:\n${timeline || 'None yet'}`,
     `\nEXHIBITS / EVIDENCE:\n${exhibits || 'None yet'}`,
     `\nINTERROGATORIES (${(caseData.interrogatories || []).length}):\n${interrogatories || 'None yet'}`,
-    `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${docRequests || 'None yet'}`
+    `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${docRequests || 'None yet'}`,
+    earlierAnswers ? `\nEARLIER ANSWERS FROM THE USER:\n${earlierAnswers}` : ""
   ].filter(Boolean).join("\n");
 };
 
@@ -229,14 +251,42 @@ async function streamChatCompletion(messages, tools, onToken) {
   return assembled;
 }
 
+// The agent finishes the step it is on (an AI call can't be cut off halfway) and then stops
+window.stopCaseChat = function stopCaseChat() {
+  if (!caseChatRun) return;
+  caseChatRun.stopped = true;
+  const statusText = document.getElementById("chatStatusText");
+  if (statusText) statusText.textContent = "Stopping after this step…";
+  const stopBtn = document.getElementById("chatStopBtn");
+  if (stopBtn) stopBtn.disabled = true;
+};
+
+function setChatRunning(running) {
+  const sendBtn = document.getElementById("chatSendBtn");
+  const stopBtn = document.getElementById("chatStopBtn");
+  if (sendBtn) {
+    sendBtn.disabled = running;
+    sendBtn.classList.toggle("hidden", running);
+  }
+  if (stopBtn) {
+    stopBtn.disabled = false;
+    stopBtn.classList.toggle("hidden", !running);
+  }
+  document.getElementById("chatWidgetPanel")?.classList.toggle("is-running", running);
+}
+
 window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (e && e.preventDefault) e.preventDefault();
 
   const input = document.getElementById("chatInput");
-  const sendBtn = document.getElementById("chatSendBtn");
   const statusText = document.getElementById("chatStatusText");
   const text = (input?.value || "").trim();
-  if (!text) return;
+  if (!text || caseChatRun) return;
+
+  // The mode is fixed for the whole run, even if the toggle changes while it works
+  const run = ChatAgent.createRun(currentChatMode());
+  const isAgent = run.mode === "agent";
+  caseChatRun = run;
 
   if (!Array.isArray(caseData.chatMessages)) {
     caseData.chatMessages = [];
@@ -247,8 +297,9 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (input) input.value = "";
   renderCaseChat();
 
-  if (sendBtn) sendBtn.disabled = true;
+  setChatRunning(true);
   if (statusText) statusText.textContent = "Building case context and connecting to AI model…";
+  if (isAgent) logAI("Agent", text);
 
   try {
     const caseContext = buildCaseChatContext();
@@ -262,9 +313,10 @@ Instructions:
 2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
 3. Use your read-only tools (get_exhibit, get_discovery_item, get_answer, get_timeline, get_case_overview, search_case) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
 4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.`;
+5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.SYSTEM_ADDENDUM : ""}`;
 
-    const recentHistory = caseData.chatMessages.slice(-8, -1).map(m => ({
+    // Agent steps are shown to the user only; the model gets the tool results within its own run
+    const recentHistory = caseData.chatMessages.slice(0, -1).filter(m => m.kind !== "step").slice(-7).map(m => ({
       role: m.role === "user" ? "user" : "assistant",
       content: m.text
     }));
@@ -275,12 +327,16 @@ Instructions:
       { role: "user", content: text }
     ];
 
-    const tools = Array.isArray(window.CHAT_TOOLS) ? window.CHAT_TOOLS : undefined;
+    const tools = ChatAgent.toolsFor(run.mode, window.CHAT_TOOLS);
 
     let reply = "";
-    const MAX_TOOL_TURNS = 4;
+    const MAX_TOOL_TURNS = ChatAgent.MAX_TURNS[run.mode];
 
     for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
+      if (run.stopped) {
+        reply = "Stopped. Send another message to pick up where I left off.";
+        break;
+      }
       if (statusText) {
         statusText.textContent = turn === 0
           ? "Waiting for AI model to analyze your question…"
@@ -288,7 +344,7 @@ Instructions:
       }
 
       let isStreamingText = false;
-      const msg = await streamChatCompletion(thread, tools, (partialText) => {
+      const msg = await streamChatCompletion(thread, tools.length ? tools : undefined, (partialText) => {
         if (!isStreamingText) {
           isStreamingText = true;
           if (statusText) statusText.textContent = "Streaming AI response…";
@@ -316,7 +372,17 @@ Instructions:
           statusText.textContent = `${stepPrefix}Running ${toolName}…`;
         }
 
-        const result = await window.executeChatTool(toolName, call.function?.arguments);
+        let result;
+        if (ChatAgent.isActionTool(toolName)) {
+          const action = await runAgentAction(toolName, call.function?.arguments, run);
+          result = action.result;
+          if (action.step) {
+            caseData.chatMessages.push({ role: "assistant", kind: "step", ...action.step, timestamp: new Date().toISOString() });
+            renderCaseChat();
+          }
+        } else {
+          result = await window.executeChatTool(toolName, call.function?.arguments);
+        }
         thread.push({
           role: "tool",
           tool_call_id: call.id,
@@ -329,7 +395,9 @@ Instructions:
     }
 
     if (!reply) {
-      reply = "Reached maximum lookup steps while inspecting the case. Please narrow your question.";
+      reply = isAgent
+        ? "I reached the most steps one message allows. Send another message to keep going."
+        : "Reached maximum lookup steps while inspecting the case. Please narrow your question.";
     }
 
     removeStreamingBubble();
@@ -347,8 +415,11 @@ Instructions:
       timestamp: new Date().toISOString()
     });
   } finally {
-    if (sendBtn) sendBtn.disabled = false;
+    if (caseChatRun === run) caseChatRun = null;
+    setChatRunning(false);
     if (statusText) statusText.textContent = "";
+    if (isAgent) logAI("Agent", run.stopped ? "Stopped by the user." : "Finished.");
+    saveCaseState();
     renderCaseChat();
   }
 };

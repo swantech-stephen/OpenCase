@@ -133,7 +133,6 @@
 @import "./styles/action-group-footer.css";
 @import "./styles/action-highlight.css";
 @import "./styles/media-queries-3.css";
-@import "./styles/prompt-box.css";
 @import "./styles/input-group.css";
 @import "./styles/timeline-add-box.css";
 @import "./styles/timeline-add-grid.css";
@@ -251,6 +250,7 @@
 @import "./styles/chat-actions.css";
 @import "./styles/chat-status.css";
 @import "./styles/chat-widget.css";
+@import "./styles/chat-agent.css";
 @import "./styles/scroll-to-top.css";
 @import "./styles/collapse-toggle.css";
 @import "./styles/bates-toolbar-bar.css";
