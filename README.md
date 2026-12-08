@@ -205,6 +205,17 @@ npm test
 
 The unit tests run with Node's built-in test runner and make no network calls: AI providers are tested against a mocked `fetch`. They cover the provider request and response mapping (JSON schema output, image attachments, errors), reading the answer (chunking, mapping, merging, review changes), discovery ingestion, the document list and its tags, the chat agent's tools and limits, browser storage and more. The metadata tests read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`). `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try reading the answer with.
 
+### Browser tests
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+The browser tests in `test/e2e/` drive the real app in Chromium with Playwright Test. They start their own server with a throwaway data folder and sign each test in as a new account. No AI model is needed: the chat agent test answers the model's requests with a scripted fake in the browser. They cover opening cases saved by older versions, uploads and the Page buttons, categories and custom tags, filters and export, and an agent run. A test fails on any page or console error. Without internet access, set `E2E_LIB_DIR` to a folder whose `node_modules` holds the CDN libraries (pdfjs-dist, mammoth, idb-keyval, fflate, exifr).
+
+GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). When a browser test fails, the run keeps its Playwright report and traces as an artifact.
+
 ### Screenshots
 
 The pictures in this README are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.
