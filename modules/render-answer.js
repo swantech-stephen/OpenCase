@@ -38,7 +38,7 @@ window.renderAnswer = function renderAnswer() {
   const pagesHtml = answer.pages.map((page, pIdx) => {
     const label = page.pageLabel || `Answer, Pg ${pIdx + 1}`;
     return `
-      <div class="page-card">
+      <div class="page-card" data-ref-page="${pIdx}">
         <div class="page-card-head">
           <strong>${icon("file")} ${esc(label)}</strong>
           <span class="row-actions">
@@ -55,7 +55,7 @@ window.renderAnswer = function renderAnswer() {
   }).join("");
 
   listEl.innerHTML = `
-    <div class="exhibit-card">
+    <div class="exhibit-card" data-ref-kind="answer" data-ref-index="0">
       <div class="exhibit-card-head">
         <span class="exhibit-badge">Answer</span>
         <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>

@@ -66,7 +66,7 @@ window.renderExhibits = function renderExhibits() {
       const label = page.pageLabel || `Pg ${pIdx + 1}`;
 
       return `
-        <div class="page-card">
+        <div class="page-card" data-ref-page="${pIdx}">
           <div class="page-card-head">
             <strong>${icon("file")} ${esc(label)}</strong>
             ${page.batesNumber ? `<span class="badge badge-bates" style="font-size: 0.75rem; font-family: monospace; padding: 1px 5px;">${esc(page.batesNumber)}</span>` : ""}
@@ -88,7 +88,7 @@ window.renderExhibits = function renderExhibits() {
     const sectionId = "exhibit:" + ex.id;
     const open = collapseIsOpen(sectionId, true);
     return `
-      <div class="exhibit-card">
+      <div class="exhibit-card" data-ref-kind="exhibit" data-ref-index="${exIdx}">
         <div class="exhibit-card-head">
           ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(ex.id)}</span>`)}
           ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}

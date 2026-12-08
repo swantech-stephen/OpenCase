@@ -107,7 +107,7 @@ window.renderTimeline = function renderTimeline() {
 
       // Escape first, then turn #[Exhibit …] citations into tags and §[…] citations into statute tags
       const formattedEvent = esc(eventVal)
-        .replace(/#\[([^\]]+)\]/g, (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`)
+        .replace(/#\[([^\]]+)\]/g, (match, tag) => exhibitTagHtml(tag))
         .replace(/§\[([^\]]+)\]/g, (match, tag) => statuteTagHtml(tag));
 
       return `

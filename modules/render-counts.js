@@ -69,7 +69,7 @@ window.renderCounts = function renderCounts() {
 
     // Escape first, then turn #[Exhibit …] citations into tags and §[…] citations into statute tags
     const description = esc(item.description)
-      .replace(/#\[([^\]]+)\]/g, (match, tag) => `<span class="exhibit-tag">${icon("tag")}${tag}</span>`)
+      .replace(/#\[([^\]]+)\]/g, (match, tag) => exhibitTagHtml(tag))
       .replace(/§\[([^\]]+)\]/g, (match, tag) => statuteTagHtml(tag));
     return `
       <div class="timeline-item">

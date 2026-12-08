@@ -65,7 +65,7 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
       const label = page.pageLabel || `Pg ${pIdx + 1}`;
 
       return `
-        <div class="page-card">
+        <div class="page-card" data-ref-page="${pIdx}">
           <div class="page-card-head">
             <strong>${icon("file")} ${esc(label)}</strong>
             <span class="row-actions">
@@ -82,7 +82,7 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
     }).join("");
 
     return `
-      <div class="exhibit-card">
+      <div class="exhibit-card" data-ref-kind="discovery" data-ref-index="${docIdx}">
         <div class="exhibit-card-head">
           <span class="exhibit-badge">${esc(docLabel)}</span>
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
