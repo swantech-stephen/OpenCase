@@ -144,26 +144,26 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
           chunkedDescriptions.push(`[${pageRangeLabel}]: ${parsedChunk.description}`);
         }
         if (parsedChunk.relevance) {
-          chunkedRelevances.push(`[${pageRangeLabel}]: ${parsedChunk.relevance}`);
+          chunkedRelevances.push({ pages: pageChunk.map(p => p.pageNumber), text: parsedChunk.relevance });
         }
       }
     }
 
     const newDescriptionStr = chunkedDescriptions.join("\n\n").trim();
-    const newRelevanceStr = chunkedRelevances.join("\n\n").trim();
 
     // 3. Preserve overall description state if only analyzing a subset of pages
     let finalDescription = ex.description || "";
     if (targetPagesWithIndices.length === allPages.length) {
       finalDescription = newDescriptionStr.length > 30 ? newDescriptionStr : (ex.description || "No description generated.");
     } else if (newDescriptionStr.length > 0) {
-      finalDescription = `${finalDescription}\n\n--- Updated Targeted Re-analysis (${targetedPageListStr}) ---\n${newDescriptionStr}`.trim();
+      // Replaces an earlier section for the same pages instead of adding another
+      finalDescription = ExhibitAnalysisText.mergeTargetedDescription(
+        finalDescription, targetPagesWithIndices.map(p => p.pageNumber), newDescriptionStr
+      );
     }
 
-    let finalRelevance = ex.relevance || "";
-    if (newRelevanceStr.length > 0) {
-      finalRelevance = `${newRelevanceStr}\n\n${finalRelevance}`.trim();
-    }
+    // Newest first; an earlier result for the same pages and question is replaced
+    const finalRelevance = ExhibitAnalysisText.mergeRelevance(ex.relevance || "", chunkedRelevances, question);
 
     // Written onto the exhibit itself, which may have been renumbered while the AI was working
     Object.assign(ex, {
