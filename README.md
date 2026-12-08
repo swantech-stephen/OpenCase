@@ -1,6 +1,68 @@
 # OpenCase
 
-## Run locally
+**A case workspace for civil lawsuits, from magistrate court to superior and federal court.** Gather your evidence, build a chronology that cites it, track discovery and deadlines, draft pleadings and export a court-ready binder, for represented parties and people representing themselves. AI is optional: connect a local model or your own provider key and it can read the other side's answer, ingest discovery and work through the case with you.
+
+![The OpenCase workspace: documents with tags on the left, actions required and the clerk calendar in the middle](docs/screenshots/workspace.png)
+
+**Contents:** [What it does](#what-it-does) · [Try it](#try-it) · [Run it](#run-it) · [Guide](#guide) · [AI features](#ai-features) · [MCP server](#mcp-server) · [Development](#development) · [License](#license)
+
+## What it does
+
+### Evidence in one tagged list
+
+Drop in PDFs, images, Word documents, text files or recordings. Each becomes an exhibit with page images, extracted text, Bates numbers and the file's own metadata (date taken, camera, GPS, PDF author, SHA-256). A category tag marks a document as evidence, the other side's answer or a discovery document, and your own tags ("Key", "Damages") let you filter and sort. See [Documents](#documents).
+
+<img src="docs/screenshots/documents.png" alt="The document list: category and tag filters, sort, Bates range and exhibit cards with tags" width="330">
+
+### A chronology that cites its evidence
+
+Every fact in the chronology can cite exhibit pages: type `#` to pick one, and the citation becomes a tag that jumps to that page. Type `§` to cite a statute or court rule: the Georgia Code titles and sections, the Uniform Superior Court Rules and the Federal Rules of Civil Procedure are built in. Each event tracks who asked the other side to admit it and their response (admitted, denied, objected), so the chronology doubles as your requests for admission.
+
+![Chronology events with exhibit citations, admission statuses and responses](docs/screenshots/chronology.png)
+
+### Deadlines, discovery and documents
+
+- **Actions required** lists what needs you now: discovery served on you with its due date (overdue requests for admission are flagged, since a court may treat them as admitted), counts without an answer, and exhibits you haven't described.
+- **Discovery**: interrogatories, requests for production and requests for admission on both sides, with responses, objections and due dates. Ingest a discovery PDF to pull its numbered requests in ([how](#ingesting-discovery-documents)).
+- **New document** drafts a complaint, requests for admission, interrogatories, requests for production, a good-faith letter or your responses to the other side's discovery, captioned for the case's court. Supported jurisdictions: Georgia, Florida, Alabama, South Carolina, Tennessee and U.S. District Courts.
+- **Case law** searches court opinions through CourtListener (Free Law Project).
+- The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
+
+### Every page, full size
+
+Open any page in a viewer with zoom, rotate, page-by-page navigation and the original file to download. See [Viewing pages](#viewing-pages).
+
+![The page viewer showing an exhibit page at full size](docs/screenshots/page-viewer.png)
+
+### A binder for court
+
+**Export binder** builds a printable binder: caption, exhibit index with Bates ranges, counts and answers, the chronology and every exhibit page, with each file's details. Print it or save it as a PDF.
+
+![The case binder preview with the caption and exhibit index](docs/screenshots/binder.png)
+
+### Chat and an agent that works on the case
+
+With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology and tagging documents, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
+
+<img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
+
+### Saved, shared and yours
+
+Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the whole case as JSON, and the short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
+
+![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
+
+## Try it
+
+To look around without real data, choose **More → Sample matters** in the workspace. There is one represented-by-counsel matter and one self-represented matter, and every name and detail in them is fictional.
+
+Visitors who are not signed in see the sales page at `/`. Its demo links open `/demo`, the full workspace on one of the fictional demo cases, with no account. Nothing done in the demo is saved or uploaded.
+
+**More → Demo cases** loads four fuller cases based on public-domain fairy tales (Three Little Pigs, Goldilocks, Jack and the Beanstalk, Hansel and Gretel). Between them they cover plaintiff and defendant sides, represented and self-represented filers, and all three court types. Each has counts with answers, a chronology with mixed admission statuses, discovery, and exhibits with small generated pictures. The data is in `modules/demo-cases.js`. Signed-in users can also read it as JSON from `GET /api/demo-cases` and `GET /api/demo-cases/:key`.
+
+## Run it
+
+### Locally
 
 ```bash
 npm install
@@ -9,13 +71,17 @@ npm run start
 
 Open http://localhost:13641. The first account you register becomes the admin; later accounts wait for the admin to approve them at `/admin`.
 
-To look around without real data, choose **More → Sample matters** in the workspace. There is one represented-by-counsel matter and one self-represented matter, and every name and detail in them is fictional.
+### Docker
 
-Visitors who are not signed in see the sales page at `/`. Its demo links open `/demo`, the full workspace on one of the fictional demo cases, with no account. Nothing done in the demo is saved or uploaded.
+Create a `.env` file next to `docker-compose.yml` (it is git-ignored):
 
-**More → Demo cases** loads four fuller cases based on public-domain fairy tales (Three Little Pigs, Goldilocks, Jack and the Beanstalk, Hansel and Gretel). Between them they cover plaintiff and defendant sides, represented and self-represented filers, and all three court types. Each has counts with answers, a chronology with mixed admission statuses, discovery, and exhibits with small generated pictures. The data is in `modules/demo-cases.js`. Signed-in users can also read it as JSON from `GET /api/demo-cases` and `GET /api/demo-cases/:key`.
+```
+JWT_SECRET=<long random value>
+```
 
-## Configuration
+Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
+
+### Configuration
 
 | Variable | Default | Notes |
 | --- | --- | --- |
@@ -26,17 +92,9 @@ Visitors who are not signed in see the sales page at `/`. Its demo links open `/
 | `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. Raise it if you add long video recordings as exhibits. |
 | `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
 
-## Docker
+## Guide
 
-Create a `.env` file next to `docker-compose.yml` (it is git-ignored):
-
-```
-JWT_SECRET=<long random value>
-```
-
-Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
-
-## Documents
+### Documents
 
 Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Each document carries tags:
 
@@ -47,11 +105,11 @@ The buttons above the list filter by category or by tag, each with a count. **So
 
 Cases saved before tags existed (with separate exhibit, answer and discovery lists) open as before: they are converted when they load, and keep everything.
 
-## Viewing pages
+### Viewing pages
 
 Every page of an exhibit, the answer, a discovery document or a court document has a **View** button (the expand icon); clicking the thumbnail does the same. It opens the page at full size in a viewer with previous / next page (arrow keys), zoom (buttons, `+` / `-` / `0`, ctrl + wheel, pinch), drag to move a zoomed page (Shift + arrows from the keyboard), rotate 90° (`R`), a download button for the original file, and close (Esc, the backdrop or the close button). Pages that are only text show the extracted text instead. Zoom and rotate are CSS transforms, so a large scan is decoded once. The code is in `modules/open-page-viewer.js` and the other `page-viewer-*.js` files.
 
-## Exhibit metadata
+### Exhibit metadata
 
 When an exhibit file is uploaded, OpenCase reads the details stored inside the untouched original (not the page images made from it) in the browser and saves them on the exhibit:
 
@@ -62,46 +120,6 @@ When an exhibit file is uploaded, OpenCase reads the details stored inside the u
 The details show in a collapsible **File metadata** panel on each exhibit and print in a **File details** block on the first page made from each file in the exported binder. GPS is shown as coordinates only; no map is loaded. A file with nothing embedded, or one that can't be read, still gets its file details.
 
 Exhibits uploaded before this existed show **Read metadata** in the document list; it reads the stored originals on request. Exhibits with no stored original can't be read.
-
-## AI features
-
-Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
-
-| Provider | Where the call is made | Needs |
-| --- | --- | --- |
-| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-e4b` | LM Studio running with its local server on and a model loaded |
-| OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
-| Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
-| Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
-| Custom endpoint | From the OpenCase server | The address of any OpenAI-compatible server (include `/v1`, for example `https://openrouter.ai/api/v1` or an Ollama or vLLM server) and a model name. The key is optional. |
-
-In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
-
-With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
-
-### How keys are stored
-
-- Keys are never kept in the browser, in `localStorage` or in the case file. After you save one, the browser only learns that a key exists.
-- The server stores them per user, encrypted with AES-256-GCM, in the `ai_settings` table of `data/users.db`. The encryption secret is `AI_KEY_SECRET`, or if that is not set, a random value created on first run in `data/ai-key-secret`. Back up or set the secret along with `data/`, or saved keys cannot be read after a restore.
-- Cloud calls go through `POST /api/ai/chat`, which needs a signed-in account and uses the saved key. Cloud answers arrive all at once, so the activity log shows the finished reply instead of streaming it.
-- A custom endpoint is called by the server, so it can reach addresses the server can reach (for example a model on the same network). Addresses that are not `http(s)` or that point at cloud metadata services are refused. In Docker, `localhost` means the container; use `host.docker.internal` for a model running on the host.
-
-### Chat and Agent mode
-
-While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
-
-- **Chat** answers questions. It can read the case (exhibits and their text, the answer, the chronology, discovery and search) but changes nothing.
-- **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It starts from what the case still needs (the **Actions required** list) and can:
-  - have the AI look at an exhibit again, updating its description and relevance;
-  - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
-  - cite an exhibit in an existing event;
-  - put a custom tag on an exhibit, such as "damages".
-
-  Each step shows in the chat with a **Show** link to the exhibit or event. When a decision is yours it asks you in the chat; your reply carries on the work.
-
-Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 20 other changes. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
-
-Agent mode replaces the former **Analyze case** button. Answers given to that button's questions in older cases are still passed to the chat.
 
 ### Reading the answer
 
@@ -129,9 +147,55 @@ A set of answers ("Defendant's Answers to Plaintiff's First Interrogatories") ca
 
 The logic is in `modules/discovery-ingest.js`. `node test-fixtures/make-discovery-pdfs.js` writes two sample PDFs to try it with: a set of requests served by the defendant and the defendant's answers to the plaintiff's interrogatories.
 
+## AI features
+
+Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
+
+| Provider | Where the call is made | Needs |
+| --- | --- | --- |
+| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-e4b` | LM Studio running with its local server on and a model loaded |
+| OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
+| Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
+| Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
+| Custom endpoint | From the OpenCase server | The address of any OpenAI-compatible server (include `/v1`, for example `https://openrouter.ai/api/v1` or an Ollama or vLLM server) and a model name. The key is optional. |
+
+In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
+
+With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
+
+### Chat and Agent mode
+
+While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
+
+- **Chat** answers questions. It can read the case (exhibits and their text, the answer, the chronology, discovery and search) but changes nothing.
+- **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It starts from what the case still needs (the **Actions required** list) and can:
+  - have the AI look at an exhibit again, updating its description and relevance;
+  - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
+  - cite an exhibit in an existing event;
+  - put a custom tag on an exhibit, such as "damages".
+
+  Each step shows in the chat with a **Show** link to the exhibit or event. When a decision is yours it asks you in the chat; your reply carries on the work.
+
+Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 20 other changes. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
+
+Agent mode replaces the former **Analyze case** button. Answers given to that button's questions in older cases are still passed to the chat.
+
+### How keys are stored
+
+- Keys are never kept in the browser, in `localStorage` or in the case file. After you save one, the browser only learns that a key exists.
+- The server stores them per user, encrypted with AES-256-GCM, in the `ai_settings` table of `data/users.db`. The encryption secret is `AI_KEY_SECRET`, or if that is not set, a random value created on first run in `data/ai-key-secret`. Back up or set the secret along with `data/`, or saved keys cannot be read after a restore.
+- Cloud calls go through `POST /api/ai/chat`, which needs a signed-in account and uses the saved key. Cloud answers arrive all at once, so the activity log shows the finished reply instead of streaming it.
+- A custom endpoint is called by the server, so it can reach addresses the server can reach (for example a model on the same network). Addresses that are not `http(s)` or that point at cloud metadata services are refused. In Docker, `localhost` means the container; use `host.docker.internal` for a model running on the host.
+
 ### Errors
 
 Settings and AI actions report plain messages: a rejected key, a rate limit (with the wait time when the provider gives one), a model that was not found, a provider outage, or no answer within two minutes.
+
+## MCP server
+
+`mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as OpenCase and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](mcp/README.md).
+
+## Development
 
 ### Tests
 
@@ -139,20 +203,26 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 npm test
 ```
 
-The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) with a mocked `fetch`. They make no network calls. The metadata tests also read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`).
-The unit tests check the request and response mapping for each provider (JSON schema output, image attachments, errors) and the answer-reading logic (chunking, mapping, merging, review changes) with a mocked `fetch`. They make no network calls. `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try the feature with.
+The unit tests run with Node's built-in test runner and make no network calls: AI providers are tested against a mocked `fetch`. They cover the provider request and response mapping (JSON schema output, image attachments, errors), reading the answer (chunking, mapping, merging, review changes), discovery ingestion, the document list and its tags, the chat agent's tools and limits, browser storage and more. The metadata tests read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`). `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try reading the answer with.
 
-## 🤖 Contributing & Architecture Guidelines
+### Screenshots
 
-This project uses a browser-native ES module structure split into clean, single-purpose files inside the `./modules` directory.
+The pictures in this README are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.
 
-If you are a **developer** or an **AI Coding Agent** (Cursor, Windsurf, Copilot, etc.), please read [AGENTS.md](./AGENTS.md) before writing code or submitting pull requests.
+### Architecture
 
-### Key Rules at a Glance:
-* **Scope Binding:** All functions must attach to `window` (e.g., `window.myFunction = function myFunction() {}`) to ensure compatibility with inline HTML event handlers.
-* **Global State:** Shared state variables belong in `./modules/globals.js` and are attached to `window`.
-* **New Modules:** Place new functions in `./modules/<feature-name>.js` and register the file inside `./modules/index.js`.
-* **DOM & Event Listeners:** App initializations and event listeners belong in `./modules/init.js`.
-* **Shared with Node:** Pure logic that `server.js` or the tests also load (for example `modules/ai-providers.js`) uses the dual-format wrapper described in AGENTS.md. Nothing front-end lives at the repo root except `main.js`.
+OpenCase is an Express server (`server.js`) and a browser front end built from native ES modules: one small, single-purpose file per feature in `./modules`, with styles split the same way in `./styles`. There is no build step.
 
-For detailed instructions and examples, see **[AGENTS.md](./AGENTS.md)**.
+If you are a **developer** or an **AI coding agent** (Cursor, Windsurf, Copilot, Claude Code and so on), read [AGENTS.md](./AGENTS.md) before writing code or opening a pull request. The key rules:
+
+* **Scope binding:** all functions attach to `window` (`window.myFunction = function myFunction() {}`), so inline HTML event handlers can reach them.
+* **Global state:** shared state variables belong in `./modules/globals.js` and are attached to `window`.
+* **New modules:** put new functions in `./modules/<feature-name>.js` and register the file in `./modules/index.js`.
+* **DOM and event listeners:** app setup and event listeners belong in `./modules/init.js`.
+* **Shared with Node:** pure logic that `server.js` or the tests also load (for example `modules/ai-providers.js`) uses the dual-format wrapper described in AGENTS.md. Nothing front-end lives at the repo root except `main.js`.
+
+## License
+
+OpenCase is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+OpenCase is not a law firm and does not give legal advice. Check every draft, deadline and AI answer yourself, or with a lawyer, before you rely on it or file it.

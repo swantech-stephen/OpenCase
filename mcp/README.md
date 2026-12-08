@@ -9,7 +9,7 @@ It acts as a headless bridge between an AI agent and OpenCase’s local SQLite p
 ## Architecture & Data Flow
 
 OpenCase uses a split storage model:
-1. **Browser State (`IndexedDB`):** The web UI stores active working state in browser IndexedDB (`opencase:case:<userId>`) and tracks drift against the server using an FNV-1a fingerprint (`cloudSyncHash`).
+1. **Browser State (`IndexedDB`):** The web UI stores active working state in browser IndexedDB (`opencase:case:<userId>`, with each page image under its own `opencase:case:<userId>:opencase-image:<id>` key) and tracks drift against the server with a content fingerprint (`cloudSyncHash`, see `modules/fingerprint-case.js`).
 2. **Server Persistence (`SQLite`):** Cloud saves are stored per user in `./data/users.db` (`cases` table: `user_id`, `case_data`, `is_compressed`, `updated_at`), while raw uploaded files live on disk in `./data/originals/<user_id>/`.
 
 Because an MCP server runs as a local Node.js subprocess outside the browser, **`mcp/server.js` reads and writes directly to `./data/users.db`**.

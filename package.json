@@ -4,7 +4,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "screenshots": "node \"dev tools/readme-screenshots.js\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
