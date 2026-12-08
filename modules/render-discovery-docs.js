@@ -8,7 +8,7 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
 
 /** Missing-metadata bar for the discovery documents. */
 window.discoveryListBarsHtml = function discoveryListBarsHtml() {
-  const discoveryDocs = caseData.discoveryFiles || [];
+  const discoveryDocs = CaseDocs.discovery(caseData);
 
   const missingMetadata = discoveryDocs.filter(typeof exhibitNeedsMetadata === "function" ? exhibitNeedsMetadata : () => false).length;
   const metadataNotice = missingMetadata ? `
@@ -22,7 +22,7 @@ window.discoveryListBarsHtml = function discoveryListBarsHtml() {
 
 /** One discovery document's card (or its edit form). */
 window.discoveryCardHtml = function discoveryCardHtml(doc, docIdx) {
-    const discoveryDocs = caseData.discoveryFiles || [];
+    const discoveryDocs = CaseDocs.discovery(caseData);
     const isEditing = editingState?.category === 'discoveryFiles' && editingState?.index === docIdx;
     const isFirstDoc = docIdx === 0;
     const isLastDoc = docIdx === discoveryDocs.length - 1;
@@ -95,6 +95,7 @@ window.discoveryCardHtml = function discoveryCardHtml(doc, docIdx) {
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
           ${ingestedNote}
         </div>
+        ${documentTagsRowHtml("discovery", docIdx, doc)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="ingestDiscoveryDoc(${docIdx})" title="Read this document and add its interrogatories, requests for production and requests for admission to the case, for you to review">${icon("ingest")} Ingest</button>
@@ -103,7 +104,6 @@ window.discoveryCardHtml = function discoveryCardHtml(doc, docIdx) {
           <button type="button" class="btn-action" onclick="triggerAddPageToDiscoveryDoc(${docIdx})" title="Add a page to this discovery document">${icon("plus")} Page</button>
           <button type="button" class="btn-action" onclick="promoteDiscoveryToExhibit(${docIdx})" title="Convert/Copy this discovery document into a trial exhibit">${icon("move")} Promote to Exhibit</button>
           ${typeof originalDownloadButtons === "function" ? originalDownloadButtons(doc) : ""}
-          <button type="button" class="btn-action" onclick="changeDocumentCategory('discovery', ${docIdx})" title="Move this document to evidence, the answer or discovery">${icon("tag")} Category</button>
           <button type="button" class="btn-action" onclick="editItem('discoveryFiles', ${docIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveDiscoveryDoc(${docIdx})" title="Delete this discovery document">${icon("trash")} Delete</button>
         </div>
@@ -125,22 +125,16 @@ window.discoveryCardHtml = function discoveryCardHtml(doc, docIdx) {
 };
 
 // --- Action Helpers ---
+// Discovery documents are tagged documents (case-documents.js); index docIdx counts discovery documents only.
 
 window.moveDiscoveryDocGroup = function moveDiscoveryDocGroup(docIdx, direction) {
-  const targetIdx = docIdx + direction;
-  if (targetIdx < 0 || targetIdx >= caseData.discoveryFiles.length) return;
-
-  const temp = caseData.discoveryFiles[docIdx];
-  caseData.discoveryFiles[docIdx] = caseData.discoveryFiles[targetIdx];
-  caseData.discoveryFiles[targetIdx] = temp;
-
-  if (typeof markUnsynced === 'function') markUnsynced();
-  if (typeof saveState === 'function') saveState();
-  window.renderDiscoveryDocs();
+  if (!CaseDocs.move(caseData, "discovery", docIdx, direction)) return;
+  renderAll();
 };
 
 window.moveDiscoveryPage = function moveDiscoveryPage(docIdx, pageIdx, direction) {
-  const pages = caseData.discoveryFiles[docIdx]?.pages;
+  const doc = CaseDocs.discovery(caseData)[docIdx];
+  const pages = doc?.pages;
   if (!pages) return;
 
   const targetIdx = pageIdx + direction;
@@ -150,52 +144,54 @@ window.moveDiscoveryPage = function moveDiscoveryPage(docIdx, pageIdx, direction
   pages[pageIdx] = pages[targetIdx];
   pages[targetIdx] = temp;
 
-  if (typeof markUnsynced === 'function') markUnsynced();
-  if (typeof saveState === 'function') saveState();
-  window.renderDiscoveryDocs();
+  reindexExhibits(); // page labels follow the new order
+  renderAll();
 };
 
-window.removeDiscoveryPage = function removeDiscoveryPage(docIdx, pageIdx) {
-  const pages = caseData.discoveryFiles[docIdx]?.pages;
-  if (!pages) return;
+window.removeDiscoveryPage = async function removeDiscoveryPage(docIdx, pageIdx) {
+  const doc = CaseDocs.discovery(caseData)[docIdx];
+  if (!doc?.pages?.[pageIdx]) return;
+  const isLastPage = doc.pages.length === 1;
+  const confirmed = await confirmDialog({
+    title: `Delete page ${pageIdx + 1} of ${doc.id}?`,
+    message: isLastPage ? `This is the only page, so ${doc.id} will be removed.` : "",
+    confirmLabel: "Delete page",
+    danger: true
+  });
+  if (!confirmed) return;
 
-  pages.splice(pageIdx, 1);
-  if (pages.length === 0) {
-    caseData.discoveryFiles.splice(docIdx, 1);
-  }
-
-  if (typeof markUnsynced === 'function') markUnsynced();
-  if (typeof saveState === 'function') saveState();
-  window.renderDiscoveryDocs();
+  doc.pages.splice(pageIdx, 1);
+  if (doc.pages.length === 0) CaseDocs.remove(caseData, doc);
+  else reindexExhibits();
+  renderAll();
 };
 
-window.confirmRemoveDiscoveryDoc = function confirmRemoveDiscoveryDoc(docIdx) {
-  if (confirm("Are you sure you want to delete this discovery document?")) {
-    caseData.discoveryFiles.splice(docIdx, 1);
-    if (typeof markUnsynced === 'function') markUnsynced();
-    if (typeof saveState === 'function') saveState();
-    window.renderDiscoveryDocs();
-  }
+window.confirmRemoveDiscoveryDoc = async function confirmRemoveDiscoveryDoc(docIdx) {
+  const doc = CaseDocs.discovery(caseData)[docIdx];
+  if (!doc) return;
+  const confirmed = await confirmDialog({
+    title: `Delete ${doc.id}?`,
+    message: `This removes ${doc.id} and its ${(doc.pages || []).length} page(s) from the case.`,
+    confirmLabel: "Delete document",
+    danger: true
+  });
+  if (!confirmed) return;
+  CaseDocs.remove(caseData, doc);
+  if (editingState?.category === "discoveryFiles") editingState = null;
+  renderAll();
 };
 
+/** Copies a discovery document into the evidence as a new exhibit; the discovery document stays. */
 window.promoteDiscoveryToExhibit = function promoteDiscoveryToExhibit(docIdx) {
-  const doc = caseData.discoveryFiles[docIdx];
+  const doc = CaseDocs.discovery(caseData)[docIdx];
   if (!doc) return;
 
-  if (!caseData.exhibits) caseData.exhibits = [];
-  
-  const exhibitNumber = caseData.exhibits.length + 1;
-  const newExhibit = {
-    ...JSON.parse(JSON.stringify(doc)),
-    id: `Exhibit ${exhibitNumber}`,
-    promotedFromDiscovery: true
-  };
+  const copy = JSON.parse(JSON.stringify(doc));
+  delete copy.ingestedAt;
+  delete copy.ingestedItems;
+  copy.promotedFromDiscovery = true;
+  const exhibit = CaseDocs.add(caseData, copy, "exhibit");
 
-  caseData.exhibits.push(newExhibit);
-
-  if (typeof notify === 'function') notify(`Added to exhibits as Exhibit ${exhibitNumber}`, "success");
-  if (typeof markUnsynced === 'function') markUnsynced();
-  if (typeof saveState === 'function') saveState();
-  
-  if (typeof window.renderExhibits === 'function') window.renderExhibits();
+  notify(`Added to exhibits as ${exhibit.id}`, "success");
+  renderAll();
 };

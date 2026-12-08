@@ -2,6 +2,11 @@
 window.normalizeCaseData = function normalizeCaseData() {
   migrateClaimToCounts();
 
+  // Older cases kept exhibits, the answer and discovery files in three lists; they become tagged documents
+  // (issue #82). Single-file exhibits from before multi-page exhibits get their page first.
+  migrateExhibitsToGroupedFormat();
+  CaseDocs.migrate(caseData);
+
   if (!caseData.caseInfo) caseData.caseInfo = {};
   const info = caseData.caseInfo;
   // Cases saved before filing-party mode were all built for self-represented litigants;
@@ -40,8 +45,8 @@ window.normalizeCaseData = function normalizeCaseData() {
   PartySide.migrateCaseData(caseData);
 
   // Exhibit page annotations (highlights, boxes, pen strokes, notes): cases saved before they existed have none
-  if (window.PageAnnotations && Array.isArray(caseData.exhibits)) {
-    caseData.exhibits.forEach(ex => PageAnnotations.normalizePages(ex?.pages));
+  if (window.PageAnnotations) {
+    CaseDocs.exhibits(caseData).forEach(ex => PageAnnotations.normalizePages(ex?.pages));
   }
 
   // The single shared pleading becomes the first entry in the documents list

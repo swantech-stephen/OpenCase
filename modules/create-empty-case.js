@@ -3,7 +3,9 @@ window.createEmptyCase = function createEmptyCase() {
   return {
     stage: "INTAKE",
     partyRole: "PLAINTIFF",
-    exhibits: [],
+    // Uploaded documents (evidence, the answer, discovery), each tagged with what it is; see case-documents.js
+    documents: [],
+    documentTags: [],
     timeline: [],
     // Counts: each item is { id, title, description, answer }
     counts: [],

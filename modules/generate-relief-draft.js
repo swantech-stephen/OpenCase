@@ -8,7 +8,7 @@ window.generateReliefDraft = async function generateReliefDraft() {
 
   const lightCaseData = {
     ...caseData,
-    exhibits: (caseData.exhibits || []).map(e => ({ id: e.id, description: e.description, relevance: e.relevance }))
+    exhibits: (CaseDocs.exhibits(caseData) || []).map(e => ({ id: e.id, description: e.description, relevance: e.relevance }))
   };
 
   const prompt = `

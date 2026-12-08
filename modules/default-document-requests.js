@@ -6,7 +6,7 @@ window.defaultDocumentRequests = function defaultDocumentRequests(ctx) {
     `All photographs, video recordings, audio recordings, or visual media in ${ctx.opposingRole}'s possession depicting or capturing the property, scene, or events in dispute.`
   ];
 
-  if (caseData.exhibits && caseData.exhibits.length > 0) {
+  if (CaseDocs.exhibits(caseData) && CaseDocs.exhibits(caseData).length > 0) {
     documentRequests.push(`All underlying contracts, receipts, records, or original files corresponding to the Exhibits tagged or identified in the case file.`);
   }
 

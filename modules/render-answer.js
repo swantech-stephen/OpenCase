@@ -6,7 +6,7 @@ window.renderAnswer = function renderAnswer() {
 
 /** The answer's card (or its edit form); empty when there is no answer. */
 window.answerCardHtml = function answerCardHtml() {
-  const answer = caseData.answer;
+  const answer = CaseDocs.answer(caseData);
   if (!answer || !Array.isArray(answer.pages) || answer.pages.length === 0) return "";
 
   if (editingState?.category === 'answer') {
@@ -62,12 +62,12 @@ window.answerCardHtml = function answerCardHtml() {
         ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">Answer</span>`)}
         <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
       </div>
+      ${documentTagsRowHtml("answer", 0, answer)}
       <div ${collapseBodyAttrs(sectionId, open)}>
       <div class="exhibit-toolbar">
         <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>
         ${originalDownloadButtons(answer)}
         <button type="button" class="btn-action" data-requires-ai onclick="readTheAnswer()" title="Update the timeline and counts from what the answer says">${icon("refresh")} Read the answer</button>
-        <button type="button" class="btn-action" onclick="changeDocumentCategory('answer', 0)" title="Move this document to evidence, the answer or discovery">${icon("tag")} Category</button>
         <button type="button" class="btn-action" onclick="editItem('answer')" title="Edit description and notes">${icon("edit")} Edit</button>
         <button type="button" class="btn-action btn-danger" onclick="confirmRemoveAnswer()" title="Delete the answer">${icon("trash")} Delete</button>
       </div>

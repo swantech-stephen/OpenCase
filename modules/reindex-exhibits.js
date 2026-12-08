@@ -1,11 +1,6 @@
 // Function Module: reindexExhibits
+// Names every document from its place in the list ("Exhibit 1", "Answer", "Discovery 2") and relabels its pages.
+// See CaseDocs.reindex in case-documents.js.
 window.reindexExhibits = function reindexExhibits() {
-  caseData.exhibits.forEach((ex, idx) => {
-    ex.id = `Exhibit ${idx + 1}`;
-    if (Array.isArray(ex.pages)) {
-      ex.pages.forEach((pg, pIdx) => {
-        pg.pageLabel = `${ex.id}, Pg ${pIdx + 1}`;
-      });
-    }
-  });
+  CaseDocs.reindex(caseData);
 }

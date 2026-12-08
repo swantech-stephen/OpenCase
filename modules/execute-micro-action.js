@@ -67,7 +67,7 @@ window.executeMicroAction = async function executeMicroAction(decision) {
         const digitsMatch = rawRefStr.match(/\d+/);
         const extractedNum = digitsMatch ? digitsMatch[0] : null;
 
-        const targetIndex = caseData.exhibits.findIndex((e, idx) => {
+        const targetIndex = CaseDocs.exhibits(caseData).findIndex((e, idx) => {
           const eId = String(e.id || "").toLowerCase().trim();
           const cleanRef = rawRefStr.toLowerCase();
 
@@ -81,7 +81,7 @@ window.executeMicroAction = async function executeMicroAction(decision) {
         });
 
         if (targetIndex !== -1) {
-          const ex = caseData.exhibits[targetIndex];
+          const ex = CaseDocs.exhibits(caseData)[targetIndex];
           
           // Check & increment loop limit per exhibit
           ex.reimportCount = (ex.reimportCount || 0) + 1;

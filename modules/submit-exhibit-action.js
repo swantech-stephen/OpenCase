@@ -9,11 +9,11 @@ window.submitExhibitAction = async function submitExhibitAction(index) {
     return;
   }
 
-  if (caseData.exhibits[index]) {
-    caseData.exhibits[index].userDescription = val;
+  if (CaseDocs.exhibits(caseData)[index]) {
+    CaseDocs.exhibits(caseData)[index].userDescription = val;
      
     renderAll();
-    logAI("User Notes Updated", `Updated notes for ${caseData.exhibits[index].id}.`);
+    logAI("User Notes Updated", `Updated notes for ${CaseDocs.exhibits(caseData)[index].id}.`);
     if (typeof reimportExhibit === "function") {
       await reimportExhibit(index);
     }

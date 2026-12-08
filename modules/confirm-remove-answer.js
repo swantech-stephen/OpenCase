@@ -1,6 +1,6 @@
 // Function Module: confirmRemoveAnswer
 window.confirmRemoveAnswer = async function confirmRemoveAnswer() {
-  if (!caseData.answer) return;
+  if (!CaseDocs.answer(caseData)) return;
   const confirmed = await confirmDialog({
     title: "Delete the answer?",
     message: "All of its pages will be removed from this case.",
@@ -8,7 +8,7 @@ window.confirmRemoveAnswer = async function confirmRemoveAnswer() {
     danger: true
   });
   if (!confirmed) return;
-  delete caseData.answer;
+  CaseDocs.remove(caseData, CaseDocs.answer(caseData));
   if (editingState?.category === 'answer') editingState = null;
   renderAll();
 }

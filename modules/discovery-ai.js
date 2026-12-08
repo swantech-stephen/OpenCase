@@ -12,6 +12,7 @@
   else root.DiscoveryAI = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   // Which side an item belongs to comes from party-side.js, loaded first in the browser
+  const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   const side = () => (typeof module === "object" && module.exports ? require("./party-side") : self.PartySide);
   const jurisdictions = () => (typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions);
 
@@ -142,9 +143,10 @@
       });
     });
 
-    const exhibits = (caseData.exhibits || []).map((ex, index) => ({
+    const exhibits = caseDocs().exhibits(caseData).map((ex, index) => ({
       number: index + 1,
       id: str(ex.id) || `Exhibit ${index + 1}`,
+      tags: caseDocs().customTags(ex),
       description: clip(ex.userDescription || ex.description, MAX_ITEM_CHARS),
       relevance: clip(ex.relevance, MAX_ITEM_CHARS)
     })).filter(ex => ex.description && !/^(pending|no description generated)/i.test(ex.description));
@@ -215,7 +217,7 @@
 
     lines.push("", "EXHIBITS (evidence already in the case):");
     lines.push(ctx.exhibits.length
-      ? ctx.exhibits.map(e => `${e.number}. ${e.id}: ${e.description}`).join("\n")
+      ? ctx.exhibits.map(e => `${e.number}. ${e.id}${e.tags && e.tags.length ? ` [tags: ${e.tags.join(", ")}]` : ""}: ${e.description}`).join("\n")
       : "(none)");
     return lines.join("\n");
   }

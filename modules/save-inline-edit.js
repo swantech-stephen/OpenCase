@@ -33,10 +33,19 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
     const attorneyNotes = document.getElementById("edit-ex-attdesc")?.value.trim();
 
     // relevance is set by the AI analysis and has no field in this form, so leave it alone
-    if (caseData.exhibits[index]) {
-      caseData.exhibits[index].userDescription = userDesc || "";
-      caseData.exhibits[index].description = desc || "";
-      caseData.exhibits[index].attorneyDescription = attorneyNotes || "";
+    const ex = CaseDocs.exhibits(caseData)[index];
+    if (ex) {
+      ex.userDescription = userDesc || "";
+      ex.description = desc || "";
+      ex.attorneyDescription = attorneyNotes || "";
+    }
+  } else if (category === 'discoveryFiles') {
+    // The discovery document edit form (render-discovery-docs.js); its Save used to do nothing
+    const doc = CaseDocs.discovery(caseData)[index];
+    if (doc) {
+      doc.userDescription = document.getElementById("edit-disc-userDesc")?.value.trim() || "";
+      doc.attorneyDescription = document.getElementById("edit-disc-attdesc")?.value.trim() || "";
+      doc.description = document.getElementById("edit-disc-desc")?.value.trim() || "";
     }
   }
 

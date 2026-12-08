@@ -5,7 +5,7 @@
  * the case. The numbering rules always run; a connected AI model adds what they missed.
  */
 window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
-  const doc = caseData.discoveryFiles?.[index];
+  const doc = CaseDocs.discovery(caseData)?.[index];
   if (!doc) return;
   const name = doc.id || doc.name || "this document";
   if (discoveryIngestRunning) {

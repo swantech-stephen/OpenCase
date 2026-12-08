@@ -65,4 +65,21 @@
   --paper-ink: #000000;
   --paper-border: #cccccc;
   --paper-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  /* Custom document tag colors (issue #82): a soft background and readable text for each */
+  --tag-blue-bg: #e3edfb;
+  --tag-blue-text: #1d4f91;
+  --tag-green-bg: #e3f5ea;
+  --tag-green-text: #17653a;
+  --tag-amber-bg: #fdf1dc;
+  --tag-amber-text: #8a4b06;
+  --tag-red-bg: #fdecea;
+  --tag-red-text: #b42318;
+  --tag-purple-bg: #efe9fb;
+  --tag-purple-text: #5b2a9e;
+  --tag-teal-bg: #def4f2;
+  --tag-teal-text: #0f6a63;
+  --tag-pink-bg: #fbe8f1;
+  --tag-pink-text: #9d1f5b;
+  --tag-gray-bg: #eceef1;
+  --tag-gray-text: #475161;
 }

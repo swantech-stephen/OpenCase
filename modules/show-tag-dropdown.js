@@ -6,7 +6,7 @@ window.showTagDropdown = function showTagDropdown(input, query) {
   let options = [];
 
   // 1. Add Exhibits + Individual Exhibit Pages
-  (caseData.exhibits || []).forEach(ex => {
+  (CaseDocs.exhibits(caseData) || []).forEach(ex => {
     const batesInfo = ex.batesStart ? ` [${ex.batesStart}${ex.batesStart !== ex.batesEnd ? `..${ex.batesEnd}` : ""}]` : "";
     options.push({ tag: `${ex.id}`, label: `${ex.id}${batesInfo}`, info: `${(ex.pages || []).length} pages` });
 
@@ -18,8 +18,8 @@ window.showTagDropdown = function showTagDropdown(input, query) {
   });
 
   // 2. Add Answer Document Pages
-  if (caseData.answer) {
-    const answerPages = caseData.answer.pages || [];
+  if (CaseDocs.answer(caseData)) {
+    const answerPages = CaseDocs.answer(caseData).pages || [];
     options.push({ tag: "Answer", label: "Answer", info: `${answerPages.length} pages` });
 
     answerPages.forEach((pg, pIdx) => {
@@ -29,7 +29,7 @@ window.showTagDropdown = function showTagDropdown(input, query) {
   }
 
   // 3. Add Discovery Documents + Individual Discovery Pages
-  (caseData.discoveryFiles || []).forEach((doc, docIdx) => {
+  (CaseDocs.discovery(caseData) || []).forEach((doc, docIdx) => {
     const docLabel = doc.id && !doc.id.startsWith("Exhibit") ? doc.id : `Discovery ${docIdx + 1}`;
     const pages = doc.pages || [];
 

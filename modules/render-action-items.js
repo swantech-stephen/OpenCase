@@ -14,7 +14,7 @@ window.renderActionItems = function renderActionItems() {
   let html = groups.length + (exhibits.length ? 1 : 0) > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("action:")}</div>` : "";
   html += groups.map(actionGroupHtml).join("");
 
-  if (caseData.exhibits.length === 0) {
+  if (CaseDocs.exhibits(caseData).length === 0) {
     if (!groups.length) html += `<p class="notice-warning">No evidence yet. Add files in the Evidence panel to start building the case.</p>`;
   } else if (exhibits.length === 0) {
     html += groups.length

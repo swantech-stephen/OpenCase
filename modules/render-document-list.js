@@ -1,7 +1,8 @@
 // Function Module: renderDocumentList
-// The left sidebar's one list of exhibits, the other side's answer and discovery documents (issue #82), with a
-// toolbar to filter by category and sort. The cards come from exhibitCardHtml, answerCardHtml and
-// discoveryCardHtml; which ones show, and in what order, comes from DocumentList (document-list.js).
+// The left sidebar's one list of uploaded documents (issue #82): evidence, the other side's answer and discovery
+// documents, each tagged with what it is plus any custom tags. A toolbar filters by category or custom tag and
+// sorts. The cards come from exhibitCardHtml, answerCardHtml and discoveryCardHtml; which ones show, and in what
+// order, comes from DocumentList (document-list.js); the documents themselves from CaseDocs (case-documents.js).
 window.renderDocumentList = function renderDocumentList() {
   const listEl = document.getElementById("documentList");
   if (!listEl) return;
@@ -10,40 +11,48 @@ window.renderDocumentList = function renderDocumentList() {
   const exhibitBars = exhibitListBarsHtml();
 
   const all = DocumentList.items(caseData);
-  const view = DocumentList.normalizeView(documentView);
+  const tags = CaseDocs.tagSummary(caseData).filter(t => !t.standard);
+  const view = DocumentList.normalizeView(documentView, tags.map(t => t.name));
   documentView = view;
   const shown = DocumentList.arrange(all, view);
-  const counts = DocumentList.counts(all);
 
   const toolbarEl = document.getElementById("documentToolbar");
-  if (toolbarEl) toolbarEl.innerHTML = all.length ? documentToolbarHtml(view, counts, shown.length) : "";
+  if (toolbarEl) toolbarEl.innerHTML = all.length ? documentToolbarHtml(view, DocumentList.counts(all), tags, shown.length) : "";
 
   if (!all.length) {
     listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No documents yet.</p>`;
     return;
   }
 
-  const showsExhibits = view.filter === "all" || view.filter === "exhibit";
-  const showsDiscovery = view.filter === "all" || view.filter === "discovery";
-  const bars = (showsExhibits ? exhibitBars : "") + (showsDiscovery ? discoveryListBarsHtml() : "");
+  // The Bates and metadata bars belong to evidence and discovery; show them with documents of that kind
+  const bars = (shown.some(i => i.kind === "exhibit") ? exhibitBars : "")
+    + (shown.some(i => i.kind === "discovery") ? discoveryListBarsHtml() : "");
 
+  const exhibits = CaseDocs.exhibits(caseData);
+  const discovery = CaseDocs.discovery(caseData);
   const cards = shown.map(item => {
-    if (item.kind === "exhibit") return exhibitCardHtml(caseData.exhibits[item.index], item.index);
+    if (item.kind === "exhibit") return exhibitCardHtml(exhibits[item.index], item.index);
     if (item.kind === "answer") return answerCardHtml();
-    return discoveryCardHtml(caseData.discoveryFiles[item.index], item.index);
+    return discoveryCardHtml(discovery[item.index], item.index);
   }).join("");
 
-  const category = DocumentList.CATEGORIES.find(c => c.kind === view.filter);
-  listEl.innerHTML = bars + (cards || `<p class="panel-hint" style="margin-top: 12px;">No ${esc(category ? category.short.toLowerCase() : "")} documents yet.</p>`);
+  listEl.innerHTML = bars + (cards || `<p class="panel-hint" style="margin-top: 12px;">No documents match this filter.</p>`);
 }
 
-/** Filter buttons with counts, the sort menu, and Expand all / Collapse all for the cards on screen. */
-window.documentToolbarHtml = function documentToolbarHtml(view, counts, shownCount) {
-  const filters = [["all", "All"], ...DocumentList.CATEGORIES.map(c => [c.kind, c.short])];
+/**
+ * Category filters with counts, then a filter for each custom tag, the sort menu, Manage tags, and Expand all /
+ * Collapse all for the cards on screen.
+ */
+window.documentToolbarHtml = function documentToolbarHtml(view, counts, tags, shownCount) {
+  const filterBtn = (value, text, extraClass = "") => `<button type="button" class="btn-action side-filter-btn${extraClass}" aria-pressed="${view.filter === value}" data-filter="${esc(value)}" onclick="setDocumentFilter(this.dataset.filter)">${text}</button>`;
+  const categoryFilters = [["all", "All", counts.all], ...DocumentList.CATEGORIES.map(c => [c.kind, c.short, counts[c.kind] || 0])]
+    .map(([value, text, n]) => filterBtn(value, `${esc(text)} (${n})`)).join("");
+  const tagFilters = tags
+    .map(t => filterBtn(DocumentList.tagFilter(t.name), `${esc(t.name)} (${t.count})`, ` doc-tag-filter doc-tag-${esc(t.color)}`)).join("");
+
   return `
-    <div class="side-filter document-filter" role="group" aria-label="Show documents by category">
-      ${filters.map(([value, text]) => `<button type="button" class="btn-action side-filter-btn" aria-pressed="${view.filter === value}" onclick="setDocumentFilter('${value}')">${text} (${counts[value] || 0})</button>`).join("")}
-    </div>
+    <div class="side-filter document-filter" role="group" aria-label="Show documents by category">${categoryFilters}</div>
+    ${tagFilters ? `<div class="side-filter document-filter" role="group" aria-label="Show documents by tag">${tagFilters}</div>` : ""}
     <div class="document-toolbar-row">
       <label class="document-sort">
         <span class="field-label">Sort by</span>
@@ -51,7 +60,10 @@ window.documentToolbarHtml = function documentToolbarHtml(view, counts, shownCou
           ${DocumentList.SORTS.map(s => `<option value="${s.value}"${view.sort === s.value ? " selected" : ""}>${s.label}</option>`).join("")}
         </select>
       </label>
-      ${shownCount > 1 ? `<span class="collapse-all-actions"><button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(false)">Expand all</button><button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(true)">Collapse all</button></span>` : ""}
+      <span class="collapse-all-actions">
+        ${tags.length ? `<button type="button" class="btn-action" onclick="openTagManager()" title="Rename, recolor or delete custom tags">${icon("tag")} Manage tags</button>` : ""}
+        ${shownCount > 1 ? `<button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(false)">Expand all</button><button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(true)">Collapse all</button>` : ""}
+      </span>
     </div>
   `;
 }

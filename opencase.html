@@ -199,7 +199,7 @@
     <!-- EVIDENCE -->
     <aside id="sidebar-left" aria-labelledby="evidenceTitle">
       <h3 id="evidenceTitle" class="panel-heading">Documents</h3>
-      <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file is added as evidence; use <strong>Category</strong> on a document to make it the other side's answer or a discovery document.</p>
+      <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file is added as evidence; click a document's category tag (<strong>Evidence</strong>) to make it the other side's answer or a discovery document, and <strong>+ Tag</strong> to add your own tags.</p>
       <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Add documents">
         <strong>Drop files here</strong>
         <span>or click to browse</span>
@@ -348,12 +348,12 @@ function processCaseData(payload, sourceName = "Imported Data") {
     }
 
     // 2. Validate and populate caseData (Exact original logic)
-    if (typeof importedData === "object" && importedData !== null && Array.isArray(importedData.exhibits)) {
+    // Case files from before tagged documents (issue #82) have an exhibits list instead; both load
+    if (CaseDocs.looksLikeCase(importedData)) {
       closeDraftEditor();
       caseData = importedData;
 
-      // Convert old flat format exhibits to Page 1 format upon import
-      migrateExhibitsToGroupedFormat();
+      // Brings older case files up to date (flat exhibits, the three document lists)
       normalizeCaseData();
 
       renderAll();

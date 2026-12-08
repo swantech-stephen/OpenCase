@@ -1,6 +1,6 @@
 // Function Module: movePage
 window.movePage = function movePage(exIndex, pageIndex, direction) {
-  const pages = caseData.exhibits[exIndex].pages;
+  const pages = CaseDocs.exhibits(caseData)[exIndex].pages;
   const newIndex = pageIndex + direction;
   if (newIndex < 0 || newIndex >= pages.length) return;
 

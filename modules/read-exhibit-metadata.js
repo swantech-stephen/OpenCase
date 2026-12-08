@@ -1,8 +1,8 @@
 // Function Module: readExhibitMetadata
 window.readExhibitMetadata = async function readExhibitMetadata(exIndex) {
   const targets = exIndex === undefined
-    ? caseData.exhibits.filter(exhibitNeedsMetadata)
-    : [caseData.exhibits[exIndex]].filter(Boolean);
+    ? CaseDocs.exhibits(caseData).filter(exhibitNeedsMetadata)
+    : [CaseDocs.exhibits(caseData)[exIndex]].filter(Boolean);
   if (targets.length === 0) return;
   if (targets.every(ex => originalsOf(ex).length === 0)) {
     notify("This exhibit has no stored original file to read. Metadata is read from the original when a file is uploaded.", "error");

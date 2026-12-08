@@ -65,8 +65,8 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     `- ${t.date || 'Undated'}: ${typeof t === 'object' ? (t.event || '') : t} [Status: ${t.status || 'Pending'}] [Filed: ${t.filed ? 'Yes' : 'No'}]`
   ).join("\n");
 
-  const exhibits = (caseData.exhibits || []).map((ex, i) =>
-    `- Exhibit ${i + 1} (${ex.id}): ${ex.userDescription || ex.description || 'No description'} [Bates: ${ex.batesStart || 'N/A'} - ${ex.batesEnd || 'N/A'}]`
+  const exhibits = (CaseDocs.exhibits(caseData) || []).map((ex, i) =>
+    `- Exhibit ${i + 1} (${ex.id}): ${ex.userDescription || ex.description || 'No description'} [Bates: ${ex.batesStart || 'N/A'} - ${ex.batesEnd || 'N/A'}]${CaseDocs.customTags(ex).length ? ` [Tags: ${CaseDocs.customTags(ex).join(', ')}]` : ''}`
   ).join("\n");
 
   const interrogatories = (caseData.interrogatories || []).map((it, i) => {

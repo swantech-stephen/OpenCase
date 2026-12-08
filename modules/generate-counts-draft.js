@@ -8,7 +8,7 @@ window.generateCountsDraft = async function generateCountsDraft() {
 
   logAI("Drafting Counts", `Drafting counts for ${isDefense ? "Defense" : "Plaintiff"}...`);
 
-  const exhibitSummaries = (caseData.exhibits || []).map(e => ({
+  const exhibitSummaries = (CaseDocs.exhibits(caseData) || []).map(e => ({
     id: e.id,
     file: e.sourceFile,
     description: e.userDescription || e.description || "No description"

@@ -13,6 +13,7 @@
     };
   }
 })(typeof self !== "undefined" ? self : this, function (PartySide) {
+  const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   const DAY_MS = 24 * 60 * 60 * 1000;
   const DEFAULT_RESPONSE_DAYS = 30;
   const DUE_SOON_DAYS = 7;
@@ -179,7 +180,7 @@
       .sort(groupOrder);
 
     const exhibits = [];
-    (Array.isArray(data.exhibits) ? data.exhibits : []).forEach((ex, idx) => {
+    caseDocs().exhibits(data).forEach((ex, idx) => {
       if (!ex.userDescription || ex.userDescription.trim() === "") {
         exhibits.push({
           type: "EXHIBIT_DESCRIPTION_MISSING",

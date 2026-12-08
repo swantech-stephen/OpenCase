@@ -1,6 +1,6 @@
 // Function Module: reanalyzeExhibit
 window.reanalyzeExhibit = async function reanalyzeExhibit(exhibitIndex) {
-  const exhibit = caseData.exhibits[exhibitIndex];
+  const exhibit = CaseDocs.exhibits(caseData)[exhibitIndex];
   if (!exhibit) return;
 
   // 1. Reset AI fields so the UI reflects that analysis is in progress

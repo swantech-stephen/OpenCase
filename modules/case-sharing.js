@@ -94,6 +94,7 @@ window.checkSharedLinkOnLoad = async function checkSharedLinkOnLoad() {
     }
 
     window.caseData = loaded;
+    normalizeCaseData(); // a case shared before tagged documents existed is in the older shape
     window.isSharedReadOnly = true;
 
     // Show a persistent read-only banner

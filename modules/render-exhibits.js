@@ -7,7 +7,7 @@ window.renderExhibits = function renderExhibits() {
 
 /** Bates and missing-metadata bars for the exhibits. Also brings each exhibit's Bates range up to date. */
 window.exhibitListBarsHtml = function exhibitListBarsHtml() {
-  if (!caseData.exhibits || caseData.exhibits.length === 0) return "";
+  if (!CaseDocs.exhibits(caseData) || CaseDocs.exhibits(caseData).length === 0) return "";
 
   if (window.BatesNumbering) {
     window.BatesNumbering.updateCaseBates(caseData);
@@ -21,7 +21,7 @@ window.exhibitListBarsHtml = function exhibitListBarsHtml() {
     </div>
   ` : "";
 
-  const missingMetadata = caseData.exhibits.filter(exhibitNeedsMetadata).length;
+  const missingMetadata = CaseDocs.exhibits(caseData).filter(exhibitNeedsMetadata).length;
   const metadataNotice = missingMetadata ? `
     <div class="meta-notice">
       <span>${missingMetadata} exhibit${missingMetadata === 1 ? " has" : "s have"} an original file but no metadata yet.</span>
@@ -35,7 +35,7 @@ window.exhibitListBarsHtml = function exhibitListBarsHtml() {
 window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
-    const isLastEx = exIdx === caseData.exhibits.length - 1;
+    const isLastEx = exIdx === CaseDocs.exhibits(caseData).length - 1;
     const pageCount = (ex.pages || []).length;
 
     if (isEditing) {
@@ -97,6 +97,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
           ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
+        ${documentTagsRowHtml("exhibit", exIdx, ex)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>
@@ -105,7 +106,6 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
           ${originalDownloadButtons(ex)}
           ${originalsOf(ex).length ? `<button type="button" class="btn-action" onclick="readExhibitMetadata(${exIdx})" title="Read the dates, device, author and other details stored inside the original file">${icon("info")} Read metadata</button>` : ""}
           <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
-          <button type="button" class="btn-action" onclick="changeDocumentCategory('exhibit', ${exIdx})" title="Move this document to evidence, the answer or discovery">${icon("tag")} Category</button>
           <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
         </div>

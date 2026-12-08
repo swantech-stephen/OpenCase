@@ -17,9 +17,11 @@ window.setAllDocumentsCollapsed = function setAllDocumentsCollapsed(collapsed) {
   });
 }
 
-/** Shows every category again if the filter hides documents of this kind. True when the filter changed. */
-window.showDocumentKind = function showDocumentKind(kind) {
-  if (documentView.filter === "all" || documentView.filter === kind) return false;
+/** Shows every document again if the current filter (a category or a tag) hides this one, the index-th document
+ *  of its kind. True when the filter changed. */
+window.showDocumentKind = function showDocumentKind(kind, index = 0) {
+  const item = DocumentList.items(caseData).find(i => i.kind === kind && i.index === index);
+  if (!item || DocumentList.matches(item, documentView.filter)) return false;
   documentView = DocumentList.normalizeView({ ...documentView, filter: "all" });
   renderDocumentList();
   return true;
