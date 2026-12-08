@@ -71,6 +71,9 @@ var documentView = { filter: "all", sort: "category" };
 // ChatAgent.createRun, or null. Stop sets stopped; one message runs at a time.
 var caseChatRun = null;
 
+// References of the page images this browser holds for the case (see case-browser-storage.js, issue #70)
+var storedCaseImageRefs = new Set();
+
 var TIMELINE_STATUS_LABELS = { Pending: "Not yet answered", Admitted: "Admitted", Denied: "Denied", Objection: "Objected" };
 
 var TIMELINE_STATUS_BADGES = { Admitted: "badge-success", Denied: "badge-danger", Objection: "badge-warning" };
@@ -131,6 +134,7 @@ if (typeof saveStatusTimer !== 'undefined') window.saveStatusTimer = saveStatusT
 if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
 if (typeof documentView !== 'undefined') window.documentView = documentView;
 if (typeof caseChatRun !== 'undefined') window.caseChatRun = caseChatRun;
+if (typeof storedCaseImageRefs !== 'undefined') window.storedCaseImageRefs = storedCaseImageRefs;
 if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS = TIMELINE_STATUS_LABELS;
 if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES = TIMELINE_STATUS_BADGES;
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;

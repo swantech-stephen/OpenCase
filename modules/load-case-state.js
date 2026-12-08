@@ -11,14 +11,15 @@ window.loadCaseState = async function loadCaseState() {
 
     if (window.idbKeyval) {
       await idbKeyval.del(LEGACY_CASE_STORAGE_KEY);
-      const stored = caseStorageKey ? await idbKeyval.get(caseStorageKey) : null;
+      const stored = caseStorageKey ? await readCaseFromBrowser() : null;
       if (stored && CaseDocs.looksLikeCase(stored.caseData)) {
         caseData = stored.caseData;
         cloudSyncHash = stored.cloudSyncHash ?? null;
         cloudSyncedAt = stored.cloudSyncedAt ?? null;
         // A case saved before tagged documents is moved to the new shape below; when it matched the cloud copy
         // it still does (same content, newer layout), so it isn't shown as unsaved because of the move alone
-        wasInSync = cloudSyncHash !== null && fingerprintCase(caseData) === cloudSyncHash;
+        // (A fingerprint saved before issue #70 is in the older format)
+        wasInSync = cloudSyncHash !== null && (fingerprintCase(caseData) === cloudSyncHash || fingerprintCaseLegacy(caseData) === cloudSyncHash);
       } else if (caseStorageKey) {
         // No copy in this browser (new device, or after logout): pick up the cloud copy
         restoredFromCloud = await restoreCaseFromCloud();

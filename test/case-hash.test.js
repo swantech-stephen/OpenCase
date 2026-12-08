@@ -43,3 +43,19 @@ test("format groups digits for display", () => {
   assert.equal(CaseHash.format("0123456789abcd"), "0123-4567-89ab-cd");
   assert.equal(CaseHash.format(""), "");
 });
+
+test("long strings such as page images still change the hash when they change (issue #70)", () => {
+  const img = n => `data:image/jpeg;base64,${String(n).repeat(5000)}`;
+  const data = { documents: [{ id: "Exhibit 1", pages: [{ imageBase64: img(1) }] }] };
+  const h1 = CaseHash.compute(data);
+  assert.equal(CaseHash.compute({ documents: [{ id: "Exhibit 1", pages: [{ imageBase64: img(1) }] }] }), h1, "same content, same hash");
+  data.documents[0].pages[0].imageBase64 = img(2);
+  assert.notEqual(CaseHash.compute(data), h1);
+  // A one-character change at the end of a long string counts too
+  data.documents[0].pages[0].imageBase64 = img(2) + "x";
+  const h3 = CaseHash.compute(data);
+  data.documents[0].pages[0].imageBase64 = img(2) + "y";
+  assert.notEqual(CaseHash.compute(data), h3);
+  // And the text hashed stays small however large the case is
+  assert.ok(CaseHash.contentText(data).length < 300);
+});
