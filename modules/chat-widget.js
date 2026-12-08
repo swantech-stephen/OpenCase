@@ -1,13 +1,14 @@
 // Function Module: Chat widget (floating launcher + panel for Chat with OpenCase)
 window.CHAT_WIDGET_STORAGE_KEY = "opencase.chatWidget";
-window.chatWidgetState = { open: false, expanded: false };
+// mode is "chat" (answers questions) or "agent" (also works on the case, issue #80); see chat-agent.js
+window.chatWidgetState = { open: false, expanded: false, mode: "chat" };
 
 window.loadChatWidgetState = function loadChatWidgetState() {
   try {
     const saved = JSON.parse(localStorage.getItem(CHAT_WIDGET_STORAGE_KEY) || "{}");
-    return { open: !!saved.open, expanded: !!saved.expanded };
+    return { open: !!saved.open, expanded: !!saved.expanded, mode: ChatAgent.normalizeMode(saved.mode) };
   } catch {
-    return { open: false, expanded: false };
+    return { open: false, expanded: false, mode: "chat" };
   }
 };
 
@@ -38,6 +39,7 @@ window.updateChatWidgetVisibility = function updateChatWidgetVisibility() {
     expandBtn.setAttribute("aria-pressed", String(chatWidgetState.expanded));
     expandBtn.title = label;
   }
+  updateChatModeControls();
   if (open) {
     const box = document.getElementById("chatMessages");
     if (box) box.scrollTop = box.scrollHeight;
@@ -68,6 +70,37 @@ window.toggleChatWidgetExpanded = function toggleChatWidgetExpanded() {
   chatWidgetState.expanded = !chatWidgetState.expanded;
   saveChatWidgetState();
   updateChatWidgetVisibility();
+};
+
+// The Chat / Agent switch, the input's placeholder and which suggestion chips show follow the mode
+window.updateChatModeControls = function updateChatModeControls() {
+  const mode = ChatAgent.normalizeMode(chatWidgetState.mode);
+  const panel = document.getElementById("chatWidgetPanel");
+  if (panel) panel.classList.toggle("is-agent", mode === "agent");
+  document.querySelectorAll("#chatModeToggle [data-chat-mode]").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.chatMode === mode));
+  });
+  const input = document.getElementById("chatInput");
+  if (input) {
+    input.placeholder = mode === "agent"
+      ? "Tell OpenCase what to work on, e.g. analyze the case…"
+      : "Ask about this case or legal rules...";
+  }
+  const hint = document.getElementById("chatModeHint");
+  if (hint) {
+    hint.textContent = mode === "agent"
+      ? "Agent: works on the case for you, re-analyzing exhibits where needed. Each step shows here."
+      : "Chat: ask questions about your case, evidence, timeline, or discuss strategy.";
+  }
+};
+
+window.setChatMode = function setChatMode(mode) {
+  const next = ChatAgent.normalizeMode(mode);
+  if (chatWidgetState.mode === next) return;
+  chatWidgetState.mode = next;
+  saveChatWidgetState();
+  updateChatModeControls();
+  renderCaseChat(); // the empty-thread welcome differs by mode
 };
 
 window.initChatWidget = function initChatWidget() {

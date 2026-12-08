@@ -65,7 +65,7 @@ Exhibits uploaded before this existed show **Read metadata** in the document lis
 
 ## AI features
 
-Exhibit analysis, claim and relief drafting and the case orchestrator all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
+Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
 
 | Provider | Where the call is made | Needs |
 | --- | --- | --- |
@@ -85,6 +85,23 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 - The server stores them per user, encrypted with AES-256-GCM, in the `ai_settings` table of `data/users.db`. The encryption secret is `AI_KEY_SECRET`, or if that is not set, a random value created on first run in `data/ai-key-secret`. Back up or set the secret along with `data/`, or saved keys cannot be read after a restore.
 - Cloud calls go through `POST /api/ai/chat`, which needs a signed-in account and uses the saved key. Cloud answers arrive all at once, so the activity log shows the finished reply instead of streaming it.
 - A custom endpoint is called by the server, so it can reach addresses the server can reach (for example a model on the same network). Addresses that are not `http(s)` or that point at cloud metadata services are refused. In Docker, `localhost` means the container; use `host.docker.internal` for a model running on the host.
+
+### Chat and Agent mode
+
+While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
+
+- **Chat** answers questions. It can read the case (exhibits and their text, the answer, the chronology, discovery and search) but changes nothing.
+- **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It starts from what the case still needs (the **Actions required** list) and can:
+  - have the AI look at an exhibit again, updating its description and relevance;
+  - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
+  - cite an exhibit in an existing event;
+  - put a custom tag on an exhibit, such as "damages".
+
+  Each step shows in the chat with a **Show** link to the exhibit or event. When a decision is yours it asks you in the chat; your reply carries on the work.
+
+Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 20 other changes. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
+
+Agent mode replaces the former **Analyze case** button. Answers given to that button's questions in older cases are still passed to the chat.
 
 ### Reading the answer
 

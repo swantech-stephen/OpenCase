@@ -69,6 +69,14 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "get_action_items",
+      description: "List what the case still needs, as the Actions required panel shows it: discovery served on us that awaits our response (with due dates) and exhibits the user hasn't described yet.",
+      parameters: { type: "object", properties: {} }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "search_case",
       description: "Keyword search across all exhibits (descriptions + OCR text), timeline events, claim summary, discovery sets, and the Answer.",
       parameters: {
@@ -124,6 +132,9 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
       break;
     case "get_timeline":
       message = "Reviewing chronological events and admission statuses on the timeline…";
+      break;
+    case "get_action_items":
+      message = "Checking what the case still needs…";
       break;
     case "search_case":
       message = args.query
@@ -249,6 +260,23 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         total: (caseData.timeline || []).length,
         events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
       };
+
+    case "get_action_items": {
+      const items = typeof window.getActionItems === "function" ? window.getActionItems() : [];
+      if (!items.length) return { total: 0, note: "Nothing needs attention right now." };
+      return {
+        total: items.length,
+        items: items.map(item => item.type === "DISCOVERY_UNANSWERED"
+          ? {
+              type: "discovery awaiting our response",
+              title: item.title,
+              overdue: item.overdue,
+              dueSoon: item.dueSoon,
+              requests: item.items.slice(0, 25).map(entry => ({ label: entry.label, text: String(entry.text || "").slice(0, 200), dueOn: entry.dueOn }))
+            }
+          : { type: "exhibit without the user's description", exhibit: item.exhibitId, sourceFile: item.sourceFile, title: item.title })
+      };
+    }
 
     case "search_case": {
       const q = (args.query || "").toLowerCase().trim();

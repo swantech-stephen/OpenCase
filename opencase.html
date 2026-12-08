@@ -46,7 +46,6 @@
               <option value="DEFENDANT">Defendant</option>
             </select>
           </label>
-          <button id="startBtn" type="button" class="btn" data-requires-ai onclick="startCase()">Analyze case</button>
           <details class="menu">
             <summary class="btn btn-primary">New document</summary>
             <div class="menu-list align-left">
@@ -103,15 +102,6 @@
           <button type="button" class="btn" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
         </div>
       </section>
-
-      <div id="aiPromptBox" class="prompt-box hidden" role="region" aria-label="Question from the AI assistant">
-        <p id="aiQuestionText">AI question will appear here.</p>
-        <div class="input-group">
-          <label for="userInput" class="visually-hidden">Your answer</label>
-          <input type="text" id="userInput" placeholder="Type your answer and press Enter">
-          <button type="button" class="btn btn-primary" onclick="handleUserSubmit()">Submit answer</button>
-        </div>
-      </div>
 
       <section class="output-section" aria-labelledby="actionsTitle">
         <h4 id="actionsTitle">Actions required</h4>
@@ -398,12 +388,21 @@ function importCaseJSON(event) {
         <button type="button" class="btn-action" onclick="closeChatWidget()" aria-label="Close chat" title="Close chat">&times;</button>
       </div>
     </div>
-    <p class="panel-hint" style="margin-top: 4px;">Ask questions about your case, evidence, timeline, or discuss strategy.</p>
+    <!-- Chat answers questions; Agent also works on the case (issue #80) -->
+    <div id="chatModeToggle" class="chat-mode-toggle" role="group" aria-label="Chat mode">
+      <button type="button" data-chat-mode="chat" aria-pressed="true" onclick="setChatMode('chat')">Chat</button>
+      <button type="button" data-chat-mode="agent" aria-pressed="false" onclick="setChatMode('agent')">Agent</button>
+    </div>
+    <p id="chatModeHint" class="panel-hint" style="margin-top: 4px;">Chat: ask questions about your case, evidence, timeline, or discuss strategy.</p>
 
-    <div class="chat-suggestions">
+    <div class="chat-suggestions" data-chat-mode="chat">
       <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Summarize the claims and key defenses in this case.')">Summarize claims</button>
       <button type="button" class="chat-chip" onclick="sendQuickChatMessage('What evidence gaps or timeline inconsistencies exist in our chronology?')">Evidence gaps</button>
       <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Draft 3 key interrogatories for the opposing party based on the claims.')">Suggest questions</button>
+    </div>
+    <div class="chat-suggestions" data-chat-mode="agent">
+      <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing.')">Analyze case</button>
+      <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Check each event in the chronology against the exhibits it cites. Re-analyze an exhibit where it is unclear whether it supports the event, then list any events that lack support.')">Check the chronology</button>
     </div>
 
     <div id="chatMessages" class="chat-messages-container" role="log" aria-live="polite" aria-label="Chat messages"></div>
@@ -413,6 +412,7 @@ function importCaseJSON(event) {
       <div class="chat-actions">
         <span id="chatStatusText" class="chat-status muted"></span>
         <button type="submit" id="chatSendBtn" class="btn btn-primary btn-chat-send" title="Send message">Send</button>
+        <button type="button" id="chatStopBtn" class="btn btn-chat-send hidden" onclick="stopCaseChat()" title="Stop after the current step">Stop</button>
       </div>
     </form>
   </section>

@@ -264,6 +264,20 @@ test("changes that replace what the user has are marked, and notes are appended 
   assert.equal(byId["count-cnt-2"].overwrites, true);
 });
 
+test("reading the answer again replaces the earlier answer note and keeps the user's own", async () => {
+  const caseData = sampleCase();
+  caseData.timeline[3].response = 'Spoke to their lawyer. | Answer, Pg 1: "an older quote" | Call back Friday';
+  caseData.timeline[4].response = 'Answer: "denies"';
+  const { merged, tRefs, cRefs } = await run(caseData, aiReply);
+  const byId = Object.fromEntries(AI.proposeChanges(caseData, merged, { tRefs, cRefs }).map(c => [c.id, c]));
+
+  const demand = byId["timeline-3"].toResponse;
+  assert.match(demand, /^Spoke to their lawyer\. \| Call back Friday \| Answer, Pg 2: "Defendant admits that it received a letter/);
+  assert.doesNotMatch(demand, /an older quote/);
+  assert.equal((demand.match(/Answer, Pg/g) || []).length, 1);
+  assert.match(byId["timeline-4"].toResponse, /^Answer, Pg \d+: "/);
+});
+
 test("a status the user set is flagged when the answer disagrees", () => {
   const caseData = sampleCase();
   caseData.timeline[1].status = "Admitted";
