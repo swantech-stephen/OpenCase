@@ -14,6 +14,7 @@
   }
 })(typeof self !== "undefined" ? self : this, function (PartySide) {
   const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
+  const clerkDates = () => (typeof module === "object" && module.exports ? require("./clerk-dates") : self.ClerkDates);
   const DAY_MS = 24 * 60 * 60 * 1000;
   const DEFAULT_RESPONSE_DAYS = 30;
   const DUE_SOON_DAYS = 7;
@@ -80,13 +81,20 @@
     return parseDay(set);
   }
 
-  /** How an item stands against its due date: { dueOn, daysLeft, urgency } where urgency is overdue | soon | later | none */
+  /**
+   * How an item stands against its due date: { dueOn, daysLeft, urgency } where urgency is overdue | soon | later | none.
+   * A due date on a weekend or court holiday moves to the next court day (O.C.G.A. § 1-3-1(d)(3), Fed. R. Civ. P. 6(a));
+   * then the item also has dueMovedFrom (the counted day) and dueMovedReason ("a Saturday", "Memorial Day").
+   */
   function dueInfo(servedOn, days, today) {
     if (servedOn == null) return { dueOn: null, daysLeft: null, urgency: "none" };
-    const due = servedOn + days * DAY_MS;
-    const daysLeft = Math.round((due - today) / DAY_MS);
+    const counted = toIsoDay(servedOn + days * DAY_MS);
+    const roll = clerkDates().rollToCourtDay(counted);
+    const daysLeft = Math.round((parseDay(roll.date) - today) / DAY_MS);
     const urgency = daysLeft < 0 ? "overdue" : daysLeft <= DUE_SOON_DAYS ? "soon" : "later";
-    return { dueOn: toIsoDay(due), daysLeft, urgency };
+    const info = { dueOn: roll.date, daysLeft, urgency };
+    if (roll.rolled) Object.assign(info, { dueMovedFrom: counted, dueMovedReason: roll.reason });
+    return info;
   }
 
   /** Soonest due first, then undated items in their order in the case */
@@ -149,6 +157,8 @@
       title: `${n} ${n === 1 ? spec.noun : spec.plural} ${n === 1 ? "needs" : "need"} ${n === 1 ? spec.needsOne : spec.needs}`,
       items: entries,
       dueOn: entries.find(entry => entry.dueOn)?.dueOn || null,
+      dueMovedFrom: entries.find(entry => entry.dueOn)?.dueMovedFrom || null,
+      dueMovedReason: entries.find(entry => entry.dueOn)?.dueMovedReason || "",
       overdue,
       dueSoon,
       // Requests for admission nobody answers in time are treated as admitted
