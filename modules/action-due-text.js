@@ -11,8 +11,10 @@ window.actionDueDate = function actionDueDate(day) {
 window.actionDueText = function actionDueText(item) {
   const date = actionDueDate(item.dueOn);
   const days = (n) => `${n} ${n === 1 ? "day" : "days"}`;
-  if (item.daysLeft < 0) return `Overdue by ${days(-item.daysLeft)} (due ${date})`;
-  if (item.daysLeft === 0) return `Due today (${date})`;
-  if (item.urgency === "soon") return `Due in ${days(item.daysLeft)} (${date})`;
-  return `Due ${date}`;
+  // A due date that fell on a weekend or court holiday says so (issue #96)
+  const moved = item.dueMovedFrom ? `; moved from ${actionDueDate(item.dueMovedFrom)}, ${item.dueMovedReason}` : "";
+  if (item.daysLeft < 0) return `Overdue by ${days(-item.daysLeft)} (due ${date}${moved})`;
+  if (item.daysLeft === 0) return `Due today (${date}${moved})`;
+  if (item.urgency === "soon") return `Due in ${days(item.daysLeft)} (${date}${moved})`;
+  return moved ? `Due ${date} (${moved.slice(2)})` : `Due ${date}`;
 }

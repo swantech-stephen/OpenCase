@@ -204,7 +204,24 @@ test("a service date for the whole set applies to items that have none of their 
     interrogatories: [rog("own", "DEFENDANT", "Pending", "", { servedOn: "2026-05-01" }), rog("set", "DEFENDANT")]
   });
   const items = groupOf(A.build(data, { now: NOW }), "interrogatories").items;
-  assert.deepEqual(items.map(i => i.dueOn), ["2026-05-31", "2026-07-01"]);
+  // May 31, 2026 is a Sunday, so that one is due Monday, June 1
+  assert.deepEqual(items.map(i => i.dueOn), ["2026-06-01", "2026-07-01"]);
+});
+
+test("a due date on a weekend or court holiday moves to the next court day and says why", () => {
+  const data = makeCase({ interrogatories: [
+    rog("plain", "DEFENDANT", "Pending", "", { servedOn: "2026-05-25" }),   // + 30 = Wed, June 24
+    rog("weekend", "DEFENDANT", "Pending", "", { servedOn: "2026-06-04" }), // + 30 = Sat, July 4 -> Mon, July 6
+    rog("holiday", "DEFENDANT", "Pending", "", { servedOn: "2026-04-25" }), // + 30 = Memorial Day, May 25 -> May 26
+  ] });
+  const group = groupOf(A.build(data, { now: NOW }), "interrogatories");
+  const byText = Object.fromEntries(group.items.map(i => [i.text, i]));
+  assert.equal(byText.plain.dueOn, "2026-06-24");
+  assert.equal(byText.plain.dueMovedFrom, undefined);
+  assert.deepEqual([byText.weekend.dueOn, byText.weekend.dueMovedFrom, byText.weekend.dueMovedReason], ["2026-07-06", "2026-07-04", "a Saturday"]);
+  assert.deepEqual([byText.holiday.dueOn, byText.holiday.dueMovedFrom, byText.holiday.dueMovedReason], ["2026-05-26", "2026-05-25", "Memorial Day"]);
+  // The group's due date is its soonest item's, with the same note
+  assert.deepEqual([group.dueOn, group.dueMovedFrom, group.dueMovedReason], ["2026-05-26", "2026-05-25", "Memorial Day"]);
 });
 
 test("items are sorted by soonest due, with undated items last in case order", () => {

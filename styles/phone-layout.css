@@ -1,0 +1,27 @@
+/* Phones (issue #95) */
+@media (max-width: 640px) {
+  /* The top bar wraps to three rows here; pinned, it covered a sixth of the screen and the top of each panel */
+  .app-bar { position: static; }
+
+  /* Dropdown menus open as a sheet along the bottom of the screen instead of running off its right edge */
+  .menu[open] > .menu-list {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    min-width: 0;
+    max-height: 70vh;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* Touch screens: controls big enough to tap */
+@media (pointer: coarse) {
+  .btn, .btn-toggle, summary.btn, .menu-item { min-height: 40px; }
+  .btn-action { min-height: 36px; }
+  .btn-icon { width: 40px; height: 40px; }
+  .collapse-toggle, select.field-input, details > summary { min-height: 36px; }
+  .doc-tag, .doc-tag-add, .chat-chip { min-height: 32px; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+}

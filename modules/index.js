@@ -310,6 +310,8 @@ import "./exhibit-ref.js";
 import "./story-export.js";
 import "./timeline-location-html.js";
 import "./export-story.js";
+import "./calendar-export.js";
+import "./export-calendar.js";
 import "./exhibit-tag-html.js";
 import "./go-to-exhibit-ref.js";
 import "./document-list.js";

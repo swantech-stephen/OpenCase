@@ -1,0 +1,38 @@
+// Phone-size layout (issue #95): nothing runs off the screen, the top bar doesn't cover the panels,
+// menus open inside the screen and controls are big enough to tap.
+const { test, expect, openApp } = require("./helpers");
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+test("the workspace fits a phone screen", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("selfRepresented"));
+  await page.waitForTimeout(500);
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), "no sideways scrolling").toBeLessThanOrEqual(390);
+
+  // Scrolled to the documents panel, the top bar no longer covers it
+  await page.evaluate(() => document.getElementById("sidebar-left").scrollIntoView());
+  const coverage = await page.evaluate(() => {
+    const bar = document.querySelector(".app-bar").getBoundingClientRect();
+    const panel = document.getElementById("sidebar-left").getBoundingClientRect();
+    return { barBottom: bar.bottom, panelTop: panel.top };
+  });
+  expect(coverage.barBottom, "top bar is off screen once scrolled").toBeLessThanOrEqual(Math.max(0, coverage.panelTop));
+
+  // The More menu opens inside the screen
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator(".header-actions details.menu > summary").last().click();
+  const menu = await page.locator("details.menu[open] > .menu-list").boundingBox();
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(390);
+  expect(menu.y + menu.height).toBeLessThanOrEqual(844);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.querySelectorAll("details.menu").forEach(d => { d.open = false; }));
+
+  // Buttons are at least 32px in both directions (links inside text are left out)
+  const small = await page.evaluate(() => [...document.querySelectorAll("button, summary, select")]
+    .filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== "hidden" && !e.closest("details:not([open]) .menu-list") && (r.width < 32 || r.height < 32); })
+    .map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
+  expect(small, "controls too small to tap").toEqual([]);
+});

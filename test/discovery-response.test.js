@@ -215,10 +215,22 @@ test("the due date is 30 days after service by default and follows the response-
   assert.equal(R.responseDays({ responseDays: 45 }), 45);
   assert.equal(R.responseDays({ responseDays: "bogus" }), 30);
   assert.equal(R.dueDate("2026-10-14", 30), "2026-11-13");
-  assert.equal(R.dueDate("2026-10-14", 45), "2026-11-28");
+  // Nov 28, 2026 is a Saturday: due the next court day, Monday Nov 30
+  assert.equal(R.dueDate("2026-10-14", 45), "2026-11-30");
   assert.equal(R.dueDate("2026-12-15", 30), "2027-01-14");
   assert.equal(R.dueDate("2024-01-31", 30), "2024-03-01");
   assert.equal(R.dueDate("", 30), "");
+});
+
+test("a due date on a weekend or court holiday moves to the next court day, and the text says why", () => {
+  // April 25, 2026 + 30 days = May 25, 2026, Memorial Day
+  assert.deepEqual(R.dueDateInfo("2026-04-25", 30), { date: "2026-05-26", counted: "2026-05-25", rolled: true, reason: "Memorial Day" });
+  assert.deepEqual(R.dueDateInfo("2026-10-14", 30), { date: "2026-11-13", counted: "2026-11-13", rolled: false, reason: "" });
+  assert.equal(R.dueDateInfo("", 30), null);
+  const info = R.deadline({ servedOn: "2026-10-14", days: 45, today: "2026-11-01" });
+  assert.equal(info.due, "2026-11-30");
+  assert.equal(info.movedFrom, "2026-11-28");
+  assert.match(R.deadlineText(info), /Response due .*Nov.*30, 2026 \(moved from .*Nov.*28, 2026, a Saturday\), in 29 days\./);
 });
 
 test("a deadline is upcoming, due today, overdue, done or unknown", () => {
