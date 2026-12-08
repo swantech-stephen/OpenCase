@@ -18,7 +18,9 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
       <button type="button" class="btn-action" onclick="readDiscoveryDocMetadata()">${icon("info")} Read metadata</button>
     </div>` : "";
 
-  listEl.innerHTML = metadataNotice + discoveryDocs.map((doc, docIdx) => {
+  const allBar = discoveryDocs.length > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("discovery:")}</div>` : "";
+
+  listEl.innerHTML = metadataNotice + allBar + discoveryDocs.map((doc, docIdx) => {
     const isEditing = editingState?.category === 'discoveryFiles' && editingState?.index === docIdx;
     const isFirstDoc = docIdx === 0;
     const isLastDoc = docIdx === discoveryDocs.length - 1;
@@ -81,13 +83,17 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
       `;
     }).join("");
 
+    // Collapsible like an exhibit (issue #76); the choice is saved per case with the other sections
+    const sectionId = "discovery:" + docLabel;
+    const open = collapseIsOpen(sectionId, true);
     return `
       <div class="exhibit-card" data-ref-kind="discovery" data-ref-index="${docIdx}">
         <div class="exhibit-card-head">
-          <span class="exhibit-badge">${esc(docLabel)}</span>
+          ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(docLabel)}</span>`)}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
           ${ingestedNote}
         </div>
+        <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="ingestDiscoveryDoc(${docIdx})" title="Read this document and add its interrogatories, requests for production and requests for admission to the case, for you to review">${icon("ingest")} Ingest</button>
           <button type="button" class="btn-action" onclick="moveDiscoveryDocGroup(${docIdx}, -1)" ${isFirstDoc ? "disabled" : ""} title="Move document up">${icon("up")} Up</button>
@@ -109,6 +115,7 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
         ${typeof exhibitMetadataPanel === "function" ? exhibitMetadataPanel(doc) : ""}
         <div class="pages-container">
           ${pagesHtml}
+        </div>
         </div>
       </div>
     `;
