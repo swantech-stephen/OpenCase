@@ -25,7 +25,11 @@ window.renderCaseChat = function renderCaseChat() {
   container.innerHTML = caseData.chatMessages.map(msg => {
     // A step the agent took (issue #80): one line, linking to the exhibit it changed
     if (msg.kind === "step") {
-      const ref = msg.ref ? ` <button type="button" class="chat-step-link" data-ref="${esc(msg.ref)}" onclick="goToExhibitRef(this.dataset.ref)" title="Show ${esc(msg.ref)}">Show</button>` : "";
+      const ref = msg.ref
+        ? ` <button type="button" class="chat-step-link" data-ref="${esc(msg.ref)}" onclick="goToExhibitRef(this.dataset.ref)" title="Show ${esc(msg.ref)}">Show</button>`
+        : Number.isInteger(msg.timelineIndex)
+          ? ` <button type="button" class="chat-step-link" onclick="goToTimelineEvent(${msg.timelineIndex})" title="Show event ${msg.timelineIndex + 1}">Show</button>`
+          : "";
       return `<div class="chat-step${msg.failed ? " is-failed" : ""}"><span class="chat-step-text">${esc(msg.text || "")}</span>${ref}</div>`;
     }
     const isUser = msg.role === "user";

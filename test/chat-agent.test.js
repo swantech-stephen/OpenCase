@@ -15,9 +15,10 @@ test("unknown or missing modes fall back to chat", () => {
 
 test("only Agent mode gets the action tools, on top of the read-only ones", () => {
   assert.deepEqual(ChatAgent.toolsFor("chat", READ_ONLY).map(t => t.function.name), ["get_exhibit"]);
-  assert.deepEqual(ChatAgent.toolsFor("agent", READ_ONLY).map(t => t.function.name), ["get_exhibit", "reanalyze_exhibit"]);
-  assert.deepEqual(ChatAgent.toolsFor("agent", undefined).map(t => t.function.name), ["reanalyze_exhibit"]);
-  assert.equal(ChatAgent.isActionTool("reanalyze_exhibit"), true);
+  const actions = ["reanalyze_exhibit", "add_timeline_event", "cite_exhibit_in_event", "tag_document"];
+  assert.deepEqual(ChatAgent.toolsFor("agent", READ_ONLY).map(t => t.function.name), ["get_exhibit", ...actions]);
+  assert.deepEqual(ChatAgent.toolsFor("agent", undefined).map(t => t.function.name), actions);
+  for (const name of actions) assert.equal(ChatAgent.isActionTool(name), true, name);
   assert.equal(ChatAgent.isActionTool("get_exhibit"), false);
   // The read-only list given in is not changed
   assert.equal(READ_ONLY.length, 1);
@@ -80,7 +81,51 @@ test("each step reads as one plain line", () => {
 });
 
 test("the agent's instructions state the same limits the run enforces", () => {
-  assert.match(ChatAgent.SYSTEM_ADDENDUM, new RegExp(`at most ${ChatAgent.MAX_ACTIONS_PER_RUN} actions`));
-  assert.match(ChatAgent.SYSTEM_ADDENDUM, new RegExp(`at most ${ChatAgent.MAX_REANALYSES_PER_EXHIBIT} times`));
+  assert.match(ChatAgent.SYSTEM_ADDENDUM, new RegExp(`re-analyze at most ${ChatAgent.MAX_ACTIONS_PER_RUN} times`));
+  assert.match(ChatAgent.SYSTEM_ADDENDUM, new RegExp(`one exhibit at most ${ChatAgent.MAX_REANALYSES_PER_EXHIBIT} times`));
+  assert.match(ChatAgent.SYSTEM_ADDENDUM, new RegExp(`at most ${ChatAgent.MAX_EDITS_PER_RUN} other changes`));
+  // Every action tool is named in the instructions
+  for (const tool of ChatAgent.ACTION_TOOLS) assert.ok(ChatAgent.SYSTEM_ADDENDUM.includes(tool.function.name), tool.function.name);
   assert.ok(ChatAgent.MAX_TURNS.agent > ChatAgent.MAX_TURNS.chat);
+});
+
+test("edits have their own budget, separate from re-analysis", () => {
+  const run = ChatAgent.createRun("agent");
+  for (let i = 0; i < ChatAgent.MAX_EDITS_PER_RUN; i++) assert.equal(ChatAgent.claimEdit(run), null);
+  assert.match(ChatAgent.claimEdit(run), /most allowed/);
+  assert.equal(ChatAgent.claimAction(run, "Exhibit 1"), null, "re-analysis still allowed");
+  const stopped = ChatAgent.createRun("agent");
+  stopped.stopped = true;
+  assert.match(ChatAgent.claimEdit(stopped), /stopped/);
+  assert.match(ChatAgent.claimEdit(ChatAgent.createRun("chat")), /Agent mode/);
+});
+
+test("citations use the app's tag format and are not added twice, however they were spelled", () => {
+  assert.equal(ChatAgent.citationTag("Exhibit 2", 3), "#[Exhibit 2, Pg 3]");
+  assert.equal(ChatAgent.citationTag("Exhibit 2"), "#[Exhibit 2]");
+  assert.equal(ChatAgent.citationTag("Exhibit 2", 0), "#[Exhibit 2]");
+  const text = "Defendant paid. #[exhibit 2, page 3]";
+  assert.equal(ChatAgent.withCitations(text, ["#[Exhibit 2, Pg 3]", "#[Exhibit 4]", "#[Exhibit 4]"]), "Defendant paid. #[exhibit 2, page 3] #[Exhibit 4]");
+  assert.equal(ChatAgent.withCitations("", ["#[Exhibit 1]"]), "#[Exhibit 1]");
+});
+
+test("an event already in the chronology is found, ignoring case, punctuation and citations", () => {
+  const timeline = [
+    { date: "Mar 3, 2026", event: "Plaintiff and Defendant signed the Agreement. #[Exhibit 1, Pg 1]" },
+    { date: "", event: "Defendant stopped answering calls." },
+    "A plain string event from an old case"
+  ];
+  assert.equal(ChatAgent.findSimilarEvent(timeline, "Mar 3, 2026", "plaintiff and defendant signed the agreement"), 0);
+  assert.equal(ChatAgent.findSimilarEvent(timeline, "Apr 9, 2026", "Plaintiff and Defendant signed the Agreement."), -1, "another date is another event");
+  assert.equal(ChatAgent.findSimilarEvent(timeline, "May 1, 2026", "Defendant stopped answering calls"), 1, "an undated event matches any date");
+  assert.equal(ChatAgent.findSimilarEvent(timeline, "", "a plain string event from an old case."), 2);
+  assert.equal(ChatAgent.findSimilarEvent(timeline, "", "Defendant paid the invoice."), -1);
+  assert.equal(ChatAgent.findSimilarEvent(timeline, "", ""), -1);
+});
+
+test("event text is one line and capped", () => {
+  assert.equal(ChatAgent.cleanEventText("  Paid\n\n by   check. "), "Paid by check.");
+  const long = ChatAgent.cleanEventText("x".repeat(ChatAgent.MAX_EVENT_LENGTH + 50));
+  assert.equal(long.length, ChatAgent.MAX_EVENT_LENGTH);
+  assert.ok(long.endsWith("…"));
 });

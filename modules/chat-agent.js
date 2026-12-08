@@ -13,6 +13,9 @@
   const MAX_ACTIONS_PER_RUN = 6;
   const MAX_REANALYSES_PER_EXHIBIT = 2;
   const MAX_PAGES_PER_ACTION = 4;
+  // Edits (timeline events, citations, tags) cost no AI call but change the case: a generous cap all the same
+  const MAX_EDITS_PER_RUN = 20;
+  const MAX_EVENT_LENGTH = 600;
 
   const ACTION_TOOLS = [
     {
@@ -35,6 +38,69 @@
             question: { type: "string", description: "What to look for, answered in the exhibit's relevance. Optional." }
           },
           required: ["exhibitId"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "add_timeline_event",
+        description:
+          "Add an event to the case chronology (timeline), citing the exhibit pages that show it. " +
+          "Only for facts the evidence shows; check get_timeline first so you don't add an event that is already there. " +
+          "The event is added as not yet answered by the other side.",
+        parameters: {
+          type: "object",
+          properties: {
+            date: { type: "string", description: "When it happened, as in the evidence, e.g. 'Mar 3, 2026'. Empty if unknown." },
+            event: { type: "string", description: "What happened, in one or two plain sentences, e.g. 'Defendant paid Invoice #1042 by check.'" },
+            exhibits: {
+              type: "array",
+              description: "The exhibits (and pages) that show it.",
+              items: {
+                type: "object",
+                properties: {
+                  exhibitId: { type: "string", description: "Exhibit ID or number, e.g. 'Exhibit 2'." },
+                  page: { type: "integer", description: "1-based page number. Optional." }
+                },
+                required: ["exhibitId"]
+              }
+            }
+          },
+          required: ["event"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "cite_exhibit_in_event",
+        description: "Add an exhibit citation to an event already in the chronology, when that exhibit supports it.",
+        parameters: {
+          type: "object",
+          properties: {
+            eventNumber: { type: "integer", description: "1-based event number, as get_timeline lists it." },
+            exhibitId: { type: "string", description: "Exhibit ID or number, e.g. 'Exhibit 2'." },
+            page: { type: "integer", description: "1-based page number. Optional." }
+          },
+          required: ["eventNumber", "exhibitId"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "tag_document",
+        description:
+          "Put a custom tag on an exhibit so the user can filter by it, e.g. 'damages', 'key', 'needs original'. " +
+          "Use short lowercase tags and reuse ones the case already has. The categories evidence, answer and discovery can't be used.",
+        parameters: {
+          type: "object",
+          properties: {
+            exhibitId: { type: "string", description: "Exhibit ID or number, e.g. 'Exhibit 2'." },
+            tag: { type: "string", description: "The tag, e.g. 'damages'." }
+          },
+          required: ["exhibitId", "tag"]
         }
       }
     }
@@ -84,10 +150,21 @@
   }
 
   function createRun(mode) {
-    return { mode: normalizeMode(mode), stopped: false, actions: 0, perExhibit: {} };
+    return { mode: normalizeMode(mode), stopped: false, actions: 0, edits: 0, perExhibit: {} };
   }
 
-  // Why an action may not run now, or null; counted only once it is allowed
+  // Why an edit (no AI call) may not run now, or null; counted only once it is allowed
+  function claimEdit(run) {
+    if (run.stopped) return "The user stopped the agent.";
+    if (run.mode !== "agent") return "Actions are only available in Agent mode. Ask the user to switch the chat to Agent.";
+    if (run.edits >= MAX_EDITS_PER_RUN) {
+      return `This run already made ${MAX_EDITS_PER_RUN} changes, the most allowed. Summarize what you did instead.`;
+    }
+    run.edits += 1;
+    return null;
+  }
+
+  // Why a re-analysis may not run now, or null; counted only once it is allowed
   function claimAction(run, exhibitKey) {
     if (run.stopped) return "The user stopped the agent.";
     if (run.mode !== "agent") return "Actions are only available in Agent mode. Ask the user to switch the chat to Agent.";
@@ -119,15 +196,64 @@
     return `Re-analyzed ${what}${focus}`;
   }
 
+  // --- Chronology edits ----------------------------------------------------------------------------
+
+  /** The citation written into an event: #[Exhibit 2, Pg 1], or #[Exhibit 2] for the whole exhibit. */
+  function citationTag(exhibitId, page) {
+    const n = parseInt(page, 10);
+    return `#[${String(exhibitId).trim()}${n >= 1 ? `, Pg ${n}` : ""}]`;
+  }
+
+  // Citations that point at the same place, however they were spelled, count as the same
+  const citationKey = tag => String(tag).toLowerCase().replace(/^#\[|\]$/g, "").replace(/\b(?:pg|page|p)\.?\s*(?=\d)/g, "pg ").replace(/[\s,]+/g, " ").trim();
+
+  /** The event text with the citations added after it, skipping any it already has. */
+  function withCitations(text, tags) {
+    let out = String(text || "").trim();
+    const have = new Set((out.match(/#\[[^\]]+\]/g) || []).map(citationKey));
+    for (const tag of tags) {
+      const key = citationKey(tag);
+      if (have.has(key)) continue;
+      have.add(key);
+      out = `${out} ${tag}`.trim();
+    }
+    return out;
+  }
+
+  const comparable = text => String(text || "").replace(/#\[[^\]]*\]|§\[[^\]]*\]/g, " ").toLowerCase().replace(/[^a-z0-9$]+/g, " ").trim();
+
+  /** The index of an event already in the timeline that says the same thing on the same date, or -1. */
+  function findSimilarEvent(timeline, date, text) {
+    const want = comparable(text);
+    const day = comparable(date);
+    if (!want) return -1;
+    return (Array.isArray(timeline) ? timeline : []).findIndex(item => {
+      const have = comparable(item && typeof item === "object" ? item.event : item);
+      if (!have) return false;
+      const itemDay = comparable(item && typeof item === "object" ? item.date : "");
+      if (day && itemDay && day !== itemDay) return false;
+      return have === want || (want.length >= 20 && have.includes(want)) || (have.length >= 20 && want.includes(have));
+    });
+  }
+
+  /** An event's text cleaned for the timeline: one line, capped in length. */
+  function cleanEventText(text) {
+    const flat = String(text || "").replace(/\s+/g, " ").trim();
+    return flat.length > MAX_EVENT_LENGTH ? `${flat.slice(0, MAX_EVENT_LENGTH - 1)}…` : flat;
+  }
+
   const SYSTEM_ADDENDUM = [
     "",
     "AGENT MODE:",
     "You can act on the case as well as answer questions. Work toward what the user asked, step by step:",
     "1. Read before you act: check exhibits with get_exhibit or search_case first.",
-    "2. Use reanalyze_exhibit when an exhibit's description is missing, thin or wrong, or to answer a focused question about what an exhibit shows. Give a question whenever you have one.",
-    `3. You may take at most ${MAX_ACTIONS_PER_RUN} actions per message, and re-analyze one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times.`,
-    "4. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
-    "5. Finish with a short summary of what you did and what the user should do next."
+    "2. Start a broad request such as \"analyze the case\" with get_action_items, to see what the case still needs.",
+    "3. Use reanalyze_exhibit when an exhibit's description is missing, thin or wrong, or to answer a focused question about what an exhibit shows. Give a question whenever you have one.",
+    "4. Build the chronology from the evidence: add_timeline_event for a dated fact an exhibit shows that the timeline lacks, cite_exhibit_in_event when an exhibit supports an event already there. Never invent facts or dates.",
+    "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
+    `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
+    "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
+    "8. Finish with a short summary of what you did and what the user should do next."
   ].join("\n");
 
   return {
@@ -136,6 +262,8 @@
     MAX_ACTIONS_PER_RUN,
     MAX_REANALYSES_PER_EXHIBIT,
     MAX_PAGES_PER_ACTION,
+    MAX_EDITS_PER_RUN,
+    MAX_EVENT_LENGTH,
     ACTION_TOOLS,
     SYSTEM_ADDENDUM,
     normalizeMode,
@@ -146,6 +274,11 @@
     pickPages,
     createRun,
     claimAction,
-    stepText
+    claimEdit,
+    stepText,
+    citationTag,
+    withCitations,
+    findSimilarEvent,
+    cleanEventText
   };
 });

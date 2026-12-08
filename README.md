@@ -91,9 +91,15 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
 
 - **Chat** answers questions. It can read the case (exhibits and their text, the answer, the chronology, discovery and search) but changes nothing.
-- **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It reads the case, has the AI look at exhibits again where it needs to (updating their description and relevance), and shows each step in the chat with a **Show** link to the exhibit. When a decision is yours it asks you in the chat; your reply carries on the work.
+- **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It starts from what the case still needs (the **Actions required** list) and can:
+  - have the AI look at an exhibit again, updating its description and relevance;
+  - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
+  - cite an exhibit in an existing event;
+  - put a custom tag on an exhibit, such as "damages".
 
-Each message to the agent may take at most 6 actions, and re-analyze one exhibit at most twice. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
+  Each step shows in the chat with a **Show** link to the exhibit or event. When a decision is yours it asks you in the chat; your reply carries on the work.
+
+Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 20 other changes. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
 
 Agent mode replaces the former **Analyze case** button. Answers given to that button's questions in older cases are still passed to the chat.
 

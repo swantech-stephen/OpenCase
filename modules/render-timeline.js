@@ -111,7 +111,7 @@ window.renderTimeline = function renderTimeline() {
         .replace(/§\[([^\]]+)\]/g, (match, tag) => statuteTagHtml(tag));
 
       return `
-        <div class="timeline-item">
+        <div class="timeline-item" data-timeline-index="${idx}">
           <div class="timeline-row">
             <div class="timeline-main">
               <span class="timeline-date ${dateVal ? "" : "is-undated"}">${dateVal ? esc(dateVal) : "Undated"}</span>
