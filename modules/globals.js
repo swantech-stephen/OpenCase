@@ -73,6 +73,8 @@ var caseChatRun = null;
 
 // References of the page images this browser holds for the case (see case-browser-storage.js, issue #70)
 var storedCaseImageRefs = new Set();
+// Earlier versions of the case for Undo and History (case-history.js, issue #94)
+var caseHistory = null;
 
 var TIMELINE_STATUS_LABELS = { Pending: "Not yet answered", Admitted: "Admitted", Denied: "Denied", Objection: "Objected" };
 
@@ -135,6 +137,7 @@ if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
 if (typeof documentView !== 'undefined') window.documentView = documentView;
 if (typeof caseChatRun !== 'undefined') window.caseChatRun = caseChatRun;
 if (typeof storedCaseImageRefs !== 'undefined') window.storedCaseImageRefs = storedCaseImageRefs;
+if (typeof caseHistory !== 'undefined') window.caseHistory = caseHistory;
 if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS = TIMELINE_STATUS_LABELS;
 if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES = TIMELINE_STATUS_BADGES;
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;

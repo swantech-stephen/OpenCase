@@ -15,6 +15,7 @@ window.loadSampleMatter = async function loadSampleMatter(key) {
   }
 
   closeDraftEditor();
+  checkpointCase(`loading the sample "${sample.label}"`);
   caseData = structuredClone(sample.data);
   editingState = null;
   normalizeCaseData();
