@@ -90,6 +90,10 @@ window.renderTimeline = function renderTimeline() {
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
               ${servedOnField("edit-tl-served", t.servedOn)}
+              <div class="field">
+                <label class="field-label" for="edit-tl-location">Location (optional, for the story export)</label>
+                <input id="edit-tl-location" class="field-input" type="text" value="${esc(t.location || "")}" placeholder="33.7490, -84.3880 or a Google Maps link" />
+              </div>
               <div class="field" style="grid-column: 1 / -1; margin-top: 4px;">
                 <label class="field-checkbox" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                   <input type="checkbox" id="edit-tl-filed" ${t.filed ? "checked" : ""} />
@@ -128,6 +132,7 @@ window.renderTimeline = function renderTimeline() {
               <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveTimelineItem(${idx})" title="Delete">${icon("trash", "Delete event")}</button>
             </span>
           </div>
+          ${typeof t === 'object' && t.location ? timelineLocationHtml(t.location) : ''}
           ${responseVal ? `<div class="timeline-response"><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
           ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
         </div>

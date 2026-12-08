@@ -40,6 +40,12 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 
 ![The case binder preview with the caption and exhibit index](docs/screenshots/binder.png)
 
+### The chronology as a story on a globe
+
+**More → Export chronology as a story (God's Eye View)** saves the chronology as a scene file for [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view), an open-source 3D globe. Each event becomes a camera shot, titled with its date and text. Import the file in God's Eye View's Scenes panel to play the events in order.
+
+An event's place comes from its **Location** (in the event's edit form: coordinates such as `33.7490, -84.3880`, or a pasted Google Maps link), or else from the GPS in the metadata of the first photo exhibit it cites. An event with neither is shown at the place of the event before it. Nothing is looked up online.
+
 ### Chat and an agent that works on the case
 
 With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology and tagging documents, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).

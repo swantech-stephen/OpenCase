@@ -24,6 +24,8 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
       filed: document.getElementById("edit-tl-filed") ? document.getElementById("edit-tl-filed").checked : Boolean(before?.filed),
       servedOn: DiscoveryResponse.parseDate(document.getElementById("edit-tl-served")?.value)
     };
+    const location = document.getElementById("edit-tl-location")?.value.trim() ?? before?.location ?? "";
+    if (location) caseData.timeline[index].location = location;
 
   editingState = null;
   renderTimeline();
