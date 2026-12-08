@@ -1,0 +1,83 @@
+// Shared module: ExhibitRef
+// Works out what an exhibit tag such as #[Exhibit 1, Pg 2] points at (issue #81): an exhibit, the other side's
+// answer, or a discovery document, and optionally one of its pages. The labels mirror the tag dropdown
+// (show-tag-dropdown.js), and looser spellings the AI or a person may write ("Ex. 1, page 2") also match.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ExhibitRef = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  /** Lowercase, one spacing style, "Ex."/"Exh." → "exhibit", "Page"/"p." → "pg", no commas or trailing dots. */
+  function normalize(text) {
+    return String(text ?? "")
+      .toLowerCase()
+      .replace(/\bex(?:h(?:ibit)?)?\.?\s*(?=\d)/g, "exhibit ")
+      .replace(/\b(?:pages?|pgs?|pp?)\.?\s*(?=\d)/g, "pg ")
+      .replace(/[,;:\s]+/g, " ")
+      .replace(/[.\s]+$/, "")
+      .trim();
+  }
+
+  /** The document the dropdown names "Discovery N" unless it has its own (non-exhibit) id. */
+  function discoveryLabel(doc, index) {
+    return doc && doc.id && !String(doc.id).startsWith("Exhibit") ? doc.id : `Discovery ${index + 1}`;
+  }
+
+  /** Every label a tag may use, each with the place it points to. Documents first, then pages. */
+  function targets(caseData) {
+    const docs = [];
+    const pages = [];
+    const addDoc = (labels, target) => labels.filter(Boolean).forEach(l => docs.push({ key: normalize(l), target }));
+    const addPage = (labels, target) => labels.filter(Boolean).forEach(l => pages.push({ key: normalize(l), target }));
+    const data = caseData || {};
+
+    (Array.isArray(data.exhibits) ? data.exhibits : []).forEach((ex, index) => {
+      if (!ex) return;
+      addDoc([ex.id], { kind: "exhibit", index, page: null });
+      (ex.pages || []).forEach((pg, page) => addPage([pg && pg.pageLabel, `${ex.id}, Pg ${page + 1}`], { kind: "exhibit", index, page }));
+    });
+
+    const answerPages = data.answer && Array.isArray(data.answer.pages) ? data.answer.pages : null;
+    if (answerPages) {
+      addDoc(["Answer"], { kind: "answer", index: 0, page: null });
+      answerPages.forEach((pg, page) => addPage([pg && pg.pageLabel, `Answer, Pg ${page + 1}`], { kind: "answer", index: 0, page }));
+    }
+
+    (Array.isArray(data.discoveryFiles) ? data.discoveryFiles : []).forEach((doc, index) => {
+      if (!doc) return;
+      const label = discoveryLabel(doc, index);
+      addDoc([label, doc.id], { kind: "discovery", index, page: null });
+      (doc.pages || []).forEach((pg, page) => {
+        const raw = pg && pg.pageLabel ? String(pg.pageLabel).replace(/^Exhibit\s+\d+,\s*/i, `${label}, `) : "";
+        addPage([raw, `${label}, Pg ${page + 1}`], { kind: "discovery", index, page });
+      });
+    });
+
+    return { docs, pages };
+  }
+
+  /**
+   * What a tag (the text inside #[…]) points at: { kind: "exhibit" | "answer" | "discovery", index, page }, where
+   * page is a 0-based page index or null for the whole document. Null when nothing in the case matches.
+   * A page that doesn't exist ("Exhibit 1, Pg 9" of a 2-page exhibit) falls back to the whole document.
+   */
+  function resolve(caseData, tag) {
+    const key = normalize(tag);
+    if (!key) return null;
+    const { docs, pages } = targets(caseData);
+
+    const exact = pages.find(t => t.key === key) || docs.find(t => t.key === key);
+    if (exact) return { ...exact.target };
+
+    // "<document> pg 2", "<document> pg 2-3": find the document, then the (first) page
+    const m = key.match(/^(.*?) ?pg (\d+)(?: ?[-–] ?\d+)?$/);
+    const base = m ? m[1].trim() : key;
+    const doc = docs.find(t => t.key === base);
+    if (!doc) return null;
+    const pageIndex = m ? Number(m[2]) - 1 : null;
+    const page = pageIndex != null && pages.find(t =>
+      t.target.kind === doc.target.kind && t.target.index === doc.target.index && t.target.page === pageIndex);
+    return { ...doc.target, page: page ? pageIndex : null };
+  }
+
+  return { normalize, discoveryLabel, resolve };
+});

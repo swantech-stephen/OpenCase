@@ -90,7 +90,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
               ${filedBadge(item)}
             </div>
             <div class="discovery-text">${esc(item.text)}</div>
-            ${responded ? `<div class="discovery-response"><strong>${theirs ? "Your response" : "Response"}:</strong> ${esc(item.response)}</div>` : ""}
+            ${responded ? `<div class="discovery-response"><strong>${theirs ? "Your response" : "Response"}:</strong> ${esc(item.response).replace(/#\[([^\]]+)\]/g, (match, tag) => exhibitTagHtml(tag))}</div>` : ""}
             ${deadlineLineHtml(kind, item)}
           </div>
           <span class="row-actions">

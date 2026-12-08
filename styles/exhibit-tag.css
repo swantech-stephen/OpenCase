@@ -9,3 +9,16 @@
   font-weight: 600;
   font-size: 0.85em;
 }
+
+/* Tags in the workspace are buttons that jump to the exhibit they cite (issue #81) */
+button.exhibit-tag {
+  border: none;
+  font-family: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+
+button.exhibit-tag:hover { text-decoration: underline; }
+
+button.exhibit-tag:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
