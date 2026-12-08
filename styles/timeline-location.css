@@ -1,0 +1,9 @@
+/* Location line under a chronology event (issue #83) */
+#timelineList .timeline-location {
+  margin-top: 4px;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+#timelineList .timeline-location.is-unrecognized {
+  color: var(--danger);
+}
