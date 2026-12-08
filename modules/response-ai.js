@@ -14,6 +14,7 @@
   else root.ResponseAI = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
+  const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
   const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
   const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
@@ -63,9 +64,10 @@
       });
     });
 
-    const exhibits = (caseData.exhibits || []).map((ex, index) => ({
+    const exhibits = caseDocs().exhibits(caseData).map((ex, index) => ({
       number: index + 1,
       id: str(ex.id) || `Exhibit ${index + 1}`,
+      tags: caseDocs().customTags(ex),
       pages: Array.isArray(ex.pages) ? ex.pages.length : 0,
       description: clip(ex.userDescription || ex.description, MAX_ITEM_CHARS)
     })).filter(ex => ex.description && !/^(pending|no description generated)/i.test(ex.description));
@@ -141,7 +143,7 @@
 
     lines.push("", "EXHIBITS (evidence already in the case):");
     lines.push(ctx.exhibits.length
-      ? ctx.exhibits.map(e => `${e.id}${e.pages ? ` (${e.pages} ${e.pages === 1 ? "page" : "pages"})` : ""}: ${e.description}`).join("\n")
+      ? ctx.exhibits.map(e => `${e.id}${e.pages ? ` (${e.pages} ${e.pages === 1 ? "page" : "pages"})` : ""}${e.tags && e.tags.length ? ` [tags: ${e.tags.join(", ")}]` : ""}: ${e.description}`).join("\n")
       : "(none)");
     return lines.join("\n");
   }

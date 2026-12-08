@@ -50,11 +50,13 @@ window.searchTargetLookup = function searchTargetLookup(t) {
     case "exhibits":
     case "answer":
     case "discoveryFiles": {
-      const id = t.area === "exhibits" ? "exhibitList" : t.area === "answer" ? "answerList" : "discoveryList";
+      // Exhibits, the answer and discovery documents share one list, which may be filtered or sorted (issue #82)
+      const kind = t.area === "exhibits" ? "exhibit" : t.area === "answer" ? "answer" : "discovery";
       return {
-        container: document.getElementById(id),
+        container: document.getElementById("documentList"),
         find: () => {
-          const card = q(id, ":scope > .exhibit-card")[t.doc];
+          showDocumentKind(kind, t.doc || 0);
+          const card = document.querySelector(`#documentList .exhibit-card[data-ref-kind="${kind}"][data-ref-index="${t.doc || 0}"]`);
           if (!card || t.page == null) return card || null;
           return card.querySelectorAll(".page-card")[t.page] || card;
         }

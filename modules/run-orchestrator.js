@@ -1,8 +1,9 @@
 // Function Module: runOrchestrator
 window.runOrchestrator = async function runOrchestrator(notification = null) {
-  const exhibitSummaries = caseData.exhibits.map(e => ({
+  const exhibitSummaries = CaseDocs.exhibits(caseData).map(e => ({
     id: e.id,
     source: e.sourceFile,
+    tags: CaseDocs.customTags(e),
     userDescription: e.userDescription || "None provided",
     description: e.description,
     relevance: e.relevance

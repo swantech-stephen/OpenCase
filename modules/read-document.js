@@ -5,7 +5,7 @@
  *
  * Options:
  * - `docType`: "answer" (default) | "discovery"
- * - `doc`: optional document object with `.pages` (defaults to `caseData.answer` for answers, or the latest discovery upload)
+ * - `doc`: optional document object with `.pages` (defaults to `CaseDocs.answer(caseData)` for answers, or the latest discovery upload)
  * - `setName`: label for discovery sets (e.g., "Defendant's 1st Discovery"), defaults to `doc.title` or "Set 1"
  * - `auto`: true when triggered automatically on upload
  */
@@ -21,7 +21,7 @@ window.readDocument = async function readDocument({
   if (window.answerReadRunning || window.docReadRunning) return;
 
   // Resolve which document object to read
-  const targetDoc = doc || (isDiscovery ? caseData.discoveryDoc : caseData.answer);
+  const targetDoc = doc || (isDiscovery ? caseData.discoveryDoc : CaseDocs.answer(caseData));
   const docLabel = isDiscovery ? "discovery requests" : "answer";
   const logTitle = isDiscovery ? "Reading Discovery" : "Reading the Answer";
 

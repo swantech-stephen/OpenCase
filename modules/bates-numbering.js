@@ -3,6 +3,7 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.BatesNumbering = factory();
 })(typeof self !== "undefined" ? self : this, function () {
+  const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   const DEFAULT_DIGITS = 6;
   const DEFAULT_START = 1;
 
@@ -28,7 +29,7 @@
 
   function calculateExhibitBates(caseData) {
     const config = getBatesConfig(caseData);
-    const exhibits = (caseData && caseData.exhibits) || [];
+    const exhibits = caseDocs().exhibits(caseData); // the documents tagged as evidence (case-documents.js)
     let currentNumber = config.startNumber;
 
     const exhibitResults = exhibits.map((ex) => {
@@ -78,11 +79,8 @@
   }
 
   function updateCaseBates(caseData) {
-    if (!caseData || !Array.isArray(caseData.exhibits)) {
-      return calculateExhibitBates(caseData);
-    }
     const calculation = calculateExhibitBates(caseData);
-    caseData.exhibits.forEach((ex, idx) => {
+    caseDocs().exhibits(caseData).forEach((ex, idx) => {
       const match = calculation.exhibits[idx];
       if (!match) return;
       ex.batesStart = match.batesStart;

@@ -6,6 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ExhibitRef = factory();
 })(typeof self !== "undefined" ? self : this, function () {
+  const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   /** Lowercase, one spacing style, "Ex."/"Exh." → "exhibit", "Page"/"p." → "pg", no commas or trailing dots. */
   function normalize(text) {
     return String(text ?? "")
@@ -30,19 +31,21 @@
     const addPage = (labels, target) => labels.filter(Boolean).forEach(l => pages.push({ key: normalize(l), target }));
     const data = caseData || {};
 
-    (Array.isArray(data.exhibits) ? data.exhibits : []).forEach((ex, index) => {
+    const store = caseDocs(); // uploaded documents by tag (case-documents.js); either shape of saved case works
+    store.exhibits(data).forEach((ex, index) => {
       if (!ex) return;
       addDoc([ex.id], { kind: "exhibit", index, page: null });
       (ex.pages || []).forEach((pg, page) => addPage([pg && pg.pageLabel, `${ex.id}, Pg ${page + 1}`], { kind: "exhibit", index, page }));
     });
 
-    const answerPages = data.answer && Array.isArray(data.answer.pages) ? data.answer.pages : null;
+    const answerDoc = store.answer(data);
+    const answerPages = answerDoc && Array.isArray(answerDoc.pages) ? answerDoc.pages : null;
     if (answerPages) {
       addDoc(["Answer"], { kind: "answer", index: 0, page: null });
       answerPages.forEach((pg, page) => addPage([pg && pg.pageLabel, `Answer, Pg ${page + 1}`], { kind: "answer", index: 0, page }));
     }
 
-    (Array.isArray(data.discoveryFiles) ? data.discoveryFiles : []).forEach((doc, index) => {
+    store.discovery(data).forEach((doc, index) => {
       if (!doc) return;
       const label = discoveryLabel(doc, index);
       addDoc([label, doc.id], { kind: "discovery", index, page: null });

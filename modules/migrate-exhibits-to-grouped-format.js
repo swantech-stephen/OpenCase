@@ -1,10 +1,10 @@
 // Function Module: migrateExhibitsToGroupedFormat
 window.migrateExhibitsToGroupedFormat = function migrateExhibitsToGroupedFormat() {
-  if (!caseData || !Array.isArray(caseData.exhibits)) return;
+  if (!caseData) return;
 
   let migrated = false;
 
-  caseData.exhibits.forEach((ex, idx) => {
+  CaseDocs.exhibits(caseData).forEach((ex, idx) => {
     // Check if exhibit is in the old flat format (has imageBase64 or rawText directly on the object)
     if (!ex.pages || !Array.isArray(ex.pages)) {
       migrated = true;

@@ -1,6 +1,6 @@
 // Function Module: confirmRemoveExhibit
 window.confirmRemoveExhibit = async function confirmRemoveExhibit(exIndex) {
-  const ex = caseData.exhibits[exIndex];
+  const ex = CaseDocs.exhibits(caseData)[exIndex];
   if (!ex) return;
   const confirmed = await confirmDialog({
     title: `Delete ${ex.id}?`,

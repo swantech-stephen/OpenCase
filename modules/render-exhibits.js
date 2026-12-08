@@ -1,12 +1,13 @@
 // Function Module: renderExhibits
+// Exhibits are drawn in the combined document list (render-document-list.js, issue #82): this file builds the
+// exhibit cards and the Bates / metadata bars above the list.
 window.renderExhibits = function renderExhibits() {
-  const listEl = document.getElementById("exhibitList");
-  if (!listEl) return;
+  renderDocumentList();
+}
 
-  if (!caseData.exhibits || caseData.exhibits.length === 0) {
-    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No exhibits yet.</p>`;
-    return;
-  }
+/** Bates and missing-metadata bars for the exhibits. Also brings each exhibit's Bates range up to date. */
+window.exhibitListBarsHtml = function exhibitListBarsHtml() {
+  if (!CaseDocs.exhibits(caseData) || CaseDocs.exhibits(caseData).length === 0) return "";
 
   if (window.BatesNumbering) {
     window.BatesNumbering.updateCaseBates(caseData);
@@ -20,19 +21,21 @@ window.renderExhibits = function renderExhibits() {
     </div>
   ` : "";
 
-  const missingMetadata = caseData.exhibits.filter(exhibitNeedsMetadata).length;
+  const missingMetadata = CaseDocs.exhibits(caseData).filter(exhibitNeedsMetadata).length;
   const metadataNotice = missingMetadata ? `
     <div class="meta-notice">
       <span>${missingMetadata} exhibit${missingMetadata === 1 ? " has" : "s have"} an original file but no metadata yet.</span>
       <button type="button" class="btn-action" onclick="readExhibitMetadata()">${icon("info")} Read metadata</button>
     </div>` : "";
 
-  const allBar = caseData.exhibits.length > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("exhibit:")}</div>` : "";
+  return batesBar + metadataNotice;
+}
 
-  listEl.innerHTML = batesBar + metadataNotice + allBar + caseData.exhibits.map((ex, exIdx) => {
+/** One exhibit's card (or its edit form). */
+window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
-    const isLastEx = exIdx === caseData.exhibits.length - 1;
+    const isLastEx = exIdx === CaseDocs.exhibits(caseData).length - 1;
     const pageCount = (ex.pages || []).length;
 
     if (isEditing) {
@@ -94,6 +97,7 @@ window.renderExhibits = function renderExhibits() {
           ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
+        ${documentTagsRowHtml("exhibit", exIdx, ex)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>
@@ -121,5 +125,4 @@ window.renderExhibits = function renderExhibits() {
         </div>
       </div>
     `;
-  }).join("");
 }

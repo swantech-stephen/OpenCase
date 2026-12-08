@@ -45,5 +45,22 @@
     --editor-save-bg: #237a36;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+    /* Custom document tag colors (issue #82): a soft background and readable text for each */
+    --tag-blue-bg: #1d2d47;
+    --tag-blue-text: #a9c7f2;
+    --tag-green-bg: #163323;
+    --tag-green-text: #8fdcae;
+    --tag-amber-bg: #3a2a10;
+    --tag-amber-text: #f3c37a;
+    --tag-red-bg: #3d1c1a;
+    --tag-red-text: #f4a39b;
+    --tag-purple-bg: #2c2142;
+    --tag-purple-text: #cdb6f4;
+    --tag-teal-bg: #13322f;
+    --tag-teal-text: #86dcd2;
+    --tag-pink-bg: #3a1c2b;
+    --tag-pink-text: #f2a9cb;
+    --tag-gray-bg: #272d36;
+    --tag-gray-text: #c3cad5;
   }
 }

@@ -1,0 +1,114 @@
+/* Tags on uploaded documents (issue #82): the category tag, custom tags in their colors, and the tag manager */
+#documentList .doc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 2px;
+}
+
+.doc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.6;
+  border: 1px solid transparent;
+}
+
+.doc-tag-name,
+.doc-tag-remove,
+button.doc-tag-standard {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.doc-tag-name { padding: 0 2px 0 8px; }
+.doc-tag-name:hover { text-decoration: underline; }
+.doc-tag-remove { padding: 0 7px 0 3px; opacity: 0.7; font-size: 0.95em; }
+.doc-tag-remove:hover { opacity: 1; }
+.doc-tag button:focus-visible,
+button.doc-tag-standard:focus-visible,
+.doc-tag-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 999px; }
+
+/* The category tag: same shape, the app's accent colors, a little bolder border */
+button.doc-tag-standard {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+button.doc-tag-standard:hover { border-color: var(--accent); }
+button.doc-tag-standard svg { width: 12px; height: 12px; }
+
+.doc-tag-add {
+  background: none;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  padding: 0 8px;
+  cursor: pointer;
+}
+.doc-tag-add:hover { color: var(--text); border-color: var(--text-muted); }
+
+.doc-tag-input {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 1px 8px;
+  width: 11em;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Custom tag colors (tokens in variables.css): chips, toolbar filters and the manager's color menu */
+.doc-tag-blue { background: var(--tag-blue-bg); color: var(--tag-blue-text); }
+.doc-tag-green { background: var(--tag-green-bg); color: var(--tag-green-text); }
+.doc-tag-amber { background: var(--tag-amber-bg); color: var(--tag-amber-text); }
+.doc-tag-red { background: var(--tag-red-bg); color: var(--tag-red-text); }
+.doc-tag-purple { background: var(--tag-purple-bg); color: var(--tag-purple-text); }
+.doc-tag-teal { background: var(--tag-teal-bg); color: var(--tag-teal-text); }
+.doc-tag-pink { background: var(--tag-pink-bg); color: var(--tag-pink-text); }
+.doc-tag-gray { background: var(--tag-gray-bg); color: var(--tag-gray-text); }
+
+/* A tag filter keeps its color; pressed, it gets a solid border in the tag's text color */
+.side-filter-btn.doc-tag-filter { border-color: transparent; }
+.side-filter-btn.doc-tag-filter[aria-pressed="true"] { background: inherit; color: inherit; border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.side-filter-btn.doc-tag-filter.doc-tag-blue[aria-pressed="true"] { background: var(--tag-blue-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-green[aria-pressed="true"] { background: var(--tag-green-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-amber[aria-pressed="true"] { background: var(--tag-amber-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-red[aria-pressed="true"] { background: var(--tag-red-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-purple[aria-pressed="true"] { background: var(--tag-purple-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-teal[aria-pressed="true"] { background: var(--tag-teal-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-pink[aria-pressed="true"] { background: var(--tag-pink-bg); }
+.side-filter-btn.doc-tag-filter.doc-tag-gray[aria-pressed="true"] { background: var(--tag-gray-bg); }
+
+/* Manage tags dialog: a little wider than the default dialog, and the rows fit inside it */
+.app-dialog:has(.tag-manager) { width: min(600px, calc(100vw - 32px)); }
+.tag-manager { display: grid; gap: 6px; }
+.tag-manager-head,
+.tag-manager-row {
+  display: grid;
+  grid-template-columns: minmax(6.5em, auto) minmax(0, 1fr) auto 3.2em;
+  gap: 8px;
+  align-items: center;
+}
+.tag-manager-row .field-input { min-width: 0; }
+.tag-manager-head { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+.tag-manager-color { font-weight: 600; }
+.tag-manager-count { font-size: 0.85rem; }
+.tag-manager-delete { display: flex; justify-content: center; }

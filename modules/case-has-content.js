@@ -1,8 +1,8 @@
 // Function Module: caseHasContent
 window.caseHasContent = function caseHasContent() {
   const info = caseData.caseInfo || {};
-  return caseData.exhibits.length > 0
-    || (caseData.answer?.pages || []).length > 0
+  return CaseDocs.exhibits(caseData).length > 0
+    || (CaseDocs.answer(caseData)?.pages || []).length > 0
     || (caseData.timeline || []).length > 0
     || (caseData.drafts || []).length > 0
     || Object.keys(DISCOVERY_SETS).some(kind => (caseData[kind] || []).length > 0)

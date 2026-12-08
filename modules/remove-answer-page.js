@@ -1,6 +1,7 @@
 // Function Module: removeAnswerPage
 window.removeAnswerPage = async function removeAnswerPage(pageIndex) {
-  const pages = caseData.answer?.pages;
+  const answer = CaseDocs.answer(caseData);
+  const pages = answer?.pages;
   if (!pages?.[pageIndex]) return;
   const isLastPage = pages.length === 1;
   const confirmed = await confirmDialog({
@@ -11,7 +12,7 @@ window.removeAnswerPage = async function removeAnswerPage(pageIndex) {
   });
   if (!confirmed) return;
   pages.splice(pageIndex, 1);
-  if (pages.length === 0) delete caseData.answer;
+  if (pages.length === 0) CaseDocs.remove(caseData, answer);
   relabelAnswerPages();
   renderAll();
 }

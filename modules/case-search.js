@@ -8,6 +8,7 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.CaseSearch = factory();
 })(typeof self !== "undefined" ? self : this, function () {
+  const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   const MIN_QUERY = 2;
   const SNIPPET_RADIUS = 48;
   const MAX_PER_FIELD = 5;
@@ -77,6 +78,7 @@
       add(area, label, "Description", doc.userDescription, group);
       add(area, label, "Attorney notes", doc.attorneyDescription, group);
       add(area, label, "AI summary", doc.description, group);
+      add(area, label, "Tags", caseDocs().customTags(doc).join(", "), group);
       const metaText = (Array.isArray(doc.metadata) ? doc.metadata : []).flatMap(m => flatten(m && m.fields)).join("\n");
       add(area, label, "Metadata", metaText, group);
       (Array.isArray(doc.pages) ? doc.pages : []).forEach((page, pageIdx) => {
@@ -89,9 +91,12 @@
       });
     };
 
-    (c.exhibits || []).forEach((ex, i) => addDocument("exhibits", ex, i, `Exhibit ${i + 1}`));
-    if (c.answer) addDocument("answer", c.answer, 0, "Answer");
-    (c.discoveryFiles || []).forEach((d, i) => addDocument("discoveryFiles", d, i, `Discovery ${i + 1}`));
+    // Uploaded documents, by what they are tagged (case-documents.js); either shape of saved case works
+    const docs = caseDocs();
+    docs.exhibits(c).forEach((ex, i) => addDocument("exhibits", ex, i, str(ex.id) || `Exhibit ${i + 1}`));
+    const answerDoc = docs.answer(c);
+    if (answerDoc) addDocument("answer", answerDoc, 0, "Answer");
+    docs.discovery(c).forEach((d, i) => addDocument("discoveryFiles", d, i, str(d.id) || `Discovery ${i + 1}`));
 
     (c.clerkCalendarEvents || []).forEach((evt, i) => {
       if (!evt) return;

@@ -1,6 +1,6 @@
 // Function Module: reimportExhibit
 window.reimportExhibit = async function reimportExhibit(index, question = null, pageNumbers = null) {
-  const ex = caseData.exhibits[index];
+  const ex = CaseDocs.exhibits(caseData)[index];
   if (!ex) return;
 
   const isDefense = (caseData.partyRole || "").toUpperCase() === "DEFENDANT";
@@ -70,7 +70,7 @@ window.reimportExhibit = async function reimportExhibit(index, question = null, 
     stage: caseData.stage,
     timeline: caseData.timeline || [],
     counts: countsForAi(),
-    exhibits: (caseData.exhibits || []).map(e => ({
+    exhibits: CaseDocs.exhibits(caseData).map(e => ({
       id: e.id,
       description: e.description
     }))
@@ -164,14 +164,14 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
       finalRelevance = `${newRelevanceStr}\n\n${finalRelevance}`.trim();
     }
 
-    caseData.exhibits[index] = {
-      ...ex,
+    // Written onto the exhibit itself, which may have been renumbered while the AI was working
+    Object.assign(ex, {
       description: finalDescription,
       relevance: finalRelevance,
       lastAnalyzedQuestion: question || ex.lastAnalyzedQuestion || null,
       lastAnalyzedPages: targetPagesWithIndices.map(p => p.pageNumber),
       isAnalyzing: false
-    };
+    });
 
     saveCaseState();
     renderAll();
@@ -179,9 +179,7 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
     
   } catch (err) {
     logAI("Error", `Re-analysis failed for ${ex.id}: ${err.message}`);
-    if (caseData.exhibits[index]) {
-      caseData.exhibits[index].isAnalyzing = false;
-    }
+    ex.isAnalyzing = false;
     renderAll();
   }
 }

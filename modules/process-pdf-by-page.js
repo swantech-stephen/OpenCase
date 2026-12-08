@@ -5,33 +5,19 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
-    if (mode === 'exhibits') {
-      if (!caseData.exhibits) caseData.exhibits = [];
-      // With an exhibit's "Page" button clicked, the pages join that exhibit instead of starting a new one
-      if (targetAppendExhibitIndex === null || !caseData.exhibits[targetAppendExhibitIndex]) {
-        window._currentPdfGroup = {
-          id: `Exhibit ${caseData.exhibits.length + 1}`,
+    if (mode === 'exhibits' || mode === 'discovery') {
+      // A new tagged document (case-documents.js) for this PDF, unless a document's "Page" button was clicked:
+      // then the pages join that document instead
+      const kind = mode === 'discovery' ? "discovery" : "exhibit";
+      const appendIndex = kind === "discovery" ? targetAppendDiscoveryIndex : targetAppendExhibitIndex;
+      if (appendIndex === null || !CaseDocs.ofKind(caseData, kind)[appendIndex]) {
+        window._currentPdfGroup = CaseDocs.add(caseData, {
           name: file.name,
           userDescription: "",
           description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
           relevance: "Pending AI analysis...",
           pages: []
-        };
-        caseData.exhibits.push(window._currentPdfGroup);
-      }
-    } else if (mode === 'discovery') {
-      if (!caseData.discoveryFiles) caseData.discoveryFiles = [];
-      // With a document's "Page" button clicked, the pages join that document instead of starting a new one
-      if (targetAppendDiscoveryIndex === null || !caseData.discoveryFiles[targetAppendDiscoveryIndex]) {
-        window._currentPdfGroup = {
-          id: `Discovery ${caseData.discoveryFiles.length + 1}`,
-          name: file.name,
-          userDescription: "",
-          description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
-          relevance: "Pending AI analysis...",
-          pages: []
-        };
-        caseData.discoveryFiles.push(window._currentPdfGroup);
+        }, kind);
       }
     } else if (mode === 'clerk') {
       if (!caseData.clerkDocs) caseData.clerkDocs = [];

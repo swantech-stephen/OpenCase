@@ -5,9 +5,7 @@
 window.renderAllNow = function renderAllNow() {
   syncRoleUI();
   renderMatterHeader();
-  renderExhibits();
-  renderAnswer();
-  renderDiscoveryDocs();
+  renderDocumentList(); // exhibits, the answer and discovery documents (issue #82)
   renderClerkDocs();
   renderClerkCalendar();
   renderActionItems();

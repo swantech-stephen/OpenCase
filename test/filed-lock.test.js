@@ -84,7 +84,9 @@ test("filed flag on interrogatories and requests for production survives loading
     DiscoveryResponse: require("../modules/discovery-response"),
     Jurisdictions: require("../modules/jurisdictions"),
     PrecedentSearch: require("../modules/precedent-search"),
+    CaseDocs: require("../modules/case-documents"),
     migrateClaimToCounts() {},
+    migrateExhibitsToGroupedFormat() {},
     caseHasContent: () => true,
     newDiscoveryId: () => "new-id",
     newDraftId: () => "draft-id"
@@ -102,4 +104,6 @@ test("filed flag on interrogatories and requests for production survives loading
   assert.equal(data.timeline[0].filed, true);
   assert.equal(data.counts[0].filed, true);
   assert.equal(data.interrogatories[0].text, "Identify all employees present");
+  // A case saved before tagged documents comes out with a (here empty) documents list (issue #82)
+  assert.deepEqual(data.documents, []);
 });

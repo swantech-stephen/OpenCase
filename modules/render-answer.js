@@ -1,16 +1,16 @@
 // Function Module: renderAnswer
+// The answer is drawn in the combined document list (render-document-list.js, issue #82); this file builds its card.
 window.renderAnswer = function renderAnswer() {
-  const listEl = document.getElementById("answerList");
-  if (!listEl) return;
+  renderDocumentList();
+}
 
-  const answer = caseData.answer;
-  if (!answer || !Array.isArray(answer.pages) || answer.pages.length === 0) {
-    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No answer uploaded yet.</p>`;
-    return;
-  }
+/** The answer's card (or its edit form); empty when there is no answer. */
+window.answerCardHtml = function answerCardHtml() {
+  const answer = CaseDocs.answer(caseData);
+  if (!answer || !Array.isArray(answer.pages) || answer.pages.length === 0) return "";
 
   if (editingState?.category === 'answer') {
-    listEl.innerHTML = `
+    return `
       <div class="exhibit-card is-editing">
         <strong>Editing the answer</strong>
         <div class="field" style="margin-top: 8px;">
@@ -31,7 +31,6 @@ window.renderAnswer = function renderAnswer() {
         </div>
       </div>
     `;
-    return;
   }
 
   const pageCount = answer.pages.length;
@@ -57,12 +56,13 @@ window.renderAnswer = function renderAnswer() {
   // Collapsible like an exhibit (issue #76); the choice is saved per case with the other sections
   const sectionId = "answer";
   const open = collapseIsOpen(sectionId, true);
-  listEl.innerHTML = `
+  return `
     <div class="exhibit-card" data-ref-kind="answer" data-ref-index="0">
       <div class="exhibit-card-head">
         ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">Answer</span>`)}
         <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
       </div>
+      ${documentTagsRowHtml("answer", 0, answer)}
       <div ${collapseBodyAttrs(sectionId, open)}>
       <div class="exhibit-toolbar">
         <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>

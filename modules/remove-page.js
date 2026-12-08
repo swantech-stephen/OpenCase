@@ -1,6 +1,6 @@
 // Function Module: removePage
 window.removePage = async function removePage(exIndex, pageIndex) {
-  const exhibit = caseData.exhibits[exIndex];
+  const exhibit = CaseDocs.exhibits(caseData)[exIndex];
   if (!exhibit) return;
   const isLastPage = exhibit.pages.length === 1;
   const confirmed = await confirmDialog({
@@ -15,7 +15,7 @@ window.removePage = async function removePage(exIndex, pageIndex) {
 
   // If no pages left, delete the entire exhibit container
   if (exhibit.pages.length === 0) {
-    caseData.exhibits.splice(exIndex, 1);
+    CaseDocs.remove(caseData, exhibit);
   }
 
   reindexExhibits();

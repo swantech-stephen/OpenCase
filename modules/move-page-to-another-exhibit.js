@@ -1,10 +1,12 @@
 // Function Module: movePageToAnotherExhibit
 window.movePageToAnotherExhibit = async function movePageToAnotherExhibit(sourceExIdx, pageIdx) {
-  const sourceGroup = caseData.exhibits[sourceExIdx];
+  const exhibits = CaseDocs.exhibits(caseData);
+  const sourceGroup = exhibits[sourceExIdx];
+  if (!sourceGroup) return;
   const pageToMove = sourceGroup.pages[pageIdx];
 
   // Every other exhibit is a possible destination
-  const options = caseData.exhibits
+  const options = exhibits
     .map((ex, idx) => ({ value: String(idx), label: `${ex.id} (${(ex.pages || []).length} page${(ex.pages || []).length === 1 ? "" : "s"})${ex.userDescription ? `: ${ex.userDescription}` : ""}` }))
     .filter(opt => Number(opt.value) !== sourceExIdx);
 
@@ -24,7 +26,7 @@ window.movePageToAnotherExhibit = async function movePageToAnotherExhibit(source
   const targetExIdx = Number(selection);
 
   // Perform the transfer
-  const targetGroup = caseData.exhibits[targetExIdx];
+  const targetGroup = exhibits[targetExIdx];
   
   // Remove page from source
   sourceGroup.pages.splice(pageIdx, 1);
@@ -34,7 +36,7 @@ window.movePageToAnotherExhibit = async function movePageToAnotherExhibit(source
 
   // If source exhibit is now empty, remove the empty container
   if (sourceGroup.pages.length === 0) {
-    caseData.exhibits.splice(sourceExIdx, 1);
+    CaseDocs.remove(caseData, sourceGroup);
   }
 
   // Update indexes, save state, and refresh UI

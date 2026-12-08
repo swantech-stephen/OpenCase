@@ -155,6 +155,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
       number: index + 1,
       id: ex.id || `Exhibit ${index + 1}`,
       sourceFile: ex.sourceFile || "",
+      tags: CaseDocs.customTags(ex),
       description: ex.userDescription || ex.description || "",
       summary: ex.description || "",
       relevance: ex.relevance || "",
@@ -171,8 +172,8 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         claimSummary: caseData.claimSummary || "",
         relief: caseData.relief || "",
         counts: {
-          exhibits: (caseData.exhibits || []).length,
-          hasAnswer: Boolean((caseData.answer?.pages || []).length > 0),
+          exhibits: (CaseDocs.exhibits(caseData) || []).length,
+          hasAnswer: Boolean((CaseDocs.answer(caseData)?.pages || []).length > 0),
           timeline: (caseData.timeline || []).length,
           interrogatories: (caseData.interrogatories || []).length,
           documentRequests: (caseData.documentRequests || []).length,
@@ -204,7 +205,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
     }
 
     case "get_exhibit": {
-      const exhibits = caseData.exhibits || [];
+      const exhibits = CaseDocs.exhibits(caseData) || [];
       if (!exhibits.length) return { error: "No exhibits uploaded yet." };
 
       if (!args.exhibitId) {
@@ -212,6 +213,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
           number: i + 1,
           id: ex.id || `Exhibit ${i + 1}`,
           sourceFile: ex.sourceFile || "",
+          tags: CaseDocs.customTags(ex),
           description: ex.userDescription || ex.description || "",
           pageCount: Array.isArray(ex.pages) ? ex.pages.length : 1
         }));
@@ -229,7 +231,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
     }
 
     case "get_answer": {
-      const answer = caseData.answer;
+      const answer = CaseDocs.answer(caseData);
       if (!answer || (!answer.description && !(answer.pages || []).length)) {
         return { error: "No Answer document uploaded yet." };
       }
@@ -267,7 +269,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         }
       });
 
-      (caseData.exhibits || []).forEach((ex, i) => {
+      (CaseDocs.exhibits(caseData) || []).forEach((ex, i) => {
         const formatted = formatExhibit(ex, i);
         if (`${formatted.description} ${formatted.relevance} ${formatted.text}`.toLowerCase().includes(q)) {
           matches.exhibits.push({ id: formatted.id, description: formatted.description, snippet: formatted.text.slice(0, 400) });

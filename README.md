@@ -36,6 +36,17 @@ JWT_SECRET=<long random value>
 
 Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
 
+## Documents
+
+Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Each document carries tags:
+
+- **A category tag**: Evidence, Answer (the other side's answer) or Discovery. Every document has exactly one, and it decides how OpenCase treats the document: exhibits get Bates numbers, the answer can be read into the timeline and counts, discovery documents can be ingested. Click it to move the document to another category; its pages, original files, notes and other tags go with it. Exhibits are renumbered, and a document made the answer when there already is one adds its pages to that answer.
+- **Your own tags** ("Medical", "Key"), added with **+ Tag** and removed with ×. Clicking a tag shows only the documents that have it. **Manage tags** renames (renaming onto another tag merges them), recolors or deletes a tag on every document at once.
+
+The buttons above the list filter by category or by tag, each with a count. **Sort by** orders the list by category, name, page count or tag. Tags are searched by Ctrl+F and listed with each exhibit for the AI.
+
+Cases saved before tags existed (with separate exhibit, answer and discovery lists) open as before: they are converted when they load, and keep everything.
+
 ## Viewing pages
 
 Every page of an exhibit, the answer, a discovery document or a court document has a **View** button (the expand icon); clicking the thumbnail does the same. It opens the page at full size in a viewer with previous / next page (arrow keys), zoom (buttons, `+` / `-` / `0`, ctrl + wheel, pinch), drag to move a zoomed page (Shift + arrows from the keyboard), rotate 90° (`R`), a download button for the original file, and close (Esc, the backdrop or the close button). Pages that are only text show the extracted text instead. Zoom and rotate are CSS transforms, so a large scan is decoded once. The code is in `modules/open-page-viewer.js` and the other `page-viewer-*.js` files.
@@ -50,7 +61,7 @@ When an exhibit file is uploaded, OpenCase reads the details stored inside the u
 
 The details show in a collapsible **File metadata** panel on each exhibit and print in a **File details** block on the first page made from each file in the exported binder. GPS is shown as coordinates only; no map is loaded. A file with nothing embedded, or one that can't be read, still gets its file details.
 
-Exhibits uploaded before this existed show **Read metadata** in the Evidence list; it reads the stored originals on request. Exhibits with no stored original can't be read.
+Exhibits uploaded before this existed show **Read metadata** in the document list; it reads the stored originals on request. Exhibits with no stored original can't be read.
 
 ## AI features
 
@@ -77,7 +88,7 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 
 ### Reading the answer
 
-When you upload the other side's answer (or press **Read the answer** on it), OpenCase reads its text and proposes updates to the case:
+When you make a document the other side's answer (with its category tag) or press **Read the answer** on it, OpenCase reads its text and proposes updates to the case:
 
 - Each timeline item (these are the requests for admission, numbered in timeline order) can move to Admitted, Denied or Objected, with a note quoting the answer and its page.
 - Each count gets the answer's response and any affirmative defenses in its answer field. Defenses aimed at the whole complaint are added to every count.
@@ -88,7 +99,7 @@ A review window lists every proposed change with the current value, the proposed
 
 ### Ingesting discovery documents
 
-Each document under **Discovery Documents** has an **Ingest** button. It reads the document and proposes its numbered requests for the case:
+Each discovery document (a document whose category tag is **Discovery**) has an **Ingest** button. It reads the document and proposes its numbered requests for the case:
 
 - Interrogatories and requests for production go to the interrogatories and requests for production lists.
 - Requests for admission go to the timeline, where each item is a request for admission.

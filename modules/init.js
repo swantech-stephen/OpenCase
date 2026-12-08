@@ -1,15 +1,13 @@
 // Initialization & Event Listeners
 
-const discoveryDropZone = document.getElementById("discoveryDropZone");
 const discoveryInput = document.getElementById("discoveryInput");
 
+// One drop zone for every document; each upload starts as evidence (issue #82)
 setupDropZone(dropZone, fileInput, 'exhibits');
 
-setupDropZone(answerDropZone, answerFileInput, 'answer');
-
-if (discoveryDropZone && discoveryInput) {
-  setupDropZone(discoveryDropZone, discoveryInput, 'discovery');
-}
+// The answer and discovery documents have no drop zone of their own, only file pickers for their "Page" buttons
+setupDropZone(null, answerFileInput, 'answer');
+setupDropZone(null, discoveryInput, 'discovery');
 
 document.addEventListener("DOMContentLoaded", loadCaseState);
 

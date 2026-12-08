@@ -1,0 +1,28 @@
+/* Filter and sort bar above the combined document list in the left sidebar (issue #82) */
+#sidebar-left .document-toolbar:empty { display: none; }
+
+#sidebar-left .document-toolbar {
+  margin: 14px 0 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+#sidebar-left .document-filter { margin-bottom: 8px; }
+
+#sidebar-left .document-toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#sidebar-left .document-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#sidebar-left .document-sort .field-label { margin: 0; white-space: nowrap; }
+
+#sidebar-left .document-sort .field-input { width: auto; padding-top: 4px; padding-bottom: 4px; }

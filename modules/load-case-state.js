@@ -3,6 +3,7 @@ window.loadCaseState = async function loadCaseState() {
   // The demo never reads or writes a saved case, even for a signed-in visitor
   if (IS_DEMO) return startDemoWorkspace();
   let restoredFromCloud = false;
+  let wasInSync = false;
   checkAiAvailability();
   try {
     const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null));
@@ -11,11 +12,13 @@ window.loadCaseState = async function loadCaseState() {
     if (window.idbKeyval) {
       await idbKeyval.del(LEGACY_CASE_STORAGE_KEY);
       const stored = caseStorageKey ? await idbKeyval.get(caseStorageKey) : null;
-      if (stored && Array.isArray(stored.caseData?.exhibits)) {
+      if (stored && CaseDocs.looksLikeCase(stored.caseData)) {
         caseData = stored.caseData;
         cloudSyncHash = stored.cloudSyncHash ?? null;
         cloudSyncedAt = stored.cloudSyncedAt ?? null;
-        migrateExhibitsToGroupedFormat();
+        // A case saved before tagged documents is moved to the new shape below; when it matched the cloud copy
+        // it still does (same content, newer layout), so it isn't shown as unsaved because of the move alone
+        wasInSync = cloudSyncHash !== null && fingerprintCase(caseData) === cloudSyncHash;
       } else if (caseStorageKey) {
         // No copy in this browser (new device, or after logout): pick up the cloud copy
         restoredFromCloud = await restoreCaseFromCloud();
@@ -27,6 +30,9 @@ window.loadCaseState = async function loadCaseState() {
 
   normalizeCaseData();
   caseStateLoaded = true;
-  renderAll();
+  // The first render fills in what older cases lack (Bates numbers, an empty chat), so the fingerprint is
+  // taken after it, all in the same pass
+  renderAllNow();
+  if (wasInSync) cloudSyncHash = fingerprintCase(caseData);
   if (restoredFromCloud) markCloudSynced();
 }

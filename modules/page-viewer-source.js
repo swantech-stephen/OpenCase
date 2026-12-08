@@ -9,13 +9,13 @@ window.pageViewerSource = function pageViewerSource(kind, docIdx) {
   let item = null;
   let title = "";
   if (kind === "exhibit") {
-    item = data.exhibits?.[docIdx];
+    item = CaseDocs.exhibits(data)[docIdx];
     title = item?.id || `Exhibit ${docIdx + 1}`;
   } else if (kind === "answer") {
-    item = data.answer;
+    item = CaseDocs.answer(data);
     title = "Answer";
   } else if (kind === "discovery") {
-    item = data.discoveryFiles?.[docIdx];
+    item = CaseDocs.discovery(data)[docIdx];
     title = item?.id || `Discovery ${docIdx + 1}`;
   } else if (kind === "clerk") {
     item = data.clerkDocs?.[docIdx];

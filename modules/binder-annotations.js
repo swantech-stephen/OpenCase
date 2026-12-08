@@ -44,7 +44,7 @@ window.binderAnnotationCss = function binderAnnotationCss() {
 
 /** The two checkboxes for the binder's toolbar; empty when no exhibit page has annotations. */
 window.binderAnnotationControls = function binderAnnotationControls(data) {
-  const any = (data?.exhibits || []).some(ex => (ex.pages || []).some(p => PageAnnotations.summary(p).total));
+  const any = CaseDocs.exhibits(data).some(ex => (ex.pages || []).some(p => PageAnnotations.summary(p).total));
   if (!any) return "";
   return `
         <label class="ann-toggle"><input type="checkbox" id="annMarks" checked> Include highlights and drawings</label>

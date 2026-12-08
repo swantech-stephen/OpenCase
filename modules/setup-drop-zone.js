@@ -1,7 +1,25 @@
 // Function Module: setupDropZone
+// zoneEl may be null: then only the file picker is wired (the answer's and discovery documents' "Page" buttons)
 window.setupDropZone = function setupDropZone(zoneEl, inputEl, mode) {
-  if (!zoneEl || !inputEl) return;
+  if (!inputEl) return;
+  if (zoneEl) setupDropZoneEvents(zoneEl, inputEl, mode);
 
+  // Closing the file picker without choosing a file cancels a "Page" button
+  inputEl.addEventListener("cancel", () => {
+    targetAppendExhibitIndex = null;
+    targetAppendDiscoveryIndex = null;
+  });
+
+  inputEl.addEventListener("change", (e) => {
+    if (e.target.files.length > 0) {
+      handleFiles([...e.target.files], mode); // copied, since clearing the input empties its list
+      e.target.value = ""; // Reset so the same file can be re-selected if needed
+    }
+  });
+}
+
+/** Click, keyboard and drag-and-drop on a drop zone. */
+window.setupDropZoneEvents = function setupDropZoneEvents(zoneEl, inputEl, mode) {
   zoneEl.addEventListener("click", (e) => {
     if (e.target === zoneEl || zoneEl.contains(e.target)) {
       inputEl.click();
@@ -24,17 +42,5 @@ window.setupDropZone = function setupDropZone(zoneEl, inputEl, mode) {
     targetAppendDiscoveryIndex = null;
     // Copy the list: it isn't readable once the event ends
     handleFiles([...e.dataTransfer.files], mode);
-  });
-  // Closing the file picker without choosing a file cancels a "Page" button
-  inputEl.addEventListener("cancel", () => {
-    targetAppendExhibitIndex = null;
-    targetAppendDiscoveryIndex = null;
-  });
-
-  inputEl.addEventListener("change", (e) => {
-    if (e.target.files.length > 0) {
-      handleFiles([...e.target.files], mode); // copied, since clearing the input empties its list
-      e.target.value = ""; // Reset so the same file can be re-selected if needed
-    }
   });
 }

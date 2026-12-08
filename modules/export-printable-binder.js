@@ -57,7 +57,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
   let tocRows = "";
   let exhibitsHtml = "";
 
-  caseData.exhibits.forEach((ex, exIdx) => {
+  CaseDocs.exhibits(caseData).forEach((ex, exIdx) => {
     const pageCount = (ex.pages || []).length;
     const batesDisplay = ex.batesStart ? `${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}` : "—";
     tocRows += `

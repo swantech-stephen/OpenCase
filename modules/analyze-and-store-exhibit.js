@@ -22,7 +22,7 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
     partyRole: caseData.partyRole || "",
     plaintiff: info.plaintiff || "",
     defendant: info.defendant || "",
-    exhibits: (caseData.exhibits || []).slice(-15).map(e => ({
+    exhibits: CaseDocs.exhibits(caseData).slice(-15).map(e => ({
       id: String(e.id || "").slice(0, 50),
       description: String(e.description || e.userDescription || "").slice(0, 200)
     }))
@@ -82,19 +82,13 @@ window.analyzeAndStoreExhibit = async function analyzeAndStoreExhibit(exhibitObj
       }
     }
 
-    const finalExhibit = {
-      ...exhibitObj,
+    // Written onto the document itself: while the analysis ran it may have been renumbered, moved to another
+    // category or deleted, so it isn't looked up again by its id (a deleted one stays deleted)
+    Object.assign(exhibitObj, {
       userDescription: exhibitObj.userDescription || "",
       description: chunkedDescriptions.join("\n\n") || "No description generated.",
       isAnalyzing: false
-    };
-
-    const existingIdx = caseData.exhibits.findIndex(e => e.id === exhibitObj.id);
-    if (existingIdx !== -1) {
-      caseData.exhibits[existingIdx] = finalExhibit;
-    } else {
-      caseData.exhibits.push(finalExhibit);
-    }
+    });
 
     renderAll();
 

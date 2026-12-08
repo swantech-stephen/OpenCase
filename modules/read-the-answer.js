@@ -5,7 +5,7 @@
  */
 window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
   if (answerReadRunning) return;
-  const answer = caseData.answer;
+  const answer = CaseDocs.answer(caseData);
   if (!answer?.pages?.length) {
     notify("Upload the answer first.", "error");
     return;

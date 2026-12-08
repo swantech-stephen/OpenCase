@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
 const { z } = require('zod');
+const CaseDocs = require('../modules/case-documents');
 
 // Resolve paths relative to repo root
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -69,28 +70,30 @@ async function saveUserCase(userId, caseData) {
   );
 }
 
-// Strip heavy base64 page images so LLM context stays fast and clean
+// Strip heavy base64 page images so LLM context stays fast and clean. Cases keep their uploads in
+// caseData.documents, tagged evidence / answer / discovery (older cases: exhibits, answer, discoveryFiles; see
+// modules/case-documents.js); either way they are listed here as exhibits, answer and discoveryDocuments.
 function sanitizeCaseForAI(caseData) {
   if (!caseData) return null;
   const clone = JSON.parse(JSON.stringify(caseData));
-  if (Array.isArray(clone.exhibits)) {
-    clone.exhibits = clone.exhibits.map((ex) => ({
-      id: ex.id,
-      sourceFile: ex.sourceFile,
-      description: ex.userDescription || ex.description || '',
-      relevance: ex.relevance || '',
-      pageCount: Array.isArray(ex.pages) ? ex.pages.length : 1,
-      pagesText: Array.isArray(ex.pages)
-        ? ex.pages.map((p, idx) => ({ page: idx + 1, rawText: p.rawText || '' }))
-        : [{ page: 1, rawText: ex.rawText || '' }],
-    }));
-  }
-  if (clone.answer && Array.isArray(clone.answer.pages)) {
-    clone.answer.pages = clone.answer.pages.map((p, idx) => ({
-      page: idx + 1,
-      rawText: p.rawText || '',
-    }));
-  }
+  CaseDocs.migrate(clone);
+  const pagesText = (doc) => Array.isArray(doc.pages) && doc.pages.length
+    ? doc.pages.map((p, idx) => ({ page: idx + 1, rawText: p.rawText || '' }))
+    : [{ page: 1, rawText: doc.rawText || '' }];
+  const light = (doc) => ({
+    id: doc.id,
+    sourceFile: doc.sourceFile,
+    tags: CaseDocs.customTags(doc),
+    description: doc.userDescription || doc.description || '',
+    relevance: doc.relevance || '',
+    pageCount: Array.isArray(doc.pages) ? doc.pages.length : 1,
+    pagesText: pagesText(doc),
+  });
+  clone.exhibits = CaseDocs.exhibits(clone).map(light);
+  const answer = CaseDocs.answer(clone);
+  if (answer) clone.answer = { ...light(answer), pages: pagesText(answer) };
+  clone.discoveryDocuments = CaseDocs.discovery(clone).map(light);
+  delete clone.documents;
   return clone;
 }
 
