@@ -19,6 +19,7 @@ window.renderAllNow = function renderAllNow() {
   renderDrafts();
   if (window.renderCaseChat) renderCaseChat();
   applyAiAvailability();
+  updateCaseHash();
   saveCaseState();
 }
 
