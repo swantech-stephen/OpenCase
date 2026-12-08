@@ -222,6 +222,16 @@ The browser tests in `test/e2e/` drive the real app in Chromium with Playwright 
 
 GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). When a browser test fails, the run keeps its Playwright report and traces as an artifact.
 
+### AI eval
+
+```bash
+npm run eval                                   # LM Studio at localhost:1234 with its loaded model
+OPENCASE_EVAL_API_KEY=... npm run eval -- --provider openai --model gpt-4o
+npm run eval -- --runs 3 --only answer         # repeat, or run one feature's tasks
+```
+
+The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. `npm run eval` runs the real pipelines for reading the answer, ingesting discovery and finding clerk dates on fictional fixtures with known right answers (the sample PDFs in `test-fixtures/` and the Three Little Pigs demo), scores the replies and writes a Markdown report to `eval-results/`. It only runs when you run it, never in CI. `--mock` replies with the expected answers, to check the scoring without a model.
+
 ### Screenshots
 
 The pictures in this README are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.

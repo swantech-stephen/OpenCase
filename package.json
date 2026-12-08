@@ -6,7 +6,8 @@
     "start": "node server.js",
     "test": "node --test \"test/*.test.js\"",
     "screenshots": "node \"dev tools/readme-screenshots.js\"",
-    "test:e2e": "playwright test -c test/e2e"
+    "test:e2e": "playwright test -c test/e2e",
+    "eval": "node \"dev tools/ai-eval.js\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
