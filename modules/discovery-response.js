@@ -20,6 +20,7 @@
   const side = () => (isNode ? require("./party-side") : self.PartySide);
   const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
   const instructions = () => (isNode ? require("./doc-instructions") : self.DocInstructions);
+  const clerkDates = () => (isNode ? require("./clerk-dates") : self.ClerkDates);
 
   const KINDS = {
     interrogatories: {
@@ -119,11 +120,23 @@
     return instructions().responseDays({ info });
   }
 
-  /** The date a response is due: the date served plus the response days. "" when no valid date was served. */
-  function dueDate(servedOn, days) {
+  /**
+   * When a response is due: { date, counted, rolled, reason }. `counted` is the date served plus the response days;
+   * when that falls on a weekend or court holiday, `date` is the next court day (O.C.G.A. § 1-3-1(d)(3),
+   * Fed. R. Civ. P. 6(a)) and `reason` names the day ("a Saturday", "Memorial Day"). Null when no valid date was served.
+   */
+  function dueDateInfo(servedOn, days) {
     const served = parseDate(servedOn);
-    if (!served) return "";
-    return fromUtc(toUtc(served) + days * DAY_MS);
+    if (!served) return null;
+    const counted = fromUtc(toUtc(served) + days * DAY_MS);
+    const roll = clerkDates().rollToCourtDay(counted);
+    return { date: roll.date, counted, rolled: roll.rolled, reason: roll.reason };
+  }
+
+  /** The date a response is due (see dueDateInfo). "" when no valid date was served. */
+  function dueDate(servedOn, days) {
+    const info = dueDateInfo(servedOn, days);
+    return info ? info.date : "";
   }
 
   /** Whole days from `fromIso` to `toIso`. Negative once the date has passed. */
@@ -138,13 +151,16 @@
   function deadline({ servedOn, days, responded = false, today = todayIso() }) {
     const served = parseDate(servedOn);
     if (!served) return { servedOn: "", due: "", daysLeft: null, state: "unknown" };
-    const due = dueDate(served, days);
+    const dueInfo = dueDateInfo(served, days);
+    const due = dueInfo.date;
     const daysLeft = daysBetween(today, due);
     let state = "upcoming";
     if (responded) state = "done";
     else if (daysLeft < 0) state = "overdue";
     else if (daysLeft === 0) state = "today";
-    return { servedOn: served, due, daysLeft, state };
+    const info = { servedOn: served, due, daysLeft, state };
+    if (dueInfo.rolled) Object.assign(info, { movedFrom: dueInfo.counted, movedReason: dueInfo.reason });
+    return info;
   }
 
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -152,7 +168,8 @@
   /** One plain sentence about the deadline, for the item cards */
   function deadlineText(info) {
     if (info.state === "unknown") return "Date served not entered.";
-    const served = `Served ${formatDate(info.servedOn)}. Response due ${formatDate(info.due)}`;
+    const moved = info.movedFrom ? ` (moved from ${formatDate(info.movedFrom)}, ${info.movedReason})` : "";
+    const served = `Served ${formatDate(info.servedOn)}. Response due ${formatDate(info.due)}${moved}`;
     if (info.state === "done") return `${served}.`;
     if (info.state === "overdue") return `${served}, ${plural(-info.daysLeft, "day")} ago.`;
     if (info.state === "today") return `${served}, which is today.`;
@@ -361,7 +378,7 @@
 
   return {
     KINDS, KIND_NAMES, isKind,
-    documentText, parseDate, formatDate, todayIso, responseDays, dueDate, daysBetween, deadline, deadlineText,
+    documentText, parseDate, formatDate, todayIso, responseDays, dueDateInfo, dueDate, daysBetween, deadline, deadlineText,
     requestText, statusOf, needsResponse, entries, unanswered,
     documentTitle, captionTitle, servedPhrase, preamble, responseParts, itemsHtml, sectionHeading, verification
   };

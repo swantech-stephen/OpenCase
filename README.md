@@ -27,6 +27,8 @@ Every fact in the chronology can cite exhibit pages: type `#` to pick one, and t
 - **New document** drafts a complaint, requests for admission, interrogatories, requests for production, a good-faith letter or your responses to the other side's discovery, captioned for the case's court. Supported jurisdictions: Georgia, Florida, Alabama, South Carolina, Tennessee and U.S. District Courts.
 - **Case law** searches court opinions through CourtListener (Free Law Project).
 - The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
+- Response due dates that land on a weekend or a court holiday move to the next court day, as O.C.G.A. § 1-3-1(d)(3) and Fed. R. Civ. P. 6(a) provide, and the due date says so ("moved from Jul 4, 2026, a Saturday"). Holidays are the U.S. federal holidays; check your court's own closures.
+- **More → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to OpenCase. Importing a newer export updates those entries instead of adding copies.
 
 ### Every page, full size
 
