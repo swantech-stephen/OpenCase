@@ -36,6 +36,10 @@ JWT_SECRET=<long random value>
 
 Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
 
+## Documents
+
+Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Use **Category** on a document to make it the other side's answer or a discovery document, or to move it back to evidence. The buttons above the list show one category at a time (with a count for each), **Sort by** orders the list by category, name or page count, and **Expand all** / **Collapse all** open or close the documents shown.
+
 ## Viewing pages
 
 Every page of an exhibit, the answer, a discovery document or a court document has a **View** button (the expand icon); clicking the thumbnail does the same. It opens the page at full size in a viewer with previous / next page (arrow keys), zoom (buttons, `+` / `-` / `0`, ctrl + wheel, pinch), drag to move a zoomed page (Shift + arrows from the keyboard), rotate 90° (`R`), a download button for the original file, and close (Esc, the backdrop or the close button). Pages that are only text show the extracted text instead. Zoom and rotate are CSS transforms, so a large scan is decoded once. The code is in `modules/open-page-viewer.js` and the other `page-viewer-*.js` files.
@@ -50,7 +54,7 @@ When an exhibit file is uploaded, OpenCase reads the details stored inside the u
 
 The details show in a collapsible **File metadata** panel on each exhibit and print in a **File details** block on the first page made from each file in the exported binder. GPS is shown as coordinates only; no map is loaded. A file with nothing embedded, or one that can't be read, still gets its file details.
 
-Exhibits uploaded before this existed show **Read metadata** in the Evidence list; it reads the stored originals on request. Exhibits with no stored original can't be read.
+Exhibits uploaded before this existed show **Read metadata** in the document list; it reads the stored originals on request. Exhibits with no stored original can't be read.
 
 ## AI features
 
@@ -77,7 +81,7 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 
 ### Reading the answer
 
-When you upload the other side's answer (or press **Read the answer** on it), OpenCase reads its text and proposes updates to the case:
+When you make a document the other side's answer (with **Category** on its card) or press **Read the answer** on it, OpenCase reads its text and proposes updates to the case:
 
 - Each timeline item (these are the requests for admission, numbered in timeline order) can move to Admitted, Denied or Objected, with a note quoting the answer and its page.
 - Each count gets the answer's response and any affirmative defenses in its answer field. Defenses aimed at the whole complaint are added to every count.
@@ -88,7 +92,7 @@ A review window lists every proposed change with the current value, the proposed
 
 ### Ingesting discovery documents
 
-Each document under **Discovery Documents** has an **Ingest** button. It reads the document and proposes its numbered requests for the case:
+Each discovery document (a document moved to **Discovery** with **Category** on its card) has an **Ingest** button. It reads the document and proposes its numbered requests for the case:
 
 - Interrogatories and requests for production go to the interrogatories and requests for production lists.
 - Requests for admission go to the timeline, where each item is a request for admission.

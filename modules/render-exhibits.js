@@ -1,12 +1,13 @@
 // Function Module: renderExhibits
+// Exhibits are drawn in the combined document list (render-document-list.js, issue #82): this file builds the
+// exhibit cards and the Bates / metadata bars above the list.
 window.renderExhibits = function renderExhibits() {
-  const listEl = document.getElementById("exhibitList");
-  if (!listEl) return;
+  renderDocumentList();
+}
 
-  if (!caseData.exhibits || caseData.exhibits.length === 0) {
-    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No exhibits yet.</p>`;
-    return;
-  }
+/** Bates and missing-metadata bars for the exhibits. Also brings each exhibit's Bates range up to date. */
+window.exhibitListBarsHtml = function exhibitListBarsHtml() {
+  if (!caseData.exhibits || caseData.exhibits.length === 0) return "";
 
   if (window.BatesNumbering) {
     window.BatesNumbering.updateCaseBates(caseData);
@@ -27,9 +28,11 @@ window.renderExhibits = function renderExhibits() {
       <button type="button" class="btn-action" onclick="readExhibitMetadata()">${icon("info")} Read metadata</button>
     </div>` : "";
 
-  const allBar = caseData.exhibits.length > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("exhibit:")}</div>` : "";
+  return batesBar + metadataNotice;
+}
 
-  listEl.innerHTML = batesBar + metadataNotice + allBar + caseData.exhibits.map((ex, exIdx) => {
+/** One exhibit's card (or its edit form). */
+window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
     const isEditing = editingState?.category === 'exhibits' && editingState?.index === exIdx;
     const isFirstEx = exIdx === 0;
     const isLastEx = exIdx === caseData.exhibits.length - 1;
@@ -102,6 +105,7 @@ window.renderExhibits = function renderExhibits() {
           ${originalDownloadButtons(ex)}
           ${originalsOf(ex).length ? `<button type="button" class="btn-action" onclick="readExhibitMetadata(${exIdx})" title="Read the dates, device, author and other details stored inside the original file">${icon("info")} Read metadata</button>` : ""}
           <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
+          <button type="button" class="btn-action" onclick="changeDocumentCategory('exhibit', ${exIdx})" title="Move this document to evidence, the answer or discovery">${icon("tag")} Category</button>
           <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
         </div>
@@ -121,5 +125,4 @@ window.renderExhibits = function renderExhibits() {
         </div>
       </div>
     `;
-  }).join("");
 }

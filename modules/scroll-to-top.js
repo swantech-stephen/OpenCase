@@ -10,7 +10,7 @@ window.scrollToTop = function scrollToTop(panel) {
 
 window.initScrollToTop = function initScrollToTop() {
   const panels = [
-    { selector: "#sidebar-left", label: "Scroll evidence panel to top" },
+    { selector: "#sidebar-left", label: "Scroll documents panel to top" },
     { selector: "#workspace", label: "Scroll workspace to top" },
     { selector: "#sidebar-right", label: "Scroll chat and activity panel to top" }
   ];

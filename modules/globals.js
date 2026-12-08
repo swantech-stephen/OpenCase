@@ -23,7 +23,6 @@ var dropZone = document.getElementById("dropZone");
 
 var fileInput = document.getElementById("fileInput");
 
-var answerDropZone = document.getElementById("answerDropZone");
 
 var answerFileInput = document.getElementById("answerInput");
 
@@ -63,6 +62,10 @@ var cloudSyncedAt = null;
 var saveStatusTimer = null;
 
 var aiAvailable = false;
+
+// What the combined document list in the left sidebar shows (issue #82): a category filter and a sort order.
+// See document-list.js; kept for this page visit only.
+var documentView = { filter: "all", sort: "category" };
 
 var TIMELINE_STATUS_LABELS = { Pending: "Not yet answered", Admitted: "Admitted", Denied: "Denied", Objection: "Objected" };
 
@@ -104,7 +107,6 @@ if (typeof caseData !== 'undefined') window.caseData = caseData;
 if (typeof editingState !== 'undefined') window.editingState = editingState;
 if (typeof dropZone !== 'undefined') window.dropZone = dropZone;
 if (typeof fileInput !== 'undefined') window.fileInput = fileInput;
-if (typeof answerDropZone !== 'undefined') window.answerDropZone = answerDropZone;
 if (typeof answerFileInput !== 'undefined') window.answerFileInput = answerFileInput;
 if (typeof ORIGINALS_URL !== 'undefined') window.ORIGINALS_URL = ORIGINALS_URL;
 if (typeof originalRefs !== 'undefined') window.originalRefs = originalRefs;
@@ -123,6 +125,7 @@ if (typeof cloudSyncHash !== 'undefined') window.cloudSyncHash = cloudSyncHash;
 if (typeof cloudSyncedAt !== 'undefined') window.cloudSyncedAt = cloudSyncedAt;
 if (typeof saveStatusTimer !== 'undefined') window.saveStatusTimer = saveStatusTimer;
 if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
+if (typeof documentView !== 'undefined') window.documentView = documentView;
 if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS = TIMELINE_STATUS_LABELS;
 if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES = TIMELINE_STATUS_BADGES;
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;

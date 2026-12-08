@@ -1,15 +1,14 @@
 // Function Module: renderDiscoveryDocs
 
+// Discovery documents are drawn in the combined document list (render-document-list.js, issue #82); this file
+// builds their cards and the missing-metadata bar.
 window.renderDiscoveryDocs = function renderDiscoveryDocs() {
-  const listEl = document.getElementById("discoveryList");
-  if (!listEl) return;
+  renderDocumentList();
+};
 
+/** Missing-metadata bar for the discovery documents. */
+window.discoveryListBarsHtml = function discoveryListBarsHtml() {
   const discoveryDocs = caseData.discoveryFiles || [];
-
-  if (discoveryDocs.length === 0) {
-    listEl.innerHTML = `<p class="panel-hint" style="margin-top: 12px;">No discovery documents yet.</p>`;
-    return;
-  }
 
   const missingMetadata = discoveryDocs.filter(typeof exhibitNeedsMetadata === "function" ? exhibitNeedsMetadata : () => false).length;
   const metadataNotice = missingMetadata ? `
@@ -18,9 +17,12 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
       <button type="button" class="btn-action" onclick="readDiscoveryDocMetadata()">${icon("info")} Read metadata</button>
     </div>` : "";
 
-  const allBar = discoveryDocs.length > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("discovery:")}</div>` : "";
+  return metadataNotice;
+};
 
-  listEl.innerHTML = metadataNotice + allBar + discoveryDocs.map((doc, docIdx) => {
+/** One discovery document's card (or its edit form). */
+window.discoveryCardHtml = function discoveryCardHtml(doc, docIdx) {
+    const discoveryDocs = caseData.discoveryFiles || [];
     const isEditing = editingState?.category === 'discoveryFiles' && editingState?.index === docIdx;
     const isFirstDoc = docIdx === 0;
     const isLastDoc = docIdx === discoveryDocs.length - 1;
@@ -101,6 +103,7 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
           <button type="button" class="btn-action" onclick="triggerAddPageToDiscoveryDoc(${docIdx})" title="Add a page to this discovery document">${icon("plus")} Page</button>
           <button type="button" class="btn-action" onclick="promoteDiscoveryToExhibit(${docIdx})" title="Convert/Copy this discovery document into a trial exhibit">${icon("move")} Promote to Exhibit</button>
           ${typeof originalDownloadButtons === "function" ? originalDownloadButtons(doc) : ""}
+          <button type="button" class="btn-action" onclick="changeDocumentCategory('discovery', ${docIdx})" title="Move this document to evidence, the answer or discovery">${icon("tag")} Category</button>
           <button type="button" class="btn-action" onclick="editItem('discoveryFiles', ${docIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveDiscoveryDoc(${docIdx})" title="Delete this discovery document">${icon("trash")} Delete</button>
         </div>
@@ -119,7 +122,6 @@ window.renderDiscoveryDocs = function renderDiscoveryDocs() {
         </div>
       </div>
     `;
-  }).join("");
 };
 
 // --- Action Helpers ---

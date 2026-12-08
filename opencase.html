@@ -198,33 +198,18 @@
 
     <!-- EVIDENCE -->
     <aside id="sidebar-left" aria-labelledby="evidenceTitle">
-      <h3 id="evidenceTitle" class="panel-heading">Evidence</h3>
-      <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file becomes an exhibit.</p>
-      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Add evidence files">
+      <h3 id="evidenceTitle" class="panel-heading">Documents</h3>
+      <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file is added as evidence; use <strong>Category</strong> on a document to make it the other side's answer or a discovery document.</p>
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Add documents">
         <strong>Drop files here</strong>
         <span>or click to browse</span>
         <input type="file" id="fileInput" hidden multiple>
       </div>
-      <div id="exhibitList"></div>
-
-      <h3 id="answerTitle" class="panel-heading panel-heading-section">The other side's answer</h3>
-      <p class="panel-hint">Upload the answer you were served. It's kept apart from the exhibits; more files add pages to it.</p>
-      <div class="drop-zone" id="answerDropZone" role="button" tabindex="0" aria-label="Upload the other side's answer">
-        <strong>Drop the answer here</strong>
-        <span>or click to browse</span>
-        <input type="file" id="answerInput" hidden multiple>
-      </div>
-      <div id="answerList"></div>
-
-      <!-- DISCOVERY DOCUMENTS -->
-      <h3 id="discoveryTitle" class="panel-heading panel-heading-section">Discovery Documents</h3>
-      <p class="panel-hint">Upload served discovery requests (interrogatories, RFPs, RFAs) or the answers to them. <strong>Ingest</strong> reads a document and adds its requests to the timeline and discovery lists, for you to review first.</p>
-      <div class="drop-zone" id="discoveryDropZone" role="button" tabindex="0" aria-label="Upload discovery documents">
-        <strong>Drop discovery files here</strong>
-        <span>or click to browse</span>
-        <input type="file" id="discoveryInput" hidden multiple>
-      </div>
-      <div id="discoveryList"></div>
+      <!-- Used by the answer's and discovery documents' "Page" buttons -->
+      <input type="file" id="answerInput" hidden multiple>
+      <input type="file" id="discoveryInput" hidden multiple>
+      <div id="documentToolbar" class="document-toolbar"></div>
+      <div id="documentList"></div>
     </aside>
 
     <!-- ACTIVITY SIDEBAR (Chat with OpenCase is the floating widget at the end of <body>) -->

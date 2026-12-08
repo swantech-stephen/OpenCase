@@ -10,6 +10,9 @@ window.goToExhibitRef = function goToExhibitRef(tag) {
     return;
   }
 
+  // The document list may be filtered to another category (see render-document-list.js)
+  showDocumentKind(target.kind);
+
   const card = document.querySelector(`.exhibit-card[data-ref-kind="${target.kind}"][data-ref-index="${target.index}"]`);
   const toggle = card && card.querySelector(':scope > .exhibit-card-head > .collapse-toggle[aria-expanded="false"]');
   if (toggle) setCollapseOpen(toggle.dataset.collapseId, true);
