@@ -1,0 +1,196 @@
+// Regenerates the README screenshots in docs/screenshots/ (issue #87).
+//
+//   npm run screenshots
+//   npm run screenshots -- --cdn-dir <folder>   (offline: serve the CDN libraries from local npm copies)
+//
+// It starts its own OpenCase server on a free port with a throwaway data folder, opens the no-account demo
+// (/demo) on one of the fictional demo cases and captures each view. No account, real case or saved data is
+// involved. The chat shows a short example thread, because the demo has no AI model to talk to.
+//
+// Needs Playwright with Chromium: npm install --no-save playwright && npx playwright install chromium
+const { spawn } = require("child_process");
+const fs = require("fs");
+const net = require("net");
+const os = require("os");
+const path = require("path");
+
+const ROOT = path.join(__dirname, "..");
+const OUT = path.join(ROOT, "docs", "screenshots");
+const DEMO_CASE = "jack"; // Jack and the Beanstalk: plaintiff side, exhibits, chronology, discovery
+const WIDTH = 1440;
+const HEIGHT = 900;
+
+// The pages load these from CDNs; with --cdn-dir they come from <dir>/node_modules instead
+const CDN_FILES = {
+  "pdf.min.js": "pdfjs-dist/build/pdf.min.js",
+  "pdf.worker.min.js": "pdfjs-dist/build/pdf.worker.min.js",
+  "mammoth.browser.min.js": "mammoth/mammoth.browser.min.js",
+  "idb-keyval/6.3.0/umd.js": "idb-keyval/dist/umd.js",
+  "fflate@0.8.2/lib/browser.js": "fflate/umd/index.js"
+};
+
+function loadPlaywright() {
+  try {
+    return require("playwright");
+  } catch {
+    console.error("Playwright isn't installed. Run: npm install --no-save playwright && npx playwright install chromium");
+    process.exit(1);
+  }
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+    server.on("error", reject);
+  });
+}
+
+async function startServer() {
+  const port = await freePort();
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "opencase-screenshots-"));
+  const child = spawn(process.execPath, [path.join(ROOT, "server.js")], {
+    cwd: dataDir, // the server keeps ./data under its working folder
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", JWT_SECRET: "screenshots-only", AI_KEY_SECRET: "screenshots-only", NODE_ENV: "development" },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  let log = "";
+  child.stdout.on("data", d => { log += d; });
+  child.stderr.on("data", d => { log += d; });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 100; i++) {
+    try {
+      await fetch(`${base}/login.html`);
+      return { base, stop: () => { child.kill(); fs.rmSync(dataDir, { recursive: true, force: true }); } };
+    } catch {
+      await new Promise(r => setTimeout(r, 100));
+    }
+  }
+  child.kill();
+  throw new Error(`The server didn't start:\n${log}`);
+}
+
+async function main() {
+  const cdnIndex = process.argv.indexOf("--cdn-dir");
+  const cdnDir = cdnIndex > -1 ? path.resolve(process.argv[cdnIndex + 1]) : null;
+  const { chromium } = loadPlaywright();
+  const { base, stop } = await startServer();
+  fs.mkdirSync(OUT, { recursive: true });
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, colorScheme: "light" });
+    if (cdnDir) {
+      await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
+        const url = route.request().url();
+        const hit = Object.keys(CDN_FILES).find(k => url.endsWith(k));
+        if (!hit) return route.abort();
+        return route.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(cdnDir, "node_modules", CDN_FILES[hit])) });
+      });
+    }
+    const page = await context.newPage();
+    const problems = [];
+    page.on("pageerror", e => problems.push(e.message));
+
+    await page.goto(`${base}/demo?case=${DEMO_CASE}`);
+    await page.waitForFunction(() => window.caseStateLoaded === true);
+    await page.evaluate(() => {
+      document.getElementById("demoBanner")?.remove();
+      // A few custom tags, as a user would add them (issue #82)
+      const ex = CaseDocs.exhibits(caseData);
+      if (ex[0]) CaseDocs.addTag(caseData, ex[0], "Key");
+      if (ex[1]) CaseDocs.addTag(caseData, ex[1], "Damages");
+      if (ex[2]) CaseDocs.addTag(caseData, ex[2], "Key");
+      renderAllNow();
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(600);
+    const shot = async (name, options = {}) => {
+      await page.screenshot({ path: path.join(OUT, `${name}.png`), ...options });
+      console.log(`docs/screenshots/${name}.png`);
+    };
+    // The sidebars and the workspace scroll on their own
+    const resetScroll = () => page.evaluate(() => {
+      ["sidebar-left", "workspace", "sidebar-right"].forEach(id => { const el = document.getElementById(id); if (el) el.scrollTop = 0; });
+      window.scrollTo(0, 0);
+    });
+    const clipOf = async (selector, pad = 0) => {
+      const box = await page.locator(selector).first().boundingBox();
+      return { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + pad * 2, height: box.height + pad * 2 };
+    };
+
+    // 1. The whole workspace, with the Actions required groups folded so more of it shows
+    await page.locator('section[aria-labelledby="actionsTitle"] button:has-text("Collapse all")').first().click().catch(() => {});
+    await resetScroll();
+    await page.waitForTimeout(300);
+    await shot("workspace");
+
+    // 2. The document list with its toolbar and tags
+    await page.evaluate(() => { setAllDocumentsCollapsed(true); document.getElementById("sidebar-left").scrollTop = 0; });
+    await page.waitForTimeout(300);
+    await shot("documents", { clip: await clipOf("#sidebar-left") });
+    await page.evaluate(() => setAllDocumentsCollapsed(false));
+
+    // 3. The chronology, with exhibit citations as tags
+    await page.evaluate(() => document.querySelector("#timelineList .timeline-item").scrollIntoView({ block: "start" }));
+    await page.evaluate(() => { document.getElementById("workspace").scrollTop -= 70; });
+    await page.waitForTimeout(300);
+    const list = await clipOf("#timelineList", 8);
+    const first = await clipOf("#timelineList .timeline-item");
+    await shot("chronology", { clip: { x: list.x, y: first.y - 56, width: list.width, height: 560 } });
+
+    // 4. The page viewer
+    await resetScroll();
+    await page.locator("#documentList img.page-thumb").first().click();
+    await page.waitForTimeout(700);
+    await shot("page-viewer");
+    await page.keyboard.press("Escape");
+
+    // 5. The binder for court
+    await page.evaluate(() => exportPrintableBinder());
+    await page.waitForTimeout(1200);
+    await shot("binder");
+    await page.keyboard.press("Escape");
+
+    // 6. Chat in Agent mode, with an example thread (the demo has no AI model)
+    await page.evaluate(() => {
+      aiAvailable = true;
+      chatWidgetState = { open: true, expanded: false, mode: "agent" };
+      const ex = CaseDocs.exhibits(caseData);
+      const first = ex[0]?.id || "Exhibit 1";
+      const second = ex[1]?.id || "Exhibit 2";
+      caseData.chatMessages = [
+        { role: "user", text: "Analyze the case: review every exhibit and tell me what is still missing." },
+        { role: "assistant", kind: "step", text: `Re-analyzed ${first} (page 1) — “What does it show about the goose?”`, ref: first },
+        { role: "assistant", kind: "step", text: `Tagged ${second} “Damages”`, ref: second },
+        { role: "assistant", kind: "step", text: "Cited " + first + " in event 2", timelineIndex: 1 },
+        { role: "assistant", text: `**Done.** ${first} now has a description, and it supports event 2 in the chronology.\n\nStill missing:\n- Your own description of ${second}\n- A dated event for when the harp was taken` }
+      ];
+      updateChatWidgetVisibility();
+      renderCaseChat();
+      document.getElementById("chatMessages").scrollTop = 0;
+    });
+    await page.waitForTimeout(400);
+    await shot("chat-agent", { clip: await clipOf("#chatWidgetPanel", 16) });
+    await page.evaluate(() => { chatWidgetState.open = false; aiAvailable = false; updateChatWidgetVisibility(); });
+
+    // 7. Dark theme
+    await page.evaluate(() => applyTheme("dark"));
+    await resetScroll();
+    await page.waitForTimeout(800);
+    await shot("workspace-dark");
+
+    if (problems.length) console.warn("Page errors while capturing:\n" + problems.join("\n"));
+  } finally {
+    await browser.close();
+    stop();
+  }
+}
+
+main().catch(err => {
+  console.error(err);
+  process.exit(1);
+});
