@@ -333,11 +333,16 @@
     return entry.quote ? `${where}: "${entry.quote}"` : where;
   }
 
-  /** Keeps what the user already wrote and adds the new note after it, unless it is already there. */
+  // A note this module wrote earlier: "Answer" or "Answer, Pg 2", optionally followed by the quote
+  const isAnswerNote = (part) => /^Answer(, Pg \d+)?(: |$)/.test(part.trim());
+
+  /**
+   * Keeps what the user wrote and puts the new note after it. A note from an earlier reading of the answer is
+   * replaced, not kept, so reading the answer again doesn't pile up quotes.
+   */
   function mergeNote(existing, note) {
-    const current = str(existing);
-    if (!current) return note;
-    return current.includes(note) ? current : `${current} | ${note}`;
+    const own = str(existing).split(" | ").map(part => part.trim()).filter(part => part && !isAnswerNote(part));
+    return [...own, note].filter(Boolean).join(" | ");
   }
 
   function countAnswerText(entry, generalDefenses) {
@@ -362,7 +367,7 @@
       if (!item || typeof item !== "object") return;
       const fromStatus = item.status || "Pending";
       const fromResponse = str(item.response);
-      const toResponse = responseNote(entry);
+      const toResponse = mergeNote(fromResponse, responseNote(entry));
       if (fromStatus === entry.status && toResponse === fromResponse) return;
       changes.push({
         id: `timeline-${ref.index}`,
