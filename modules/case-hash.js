@@ -23,11 +23,33 @@
     return n.toString(16).padStart(14, "0");
   }
 
+  // Page images and long extracted text make up nearly all of a large case (tens of MB). Hashing all of it on
+  // every render made the app lag (issue #70), so a long string is stood in for by its own digest, worked out
+  // once per string and remembered. Any change to it still changes the case's hash.
+  const LONG_STRING = 2048;
+  const MAX_REMEMBERED = 5000;
+  const ids = new Map();
+  /** A short name for a string's content, "<hash>-<length>", worked out once per string. */
+  function contentId(str) {
+    let id = ids.get(str);
+    if (id === undefined) {
+      id = `${hashString(str)}-${str.length}`;
+      if (ids.size >= MAX_REMEMBERED) ids.clear();
+      ids.set(str, id);
+    }
+    return id;
+  }
+
+  /** The case as text for hashing: its JSON without the stored hash, long strings replaced by their digest. */
+  function contentText(data) {
+    if (!data || typeof data !== "object") return String(data);
+    const { [FIELD]: _ignored, ...rest } = data;
+    return JSON.stringify(rest, (key, value) => (typeof value === "string" && value.length > LONG_STRING ? `\u0000${contentId(value)}` : value));
+  }
+
   // Hash of the case's content, ignoring the stored hash field
   function compute(data) {
-    if (!data || typeof data !== "object") return hashString(String(data));
-    const { [FIELD]: _ignored, ...rest } = data;
-    return hashString(JSON.stringify(rest));
+    return hashString(contentText(data));
   }
 
   // Recompute and store the hash; returns true when it changed
@@ -44,5 +66,5 @@
     return String(hash || "").match(/.{1,4}/g)?.join("-") || "";
   }
 
-  return { FIELD, hashString, compute, update, format };
+  return { FIELD, LONG_STRING, hashString, contentId, contentText, compute, update, format };
 });

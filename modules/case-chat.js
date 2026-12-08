@@ -7,6 +7,11 @@ window.renderCaseChat = function renderCaseChat() {
     caseData.chatMessages = [];
   }
 
+  // Every renderAll reaches here; a long thread is only rebuilt when it or the mode changed (issue #70)
+  const renderKey = `${currentChatMode()}|${caseData.chatMessages.length}|${CaseHash.hashString(JSON.stringify(caseData.chatMessages))}`;
+  if (container.dataset.renderKey === renderKey && !document.getElementById("chatStreamingBubble")) return;
+  container.dataset.renderKey = renderKey;
+
   if (caseData.chatMessages.length === 0) {
     container.innerHTML = currentChatMode() === "agent" ? `
       <div class="chat-welcome">

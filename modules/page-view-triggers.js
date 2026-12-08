@@ -15,7 +15,8 @@ window.pageViewThumbAttrs = function pageViewThumbAttrs(kind, docIdx, pageIdx) {
 /** The small thumbnail (or text preview) of a page, clickable. */
 window.pagePreviewHtml = function pagePreviewHtml(kind, docIdx, pageIdx, page, label) {
   const attrs = pageViewThumbAttrs(kind, docIdx, pageIdx);
-  if (page.imageBase64) return `<img class="page-thumb" src="${esc(page.imageBase64)}" alt="${esc(label)}" ${attrs} />`;
+  // The image itself is filled in after the render by hydratePageImages (page-image-urls.js, issue #70)
+  if (page.imageBase64) return `<img class="page-thumb" data-page-img="${kind}:${docIdx}:${pageIdx}" alt="${esc(label)}" ${attrs} />`;
   const preview = page.textExtract || page.rawText || "";
   return preview ? `<p class="page-text" ${attrs}>${esc(preview)}</p>` : "";
 }
