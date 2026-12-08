@@ -1,7 +1,7 @@
 // Function Module: goToExhibitRef
 /**
- * Scrolls to what an exhibit tag points at (see exhibit-ref.js) and highlights it, opening a collapsed exhibit
- * first. A page tag goes to that page's card; a document tag goes to the document's card.
+ * Scrolls to what an exhibit tag points at (see exhibit-ref.js) and highlights it, opening a collapsed exhibit,
+ * answer or discovery document first. A page tag goes to that page's card; a document tag goes to the document's card.
  */
 window.goToExhibitRef = function goToExhibitRef(tag) {
   const target = ExhibitRef.resolve(caseData, tag);
@@ -10,12 +10,9 @@ window.goToExhibitRef = function goToExhibitRef(tag) {
     return;
   }
 
-  if (target.kind === "exhibit") {
-    const ex = caseData.exhibits[target.index];
-    if (ex && !collapseIsOpen("exhibit:" + ex.id, true)) setCollapseOpen("exhibit:" + ex.id, true);
-  }
-
   const card = document.querySelector(`.exhibit-card[data-ref-kind="${target.kind}"][data-ref-index="${target.index}"]`);
+  const toggle = card && card.querySelector(':scope > .exhibit-card-head > .collapse-toggle[aria-expanded="false"]');
+  if (toggle) setCollapseOpen(toggle.dataset.collapseId, true);
   const pageCard = card && target.page != null ? card.querySelector(`.page-card[data-ref-page="${target.page}"]`) : null;
   const el = pageCard || card;
   if (!el) {

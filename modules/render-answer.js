@@ -54,12 +54,16 @@ window.renderAnswer = function renderAnswer() {
     `;
   }).join("");
 
+  // Collapsible like an exhibit (issue #76); the choice is saved per case with the other sections
+  const sectionId = "answer";
+  const open = collapseIsOpen(sectionId, true);
   listEl.innerHTML = `
     <div class="exhibit-card" data-ref-kind="answer" data-ref-index="0">
       <div class="exhibit-card-head">
-        <span class="exhibit-badge">Answer</span>
+        ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">Answer</span>`)}
         <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
       </div>
+      <div ${collapseBodyAttrs(sectionId, open)}>
       <div class="exhibit-toolbar">
         <button type="button" class="btn-action" onclick="document.getElementById('answerInput')?.click()" title="Add pages to the answer">${icon("plus")} Page</button>
         ${originalDownloadButtons(answer)}
@@ -75,6 +79,7 @@ window.renderAnswer = function renderAnswer() {
       ${answer.readAt ? `<p class="exhibit-note">Last read ${esc(new Date(answer.readAt).toLocaleString())}</p>` : ""}
       <div class="pages-container">
         ${pagesHtml}
+      </div>
       </div>
     </div>
   `;
