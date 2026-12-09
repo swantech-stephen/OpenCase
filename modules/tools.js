@@ -446,7 +446,8 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
             originalStored: e.originals.length > 0,
             ...(produced.get(ProductionExport.keyOf(e.ex))?.requests.has(r.number) ? { alreadyProduced: true } : {}),
             ...(ProductionExport.privilegeOf(e.ex) ? { withheld: ProductionExport.privilegeOf(e.ex) } : {})
-          }))
+          })),
+          ...(r.suggestions.length ? { suggestedNotYetAccepted: r.suggestions.map(x => ({ exhibit: byKey.get(x.key)?.label || x.key, reason: x.reason })) } : {})
         }))
       };
     }

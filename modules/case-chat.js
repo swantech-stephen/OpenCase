@@ -34,7 +34,9 @@ window.renderCaseChat = function renderCaseChat() {
         ? ` <button type="button" class="chat-step-link" data-ref="${esc(msg.ref)}" onclick="goToExhibitRef(this.dataset.ref)" title="Show ${esc(msg.ref)}">Show</button>`
         : Number.isInteger(msg.timelineIndex)
           ? ` <button type="button" class="chat-step-link" onclick="goToTimelineEvent(${msg.timelineIndex})" title="Show event ${msg.timelineIndex + 1}">Show</button>`
-          : "";
+          : msg.open === "production"
+            ? ` <button type="button" class="chat-step-link" onclick="exportEvidenceZip()" title="Accept or reject the suggestions in Produce evidence">Review</button>`
+            : "";
       return `<div class="chat-step${msg.failed ? " is-failed" : ""}"><span class="chat-step-text">${esc(msg.text || "")}</span>${ref}</div>`;
     }
     // After an agent run that changed the case (issue #94): its changes are one History entry

@@ -115,5 +115,7 @@ if (window.checkSharedLinkOnLoad) checkSharedLinkOnLoad();
 
 // Chat widget: restore saved open/expanded state, Escape closes it
 initChatWidget();
+// Agent mode's skill chips (agent-skills-menu.js)
+renderAgentSkillChips();
 // Ctrl+F / Cmd+F opens the case search (see case-search-widget.js)
 document.addEventListener("keydown", handleCaseSearchShortcut);

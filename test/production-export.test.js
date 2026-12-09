@@ -162,3 +162,29 @@ test("redacted exhibits: pages with redaction boxes, a privilege log row with th
   P.setPrivilege(ex, { basis: "Work product" });
   assert.strictEqual(P.redactionOf(ex), null);
 });
+
+test("suggested exhibits wait for the user: accepted ones become links, rejected ones aren't suggested again", () => {
+  const data = caseData();
+  data.documentRequests = [
+    { text: "All leases.", servedBy: "DEFENDANT" },
+    { text: "All notes.", servedBy: "DEFENDANT" }
+  ];
+  const [k1, k2] = P.plan(data).map(e => P.keyOf(e.ex));
+  const out = P.suggestExhibits(data, 1, [{ key: k1, reason: "The signed lease" }, { key: k2, reason: "Mentions the lease" }]);
+  assert.deepEqual(out.added, [k1, k2]);
+  assert.deepEqual(P.requests(data)[0].exhibits, [], "suggestions aren't links");
+  assert.deepEqual(P.requests(data)[0].suggestions.map(s => s.reason), ["The signed lease", "Mentions the lease"]);
+  assert.equal(P.suggestExhibits(data, 9, [{ key: k1 }]).error, "RFP 9 not found: their requests for production are numbered 1 to 2.");
+
+  assert.deepEqual(P.decideSuggestions(data, 0, { accept: [k1], reject: [k2] }), { accepted: [k1], rejected: [k2] });
+  assert.deepEqual(P.requests(data)[0].exhibits, [k1]);
+  assert.deepEqual(P.requests(data)[0].suggestions, []);
+  const again = P.suggestExhibits(data, 1, [{ key: k1, reason: "x" }, { key: k2, reason: "y" }]);
+  assert.deepEqual(again.added, []);
+  assert.deepEqual(again.skipped.map(s => s.why), ["already linked", "the user rejected it for this request"]);
+
+  P.suggestExhibits(data, 2, [{ key: k2, reason: "The notes" }]);
+  P.decideSuggestions(data, 1, { accept: "all" });
+  assert.deepEqual(P.requests(data)[1].exhibits, [k2]);
+  assert.equal("suggestedExhibits" in data.documentRequests[1], false);
+});

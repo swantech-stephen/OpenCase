@@ -1,0 +1,8 @@
+/* The agent skills list (chat → "All skills…") */
+.agent-skills { max-width: 640px; }
+.agent-skills-group h3 { margin: 14px 0 6px; font-size: 0.95em; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.agent-skill { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.agent-skill-text { display: flex; flex-direction: column; gap: 2px; }
+.agent-skill-text span { font-size: 0.88em; color: var(--text-muted); }
+.agent-skill .btn { flex: none; }
+.chat-chip.chat-chip-skills { border-style: dashed; }

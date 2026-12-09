@@ -111,8 +111,9 @@
       function: {
         name: "link_exhibits_to_request",
         description:
-          "Mark exhibits as responsive to one of the other side's requests for production, so they are produced in that request's folder. " +
-          "Only link an exhibit you have read and that actually answers the request. Adds to the links already there unless replace is true.",
+          "Link exhibits to one of the other side's requests for production directly, so they are produced in that request's folder. " +
+          "Use only when the user tells you to link (or unlink) particular exhibits; to match evidence to requests, use suggest_exhibits_for_request so the user reviews it. " +
+          "Adds to the links already there unless replace is true.",
         parameters: {
           type: "object",
           properties: {
@@ -522,6 +523,52 @@
           required: ["kind", "side", "suggestions"]
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: "suggest_exhibits_for_request",
+        description:
+          "Suggest the exhibits that answer one of the other side's requests for production, each with a one-sentence reason. " +
+          "Suggestions don't count until the user accepts them (in More → Produce evidence, or by telling you to); an exhibit already linked, or one the user rejected for this request, is skipped. " +
+          "Only suggest an exhibit you have read and whose contents fit the request.",
+        parameters: {
+          type: "object",
+          properties: {
+            requestNumber: { type: "integer", description: "The request's number, e.g. 3 for RFP 3 (as get_production_requests numbers them)." },
+            suggestions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  exhibitId: { type: "string", description: "e.g. 'Exhibit 4'." },
+                  reason: { type: "string", description: "One sentence on why it answers the request, e.g. 'March repair invoice: a receipt for the landscaping work RFP 3 asks for'." }
+                },
+                required: ["exhibitId", "reason"]
+              }
+            }
+          },
+          required: ["requestNumber", "suggestions"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "review_production_suggestions",
+        description:
+          "Accept or reject suggested exhibits for their requests for production. Use only when the user tells you to (e.g. 'accept your suggestions for RFP 3'). " +
+          "Accepted ones become linked and are produced; rejected ones aren't suggested again for that request.",
+        parameters: {
+          type: "object",
+          properties: {
+            requestNumber: { type: "integer", description: "The request's number. Omit to apply to every request." },
+            acceptAll: { type: "boolean", description: "Accept every pending suggestion (for the request, or all requests)." },
+            accept: { type: "array", items: { type: "string" }, description: "Exhibits to accept, e.g. ['Exhibit 4']." },
+            reject: { type: "array", items: { type: "string" }, description: "Exhibits to reject." }
+          }
+        }
+      }
     }
   ];
   const ACTION_NAMES = ACTION_TOOLS.map(t => t.function.name);
@@ -677,7 +724,7 @@
     "5i. Scanned pages: when read_document says a page is a scan OCR hasn't read, call read_scanned_pages for that document, then read it again. Text marked as low-confidence OCR may have wrong words: quote it with care.",
     "5h. For depositions: search_depositions finds and reads transcript lines; cite testimony as 'Smith Dep. 42:7–19' and use quote_deposition to put it in the chronology word for word. For an outline, search_depositions with person, then draft_deposition_outline with further topics and questions (inconsistencies first). An exhibit that is a transcript but isn't marked can be marked with mark_transcript.",
     "5f. For damages: get_damages, then read the exhibits that show amounts (invoices, bills, pay records) and propose_damages with the page for each; the user keeps the ones that are damages. Use get_damages's totals when answering an interrogatory about damages.",
-    "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
+    "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and suggest_exhibits_for_request with a one-sentence reason each. Suggest only exhibits whose contents fit the request; the user accepts or rejects them in More → Produce evidence. Accept or reject suggestions (review_production_suggestions), or link directly (link_exhibits_to_request), only when the user says so. Only linked exhibits are produced: write_production_response and download_production work from them, so when suggestions are still pending, tell the user to review them first. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",
     "5d. To build the case board: get_case_board, then add_claim_elements for claims without elements (reword or drop ones that don't fit with edit_claim_element). For each element, find what proves it and what cuts against it (search_case, get_exhibit, the facts' responses: an Admitted fact is an admission) and link_board_items in batches, with a one-sentence note on each link. Link contradicting evidence with 'contradicts'. Connect exhibits to the facts they support too, and add_board_note for open questions. When the user asked you to build the board or make the connections, link with confirmed: true where the evidence clearly shows it and confirmed: false (a suggestion) where it is a judgment call; otherwise only suggest. Accept or reject suggestions (review_board_suggestions) only when the user says so. Put key items on the board without links with add_to_board, and delete a wrong link with remove_board_link. Finish with arrange_board (best, for the fewest crossing lines), then tell the user which elements are admitted, supported, disputed or still without proof, and what would close each gap (a request for admission, a subpoena, a deposition question).",
     "If you run out of steps or changes, say what is left and that the user can say \"continue\". When the user says continue, pick up from your last summary without redoing finished work.",
