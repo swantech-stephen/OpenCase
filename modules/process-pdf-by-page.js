@@ -15,7 +15,7 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
           name: file.name,
           userDescription: "",
           description: `PDF Document: ${file.name} (${pdf.numPages} pages)`,
-          relevance: "Pending AI analysis...",
+          relevance: "",
           pages: []
         }, kind);
       }

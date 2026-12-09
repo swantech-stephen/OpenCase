@@ -54,6 +54,7 @@ import "./scroll-to-top.js";
 import "./sha256-hex.js";
 import "./duplicate-files.js";
 import "./duplicate-note-html.js";
+import "./ai-auto-run.js";
 import "./status-badge.js";
 import "./stream-to-container.js";
 import "./value-was.js";

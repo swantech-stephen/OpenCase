@@ -34,7 +34,7 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
       name: file.name,
       userDescription: "",
       description: `Imported document: ${file.name}`,
-      relevance: "Pending AI analysis...",
+      relevance: "",
       pages: []
     }, "discovery");
   }
@@ -44,7 +44,7 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
       name: file.name,
       userDescription: "",
       description: `Imported document: ${file.name}`,
-      relevance: "Pending AI analysis...",
+      relevance: "",
       pages: []
     }, "exhibit");
   }
@@ -62,7 +62,7 @@ window.attachPageToExhibitGroup = async function attachPageToExhibitGroup(file, 
   renderAll();
 
   // Trigger optional AI processing (skipped when no model is connected, instead of logging a failure per file)
-  if (aiAvailable && typeof analyzeAndStoreExhibit === "function") {
+  if (shouldAutoRunAi() && typeof analyzeAndStoreExhibit === "function") {
     const exIdx = CaseDocs.exhibits(caseData).indexOf(targetExhibit);
     await analyzeAndStoreExhibit(targetExhibit, exIdx);
   }

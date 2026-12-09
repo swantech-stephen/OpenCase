@@ -41,17 +41,24 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   targetAppendDiscoveryIndex = null;
 
   // Mode-based post-processing & UI renders
-  if (mode === 'answer' && typeof window.autoReadAnswer === "function") {
-    await window.autoReadAnswer();
+  // The AI reads new uploads only when "Run AI on new uploads" is on in AI settings (issue #105)
+  const auto = shouldAutoRunAi();
+  const manualHint = (button) => {
+    if (aiAvailable) notify(`Added. Choose ${button} when you want the AI to read it.`, "info");
+  };
+  if (mode === 'answer') {
+    if (auto && typeof window.autoReadAnswer === "function") await window.autoReadAnswer();
+    else manualHint("Read the answer");
   } else if (mode === 'clerk' && typeof window.renderClerkDocs === "function") {
     window.renderClerkDocs();
-    if (typeof window.autoFindClerkDates === "function") await window.autoFindClerkDates(clerkDocsBefore);
+    if (auto && typeof window.autoFindClerkDates === "function") await window.autoFindClerkDates(clerkDocsBefore);
+    else manualHint("Find dates on the document");
   } else if (mode === 'discovery') {
-  if (typeof window.renderDiscoveryDocs === "function") window.renderDiscoveryDocs();
-  if (typeof window.readDiscovery === "function") {
-    await window.readDiscovery({ auto: true });
-  }
-} else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
+    if (typeof window.renderDiscoveryDocs === "function") window.renderDiscoveryDocs();
+    if (auto && typeof window.readDiscovery === "function") await window.readDiscovery({ auto: true });
+    else manualHint("Ingest on the document");
+  } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
     window.renderExhibits();
+    if (!auto) manualHint("Analyze on the exhibit");
   }
 };
