@@ -50,7 +50,7 @@ An event's place comes from its **Location** (in the event's edit form: coordina
 
 ### Chat and an agent that works on the case
 
-With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology and tagging documents, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
+With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents and finding discovery requests the ingest missed, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
 
 <img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
 
@@ -177,14 +177,15 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 
 While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
 
-- **Chat** answers questions. It can read the case (exhibits and their text, the answer, the chronology, discovery and search) but changes nothing.
+- **Chat** answers questions. It can read the case (every document page by page, the chronology, discovery and search) but changes nothing.
 - **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It starts from what the case still needs (the **Actions required** list) and can:
   - have the AI look at an exhibit again, updating its description and relevance;
   - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
   - cite an exhibit in an existing event;
-  - put a custom tag on an exhibit, such as "damages".
+  - put a custom tag on an exhibit, such as "damages";
+  - find discovery requests the **Ingest** button missed. Ask, for example, "find the interrogatories that weren't ingested". It checks each discovery document against the case, reads the pages where a number is missing, and adds the request in its numbered place, or fills in a response the case lacks. It only adds wording the document actually contains.
 
-  Each step shows in the chat with a **Show** link to the exhibit or event. When a decision is yours it asks you in the chat; your reply carries on the work.
+  Each step shows in the chat with a **Show** link to the document or event. When a decision is yours it asks you in the chat; your reply carries on the work.
 
 Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 20 other changes. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
 

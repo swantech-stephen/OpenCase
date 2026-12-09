@@ -136,6 +136,24 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       };
     }
 
+    case "add_discovery_request": {
+      const found = DiscoveryAudit.findDocument(caseData, args.document);
+      if (!found) return fail(`Document "${args.document}" not found. Call read_document without a document to list them.`);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const out = DiscoveryAudit.addRequest(caseData, found.doc, args, { newId: newDiscoveryId });
+      if (out.error) {
+        run.edits -= 1; // nothing changed, so it doesn't count
+        return fail(out.error);
+      }
+      const what = DiscoveryAudit.requestName(out.kind, out.number);
+      const where = `${found.label}${out.page ? `, page ${out.page}` : ""}`;
+      const text = out.action === "responded" ? `Filled in the response to ${what} from ${where}` : `Added ${what} from ${where}`;
+      renderAll();
+      logAI("Agent: Discovery Request", text);
+      return { result: { ...out, document: found.label }, step: { text, ref: found.label } };
+    }
+
     default:
       return fail(`Unknown action: ${name}`);
   }

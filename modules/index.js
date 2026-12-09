@@ -125,6 +125,7 @@ import "./discovery-ai.js";
 import "./discovery-doc-options.js";
 import "./discovery-draft-fallback.js";
 import "./discovery-ingest.js";
+import "./discovery-audit.js";
 import "./discovery-items-for-document.js";
 import "./discovery-response.js";
 import "./discovery-status-options.js";
