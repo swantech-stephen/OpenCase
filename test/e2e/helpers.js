@@ -17,6 +17,7 @@ const LOCAL_LIBS = {
   "idb-keyval/6.3.0/umd.js": "idb-keyval/dist/umd.js",
   "fflate@0.8.2/umd/index.js": "fflate/umd/index.js",
   "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
+  "pdf-lib@1.17.1/dist/pdf-lib.min.js": "pdf-lib/dist/pdf-lib.min.js",
 };
 const PASSWORD = "e2e-password-123";
 // Errors that say nothing about the app: blocked or missing network resources

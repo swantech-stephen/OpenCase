@@ -257,7 +257,8 @@
 
   /**
    * The production index as CSV: one row per exhibit. An entry's `produced` ([{ file, as: "original" | "PDF" }]) is
-   * what went into the zip for it; without it, its rebuilt PDF.
+   * what went into the zip for it ("stamped original" for an original PDF with Bates numbers drawn on); without it,
+   * its rebuilt PDF.
    */
   function indexCsv(entries) {
     const rows = [["Bates start", "Bates end", "Exhibit", "Confidentiality", "For requests", "Pages", "Produced as", "Files in this production", "Original file", "SHA-256 of the original", "Description", "Tags"]];
@@ -267,6 +268,7 @@
       rows.push([
         e.batesStart, e.batesEnd, e.label, confidentialityOf(e.ex) ? CONFIDENTIALITY[confidentialityOf(e.ex)].legend : "", (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
         kinds.includes("withheld") ? `withheld (${privilegeOf(e.ex) ? privilegeOf(e.ex).basis : "privileged"}): slip sheet, see privilege log`
+          : kinds.includes("stamped original") ? "original, Bates numbers stamped on its PDF pages (SHA-256 is of the original before stamping)"
           : kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
         produced.map(p => p.file).join("; "),
         (e.originals || []).map(o => o.name).join("; ") || sourceOf(e.ex),
@@ -336,6 +338,24 @@
   function stampFor(ex, bates) {
     const level = confidentialityOf(ex);
     return [level ? CONFIDENTIALITY[level].legend : "", str(bates)].filter(Boolean).join("   ");
+  }
+
+  /**
+   * The stamps for an original PDF's pages (issue #113): index i is the stamp for its page i + 1, "" where none of
+   * the exhibit's pages came from it. A page knows its place in the file from its source ("medical.pdf (Pg 3)");
+   * failing that, the exhibit's pages from the file are taken in order.
+   */
+  function originalPageStamps(entry, original) {
+    const stamps = [];
+    let next = 0;
+    (entry.pages || []).forEach((page, p) => {
+      if (!page || !page.original || page.original.id !== original.id) return;
+      const m = /\(Pg (\d+)\)\s*$/.exec(str(page.sourceFile));
+      const at = m ? Number(m[1]) - 1 : next;
+      next = at + 1;
+      stamps[at] = stampFor(entry.ex, entry.pageBates[p]);
+    });
+    return Array.from(stamps, s => s || "");
   }
 
   /** The stamp drawn on a page: a white box with the Bates number, bottom right. */
@@ -443,5 +463,5 @@
     return null;
   }
 
-  return { PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor};
+  return { PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
 });
