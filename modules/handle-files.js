@@ -1,6 +1,7 @@
 // Function Module: handleFiles
 window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   const clerkDocsBefore = caseData.clerkDocs?.length || 0; // documents after this index were added by this batch
+  const discoveryBefore = CaseDocs.discovery(caseData).length;
   for (let file of files) {
     const ext = file.name.split('.').pop().toLowerCase();
     const mediaKind = MediaExhibit.kindOf(file.name, file.type);
@@ -58,7 +59,10 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     else manualHint("Find dates on the document");
   } else if (mode === 'discovery') {
     if (typeof window.renderDiscoveryDocs === "function") window.renderDiscoveryDocs();
-    if (auto && typeof window.readDiscovery === "function") await window.readDiscovery({ auto: true });
+    // Each new document goes through Ingest, with its review, like pressing the button on it
+    if (auto) {
+      for (let i = discoveryBefore; i < CaseDocs.discovery(caseData).length; i++) await ingestDiscoveryDoc(i);
+    }
     else manualHint("Ingest on the document");
   } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
     window.renderExhibits();
