@@ -44,6 +44,10 @@ window.openAiSettings = async function openAiSettings() {
       <div id="aiKeyActions" class="app-dialog-actions" style="justify-content: flex-start; margin-top: 0;">
         <button type="button" id="aiRemoveKey" class="btn">Remove saved key</button>
       </div>
+      <label class="ai-auto-run">
+        <input id="aiAutoRun" type="checkbox">
+        <span>Run AI on new uploads automatically. When off, each document's own button (Analyze, Read the answer, Find dates, Ingest) runs it.</span>
+      </label>
       <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center;">
         <button type="button" id="aiTest" class="btn">Test connection</button>
         <span id="aiTestResult" class="panel-hint" role="status" style="margin: 0;"></span>
@@ -59,6 +63,7 @@ window.openAiSettings = async function openAiSettings() {
   const $ = (id) => dialog.querySelector("#" + id);
   const providerEl = $("aiProvider"), modelEl = $("aiModel"), keyEl = $("aiKey"), urlEl = $("aiBaseUrl");
   const resultEl = $("aiTestResult");
+  $("aiAutoRun").checked = aiAutoRunEnabled();
 
   const setResult = (text, ok) => {
     resultEl.textContent = text;
@@ -165,6 +170,7 @@ window.openAiSettings = async function openAiSettings() {
       done = true;
       if (value === "save") {
         readFields();
+        setAiAutoRun($("aiAutoRun").checked);
         try {
           await saveAiSettings(draft);
           notify("AI settings saved.", "success");

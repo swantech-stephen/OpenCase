@@ -1,0 +1,3 @@
+/* "Run AI on new uploads" in AI settings (issue #105) */
+.app-dialog .ai-auto-run { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; font-size: 0.9rem; color: var(--text); }
+.app-dialog .ai-auto-run input { margin-top: 3px; }

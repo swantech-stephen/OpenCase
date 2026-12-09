@@ -197,6 +197,8 @@ Exhibit analysis, claim and relief drafting and the chat all go through one AI p
 
 In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
 
+The AI doesn't read new uploads on its own: each document has its own button for that (**Analyze** on an exhibit, **Read the answer**, **Find dates** on a clerk document, **Ingest** on a discovery document). To have every upload read straight away, as before, tick **Run AI on new uploads automatically** in AI settings.
+
 With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
 
 ### Chat and Agent mode

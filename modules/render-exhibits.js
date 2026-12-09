@@ -107,7 +107,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
           ${originalDownloadButtons(ex)}
           ${originalsOf(ex).length ? "" : `<button type="button" class="btn-action" onclick="attachOriginal(${exIdx})" title="This exhibit was uploaded before originals were kept: attach the original file so it can be produced as uploaded">${icon("upload")} Attach original</button>`}
           ${originalsOf(ex).length ? `<button type="button" class="btn-action" onclick="readExhibitMetadata(${exIdx})" title="Read the dates, device, author and other details stored inside the original file">${icon("info")} Read metadata</button>` : ""}
-          <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
+          <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="${ex.relevance ? "Run the AI analysis again" : "Have the AI describe this exhibit and its relevance"}">${icon("refresh")} ${ex.relevance ? "Re-analyze" : "Analyze"}</button>
           <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
           <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
         </div>
