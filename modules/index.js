@@ -58,6 +58,7 @@ import "./value-was.js";
 import "./globals.js";
 import "./accept-draft.js";
 import "./action-group-html.js";
+import "./deemed-admitted-group-html.js";
 import "./action-items-refresh.js";
 import "./active-ai-label.js";
 import "./active-ai-model.js";

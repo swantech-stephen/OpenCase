@@ -81,12 +81,26 @@
     return parseDay(set);
   }
 
+  /** An extension the parties agreed to or the court granted: the item's own `extendedTo`, else data.extendedTo[kind] */
+  function extendedToOf(item, kind, data) {
+    const own = parseDay(item && item.extendedTo);
+    if (own != null) return own;
+    const set = data && data.extendedTo && typeof data.extendedTo === "object" ? data.extendedTo[kind] : null;
+    return parseDay(set);
+  }
+
   /**
    * How an item stands against its due date: { dueOn, daysLeft, urgency } where urgency is overdue | soon | later | none.
+   * With an `extendedTo` day the response is due then instead (and the item has extended: true).
    * A due date on a weekend or court holiday moves to the next court day (O.C.G.A. § 1-3-1(d)(3), Fed. R. Civ. P. 6(a));
    * then the item also has dueMovedFrom (the counted day) and dueMovedReason ("a Saturday", "Memorial Day").
    */
-  function dueInfo(servedOn, days, today) {
+  function dueInfo(servedOn, days, today, extendedTo = null) {
+    if (extendedTo != null) {
+      const roll = clerkDates().rollToCourtDay(toIsoDay(extendedTo));
+      const daysLeft = Math.round((parseDay(roll.date) - today) / DAY_MS);
+      return { dueOn: roll.date, daysLeft, urgency: daysLeft < 0 ? "overdue" : daysLeft <= DUE_SOON_DAYS ? "soon" : "later", extended: true };
+    }
     if (servedOn == null) return { dueOn: null, daysLeft: null, urgency: "none" };
     const counted = toIsoDay(servedOn + days * DAY_MS);
     const roll = clerkDates().rollToCourtDay(counted);
@@ -135,7 +149,7 @@
 
     const entries = waiting.map(({ item, index, number }) => {
       const servedOn = servedOnOf(item, spec.kind, data);
-      const due = dueInfo(servedOn, days, today);
+      const due = dueInfo(servedOn, days, today, extendedToOf(item, spec.kind, data));
       return {
         index,
         label: itemLabel(spec, item, number, index, roman),
@@ -161,17 +175,60 @@
       dueMovedReason: entries.find(entry => entry.dueOn)?.dueMovedReason || "",
       overdue,
       dueSoon,
-      // Requests for admission nobody answers in time are treated as admitted
-      deemedAdmittedRisk: spec.kind === "timeline" && overdue > 0
+      // Requests for admission nobody answers in time are treated as admitted (O.C.G.A. § 9-11-36(a)(2)), so
+      // they are pinned above the other discovery and say when that happens
+      deemedAdmittedRisk: spec.kind === "timeline" && overdue > 0,
+      ...(spec.kind === "timeline" ? { pinned: true, deemedOn: entries.find(entry => entry.dueOn)?.dueOn || null } : {})
     };
   }
 
   /** Soonest-due group first. Groups with no due date follow, in the order of KINDS. */
   function groupOrder(a, b) {
+    if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
     if (a.dueOn && b.dueOn) return a.dueOn < b.dueOn ? -1 : a.dueOn > b.dueOn ? 1 : 0;
     if (a.dueOn) return -1;
     if (b.dueOn) return 1;
     return 0;
+  }
+
+  /**
+   * Our requests for admission the other side let pass without a response: deemed admitted once the response day
+   * (after court-day rolling, or an extension) has passed. A group { type: "DEEMED_ADMITTED", items } or null.
+   * Each item has { index, label, text, dueOn }.
+   */
+  function deemedAdmissions(data, { today, days } = {}) {
+    if (!data || typeof data !== "object") return null;
+    const now = today == null ? parseDay(new Date()) : today;
+    const span = days == null ? responseDays(data) : days;
+    const role = data.partyRole;
+    const items = Array.isArray(data.timeline) ? data.timeline : [];
+    const out = [];
+    items.forEach((item, index) => {
+      if (!item || typeof item !== "object" || !PartySide.isOurs(item, role)) return;
+      const status = str(item.status).trim();
+      if ((status && status !== "Pending") || str(item.response).trim()) return;
+      const servedOn = servedOnOf(item, "timeline", data);
+      if (servedOn == null) return;      // never served: just a chronology fact
+      const due = dueInfo(servedOn, span, now, extendedToOf(item, "timeline", data));
+      if (due.daysLeft == null || due.daysLeft >= 0) return;
+      out.push({ index, label: itemLabel(KINDS[2], item, 0, index), text: itemText(KINDS[2], item), servedOn: toIsoDay(servedOn), ...due });
+    });
+    if (!out.length) return null;
+    const n = out.length;
+    return {
+      type: "DEEMED_ADMITTED",
+      kind: "timeline",
+      count: n,
+      title: `${n} of our requests for admission went unanswered: deemed admitted`,
+      items: out
+    };
+  }
+
+  /** The response we record when one of our requests is treated as admitted for want of an answer */
+  function deemedResponse(dueOn) {
+    const d = parseDay(dueOn);
+    const when = d == null ? "" : new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    return `Deemed admitted: no answer or objection was served${when ? ` by ${when}` : " in time"} (O.C.G.A. § 9-11-36(a)(2)).`;
   }
 
   /**
@@ -188,6 +245,8 @@
       .map(spec => buildGroup(spec, data, today, days, opts.roman))
       .filter(Boolean)
       .sort(groupOrder);
+    const deemed = deemedAdmissions(data, { today, days });
+    if (deemed) discovery.splice(discovery.findIndex(g => !g.pinned) < 0 ? discovery.length : discovery.findIndex(g => !g.pinned), 0, deemed);
 
     const exhibits = [];
     caseDocs().exhibits(data).forEach((ex, idx) => {
@@ -206,5 +265,5 @@
     return [...discovery, ...exhibits];
   }
 
-  return { KINDS, DEFAULT_RESPONSE_DAYS, DUE_SOON_DAYS, parseDay, responseDays, dueInfo, build };
+  return { KINDS, DEFAULT_RESPONSE_DAYS, DUE_SOON_DAYS, parseDay, responseDays, dueInfo, deemedAdmissions, deemedResponse, build };
 });

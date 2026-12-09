@@ -240,7 +240,7 @@ test("items are sorted by soonest due, with undated items last in case order", (
   assert.equal(group.dueOn, "2026-05-01");
 });
 
-test("groups are sorted by their soonest due date, undated groups after, and exhibits last", () => {
+test("their requests for admission come first, then groups by their soonest due date, undated groups after, and exhibits last", () => {
   const data = makeCase({
     exhibits: [{ id: "Exhibit 1", userDescription: "" }],
     interrogatories: [rog("q", "DEFENDANT", "Pending", "", { servedOn: "2026-06-05" })],
@@ -249,7 +249,7 @@ test("groups are sorted by their soonest due date, undated groups after, and exh
     counts: [count("Breach", "DEFENDANT")]
   });
   const actions = A.build(data, { now: NOW });
-  assert.deepEqual(actions.map(a => a.kind || a.type), ["documentRequests", "interrogatories", "timeline", "counts", "EXHIBIT_DESCRIPTION_MISSING"]);
+  assert.deepEqual(actions.map(a => a.kind || a.type), ["timeline", "documentRequests", "interrogatories", "counts", "EXHIBIT_DESCRIPTION_MISSING"]);
 });
 
 test("overdue requests for admission carry the deemed-admitted warning, and overdue interrogatories do not", () => {
@@ -287,4 +287,36 @@ test("every demo case builds actions, and what is flagged was really served on u
       }
     }
   }
+});
+
+test("their requests for admission are pinned first and say when they are deemed admitted; an extension moves it (#122)", () => {
+  const data = {
+    partyRole: "PLAINTIFF",
+    interrogatories: [{ id: "i1", text: "State x.", response: "", servedBy: "DEFENDANT", status: "Pending", servedOn: "2026-01-01" }],
+    timeline: [{ date: "2026-01-01", event: "Plaintiff signed the lease.", status: "Pending", servedBy: "DEFENDANT", servedOn: "2026-03-02" }]
+  };
+  let groups = A.build(data, { now: "2026-03-10" });
+  assert.equal(groups[0].kind, "timeline");          // pinned above the overdue interrogatories
+  assert.equal(groups[0].deemedOn, "2026-04-01");
+  data.timeline[0].extendedTo = "2026-04-15";
+  groups = A.build(data, { now: "2026-03-10" });
+  assert.equal(groups[0].deemedOn, "2026-04-15");
+  assert.equal(groups[0].items[0].extended, true);
+});
+
+test("our unanswered requests for admission become deemed admitted once the day passes (#122)", () => {
+  const data = {
+    partyRole: "PLAINTIFF",
+    timeline: [
+      { date: "2026-01-01", event: "Defendant received the notice.", status: "Pending", servedBy: "PLAINTIFF", servedOn: "2026-02-02" },
+      { date: "2026-01-05", event: "Defendant kept the deposit.", status: "Denied", servedBy: "PLAINTIFF", servedOn: "2026-02-02" },
+      { date: "2026-01-06", event: "A fact never served.", status: "Pending", servedBy: "PLAINTIFF" }
+    ]
+  };
+  assert.equal(A.deemedAdmissions(data, { today: A.parseDay("2026-03-01") }), null);   // due Mar 4
+  const g = A.deemedAdmissions(data, { today: A.parseDay("2026-03-05") });
+  assert.equal(g.type, "DEEMED_ADMITTED");
+  assert.deepEqual(g.items.map(i => [i.index, i.dueOn]), [[0, "2026-03-04"]]);
+  assert.ok(A.build(data, { now: "2026-03-05" }).some(x => x.type === "DEEMED_ADMITTED"));
+  assert.match(A.deemedResponse("2026-03-04"), /^Deemed admitted: no answer or objection was served by Mar 4, 2026 \(O\.C\.G\.A\. § 9-11-36\(a\)\(2\)\)\.$/);
 });

@@ -10,9 +10,12 @@ window.actionGroupHtml = function actionGroupHtml(group) {
   if (group.dueSoon) badges.push(`<span class="badge badge-warning">${group.dueSoon} due within ${ActionItems.DUE_SOON_DAYS} days</span>`);
   if (!group.overdue && !group.dueSoon && group.dueOn) badges.push(`<span class="badge">First due ${esc(actionDueDate(group.dueOn))}</span>`);
 
+  // Their requests for admission are deemed admitted if we let the day pass (O.C.G.A. § 9-11-36(a)(2), issue #122)
   const warning = group.deemedAdmittedRisk
-    ? `<p class="action-warning" role="alert">${group.overdue === 1 ? "A request for admission is" : "Requests for admission are"} past due. If ${group.overdue === 1 ? "it stays" : "they stay"} unanswered, the court may treat ${group.overdue === 1 ? "it" : "them"} as admitted. Answer as soon as you can.</p>`
-    : "";
+    ? `<p class="action-warning" role="alert">${group.overdue === 1 ? "A request for admission is" : "Requests for admission are"} past due and may already be deemed admitted (O.C.G.A. § 9-11-36(a)(2)). Serve responses now, and ask your lawyer or the court about withdrawing the admission (§ 9-11-36(b)).</p>`
+    : group.kind === "timeline" && group.deemedOn
+      ? `<p class="action-warning${group.dueSoon ? "" : " is-calm"}">Unanswered requests for admission are deemed admitted. The first is deemed admitted on <strong>${esc(actionDueDate(group.deemedOn))}</strong> unless you serve an answer or objection by then (O.C.G.A. § 9-11-36(a)(2)).</p>`
+      : "";
 
   return `
     <div class="action-item-card action-group${group.overdue ? " is-overdue" : ""}" data-action-kind="${esc(group.kind)}">

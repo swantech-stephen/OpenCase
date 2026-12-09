@@ -78,7 +78,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
             <label class="field-label" for="edit-dsc-response">${theirs ? "Your response" : "Their response"}</label>
             <textarea id="edit-dsc-response" class="field-input" rows="3" placeholder="${theirs ? "Leave blank until you respond" : "Leave blank until they answer"}">${esc(item.response)}</textarea>
           </div>
-          ${servedOnField("edit-dsc-served", item.servedOn)}
+          ${servedOnField("edit-dsc-served", item.servedOn, item.extendedTo)}
           <div class="field discovery-field" style="margin-top: 4px;">
             <label class="field-checkbox" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
               <input type="checkbox" id="edit-dsc-filed" ${item.filed ? "checked" : ""} />

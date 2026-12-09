@@ -388,6 +388,12 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
               dueSoon: item.dueSoon,
               requests: item.items.slice(0, 25).map(entry => ({ label: entry.label, text: String(entry.text || "").slice(0, 200), dueOn: entry.dueOn }))
             }
+          : item.type === "DEEMED_ADMITTED"
+          ? {
+              type: "our requests for admission deemed admitted (no response in time)",
+              title: item.title,
+              requests: item.items.slice(0, 25).map(entry => ({ label: entry.label, text: String(entry.text || "").slice(0, 200), dueWas: entry.dueOn }))
+            }
           : { type: "exhibit without the user's description", exhibit: item.exhibitId, sourceFile: item.sourceFile, title: item.title })
       };
     }

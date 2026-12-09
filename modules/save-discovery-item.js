@@ -14,6 +14,11 @@ window.saveDiscoveryItem = function saveDiscoveryItem(kind, index) {
   item.response = document.getElementById("edit-dsc-response")?.value.trim() || "";
   const served = document.getElementById("edit-dsc-served");
   if (served) item.servedOn = DiscoveryResponse.parseDate(served.value);
+  const extended = document.getElementById("edit-dsc-served-extended");
+  if (extended) {
+    const day = DiscoveryResponse.parseDate(extended.value);
+    if (day) item.extendedTo = day; else delete item.extendedTo;
+  }
   item.servedBy = PartySide.normalizeSide(document.getElementById("edit-dsc-side")?.value, item.servedBy);
   const filedEl = document.getElementById("edit-dsc-filed");
   if (filedEl) item.filed = filedEl.checked;
