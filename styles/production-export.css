@@ -25,3 +25,7 @@
 .production-confidentiality { margin: 8px 0; }
 .production-confidentiality summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
 .production-confidentiality .production-conf { width: auto; max-width: 240px; margin-left: auto; font-size: 0.8rem; padding: 2px 4px; }
+button.production-no-original { background: var(--surface); cursor: pointer; font: inherit; font-size: 0.75rem; }
+button.production-no-original:hover { border-color: var(--accent-border); color: var(--accent); }
+.production-attached { font-size: 0.75rem; color: var(--success); white-space: nowrap; }
+.production-form .link-button { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
