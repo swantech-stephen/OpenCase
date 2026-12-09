@@ -1,0 +1,234 @@
+// Function Module: exportEvidenceZip
+// More → "Produce evidence (zip)": pick the evidence to produce (for each of their requests for production, all of
+// it, a tag, or by hand) and download a zip with each exhibit's original files, named by Bates range, and/or a Bates-stamped PDF of its pages, plus an index
+// (production-export.js names the files, builds the PDFs and the index; originals come from the server).
+window.exportEvidenceZip = async function exportEvidenceZip() {
+  const all = ProductionExport.plan(caseData);
+  if (!all.length) {
+    notify("There is no evidence to produce yet. Upload documents as evidence first.", "info");
+    return;
+  }
+  if (typeof fflate === "undefined") {
+    notify("The zip library didn't load. Check your connection and reload the page.", "error");
+    return;
+  }
+
+  const keys = all.map(e => ProductionExport.keyOf(e.ex));
+  const requests = ProductionExport.requests(caseData);
+  const without = all.filter(e => !e.originals.length).length;
+  const missing = without ? `${without} of ${all.length}` : "";
+  const tags = CaseDocs.tagSummary(caseData).filter(t => !t.standard && all.some(e => CaseDocs.hasTag(e.ex, t.name)));
+  const exhibitRow = (e, attrs, checked) => `
+        <label class="production-row">
+          <input type="checkbox" ${attrs}${checked ? " checked" : ""}>
+          <span class="production-label">${esc(e.label)}</span>
+          <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
+          ${e.originals.length ? "" : `<span class="production-no-original" title="No stored original: produced as a PDF of its pages">PDF only</span>`}
+          <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
+        </label>`;
+  const countText = n => (n ? `${n} document${n === 1 ? "" : "s"}` : "none yet");
+
+  const form = document.createElement("div");
+  form.className = "production-form";
+  form.innerHTML = `
+    <label class="field-label" for="productionTag">Produce</label>
+    <select id="productionTag" class="field-input">
+      ${requests.length ? `<option value="rfp" selected>For their requests for production (${requests.length})</option>` : ""}
+      <option value="all">All evidence (${all.length})</option>
+      ${tags.map(t => `<option value="tag:${esc(t.name)}">Evidence tagged “${esc(t.label)}” (${all.filter(e => CaseDocs.hasTag(e.ex, t.name)).length})</option>`).join("")}
+    </select>
+    <div class="production-requests" ${requests.length ? "" : "hidden"}>
+      <small class="field-hint">Open each request and tick the exhibits that answer it. The zip gets a folder per request, and the choices are saved with the case.</small>
+      <div class="production-list">
+        ${requests.map((r, ri) => `
+          <details class="production-request">
+            <summary><span class="production-label">RFP ${r.number}</span> <span class="production-file">${esc(r.text)}</span> <span class="production-count" data-count="${ri}">${countText(r.exhibits.filter(k => keys.includes(k)).length)}</span></summary>
+            ${all.map((e, i) => exhibitRow(e, `data-request="${ri}" data-index="${i}"`, r.exhibits.includes(keys[i]))).join("")}
+          </details>`).join("")}
+      </div>
+      <label class="production-row production-fill"><input type="checkbox" id="productionFill"> Fill in empty responses with what was produced (“Responsive documents are produced as PLTF-000001 through …”)</label>
+    </div>
+    <fieldset class="production-list production-exhibits" aria-label="Exhibits to produce" ${requests.length ? "hidden" : ""}>
+      ${all.map((e, i) => exhibitRow(e, `data-index="${i}"`, true)).join("")}
+    </fieldset>
+    <fieldset class="production-format">
+      <legend class="field-label">Files</legend>
+      <label class="production-row"><input type="radio" name="productionFormat" value="originals" checked> Original files, named by Bates range</label>
+      <label class="production-row"><input type="radio" name="productionFormat" value="pdf"> Bates-stamped PDFs of the pages</label>
+      <label class="production-row"><input type="radio" name="productionFormat" value="both"> Both</label>
+    </fieldset>
+    <small class="field-hint">Originals are the files as uploaded, unchanged. An exhibit without a stored original (marked "PDF only": uploaded before originals were kept${missing ? `, ${missing} here` : ""}) gets a Bates-stamped PDF of its pages instead. Bates numbers follow the case's settings (Bates button in the document list). An index of the production is included.</small>
+  `;
+  const boxes = [...form.querySelectorAll(".production-exhibits input[data-index]")];
+  const requestBoxes = [...form.querySelectorAll("input[data-request]")];
+  const select = form.querySelector("#productionTag");
+  select.addEventListener("change", () => {
+    const value = select.value;
+    form.querySelector(".production-requests").hidden = value !== "rfp";
+    form.querySelector(".production-exhibits").hidden = value === "rfp";
+    const tag = value.startsWith("tag:") ? value.slice(4) : "";
+    boxes.forEach(box => { box.checked = !tag || CaseDocs.hasTag(all[box.dataset.index].ex, tag); });
+  });
+  form.addEventListener("change", ev => {
+    const ri = ev.target.dataset && ev.target.dataset.request;
+    if (ri == null) return;
+    const n = requestBoxes.filter(b => b.dataset.request === ri && b.checked).length;
+    form.querySelector(`[data-count="${ri}"]`).textContent = countText(n);
+  });
+
+  const choice = await openDialog({
+    title: "Produce evidence",
+    content: form,
+    actions: [{ label: "Cancel", value: "cancel" }, { label: "Download zip", value: "export", variant: "primary" }]
+  });
+  if (choice !== "export") return;
+  const format = form.querySelector('input[name="productionFormat"]:checked').value;
+  const forRequests = select.value === "rfp";
+
+  // Which exhibits go where: one folder per request (an exhibit answering two requests is in both), or the zip's top
+  let chosen;
+  const folders = new Map();   // exhibit index -> folder names
+  if (forRequests) {
+    const highest = Math.max(1, ...requests.map(r => r.number));
+    requests.forEach((r, ri) => {
+      const picked = requestBoxes.filter(b => b.dataset.request === String(ri) && b.checked).map(b => Number(b.dataset.index));
+      // Keep links to exhibits not in this list (none today), replace the rest with what was ticked
+      r.exhibits = [...r.exhibits.filter(k => !keys.includes(k)), ...picked.map(i => keys[i])];
+      ProductionExport.setResponsive(caseData, r.index, r.exhibits);
+      picked.forEach(i => {
+        if (!folders.has(i)) folders.set(i, []);
+        folders.get(i).push(ProductionExport.folderFor(r.number, r.text, highest));
+        (all[i].requests = all[i].requests || []).push(r.number);
+      });
+    });
+    saveCaseState();
+    chosen = all.filter((_, i) => folders.has(i));
+    if (!chosen.length) { notify("No exhibits were ticked for any request. Open a request and tick the exhibits that answer it.", "info"); return; }
+  } else {
+    chosen = boxes.filter(b => b.checked).map(b => all[b.dataset.index]);
+    if (!chosen.length) { notify("No exhibits were selected.", "info"); return; }
+  }
+
+  notify(`Gathering ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}…`, "info");
+  const files = {};
+  const stats = { textPages: 0, pageCount: 0, fellBack: [] };
+  for (const entry of chosen) {
+    const made = await productionFiles(entry, format, stats);
+    entry.produced = [];
+    const places = forRequests ? folders.get(all.indexOf(entry)) : [""];
+    places.forEach(folder => made.forEach(f => {
+      const name = folder ? `${folder}/${f.name}` : f.name;
+      files[name] = [f.bytes, { level: f.level }];
+      entry.produced.push({ file: name, as: f.as });
+    }));
+  }
+  files["Production index.csv"] = fflate.strToU8(ProductionExport.indexCsv(chosen));
+
+  let filled = 0;
+  if (forRequests) {
+    const entryOf = key => chosen.find(e => e.ex.uid === key);
+    files["Responses by request.csv"] = fflate.strToU8(ProductionExport.requestsCsv(requests, entryOf));
+    if (form.querySelector("#productionFill").checked) {
+      requests.forEach(r => {
+        const item = caseData.documentRequests[r.index];
+        const text = ProductionExport.responseFor(r.exhibits.map(entryOf).filter(Boolean));
+        if (!text || String(item.response || "").trim()) return;
+        item.response = text;
+        item.status = DiscoveryIngest.responseStatusFor("documentRequests", text);
+        filled++;
+      });
+      if (filled) { saveCaseState(); renderAll(); }
+    }
+  }
+
+  const info = caseData.caseInfo || {};
+  const zip = fflate.zipSync(files, { level: 6 });
+  const caseNumber = String(info.caseNumber || "").replace(/[^\w.-]+/g, "_");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+  a.download = `production-${caseNumber ? `${caseNumber}-` : ""}${new Date().toISOString().slice(0, 10)}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+
+  const answered = forRequests ? requests.filter(r => r.exhibits.some(k => chosen.some(e => e.ex.uid === k))).length : 0;
+  const notes = [];
+  if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
+  if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
+  if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
+  if (stats.textPages) notes.push(`${stats.textPages} PDF page${stats.textPages === 1 ? " has" : "s have"} no image and ${stats.textPages === 1 ? "was" : "were"} set as text.`);
+  notify(`Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}. ${notes.join(" ")}`.trim(), stats.fellBack.length ? "error" : "info");
+  logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
+};
+
+// One exhibit's files for the zip: [{ name, bytes, level, as }]. Originals when asked for and stored, else (or as
+// well) a Bates-stamped PDF of its pages. `stats` collects pages set as text and exhibits with no original.
+window.productionFiles = async function productionFiles(entry, format, stats) {
+  const made = [];
+  if (format !== "pdf") {
+    if (entry.originals.length) {
+      for (let i = 0; i < entry.originals.length; i++) {
+        const original = entry.originals[i];
+        const bytes = await productionOriginal(original);
+        if (!bytes) { made.length = 0; break; }
+        const name = ProductionExport.originalNameFor(entry, original, i);
+        made.push({ name, bytes, level: /\.(pdf|jpe?g|png|gif|heic|webp|zip|docx|xlsx|pptx|mp[34]|m4a|mov|wav)$/i.test(name) ? 0 : 6, as: "original" });
+      }
+    }
+    if (!made.length) stats.fellBack.push(entry.label);
+    if (made.length && format === "originals") return made;
+  }
+  const pages = [];
+  for (let p = 0; p < entry.pages.length; p++) {
+    const page = entry.pages[p] || {};
+    const image = await productionImage(page.imageBase64);
+    const text = page.rawText || page.textExtract || page.extractedText || (p === 0 ? entry.ex.rawText : "") || "";
+    if (!image) stats.textPages++;
+    stats.pageCount++;
+    pages.push({ ...(image || { text }), stamp: entry.pageBates[p] });
+  }
+  // Next to an original PDF of the same name, the stamped copy says what it is
+  const name = made.length ? entry.fileName.replace(/\.pdf$/i, " (Bates-stamped).pdf") : entry.fileName;
+  made.push({ name, bytes: ProductionExport.buildPdf(pages), level: 0, as: "PDF" });
+  return made;
+};
+
+// The bytes of a stored original, or null when the server doesn't have it (or this is the demo)
+window.productionOriginal = async function productionOriginal(original) {
+  if (IS_DEMO || !original || !original.id) return null;
+  try {
+    const res = await fetch(`${ORIGINALS_URL}/${encodeURIComponent(original.id)}`, { credentials: "same-origin" });
+    if (!res.ok) return null;
+    return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+};
+
+// A page image as { jpeg, width, height, components } for the PDF, or null when the page has none. A JPEG the PDF
+// can show as it is is used as it is; anything else (PNG, CMYK, a photo turned by its EXIF data) is redrawn as JPEG.
+window.productionImage = async function productionImage(dataUrl) {
+  const match = /^data:image\/([a-z+.-]+);base64,(.*)$/is.exec(String(dataUrl || ""));
+  if (!match) return null;
+  try {
+    const bytes = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
+    const size = /jpe?g/i.test(match[1]) ? ProductionExport.jpegSize(bytes) : null;
+    const hasExif = size && bytes.length > 12 && String.fromCharCode(...bytes.subarray(6, 10)) === "Exif";
+    if (size && (size.components === 3 || size.components === 1) && !hasExif) return { jpeg: bytes, ...size };
+
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: `image/${match[1]}` }));
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0);
+    const jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    const out = new Uint8Array(await jpeg.arrayBuffer());
+    return { jpeg: out, ...ProductionExport.jpegSize(out) };
+  } catch {
+    return null;
+  }
+};

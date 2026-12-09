@@ -1,0 +1,93 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const P = require("../modules/production-export");
+
+const caseData = () => ({
+  partyRole: "PLAINTIFF",
+  batesConfig: { prefix: "PLTF-", startNumber: 1, digits: 6 },
+  documents: [
+    { id: "Exhibit 1", tags: ["evidence", "produce"], sourceFile: "lease.pdf (Pg 1)", description: "The lease, signed", pages: [{ rawText: "a" }, { rawText: "b" }] },
+    { id: "Exhibit 2", tags: ["evidence"], sourceFile: "notes.txt", pages: [{ rawText: "notes" }] },
+    { id: "Answer", tags: ["answer"], pages: [{ rawText: "answer" }] }
+  ]
+});
+
+test("plan numbers the evidence in Bates order and names files to sort that way", () => {
+  const all = P.plan(caseData());
+  assert.deepEqual(all.map(e => [e.label, e.batesStart, e.batesEnd, e.fileName]), [
+    ["Exhibit 1", "PLTF-000001", "PLTF-000002", "PLTF-000001-000002 Exhibit 1 - lease.pdf"],
+    ["Exhibit 2", "PLTF-000003", "PLTF-000003", "PLTF-000003 Exhibit 2 - notes.pdf"]
+  ]);
+  assert.deepEqual(P.plan(caseData(), ["Exhibit 2"]).map(e => e.pageBates), [["PLTF-000003"]]);
+  const csv = P.indexCsv(all).split("\r\n");
+  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,,2,Bates-stamped PDF (rebuilt from pages),PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,,\"The lease, signed\",produce");
+});
+
+test("originals keep their own extension and are listed in the index with their hash", () => {
+  const data = caseData();
+  const lease = { id: "o1", name: "Lease.DOCX", sha256: "ab".repeat(32) };
+  data.documents[0].pages.forEach(p => { p.original = lease; });
+  data.documents[1].pages[0].original = { id: "o2", name: "notes.txt" };
+  data.documents[1].pages.push({ rawText: "more", original: { id: "o3", name: "more notes.txt" } });
+  const [first, second] = P.plan(data);
+  assert.deepEqual(first.originals.map(o => o.id), ["o1"]);
+  assert.equal(P.originalNameFor(first, lease), "PLTF-000001-000002 Exhibit 1 - lease.docx");
+  assert.deepEqual(second.originals.map((o, i) => P.originalNameFor(second, o, i)), [
+    "PLTF-000003-000004 Exhibit 2 - notes (1 of 2).txt",
+    "PLTF-000003-000004 Exhibit 2 - notes (2 of 2) - more notes.txt"
+  ]);
+  first.produced = [{ file: "a.docx", as: "original" }];
+  const row = P.indexCsv([first]).split("\r\n")[1];
+  assert.match(row, /,original,a\.docx,Lease\.DOCX,abab/);
+});
+
+test("wrap keeps line breaks and cuts long words", () => {
+  assert.deepEqual(P.wrap("one two three\nfour", 8), ["one two", "three", "four"]);
+  assert.deepEqual(P.wrap("abcdefghij", 4), ["abcd", "efgh", "ij"]);
+});
+
+test("buildPdf writes a PDF that a PDF reader opens, with the stamp on each page", { skip: !fs.existsSync("/usr/bin/pdftotext") }, () => {
+  const jpeg = new Uint8Array(fs.readFileSync(path.join(__dirname, "fixtures/exif-sample.jpg")));
+  const size = P.jpegSize(jpeg);
+  assert.ok(size && size.width > 0);
+  const long = Array.from({ length: 80 }, (_, i) => `Line ${i + 1} — “quoted”`).join("\n");
+  const pdf = P.buildPdf([{ jpeg, ...size, stamp: "PLTF-000001" }, { text: long, stamp: "PLTF-000002" }]);
+  const file = path.join(require("node:os").tmpdir(), `prod-${process.pid}.pdf`);
+  fs.writeFileSync(file, pdf);
+  const { execFileSync } = require("node:child_process");
+  assert.match(execFileSync("pdfinfo", [file]).toString(), /Pages:\s+3/);
+  const text = execFileSync("pdftotext", ["-layout", file, "-"]).toString();
+  assert.match(text, /PLTF-000001/);
+  assert.match(text, /Line 80 - "quoted"/);
+  assert.match(text, /PLTF-000002 \(cont\.\)/);
+  fs.unlinkSync(file);
+});
+
+test("their requests for production: links to exhibits, folders, response text and the by-request index", () => {
+  const data = caseData();
+  data.documentRequests = [
+    { id: "r0", text: "Our own request", servedBy: "PLAINTIFF" },
+    { id: "r1", text: "Produce any and all invoices for landscaping work at the property in 2026, including drafts.", servedBy: "DEFENDANT", response: "" },
+    { id: "r2", text: "Produce all photographs of the lawn.", servedBy: "DEFENDANT", response: "" }
+  ];
+  const all = P.plan(data);
+  const [k1, k2] = all.map(e => P.keyOf(e.ex));
+  assert.equal(P.keyOf(all[0].ex), k1, "the key is kept");
+  assert.deepEqual(P.requests(data).map(r => [r.number, r.index, r.exhibits]), [[1, 1, []], [2, 2, []]]);
+
+  P.setResponsive(data, 1, [k1, k2, k1]);
+  assert.deepEqual(data.documentRequests[1].producedExhibits, [k1, k2]);
+  P.setResponsive(data, 2, []);
+  assert.equal("producedExhibits" in data.documentRequests[2], false);
+
+  assert.equal(P.folderFor(1, data.documentRequests[1].text, 12), "RFP 01 - Invoices for landscaping work at the property");
+  assert.equal(P.folderFor(2, "Copies of a/b", 2), "RFP 2 - Copies of a_b");
+  assert.equal(P.responseFor(all), "Responsive documents are produced as PLTF-000001 through PLTF-000002 (Exhibit 1) and PLTF-000003 (Exhibit 2).");
+  assert.equal(P.responseFor([]), "");
+
+  const csv = P.requestsCsv(P.requests(data), key => all.find(e => e.ex.uid === key)).split("\r\n");
+  assert.equal(csv[1], "RFP 1,\"Produce any and all invoices for landscaping work at the property in 2026, including drafts.\",RFP 1 - Invoices for landscaping work at the property,Exhibit 1; Exhibit 2,PLTF-000001 through PLTF-000002 (Exhibit 1) and PLTF-000003 (Exhibit 2)");
+  assert.equal(csv[2], "RFP 2,Produce all photographs of the lawn.,,None,");
+});

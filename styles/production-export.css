@@ -1,0 +1,18 @@
+/* More → Produce evidence (zip): the list of exhibits to produce */
+.production-form { display: flex; flex-direction: column; gap: 8px; }
+.production-list { border: 1px solid var(--border); border-radius: var(--radius); margin: 0; padding: 4px 0; max-height: 320px; overflow-y: auto; }
+.production-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; }
+.production-list .production-row + .production-row { border-top: 1px solid var(--border); }
+.production-label { font-weight: 600; white-space: nowrap; }
+.production-file { flex: 1; min-width: 0; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.production-bates { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+
+.production-format { border: 0; margin: 0; padding: 0; }
+.production-format .production-row { padding: 3px 0; }
+.production-no-original { font-size: 0.75rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 6px; white-space: nowrap; }
+.production-request > summary { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; }
+.production-list .production-request + .production-request { border-top: 1px solid var(--border); }
+.production-request[open] > summary { background: var(--surface-2); }
+.production-request .production-row { padding-left: 28px; }
+.production-count { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+.production-fill { padding: 6px 0 0; align-items: flex-start; }
