@@ -29,3 +29,9 @@ button.production-no-original { background: var(--surface); cursor: pointer; fon
 button.production-no-original:hover { border-color: var(--accent-border); color: var(--accent); }
 .production-attached { font-size: 0.75rem; color: var(--success); white-space: nowrap; }
 .production-form .link-button { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* Past productions and changes since (#114) */
+.production-form .production-history summary { cursor: pointer; font-weight: 600; }
+.production-form .production-history-list { margin: 6px 0 8px; padding-left: 18px; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.production-form .production-history-list li { margin: 2px 0; }
+.production-form .production-changed { border: 1px solid var(--warning); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; font-size: 0.85rem; background: var(--surface-2); }

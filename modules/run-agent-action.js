@@ -219,7 +219,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       const blocked = ChatAgent.claimEdit(run);
       if (blocked) return fail(blocked);
       run.downloaded = true;
-      const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses) });
+      const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses), supplemental: Boolean(args.supplemental) });
       if (!outcome.ok) return fail(outcome.message);
       return {
         result: { downloaded: outcome.zipName, exhibits: outcome.exhibits, files: outcome.files.slice(0, 60), requestsWithDocuments: outcome.answered, withheldAsPrivileged: outcome.withheld, requests: outcome.requests, responsesFilled: outcome.filled, noOriginalStored: outcome.fellBack },
