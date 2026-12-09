@@ -59,10 +59,11 @@ window.exportPrintableBinder = function exportPrintableBinder() {
 
   CaseDocs.exhibits(caseData).forEach((ex, exIdx) => {
     const pageCount = (ex.pages || []).length;
+    const trial = TrialExhibits.labelOf(caseData, ex); // "P-3" once picked for trial (#129)
     const batesDisplay = ex.batesStart ? `${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}` : "—";
     tocRows += `
       <tr>
-        <td><strong>${esc(ex.id)}</strong></td>
+        <td><strong>${esc(ex.id)}</strong>${trial ? `<br><span style="font-size: 9pt;">Trial ${esc(trial)}</span>` : ""}</td>
         <td>${esc(ex.userDescription || 'No description provided.')}</td>
         <td style="text-align: center;">${pageCount} Page${pageCount !== 1 ? 's' : ''}</td>
         <td style="text-align: right; font-family: monospace; font-size: 9.5pt;">${batesDisplay}</td>
@@ -73,7 +74,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
     exhibitsHtml += `
       <div class="binder-section page-break">
         <div class="exhibit-header">
-          <h2>${esc(ex.id)}</h2>
+          <h2>${esc(ex.id)}${trial ? ` <span class="badge">Trial Exhibit ${esc(trial)}</span>` : ""}</h2>
           <span class="badge">${pageCount} Page${pageCount !== 1 ? 's' : ''}</span>
         </div>
         <div class="pages-list">
@@ -102,7 +103,7 @@ window.exportPrintableBinder = function exportPrintableBinder() {
                     ? `<div class="page-title" style="margin-top: 8px;">Transcript / notes</div><div class="text-page">${esc(pageText)}</div>`
                     : ''}
                 </div>
-                <div class="flip-page-number">${esc(ex.id)} • Page ${pIdx + 1}${page.batesNumber ? ` &nbsp;•&nbsp; <strong>${esc(page.batesNumber)}</strong>` : ""}</div>
+                <div class="flip-page-number">${trial ? `<strong>${esc(trial)}</strong> &nbsp;•&nbsp; ` : ""}${esc(ex.id)} • Page ${pIdx + 1}${page.batesNumber ? ` &nbsp;•&nbsp; <strong>${esc(page.batesNumber)}</strong>` : ""}</div>
               </div>
             `;
           }).join('')}

@@ -1,0 +1,7 @@
+/* More → Trial exhibits (issue #129) */
+.trial-exhibits .trial-exhibit-list { max-height: 50vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.trial-exhibits .trial-exhibit-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.trial-exhibits .trial-exhibit-row:last-child { border-bottom: 0; }
+.trial-exhibits .trial-exhibit-label { min-width: 3em; font-weight: 600; color: var(--accent); }
+.trial-exhibits .trial-exhibit-row .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exhibit-badge.trial-badge { background: var(--surface-2); color: var(--accent); border: 1px solid var(--accent); }
