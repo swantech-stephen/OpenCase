@@ -26,7 +26,7 @@ const CDN_FILES = {
   "pdf.worker.min.js": "pdfjs-dist/build/pdf.worker.min.js",
   "mammoth.browser.min.js": "mammoth/mammoth.browser.min.js",
   "idb-keyval/6.3.0/umd.js": "idb-keyval/dist/umd.js",
-  "fflate@0.8.2/lib/browser.js": "fflate/umd/index.js"
+  "fflate@0.8.2/umd/index.js": "fflate/umd/index.js"
 };
 
 function loadPlaywright() {
