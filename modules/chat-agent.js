@@ -103,6 +103,76 @@
           required: ["exhibitId", "tag"]
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: "link_exhibits_to_request",
+        description:
+          "Mark exhibits as responsive to one of the other side's requests for production, so they are produced in that request's folder. " +
+          "Only link an exhibit you have read and that actually answers the request. Adds to the links already there unless replace is true.",
+        parameters: {
+          type: "object",
+          properties: {
+            requestNumber: { type: "integer", description: "The request's number, e.g. 3 for RFP 3 (as get_production_requests numbers them)." },
+            exhibitIds: { type: "array", items: { type: "string" }, description: "Exhibits to link, e.g. ['Exhibit 1', 'Exhibit 4']." },
+            removeExhibitIds: { type: "array", items: { type: "string" }, description: "Exhibits to unlink. Optional." },
+            replace: { type: "boolean", description: "Replace the request's links with exhibitIds instead of adding. Default false." }
+          },
+          required: ["requestNumber"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "write_production_response",
+        description:
+          "Write the response to one of their requests for production when it has none yet (a response already written is never changed). " +
+          "Omit text to state what was produced from the linked exhibits' Bates ranges. Give text for anything else, e.g. that no responsive documents exist after a diligent search; " +
+          "objections and legal judgments are the user's call, so ask them first.",
+        parameters: {
+          type: "object",
+          properties: {
+            requestNumber: { type: "integer", description: "The request's number, e.g. 3 for RFP 3." },
+            text: { type: "string", description: "The response. Omit to state the Bates ranges produced." }
+          },
+          required: ["requestNumber"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "set_bates_numbering",
+        description: "Change the case's Bates numbering (prefix, first number, digits). Every exhibit is renumbered. Use only when the user asks.",
+        parameters: {
+          type: "object",
+          properties: {
+            prefix: { type: "string", description: "e.g. 'PLTF-' or 'SMITH'." },
+            startNumber: { type: "integer", description: "The first number, usually 1." },
+            digits: { type: "integer", description: "Zero-padding, e.g. 6 for 000001." }
+          }
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "download_production",
+        description:
+          "Download the production as a zip for the user. With forRequests (the default when the case has their requests for production), every linked exhibit goes in a folder per request, " +
+          "with an index by request; otherwise give exhibitIds. Use it when the user asks for the files, after the links are right.",
+        parameters: {
+          type: "object",
+          properties: {
+            forRequests: { type: "boolean", description: "A folder per request for production. Default true when there are any." },
+            exhibitIds: { type: "array", items: { type: "string" }, description: "Without forRequests: the exhibits to produce. Omit for all evidence." },
+            format: { type: "string", enum: ["originals", "pdf", "both"], description: "originals (default): the files as uploaded, named by Bates range; pdf: Bates-stamped PDFs of the pages; both." },
+            fillResponses: { type: "boolean", description: "Fill each empty response with what was produced. Default false." }
+          }
+        }
+      }
     }
   ];
   const ACTION_NAMES = ACTION_TOOLS.map(t => t.function.name);
@@ -251,6 +321,7 @@
     "3. Use reanalyze_exhibit when an exhibit's description is missing, thin or wrong, or to answer a focused question about what an exhibit shows. Give a question whenever you have one.",
     "4. Build the chronology from the evidence: add_timeline_event for a dated fact an exhibit shows that the timeline lacks, cite_exhibit_in_event when an exhibit supports an event already there. Never invent facts or dates.",
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
+    "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."

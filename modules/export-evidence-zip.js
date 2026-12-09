@@ -85,31 +85,61 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   const format = form.querySelector('input[name="productionFormat"]:checked').value;
   const forRequests = select.value === "rfp";
 
+  if (forRequests) {
+    requests.forEach((r, ri) => {
+      const picked = requestBoxes.filter(b => b.dataset.request === String(ri) && b.checked).map(b => keys[Number(b.dataset.index)]);
+      // Keep links to exhibits not in this list (none today), replace the rest with what was ticked
+      ProductionExport.setResponsive(caseData, r.index, [...r.exhibits.filter(k => !keys.includes(k)), ...picked]);
+    });
+    saveCaseState();
+  }
+  notify("Gathering the production…", "info");
+  const outcome = await runProduction({
+    forRequests,
+    exhibits: forRequests ? null : boxes.filter(b => b.checked).map(b => keys[Number(b.dataset.index)]),
+    format,
+    fill: forRequests && form.querySelector("#productionFill").checked
+  });
+  notify(outcome.message, outcome.ok && !outcome.fellBack.length ? "info" : "error");
+};
+
+/**
+ * Builds the production zip and downloads it. With `forRequests`, every exhibit linked to one of their requests for
+ * production, in a folder per request; otherwise the exhibits whose keys are in `exhibits`. `format` is "originals",
+ * "pdf" or "both"; `fill` fills each empty response with what was produced. Used by the dialog and the chat agent.
+ * Returns { ok, message, exhibits, files, fellBack, filled, answered, requests, zipName }.
+ */
+window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false } = {}) {
+  if (!["originals", "pdf", "both"].includes(format)) format = "originals";
+  const all = ProductionExport.plan(caseData);
+  const keys = all.map(e => ProductionExport.keyOf(e.ex));
+  const requests = ProductionExport.requests(caseData);
+  const fail = message => ({ ok: false, message, exhibits: [], files: [], fellBack: [], filled: 0, answered: 0, requests: requests.length });
+  if (!all.length) return fail("There is no evidence to produce yet. Upload documents as evidence first.");
+  if (typeof fflate === "undefined") return fail("The zip library didn't load. Check your connection and reload the page.");
+
   // Which exhibits go where: one folder per request (an exhibit answering two requests is in both), or the zip's top
   let chosen;
   const folders = new Map();   // exhibit index -> folder names
+  all.forEach(e => { delete e.requests; });
   if (forRequests) {
+    if (!requests.length) return fail("The case has no requests for production from the other side.");
     const highest = Math.max(1, ...requests.map(r => r.number));
-    requests.forEach((r, ri) => {
-      const picked = requestBoxes.filter(b => b.dataset.request === String(ri) && b.checked).map(b => Number(b.dataset.index));
-      // Keep links to exhibits not in this list (none today), replace the rest with what was ticked
-      r.exhibits = [...r.exhibits.filter(k => !keys.includes(k)), ...picked.map(i => keys[i])];
-      ProductionExport.setResponsive(caseData, r.index, r.exhibits);
-      picked.forEach(i => {
+    requests.forEach(r => {
+      r.exhibits.map(k => keys.indexOf(k)).filter(i => i !== -1).forEach(i => {
         if (!folders.has(i)) folders.set(i, []);
         folders.get(i).push(ProductionExport.folderFor(r.number, r.text, highest));
         (all[i].requests = all[i].requests || []).push(r.number);
       });
     });
-    saveCaseState();
     chosen = all.filter((_, i) => folders.has(i));
-    if (!chosen.length) { notify("No exhibits were ticked for any request. Open a request and tick the exhibits that answer it.", "info"); return; }
+    if (!chosen.length) return fail("No exhibits are linked to any of their requests yet. Tick the exhibits that answer each request first.");
   } else {
-    chosen = boxes.filter(b => b.checked).map(b => all[b.dataset.index]);
-    if (!chosen.length) { notify("No exhibits were selected.", "info"); return; }
+    const wanted = new Set(Array.isArray(exhibits) ? exhibits : keys);
+    chosen = all.filter((_, i) => wanted.has(keys[i]));
+    if (!chosen.length) return fail("No exhibits were selected.");
   }
 
-  notify(`Gathering ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}…`, "info");
   const files = {};
   const stats = { textPages: 0, pageCount: 0, fellBack: [] };
   for (const entry of chosen) {
@@ -125,10 +155,10 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   files["Production index.csv"] = fflate.strToU8(ProductionExport.indexCsv(chosen));
 
   let filled = 0;
+  const entryOf = key => chosen.find(e => e.ex.uid === key);
   if (forRequests) {
-    const entryOf = key => chosen.find(e => e.ex.uid === key);
     files["Responses by request.csv"] = fflate.strToU8(ProductionExport.requestsCsv(requests, entryOf));
-    if (form.querySelector("#productionFill").checked) {
+    if (fill) {
       requests.forEach(r => {
         const item = caseData.documentRequests[r.index];
         const text = ProductionExport.responseFor(r.exhibits.map(entryOf).filter(Boolean));
@@ -144,22 +174,33 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   const info = caseData.caseInfo || {};
   const zip = fflate.zipSync(files, { level: 6 });
   const caseNumber = String(info.caseNumber || "").replace(/[^\w.-]+/g, "_");
+  const zipName = `production-${caseNumber ? `${caseNumber}-` : ""}${new Date().toISOString().slice(0, 10)}.zip`;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-  a.download = `production-${caseNumber ? `${caseNumber}-` : ""}${new Date().toISOString().slice(0, 10)}.zip`;
+  a.download = zipName;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 
-  const answered = forRequests ? requests.filter(r => r.exhibits.some(k => chosen.some(e => e.ex.uid === k))).length : 0;
+  const answered = forRequests ? requests.filter(r => r.exhibits.some(entryOf)).length : 0;
   const notes = [];
   if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
   if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
   if (stats.textPages) notes.push(`${stats.textPages} PDF page${stats.textPages === 1 ? " has" : "s have"} no image and ${stats.textPages === 1 ? "was" : "were"} set as text.`);
-  notify(`Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}. ${notes.join(" ")}`.trim(), stats.fellBack.length ? "error" : "info");
   logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
+  return {
+    ok: true,
+    message: `Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}. ${notes.join(" ")}`.trim(),
+    exhibits: chosen.map(e => e.label),
+    files: Object.keys(files),
+    fellBack: stats.fellBack,
+    filled,
+    answered,
+    requests: requests.length,
+    zipName
+  };
 };
 
 // One exhibit's files for the zip: [{ name, bytes, level, as }]. Originals when asked for and stored, else (or as
