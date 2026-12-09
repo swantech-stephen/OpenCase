@@ -98,6 +98,35 @@ test("responses to requests for admission become Admitted, Denied or Objection, 
   assert.equal(D.responseStatusFor("admissions", ""), "Pending");
   assert.equal(D.responseStatusFor("documentRequests", "Responsive documents will be produced."), "Produced");
 
+  // Denials that mention "admit", objections with an answer, and refusals
+  [
+    ["Not admitted.", "Denied"],
+    ["Defendant does not admit the allegations of this request.", "Denied"],
+    ["Defendant can neither admit nor deny and therefore denies.", "Denied"],
+    ["Defendant cannot truthfully admit this request.", "Denied"],
+    ["Refused.", "Denied"],
+    ["Rejected.", "Denied"],
+    ["Objection, vague. Subject to and without waiving said objection, Defendant admits.", "Admitted"],
+    ["Objection, vague. Subject to and without waiving said objection, denied.", "Denied"],
+    ["Defendant objects to this request as overbroad. Without waiving the objection, admitted.", "Admitted"],
+    ["Objection, vague. Denied.", "Denied"],
+    ["Admitted that the lease was signed; otherwise denied.", "Denied"],
+    ["Plaintiff admits that she owns Lot 1.", "Admitted"]
+  ].forEach(([text, status]) => assert.equal(D.responseStatusFor("admissions", text), status, text));
+  assert.equal(D.responseStatusFor("documentRequests", "Plaintiff refuses to produce these documents."), "Objection");
+  assert.equal(D.responseStatusFor("documentRequests", "None."), "Produced");
+  assert.equal(D.responseStatusFor("interrogatories", "Defendant declines to answer."), "Objection");
+  assert.equal(D.responseStatusFor("interrogatories", "John Smith, 12 Oak St."), "Answered");
+  // The older whole-document reader takes the status from the response, not the model's label
+  const c = { partyRole: "PLAINTIFF", timeline: [], interrogatories: [], documentRequests: [] };
+  D.commitToCase(c, [
+    { kind: "admission", promptText: "Admit that you blew the house down.", responseText: "Not admitted.", admissionStatus: "Admitted" },
+    { kind: "admission", promptText: "Admit that the straw was dry.", responseText: "Objection, vague.", admissionStatus: "Objected" },
+    { kind: "rfp", promptText: "All photographs of the house.", responseText: "See attached.", admissionStatus: "Pending" }
+  ], "DEFENDANT", () => "id");
+  assert.deepEqual(c.timeline.map(t => t.status), ["Denied", "Objection"]);
+  assert.equal(c.documentRequests[0].status, "Produced");
+
   // The form we generate leaves a line for the answer
   const blank = D.extractFromPages([{ page: 1, text: "REQUEST NO. 1: Admit that the lease is genuine. RESPONSE: ______________________ REQUEST NO. 2: Admit that rent was due. RESPONSE: ______________________" }]);
   assert.deepEqual(blank.items.map(i => [i.text, i.response, i.responseStatus]), [

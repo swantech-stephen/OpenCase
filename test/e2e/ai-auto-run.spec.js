@@ -24,3 +24,27 @@ test("uploads wait for Analyze unless auto-run is on", async ({ page }) => {
   await page.setInputFiles("#fileInput", fixture("notes.txt"));
   await expect.poll(() => model.requests.length, { timeout: 15_000 }).toBeGreaterThan(before);
 });
+
+test("with auto-run on, an uploaded discovery document opens the Ingest review, and denials are read as denials", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); setAiAutoRun(true); });
+  await page.waitForFunction(() => window.aiAvailable === true, null, { timeout: 10_000 });
+  const { sse } = require("./helpers");
+  model.script = () => sse.text('{"items": []}');
+  const text = [
+    "DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST REQUESTS FOR ADMISSION",
+    "REQUEST NO. 1: Admit that you blew the straw house down.",
+    "RESPONSE: Not admitted.",
+    "REQUEST NO. 2: Admit that the straw was dry.",
+    "RESPONSE: Objection, vague. Subject to and without waiving said objection, admitted.",
+    "REQUEST NO. 3: Admit that you ate the porridge.",
+    "RESPONSE: Defendant does not admit this request."
+  ].join("\n");
+  page.evaluate(t => handleFiles([new File([t], "rfa-responses.txt", { type: "text/plain" })], "discovery"), text);
+  const review = page.locator("dialog.app-dialog", { hasText: "Ingest Discovery 1" });
+  await expect(review).toBeVisible({ timeout: 15_000 });
+  await review.getByRole("button", { name: "Add selected" }).click();
+  await page.waitForFunction(() => caseData.timeline.length === 3);
+  expect(await page.evaluate(() => caseData.timeline.map(t => t.status))).toEqual(["Denied", "Admitted", "Denied"]);
+});

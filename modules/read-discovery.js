@@ -7,7 +7,7 @@ window.readDiscovery = async function readDiscovery({ auto = false, discoveryDoc
   if (window.discoveryReadRunning) return;
 
   // Use provided document or fallback to the latest discovery document in caseData
-  const doc = discoveryDoc || (caseData.discoveryDocs && caseData.discoveryDocs[caseData.discoveryDocs.length - 1]);
+  const doc = discoveryDoc || CaseDocs.discovery(caseData).slice(-1)[0];
   if (!doc?.pages?.length) {
     if (!auto) notify("Upload a discovery document first.", "error");
     return;

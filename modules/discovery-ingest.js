@@ -206,7 +206,8 @@
         caseData.timeline.push({
           id: newId(),
           event: clip(promptText, MAX_TEXT_CHARS),
-          status: str(item.admissionStatus) || "Pending",
+          // From the response's own words: the model's label can say "Objected", which isn't a status
+          status: responseStatusFor("admissions", item.responseText),
           response: clip(item.responseText, MAX_TEXT_CHARS),
           date: "",
           servedBy: sideTag
@@ -222,7 +223,7 @@
           text: clip(promptText, MAX_TEXT_CHARS),
           response: clip(item.responseText, MAX_TEXT_CHARS),
           servedBy: sideTag,
-          status: item.responseText ? "Answered" : "Pending"
+          status: responseStatusFor("interrogatories", item.responseText)
         });
         summary.interrogatories++;
 
@@ -235,7 +236,7 @@
           text: clip(promptText, MAX_TEXT_CHARS),
           response: clip(item.responseText, MAX_TEXT_CHARS),
           servedBy: sideTag,
-          status: item.responseText ? "Responded" : "Pending"
+          status: responseStatusFor("documentRequests", item.responseText)
         });
         summary.documentRequests++;
       }
@@ -382,19 +383,45 @@
   }
 
   /** The response status the words of a response give, in the terms the case uses for that kind. */
+  // How a response reads (issue: rejections). Negated admissions ("not admitted", "does not admit", "can neither
+  // admit nor deny") are denials, not admissions; after an objection, the answer given "without waiving" it decides
+  // a request for admission; a refusal to answer or produce counts as an objection.
+  const OBJECTS = /^\W*(?:objection|[^.]{0,60}\bobjects\b)/i;
+  const WAIVER = /\b(?:subject to|without waiving|notwithstanding|but without waiving|and without waiving|having so objected|that said)\b[^,:;]*[,:;]?/i;
+  const NEGATED_ADMIT = /\b(?:not|never|cannot|can\s*not|neither|nor|unable to|refuses? to|declines? to|do(?:es)?\s*n[o']t)\s+(?:\w+\s+){0,2}admit(?:ted|s)?\b/gi;
+  const DENIES = /\b(?:den(?:ied|y|ies|ial)|refused|rejected|disputed|untrue|false)\b/i;
+  const ADMITS = /\badmit(?:ted|s)?\b/i;
+  const NO_KNOWLEDGE = /\b(?:lacks?|without|insufficient)\b[^.]{0,40}\b(?:knowledge|information)\b/i;
+  const REFUSES = /\b(?:refuses?|declines?|will not|won't|shall not)\b[^.]{0,30}\b(?:answer|respond|produce|provide|disclose)\b|^\W*(?:refused|declined|rejected)\b/i;
+
+  /** Admitted, Denied or Pending for the substance of a response to a request for admission */
+  function admissionAnswer(text) {
+    const negated = NEGATED_ADMIT.test(text);
+    NEGATED_ADMIT.lastIndex = 0;
+    const rest = text.replace(NEGATED_ADMIT, " ");
+    NEGATED_ADMIT.lastIndex = 0;
+    if (negated || NO_KNOWLEDGE.test(text)) return "Denied";
+    if (DENIES.test(rest)) return "Denied";          // includes "admitted in part … otherwise denied"
+    if (ADMITS.test(rest)) return "Admitted";
+    return "Pending";
+  }
+
   function responseStatusFor(kind, response) {
-    const text = str(response);
+    const text = str(response).trim();
     if (!text) return "Pending";
-    const objects = /^\W*(?:objection|[^.]{0,60}\bobjects\b)/i.test(text);
+    const objects = OBJECTS.test(text);
     if (kind === "admissions") {
-      if (/^\W*admit(?:ted|s)?\b/i.test(text)) return /\bden(?:ied|y|ies)\b/i.test(text) ? "Denied" : "Admitted";
-      if (/^\W*den(?:ied|y|ies)\b/i.test(text)) return "Denied";
-      if (objects) return "Objection";
-      if (/\bden(?:ied|y|ies)\b/i.test(text)) return "Denied";   // "lacks knowledge … and therefore denies"
-      if (/\badmit(?:ted|s)?\b/i.test(text)) return "Admitted";
-      return "Pending";
+      if (!objects) {
+        const answer = admissionAnswer(text);
+        return answer;
+      }
+      // An objection, then the answer given subject to it: the answer is what was admitted or denied
+      const waived = WAIVER.exec(text);
+      const after = waived ? text.slice(waived.index + waived[0].length) : text.replace(/^[^.]*\./, "");
+      const answer = admissionAnswer(after);
+      return answer !== "Pending" ? answer : "Objection";
     }
-    return objects ? "Objection" : side().respondedStatus(kind);
+    return objects || REFUSES.test(text) ? "Objection" : side().respondedStatus(kind);
   }
 
   /** Request or response text as it is kept: one line, without the blank lines a form leaves for the answer. */
