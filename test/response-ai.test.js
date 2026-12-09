@@ -171,3 +171,35 @@ test("a response already written is never overwritten, and a reworded item is sk
   assert.deepEqual({ applied, skipped }, { applied: 0, skipped: 5 });
   assert.equal(data.interrogatories[2].response, "Went home.");
 });
+
+test("the agent's suggestions go to open requests on the side it names, and say what was left out", () => {
+  const data = {
+    partyRole: "PLAINTIFF",
+    timeline: [
+      { servedBy: "PLAINTIFF", event: "Admit that you received the demand letter.", status: "Pending" },
+      { servedBy: "PLAINTIFF", event: "Admit that you owe $2,232.", status: "Denied", response: "" },
+      { servedBy: "DEFENDANT", event: "Admit that the house had no permit.", status: "Pending" }
+    ],
+    interrogatories: [{ servedBy: "DEFENDANT", text: "State all damages claimed.", status: "Pending", response: "" }]
+  };
+  const ours = A.suggestionsFrom(data, "admissions", "ours", [
+    { number: 1, status: "admitted", response: "", source: "Discovery 2, page 3" },
+    { number: 2, status: "Denied", response: "" },
+    { number: 9, status: "Denied" }
+  ]);
+  assert.deepEqual(ours.items.map(i => [i.number, i.index, i.status, i.source]), [[1, 0, "Admitted", "Discovery 2, page 3"]]);
+  assert.equal(ours.problems.length, 2);
+  assert.match(ours.problems.join(" "), /No\. 2 already has a response.*No\. 9: no such request/);
+
+  const theirs = A.suggestionsFrom(data, "admissions", "theirs", [{ number: 1, status: "Objection", response: "" }]);
+  assert.equal(theirs.items.length, 0);
+  assert.match(theirs.problems[0], /response is empty/);
+
+  const answer = A.suggestionsFrom(data, "interrogatories", "theirs", [{ number: 1, status: "Answered", response: "Repair costs of $2,232, see #[Exhibit 9]." }]);
+  assert.equal(answer.items[0].index, 0);
+  assert.deepEqual(answer.items[0].unknownExhibits, ["Exhibit 9"]);
+  // The review writes it through the same path as Suggest responses
+  const { applied } = A.applySuggestions(data, "interrogatories", [{ index: 0, request: answer.items[0].request, status: "Answered", response: answer.items[0].response }]);
+  assert.equal(applied, 1);
+  assert.match(data.interrogatories[0].response, /2,232/);
+});

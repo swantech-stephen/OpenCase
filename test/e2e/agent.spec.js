@@ -131,3 +131,62 @@ test("Agent mode withholds an exhibit the user named and downloads the privilege
   const csv = require("fs").readFileSync(await (await download).path(), "utf8");
   expect(csv).toContain(",Notes,Plaintiff,,Notes prepared at counsel's request,Work product,");
 });
+
+test("Agent mode runs Ingest on a document and suggests responses it found, for the user to review", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(async () => {
+    const data = createEmptyCase();
+    data.partyRole = "PLAINTIFF";
+    data.documents = [{ id: "Discovery 1", tags: ["discovery"], sourceFile: "their-rogs.pdf", pages: [
+      { rawText: "DEFENDANT'S FIRST INTERROGATORIES TO PLAINTIFF\nINTERROGATORY NO. 1: State all damages you claim.\nINTERROGATORY NO. 2: Identify every witness to the events of April 6, 2026." }
+    ] }, { id: "Discovery 2", tags: ["discovery"], sourceFile: "their-rfa-responses.pdf", pages: [
+      { rawText: "DEFENDANT'S RESPONSES TO REQUESTS FOR ADMISSION\nREQUEST 1 Admit that you received the demand letter. RESPONSE: Admitted.\nREQUEST 2 Admit that you blew down the straw house. RESPONSE: Denied." }
+    ] }];
+    data.timeline = [
+      { servedBy: "PLAINTIFF", event: "Admit that you received the demand letter.", status: "Pending" },
+      { servedBy: "PLAINTIFF", event: "Admit that you blew down the straw house.", status: "Pending" }
+    ];
+    await idbKeyval.set(caseStorageKey, { caseData: data });
+  });
+  await openApp(page);
+
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  const results = [];
+  model.script = (toolResults, body) => {
+    const last = body.messages[body.messages.length - 1];
+    if (last.role === "tool") results.push(JSON.parse(last.content));
+    if (toolResults === 0) return sse.toolCalls([["ingest_discovery_document", { document: "Discovery 1" }]]);
+    if (toolResults === 1) return sse.toolCalls([["suggest_responses", { kind: "admissions", side: "ours", suggestions: [
+      { number: 1, status: "Admitted", response: "Admitted.", source: "Discovery 2, page 1" },
+      { number: 2, status: "Denied", response: "Denied.", source: "Discovery 2, page 1" }
+    ] }]]);
+    return sse.text("Ingested their interrogatories and filled in their responses to our requests for admission.");
+  };
+  await page.fill("#chatInput", "Ingest their interrogatories and find their responses to our admissions");
+  await page.press("#chatInput", "Enter");
+
+  // The Ingest review, as the button shows it
+  const ingest = page.locator("dialog.app-dialog", { hasText: "INTERROGATORY" }).or(page.locator("dialog.app-dialog", { hasText: "State all damages" }));
+  await ingest.getByRole("button", { name: "Add selected" }).click();
+  // Then the suggested responses, with where each came from; untick the second
+  const review = page.locator("dialog.app-dialog", { hasText: "Their responses to our requests for admission" });
+  await expect(review).toContainText("From Discovery 2, page 1");
+  await review.locator('input[data-pick="1"]').uncheck();
+  await review.getByRole("button", { name: "Add selected" }).click();
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 15_000 });
+
+  expect(results[0]).toMatchObject({ ok: true, document: "Discovery 1", added: 2 });
+  expect(results[1]).toMatchObject({ ok: true, applied: 1, offered: 2 });
+  await expect(page.locator("#chatMessages .chat-step")).toHaveText([
+    /^Ingested Discovery 1: added 2 requests/,
+    /^Filled in 1 response to our requests for admission/
+  ]);
+  const state = await page.evaluate(() => ({
+    rogs: caseData.interrogatories.map(i => i.text),
+    rfas: caseData.timeline.filter(t => t.servedBy === "PLAINTIFF").map(t => [t.status, t.response || ""])
+  }));
+  expect(state.rogs).toEqual(["State all damages you claim.", "Identify every witness to the events of April 6, 2026."]);
+  expect(state.rfas).toEqual([["Admitted", "Admitted."], ["Pending", ""]]);
+});

@@ -6,15 +6,15 @@
  */
 window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
   const doc = CaseDocs.discovery(caseData)?.[index];
-  if (!doc) return;
+  if (!doc) return { error: "No such discovery document." };
   const name = doc.id || doc.name || "this document";
   if (discoveryIngestRunning) {
     notify("Already reading a discovery document. Try again when it finishes.", "info");
-    return;
+    return { error: "Already reading a discovery document." };
   }
   if (!doc.pages?.length) {
     notify(`${name} has no pages to read.`, "error");
-    return;
+    return { error: `${name} has no pages to read.` };
   }
 
   window.discoveryIngestRunning = true;
@@ -27,7 +27,7 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
       const reason = unreadable.reason || "The pages have no text layer.";
       logAI("Ingesting Discovery", `${name}: no readable text. ${reason}`);
       notify(`Couldn't read any text in ${name}. ${reason} You can add its requests by hand.`, "error");
-      return;
+      return { error: `No readable text. ${reason}` };
     }
 
     const result = await DiscoveryIngest.readDocument({
@@ -63,14 +63,14 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
     if (proposals.length === 0) {
       logAI("Ingesting Discovery", `${name}: no numbered requests found.`);
       notify(`No numbered requests found in ${name}.${warnings.length ? ` ${warnings[0]}` : ""} You can add them by hand.`, warnings.length ? "error" : "info");
-      return;
+      return { added: 0, updated: 0, skipped: 0, error: "No numbered requests found." };
     }
 
     logAI("Ingesting Discovery", `${name}: ${DiscoveryIngest.summary(proposals)} to review${result.usedAI ? "" : " (numbering only)"}.`);
     const kept = await reviewIngestedDiscovery(proposals, { doc, docIdx: index, result, warnings });
     if (kept === null) {
       logAI("Ingesting Discovery", "Review closed. Nothing was added.");
-      return;
+      return { closed: true, added: 0, updated: 0, skipped: 0 };
     }
 
     const outcome = DiscoveryIngest.applyItems(caseData, kept.items, {
@@ -91,9 +91,11 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
     const text = parts.length ? `${name}: ${parts.join(", ")}.` : `Nothing was added from ${name}.`;
     logAI("Ingesting Discovery", text);
     notify(outcome.added || outcome.updated ? `${text} They are in the timeline and discovery lists.` : text, outcome.added || outcome.updated ? "success" : "info");
+    return { added: outcome.added, updated: outcome.updated, skipped: outcome.skipped };
   } catch (err) {
     logAI("Error", `Couldn't ingest ${name}: ${err.message}`);
     notify(`Couldn't ingest ${name}: ${err.message}`, "error");
+    return { error: err.message };
   } finally {
     window.discoveryIngestRunning = false;
     releaseCaseHistory();

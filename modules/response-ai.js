@@ -253,6 +253,45 @@
     return { applied, skipped };
   }
 
+  /**
+   * Suggestions the chat agent found or drafted (issue: agent ingest), as the review dialog's items. `side` is whose
+   * requests: "theirs" (we respond) or "ours" (they responded, quoted from their answers). Only requests that still
+   * need a response are offered. Returns { items, problems }, problems saying what was left out and why.
+   */
+  function suggestionsFrom(caseData, kind, whose, suggestions) {
+    const k = responses().KINDS[kind];
+    const role = caseData && caseData.partyRole;
+    const list = caseData && Array.isArray(caseData[k.listKey]) ? caseData[k.listKey] : [];
+    const numbers = responses().servedNumbers(list, role);
+    const allowed = statusesFor(kind);
+    const ctx = buildContext(caseData);
+    const items = [], problems = [], seen = new Set();
+    (Array.isArray(suggestions) ? suggestions : []).forEach(s => {
+      const number = Number(s && s.number);
+      const name = `${k.itemLabel} No. ${number || "?"}`;
+      const index = list.findIndex((item, i) => item && typeof item === "object" && numbers[i] === number
+        && (side().isOurs(item, role) ? "ours" : "theirs") === whose && responses().requestText(kind, item));
+      if (index < 0) { problems.push(`${name}: no such request on that side.`); return; }
+      if (seen.has(index)) return;
+      const item = list[index];
+      if (!responses().needsResponse(kind, responses().statusOf(kind, item), item.response)) { problems.push(`${name} already has a response.`); return; }
+      const status = allowed.find(x => x.toLowerCase() === str(s.status).toLowerCase());
+      const response = clip(s.response, MAX_RESPONSE_CHARS);
+      const standsAlone = kind === "admissions" && (status === "Admitted" || status === "Denied");
+      if (!status) { problems.push(`${name}: status must be one of ${allowed.join(", ")}.`); return; }
+      if (!response && !standsAlone) { problems.push(`${name}: the response is empty.`); return; }
+      seen.add(index);
+      items.push({
+        id: `suggestion-${whose}-${number}`, kind, number, index,
+        request: responses().requestText(kind, item), status, response,
+        reason: "", source: clip(s.source, MAX_REASON_CHARS),
+        unknownExhibits: whose === "theirs" ? unknownExhibits(response, ctx) : []
+      });
+    });
+    items.sort((a, b) => a.number - b.number);
+    return { items, problems };
+  }
+
   // --- Running it --------------------------------------------------------------------------------
 
   /**
@@ -271,6 +310,6 @@
   return {
     MAX_REQUESTS,
     buildContext, isEmptyContext, buildSchema, buildMessages,
-    unknownExhibits, normalizeReply, applySuggestions, draftResponses
+    unknownExhibits, normalizeReply, applySuggestions, suggestionsFrom, draftResponses
   };
 });
