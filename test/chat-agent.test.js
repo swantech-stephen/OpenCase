@@ -129,3 +129,12 @@ test("event text is one line and capped", () => {
   assert.equal(long.length, ChatAgent.MAX_EVENT_LENGTH);
   assert.ok(long.endsWith("…"));
 });
+
+test("running out of changes marks the run and tells the model to hand over with \"continue\" (#117)", () => {
+  const run = ChatAgent.createRun("agent");
+  for (let i = 0; i < ChatAgent.MAX_EDITS_PER_RUN; i++) ChatAgent.claimEdit(run);
+  assert.ok(ChatAgent.MAX_EDITS_PER_RUN >= 100);
+  assert.match(ChatAgent.claimEdit(run), /say "continue"/);
+  assert.equal(run.budgetHit, true);
+  assert.match(ChatAgent.SYSTEM_ADDENDUM, /continue/);
+});

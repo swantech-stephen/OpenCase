@@ -8,13 +8,15 @@
   const MODES = ["chat", "agent"];
 
   // One run is one user message: the model may call tools for this many rounds before it has to answer
-  const MAX_TURNS = { chat: 4, agent: 12 };
+  // (agent: enough rounds for a full set of requests, linked and answered, in one message)
+  const MAX_TURNS = { chat: 4, agent: 30 };
   // Re-analysis reads page images with the AI, so a run may do only so many, and the same exhibit only twice
   const MAX_ACTIONS_PER_RUN = 6;
   const MAX_REANALYSES_PER_EXHIBIT = 2;
   const MAX_PAGES_PER_ACTION = 4;
-  // Edits (timeline events, citations, tags) cost no AI call but change the case: a generous cap all the same
-  const MAX_EDITS_PER_RUN = 20;
+  // Edits (timeline events, citations, tags, links, responses) cost no AI call and the whole run can be undone in
+  // one step (#94), so the cap only stops a runaway loop: a production of 30 requests or so fits (#117)
+  const MAX_EDITS_PER_RUN = 100;
   const MAX_EVENT_LENGTH = 600;
 
   const ACTION_TOOLS = [
@@ -281,7 +283,8 @@
     if (run.stopped) return "The user stopped the agent.";
     if (run.mode !== "agent") return "Actions are only available in Agent mode. Ask the user to switch the chat to Agent.";
     if (run.edits >= MAX_EDITS_PER_RUN) {
-      return `This run already made ${MAX_EDITS_PER_RUN} changes, the most allowed. Summarize what you did instead.`;
+      run.budgetHit = true;
+      return `This run already made ${MAX_EDITS_PER_RUN} changes, the most allowed in one message. Stop making changes: summarize what you did, list what is left to do, and tell the user to say "continue" to carry on.`;
     }
     run.edits += 1;
     return null;
@@ -377,6 +380,7 @@
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone.",
+    "If you run out of steps or changes, say what is left and that the user can say \"continue\". When the user says continue, pick up from your last summary without redoing finished work.",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."
