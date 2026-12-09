@@ -152,6 +152,8 @@ import "./exhibit-metadata.js";
 import "./exhibit-needs-metadata.js";
 import "./people.js";
 import "./open-people.js";
+import "./depositions.js";
+import "./open-depositions.js";
 import "./damages.js";
 import "./open-damages.js";
 import "./trial-exhibits.js";

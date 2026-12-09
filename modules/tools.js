@@ -112,6 +112,23 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "search_depositions",
+      description: "Deposition transcripts (exhibits marked as transcripts, under More → Depositions): list them, find lines containing words (each hit has its citation, e.g. 'Smith Dep. 42:7'), or read lines from:to of one transcript as page:line ('42:7' to '42:19'). Cite testimony this way. With person, also returns the material for that person's deposition outline (chronology facts mentioning them with their status, exhibits, discovery answers, earlier testimony).",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Words to find (every word must be on the line)." },
+          exhibitId: { type: "string", description: "Limit to one transcript, e.g. 'Exhibit 9'; needed with from/to." },
+          from: { type: "string", description: "First line to read, page:line." },
+          to: { type: "string", description: "Last line to read, page:line." },
+          person: { type: "string", description: "A name from get_people, for outline material." }
+        }
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_people",
       description: "Read the people in the case (parties, witnesses, counsel, experts), with contact details and where each is mentioned (exhibit pages, chronology facts, discovery); proposed: true marks ones the user hasn't kept. Also the 'persons with knowledge' lines for an interrogatory answer, and the exhibits that mention counsel (possibly privileged).",
       parameters: { type: "object", properties: {} }
@@ -359,6 +376,17 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         total: (caseData.timeline || []).length,
         events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
       };
+
+    case "search_depositions": {
+      const out = { transcripts: Depositions.transcripts(caseData).map(ex => { const ls = Depositions.lines(ex); return { exhibit: ex.id, witness: ex.deposition.witness, date: ex.deposition.date || "", lines: ls.length, pages: ls.length ? `${ls[0].page}–${ls[ls.length - 1].page}` : "" }; }) };
+      if (args.query) out.hits = Depositions.search(caseData, args.query, { exhibit: args.exhibitId }).map(h => ({ cite: h.cite, exhibit: h.exhibit, text: h.text }));
+      if (args.from) out.quote = Depositions.quote(caseData, args.exhibitId, args.from, args.to || args.from);
+      if (args.person) {
+        const p = People.list(caseData).find(x => [x.name, ...(x.aliases || [])].some(n => n.toLowerCase() === String(args.person).trim().toLowerCase()));
+        out.outlineMaterial = p ? Depositions.outlineSections(caseData, p) : { error: `${args.person} isn't under People.` };
+      }
+      return out;
+    }
 
     case "get_people": {
       return {
