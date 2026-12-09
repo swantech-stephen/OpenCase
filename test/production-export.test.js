@@ -91,3 +91,28 @@ test("their requests for production: links to exhibits, folders, response text a
   assert.equal(csv[1], "RFP 1,\"Produce any and all invoices for landscaping work at the property in 2026, including drafts.\",RFP 1 - Invoices for landscaping work at the property,Exhibit 1; Exhibit 2,PLTF-000001 through PLTF-000002 (Exhibit 1) and PLTF-000003 (Exhibit 2)");
   assert.equal(csv[2], "RFP 2,Produce all photographs of the lawn.,,None,");
 });
+
+test("privilege: withheld exhibits get a log entry, a slip sheet and their own sentence in the response", () => {
+  const data = caseData();
+  const all = P.plan(data);
+  const [lease, notes] = all;
+  lease.ex.metadata = [{ fields: { author: "Dana Smith", created: "2026-03-04T10:00:00" } }];
+  assert.deepEqual(P.privilegeDefaults(lease.ex), { date: "2026-03-04", author: "Dana Smith", docType: "PDF document" });
+
+  assert.equal(P.privilegeOf(notes.ex), null);
+  P.setPrivilege(notes.ex, { basis: "Work product", description: "Notes  prepared for   counsel", author: "Plaintiff", date: "2026-04-01", docType: "Notes" });
+  assert.equal(P.privilegeOf(notes.ex).description, "Notes prepared for counsel");
+  notes.requests = [2];
+
+  const log = P.privilegeLogCsv(all).split("\r\n");
+  assert.equal(log[0], "Entry,Bates range,Date,Document type,Author,Recipients,Description,Privilege asserted,Responsive to");
+  assert.equal(log[1], "1,PLTF-000003,2026-04-01,Notes,Plaintiff,,Notes prepared for counsel,Work product,RFP 2");
+  assert.equal(log.length, 3);
+
+  assert.match(P.slipSheetText(notes, 1), /DOCUMENT WITHHELD[\s\S]*Exhibit 2, PLTF-000003 \(1 page\)[\s\S]*Work product[\s\S]*entry 1\./);
+  assert.equal(P.responseFor([lease, notes]), "Responsive documents are produced as PLTF-000001 through PLTF-000002 (Exhibit 1). Other responsive documents, PLTF-000003 (Exhibit 2), are withheld as privileged and described in the accompanying privilege log.");
+  assert.equal(P.responseFor([notes]), "Responsive documents, PLTF-000003 (Exhibit 2), are withheld as privileged and described in the accompanying privilege log.");
+
+  P.setPrivilege(notes.ex, null);
+  assert.equal(P.privilegeOf(notes.ex), null);
+});

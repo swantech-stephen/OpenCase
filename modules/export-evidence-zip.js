@@ -23,7 +23,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
           <input type="checkbox" ${attrs}${checked ? " checked" : ""}>
           <span class="production-label">${esc(e.label)}</span>
           <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
-          ${e.originals.length ? "" : `<span class="production-no-original" title="No stored original: produced as a PDF of its pages">PDF only</span>`}
+          ${ProductionExport.privilegeOf(e.ex) ? `<span class="production-withheld" title="Withheld as privileged: a slip sheet is produced and the privilege log lists it">Withheld</span>`
+            : e.originals.length ? "" : `<span class="production-no-original" title="No stored original: produced as a PDF of its pages">PDF only</span>`}
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
         </label>`;
   const countText = n => (n ? `${n} document${n === 1 ? "" : "s"}` : "none yet");
@@ -114,7 +115,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   const all = ProductionExport.plan(caseData);
   const keys = all.map(e => ProductionExport.keyOf(e.ex));
   const requests = ProductionExport.requests(caseData);
-  const fail = message => ({ ok: false, message, exhibits: [], files: [], fellBack: [], filled: 0, answered: 0, requests: requests.length });
+  const fail = message => ({ ok: false, message, exhibits: [], files: [], fellBack: [], withheld: [], filled: 0, answered: 0, requests: requests.length });
   if (!all.length) return fail("There is no evidence to produce yet. Upload documents as evidence first.");
   if (typeof fflate === "undefined") return fail("The zip library didn't load. Check your connection and reload the page.");
 
@@ -153,6 +154,8 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     }));
   }
   files["Production index.csv"] = fflate.strToU8(ProductionExport.indexCsv(chosen));
+  const withheld = chosen.filter(e => ProductionExport.privilegeOf(e.ex));
+  if (withheld.length) files["Privilege log.csv"] = fflate.strToU8(ProductionExport.privilegeLogCsv(chosen));
 
   let filled = 0;
   const entryOf = key => chosen.find(e => e.ex.uid === key);
@@ -187,6 +190,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   const notes = [];
   if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
   if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
+  if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
   if (stats.textPages) notes.push(`${stats.textPages} PDF page${stats.textPages === 1 ? " has" : "s have"} no image and ${stats.textPages === 1 ? "was" : "were"} set as text.`);
   logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
@@ -196,6 +200,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     exhibits: chosen.map(e => e.label),
     files: Object.keys(files),
     fellBack: stats.fellBack,
+    withheld: withheld.map(e => e.label),
     filled,
     answered,
     requests: requests.length,
@@ -207,6 +212,16 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
 // well) a Bates-stamped PDF of its pages. `stats` collects pages set as text and exhibits with no original.
 window.productionFiles = async function productionFiles(entry, format, stats) {
   const made = [];
+  // A withheld exhibit is replaced by a slip sheet stamped with its first Bates number
+  if (ProductionExport.privilegeOf(entry.ex)) {
+    stats.withheld = stats.withheld || [];
+    if (!stats.withheld.includes(entry)) stats.withheld.push(entry);
+    const n = stats.withheld.indexOf(entry) + 1;
+    const range = entry.batesEnd && entry.batesEnd !== entry.batesStart ? `${entry.batesStart} - ${entry.batesEnd}` : entry.batesStart;
+    const bytes = ProductionExport.buildPdf([{ text: ProductionExport.slipSheetText(entry, n), stamp: range }]);
+    made.push({ name: entry.fileName.replace(/\.pdf$/i, " (withheld).pdf"), bytes, level: 0, as: "withheld" });
+    return made;
+  }
   if (format !== "pdf") {
     if (entry.originals.length) {
       for (let i = 0; i < entry.originals.length; i++) {

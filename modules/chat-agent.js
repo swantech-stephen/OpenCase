@@ -177,6 +177,38 @@
     {
       type: "function",
       function: {
+        name: "withhold_exhibit",
+        description:
+          "Withhold an exhibit from production as privileged, with its privilege log entry, or (withhold false) produce it again. " +
+          "Withholding is the user's decision: only for exhibits the user named or agreed to. Describe the document so the other side can assess the claim " +
+          "without revealing the privileged content (e.g. 'Email to counsel requesting legal advice about the lease').",
+        parameters: {
+          type: "object",
+          properties: {
+            exhibitId: { type: "string", description: "e.g. 'Exhibit 3'." },
+            withhold: { type: "boolean", description: "false to stop withholding it. Default true." },
+            basis: { type: "string", description: "The privilege asserted, e.g. 'Attorney-client privilege' or 'Work product'." },
+            description: { type: "string", description: "What the document is, without its privileged content." },
+            date: { type: "string", description: "The document's date." },
+            docType: { type: "string", description: "e.g. 'Email', 'Letter', 'Memo'." },
+            author: { type: "string", description: "Who wrote it." },
+            recipients: { type: "string", description: "Who received it, with copies." }
+          },
+          required: ["exhibitId"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "download_privilege_log",
+        description: "Download the privilege log (CSV) for every withheld exhibit. The production zip already includes it; use this when the user wants the log alone.",
+        parameters: { type: "object", properties: {} }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "add_discovery_request",
         description:
           "Add a discovery request that the Ingest button missed, read from an uploaded document, in its numbered place in the case. " +
@@ -344,6 +376,7 @@
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
+    "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone.",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."

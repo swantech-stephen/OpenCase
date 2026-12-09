@@ -146,10 +146,89 @@
     return `${parts.slice(0, -1).join(", ")}${parts.length > 2 ? "," : ""} and ${parts[parts.length - 1]}`;
   }
 
+  // --- Withholding privileged documents -----------------------------------------------------------
+
+  const PRIVILEGE_BASES = ["Attorney-client privilege", "Work product", "Attorney-client privilege; work product", "Joint defense / common interest", "Other"];
+
+  /**
+   * An exhibit's privilege claim, or null when it is produced:
+   * { basis, description, date, author, recipients, docType }. A withheld exhibit gets a slip sheet in the
+   * production and a line in the privilege log instead of its files.
+   */
+  function privilegeOf(ex) {
+    const p = ex && ex.privilege;
+    return p && typeof p === "object" && p.withheld !== false ? p : null;
+  }
+
+  /** Marks an exhibit withheld (info) or produced again (null). Fields are trimmed and capped. */
+  function setPrivilege(ex, info) {
+    if (!ex) return null;
+    if (!info) { delete ex.privilege; return null; }
+    const clip1 = (v, n) => str(v).replace(/\s+/g, " ").trim().slice(0, n);
+    const basis = clip1(info.basis, 120) || PRIVILEGE_BASES[0];
+    ex.privilege = {
+      basis,
+      description: clip1(info.description, 600),
+      date: clip1(info.date, 40),
+      author: clip1(info.author, 200),
+      recipients: clip1(info.recipients, 300),
+      docType: clip1(info.docType, 80)
+    };
+    return ex.privilege;
+  }
+
+  /** Suggestions for a privilege entry from the file's own metadata: { date, author, docType }. */
+  function privilegeDefaults(ex) {
+    const records = Array.isArray(ex && ex.metadata) ? ex.metadata : [];
+    const fields = Object.assign({}, ...records.map(r => (r && r.fields) || {}));
+    const name = sourceOf(ex || {});
+    const ext = (/\.([a-z0-9]{1,5})$/i.exec(name) || [])[1] || "";
+    const types = { pdf: "PDF document", doc: "Word document", docx: "Word document", txt: "Text file", eml: "Email", msg: "Email", jpg: "Photograph", jpeg: "Photograph", png: "Image", heic: "Photograph", xlsx: "Spreadsheet", csv: "Spreadsheet" };
+    return {
+      date: str(fields.created || fields.dateTaken || fields.modified).slice(0, 10),
+      author: str(fields.author),
+      docType: types[ext.toLowerCase()] || ""
+    };
+  }
+
+  /** The text of a withheld exhibit's slip sheet, line by line. */
+  function slipSheetText(entry, logNumber) {
+    const p = privilegeOf(entry.ex) || {};
+    const range = entry.batesStart ? (entry.batesEnd && entry.batesEnd !== entry.batesStart ? `${entry.batesStart} through ${entry.batesEnd}` : entry.batesStart) : "";
+    return [
+      "DOCUMENT WITHHELD",
+      "",
+      `${entry.label}${range ? `, ${range}` : ""} (${entry.pages.length} page${entry.pages.length === 1 ? "" : "s"})`,
+      `Withheld on the basis of: ${p.basis || PRIVILEGE_BASES[0]}`,
+      `See privilege log entry ${logNumber}.`
+    ].join("\n");
+  }
+
+  /** "Privilege log.csv": one entry per withheld exhibit, numbered. Describes each without revealing its contents. */
+  function privilegeLogCsv(entries) {
+    const rows = [["Entry", "Bates range", "Date", "Document type", "Author", "Recipients", "Description", "Privilege asserted", "Responsive to"]];
+    entries.filter(e => privilegeOf(e.ex)).forEach((e, i) => {
+      const p = privilegeOf(e.ex);
+      rows.push([
+        i + 1,
+        e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} - ${e.batesEnd}` : e.batesStart,
+        p.date, p.docType, p.author, p.recipients, p.description, p.basis,
+        (e.requests || []).map(n => `RFP ${n}`).join("; ")
+      ]);
+    });
+    return toCsv(rows);
+  }
+
   /** The response sentence for a request answered with these exhibits. */
   function responseFor(entries) {
-    const ranges = rangesText(entries);
-    return ranges ? `Responsive documents are produced as ${ranges}.` : "";
+    const produced = (entries || []).filter(e => !privilegeOf(e.ex));
+    const withheld = (entries || []).filter(e => privilegeOf(e.ex));
+    const parts = [];
+    if (produced.length) parts.push(`Responsive documents are produced as ${rangesText(produced)}.`);
+    if (withheld.length) {
+      parts.push(`${produced.length ? "Other responsive documents" : "Responsive documents"}, ${rangesText(withheld)}, are withheld as privileged and described in the accompanying privilege log.`);
+    }
+    return parts.join(" ");
   }
 
   /** "Responses by request.csv": each request, its folder in the zip and the documents produced for it. */
@@ -160,7 +239,7 @@
       const entries = r.exhibits.map(entryOf).filter(Boolean);
       rows.push([
         `RFP ${r.number}`, r.text, entries.length ? folderFor(r.number, r.text, highest) : "",
-        entries.length ? entries.map(e => e.label).join("; ") : "None",
+        entries.length ? entries.map(e => `${e.label}${privilegeOf(e.ex) ? " (withheld, privileged)" : ""}`).join("; ") : "None",
         rangesText(entries)
       ]);
     });
@@ -186,7 +265,8 @@
       const kinds = [...new Set(produced.map(p => p.as))];
       rows.push([
         e.batesStart, e.batesEnd, e.label, (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
-        kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
+        kinds.includes("withheld") ? `withheld (${privilegeOf(e.ex) ? privilegeOf(e.ex).basis : "privileged"}): slip sheet, see privilege log`
+          : kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
         produced.map(p => p.file).join("; "),
         (e.originals || []).map(o => o.name).join("; ") || sourceOf(e.ex),
         (e.originals || []).map(o => o.sha256 || "").filter(Boolean).join("; "),
@@ -333,5 +413,5 @@
     return null;
   }
 
-  return { sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
+  return { PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
 });
