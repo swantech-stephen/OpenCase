@@ -84,7 +84,7 @@ test("updateCaseBates writes batesStart, batesEnd and page.batesNumber directly 
   assert.equal(caseData.exhibits[0].pages[1].batesNumber, "DEF-0051");
 });
 
-test("exhibits with zero pages do not break numbering or increment page count", () => {
+test("an exhibit with no pages takes one number, so the next exhibit doesn't reuse it (#111)", () => {
   const caseData = {
     partyRole: "PLAINTIFF",
     exhibits: [
@@ -94,9 +94,10 @@ test("exhibits with zero pages do not break numbering or increment page count", 
   };
 
   const res = Bates.calculateExhibitBates(caseData);
-  assert.equal(res.totalPages, 1);
+  assert.equal(res.totalPages, 2);
   assert.equal(res.exhibits[0].pageCount, 0);
   assert.equal(res.exhibits[0].batesStart, "PLTF-000001");
-  assert.equal(res.exhibits[1].batesStart, "PLTF-000001");
-  assert.equal(res.exhibits[1].batesEnd, "PLTF-000001");
+  assert.deepEqual(res.exhibits[0].pageBates, ["PLTF-000001"]);
+  assert.equal(res.exhibits[1].batesStart, "PLTF-000002");
+  assert.equal(res.exhibits[1].batesEnd, "PLTF-000002");
 });

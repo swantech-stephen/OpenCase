@@ -215,19 +215,73 @@
    * Each entry is { number, index, id, text, date, status, response, servedOn, needsResponse }, where `index` is
    * the position in the case's list, so the item can be found again. An event with no text is skipped.
    */
+  // --- Request numbers ---------------------------------------------------------------------------
+
+  /** The number an item was served with, when the app knows it (stored at ingest or typed in), else 0. */
+  function storedNumber(item) {
+    const n = Number(item && typeof item === "object" ? item.number : NaN);
+    return Number.isInteger(n) && n > 0 && n < 100000 ? n : 0;
+  }
+
+  /**
+   * The number each item in a list goes by, counted separately for each side the way each side serves them: the
+   * number it was served with when stored, otherwise one more than the item before it on the same side. So a
+   * request missed at ingest and added later, or one deleted, doesn't shift the numbers of the others (#112).
+   */
+  function servedNumbers(list, role) {
+    const last = { ours: 0, theirs: 0 };
+    return (Array.isArray(list) ? list : []).map(item => {
+      const key = item && typeof item === "object" && side().isOurs(item, role) ? "ours" : "theirs";
+      const n = storedNumber(item) || last[key] + 1;
+      last[key] = n;
+      return n;
+    });
+  }
+
+  /**
+   * Numbers that look wrong in a discovery list, per side: { ours: { duplicates, gaps }, theirs: { … } }, each a
+   * sorted list of numbers. A gap is a number below the highest that no item has (often a request ingest missed).
+   */
+  function numberingProblems(caseData, kind) {
+    const k = requireKind(kind);
+    const role = caseData && caseData.partyRole;
+    const list = caseData && Array.isArray(caseData[k.listKey]) ? caseData[k.listKey] : [];
+    const numbers = servedNumbers(list, role);
+    const result = {};
+    ["ours", "theirs"].forEach(key => {
+      const mine = [];
+      list.forEach((item, i) => {
+        if (!item || typeof item !== "object" || (side().isOurs(item, role) ? "ours" : "theirs") !== key) return;
+        if (kind === "admissions" && !requestText(kind, item)) return;
+        mine.push(numbers[i]);
+      });
+      const seen = new Set();
+      const duplicates = new Set();
+      mine.forEach(n => (seen.has(n) ? duplicates.add(n) : seen.add(n)));
+      const highest = mine.length ? Math.max(...mine) : 0;
+      const gaps = [];
+      for (let n = 1; n < highest; n++) if (!seen.has(n)) gaps.push(n);
+      result[key] = { duplicates: [...duplicates].sort((a, b) => a - b), gaps };
+    });
+    return result;
+  }
+
   function entries(caseData, kind) {
     const k = requireKind(kind);
     const role = caseData && caseData.partyRole;
     const list = caseData && Array.isArray(caseData[k.listKey]) ? caseData[k.listKey] : [];
     const out = [];
+    let last = 0;
     list.forEach((item, index) => {
       if (!item || typeof item !== "object" || !side().isTheirs(item, role)) return;
       const text = requestText(kind, item);
       if (!text) return;
+      const number = storedNumber(item) || last + 1;
+      last = number;
       const response = str(item.response).trim();
       const status = statusOf(kind, item);
       out.push({
-        number: out.length + 1,
+        number,
         index,
         id: item.id || "",
         text,
@@ -377,7 +431,7 @@
   }
 
   return {
-    KINDS, KIND_NAMES, isKind,
+    KINDS, KIND_NAMES, isKind, storedNumber, servedNumbers, numberingProblems,
     documentText, parseDate, formatDate, todayIso, responseDays, dueDateInfo, dueDate, daysBetween, deadline, deadlineText,
     requestText, statusOf, needsResponse, entries, unanswered,
     documentTitle, captionTitle, servedPhrase, preamble, responseParts, itemsHtml, sectionHeading, verification

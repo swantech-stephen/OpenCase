@@ -8,6 +8,9 @@ window.saveDiscoveryItem = function saveDiscoveryItem(kind, index) {
     return;
   }
   item.text = text;
+  const typed = parseInt(document.getElementById("edit-dsc-number")?.value, 10);
+  if (typed > 0) item.number = typed;
+  else delete item.number;
   item.response = document.getElementById("edit-dsc-response")?.value.trim() || "";
   const served = document.getElementById("edit-dsc-served");
   if (served) item.servedOn = DiscoveryResponse.parseDate(served.value);

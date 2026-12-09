@@ -11,9 +11,19 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
   const waitingOnThem = PartySide.awaitingTheirResponse(kind, items, role).length;
   const waitingOnUs = PartySide.awaitingOurResponse(kind, items, role).length;
 
-  // Numbers run separately for each side, the way they do in the documents each side serves
-  const seen = { ours: 0, theirs: 0 };
-  const numbers = items.map(item => ++seen[PartySide.isOurs(item, role) ? "ours" : "theirs"]);
+  // Numbers run separately for each side, the way they do in the documents each side serves; a request keeps the
+  // number it was served with (DiscoveryResponse.servedNumbers)
+  const numbers = DiscoveryResponse.servedNumbers(items, role);
+  const problems = DiscoveryResponse.isKind(kind) ? DiscoveryResponse.numberingProblems(caseData, kind) : {};
+  const problemText = ["theirs", "ours"].map(key => {
+    const p = problems[key];
+    if (!p || (!p.duplicates.length && !p.gaps.length)) return "";
+    const list = ns => ns.map(n => `No. ${n}`).join(", ");
+    const parts = [];
+    if (p.duplicates.length) parts.push(`${list(p.duplicates)} ${p.duplicates.length === 1 ? "is" : "are"} used twice`);
+    if (p.gaps.length) parts.push(`${list(p.gaps)} ${p.gaps.length === 1 ? "is" : "are"} missing`);
+    return `${key === "theirs" ? "Their" : "Our"} ${set.plural}: ${parts.join("; ")}.`;
+  }).filter(Boolean).join(" ");
 
   const summary = items.length
     ? `${items.length} ${items.length === 1 ? set.noun : set.plural}: ${counts.ours} ours, ${counts.theirs} from the other side. ${waitingOnThem} waiting on their response, ${waitingOnUs} waiting on yours.`
@@ -30,6 +40,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
         <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()" title="Includes only our ${esc(set.plural)}">${icon("file")} Create document</button>
       </span>
     </div>
+    ${problemText ? `<p class="discovery-numbering-warning" role="status">${icon("info")} ${esc(problemText)} Edit an item to set the number it was served with${kind === "documentRequests" || kind === "interrogatories" ? ", or ask the agent to check the discovery document for missed requests" : ""}.</p>` : ""}
     ${items.length ? sideFilterBar(kind, items) : ""}
   `;
 
@@ -51,6 +62,10 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
       return `
         <div class="timeline-item is-editing">
           ${sideSelect("edit-dsc-side", item.servedBy, "Served by")}
+          <div class="field discovery-field discovery-number-field">
+            <label class="field-label" for="edit-dsc-number">${esc(set.itemLabel)} No.</label>
+            <input id="edit-dsc-number" class="field-input" type="number" min="1" step="1" value="${DiscoveryResponse.storedNumber(item) || ""}" placeholder="${numbers[idx]}" title="The number it was served with. Leave empty to number it after the one before it.">
+          </div>
           <div class="field discovery-field">
             <label class="field-label" for="edit-dsc-text">${number}: ${esc(set.textLabel)}</label>
             <textarea id="edit-dsc-text" class="field-input" rows="3">${esc(item.text)}</textarea>

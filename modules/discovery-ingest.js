@@ -870,8 +870,11 @@
       }
 
       if (list.some(item => squash(core(kind, existingText(kind, item))) === squash(core(kind, text)))) { result.skipped++; return; }
-      if (kind === "admissions") list.push({ date: "", event: text, status, response, servedBy: by, servedOn });
-      else list.push({ id: newId(), text, response, servedBy: by, status, servedOn });
+      // The number it was served with, so later additions or deletions don't renumber it (#112)
+      const n = Number(proposal.number);
+      const number = Number.isInteger(n) && n > 0 ? { number: n } : {};
+      if (kind === "admissions") list.push({ date: "", event: text, status, response, servedBy: by, servedOn, ...number });
+      else list.push({ id: newId(), text, response, servedBy: by, status, servedOn, ...number });
       result.added++;
     });
     return result;

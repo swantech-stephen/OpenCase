@@ -197,6 +197,7 @@
     const item = kind === "admissions"
       ? { date: "", event: clean, status, response: answer, servedBy, servedOn }
       : { id: typeof newId === "function" ? newId() : `disc-${Date.now()}`, text: clean, response: answer, servedBy, status, servedOn };
+    if (n) item.number = n;
     const index = n ? insertIndex(caseData, kind, n, extracted) : list.length;
     list.splice(index, 0, item);
     return { action: "added", kind, number: n, page, index };

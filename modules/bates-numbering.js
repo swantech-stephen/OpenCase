@@ -37,7 +37,10 @@
       const pageCount = pages.length;
 
       if (pageCount === 0) {
+        // A document with no pages is still produced as one page (its text, or a slip sheet), so it takes one
+        // number; without this the next exhibit would start on the same number (#111)
         const bates = formatBates(currentNumber, config.prefix, config.digits);
+        currentNumber += 1;
         return {
           exhibitId: ex ? ex.id : "",
           startNumber: currentNumber,
@@ -45,7 +48,7 @@
           batesStart: bates,
           batesEnd: bates,
           pageCount: 0,
-          pageBates: []
+          pageBates: [bates]
         };
       }
 
