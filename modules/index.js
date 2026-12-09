@@ -266,6 +266,8 @@ import "./sample-matters.js";
 import "./save-answer-details.js";
 import "./save-case-state.js";
 import "./save-case-to-cloud.js";
+import "./cloud-versions.js";
+import "./open-cloud-versions.js";
 import "./save-count.js";
 import "./save-discovery-item.js";
 import "./save-inline-edit.js";

@@ -16,6 +16,7 @@ window.loadCaseState = async function loadCaseState() {
         caseData = stored.caseData;
         cloudSyncHash = stored.cloudSyncHash ?? null;
         cloudSyncedAt = stored.cloudSyncedAt ?? null;
+        cloudVersion = stored.cloudVersion ?? null;
         // A case saved before tagged documents is moved to the new shape below; when it matched the cloud copy
         // it still does (same content, newer layout), so it isn't shown as unsaved because of the move alone
         // (A fingerprint saved before issue #70 is in the older format)

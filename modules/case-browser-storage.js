@@ -17,7 +17,7 @@ window.writeCaseToBrowser = function writeCaseToBrowser() {
       await idbKeyval.setMany(fresh.map(([ref, dataUrl]) => [caseImageKey(ref), dataUrl]));
       fresh.forEach(([ref]) => storedCaseImageRefs.add(ref));
     }
-    await idbKeyval.set(caseStorageKey, { caseData: record, cloudSyncHash, cloudSyncedAt, format: CaseImageStore.FORMAT });
+    await idbKeyval.set(caseStorageKey, { caseData: record, cloudSyncHash, cloudSyncedAt, cloudVersion, format: CaseImageStore.FORMAT });
     await recordCaseHistory(record, hash);
     // Only after the record no longer refers to them; images an earlier version in History uses are kept
     const kept = caseHistory ? CaseHistory.refs(caseHistory, CaseImageStore.refsIn) : new Set();

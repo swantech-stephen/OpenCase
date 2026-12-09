@@ -127,4 +127,4 @@ const sse = {
   toolCalls: calls => sse.chunks([{ tool_calls: calls.map(([name, args], i) => ({ index: i, id: `call_${Date.now()}_${i}`, type: "function", function: { name, arguments: JSON.stringify(args) } })) }]),
 };
 
-module.exports = { test, expect, openApp, fixture, readFixture, cards, fakeModel, sse, collectErrors, routeExternal };
+module.exports = { test, expect, openApp, fixture, readFixture, cards, fakeModel, sse, collectErrors, routeExternal, signIn };
