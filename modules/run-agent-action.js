@@ -460,6 +460,26 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { ok: true, proposed: added.length, skipped, note: "The user keeps or drops them under More → People." }, step: { text } };
     }
 
+    case "read_scanned_pages": {
+      let doc = null;
+      if (args.document) {
+        const found = DiscoveryAudit.findDocument(caseData, args.document);
+        if (!found) return fail(`Document "${args.document}" not found.`);
+        doc = found.doc;
+      }
+      const waiting = OcrPages.pending(caseData, doc).reduce((n, x) => n + x.pages.length, 0);
+      if (!waiting) return { result: { ok: true, pages: 0, note: "No scanned pages are waiting for OCR there." } };
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const out = await ocrScannedPages({ doc, quiet: true });
+      if (out.busy) { run.edits -= 1; return fail("OCR is already reading pages; try again when it's done."); }
+      if (!out.pages) { run.edits -= 1; return fail("OCR couldn't read the pages (the OCR library may not have loaded)."); }
+      return {
+        result: { ok: true, pages: out.pages, words: out.words, lowConfidencePages: out.low, failed: out.failed },
+        step: { text: `Read ${out.pages} scanned ${out.pages === 1 ? "page" : "pages"} with OCR${args.document ? ` in ${args.document}` : ""}${out.low ? ` (${out.low} hard to read)` : ""}` }
+      };
+    }
+
     case "mark_transcript": {
       const found = exhibitFor(args.exhibitId);
       if (found.error) return fail(found.error);

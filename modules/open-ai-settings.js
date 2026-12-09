@@ -48,6 +48,10 @@ window.openAiSettings = async function openAiSettings() {
         <input id="aiAutoRun" type="checkbox">
         <span>Run AI on new uploads automatically. When off, each document's own button (Analyze, Read the answer, Find dates, Ingest) runs it.</span>
       </label>
+      <label class="ai-auto-run">
+        <input id="ocrAuto" type="checkbox">
+        <span>Read scanned pages with OCR when they're uploaded. OCR runs in this browser; nothing is sent. When off, a document's Read scanned pages button runs it.</span>
+      </label>
       <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center;">
         <button type="button" id="aiTest" class="btn">Test connection</button>
         <span id="aiTestResult" class="panel-hint" role="status" style="margin: 0;"></span>
@@ -64,6 +68,7 @@ window.openAiSettings = async function openAiSettings() {
   const providerEl = $("aiProvider"), modelEl = $("aiModel"), keyEl = $("aiKey"), urlEl = $("aiBaseUrl");
   const resultEl = $("aiTestResult");
   $("aiAutoRun").checked = aiAutoRunEnabled();
+  $("ocrAuto").checked = ocrAutoEnabled();
 
   const setResult = (text, ok) => {
     resultEl.textContent = text;
@@ -171,6 +176,7 @@ window.openAiSettings = async function openAiSettings() {
       if (value === "save") {
         readFields();
         setAiAutoRun($("aiAutoRun").checked);
+        setOcrAuto($("ocrAuto").checked);
         try {
           await saveAiSettings(draft);
           notify("AI settings saved.", "success");

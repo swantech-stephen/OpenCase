@@ -388,6 +388,14 @@
     {
       type: "function",
       function: {
+        name: "read_scanned_pages",
+        description: "Read scanned pages (images with no text) with OCR, in the browser, and store the text on the pages so read_document, search and ingest can use it. For one document, or every document when omitted. Use it when read_document says a page is a scan OCR hasn't read.",
+        parameters: { type: "object", properties: { document: { type: "string", description: "The document's label ('Discovery 2', 'Exhibit 3', 'Answer'), or omit for all." } } }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "mark_transcript",
         description: "Mark an exhibit as a deposition transcript, so its page:line references can be searched and cited. Only for an exhibit that is a transcript.",
         parameters: {
@@ -666,6 +674,7 @@
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5e. To fill in responses: when a discovery document hasn't been ingested (or the user asks), ingest_discovery_document runs the Ingest button on it. To find a response to particular requests, of any kind, read the documents that answer them (read_document, search_case), then suggest_responses with side 'ours' for the other side's responses to our requests (quoted word for word) or side 'theirs' for our responses to their requests (drafted from the case). Group suggestions of one kind and side into one call; the user reviews them.",
     "5g. For people: get_people, then read the documents for who they name (witnesses, counsel, others) and propose_people with their role and what they know; the user keeps them. Use get_people's personsWithKnowledge when answering an interrogatory asking who has knowledge.",
+    "5i. Scanned pages: when read_document says a page is a scan OCR hasn't read, call read_scanned_pages for that document, then read it again. Text marked as low-confidence OCR may have wrong words: quote it with care.",
     "5h. For depositions: search_depositions finds and reads transcript lines; cite testimony as 'Smith Dep. 42:7–19' and use quote_deposition to put it in the chronology word for word. For an outline, search_depositions with person, then draft_deposition_outline with further topics and questions (inconsistencies first). An exhibit that is a transcript but isn't marked can be marked with mark_transcript.",
     "5f. For damages: get_damages, then read the exhibits that show amounts (invoices, bills, pay records) and propose_damages with the page for each; the user keeps the ones that are damages. Use get_damages's totals when answering an interrogatory about damages.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",

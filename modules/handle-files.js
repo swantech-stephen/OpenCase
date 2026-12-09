@@ -40,6 +40,9 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   targetAppendExhibitIndex = null;
   targetAppendDiscoveryIndex = null;
 
+  // Scanned pages get their text from OCR, in this browser, before anything reads them (issue #115)
+  if (ocrAutoEnabled() && OcrPages.pending(caseData).length) await ocrScannedPages({ quiet: true });
+
   // Mode-based post-processing & UI renders
   // The AI reads new uploads only when "Run AI on new uploads" is on in AI settings (issue #105)
   const auto = shouldAutoRunAi();
