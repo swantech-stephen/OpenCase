@@ -305,27 +305,120 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       };
     }
 
-    case "propose_board_link": {
-      const from = CaseBoard.resolveRef(caseData, args.from);
-      const to = CaseBoard.resolveRef(caseData, args.to);
-      if (!from) return fail(`"${args.from}" not found. Use 'Fact 4', 'Exhibit 3', 'Their Interrogatory 2' or 'Count 1 element 2'.`);
-      if (!to) return fail(`"${args.to}" not found. Use 'Count 1 element 2' (get_case_board lists them).`);
-      const type = CaseBoard.LINK_TYPES.some(t => t.id === args.type) ? args.type : "supports";
+    // --- Case board (#132): the agent builds out the board by references such as "Fact 4" -----------------
+    case "link_board_items": {
+      const specs = (Array.isArray(args.links) ? args.links : [args]).filter(l => l && l.from && l.to).slice(0, 40);
+      if (!specs.length) return fail("Give links: [{ from, to, type, note }].");
+      const confirmed = args.confirmed === true;
+      const results = [];
+      const made = [];
+      for (const spec of specs) {
+        const blocked = ChatAgent.claimEdit(run);
+        if (blocked) { results.push({ from: spec.from, to: spec.to, status: "not made", error: blocked }); break; }
+        const out = CaseBoard.linkRefs(caseData, spec, { confirmed });
+        if (out.status === "error" || out.status === "unchanged") run.edits -= 1;   // nothing changed, so it doesn't count
+        results.push(out);
+        if (out.status === "added" || out.status === "accepted") made.push(`${out.from} ${out.type} ${out.to}`);
+      }
+      if (!made.length) return { result: { results }, step: null };
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      logAI("Agent: Case board", `${confirmed ? "Linked" : "Suggested"}: ${made.join("; ")}`);
+      const shown = made.slice(0, 3).join("; ") + (made.length > 3 ? `; and ${made.length - 3} more` : "");
+      return {
+        result: { results, ...(confirmed ? {} : { note: "Suggestions show dashed on the board until the user accepts them." }) },
+        step: { text: `${confirmed ? "Linked" : "Suggested"} on the case board: ${shown}` }
+      };
+    }
+
+    case "review_board_suggestions": {
       const board = CaseBoard.boardOf(caseData);
-      const a = CaseBoard.addCard(caseData, from.type, from.key);
-      const b = CaseBoard.addCard(caseData, to.type, to.key);
-      if (board.links.some(l => l.from === a.id && l.to === b.id && l.type === type)) return { result: { unchanged: true, note: "That link is already on the board." }, step: null };
+      const accept = args.decision !== "reject";
+      let targets = board.links.filter(l => l.proposed);
+      if (Array.isArray(args.links) && args.links.length) {
+        targets = args.links.map(l => CaseBoard.linkBetween(caseData, l.from, l.to)).filter(l => l && l.proposed);
+      }
+      if (!targets.length) return { result: { unchanged: true, note: "No matching suggestions on the board." }, step: null };
       const blocked = ChatAgent.claimEdit(run);
       if (blocked) return fail(blocked);
-      CaseBoard.connect(caseData, a.id, b.id, type, { note: String(args.note || "").slice(0, 300), proposed: true });
+      targets.forEach(l => (accept ? CaseBoard.acceptLink(caseData, l.id) : CaseBoard.removeLink(caseData, l.id)));
       if (typeof renderCaseBoard === "function") renderCaseBoard();
-      const fromLabel = CaseBoard.describe(caseData, a).label;
-      const toLabel = CaseBoard.describe(caseData, b).label;
-      logAI("Agent: Case board", `Suggested ${fromLabel} ${type} ${toLabel}: ${args.note || ""}`);
-      return {
-        result: { suggested: true, from: fromLabel, to: toLabel, type, note: "Shown dashed on the board until the user accepts it." },
-        step: { text: `Suggested on the case board: ${fromLabel} ${type} ${toLabel}${args.note ? ` (${args.note})` : ""}` }
-      };
+      const text = `${accept ? "Accepted" : "Rejected"} ${targets.length} suggested link${targets.length === 1 ? "" : "s"} on the case board`;
+      logAI("Agent: Case board", text);
+      return { result: { [accept ? "accepted" : "rejected"]: targets.length }, step: { text } };
+    }
+
+    case "remove_board_link": {
+      const link = CaseBoard.linkBetween(caseData, args.from, args.to);
+      if (!link) return fail(`No link between ${args.from} and ${args.to} on the board.`);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      CaseBoard.removeLink(caseData, link.id);
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      logAI("Agent: Case board", `Removed the link between ${args.from} and ${args.to}`);
+      return { result: { removed: true }, step: { text: `Removed the link between ${args.from} and ${args.to} on the case board` } };
+    }
+
+    case "add_to_board": {
+      const refs = (Array.isArray(args.items) ? args.items : []).slice(0, 40);
+      const board = CaseBoard.boardOf(caseData);
+      const added = [];
+      const errors = [];
+      for (const ref of refs) {
+        const before = board.cards.length;
+        const out = CaseBoard.cardForRef(caseData, ref);
+        if (out.error) errors.push(out.error);
+        else if (board.cards.length > before) added.push(out.label);
+      }
+      if (!added.length) return { result: { added: [], ...(errors.length ? { errors } : { note: "Already on the board." }) }, step: null };
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      logAI("Agent: Case board", `Added ${added.join(", ")}`);
+      return { result: { added, ...(errors.length ? { errors } : {}) }, step: { text: `Put ${added.join(", ")} on the case board` } };
+    }
+
+    case "add_board_note": {
+      const text = String(args.text || "").trim();
+      if (!text) return fail("Give the note's text.");
+      const target = args.connect_to ? CaseBoard.cardForRef(caseData, args.connect_to) : null;
+      if (target && target.error) return fail(target.error);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const note = CaseBoard.addNote(caseData, text);
+      const ref = `Note ${CaseBoard.boardOf(caseData).notes.length}`;
+      if (target) CaseBoard.connect(caseData, note.card.id, target.card.id, args.type || "related");
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      logAI("Agent: Case board", `${ref}: ${text}`);
+      return { result: { note: ref, ...(target ? { connectedTo: target.label } : {}) }, step: { text: `Added a note to the case board${target ? ` on ${target.label}` : ""}: ${text}` } };
+    }
+
+    case "edit_claim_element": {
+      const ref = CaseBoard.resolveRef(caseData, args.element);
+      if (!ref || ref.type !== "element") return fail(`"${args.element}" isn't an element. Use 'Count 1 element 2' (get_case_board lists them).`);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const board = CaseBoard.boardOf(caseData);
+      const before = (board.elements.find(e => e.id === ref.key) || {}).text || "";
+      let text;
+      if (args.remove) {
+        const card = board.cards.find(c => c.type === "element" && c.key === ref.key);
+        if (card) CaseBoard.removeCard(caseData, card.id);
+        text = `Removed the element "${before}" from the case board`;
+      } else {
+        if (!String(args.text || "").trim()) { run.edits -= 1; return fail("Give the new wording, or remove: true."); }
+        CaseBoard.setElementText(caseData, ref.key, args.text);
+        text = `Reworded an element on the case board: "${before}" → "${String(args.text).trim()}"`;
+      }
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      logAI("Agent: Case board", text);
+      return { result: { done: true, note: args.remove ? "Later elements of this claim are renumbered." : undefined }, step: { text } };
+    }
+
+    case "arrange_board": {
+      const layout = args.layout === "timeline" ? "timeline" : "claims";
+      CaseBoard.autoLayout(caseData, layout);
+      if (typeof renderCaseBoard === "function") { renderCaseBoard(); if (typeof caseBoardFit === "function") caseBoardFit(); }
+      return { result: { arranged: layout }, step: null };
     }
 
     case "add_discovery_request": {

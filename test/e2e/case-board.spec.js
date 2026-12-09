@@ -72,7 +72,7 @@ test("Agent mode adds elements and suggests links the user accepts", async ({ pa
   model.script = toolResults => {
     if (toolResults === 0) return sse.toolCalls([["get_case_board", {}]]);
     if (toolResults === 1) return sse.toolCalls([["add_claim_elements", { count: "Count 1" }]]);
-    if (toolResults === 2) return sse.toolCalls([["propose_board_link", { from: "Fact 1", to: "Count 1 element 1", type: "proves", note: "The signed lease is the contract." }]]);
+    if (toolResults === 2) return sse.toolCalls([["link_board_items", { confirmed: false, links: [{ from: "Fact 1", to: "Count 1 element 1", type: "proves", note: "The signed lease is the contract." }] }]]);
     return sse.text("Count 1 element 1 is admitted once you accept the link; the rest need proof.");
   };
   await page.fill("#chatInput", "Pin down what proves my claims");
@@ -92,4 +92,40 @@ test("Agent mode adds elements and suggests links the user accepts", async ({ pa
   await board.getByRole("button", { name: "Accept" }).click();
   await expect(element).toHaveClass(/status-admitted/);
   await expect(board.locator(".board-link-label.is-proposed")).toHaveCount(0);
+});
+
+test("Build with agent: the agent links, notes and arranges while the board is open", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await setUpCase(page);
+  await page.evaluate(() => openCaseBoard());
+  const board = page.locator("#caseBoard");
+  let prompt = "";
+  model.script = (toolResults, body) => {
+    prompt = body.messages.find(m => m.role === "user" && /case board/.test(m.content))?.content || prompt;
+    if (toolResults === 0) return sse.toolCalls([["get_case_board", {}]]);
+    if (toolResults === 1) return sse.toolCalls([["add_claim_elements", { count: "Count 1" }]]);
+    if (toolResults === 2) return sse.toolCalls([["link_board_items", { confirmed: true, links: [
+      { from: "Fact 1", to: "Count 1 element 1", type: "proves", note: "Admitted: the lease was signed." },
+      { from: "Fact 2", to: "Count 1 element 3", type: "proves", note: "Rent stopped in March." },
+      { from: "Fact 9", to: "Count 1 element 3", type: "proves" }
+    ] }]]);
+    if (toolResults === 3) return sse.toolCalls([["add_board_note", { text: "Find the bank records for March rent.", connect_to: "Count 1 element 3", type: "supports" }], ["arrange_board", { layout: "claims" }]]);
+    return sse.text("Element 1 is admitted; the breach is disputed (the fact is denied); performance and damages need proof.");
+  };
+  await board.getByRole("button", { name: "Build with agent" }).click();
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+  expect(prompt).toContain("Build out the case board");
+
+  // Done while the board stayed open: accepted links, statuses, the note, the chat's steps
+  await expect(board).toBeVisible();
+  await expect(board.locator(".board-card.type-element", { hasText: "A valid contract existed" })).toHaveClass(/status-admitted/);
+  await expect(board.locator(".board-card.type-element", { hasText: "They breached it" })).toHaveClass(/status-disputed/);
+  await expect(board.locator(".board-link-label.is-proposed")).toHaveCount(0);
+  await expect(board.locator(".board-card.type-note")).toContainText("bank records");
+  await expect(page.locator("#chatMessages .chat-step")).toHaveText([
+    /^Added 4 elements to Count 1/,
+    /^Linked on the case board: Fact 1 \(2026-01-02\) proves Count 1 element 1; Fact 2 \(2026-03-01\) proves Count 1 element 3$/,
+    /^Added a note to the case board on Count 1 element 3: Find the bank records/
+  ]);
 });

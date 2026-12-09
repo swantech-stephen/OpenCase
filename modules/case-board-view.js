@@ -25,6 +25,7 @@ window.openCaseBoard = function openCaseBoard(tab) {
     document.addEventListener("keydown", ev => {
       if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented) return;
       if (document.querySelector(".board-link-menu, dialog.app-dialog[open]")) return;
+      if (ev.target.closest && ev.target.closest(".chat-widget-panel")) return;   // Esc in the chat is the chat's
       closeCaseBoard();
     });
   }
@@ -57,6 +58,7 @@ window.renderCaseBoard = function renderCaseBoard() {
       ${ui.tab === "board" ? `
         <button type="button" class="btn" aria-pressed="${ui.palette}" onclick="caseBoardUI.palette=!caseBoardUI.palette; renderCaseBoard()">${icon("plus")} Add to board</button>
         <button type="button" class="btn" onclick="caseBoardAddNote()">${icon("edit")} Note</button>
+        <button type="button" class="btn" data-requires-ai onclick="caseBoardAskAgent()" title="The agent reads the case and builds out the elements and connections while you watch">${icon("send")} Build with agent</button>
         <label class="board-inline">Arrange
           <select class="field-input" onchange="caseBoardArrange(this.value); this.value=''">
             <option value="">…</option><option value="claims">by claim</option><option value="timeline">by timeline</option>
@@ -189,13 +191,25 @@ window.caseBoardDrawLinks = function caseBoardDrawLinks() {
   root.querySelectorAll(".board-card").forEach(el => { maxX = Math.max(maxX, el.offsetLeft + el.offsetWidth); maxY = Math.max(maxY, el.offsetTop + el.offsetHeight); });
   svg.setAttribute("width", maxX + 400);
   svg.setAttribute("height", maxY + 400);
+  const placed = [];
   const paths = board.links.map(l => {
     const a = box(l.from), b = box(l.to);
     if (!a || !b) return "";
     const p1 = edge(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
     const p2 = edge(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 });
     const label = root.querySelector(`.board-link-label[data-link="${l.id}"]`);
-    if (label) { label.style.left = `${(p1.x + p2.x) / 2}px`; label.style.top = `${(p1.y + p2.y) / 2}px`; }
+    // The label sits a little way from the card the link points at, in the gap between cards, rather than at the
+    // middle of the line, where a longer link would put it on top of a card in between
+    if (label) {
+      const len = Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1;
+      const d = Math.min(len / 2, 42);
+      const at = { x: p2.x + ((p1.x - p2.x) / len) * d, y: p2.y + ((p1.y - p2.y) / len) * d };
+      // Labels of links into the same side of a card would sit on top of each other: step each one down
+      while (placed.some(q => Math.abs(q.x - at.x) < 90 && Math.abs(q.y - at.y) < 20)) at.y += 22;
+      placed.push(at);
+      label.style.left = `${at.x}px`;
+      label.style.top = `${at.y}px`;
+    }
     return `<path class="board-link link-${l.type}${l.proposed ? " is-proposed" : ""}" d="M${p1.x},${p1.y} L${p2.x},${p2.y}" marker-end="url(#arrow-${l.type})"/>`;
   }).join("");
   svg.querySelectorAll("path.board-link, line.board-temp").forEach(p => p.remove());
@@ -524,4 +538,15 @@ window.printProofChart = function printProofChart() {
   window.addEventListener("afterprint", done);
   window.print();
   setTimeout(done, 1000);
+};
+
+// The agent builds the board in Agent mode while the board stays open beside the chat, so the cards and links
+// appear as it works. What it links firmly is accepted; judgment calls come as dashed suggestions to review.
+window.CASE_BOARD_AGENT_PROMPT = "Build out the case board: give every claim its elements, then connect the facts, admissions, exhibits and discovery that prove each element or cut against it. Make the links the evidence clearly shows, suggest the judgment calls, add notes for open questions, arrange it by claim, and tell me where the gaps are.";
+
+window.caseBoardAskAgent = function caseBoardAskAgent() {
+  if (window.caseChatRun) { notify("The agent is already working. Wait for it to finish, or stop it in the chat.", "info"); return; }
+  openChatWidget();
+  setChatMode("agent");
+  sendQuickChatMessage(CASE_BOARD_AGENT_PROMPT);
 };

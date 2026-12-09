@@ -363,12 +363,12 @@
         elCards.forEach(el => {
           put(el, x, y);
           const proof = neighbours(el).filter(n => n.type !== "count" && n.type !== "element");
-          proof.forEach((p, j) => put(p, x + (j + 1) * (W + 20), y));
+          proof.forEach((p, j) => put(p, x + (j + 1) * (W + 90), y));
           widest = Math.max(widest, proof.length + 1);
           y += H + 40;
         });
         bottom = Math.max(bottom, y);
-        x += widest * (W + 20) + 60;
+        x += widest * (W + 90) + 40;
       });
     }
     // Everything else, in rows by type
@@ -410,6 +410,77 @@
     return hit ? { type: hit.type, key: hit.key } : null;
   }
 
+  // --- The agent's side of the board (by references such as "Fact 4" and "Count 1 element 2") ----------
+
+  /** The board card for a reference, putting the item on the board if needed: { card, label } or { error } */
+  function cardForRef(caseData, ref, { add = true } = {}) {
+    const hit = resolveRef(caseData, ref);
+    if (!hit) return { error: `"${str(ref)}" not found. Use 'Fact 4', 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', 'Count 1', 'Count 1 element 2' or 'Note 1' (get_case_board lists them).` };
+    const card = add ? addCard(caseData, hit.type, hit.key) : cardOf(boardOf(caseData), hit.type, hit.key);
+    if (!card) return { error: `${str(ref)} isn't on the board.` };
+    return { card, label: describe(caseData, card).label };
+  }
+
+  /** The link between two references (either direction), or null */
+  function linkBetween(caseData, fromRef, toRef) {
+    const a = cardForRef(caseData, fromRef, { add: false });
+    const b = cardForRef(caseData, toRef, { add: false });
+    if (a.error || b.error) return null;
+    return boardOf(caseData).links.find(l => (l.from === a.card.id && l.to === b.card.id) || (l.from === b.card.id && l.to === a.card.id)) || null;
+  }
+
+  /**
+   * Connects two references. `confirmed` makes an accepted link (and accepts a matching suggestion); otherwise it is
+   * a suggestion shown dashed. Returns { status: "added" | "accepted" | "unchanged" | "error", from, to, type, error }.
+   */
+  function linkRefs(caseData, { from, to, type, note } = {}, { confirmed = false } = {}) {
+    const kind = LINK_IDS.includes(type) ? type : "supports";
+    const a = cardForRef(caseData, from);
+    if (a.error) return { status: "error", error: a.error };
+    const b = cardForRef(caseData, to);
+    if (b.error) return { status: "error", error: b.error };
+    if (a.card.id === b.card.id) return { status: "error", error: "A card can't be linked to itself." };
+    const out = { from: a.label, to: b.label, type: kind };
+    const board = boardOf(caseData);
+    const same = board.links.find(l => l.from === a.card.id && l.to === b.card.id && l.type === kind);
+    if (same) {
+      if (confirmed && same.proposed) { delete same.proposed; return { ...out, status: "accepted" }; }
+      return { ...out, status: "unchanged" };
+    }
+    connect(caseData, a.card.id, b.card.id, kind, { note: str(note), proposed: !confirmed });
+    return { ...out, status: "added" };
+  }
+
+  /** What's on the board and what could go on it, for the agent */
+  function agentView(caseData, { maxItems = 150 } = {}) {
+    const board = boardOf(caseData);
+    const label = c => describe(caseData, c).label;
+    const byId = new Map(board.cards.map(c => [c.id, c]));
+    const onBoard = new Set(board.cards.map(c => `${c.type}:${c.key}`));
+    const isPartOf = l => {
+      const a = byId.get(l.from), b = byId.get(l.to);
+      return l.type === "related" && a && b && a.type === "element" && b.type === "count";
+    };
+    const items = catalog(caseData).filter(i => i.type !== "element");
+    return {
+      ...summary(caseData),
+      links: board.links.filter(l => !isPartOf(l)).map(l => ({
+        from: byId.get(l.from) ? label(byId.get(l.from)) : "?", to: byId.get(l.to) ? label(byId.get(l.to)) : "?",
+        type: l.type, ...(l.note ? { note: l.note } : {}), ...(l.proposed ? { suggestion: true } : {})
+      })),
+      notes: board.notes.map((n, i) => ({ ref: `Note ${i + 1}`, text: n.text })),
+      items: items.slice(0, maxItems).map(i => {
+        const out = { ref: i.label, title: clip(i.title, 110), onBoard: onBoard.has(`${i.type}:${i.key}`) };
+        if (i.type === "event") {
+          const ev = events(caseData).find(e => e.uid === i.key);
+          if (ev && ev.status && ev.status !== "Pending") out.response = ev.status;
+        }
+        return out;
+      }),
+      ...(items.length > maxItems ? { moreItems: items.length - maxItems } : {})
+    };
+  }
+
   /** The board for the agent to read: elements with status and proof, links waiting for the user, counts. */
   function summary(caseData) {
     const board = boardOf(caseData);
@@ -433,6 +504,6 @@
     CARD_TYPES, LINK_TYPES, STATUSES, ELEMENT_LIBRARY,
     boardOf, catalog, describe, addCard, removeCard, moveCard, addElement, setElementText, suggestedElements,
     addNote, setNoteText, connect, removeLink, acceptLink, prune, elementStatus, proofChart, gapAdvice, autoLayout,
-    resolveRef, summary, uidOf
+    resolveRef, summary, uidOf, cardForRef, linkBetween, linkRefs, agentView
   };
 });

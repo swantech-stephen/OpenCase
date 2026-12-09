@@ -107,3 +107,25 @@ test("layouts put claims in columns, or facts by date", () => {
   const s = B.summary(data);
   assert.equal(s.claims[0].elements[0].ref, "Count 1 element 1");
 });
+
+test("the agent links by reference: confirmed links count, suggestions wait, and the view lists items", () => {
+  const data = sample();
+  B.catalog(data);
+  const countKey = data.counts[0].id;
+  B.addElement(data, countKey, "They entered without permission");
+  const el = B.catalog(data).find(i => i.type === "element").label;            // "Count 1 element 1"
+  assert.equal(el, "Count 1 element 1");
+  const fact = B.catalog(data).find(i => i.type === "event").label;
+
+  assert.equal(B.linkRefs(data, { from: fact, to: el, type: "proves", note: "x" }).status, "added");      // a suggestion
+  assert.equal(B.boardOf(data).links.find(l => l.type === "proves").proposed, true);
+  assert.equal(B.linkRefs(data, { from: fact, to: el, type: "proves" }, { confirmed: true }).status, "accepted");
+  assert.equal(B.linkRefs(data, { from: fact, to: el, type: "proves" }, { confirmed: true }).status, "unchanged");
+  assert.equal(B.linkRefs(data, { from: "Fact 999", to: el, type: "proves" }).status, "error");
+  assert.ok(B.linkBetween(data, el, fact));                                     // either direction
+
+  const view = B.agentView(data);
+  assert.deepEqual(view.links.map(l => [l.from, l.type, l.to, Boolean(l.suggestion)]), [[fact, "proves", el, false]]);
+  assert.ok(view.items.some(i => i.ref === fact && i.onBoard));
+  assert.ok(view.items.some(i => !i.onBoard));
+});

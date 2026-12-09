@@ -105,7 +105,7 @@ window.CHAT_TOOLS = [
     type: "function",
     function: {
       name: "get_case_board",
-      description: "Read the case board: each claim (count) with the elements that must be proven for it (refs like 'Count 1 element 2'), each element's proof status (admitted, supported, disputed, none) and the admissions, exhibits, facts and discovery connected to it, plus links the agent suggested that the user hasn't accepted yet.",
+      description: "Read the case board: each claim (count) with the elements that must be proven for it (refs like 'Count 1 element 2'), each element's proof status (admitted, supported, disputed, none) and what is connected to it; every link (suggestion: true marks ones the user hasn't accepted); the notes; and the items that can go on the board (facts with the other side's response, exhibits, discovery), with whether each is on it already.",
       parameters: { type: "object", properties: {} }
     }
   },
@@ -345,7 +345,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
       };
 
     case "get_case_board": {
-      const out = CaseBoard.summary(caseData);
+      const out = CaseBoard.agentView(caseData);
       if (!out.claims.length) out.note = "The case has no counts, so there are no claims to prove yet.";
       else if (!out.claims.some(c => c.elements.length)) out.note = "No claim has elements yet: add_claim_elements adds them (Agent mode).";
       return out;
