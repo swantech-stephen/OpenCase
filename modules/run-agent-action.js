@@ -443,6 +443,27 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { ...out, document: found.label }, step: { text, ref: found.label } };
     }
 
+    case "propose_damages": {
+      const lines = Array.isArray(args.lines) ? args.lines : [];
+      const added = [], problems = [];
+      for (const l of lines) {
+        const cite = String(l.exhibit || "").replace(/^#\[|\]$/g, "").trim();
+        const target = ExhibitRef.resolve(caseData, cite);
+        if (!target || target.kind !== "exhibit") { problems.push(`${l.item || "A line"}: "${cite}" isn't an exhibit page in the case.`); continue; }
+        const blocked = ChatAgent.claimEdit(run);
+        if (blocked) { problems.push(blocked); break; }
+        const line = Damages.addLine(caseData, { category: l.category, description: l.item, amount: l.amount, date: l.date, cite, proposed: true });
+        if (line.error) { run.edits -= 1; problems.push(`${l.item || "A line"}: ${line.error}`); continue; }
+        added.push(`${Damages.money(line.amount)} (${line.cite})`);
+      }
+      if (!added.length) return fail(problems.join(" ") || "No lines to propose.");
+      saveCaseState();
+      renderAll();
+      const text = `Proposed ${added.length} damages line${added.length === 1 ? "" : "s"}: ${added.join(", ")}`;
+      logAI("Agent: Damages", text);
+      return { result: { ok: true, proposed: added.length, problems, note: "The user keeps or drops them in the Damages dialog (Relief section or More → Damages)." }, step: { text } };
+    }
+
     case "ingest_discovery_document": {
       const found = DiscoveryAudit.findDocument(caseData, args.document);
       if (!found) return fail(`Document "${args.document}" not found. Call read_document without a document to list them.`);
