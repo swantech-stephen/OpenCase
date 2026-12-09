@@ -1,6 +1,7 @@
 // Function Module: exportEvidenceZip
 // More → "Produce evidence (zip)": pick the evidence to produce (all of it, a tag, or by hand) and download a zip
-// with one Bates-stamped PDF per exhibit and an index (production-export.js builds the PDFs and the index).
+// with each exhibit's original files, named by Bates range, and/or a Bates-stamped PDF of its pages, plus an index
+// (production-export.js names the files, builds the PDFs and the index; originals come from the server).
 window.exportEvidenceZip = async function exportEvidenceZip() {
   const all = ProductionExport.plan(caseData);
   if (!all.length) {
@@ -12,6 +13,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     return;
   }
 
+  const without = all.filter(e => !e.originals.length).length;
+  const missing = without ? `${without} of ${all.length}` : "";
   const tags = CaseDocs.tagSummary(caseData).filter(t => !t.standard && all.some(e => CaseDocs.hasTag(e.ex, t.name)));
   const form = document.createElement("div");
   form.className = "production-form";
@@ -27,11 +30,17 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
           <input type="checkbox" data-index="${i}" checked>
           <span class="production-label">${esc(e.label)}</span>
           <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
+          ${e.originals.length ? "" : `<span class="production-no-original" title="No stored original: produced as a PDF of its pages">PDF only</span>`}
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
         </label>`).join("")}
     </fieldset>
-    <label class="production-row production-stamp"><input type="checkbox" id="productionStamp" checked> Stamp each page with its Bates number</label>
-    <small class="field-hint">Each exhibit becomes a PDF rebuilt from its page images and text, named by its Bates range, with an index of the production. Bates numbers follow the case's settings (Bates button in the document list).</small>
+    <fieldset class="production-format">
+      <legend class="field-label">Files</legend>
+      <label class="production-row"><input type="radio" name="productionFormat" value="originals" checked> Original files, named by Bates range</label>
+      <label class="production-row"><input type="radio" name="productionFormat" value="pdf"> Bates-stamped PDFs of the pages</label>
+      <label class="production-row"><input type="radio" name="productionFormat" value="both"> Both</label>
+    </fieldset>
+    <small class="field-hint">Originals are the files as uploaded, unchanged. An exhibit without a stored original (marked "PDF only": uploaded before originals were kept${missing ? `, ${missing} here` : ""}) gets a Bates-stamped PDF of its pages instead. Bates numbers follow the case's settings (Bates button in the document list). An index of the production is included.</small>
   `;
   const boxes = [...form.querySelectorAll("input[data-index]")];
   form.querySelector("#productionTag").addEventListener("change", ev => {
@@ -47,22 +56,47 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   if (choice !== "export") return;
   const chosen = boxes.filter(b => b.checked).map(b => all[b.dataset.index]);
   if (!chosen.length) { notify("No exhibits were selected.", "info"); return; }
-  const stamp = form.querySelector("#productionStamp").checked;
+  const format = form.querySelector('input[name="productionFormat"]:checked').value;
 
-  notify(`Building ${chosen.length} PDF${chosen.length === 1 ? "" : "s"}…`, "info");
+  notify(`Gathering ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}…`, "info");
   const files = {};
-  let imagePages = 0;
   let textPages = 0;
+  let pageCount = 0;
+  const fellBack = [];
   for (const entry of chosen) {
+    entry.produced = [];
+    if (format !== "pdf" && entry.originals.length) {
+      let ok = true;
+      for (let i = 0; i < entry.originals.length; i++) {
+        const original = entry.originals[i];
+        const bytes = await productionOriginal(original);
+        if (!bytes) { ok = false; break; }
+        const name = ProductionExport.originalNameFor(entry, original, i);
+        files[name] = [bytes, { level: /\.(pdf|jpe?g|png|gif|heic|webp|zip|docx|xlsx|pptx|mp[34]|m4a|mov|wav)$/i.test(name) ? 0 : 6 }];
+        entry.produced.push({ file: name, as: "original" });
+      }
+      if (ok && format === "originals") continue;
+      if (!ok) {
+        entry.produced.forEach(p => delete files[p.file]);
+        entry.produced = [];
+        fellBack.push(entry.label);
+      }
+    } else if (format !== "pdf") {
+      fellBack.push(entry.label);
+    }
     const pages = [];
     for (let p = 0; p < entry.pages.length; p++) {
       const page = entry.pages[p] || {};
       const image = await productionImage(page.imageBase64);
       const text = page.rawText || page.textExtract || page.extractedText || (p === 0 ? entry.ex.rawText : "") || "";
-      if (image) imagePages++; else textPages++;
-      pages.push({ ...(image || { text }), stamp: stamp ? entry.pageBates[p] : "" });
+      if (!image) textPages++;
+      pageCount++;
+      pages.push({ ...(image || { text }), stamp: entry.pageBates[p] });
     }
-    files[entry.fileName] = [ProductionExport.buildPdf(pages), { level: 0 }];
+    // Next to an original PDF of the same name, the stamped copy says what it is
+    const pdfName = entry.produced.length ? entry.fileName.replace(/\.pdf$/i, " (Bates-stamped).pdf") : entry.fileName;
+    files[pdfName] = [ProductionExport.buildPdf(pages), { level: 0 }];
+    entry.produced.push({ file: pdfName, as: "PDF" });
   }
   const info = caseData.caseInfo || {};
   files["Production index.csv"] = fflate.strToU8(ProductionExport.indexCsv(chosen));
@@ -78,8 +112,23 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   const first = chosen[0].batesStart;
   const last = chosen[chosen.length - 1].batesEnd;
-  notify(`Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}${stamp && first ? `, ${first} to ${last}` : ""}.${textPages ? ` ${textPages} page${textPages === 1 ? " has" : "s have"} no image and ${textPages === 1 ? "was" : "were"} set as text.` : ""}`, "info");
-  logAI("Evidence Produced", `${chosen.map(e => e.label).join(", ")} (${imagePages + textPages} pages)`);
+  const notes = [];
+  if (fellBack.length) notes.push(`No stored original for ${fellBack.join(", ")}, so ${fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${fellBack.length === 1 ? "" : "s"} of the pages.`);
+  if (textPages && pageCount) notes.push(`${textPages} PDF page${textPages === 1 ? " has" : "s have"} no image and ${textPages === 1 ? "was" : "were"} set as text.`);
+  notify(`Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}${first ? `, ${first} to ${last}` : ""}. ${notes.join(" ")}`.trim(), fellBack.length ? "error" : "info");
+  logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${e.produced.map(p => p.as).join(" + ")})`).join(", ")}`);
+};
+
+// The bytes of a stored original, or null when the server doesn't have it (or this is the demo)
+window.productionOriginal = async function productionOriginal(original) {
+  if (IS_DEMO || !original || !original.id) return null;
+  try {
+    const res = await fetch(`${ORIGINALS_URL}/${encodeURIComponent(original.id)}`, { credentials: "same-origin" });
+    if (!res.ok) return null;
+    return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
 };
 
 // A page image as { jpeg, width, height, components } for the PDF, or null when the page has none. A JPEG the PDF

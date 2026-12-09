@@ -27,7 +27,9 @@
   // --- Choosing what to produce ------------------------------------------------------------------
 
   /**
-   * The evidence to produce, in exhibit order: [{ ex, index, label, pages, batesStart, batesEnd, pageBates, fileName }].
+   * The evidence to produce, in exhibit order:
+   * [{ ex, index, label, pages, batesStart, batesEnd, pageBates, fileName, originals }], where fileName is the name of
+   * its rebuilt PDF and originals the uploaded files stored for its pages ({ id, name, type, size, sha256 }).
    * `ids` limits it to those exhibit ids; omitted, every exhibit. Bates numbers are the case's own, so the export
    * matches the binder and the document list.
    */
@@ -40,7 +42,12 @@
       const n = numbers[index] || {};
       const pages = Array.isArray(ex.pages) && ex.pages.length ? ex.pages : [{ rawText: ex.rawText || "" }];
       const pageBates = pages.map((_, p) => (n.pageBates && n.pageBates[p]) || (p === 0 ? n.batesStart || "" : ""));
-      return { ex, index, label, pages, batesStart: n.batesStart || "", batesEnd: n.batesEnd || "", pageBates, fileName: fileNameFor(label, n, ex) };
+      const originals = [];
+      pages.forEach(page => {
+        const o = page && page.original;
+        if (o && o.id && !originals.some(x => x.id === o.id)) originals.push(o);
+      });
+      return { ex, index, label, pages, batesStart: n.batesStart || "", batesEnd: n.batesEnd || "", pageBates, fileName: fileNameFor(label, n, ex), originals };
     }).filter(entry => !wanted || wanted.has(entry.ex.id));
   }
 
@@ -54,19 +61,43 @@
     return `${name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim().slice(0, 150)}.pdf`;
   }
 
-  /** The production index as CSV: one row per exhibit. */
+  /**
+   * The name of an original in the production: the exhibit's Bates name with the original's own extension, and
+   * "(2 of 3)" when the exhibit was made from several files. "PLTF-000001-000003 Exhibit 1 - lease.docx".
+   */
+  function originalNameFor(entry, original, i = 0) {
+    const ext = (/\.([a-z0-9]{1,8})$/i.exec(str(original && original.name)) || [])[1];
+    const part = entry.originals.length > 1 ? ` (${i + 1} of ${entry.originals.length})` : "";
+    const base = entry.fileName.replace(/\.pdf$/i, "");
+    const own = str(original && original.name).replace(/\.[a-z0-9]{1,8}$/i, "");
+    // Name it after the original when the exhibit's name came from a different file
+    const named = entry.originals.length > 1 && own && !base.endsWith(own) ? `${base}${part} - ${own}` : `${base}${part}`;
+    return `${named.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 180)}${ext ? `.${ext.toLowerCase()}` : ""}`;
+  }
+
+  /**
+   * The production index as CSV: one row per exhibit. An entry's `produced` ([{ file, as: "original" | "PDF" }]) is
+   * what went into the zip for it; without it, its rebuilt PDF.
+   */
   function indexCsv(entries) {
     const cell = v => {
       const s = str(v).replace(/\s+/g, " ").trim();
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    const rows = [["Bates start", "Bates end", "Exhibit", "Pages", "File in this production", "Original file", "Description", "Tags"]];
-    entries.forEach(e => rows.push([
-      e.batesStart, e.batesEnd, e.label, e.pages.length, e.fileName,
-      sourceOf(e.ex),
+    const rows = [["Bates start", "Bates end", "Exhibit", "Pages", "Produced as", "Files in this production", "Original file", "SHA-256 of the original", "Description", "Tags"]];
+    entries.forEach(e => {
+      const produced = Array.isArray(e.produced) ? e.produced : [{ file: e.fileName, as: "PDF" }];
+      const kinds = [...new Set(produced.map(p => p.as))];
+      rows.push([
+      e.batesStart, e.batesEnd, e.label, e.pages.length,
+      kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
+      produced.map(p => p.file).join("; "),
+      (e.originals || []).map(o => o.name).join("; ") || sourceOf(e.ex),
+      (e.originals || []).map(o => o.sha256 || "").filter(Boolean).join("; "),
       e.ex.userDescription || e.ex.description || "",
       docs().customTags(e.ex).join("; ")
-    ]));
+      ]);
+    });
     return rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
   }
 
@@ -206,5 +237,5 @@
     return null;
   }
 
-  return { sourceOf, plan, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
+  return { sourceOf, plan, originalNameFor, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
 });

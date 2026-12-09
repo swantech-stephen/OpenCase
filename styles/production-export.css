@@ -6,4 +6,7 @@
 .production-label { font-weight: 600; white-space: nowrap; }
 .production-file { flex: 1; min-width: 0; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .production-bates { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
-.production-stamp { padding: 0; }
+
+.production-format { border: 0; margin: 0; padding: 0; }
+.production-format .production-row { padding: 3px 0; }
+.production-no-original { font-size: 0.75rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 6px; white-space: nowrap; }

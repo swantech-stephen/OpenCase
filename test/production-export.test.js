@@ -22,7 +22,25 @@ test("plan numbers the evidence in Bates order and names files to sort that way"
   ]);
   assert.deepEqual(P.plan(caseData(), ["Exhibit 2"]).map(e => e.pageBates), [["PLTF-000003"]]);
   const csv = P.indexCsv(all).split("\r\n");
-  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,2,PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,\"The lease, signed\",produce");
+  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,2,Bates-stamped PDF (rebuilt from pages),PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,,\"The lease, signed\",produce");
+});
+
+test("originals keep their own extension and are listed in the index with their hash", () => {
+  const data = caseData();
+  const lease = { id: "o1", name: "Lease.DOCX", sha256: "ab".repeat(32) };
+  data.documents[0].pages.forEach(p => { p.original = lease; });
+  data.documents[1].pages[0].original = { id: "o2", name: "notes.txt" };
+  data.documents[1].pages.push({ rawText: "more", original: { id: "o3", name: "more notes.txt" } });
+  const [first, second] = P.plan(data);
+  assert.deepEqual(first.originals.map(o => o.id), ["o1"]);
+  assert.equal(P.originalNameFor(first, lease), "PLTF-000001-000002 Exhibit 1 - lease.docx");
+  assert.deepEqual(second.originals.map((o, i) => P.originalNameFor(second, o, i)), [
+    "PLTF-000003-000004 Exhibit 2 - notes (1 of 2).txt",
+    "PLTF-000003-000004 Exhibit 2 - notes (2 of 2) - more notes.txt"
+  ]);
+  first.produced = [{ file: "a.docx", as: "original" }];
+  const row = P.indexCsv([first]).split("\r\n")[1];
+  assert.match(row, /,original,a\.docx,Lease\.DOCX,abab/);
 });
 
 test("wrap keeps line breaks and cuts long words", () => {
