@@ -22,3 +22,6 @@
 .privilege-wide { grid-column: 1 / -1; }
 .privilege-entry:not([open]) .privilege-fields { display: none; }
 @media (max-width: 560px) { .privilege-fields { grid-template-columns: 1fr; padding-left: 10px; } }
+.production-confidentiality { margin: 8px 0; }
+.production-confidentiality summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.production-confidentiality .production-conf { width: auto; max-width: 240px; margin-left: auto; font-size: 0.8rem; padding: 2px 4px; }

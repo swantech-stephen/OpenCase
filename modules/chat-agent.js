@@ -211,6 +211,21 @@
     {
       type: "function",
       function: {
+        name: "set_confidentiality",
+        description: "Designate an exhibit confidential under a protective order, or clear it. The legend is stamped next to the Bates number on produced PDF pages, added to file names and listed in the production index.",
+        parameters: {
+          type: "object",
+          properties: {
+            exhibitId: { type: "string", description: "The exhibit, e.g. 'Exhibit 3'." },
+            level: { type: "string", enum: ["confidential", "aeo", "none"], description: "aeo means CONFIDENTIAL - ATTORNEYS' EYES ONLY; none clears it." }
+          },
+          required: ["exhibitId", "level"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "add_claim_elements",
         description:
           "Add the elements that must be proven for a claim to the case board (it puts the claim on the board too). " +
@@ -415,7 +430,7 @@
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
-    "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone.",
+    "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",
     "5d. To pin down proof for trial, use the case board: get_case_board, then add_claim_elements for claims without elements, then for each element find what proves or cuts against it (search_case, get_exhibit) and propose_board_link with a one-sentence note. The user accepts or rejects each suggestion on the board. Then tell them which elements still have no proof and what would close the gap (a request for admission, a subpoena, a deposition question).",
     "If you run out of steps or changes, say what is left and that the user can say \"continue\". When the user says continue, pick up from your last summary without redoing finished work.",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,

@@ -256,6 +256,24 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       };
     }
 
+    case "set_confidentiality": {
+      const found = exhibitFor(args.exhibitId);
+      if (found.error) return fail(found.error);
+      const { ex } = found;
+      const level = ProductionExport.CONFIDENTIALITY[args.level] ? args.level : "";
+      if (ProductionExport.confidentialityOf(ex) === level) return { result: { unchanged: true, exhibit: ex.id }, step: null };
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      ProductionExport.setConfidentiality(ex, level);
+      renderAll();
+      const legend = level ? ProductionExport.CONFIDENTIALITY[level].legend : "";
+      logAI("Agent: Confidentiality", `${ex.id}: ${legend || "not confidential"}`);
+      return {
+        result: { exhibit: ex.id, confidentiality: legend || "none" },
+        step: { text: level ? `Designated ${ex.id} ${legend}` : `${ex.id} is no longer designated confidential`, ref: ex.id }
+      };
+    }
+
     case "download_privilege_log": {
       const blocked = ChatAgent.claimEdit(run);
       if (blocked) return fail(blocked);
