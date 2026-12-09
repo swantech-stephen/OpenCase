@@ -40,6 +40,8 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 
 **Export binder** builds a printable binder: caption, exhibit index with Bates ranges, counts and answers, the chronology and every exhibit page, with each file's details. Print it or save it as a PDF.
 
+**More → Produce evidence** is for answering the other side's requests for production. Pick all the evidence, the exhibits with one tag (for example a "produced" tag), or tick them by hand, and download a zip. It has one PDF per exhibit, named by its Bates range ("PLTF-000001-000004 Exhibit 1 - lease.pdf") with the Bates number stamped on each page, and a `Production index.csv` listing what was produced. The PDFs are rebuilt from the page images and text OpenCase keeps, not the original uploads, so a Word or text file comes out as plain text pages.
+
 ![The case binder preview with the caption and exhibit index](docs/screenshots/binder.png)
 
 ### The chronology as a story on a globe
