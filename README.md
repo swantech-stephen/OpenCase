@@ -46,6 +46,12 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 
 ![The case binder preview with the caption and exhibit index](docs/screenshots/binder.png)
 
+### Case board and proof chart
+
+**More → Case board** is a canvas for pinning down proof before trial. Put each claim on it with the elements you must prove (**Add every claim with its usual elements** starts you off, and you can edit them), then add facts, exhibits and discovery from **Add to board**. Drag from a card's ● handle onto another card to connect them, and say how: *proves*, *supports*, *contradicts*, *authenticates*, *witness to* or *related*. Drag cards to arrange them, drag the background to pan and use the wheel to zoom, or **Arrange** by claim or by timeline.
+
+Each element shows where it stands: **Admitted** (an admitted fact proves it), **Supported**, **Disputed** (something contradicts it, or the fact proving it is denied) or **No proof yet**. The **Proof chart** tab lists every element of every claim with its admissions, exhibits, facts and discovery, what cuts against it, and a next step for each gap; **Print / save as PDF** puts it in your trial binder. In Agent mode the agent can add elements and suggest connections, shown dashed until you accept them.
+
 ### The chronology as a story on a globe
 
 **More → Export chronology as a story (God's Eye View)** saves the chronology as a scene file for [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view), an open-source 3D globe. Each event becomes a camera shot, titled with its date and text. Import the file in God's Eye View's Scenes panel to play the events in order.
@@ -54,7 +60,7 @@ An event's place comes from its **Location** (in the event's edit form: coordina
 
 ### Chat and an agent that works on the case
 
-With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed and answering requests for production, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
+With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed, answering requests for production and suggesting what proves each claim on the case board, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
 
 <img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
 
