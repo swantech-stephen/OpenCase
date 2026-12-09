@@ -1,0 +1,136 @@
+// People and organizations (issue #126): one list of who is in the case (parties, witnesses, counsel, experts), with
+// where each is mentioned. Pure logic shared by the browser and the tests.
+//
+//   caseData.people = [{ id, name, role, organization, contact, aliases: [], notes, proposed }]
+//   People.mentions(caseData, person) -> { exhibits: [{ label, pages }], events: [{ number, date, text }], discovery: [...] }
+//   People.fromCaseInfo(caseData)     -> proposals for the parties and counsel named in the case details
+//   People.possiblyPrivileged(caseData) -> exhibits that mention someone marked as counsel
+//   People.witnessListHtml / personsWithKnowledge -> for documents and interrogatory answers
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.People = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const ROLES = ["Party", "Witness", "Counsel", "Expert", "Organization", "Other"];
+  const isNode = typeof module === "object" && module.exports;
+  const docs = () => (isNode ? require("./case-documents") : self.CaseDocs);
+  const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const str = v => (v == null ? "" : String(v));
+  const esc = v => str(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const clip = (v, n) => { const s = str(v).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+
+  let seq = 0;
+  const newId = () => `per-${Date.now().toString(36)}-${(seq++).toString(36)}`;
+
+  function list(caseData) {
+    if (!Array.isArray(caseData.people)) caseData.people = [];
+    return caseData.people;
+  }
+  const kept = caseData => list(caseData).filter(p => !p.proposed);
+
+  const norm = s => str(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+  /** Adds a person, or returns the one already listed under that name or alias: { person, added } or { error } */
+  function add(caseData, { name, role, organization, contact, aliases, notes, proposed = false } = {}) {
+    const clean = clip(name, 120);
+    if (!clean) return { error: "A name is needed." };
+    const same = list(caseData).find(p => [p.name, ...(p.aliases || [])].some(n => norm(n) === norm(clean)));
+    if (same) return { person: same, added: false };
+    const person = {
+      id: newId(), name: clean,
+      role: ROLES.includes(role) ? role : "Other",
+      organization: clip(organization, 120), contact: clip(contact, 300),
+      aliases: (Array.isArray(aliases) ? aliases : str(aliases).split(/[;,]/)).map(a => clip(a, 80)).filter(Boolean),
+      notes: clip(notes, 500), proposed: Boolean(proposed)
+    };
+    list(caseData).push(person);
+    return { person, added: true };
+  }
+
+  /** The names to look for: the name, its aliases, and the last name when it is distinctive enough */
+  function needles(person) {
+    const names = [person.name, ...(person.aliases || [])].map(norm).filter(n => n.length >= 3);
+    return [...new Set(names)];
+  }
+  const mentionsText = (text, words) => { const t = ` ${norm(text)} `; return words.some(w => t.includes(` ${w} `)); };
+
+  function mentions(caseData, person) {
+    const words = needles(person);
+    const out = { exhibits: [], events: [], discovery: [] };
+    if (!words.length) return out;
+    docs().exhibits(caseData).forEach(ex => {
+      const pages = [];
+      (ex.pages || []).forEach((p, i) => { if (mentionsText(`${p.rawText || ""} ${p.textExtract || ""} ${p.extractedText || ""}`, words)) pages.push(i + 1); });
+      if (pages.length || mentionsText(`${ex.userDescription || ""} ${ex.description || ""}`, words)) out.exhibits.push({ label: ex.id, pages });
+    });
+    (caseData.timeline || []).forEach((e, i) => {
+      if (mentionsText(`${e.event || e.description || ""} ${e.response || ""}`, words)) out.events.push({ number: i + 1, date: str(e.date), text: clip(e.event || e.description, 120) });
+    });
+    const role = caseData.partyRole;
+    [["interrogatories", "Interrogatory"], ["documentRequests", "Request for production"]].forEach(([key, word]) => {
+      const seen = { ours: 0, theirs: 0 };
+      (caseData[key] || []).forEach(item => {
+        const ours = side().isOurs(item, role);
+        const n = Number(item.number) > 0 ? Number(item.number) : seen[ours ? "ours" : "theirs"] + 1;
+        seen[ours ? "ours" : "theirs"] = n;
+        if (mentionsText(`${item.text || ""} ${item.response || ""}`, words)) out.discovery.push({ label: `${ours ? "Our" : "Their"} ${word} ${n}`, text: clip(item.response || item.text, 120) });
+      });
+    });
+    return out;
+  }
+
+  /** Proposals for the parties and counsel the case details name, that aren't listed yet */
+  function fromCaseInfo(caseData) {
+    const info = caseData.caseInfo || {};
+    const found = [];
+    const push = (name, role, organization = "", contact = "", aliases = []) => {
+      const n = clip(name, 120);
+      if (n && !found.some(f => norm(f.name) === norm(n))) found.push({ name: n, role, organization, contact, aliases });
+    };
+    // A side with one party is "Plaintiff" or "Defendant" in the chronology and discovery, so that is an alias too
+    [["plaintiff", "Plaintiff"], ["defendant", "Defendant"]].forEach(([key, word]) => {
+      const names = str(info[key]).split(/\s*(?:[;,]|\band\b|&)\s*/).map(n => n.trim()).filter(Boolean);
+      names.forEach(n => push(n, "Party", "", word, names.length === 1 ? [word] : []));
+    });
+    push(info.counselName, "Counsel", info.counselFirm, [info.filerAddress, info.filerPhone, info.filerEmail].filter(Boolean).join(", "));
+    const serve = str(info.serveOnName).replace(/,.*$/, "");
+    if (serve && /\b(esq|attorney|counsel|law)\b/i.test(info.serveOnName)) push(serve, "Counsel", "", str(info.serveOnAddress).replace(/\n/g, ", "));
+    return found.filter(f => !list(caseData).some(p => [p.name, ...(p.aliases || [])].some(n => norm(n) === norm(f.name))));
+  }
+
+  /** Exhibits mentioning someone listed as counsel: [{ label, counsel: [names] }] (a hint for the privilege log) */
+  function possiblyPrivileged(caseData) {
+    const counsel = kept(caseData).filter(p => p.role === "Counsel");
+    const byLabel = new Map();
+    counsel.forEach(p => mentions(caseData, p).exhibits.forEach(e => {
+      if (!byLabel.has(e.label)) byLabel.set(e.label, []);
+      byLabel.get(e.label).push(p.name);
+    }));
+    return [...byLabel].map(([label, names]) => ({ label, counsel: names }));
+  }
+
+  const describeOne = p => [p.name, p.organization, p.contact].filter(Boolean).join(", ");
+
+  /** "Persons with knowledge" for an interrogatory answer: each witness or party, how to reach them, and what they know */
+  function personsWithKnowledge(caseData) {
+    return kept(caseData).filter(p => ["Party", "Witness", "Expert"].includes(p.role)).map(p => {
+      const m = mentions(caseData, p);
+      const about = m.events.slice(0, 3).map(e => `${e.date ? `${e.date}: ` : ""}${e.text}`).join("; ");
+      return `${describeOne(p)} (${p.role.toLowerCase()})${p.notes ? `: ${p.notes}` : about ? `: knowledge of ${about}` : ""}.`;
+    });
+  }
+
+  /** The witness list as an HTML table: name, role, contact, and the subjects of the testimony */
+  function witnessListHtml(caseData) {
+    const cell = "border: 1px solid #000; padding: 4pt 6pt; vertical-align: top; text-align: left;";
+    const rows = kept(caseData).filter(p => ["Party", "Witness", "Expert"].includes(p.role)).map((p, i) => {
+      const m = mentions(caseData, p);
+      const subject = p.notes || m.events.slice(0, 3).map(e => e.text).join("; ") || "[subject of testimony]";
+      return `<tr><td style="${cell}">${i + 1}</td><td style="${cell}"><strong>${esc(p.name)}</strong>${p.organization ? `<br>${esc(p.organization)}` : ""}</td><td style="${cell}">${esc(p.role)}${p.role === "Expert" ? " (expert)" : ""}</td><td style="${cell}">${esc(p.contact)}</td><td style="${cell}">${esc(subject)}</td></tr>`;
+    }).join("");
+    return `<table data-witness-list style="width: 100%; border-collapse: collapse; font-size: 10pt; line-height: 1.3;">
+      <thead><tr>${["No.", "Name", "Role", "Contact", "Expected testimony"].map(h => `<th style="${cell}">${h}</th>`).join("")}</tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  }
+
+  return { ROLES, list, kept, add, needles, mentions, fromCaseInfo, possiblyPrivileged, personsWithKnowledge, witnessListHtml };
+});

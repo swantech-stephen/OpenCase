@@ -10,6 +10,8 @@ window.openPrivilegeLog = async function openPrivilegeLog() {
     return;
   }
   const P = ProductionExport;
+  // Exhibits that mention someone listed as counsel (More → People) may be privileged (#126)
+  const counselIn = new Map(People.possiblyPrivileged(caseData).map(x => [x.label, x.counsel]));
   const form = document.createElement("div");
   form.className = "production-form privilege-form";
   const field = (i, name, label, value, wide) => `
@@ -30,6 +32,7 @@ window.openPrivilegeLog = async function openPrivilegeLog() {
             <input type="checkbox" data-withhold="${i}"${p ? " checked" : ""} aria-label="Withhold ${esc(e.label)}">
             <span class="production-label">${esc(e.label)}</span>
             <span class="production-file">${esc(P.sourceOf(e.ex))}</span>
+            ${!p && counselIn.has(e.label) ? `<span class="privilege-hint" title="Mentions ${esc(counselIn.get(e.label).join(", "))}, listed as counsel under People">Mentions counsel</span>` : ""}
             <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
           </summary>
           <div class="privilege-fields">

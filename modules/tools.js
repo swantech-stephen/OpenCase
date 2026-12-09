@@ -112,6 +112,14 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "get_people",
+      description: "Read the people in the case (parties, witnesses, counsel, experts), with contact details and where each is mentioned (exhibit pages, chronology facts, discovery); proposed: true marks ones the user hasn't kept. Also the 'persons with knowledge' lines for an interrogatory answer, and the exhibits that mention counsel (possibly privileged).",
+      parameters: { type: "object", properties: {} }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_damages",
       description: "Read the damages table: each line's category, item, date, amount and the exhibit page behind it (proposed: true marks lines the user hasn't kept), totals by category, the prejudgment interest setting and the total with interest. Use it to answer interrogatories about damages.",
       parameters: { type: "object", properties: {} }
@@ -351,6 +359,22 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         total: (caseData.timeline || []).length,
         events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
       };
+
+    case "get_people": {
+      return {
+        people: People.list(caseData).map(p => {
+          const m = People.mentions(caseData, p);
+          return {
+            name: p.name, role: p.role, organization: p.organization, contact: p.contact, alsoCalled: p.aliases, whatTheyKnow: p.notes,
+            ...(p.proposed ? { proposed: true } : {}),
+            mentionedIn: { exhibits: m.exhibits.map(e => `${e.label}${e.pages.length ? `, Pg ${e.pages.join(", ")}` : ""}`), facts: m.events.map(e => `Fact ${e.number}`), discovery: m.discovery.map(d => d.label) }
+          };
+        }),
+        personsWithKnowledge: People.personsWithKnowledge(caseData),
+        possiblyPrivileged: People.possiblyPrivileged(caseData),
+        roles: People.ROLES
+      };
+    }
 
     case "get_damages": {
       const d = Damages.state(caseData);

@@ -443,6 +443,23 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { ...out, document: found.label }, step: { text, ref: found.label } };
     }
 
+    case "propose_people": {
+      const added = [], skipped = [];
+      for (const p of Array.isArray(args.people) ? args.people : []) {
+        const blocked = ChatAgent.claimEdit(run);
+        if (blocked) { skipped.push(blocked); break; }
+        const out = People.add(caseData, { name: p.name, role: p.role, organization: p.organization, contact: p.contact, aliases: p.alsoCalled, notes: p.whatTheyKnow, proposed: true });
+        if (out.error || !out.added) { run.edits -= 1; skipped.push(out.error ? `${p.name || "?"}: ${out.error}` : `${out.person.name} is listed already.`); continue; }
+        added.push(`${out.person.name} (${out.person.role.toLowerCase()})`);
+      }
+      if (!added.length) return fail(skipped.join(" ") || "No people to propose.");
+      saveCaseState();
+      renderAll();
+      const text = `Proposed ${added.length} ${added.length === 1 ? "person" : "people"}: ${added.join(", ")}`;
+      logAI("Agent: People", text);
+      return { result: { ok: true, proposed: added.length, skipped, note: "The user keeps or drops them under More → People." }, step: { text } };
+    }
+
     case "propose_damages": {
       const lines = Array.isArray(args.lines) ? args.lines : [];
       const added = [], problems = [];
