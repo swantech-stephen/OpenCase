@@ -105,6 +105,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down">${icon("down")} Down</button>
           <button type="button" class="btn-action" onclick="triggerAddPageToExhibit(${exIdx})" title="Add a page to this exhibit">${icon("plus")} Page</button>
           ${originalDownloadButtons(ex)}
+          ${originalsOf(ex).length ? "" : `<button type="button" class="btn-action" onclick="attachOriginal(${exIdx})" title="This exhibit was uploaded before originals were kept: attach the original file so it can be produced as uploaded">${icon("upload")} Attach original</button>`}
           ${originalsOf(ex).length ? `<button type="button" class="btn-action" onclick="readExhibitMetadata(${exIdx})" title="Read the dates, device, author and other details stored inside the original file">${icon("info")} Read metadata</button>` : ""}
           <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="Run the AI analysis again">${icon("refresh")} Re-analyze</button>
           <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>

@@ -24,7 +24,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
           <span class="production-label">${esc(e.label)}</span>
           <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
           ${ProductionExport.privilegeOf(e.ex) ? `<span class="production-withheld" title="Withheld as privileged: a slip sheet is produced and the privilege log lists it">Withheld</span>`
-            : e.originals.length ? "" : `<span class="production-no-original" title="No stored original: produced as a PDF of its pages">PDF only</span>`}
+            : e.originals.length ? "" : `<button type="button" class="production-no-original" data-attach="${e.index}" title="No stored original: produced as a PDF of its pages. Click to attach the original file.">PDF only · attach</button>`}
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
         </label>`;
   const countText = n => (n ? `${n} document${n === 1 ? "" : "s"}` : "none yet");
@@ -71,7 +71,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
       <label class="production-row"><input type="radio" name="productionFormat" value="pdf"> Bates-stamped PDFs of the pages</label>
       <label class="production-row"><input type="radio" name="productionFormat" value="both"> Both</label>
     </fieldset>
-    <small class="field-hint">Originals are the files as uploaded, unchanged. An exhibit without a stored original (marked "PDF only": uploaded before originals were kept${missing ? `, ${missing} here` : ""}) gets a Bates-stamped PDF of its pages instead. Bates numbers follow the case's settings (Bates button in the document list). An index of the production is included.</small>
+    <small class="field-hint">Originals are the files as uploaded, unchanged. An exhibit without a stored original (marked "PDF only": uploaded before originals were kept${missing ? `, ${missing} here` : ""}) gets a Bates-stamped PDF of its pages instead${missing ? ` (<button type="button" class="link-button" data-attach-all>attach their originals</button>: pick the files and they're matched to the exhibits)` : ""}. Bates numbers follow the case's settings (Bates button in the document list). An index of the production is included.</small>
   `;
   const boxes = [...form.querySelectorAll(".production-exhibits input[data-index]")];
   const requestBoxes = [...form.querySelectorAll("input[data-request]")];
@@ -88,6 +88,23 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     if (ri == null) return;
     const n = requestBoxes.filter(b => b.dataset.request === ri && b.checked).length;
     form.querySelector(`[data-count="${ri}"]`).textContent = countText(n);
+  });
+
+  // "PDF only · attach": attach the original there and then, without leaving the dialog (#116)
+  form.addEventListener("click", async ev => {
+    if (ev.target.closest("[data-attach-all]")) {
+      ev.preventDefault();
+      if (await attachOriginals()) form.querySelectorAll("[data-attach]").forEach(b => {
+        if (originalsOf(CaseDocs.exhibits(caseData)[Number(b.dataset.attach)]).length) b.replaceWith(Object.assign(document.createElement("span"), { className: "production-attached", textContent: "Original attached" }));
+      });
+      return;
+    }
+    const btn = ev.target.closest("[data-attach]");
+    if (!btn) return;
+    ev.preventDefault();
+    if (await attachOriginal(Number(btn.dataset.attach))) {
+      form.querySelectorAll(`[data-attach="${btn.dataset.attach}"]`).forEach(b => b.replaceWith(Object.assign(document.createElement("span"), { className: "production-attached", textContent: "Original attached" })));
+    }
   });
 
   const choice = await openDialog({
