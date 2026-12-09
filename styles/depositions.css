@@ -1,0 +1,14 @@
+/* More → Depositions (issue #128) */
+.app-dialog:has(.depositions) { width: min(820px, calc(100vw - 32px)); }
+.depositions .depo-heading { font-size: 0.95rem; margin: 14px 0 6px; }
+.depositions .depo-heading:first-child { margin-top: 0; }
+.depositions .depo-transcripts { list-style: none; padding: 0; margin: 0 0 8px; }
+.depositions .depo-transcripts li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.depositions .depo-transcripts .btn-action { margin-left: auto; }
+.depositions .depo-mark, .depositions .depo-quote, .depositions .depo-outline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.depositions .depo-mark .field-input, .depositions .depo-quote .field-input { flex: 1 1 140px; min-width: 0; }
+.depositions .depo-search .field-input { width: 100%; }
+.depositions .depo-hits { list-style: none; padding: 0; margin: 6px 0; max-height: 220px; overflow: auto; }
+.depositions .depo-hits li { padding: 3px 0; font-size: 0.85rem; }
+.depositions .depo-hits .btn-link { font-family: var(--font-mono, monospace); margin-right: 6px; }
+.depositions .depo-preview { font-size: 0.85rem; margin: 6px 0 0; min-height: 1.2em; }

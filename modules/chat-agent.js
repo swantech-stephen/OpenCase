@@ -388,6 +388,57 @@
     {
       type: "function",
       function: {
+        name: "mark_transcript",
+        description: "Mark an exhibit as a deposition transcript, so its page:line references can be searched and cited. Only for an exhibit that is a transcript.",
+        parameters: {
+          type: "object",
+          properties: {
+            exhibitId: { type: "string" },
+            witness: { type: "string", description: "Whose deposition it is." },
+            date: { type: "string", description: "Date of the deposition, YYYY-MM-DD, if the transcript gives it." }
+          },
+          required: ["exhibitId", "witness"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "quote_deposition",
+        description: "Add deposition testimony to the chronology as a fact: the exact lines from:to (page:line), quoted with their citation ('Smith Dep. 42:7–19') and linked to the transcript's pages. Read the lines with search_depositions first.",
+        parameters: {
+          type: "object",
+          properties: {
+            exhibitId: { type: "string" },
+            from: { type: "string", description: "page:line, e.g. 42:7" },
+            to: { type: "string", description: "page:line, e.g. 42:19" },
+            date: { type: "string", description: "When what the testimony describes happened, if it says; else the deposition date is used." }
+          },
+          required: ["exhibitId", "from"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "draft_deposition_outline",
+        description: "Draft an outline for deposing a person (from get_people). The outline already holds the chronology facts that mention them (denied ones first), the exhibits to mark, their discovery answers and earlier testimony; add further topics with pointed questions, e.g. inconsistencies between their answers and the documents, each with its source.",
+        parameters: {
+          type: "object",
+          properties: {
+            person: { type: "string" },
+            topics: {
+              type: "array",
+              items: { type: "object", properties: { topic: { type: "string" }, questions: { type: "array", items: { type: "string" } }, source: { type: "string", description: "e.g. 'Exhibit 4, Pg 1' or 'Hedgehog Dep. 42:1–4'" } }, required: ["topic"] }
+            }
+          },
+          required: ["person"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "propose_damages",
         description:
           "Propose lines for the damages table from amounts the exhibits show (an invoice total, a medical bill, lost pay). " +
@@ -615,6 +666,7 @@
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5e. To fill in responses: when a discovery document hasn't been ingested (or the user asks), ingest_discovery_document runs the Ingest button on it. To find a response to particular requests, of any kind, read the documents that answer them (read_document, search_case), then suggest_responses with side 'ours' for the other side's responses to our requests (quoted word for word) or side 'theirs' for our responses to their requests (drafted from the case). Group suggestions of one kind and side into one call; the user reviews them.",
     "5g. For people: get_people, then read the documents for who they name (witnesses, counsel, others) and propose_people with their role and what they know; the user keeps them. Use get_people's personsWithKnowledge when answering an interrogatory asking who has knowledge.",
+    "5h. For depositions: search_depositions finds and reads transcript lines; cite testimony as 'Smith Dep. 42:7–19' and use quote_deposition to put it in the chronology word for word. For an outline, search_depositions with person, then draft_deposition_outline with further topics and questions (inconsistencies first). An exhibit that is a transcript but isn't marked can be marked with mark_transcript.",
     "5f. For damages: get_damages, then read the exhibits that show amounts (invoices, bills, pay records) and propose_damages with the page for each; the user keeps the ones that are damages. Use get_damages's totals when answering an interrogatory about damages.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",

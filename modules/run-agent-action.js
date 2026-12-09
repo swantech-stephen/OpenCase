@@ -460,6 +460,46 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { ok: true, proposed: added.length, skipped, note: "The user keeps or drops them under More → People." }, step: { text } };
     }
 
+    case "mark_transcript": {
+      const found = exhibitFor(args.exhibitId);
+      if (found.error) return fail(found.error);
+      const witness = String(args.witness || "").trim().slice(0, 120);
+      if (!witness) return fail("Name the witness.");
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      found.ex.deposition = { witness, date: DiscoveryResponse.parseDate(args.date) || "" };
+      const n = Depositions.lines(found.ex).length;
+      saveCaseState();
+      renderAll();
+      return { result: { ok: true, numberedLines: n, ...(n ? {} : { note: "No numbered lines were found in its text, so it can't be quoted by page:line." }) }, step: { text: `Marked ${found.ex.id} as ${witness}'s deposition (${n} lines)` } };
+    }
+
+    case "quote_deposition": {
+      const q = Depositions.quote(caseData, args.exhibitId, args.from, args.to || args.from);
+      if (q.error) return fail(q.error);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const ex = Depositions.find(caseData, args.exhibitId);
+      const date = String(args.date || "").trim().slice(0, 60) || DiscoveryResponse.formatDate(ex.deposition.date) || "";
+      if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
+      caseData.timeline.push({ ...Depositions.chronologyFact(q, { date }), servedBy: PartySide.defaultSide("timeline", caseData.partyRole, "manual") });
+      saveCaseState();
+      renderAll();
+      return { result: { ok: true, fact: caseData.timeline.length, cite: q.cite }, step: { text: `Quoted ${q.cite} in the chronology (Fact ${caseData.timeline.length})`, timelineIndex: caseData.timeline.length - 1 } };
+    }
+
+    case "draft_deposition_outline": {
+      const name = String(args.person || "").trim().toLowerCase();
+      const person = People.list(caseData).find(p => [p.name, ...(p.aliases || [])].some(n => n.toLowerCase() === name));
+      if (!person) return fail(`${args.person} isn't under People. Add them with propose_people first.`);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const topics = (Array.isArray(args.topics) ? args.topics : []).filter(t => t && t.topic).slice(0, 40)
+        .map(t => ({ topic: String(t.topic).slice(0, 300), source: String(t.source || "").slice(0, 120), questions: (Array.isArray(t.questions) ? t.questions : []).map(q => String(q).slice(0, 400)).slice(0, 20) }));
+      makeDepositionOutline(person, topics);
+      return { result: { ok: true, furtherTopics: topics.length }, step: { text: `Drafted a deposition outline for ${person.name}${topics.length ? ` with ${topics.length} further topic${topics.length === 1 ? "" : "s"}` : ""}` } };
+    }
+
     case "propose_damages": {
       const lines = Array.isArray(args.lines) ? args.lines : [];
       const added = [], problems = [];
