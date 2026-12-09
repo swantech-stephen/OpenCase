@@ -38,6 +38,8 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 
 ### A binder for court
 
+**Duplicates:** uploading a file the case already has (same SHA-256) asks first: **Skip**, **Add anyway** or **Show the existing one**. A document that is the same file as another, or has the same text (a re-scan), says so on its card, and a production that includes both copies says so when it downloads.
+
 **Export binder** builds a printable binder: caption, exhibit index with Bates ranges, counts and answers, the chronology and every exhibit page, with each file's details. Print it or save it as a PDF.
 
 **More → Produce evidence** is for answering the other side's requests for production. Choose **For their requests for production** and tick, under each of their requests, the exhibits that answer it. The zip then has a folder per request ("RFP 03 - Invoices for landscaping"), a `Responses by request.csv` listing what was produced for each (or "None"), and, if you ask, each empty response filled in with the Bates ranges produced. The choices are saved with the case. You can also produce all the evidence, the exhibits with one tag, or ones ticked by hand. By default it holds each exhibit's **original files**, unchanged, renamed by Bates range ("PLTF-000001-000004 Exhibit 1 - lease.docx"). It can instead, or as well, hold a **Bates-stamped PDF** of each exhibit's pages. A `Production index.csv` lists what was produced, with each original's SHA-256. An exhibit uploaded before originals were kept is marked "PDF only" and gets the stamped PDF, rebuilt from its page images and text.

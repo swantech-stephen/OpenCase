@@ -1,0 +1,5 @@
+/* Possible duplicate documents (#124) */
+.duplicate-note { margin: 6px 0 0; padding: 6px 10px; font-size: 0.85rem; color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.duplicate-note svg { width: 14px; height: 14px; flex-shrink: 0; }
+.duplicate-note .link-button { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.production-duplicates { margin: 8px 0; }

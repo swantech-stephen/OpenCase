@@ -192,6 +192,9 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
+  // The same document twice in one production (#124)
+  const doubled = DuplicateFiles.inProduction(caseData, chosen.map(e => e.label));
+  doubled.forEach(d => notes.push(`${d.labels.join(" and ")} look like the same document (${d.reason}); check one isn't a duplicate.`));
   if (stats.textPages) notes.push(`${stats.textPages} PDF page${stats.textPages === 1 ? " has" : "s have"} no image and ${stats.textPages === 1 ? "was" : "were"} set as text.`);
   logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
   return {
@@ -201,6 +204,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     files: Object.keys(files),
     fellBack: stats.fellBack,
     withheld: withheld.map(e => e.label),
+    duplicates: doubled,
     filled,
     answered,
     requests: requests.length,
