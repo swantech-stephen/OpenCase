@@ -4,7 +4,7 @@ window.renderActionItems = function renderActionItems() {
   if (!actionListEl) return;
 
   const items = getActionItems();
-  const groups = items.filter(item => item.type === "DISCOVERY_UNANSWERED");
+  const groups = items.filter(item => item.type === "DISCOVERY_UNANSWERED" || item.type === "DEEMED_ADMITTED");
   const exhibits = items.filter(item => item.type === "EXHIBIT_DESCRIPTION_MISSING");
 
   // Keep what was typed in an exhibit box when this section redraws because something else changed
@@ -12,7 +12,7 @@ window.renderActionItems = function renderActionItems() {
   actionListEl.querySelectorAll("input[id^='action-input-']").forEach(input => { if (input.value) typed[input.id] = input.value; });
 
   let html = groups.length + (exhibits.length ? 1 : 0) > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("action:")}</div>` : "";
-  html += groups.map(actionGroupHtml).join("");
+  html += groups.map(g => (g.type === "DEEMED_ADMITTED" ? deemedAdmittedGroupHtml(g) : actionGroupHtml(g))).join("");
 
   if (CaseDocs.exhibits(caseData).length === 0) {
     if (!groups.length) html += `<p class="notice-warning">No evidence yet. Add files in the Evidence panel to start building the case.</p>`;

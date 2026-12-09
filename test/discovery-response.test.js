@@ -303,3 +303,11 @@ test("requests keep the number they were served with; unnumbered ones follow the
   const old = { partyRole: "PLAINTIFF", interrogatories: [theirs("A?"), theirs("B?")] };
   assert.deepEqual(R.entries(old, "interrogatories").map(e => e.number), [1, 2]);
 });
+
+test("an extension replaces the counted due day (#122)", () => {
+  const R = require("../modules/discovery-response");
+  const info = R.deadline({ servedOn: "2026-03-02", days: 30, today: "2026-03-10", extendedTo: "2026-04-18" });
+  assert.equal(info.due, "2026-04-20");          // Apr 18 2026 is a Saturday
+  assert.equal(info.extended, true);
+  assert.match(R.deadlineText(info), /Response due Apr 20, 2026 \(extended\) \(moved from Apr 18, 2026, a Saturday\)/);
+});

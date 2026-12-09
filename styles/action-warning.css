@@ -1,1 +1,4 @@
 .action-warning { margin: 8px 0 0; color: var(--danger); font-weight: 600; font-size: 0.88rem; }
+.action-warning.is-calm { color: var(--warning); font-weight: 500; }
+.action-note { margin: 8px 0 0; font-size: 0.88rem; color: var(--text-muted); }
+.action-group.is-deemed { border-left: 4px solid var(--success-solid); }

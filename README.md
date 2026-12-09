@@ -22,7 +22,7 @@ Every fact in the chronology can cite exhibit pages: type `#` to pick one, and t
 
 ### Deadlines, discovery and documents
 
-- **Actions required** lists what needs you now: discovery served on you with its due date (overdue requests for admission are flagged, since a court may treat them as admitted), counts without an answer, and exhibits you haven't described.
+- **Actions required** lists what needs you now: discovery served on you with its due date, counts without an answer, and exhibits you haven't described. Their requests for admission come first, with the day they are deemed admitted if you don't answer (O.C.G.A. § 9-11-36(a)(2)). Your own requests for admission that they let pass are listed too, with **Treat as admitted** to record them as established facts. An extension can be entered on any request (**Response extended to**), and its due date follows it.
 - **Discovery**: interrogatories, requests for production and requests for admission on both sides, with responses, objections and due dates. Ingest a discovery PDF to pull its numbered requests in ([how](#ingesting-discovery-documents)).
 - **New document** drafts a complaint, requests for admission, interrogatories, requests for production, a good-faith letter or your responses to the other side's discovery, captioned for the case's court. Supported jurisdictions: Georgia, Florida, Alabama, South Carolina, Tennessee and U.S. District Courts.
 - **Case law** searches court opinions through CourtListener (Free Law Project).

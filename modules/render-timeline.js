@@ -89,7 +89,7 @@ window.renderTimeline = function renderTimeline() {
                 <label class="field-label" for="edit-tl-response">${theirs ? "Your response or notes" : "Their response or your notes"}</label>
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
-              ${servedOnField("edit-tl-served", t.servedOn)}
+              ${servedOnField("edit-tl-served", t.servedOn, t.extendedTo)}
               <div class="field">
                 <label class="field-label" for="edit-tl-location">Location (optional, for the story export)</label>
                 <input id="edit-tl-location" class="field-input" type="text" value="${esc(t.location || "")}" placeholder="33.7490, -84.3880 or a Google Maps link" />

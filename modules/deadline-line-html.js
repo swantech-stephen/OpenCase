@@ -9,8 +9,13 @@ window.deadlineLineHtml = function deadlineLineHtml(kind, item) {
   const info = DiscoveryResponse.deadline({
     servedOn: item.servedOn,
     days: DiscoveryResponse.responseDays(caseData.caseInfo),
-    responded
+    responded,
+    extendedTo: item.extendedTo
   });
   const tone = info.state === "overdue" ? " is-overdue" : (info.state === "today" ? " is-soon" : "");
-  return `<div class="deadline-line${tone}">${esc(DiscoveryResponse.deadlineText(info))}</div>`;
+  // Their requests for admission are deemed admitted if that day passes (O.C.G.A. § 9-11-36(a)(2), issue #122)
+  const deemed = kind === "admissions" && (info.state === "upcoming" || info.state === "today")
+    ? " If unanswered by then, it is deemed admitted."
+    : kind === "admissions" && info.state === "overdue" ? " It may already be deemed admitted." : "";
+  return `<div class="deadline-line${tone}">${esc(DiscoveryResponse.deadlineText(info) + deemed)}</div>`;
 }

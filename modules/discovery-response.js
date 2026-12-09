@@ -148,10 +148,14 @@
    * Where an item stands on its deadline. `responded` items are never overdue. state is one of:
    * "unknown" (no valid date served), "done", "upcoming", "today", "overdue".
    */
-  function deadline({ servedOn, days, responded = false, today = todayIso() }) {
+  function deadline({ servedOn, days, responded = false, today = todayIso(), extendedTo = "" }) {
     const served = parseDate(servedOn);
     if (!served) return { servedOn: "", due: "", daysLeft: null, state: "unknown" };
-    const dueInfo = dueDateInfo(served, days);
+    // An extension replaces the counted day (still moved off a weekend or court holiday)
+    const extended = parseDate(extendedTo);
+    const dueInfo = extended
+      ? (roll => ({ date: roll.date, counted: extended, rolled: roll.rolled, reason: roll.reason }))(clerkDates().rollToCourtDay(extended))
+      : dueDateInfo(served, days);
     const due = dueInfo.date;
     const daysLeft = daysBetween(today, due);
     let state = "upcoming";
@@ -159,6 +163,7 @@
     else if (daysLeft < 0) state = "overdue";
     else if (daysLeft === 0) state = "today";
     const info = { servedOn: served, due, daysLeft, state };
+    if (extended) info.extended = true;
     if (dueInfo.rolled) Object.assign(info, { movedFrom: dueInfo.counted, movedReason: dueInfo.reason });
     return info;
   }
@@ -169,7 +174,7 @@
   function deadlineText(info) {
     if (info.state === "unknown") return "Date served not entered.";
     const moved = info.movedFrom ? ` (moved from ${formatDate(info.movedFrom)}, ${info.movedReason})` : "";
-    const served = `Served ${formatDate(info.servedOn)}. Response due ${formatDate(info.due)}${moved}`;
+    const served = `Served ${formatDate(info.servedOn)}. Response due ${formatDate(info.due)}${info.extended ? " (extended)" : ""}${moved}`;
     if (info.state === "done") return `${served}.`;
     if (info.state === "overdue") return `${served}, ${plural(-info.daysLeft, "day")} ago.`;
     if (info.state === "today") return `${served}, which is today.`;

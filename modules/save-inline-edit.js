@@ -15,7 +15,9 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
     const sideEl = document.getElementById("edit-tl-side");
     const before = caseData.timeline[index];
 
+    // Keep what the form doesn't show (the case board's uid, cited locations, a deemed-admitted date…)
     caseData.timeline[index] = {
+      ...(before || {}),
       servedBy: PartySide.normalizeSide(sideEl?.value, PartySide.sideOf(before, caseData.partyRole)),
       date: dateEl ? dateEl.value.trim() : "",
       event: eventEl.value.trim(),
@@ -26,6 +28,13 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
     };
     const location = document.getElementById("edit-tl-location")?.value.trim() ?? before?.location ?? "";
     if (location) caseData.timeline[index].location = location;
+    else delete caseData.timeline[index].location;
+    const extendedEl = document.getElementById("edit-tl-served-extended");
+    if (extendedEl) {
+      const day = DiscoveryResponse.parseDate(extendedEl.value);
+      if (day) caseData.timeline[index].extendedTo = day; else delete caseData.timeline[index].extendedTo;
+    }
+    if (caseData.timeline[index].status !== "Admitted") delete caseData.timeline[index].deemedAdmitted;
 
   editingState = null;
   renderTimeline();
