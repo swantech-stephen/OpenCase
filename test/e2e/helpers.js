@@ -19,6 +19,13 @@ const LOCAL_LIBS = {
   "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
   "pdf-lib@1.17.1/dist/pdf-lib.min.js": "pdf-lib/dist/pdf-lib.min.js",
 };
+// Folders served whole (tesseract.js loads its worker, core and language data from these)
+const LOCAL_DIRS = {
+  "tesseract.js@7.0.0/dist/": "tesseract.js/dist/",
+  "tesseract.js-core@7.0.0/": "tesseract.js-core/",
+  "@tesseract.js-data/eng@1.0.0/4.0.0_best_int/": "@tesseract.js-data/eng/4.0.0_best_int/"
+};
+const TYPES = { ".js": "application/javascript", ".wasm": "application/wasm", ".gz": "application/gzip" };
 const PASSWORD = "e2e-password-123";
 // Errors that say nothing about the app: blocked or missing network resources
 const IGNORED_CONSOLE = /Failed to load resource|net::ERR_/;
@@ -30,6 +37,11 @@ async function routeExternal(context) {
     if (libDir) {
       const hit = Object.keys(LOCAL_LIBS).find(end => url.endsWith(end));
       if (hit) return route.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(libDir, LOCAL_LIBS[hit])) });
+      const dir = Object.keys(LOCAL_DIRS).find(d => url.includes(d));
+      if (dir) {
+        const file = path.join(libDir, LOCAL_DIRS[dir], url.split(dir)[1].split("?")[0]);
+        if (fs.existsSync(file)) return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+      }
     } else if (CDN_HOSTS.test(url)) {
       return route.continue();
     }
@@ -89,7 +101,10 @@ const test = base.extend({
 });
 
 // Opens the workspace and waits until the saved case has loaded
-async function openApp(page) {
+// Uploads run OCR on scanned pages unless it's off (#115); only the OCR tests turn it on, so the others don't load tesseract
+const ocrOff = new WeakSet();
+async function openApp(page, { ocr = false } = {}) {
+  if (!ocr && !ocrOff.has(page)) { ocrOff.add(page); await page.addInitScript(() => { try { localStorage.setItem("opencase.ocrAuto", "0"); } catch {} }); }
   await page.goto("/");
   await page.waitForFunction(() => window.caseStateLoaded === true, null, { timeout: 15_000 });
   await page.waitForTimeout(400);

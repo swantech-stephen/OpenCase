@@ -12,6 +12,7 @@
   const isNode = typeof module === "object" && module.exports;
   const ingest = () => (isNode ? require("./discovery-ingest") : self.DiscoveryIngest);
   const docs = () => (isNode ? require("./case-documents") : self.CaseDocs);
+  const ocr = () => (isNode ? require("./ocr-pages") : self.OcrPages);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
   const ref = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
 
@@ -59,7 +60,12 @@
     let text = "";
     let lastRead = first - 1;
     for (const p of pages.slice(first - 1, last)) {
-      const block = `--- PAGE ${p.page} ---\n${p.text.trim() || "(no text on this page: it is a scan the app couldn't read)"}\n\n`;
+      const raw = (doc.pages || [])[p.page - 1];
+      const ocrNote = ocr() ? ocr().note(raw) : "";
+      const empty = raw && raw.imageBase64 && !(raw.ocr)
+        ? "(no text on this page: it is a scan OCR hasn't read yet; use read_scanned_pages)"
+        : "(no text on this page: it is a scan the app couldn't read)";
+      const block = `--- PAGE ${p.page} ---${ocrNote ? ` ${ocrNote}` : ""}\n${p.text.trim() || empty}\n\n`;
       if (text && text.length + block.length > maxChars) break;
       text += block.length > maxChars ? `${block.slice(0, maxChars)}…\n` : block;
       lastRead = p.page;

@@ -100,6 +100,7 @@ window.discoveryCardHtml = function discoveryCardHtml(doc, docIdx) {
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="ingestDiscoveryDoc(${docIdx})" title="Read this document and add its interrogatories, requests for production and requests for admission to the case, for you to review">${icon("ingest")} Ingest</button>
+          ${ocrButtonHtml("discovery", docIdx, doc)}
           <button type="button" class="btn-action" onclick="moveDiscoveryDocGroup(${docIdx}, -1)" ${isFirstDoc ? "disabled" : ""} title="Move document up">${icon("up")} Up</button>
           <button type="button" class="btn-action" onclick="moveDiscoveryDocGroup(${docIdx}, 1)" ${isLastDoc ? "disabled" : ""} title="Move document down">${icon("down")} Down</button>
           <button type="button" class="btn-action" onclick="triggerAddPageToDiscoveryDoc(${docIdx})" title="Add a page to this discovery document">${icon("plus")} Page</button>

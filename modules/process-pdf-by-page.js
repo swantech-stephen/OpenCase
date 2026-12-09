@@ -49,7 +49,9 @@ window.processPdfByPage = async function processPdfByPage(file, mode) {
 
       // Extract text content if present
       const textContent = await page.getTextContent();
-      const pageText = textContent.items.map(item => item.str).join(' ');
+      // Line breaks are kept (a deposition transcript's page:line numbers, numbered requests); OCR fills pages with none (#115)
+      const pageText = textContent.items.reduce((text, item) => text + item.str + (item.hasEOL ? "\n" : " "), "")
+        .split("\n").map(line => line.replace(/\s+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
       // Convert page canvas to Base64 image
       const imageBase64 = canvas.toDataURL("image/jpeg", 0.85);

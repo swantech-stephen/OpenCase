@@ -31,7 +31,9 @@
 
   /** True when a page has no usable text, so only its image can say what it contains. */
   function needsVision(page) {
-    return pageText(page).length < MIN_TEXT_CHARS && !!(page && page.imageBase64);
+    // A page OCR read with low confidence (#115) still goes to the model as an image
+    const shaky = !!(page && page.ocr && page.ocr.words && page.ocr.confidence < 60);
+    return (shaky || pageText(page).length < MIN_TEXT_CHARS) && !!(page && page.imageBase64);
   }
 
   /** [{ page: 1-based number, text }] for every page of the answer. */
