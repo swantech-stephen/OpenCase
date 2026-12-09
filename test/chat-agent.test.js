@@ -15,7 +15,7 @@ test("unknown or missing modes fall back to chat", () => {
 
 test("only Agent mode gets the action tools, on top of the read-only ones", () => {
   assert.deepEqual(ChatAgent.toolsFor("chat", READ_ONLY).map(t => t.function.name), ["get_exhibit"]);
-  const actions = ["reanalyze_exhibit", "add_timeline_event", "cite_exhibit_in_event", "tag_document", "link_exhibits_to_request", "write_production_response", "set_bates_numbering", "download_production", "withhold_exhibit", "download_privilege_log", "add_claim_elements", "propose_board_link", "add_discovery_request"];
+  const actions = ["reanalyze_exhibit", "add_timeline_event", "cite_exhibit_in_event", "tag_document", "link_exhibits_to_request", "write_production_response", "set_bates_numbering", "download_production", "withhold_exhibit", "download_privilege_log", "set_confidentiality", "add_claim_elements", "propose_board_link", "add_discovery_request"];
   assert.deepEqual(ChatAgent.toolsFor("agent", READ_ONLY).map(t => t.function.name), ["get_exhibit", ...actions]);
   assert.deepEqual(ChatAgent.toolsFor("agent", undefined).map(t => t.function.name), actions);
   for (const name of actions) assert.equal(ChatAgent.isActionTool(name), true, name);

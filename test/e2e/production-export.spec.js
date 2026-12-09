@@ -36,7 +36,7 @@ test("produces the originals named by Bates range, or Bates-stamped PDFs", async
   expect(originals.files).toEqual(["PLTF-000001-000002 Exhibit 1 - medical.pdf", "PLTF-000003 Exhibit 2 - notes.txt", "Production index.csv"]);
   expect(originals.read(originals.files[0]).equals(fs.readFileSync(fixture("medical.pdf")))).toBe(true);
   expect(originals.read(originals.files[1]).equals(fs.readFileSync(fixture("notes.txt")))).toBe(true);
-  expect(originals.read(originals.files[2]).toString()).toMatch(/\nPLTF-000001,PLTF-000002,Exhibit 1,,2,original,/);
+  expect(originals.read(originals.files[2]).toString()).toMatch(/\nPLTF-000001,PLTF-000002,Exhibit 1,,,2,original,/);
 
   // Both: the stamped copy sits next to the original
   const both = await produce(page, info, "both", "both");
@@ -48,6 +48,14 @@ test("produces the originals named by Bates range, or Bates-stamped PDFs", async
   expect(stamped.startsWith("%PDF-1.4")).toBe(true);
   expect(stamped).toContain("/Subtype /Image");
   expect(stamped).toContain("(PLTF-000002) Tj");
+
+  // Confidential under a protective order (#118): legend on the stamp, suffix on the names, column in the index
+  const conf = await produce(page, info, "confidential", "pdf", async () => { await page.click(".production-confidentiality summary"); await page.locator('select[data-conf="0"]').selectOption("aeo"); });
+  expect(conf.files[0]).toBe("PLTF-000001-000002 Exhibit 1 - medical - AEO.pdf");
+  expect(conf.read(conf.files[0]).toString("latin1")).toContain("(CONFIDENTIAL - ATTORNEYS' EYES ONLY   PLTF-000002) Tj");
+  expect(conf.read("Production index.csv").toString()).toMatch(/Exhibit 1,CONFIDENTIAL - ATTORNEYS' EYES ONLY,/);
+  expect(await page.evaluate(() => ProductionExport.confidentialityOf(CaseDocs.exhibits(caseData)[0]))).toBe("aeo");
+  await page.evaluate(() => ProductionExport.setConfidentiality(CaseDocs.exhibits(caseData)[0], ""));
 
   // An exhibit with no stored original falls back to a stamped PDF of its pages
   await page.evaluate(() => { CaseDocs.exhibits(caseData)[1].pages.forEach(p => { delete p.original; }); });

@@ -58,7 +58,8 @@
     const range = numbers.batesStart
       ? (numbers.batesEnd && numbers.batesEnd !== numbers.batesStart ? `${numbers.batesStart}-${numbers.batesEnd.replace(/^\D*/, "")}` : numbers.batesStart)
       : "";
-    const name = [range, label, source && source !== label ? `- ${source}` : ""].filter(Boolean).join(" ");
+    const level = confidentialityOf(ex);
+    const name = [range, label, source && source !== label ? `- ${source}` : "", level ? `- ${CONFIDENTIALITY[level].suffix}` : ""].filter(Boolean).join(" ");
     return `${name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim().slice(0, 150)}.pdf`;
   }
 
@@ -259,12 +260,12 @@
    * what went into the zip for it; without it, its rebuilt PDF.
    */
   function indexCsv(entries) {
-    const rows = [["Bates start", "Bates end", "Exhibit", "For requests", "Pages", "Produced as", "Files in this production", "Original file", "SHA-256 of the original", "Description", "Tags"]];
+    const rows = [["Bates start", "Bates end", "Exhibit", "Confidentiality", "For requests", "Pages", "Produced as", "Files in this production", "Original file", "SHA-256 of the original", "Description", "Tags"]];
     entries.forEach(e => {
       const produced = Array.isArray(e.produced) ? e.produced : [{ file: e.fileName, as: "PDF" }];
       const kinds = [...new Set(produced.map(p => p.as))];
       rows.push([
-        e.batesStart, e.batesEnd, e.label, (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
+        e.batesStart, e.batesEnd, e.label, confidentialityOf(e.ex) ? CONFIDENTIALITY[confidentialityOf(e.ex)].legend : "", (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
         kinds.includes("withheld") ? `withheld (${privilegeOf(e.ex) ? privilegeOf(e.ex).basis : "privileged"}): slip sheet, see privilege log`
           : kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
         produced.map(p => p.file).join("; "),
@@ -306,6 +307,35 @@
     });
     while (lines.length && !lines[lines.length - 1]) lines.pop();
     return lines;
+  }
+
+  // --- Confidentiality under a protective order (#118) ----------------------------------------------
+
+  const CONFIDENTIALITY = {
+    confidential: { legend: "CONFIDENTIAL", suffix: "CONFIDENTIAL", label: "Confidential" },
+    aeo: { legend: "CONFIDENTIAL - ATTORNEYS' EYES ONLY", suffix: "AEO", label: "Confidential – attorneys' eyes only" }
+  };
+
+  /** An exhibit's designation: "confidential", "aeo" or "" */
+  function confidentialityOf(ex) {
+    const level = ex && ex.production && ex.production.confidentiality;
+    return CONFIDENTIALITY[level] ? level : "";
+  }
+
+  function setConfidentiality(ex, level) {
+    if (!ex) return "";
+    if (CONFIDENTIALITY[level]) ex.production = { ...(ex.production || {}), confidentiality: level };
+    else if (ex.production) {
+      delete ex.production.confidentiality;
+      if (!Object.keys(ex.production).length) delete ex.production;
+    }
+    return confidentialityOf(ex);
+  }
+
+  /** The text stamped on a page: the legend, if any, then the Bates number */
+  function stampFor(ex, bates) {
+    const level = confidentialityOf(ex);
+    return [level ? CONFIDENTIALITY[level].legend : "", str(bates)].filter(Boolean).join("   ");
   }
 
   /** The stamp drawn on a page: a white box with the Bates number, bottom right. */
@@ -413,5 +443,5 @@
     return null;
   }
 
-  return { PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
+  return { PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor};
 });

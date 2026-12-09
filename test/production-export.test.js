@@ -22,7 +22,7 @@ test("plan numbers the evidence in Bates order and names files to sort that way"
   ]);
   assert.deepEqual(P.plan(caseData(), ["Exhibit 2"]).map(e => e.pageBates), [["PLTF-000003"]]);
   const csv = P.indexCsv(all).split("\r\n");
-  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,,2,Bates-stamped PDF (rebuilt from pages),PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,,\"The lease, signed\",produce");
+  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,,,2,Bates-stamped PDF (rebuilt from pages),PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,,\"The lease, signed\",produce");
 });
 
 test("originals keep their own extension and are listed in the index with their hash", () => {
@@ -115,4 +115,14 @@ test("privilege: withheld exhibits get a log entry, a slip sheet and their own s
 
   P.setPrivilege(notes.ex, null);
   assert.equal(P.privilegeOf(notes.ex), null);
+});
+
+test("a confidentiality designation is stamped, named and indexed (#118)", () => {
+  const ex = { id: "Exhibit 1", pages: [{ sourceFile: "lease.pdf" }] };
+  assert.equal(P.setConfidentiality(ex, "aeo"), "aeo");
+  assert.equal(P.stampFor(ex, "PLTF-000001"), "CONFIDENTIAL - ATTORNEYS' EYES ONLY   PLTF-000001");
+  assert.equal(P.fileNameFor("Exhibit 1", { batesStart: "PLTF-000001", batesEnd: "PLTF-000001" }, ex), "PLTF-000001 Exhibit 1 - lease - AEO.pdf");
+  assert.equal(P.setConfidentiality(ex, ""), "");
+  assert.equal(ex.production, undefined);
+  assert.equal(P.stampFor(ex, "PLTF-000001"), "PLTF-000001");
 });

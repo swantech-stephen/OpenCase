@@ -52,6 +52,19 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     <fieldset class="production-list production-exhibits" aria-label="Exhibits to produce" ${requests.length ? "hidden" : ""}>
       ${all.map((e, i) => exhibitRow(e, `data-index="${i}"`, true)).join("")}
     </fieldset>
+    <details class="production-confidentiality">
+      <summary>Confidentiality (protective order)${all.some(e => ProductionExport.confidentialityOf(e.ex)) ? ` – ${all.filter(e => ProductionExport.confidentialityOf(e.ex)).length} designated` : ""}</summary>
+      <small class="field-hint">The legend is stamped next to the Bates number on PDF pages, added to file names, and listed in the index. Saved with the case.</small>
+      ${all.map((e, i) => `
+        <label class="production-row">
+          <span class="production-label">${esc(e.label)}</span>
+          <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
+          <select class="field-input production-conf" data-conf="${i}" aria-label="Confidentiality of ${esc(e.label)}">
+            <option value="">Not confidential</option>
+            ${Object.entries(ProductionExport.CONFIDENTIALITY).map(([k, c]) => `<option value="${k}"${ProductionExport.confidentialityOf(e.ex) === k ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+          </select>
+        </label>`).join("")}
+    </details>
     <fieldset class="production-format">
       <legend class="field-label">Files</legend>
       <label class="production-row"><input type="radio" name="productionFormat" value="originals" checked> Original files, named by Bates range</label>
@@ -84,6 +97,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   });
   if (choice !== "export") return;
   const format = form.querySelector('input[name="productionFormat"]:checked').value;
+  form.querySelectorAll("select[data-conf]").forEach(sel => ProductionExport.setConfidentiality(all[Number(sel.dataset.conf)].ex, sel.value));
   const forRequests = select.value === "rfp";
 
   if (forRequests) {
@@ -218,7 +232,7 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
     if (!stats.withheld.includes(entry)) stats.withheld.push(entry);
     const n = stats.withheld.indexOf(entry) + 1;
     const range = entry.batesEnd && entry.batesEnd !== entry.batesStart ? `${entry.batesStart} - ${entry.batesEnd}` : entry.batesStart;
-    const bytes = ProductionExport.buildPdf([{ text: ProductionExport.slipSheetText(entry, n), stamp: range }]);
+    const bytes = ProductionExport.buildPdf([{ text: ProductionExport.slipSheetText(entry, n), stamp: ProductionExport.stampFor(entry.ex, range) }]);
     made.push({ name: entry.fileName.replace(/\.pdf$/i, " (withheld).pdf"), bytes, level: 0, as: "withheld" });
     return made;
   }
@@ -242,7 +256,7 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
     const text = page.rawText || page.textExtract || page.extractedText || (p === 0 ? entry.ex.rawText : "") || "";
     if (!image) stats.textPages++;
     stats.pageCount++;
-    pages.push({ ...(image || { text }), stamp: entry.pageBates[p] });
+    pages.push({ ...(image || { text }), stamp: ProductionExport.stampFor(entry.ex, entry.pageBates[p]) });
   }
   // Next to an original PDF of the same name, the stamped copy says what it is
   const name = made.length ? entry.fileName.replace(/\.pdf$/i, " (Bates-stamped).pdf") : entry.fileName;
