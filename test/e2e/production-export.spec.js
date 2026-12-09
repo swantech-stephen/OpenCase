@@ -4,10 +4,11 @@ const fs = require("fs");
 const path = require("path");
 const { test, expect, openApp, fixture } = require("./helpers");
 
-async function produce(page, info, name, format) {
+async function produce(page, info, name, format, pick) {
   await page.evaluate(() => { exportEvidenceZip(); });
-  await expect(page.locator(".production-row input[data-index]")).toHaveCount(2);
+  await expect(page.locator(".production-exhibits input[data-index]")).toHaveCount(2);
   if (format) await page.check(`input[name="productionFormat"][value="${format}"]`);
+  if (pick) await pick();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.locator(".app-dialog button", { hasText: "Download zip" }).click()
@@ -17,7 +18,9 @@ async function produce(page, info, name, format) {
   const out = info.outputPath(name);
   execFileSync("unzip", ["-q", zip, "-d", out]);
   const read = file => fs.readFileSync(path.join(out, file));
-  return { files: fs.readdirSync(out).sort(), read };
+  const list = dir => fs.readdirSync(path.join(out, dir), { withFileTypes: true })
+    .flatMap(d => (d.isDirectory() ? list(path.join(dir, d.name)) : [path.join(dir, d.name)]));
+  return { files: list("").sort(), read };
 }
 
 test("produces the originals named by Bates range, or Bates-stamped PDFs", async ({ page }, info) => {
@@ -33,7 +36,7 @@ test("produces the originals named by Bates range, or Bates-stamped PDFs", async
   expect(originals.files).toEqual(["PLTF-000001-000002 Exhibit 1 - medical.pdf", "PLTF-000003 Exhibit 2 - notes.txt", "Production index.csv"]);
   expect(originals.read(originals.files[0]).equals(fs.readFileSync(fixture("medical.pdf")))).toBe(true);
   expect(originals.read(originals.files[1]).equals(fs.readFileSync(fixture("notes.txt")))).toBe(true);
-  expect(originals.read(originals.files[2]).toString()).toMatch(/\nPLTF-000001,PLTF-000002,Exhibit 1,2,original,/);
+  expect(originals.read(originals.files[2]).toString()).toMatch(/\nPLTF-000001,PLTF-000002,Exhibit 1,,2,original,/);
 
   // Both: the stamped copy sits next to the original
   const both = await produce(page, info, "both", "both");
@@ -52,4 +55,60 @@ test("produces the originals named by Bates range, or Bates-stamped PDFs", async
   expect(fallback.files).toEqual(["PLTF-000001-000002 Exhibit 1 - medical.pdf", "PLTF-000003 Exhibit 2 - notes.pdf", "Production index.csv"]);
   expect(fallback.read(fallback.files[1]).toString("latin1")).toContain("(PLTF-000003) Tj");
   await expect(page.locator("body")).toContainText("No stored original for Exhibit 2");
+});
+
+test("produces for their requests for production, a folder per request", async ({ page }, info) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    caseData.partyRole = "PLAINTIFF";
+    caseData.batesConfig = { prefix: "PLTF-", startNumber: 1, digits: 6 };
+    const their = text => ({ id: newDiscoveryId(), text, response: "", servedBy: "DEFENDANT", status: "Pending" });
+    caseData.documentRequests = [their("Produce all medical records."), their("Produce all notes about the accident."), their("Produce your tax returns.")];
+  });
+
+  await page.evaluate(() => { exportEvidenceZip(); });
+  await expect(page.locator("#productionTag")).toHaveValue("rfp");
+  await expect(page.locator(".production-request")).toHaveCount(3);
+  const request = n => page.locator(".production-request").nth(n);
+  await request(0).locator("summary").click();
+  await request(0).locator('input[data-index="0"]').check();
+  await request(0).locator('input[data-index="1"]').check();
+  await expect(request(0).locator(".production-count")).toHaveText("2 documents");
+  await request(1).locator("summary").click();
+  await request(1).locator('input[data-index="1"]').check();
+  await page.check("#productionFill");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator(".app-dialog button", { hasText: "Download zip" }).click()
+  ]);
+  const zip = info.outputPath("rfp.zip");
+  await download.saveAs(zip);
+  const out = info.outputPath("rfp");
+  execFileSync("unzip", ["-q", zip, "-d", out]);
+  const listing = execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").sort();
+  expect(listing).toEqual([
+    "Production index.csv",
+    "RFP 1 - Medical records/PLTF-000001-000002 Exhibit 1 - medical.pdf",
+    "RFP 1 - Medical records/PLTF-000003 Exhibit 2 - notes.txt",
+    "RFP 2 - Notes about the accident/PLTF-000003 Exhibit 2 - notes.txt",
+    "Responses by request.csv"
+  ]);
+  const byRequest = fs.readFileSync(path.join(out, "Responses by request.csv"), "utf8");
+  expect(byRequest).toContain("RFP 3,Produce your tax returns.,,None,");
+
+  // The links and the responses are saved with the case; a request with nothing produced keeps its empty response
+  const saved = await page.evaluate(() => caseData.documentRequests.map(r => [(r.producedExhibits || []).length, r.response]));
+  expect(saved).toEqual([
+    [2, "Responsive documents are produced as PLTF-000001 through PLTF-000002 (Exhibit 1) and PLTF-000003 (Exhibit 2)."],
+    [1, "Responsive documents are produced as PLTF-000003 (Exhibit 2)."],
+    [0, ""]
+  ]);
+
+  // Next time the dialog opens with those exhibits still ticked
+  await page.evaluate(() => { exportEvidenceZip(); });
+  await expect(page.locator(".production-request").nth(0).locator(".production-count")).toHaveText("2 documents");
 });

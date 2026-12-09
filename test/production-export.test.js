@@ -22,7 +22,7 @@ test("plan numbers the evidence in Bates order and names files to sort that way"
   ]);
   assert.deepEqual(P.plan(caseData(), ["Exhibit 2"]).map(e => e.pageBates), [["PLTF-000003"]]);
   const csv = P.indexCsv(all).split("\r\n");
-  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,2,Bates-stamped PDF (rebuilt from pages),PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,,\"The lease, signed\",produce");
+  assert.equal(csv[1], "PLTF-000001,PLTF-000002,Exhibit 1,,2,Bates-stamped PDF (rebuilt from pages),PLTF-000001-000002 Exhibit 1 - lease.pdf,lease.pdf,,\"The lease, signed\",produce");
 });
 
 test("originals keep their own extension and are listed in the index with their hash", () => {
@@ -63,4 +63,31 @@ test("buildPdf writes a PDF that a PDF reader opens, with the stamp on each page
   assert.match(text, /Line 80 - "quoted"/);
   assert.match(text, /PLTF-000002 \(cont\.\)/);
   fs.unlinkSync(file);
+});
+
+test("their requests for production: links to exhibits, folders, response text and the by-request index", () => {
+  const data = caseData();
+  data.documentRequests = [
+    { id: "r0", text: "Our own request", servedBy: "PLAINTIFF" },
+    { id: "r1", text: "Produce any and all invoices for landscaping work at the property in 2026, including drafts.", servedBy: "DEFENDANT", response: "" },
+    { id: "r2", text: "Produce all photographs of the lawn.", servedBy: "DEFENDANT", response: "" }
+  ];
+  const all = P.plan(data);
+  const [k1, k2] = all.map(e => P.keyOf(e.ex));
+  assert.equal(P.keyOf(all[0].ex), k1, "the key is kept");
+  assert.deepEqual(P.requests(data).map(r => [r.number, r.index, r.exhibits]), [[1, 1, []], [2, 2, []]]);
+
+  P.setResponsive(data, 1, [k1, k2, k1]);
+  assert.deepEqual(data.documentRequests[1].producedExhibits, [k1, k2]);
+  P.setResponsive(data, 2, []);
+  assert.equal("producedExhibits" in data.documentRequests[2], false);
+
+  assert.equal(P.folderFor(1, data.documentRequests[1].text, 12), "RFP 01 - Invoices for landscaping work at the property");
+  assert.equal(P.folderFor(2, "Copies of a/b", 2), "RFP 2 - Copies of a_b");
+  assert.equal(P.responseFor(all), "Responsive documents are produced as PLTF-000001 through PLTF-000002 (Exhibit 1) and PLTF-000003 (Exhibit 2).");
+  assert.equal(P.responseFor([]), "");
+
+  const csv = P.requestsCsv(P.requests(data), key => all.find(e => e.ex.uid === key)).split("\r\n");
+  assert.equal(csv[1], "RFP 1,\"Produce any and all invoices for landscaping work at the property in 2026, including drafts.\",RFP 1 - Invoices for landscaping work at the property,Exhibit 1; Exhibit 2,PLTF-000001 through PLTF-000002 (Exhibit 1) and PLTF-000003 (Exhibit 2)");
+  assert.equal(csv[2], "RFP 2,Produce all photographs of the lawn.,,None,");
 });

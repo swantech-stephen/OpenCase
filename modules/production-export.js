@@ -12,6 +12,7 @@
   const isNode = typeof module === "object" && module.exports;
   const docs = () => (isNode ? require("./case-documents") : self.CaseDocs);
   const bates = () => (isNode ? require("./bates-numbering") : self.BatesNumbering);
+  const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
 
   const LETTER = [612, 792];
   const MARGIN = 36;
@@ -75,30 +76,109 @@
     return `${named.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 180)}${ext ? `.${ext.toLowerCase()}` : ""}`;
   }
 
+  // --- Producing for their requests for production ------------------------------------------------
+
+  /** An exhibit's lasting key ("Exhibit 2" changes when exhibits are reordered), given to it the first time it's asked. */
+  function keyOf(ex) {
+    if (!ex.uid) ex.uid = `ex-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    return ex.uid;
+  }
+
+  /**
+   * The other side's requests for production, numbered as served, each with the keys of the exhibits marked as
+   * responsive to it: [{ number, index, text, response, exhibits }].
+   */
+  function requests(caseData) {
+    const list = (caseData && caseData.documentRequests) || [];
+    return responses().entries(caseData, "documentRequests").map(e => ({
+      number: e.number,
+      index: e.index,
+      text: e.text,
+      response: e.response,
+      exhibits: Array.isArray(list[e.index].producedExhibits) ? list[e.index].producedExhibits.slice() : []
+    }));
+  }
+
+  /** Saves which exhibits (by key) answer the request at `index` in caseData.documentRequests. */
+  function setResponsive(caseData, index, keys) {
+    const item = caseData && Array.isArray(caseData.documentRequests) ? caseData.documentRequests[index] : null;
+    if (!item || typeof item !== "object") return false;
+    const unique = [...new Set((keys || []).filter(Boolean))];
+    if (unique.length) item.producedExhibits = unique;
+    else delete item.producedExhibits;
+    return true;
+  }
+
+  /** The folder for a request: "RFP 03 - All invoices for landscaping", numbers padded so folders sort in order. */
+  function folderFor(number, text, highest = number) {
+    const digits = String(Math.max(highest, number)).length;
+    const words = str(text).replace(/^(?:please\s+)?(?:produce|provide)\s+(?:any\s+and\s+)?(?:all\s+)?/i, "").replace(/\s+/g, " ").trim();
+    let short = words.slice(0, 48);
+    if (words.length > 48) short = short.replace(/\s+\S*$/, "");
+    short = short.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/[\s.,;_-]+$/, "");
+    const head = `RFP ${String(number).padStart(digits, "0")}`;
+    return short ? `${head} - ${short.charAt(0).toUpperCase()}${short.slice(1)}` : head;
+  }
+
+  /** "PLTF-000001 through PLTF-000004 (Exhibit 1) and PLTF-000007 (Exhibit 3)" for a response, or "". */
+  function rangesText(entries) {
+    const parts = (entries || []).map(e => {
+      const range = e.batesStart ? (e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} through ${e.batesEnd}` : e.batesStart) : "";
+      return range ? `${range} (${e.label})` : e.label;
+    });
+    if (parts.length <= 1) return parts.join("");
+    return `${parts.slice(0, -1).join(", ")}${parts.length > 2 ? "," : ""} and ${parts[parts.length - 1]}`;
+  }
+
+  /** The response sentence for a request answered with these exhibits. */
+  function responseFor(entries) {
+    const ranges = rangesText(entries);
+    return ranges ? `Responsive documents are produced as ${ranges}.` : "";
+  }
+
+  /** "Responses by request.csv": each request, its folder in the zip and the documents produced for it. */
+  function requestsCsv(reqs, entryOf) {
+    const highest = Math.max(1, ...reqs.map(r => r.number));
+    const rows = [["Request", "Text", "Folder in this production", "Documents produced", "Bates ranges"]];
+    reqs.forEach(r => {
+      const entries = r.exhibits.map(entryOf).filter(Boolean);
+      rows.push([
+        `RFP ${r.number}`, r.text, entries.length ? folderFor(r.number, r.text, highest) : "",
+        entries.length ? entries.map(e => e.label).join("; ") : "None",
+        rangesText(entries)
+      ]);
+    });
+    return toCsv(rows);
+  }
+
+  function toCsv(rows) {
+    const cell = v => {
+      const s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  }
+
   /**
    * The production index as CSV: one row per exhibit. An entry's `produced` ([{ file, as: "original" | "PDF" }]) is
    * what went into the zip for it; without it, its rebuilt PDF.
    */
   function indexCsv(entries) {
-    const cell = v => {
-      const s = str(v).replace(/\s+/g, " ").trim();
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const rows = [["Bates start", "Bates end", "Exhibit", "Pages", "Produced as", "Files in this production", "Original file", "SHA-256 of the original", "Description", "Tags"]];
+    const rows = [["Bates start", "Bates end", "Exhibit", "For requests", "Pages", "Produced as", "Files in this production", "Original file", "SHA-256 of the original", "Description", "Tags"]];
     entries.forEach(e => {
       const produced = Array.isArray(e.produced) ? e.produced : [{ file: e.fileName, as: "PDF" }];
       const kinds = [...new Set(produced.map(p => p.as))];
       rows.push([
-      e.batesStart, e.batesEnd, e.label, e.pages.length,
-      kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
-      produced.map(p => p.file).join("; "),
-      (e.originals || []).map(o => o.name).join("; ") || sourceOf(e.ex),
-      (e.originals || []).map(o => o.sha256 || "").filter(Boolean).join("; "),
-      e.ex.userDescription || e.ex.description || "",
-      docs().customTags(e.ex).join("; ")
+        e.batesStart, e.batesEnd, e.label, (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
+        kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
+        produced.map(p => p.file).join("; "),
+        (e.originals || []).map(o => o.name).join("; ") || sourceOf(e.ex),
+        (e.originals || []).map(o => o.sha256 || "").filter(Boolean).join("; "),
+        e.ex.userDescription || e.ex.description || "",
+        docs().customTags(e.ex).join("; ")
       ]);
     });
-    return rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+    return toCsv(rows);
   }
 
   // --- A minimal PDF writer ----------------------------------------------------------------------
@@ -237,5 +317,5 @@
     return null;
   }
 
-  return { sourceOf, plan, originalNameFor, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
+  return { sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
 });
