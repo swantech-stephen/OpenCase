@@ -24,6 +24,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
           <span class="production-label">${esc(e.label)}</span>
           <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
           ${ProductionExport.privilegeOf(e.ex) ? `<span class="production-withheld" title="Withheld as privileged: a slip sheet is produced and the privilege log lists it">Withheld</span>`
+            : ProductionExport.redactionOf(e.ex) ? `<span class="production-withheld" title="Pages ${ProductionExport.redactionOf(e.ex).pages.join(", ")} have redactions: produced as a PDF with them burned in, and the privilege log lists them">Redacted</span>`
             : e.originals.length ? "" : `<button type="button" class="production-no-original" data-attach="${e.index}" title="No stored original: produced as a PDF of its pages. Click to attach the original file.">PDF only · attach</button>`}
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
         </label>`;
@@ -228,7 +229,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   const indexCsv = ProductionExport.indexCsv(chosen);
   files["Production index.csv"] = fflate.strToU8(indexCsv);
   const withheld = chosen.filter(e => ProductionExport.privilegeOf(e.ex));
-  if (withheld.length) files["Privilege log.csv"] = fflate.strToU8(ProductionExport.privilegeLogCsv(chosen));
+  if (ProductionExport.needsPrivilegeLog(chosen)) files["Privilege log.csv"] = fflate.strToU8(ProductionExport.privilegeLogCsv(chosen));
 
   let filled = 0;
   const entryOf = key => chosen.find(e => e.ex.uid === key);
@@ -270,6 +271,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
   if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
+  if (stats.redacted && stats.redacted.length) notes.push(`${stats.redacted.join(", ")} ${stats.redacted.length === 1 ? "was" : "were"} produced as PDF with the redactions burned in (not the original), and Privilege log.csv lists the redacted pages.`);
   if (stats.unstamped.length) notes.push(`Couldn't stamp the original PDF of ${stats.unstamped.join(", ")} (it may be encrypted or damaged), so it was produced unstamped.`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
   // The same document twice in one production (#124)
@@ -305,6 +307,27 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
     const range = entry.batesEnd && entry.batesEnd !== entry.batesStart ? `${entry.batesStart} - ${entry.batesEnd}` : entry.batesStart;
     const bytes = ProductionExport.buildPdf([{ text: ProductionExport.slipSheetText(entry, n), stamp: ProductionExport.stampFor(entry.ex, range) }]);
     made.push({ name: entry.fileName.replace(/\.pdf$/i, " (withheld).pdf"), bytes, level: 0, as: "withheld" });
+    return made;
+  }
+  // A redacted exhibit goes out only as a PDF of its pages with the boxes burned in: never its original, and never
+  // the text of a redacted page (#119)
+  const redaction = ProductionExport.redactionOf(entry.ex);
+  if (redaction) {
+    stats.redacted = stats.redacted || [];
+    stats.redacted.push(entry.label);
+    const label = ProductionExport.redactionLabel(entry.ex);
+    const pages = [];
+    for (let p = 0; p < entry.pages.length; p++) {
+      const page = entry.pages[p] || {};
+      const boxes = ProductionExport.redactionsOf(page);
+      const image = await productionImage(page.imageBase64, boxes.length ? { boxes, label } : null);
+      const text = boxes.length ? "[This page could not be produced with its redactions; withheld in full.]"
+        : page.rawText || page.textExtract || page.extractedText || "";
+      if (!image) stats.textPages++;
+      stats.pageCount++;
+      pages.push({ ...(image || { text }), stamp: ProductionExport.stampFor(entry.ex, entry.pageBates[p]) });
+    }
+    made.push({ name: entry.fileName.replace(/\.pdf$/i, " (redacted).pdf"), bytes: ProductionExport.buildPdf(pages), level: 0, as: "redacted" });
     return made;
   }
   if (format !== "pdf") {
@@ -390,14 +413,15 @@ window.productionOriginal = async function productionOriginal(original) {
 
 // A page image as { jpeg, width, height, components } for the PDF, or null when the page has none. A JPEG the PDF
 // can show as it is is used as it is; anything else (PNG, CMYK, a photo turned by its EXIF data) is redrawn as JPEG.
-window.productionImage = async function productionImage(dataUrl) {
+// With `redact` ({ boxes, label }), the boxes are painted solid black with the label in white, into the pixels.
+window.productionImage = async function productionImage(dataUrl, redact = null) {
   const match = /^data:image\/([a-z+.-]+);base64,(.*)$/is.exec(String(dataUrl || ""));
   if (!match) return null;
   try {
     const bytes = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
     const size = /jpe?g/i.test(match[1]) ? ProductionExport.jpegSize(bytes) : null;
     const hasExif = size && bytes.length > 12 && String.fromCharCode(...bytes.subarray(6, 10)) === "Exif";
-    if (size && (size.components === 3 || size.components === 1) && !hasExif) return { jpeg: bytes, ...size };
+    if (!redact && size && (size.components === 3 || size.components === 1) && !hasExif) return { jpeg: bytes, ...size };
 
     const bitmap = await createImageBitmap(new Blob([bytes], { type: `image/${match[1]}` }));
     const canvas = document.createElement("canvas");
@@ -407,6 +431,25 @@ window.productionImage = async function productionImage(dataUrl) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0);
+    if (redact) {
+      for (const b of redact.boxes) {
+        const x = Math.floor(b.x * canvas.width), y = Math.floor(b.y * canvas.height);
+        const w = Math.ceil(b.w * canvas.width) + 1, h = Math.ceil(b.h * canvas.height) + 1;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(x, y, w, h);
+        // The label, as large as fits the box (left out of a box too small for it)
+        let px = Math.min(h * 0.6, 28);
+        ctx.font = `bold ${px}px Arial, sans-serif`;
+        const textW = ctx.measureText(redact.label).width;
+        if (textW > w * 0.92) { px = px * (w * 0.92) / textW; ctx.font = `bold ${px}px Arial, sans-serif`; }
+        if (px >= 6) {
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(redact.label, x + w / 2, y + h / 2);
+        }
+      }
+    }
     const jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
     const out = new Uint8Array(await jpeg.arrayBuffer());
     return { jpeg: out, ...ProductionExport.jpegSize(out) };

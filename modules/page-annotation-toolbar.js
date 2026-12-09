@@ -8,6 +8,7 @@ Object.assign(window.ICON_PATHS, {
   square: '<rect x="4" y="4" width="16" height="16" rx="1"/>',
   pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   note: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  redact: '<rect x="3" y="9" width="18" height="6" rx="1" fill="currentColor"/><path d="M3 5h18M3 19h18"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13"/>'
 });
 
@@ -23,6 +24,7 @@ window.pageAnnotationToolbarHtml = function pageAnnotationToolbarHtml() {
       ${tool("box", "square", "Box (drag to outline)")}
       ${tool("pen", "pen", "Pen (draw freehand)")}
       ${tool("note", "note", "Text note (click to pin a comment)")}
+      ${tool("redact", "redact", "Redact (drag over what to black out when the page is produced; see More → Privilege log)")}
     </div>
     <span class="pv-sep" aria-hidden="true"></span>
     <div class="pv-tools-group" role="group" aria-label="Colour">${swatches}</div>
