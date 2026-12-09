@@ -883,6 +883,8 @@
     // the Ingest button (ingest-discovery-doc.js)
     KINDS, KIND_NAMES, MAX_REQUEST_CHARS, MAX_ITEMS, docPages, extractFromPages, describeDocument,
     responseStatusFor, buildSchema, buildMessages, chunkDocument, normalizeReply, mergeReplies,
-    refine, readDocument, findExisting, toProposals, countByKind, summary, applyItems
+    refine, readDocument, findExisting, toProposals, countByKind, summary, applyItems,
+    // checking a document against the case (discovery-audit.js)
+    squash, wordsOf, cleanText, supportOf, locatePage, existingText
   };
 });
