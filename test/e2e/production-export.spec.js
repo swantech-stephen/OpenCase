@@ -112,3 +112,31 @@ test("produces for their requests for production, a folder per request", async (
   await page.evaluate(() => { exportEvidenceZip(); });
   await expect(page.locator(".production-request").nth(0).locator(".production-count")).toHaveText("2 documents");
 });
+
+test("a withheld exhibit becomes a slip sheet, and the zip has the privilege log", async ({ page }, info) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { caseData.batesConfig = { prefix: "PLTF-", startNumber: 1, digits: 6 }; });
+
+  // Mark Exhibit 2 withheld in the Privilege log dialog
+  await page.evaluate(() => { openPrivilegeLog(); });
+  const entry = page.locator(".privilege-entry").nth(1);
+  await entry.locator("input[data-withhold]").check();
+  await entry.locator('select[data-field="basis"]').selectOption("Work product");
+  await entry.locator('[data-field="author"]').fill("Plaintiff");
+  await entry.locator('[data-field="description"]').fill("Notes prepared at counsel's request");
+  await page.locator(".app-dialog button", { hasText: /^Save$/ }).click();
+  expect(await page.evaluate(() => CaseDocs.exhibits(caseData)[1].privilege.basis)).toBe("Work product");
+
+  const zipped = await produce(page, info, "privilege");
+  expect(zipped.files).toEqual(["PLTF-000001-000002 Exhibit 1 - medical.pdf", "PLTF-000003 Exhibit 2 - notes (withheld).pdf", "Privilege log.csv", "Production index.csv"]);
+  const slip = zipped.read(zipped.files[1]).toString("latin1");
+  expect(slip).toContain("(DOCUMENT WITHHELD) Tj");
+  expect(slip).toContain("(PLTF-000003) Tj");
+  expect(slip).not.toContain("forklift"); // nothing of the withheld text
+  expect(zipped.read("Privilege log.csv").toString()).toContain("1,PLTF-000003,,Text file,Plaintiff,,Notes prepared at counsel's request,Work product,");
+  await expect(page.locator(".production-withheld")).toHaveCount(0); // dialog closed
+});

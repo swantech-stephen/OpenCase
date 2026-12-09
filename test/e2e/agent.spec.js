@@ -103,3 +103,31 @@ test("Agent mode answers their requests for production and downloads the product
   const listing = require("child_process").execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").sort();
   expect(listing).toEqual(["Production index.csv", "RFP 1 - Medical records/SMITH-0001-0002 Exhibit 1 - medical.pdf", "Responses by request.csv"]);
 });
+
+test("Agent mode withholds an exhibit the user named and downloads the privilege log", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  model.script = toolResults => {
+    if (toolResults === 0) return sse.toolCalls([["withhold_exhibit", { exhibitId: "Exhibit 2", basis: "Work product", docType: "Notes", author: "Plaintiff", description: "Notes prepared at counsel's request" }]]);
+    if (toolResults === 1) return sse.toolCalls([["download_privilege_log", {}]]);
+    return sse.text("Exhibit 2 is withheld and logged.");
+  };
+  const download = page.waitForEvent("download");
+  await page.fill("#chatInput", "Withhold exhibit 2 as work product and give me the privilege log");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 15_000 });
+
+  await expect(page.locator("#chatMessages .chat-step")).toHaveText([
+    /^Withheld Exhibit 2 \(Work product\): Notes prepared at counsel's request/,
+    /^Downloaded the privilege log \(1 entry\)/
+  ]);
+  const csv = require("fs").readFileSync(await (await download).path(), "utf8");
+  expect(csv).toContain(",Notes,Plaintiff,,Notes prepared at counsel's request,Work product,");
+});

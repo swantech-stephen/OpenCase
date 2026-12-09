@@ -42,6 +42,8 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 
 **More → Produce evidence** is for answering the other side's requests for production. Choose **For their requests for production** and tick, under each of their requests, the exhibits that answer it. The zip then has a folder per request ("RFP 03 - Invoices for landscaping"), a `Responses by request.csv` listing what was produced for each (or "None"), and, if you ask, each empty response filled in with the Bates ranges produced. The choices are saved with the case. You can also produce all the evidence, the exhibits with one tag, or ones ticked by hand. By default it holds each exhibit's **original files**, unchanged, renamed by Bates range ("PLTF-000001-000004 Exhibit 1 - lease.docx"). It can instead, or as well, hold a **Bates-stamped PDF** of each exhibit's pages. A `Production index.csv` lists what was produced, with each original's SHA-256. An exhibit uploaded before originals were kept is marked "PDF only" and gets the stamped PDF, rebuilt from its page images and text.
 
+**More → Privilege log** marks exhibits withheld as privileged. For each one you give the privilege asserted, the date, type, author and recipients (filled in from the file's metadata where it has them), and a description that doesn't reveal the privileged content. When evidence is produced, a withheld exhibit is replaced by a slip sheet stamped with its Bates number, the zip includes `Privilege log.csv`, and a filled-in response says which documents were withheld. **Save and download log** gives the log on its own.
+
 ![The case binder preview with the caption and exhibit index](docs/screenshots/binder.png)
 
 ### The chronology as a story on a globe
@@ -186,7 +188,7 @@ While an AI provider is connected, the chat button in the bottom-right corner op
   - cite an exhibit in an existing event;
   - put a custom tag on an exhibit, such as "damages";
   - find discovery requests the **Ingest** button missed. Ask, for example, "find the interrogatories that weren't ingested". It checks each discovery document against the case, reads the pages where a number is missing, and adds the request in its numbered place, or fills in a response the case lacks. It only adds wording the document actually contains;
-  - answer the other side's requests for production. Ask, for example, "answer their requests for production and give me the files". It reads each request and the exhibits, links the ones that answer it, writes the responses still blank (what was produced, or that nothing responsive exists), can set the Bates numbering when you ask, and downloads the production zip. It never changes a response you've written, and it asks you when an exhibit's fit or an objection is a judgment call.
+  - answer the other side's requests for production. Ask, for example, "answer their requests for production and give me the files". It reads each request and the exhibits, links the ones that answer it, writes the responses still blank (what was produced, or that nothing responsive exists), can set the Bates numbering when you ask, and downloads the production zip. It never changes a response you've written, and it asks you when an exhibit's fit or an objection is a judgment call. It can also withhold exhibits you name as privileged, writing their privilege log entries, and download the log.
 
   Each step shows in the chat with a **Show** link to the document or event. When a decision is yours it asks you in the chat; your reply carries on the work.
 

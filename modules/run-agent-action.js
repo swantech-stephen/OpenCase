@@ -222,9 +222,46 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses) });
       if (!outcome.ok) return fail(outcome.message);
       return {
-        result: { downloaded: outcome.zipName, exhibits: outcome.exhibits, files: outcome.files.slice(0, 60), requestsWithDocuments: outcome.answered, requests: outcome.requests, responsesFilled: outcome.filled, noOriginalStored: outcome.fellBack },
+        result: { downloaded: outcome.zipName, exhibits: outcome.exhibits, files: outcome.files.slice(0, 60), requestsWithDocuments: outcome.answered, withheldAsPrivileged: outcome.withheld, requests: outcome.requests, responsesFilled: outcome.filled, noOriginalStored: outcome.fellBack },
         step: { text: `Downloaded the production: ${outcome.message.replace(/^Downloaded /, "")}` }
       };
+    }
+
+    case "withhold_exhibit": {
+      const found = exhibitFor(args.exhibitId);
+      if (found.error) return fail(found.error);
+      const { ex } = found;
+      const withhold = args.withhold !== false;
+      if (!withhold && !ProductionExport.privilegeOf(ex)) return { result: { unchanged: true, note: `${ex.id} isn't withheld.` }, step: null };
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      if (!withhold) {
+        ProductionExport.setPrivilege(ex, null);
+        renderAll();
+        logAI("Agent: Privilege", `${ex.id} produced again`);
+        return { result: { exhibit: ex.id, withheld: false }, step: { text: `${ex.id} will be produced again (no longer withheld)`, ref: ex.id } };
+      }
+      const defaults = ProductionExport.privilegeDefaults(ex);
+      const before = ProductionExport.privilegeOf(ex) || {};
+      const pick = name => (typeof args[name] === "string" && args[name].trim() ? args[name] : before[name] || defaults[name] || "");
+      const entry = ProductionExport.setPrivilege(ex, {
+        basis: pick("basis"), description: pick("description"), date: pick("date"), docType: pick("docType"), author: pick("author"), recipients: pick("recipients")
+      });
+      renderAll();
+      logAI("Agent: Privilege", `${ex.id} withheld: ${entry.basis}`);
+      const missing = ["date", "author", "description"].filter(k => !entry[k]);
+      return {
+        result: { exhibit: ex.id, withheld: true, logEntry: entry, ...(missing.length ? { stillBlank: missing } : {}) },
+        step: { text: `Withheld ${ex.id} (${entry.basis})${entry.description ? `: ${entry.description}` : ""}`, ref: ex.id }
+      };
+    }
+
+    case "download_privilege_log": {
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const out = downloadPrivilegeLog();
+      if (!out.ok) { run.edits -= 1; return fail("No exhibits are withheld, so there is no privilege log."); }
+      return { result: { downloaded: true, entries: out.count }, step: { text: `Downloaded the privilege log (${out.count} entr${out.count === 1 ? "y" : "ies"})` } };
     }
 
     case "add_discovery_request": {

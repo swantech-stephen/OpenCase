@@ -342,6 +342,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
       return {
         bates,
         evidenceCount: plan.length,
+        withheldExhibits: plan.filter(e => ProductionExport.privilegeOf(e.ex)).map(e => e.label),
         requests: requests.map(r => ({
           number: r.number,
           text: r.text,
@@ -350,7 +351,8 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
             exhibit: e.label,
             file: ProductionExport.sourceOf(e.ex),
             bates: e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} – ${e.batesEnd}` : e.batesStart,
-            originalStored: e.originals.length > 0
+            originalStored: e.originals.length > 0,
+            ...(ProductionExport.privilegeOf(e.ex) ? { withheld: ProductionExport.privilegeOf(e.ex) } : {})
           }))
         }))
       };
