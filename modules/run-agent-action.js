@@ -415,10 +415,14 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
     }
 
     case "arrange_board": {
-      const layout = args.layout === "timeline" ? "timeline" : "claims";
-      CaseBoard.autoLayout(caseData, layout);
-      if (typeof renderCaseBoard === "function") { renderCaseBoard(); if (typeof caseBoardFit === "function") caseBoardFit(); }
-      return { result: { arranged: layout }, step: null };
+      const layout = CaseBoardLayout.IDS.includes(args.layout) ? args.layout : "best";
+      const open = document.getElementById("caseBoard") && !document.getElementById("caseBoard").hidden;
+      const out = open ? caseBoardArrange(layout, { quiet: true }) : CaseBoard.autoLayout(caseData, layout);
+      const name = (CaseBoardLayout.LAYOUTS.find(l => l.id === out.layout) || {}).label || out.layout;
+      return {
+        result: { arranged: out.layout, crossingLines: out.crossings, linesBehindCards: out.throughCards },
+        step: { text: `Arranged the case board (${name}): ${out.crossings ? `${out.crossings} crossing line${out.crossings === 1 ? "" : "s"}` : "no crossing lines"}` }
+      };
     }
 
     case "add_discovery_request": {

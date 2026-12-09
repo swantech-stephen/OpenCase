@@ -311,6 +311,7 @@ import "./case-hash.js";
 import "./case-image-store.js";
 import "./case-history.js";
 import "./case-history-browser.js";
+import "./case-board-layout.js";
 import "./case-board.js";
 import "./case-board-view.js";
 import "./case-browser-storage.js";

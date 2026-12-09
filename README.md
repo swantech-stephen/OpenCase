@@ -52,7 +52,17 @@ Under a protective order, open **Confidentiality** in the same dialog and design
 
 ### Case board and proof chart
 
-**More → Case board** is a canvas for pinning down proof before trial. Put each claim on it with the elements you must prove (**Add every claim with its usual elements** starts you off, and you can edit them), then add facts, exhibits and discovery from **Add to board**. Drag from a card's ● handle onto another card to connect them, and say how: *proves*, *supports*, *contradicts*, *authenticates*, *witness to* or *related*. Drag cards to arrange them, drag the background to pan and use the wheel to zoom, or **Arrange** by claim or by timeline.
+**More → Case board** is a canvas for pinning down proof before trial. Put each claim on it with the elements you must prove (**Add every claim with its usual elements** starts you off, and you can edit them), then add facts, exhibits and discovery from **Add to board**. Drag from a card's ● handle onto another card to connect them, and say how: *proves*, *supports*, *contradicts*, *authenticates*, *witness to* or *related*. Drag cards to arrange them, drag the background to pan and use the wheel to zoom, or use **Arrange**:
+
+- **Fewest crossings** tries the arrangements below, untangles each, and keeps the one whose lines cross least (it says which, and how many lines still cross or run behind a card).
+- **By claim**: each claim with its elements down the side and their evidence beside them.
+- **Flow**: claims → elements → evidence → what backs that up, left to right, each column ordered to keep lines short and uncrossed.
+- **Mind map**: each claim in the middle of its own map, its elements around it and their evidence around those.
+- **Spread out**: each connected group of cards drawn together and the groups packed side by side.
+- **Timeline**: facts left to right by date, with what each connects to beneath it.
+- **By kind**: a column for each kind of card.
+
+Every arrangement uses the cards' real sizes, so nothing overlaps, and cards glide to their new places.
 
 Each element shows where it stands: **Admitted** (an admitted fact proves it), **Supported**, **Disputed** (something contradicts it, or the fact proving it is denied) or **No proof yet**. The **Proof chart** tab lists every element of every claim with its admissions, exhibits, facts and discovery, what cuts against it, and a next step for each gap; **Print / save as PDF** puts it in your trial binder. **Build with agent** has the agent do the work while you watch, with the chat floating beside the board. It gives each claim its elements, puts the facts, admissions, exhibits and discovery on the board and connects them to what they prove or contradict, adds notes for open questions, arranges the board by claim and tells you where the gaps are. Links the evidence clearly shows are made outright. Judgment calls come as dashed suggestions you accept (✓) or reject (✕), or tell the agent to accept or reject. You can also ask it in the chat for anything else on the board ("link Exhibit 4 to the damages element", "drop element 2 of Count 3"), and **Undo the agent's changes** takes back a whole run.
 

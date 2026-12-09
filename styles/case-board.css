@@ -121,3 +121,7 @@ body.case-board-open { overflow: hidden; }
 
 /* The chat floats above the board, so the agent can build it while you watch */
 body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z-index: 960; }
+
+/* Arranging: cards glide to their new places; the lines fade out until they've landed */
+.board-stage.is-arranging .board-card { transition: left 0.38s ease, top 0.38s ease; }
+.board-stage.is-arranging .board-links, .board-stage.is-arranging .board-link-label { opacity: 0; transition: opacity 0.1s; }

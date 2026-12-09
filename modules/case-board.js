@@ -324,63 +324,32 @@
     return "";
   }
 
-  // --- Layouts -------------------------------------------------------------------------------------
+  // --- Layouts (the geometry is in case-board-layout.js) ----------------------------------------------------
 
-  const W = 230;   // card width
-  const H = 120;   // room for a card's height
+  const layoutLib = () => (typeof module === "object" && module.exports ? require("./case-board-layout") : self.CaseBoardLayout);
 
   /**
-   * Lays the cards out. "claims": a column per count, its elements under it, and what proves each element beside
-   * it; other cards in rows below. "timeline": facts left to right by date, with the cards connected to each
-   * under it; the rest below. Every catalog item stays where it is unless `addAll` puts the missing ones on.
+   * Arranges the cards: "best" (fewest crossing lines), "claims", "flow", "mindmap", "spread", "timeline" or "kind"
+   * (see case-board-layout.js). `sizes` maps card id → { w, h } as drawn. Returns { layout, crossings, throughCards }.
    */
-  function autoLayout(caseData, mode = "claims") {
+  function autoLayout(caseData, mode = "claims", sizes = {}) {
     const board = boardOf(caseData);
-    const placed = new Set();
-    const put = (card, x, y) => { if (card && !placed.has(card.id)) { card.x = x; card.y = y; placed.add(card.id); } };
-    const neighbours = card => board.links.filter(l => l.from === card.id || l.to === card.id)
-      .map(l => board.cards.find(c => c.id === (l.from === card.id ? l.to : l.from))).filter(Boolean);
-    let bottom = 0;
-
-    if (mode === "timeline") {
-      const evCards = board.cards.filter(c => c.type === "event")
-        .map(c => ({ c, t: Date.parse(str((events(caseData).find(e => e.uid === c.key) || {}).date)) }))
-        .sort((a, b) => (Number.isNaN(a.t) ? 1e15 : a.t) - (Number.isNaN(b.t) ? 1e15 : b.t)).map(x => x.c);
-      evCards.forEach((card, i) => {
-        put(card, 40 + i * (W + 30), 40);
-        neighbours(card).filter(n => n.type !== "event").forEach((n, j) => { put(n, 40 + i * (W + 30), 40 + (j + 1) * (H + 30)); bottom = Math.max(bottom, 40 + (j + 2) * (H + 30)); });
-      });
-      bottom = Math.max(bottom, evCards.length ? 40 + H + 60 : 40);
-    } else {
-      let x = 40;
-      counts(caseData).forEach(count => {
-        const countCard = cardOf(board, "count", count.id);
-        const elCards = board.elements.filter(e => e.countKey === count.id).map(e => cardOf(board, "element", e.id)).filter(Boolean);
-        if (!countCard && !elCards.length) return;
-        put(countCard, x, 40);
-        let y = 40 + H + 40;
-        let widest = 1;
-        elCards.forEach(el => {
-          put(el, x, y);
-          const proof = neighbours(el).filter(n => n.type !== "count" && n.type !== "element");
-          proof.forEach((p, j) => put(p, x + (j + 1) * (W + 90), y));
-          widest = Math.max(widest, proof.length + 1);
-          y += H + 40;
-        });
-        bottom = Math.max(bottom, y);
-        x += widest * (W + 90) + 40;
-      });
-    }
-    // Everything else, in rows by type
-    const rest = board.cards.filter(c => !placed.has(c.id));
-    const order = ["count", "element", "event", "exhibit", "interrogatory", "request", "note"];
-    let y = bottom + 40;
-    order.forEach(type => {
-      const row = rest.filter(c => c.type === type);
-      row.forEach((card, i) => put(card, 40 + (i % 6) * (W + 20), y + Math.floor(i / 6) * (H + 30)));
-      if (row.length) y += Math.ceil(row.length / 6) * (H + 30) + 20;
-    });
-    return board;
+    const countList = counts(caseData);
+    const evs = events(caseData);
+    const items = catalog(caseData);
+    const order = new Map(items.map((it, i) => [`${it.type}:${it.key}`, i]));
+    const elementOf = new Map(board.elements.map(e => [e.id, e]));
+    const rank = card => {
+      if (card.type === "event") {
+        const e = evs.find(x => x.uid === card.key);
+        const t = e ? Date.parse(str(e.date)) : NaN;
+        return Number.isNaN(t) ? 1e15 + (order.get(`event:${card.key}`) || 0) : t;
+      }
+      return order.has(`${card.type}:${card.key}`) ? order.get(`${card.type}:${card.key}`) : 1e9;
+    };
+    const countOf = card => (card.type === "element" && elementOf.get(card.key) ? elementOf.get(card.key).countKey : null);
+    const out = layoutLib().arrange(board, mode, { rank, countOf, countKeys: countList.map(c => c.id) }, sizes);
+    return { layout: out.layout, crossings: out.crossings || 0, throughCards: out.throughCards || 0 };
   }
 
   // --- References the agent uses -------------------------------------------------------------------

@@ -26,6 +26,7 @@ test("build a claim's proof on the board and read it in the proof chart", async 
   await board.getByRole("button", { name: "Add to board" }).click();
   await board.locator(".board-palette-group", { hasText: "Facts" }).getByRole("button", { name: "Add all" }).click();
   await expect(board.locator(".board-card.type-event")).toHaveCount(2);
+  await expect(board.locator(".board-stage.is-arranging")).toHaveCount(0);   // cards have landed
   const fact = board.locator(".board-card.type-event", { hasText: "signed the lease" });
   const element = board.locator(".board-card.type-element", { hasText: "A valid contract existed" });
   const handle = await fact.locator(".board-connect").boundingBox();
@@ -126,6 +127,7 @@ test("Build with agent: the agent links, notes and arranges while the board is o
   await expect(page.locator("#chatMessages .chat-step")).toHaveText([
     /^Added 4 elements to Count 1/,
     /^Linked on the case board: Fact 1 \(2026-01-02\) proves Count 1 element 1; Fact 2 \(2026-03-01\) proves Count 1 element 3$/,
-    /^Added a note to the case board on Count 1 element 3: Find the bank records/
+    /^Added a note to the case board on Count 1 element 3: Find the bank records/,
+    /^Arranged the case board \(By claim\): no crossing lines$/
   ]);
 });
