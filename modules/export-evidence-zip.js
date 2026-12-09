@@ -18,8 +18,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   const without = all.filter(e => !e.originals.length).length;
   const missing = without ? `${without} of ${all.length}` : "";
   const tags = CaseDocs.tagSummary(caseData).filter(t => !t.standard && all.some(e => CaseDocs.hasTag(e.ex, t.name)));
-  const exhibitRow = (e, attrs, checked) => `
-        <label class="production-row">
+  const exhibitRow = (e, attrs, checked, suggestion = null) => `
+        <label class="production-row${suggestion ? " is-suggested" : ""}">
           <input type="checkbox" ${attrs}${checked ? " checked" : ""}>
           <span class="production-label">${esc(e.label)}</span>
           <span class="production-file">${esc(ProductionExport.sourceOf(e.ex))}</span>
@@ -27,8 +27,16 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
             : ProductionExport.redactionOf(e.ex) ? `<span class="production-withheld" title="Pages ${ProductionExport.redactionOf(e.ex).pages.join(", ")} have redactions: produced as a PDF with them burned in, and the privilege log lists them">Redacted</span>`
             : e.originals.length ? "" : `<button type="button" class="production-no-original" data-attach="${e.index}" title="No stored original: produced as a PDF of its pages. Click to attach the original file.">PDF only · attach</button>`}
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
+          ${suggestion ? `<span class="production-suggestion"><span class="production-suggested-badge">Suggested</span> ${esc(suggestion.reason || "")} <button type="button" class="link-button" data-reject>Reject</button></span>` : ""}
         </label>`;
-  const countText = n => (n ? `${n} document${n === 1 ? "" : "s"}` : "none yet");
+  // The agent's suggestions for a request come first, unticked: ticking one accepts it
+  const requestRows = (r, ri) => {
+    const sugg = new Map(r.suggestions.map(x => [x.key, x]));
+    const order = all.map((e, i) => i).sort((a, b) => Number(sugg.has(keys[b])) - Number(sugg.has(keys[a])));
+    return order.map(i => exhibitRow(all[i], `data-request="${ri}" data-index="${i}"${sugg.has(keys[i]) ? " data-suggested" : ""}`, r.exhibits.includes(keys[i]), sugg.get(keys[i]))).join("");
+  };
+  const suggestedCount = requests.reduce((n, r) => n + r.suggestions.filter(x => keys.includes(x.key)).length, 0);
+  const countText = (n, s = 0) => `${n ? `${n} document${n === 1 ? "" : "s"}` : "none yet"}${s ? ` · ${s} suggested` : ""}`;
   const history = ProductionHistory.list(caseData);
   const changes = ProductionHistory.changed(caseData, all);
 
@@ -52,11 +60,12 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     </select>
     <div class="production-requests" ${requests.length ? "" : "hidden"}>
       <small class="field-hint">Open each request and tick the exhibits that answer it. The zip gets a folder per request, and the choices are saved with the case.</small>
+      ${suggestedCount ? `<div class="production-suggestions-bar" role="note"><span>The agent suggested ${suggestedCount} exhibit${suggestedCount === 1 ? "" : "s"}, shown first under each request with its reason. Tick one to accept it, or reject it.</span> <button type="button" class="btn btn-action" data-accept-all>Accept all suggestions</button></div>` : ""}
       <div class="production-list">
         ${requests.map((r, ri) => `
           <details class="production-request">
-            <summary><span class="production-label">RFP ${r.number}</span> <span class="production-file">${esc(r.text)}</span> <span class="production-count" data-count="${ri}">${countText(r.exhibits.filter(k => keys.includes(k)).length)}</span></summary>
-            ${all.map((e, i) => exhibitRow(e, `data-request="${ri}" data-index="${i}"`, r.exhibits.includes(keys[i]))).join("")}
+            <summary><span class="production-label">RFP ${r.number}</span> <span class="production-file">${esc(r.text)}</span> <span class="production-count" data-count="${ri}">${countText(r.exhibits.filter(k => keys.includes(k)).length, r.suggestions.filter(x => keys.includes(x.key)).length)}</span></summary>
+            ${requestRows(r, ri)}
           </details>`).join("")}
       </div>
       <label class="production-row production-fill"><input type="checkbox" id="productionFill"> Fill in empty responses with what was produced (“Responsive documents are produced as PLTF-000001 through …”)</label>
@@ -98,15 +107,40 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     const tag = value.startsWith("tag:") ? value.slice(4) : "";
     boxes.forEach(box => { box.checked = !tag || CaseDocs.hasTag(all[box.dataset.index].ex, tag); });
   });
+  const rejected = new Set(); // "ri:index" of suggestions rejected in this dialog
+  const recount = ri => {
+    const mine = requestBoxes.filter(b => b.dataset.request === String(ri));
+    const open = mine.filter(b => "suggested" in b.dataset && !b.checked && !rejected.has(`${ri}:${b.dataset.index}`)).length;
+    form.querySelector(`[data-count="${ri}"]`).textContent = countText(mine.filter(b => b.checked).length, open);
+  };
   form.addEventListener("change", ev => {
     const ri = ev.target.dataset && ev.target.dataset.request;
     if (ri == null) return;
-    const n = requestBoxes.filter(b => b.dataset.request === ri && b.checked).length;
-    form.querySelector(`[data-count="${ri}"]`).textContent = countText(n);
+    if (ev.target.checked) {
+      rejected.delete(`${ri}:${ev.target.dataset.index}`);
+      ev.target.closest(".production-row").classList.remove("is-rejected");
+    }
+    recount(ri);
   });
 
   // "PDF only · attach": attach the original there and then, without leaving the dialog (#116)
   form.addEventListener("click", async ev => {
+    const reject = ev.target.closest("[data-reject]");
+    if (reject) {
+      ev.preventDefault();
+      const box = reject.closest(".production-row").querySelector("input[data-request]");
+      box.checked = false;
+      rejected.add(`${box.dataset.request}:${box.dataset.index}`);
+      reject.closest(".production-row").classList.add("is-rejected");
+      recount(box.dataset.request);
+      return;
+    }
+    if (ev.target.closest("[data-accept-all]")) {
+      ev.preventDefault();
+      requestBoxes.filter(b => "suggested" in b.dataset && !rejected.has(`${b.dataset.request}:${b.dataset.index}`)).forEach(b => { b.checked = true; });
+      requests.forEach((r, ri) => recount(ri));
+      return;
+    }
     if (ev.target.closest("[data-attach-all]")) {
       ev.preventDefault();
       if (await attachOriginals()) form.querySelectorAll("[data-attach]").forEach(b => {
@@ -138,20 +172,31 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   const choice = await openDialog({
     title: "Produce evidence",
     content: form,
-    actions: [{ label: "Cancel", value: "cancel" }, { label: "Download zip", value: "export", variant: "primary" }]
+    actions: [{ label: "Cancel", value: "cancel" }, ...(requests.length ? [{ label: "Save choices", value: "save" }] : []), { label: "Download zip", value: "export", variant: "primary" }]
   });
-  if (choice !== "export") return;
+  if (choice !== "export" && choice !== "save") return;
   const format = form.querySelector('input[name="productionFormat"]:checked').value;
   form.querySelectorAll("select[data-conf]").forEach(sel => ProductionExport.setConfidentiality(all[Number(sel.dataset.conf)].ex, sel.value));
   const forRequests = select.value === "rfp";
 
-  if (forRequests) {
+  if (forRequests || choice === "save") {
     requests.forEach((r, ri) => {
-      const picked = requestBoxes.filter(b => b.dataset.request === String(ri) && b.checked).map(b => keys[Number(b.dataset.index)]);
+      const mine = requestBoxes.filter(b => b.dataset.request === String(ri));
+      const picked = mine.filter(b => b.checked).map(b => keys[Number(b.dataset.index)]);
       // Keep links to exhibits not in this list (none today), replace the rest with what was ticked
       ProductionExport.setResponsive(caseData, r.index, [...r.exhibits.filter(k => !keys.includes(k)), ...picked]);
+      // Ticked suggestions are now links; rejected ones aren't suggested again; the rest wait
+      ProductionExport.decideSuggestions(caseData, r.index, {
+        accept: picked,
+        reject: mine.filter(b => rejected.has(`${ri}:${b.dataset.index}`)).map(b => keys[Number(b.dataset.index)])
+      });
     });
     saveCaseState();
+    renderAll();
+  }
+  if (choice === "save") {
+    notify("Saved the exhibits for each request.", "info");
+    return;
   }
   notify("Gathering the production…", "info");
   const outcome = await runProduction({

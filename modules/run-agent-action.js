@@ -168,6 +168,60 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       };
     }
 
+    case "suggest_exhibits_for_request": {
+      const picks = [];
+      for (const sug of Array.isArray(args.suggestions) ? args.suggestions : []) {
+        const found = exhibitFor(sug && sug.exhibitId);
+        if (found.error) return fail(found.error);
+        picks.push({ key: ProductionExport.keyOf(found.ex), reason: sug.reason });
+      }
+      if (!picks.length) return fail("Give the exhibits to suggest, each with a reason.");
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const out = ProductionExport.suggestExhibits(caseData, args.requestNumber, picks);
+      const labelOf = key => (exhibits.find(ex => ex.uid === key) || {}).id || key;
+      const skipped = (out.skipped || []).map(x => `${labelOf(x.key)}: ${x.why}`);
+      if (out.error || !out.added.length) {
+        run.edits -= 1;
+        if (out.error) return fail(out.error);
+        saveCaseState();
+        return { result: { request: out.request.number, suggested: [], skipped }, step: null };
+      }
+      saveCaseState();
+      renderAll();
+      const text = `Suggested ${out.added.map(labelOf).join(", ")} for RFP ${out.request.number}`;
+      logAI("Agent: Production Suggestion", text);
+      return {
+        result: { request: out.request.number, suggested: out.added.map(labelOf), skipped, note: "The user accepts or rejects suggestions in More → Produce evidence." },
+        step: { text, open: "production" }
+      };
+    }
+
+    case "review_production_suggestions": {
+      const all = ProductionExport.requests(caseData);
+      const targets = args.requestNumber == null ? all : all.filter(r => r.number === Number(args.requestNumber));
+      if (!targets.length) return fail(args.requestNumber == null ? "The case has none of their requests for production." : `RFP ${args.requestNumber} not found.`);
+      const keysFor = refs => (Array.isArray(refs) ? refs : []).map(ref => exhibitFor(ref)).filter(f => !f.error).map(f => ProductionExport.keyOf(f.ex));
+      const accept = args.acceptAll ? "all" : keysFor(args.accept);
+      const reject = keysFor(args.reject);
+      const labelOf = key => (exhibits.find(ex => ex.uid === key) || {}).id || key;
+      const done = [];
+      for (const r of targets) {
+        if (!r.suggestions.length) continue;
+        const blocked = ChatAgent.claimEdit(run);
+        if (blocked) { done.push(blocked); break; }
+        const out = ProductionExport.decideSuggestions(caseData, r.index, { accept, reject });
+        if (!out.accepted.length && !out.rejected.length) { run.edits -= 1; continue; }
+        done.push(`RFP ${r.number}: ${[out.accepted.length ? `accepted ${out.accepted.map(labelOf).join(", ")}` : "", out.rejected.length ? `rejected ${out.rejected.map(labelOf).join(", ")}` : ""].filter(Boolean).join("; ")}`);
+      }
+      if (!done.length) return fail("No matching suggestions to accept or reject. get_production_requests lists them.");
+      saveCaseState();
+      renderAll();
+      const text = `Production suggestions: ${done.join(" · ")}`;
+      logAI("Agent: Production Suggestions", text);
+      return { result: { ok: true, done }, step: { text, open: "production" } };
+    }
+
     case "write_production_response": {
       const request = ProductionExport.requests(caseData).find(r => r.number === Number(args.requestNumber));
       if (!request) return fail(`RFP ${args.requestNumber} not found. Call get_production_requests for their numbers.`);
@@ -221,8 +275,9 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       run.downloaded = true;
       const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses), supplemental: Boolean(args.supplemental) });
       if (!outcome.ok) return fail(outcome.message);
+      const pending = ProductionExport.requests(caseData).reduce((n, r) => n + r.suggestions.length, 0);
       return {
-        result: { downloaded: outcome.zipName, exhibits: outcome.exhibits, files: outcome.files.slice(0, 60), requestsWithDocuments: outcome.answered, withheldAsPrivileged: outcome.withheld, requests: outcome.requests, responsesFilled: outcome.filled, noOriginalStored: outcome.fellBack },
+        result: { ...(pending ? { pendingSuggestionsNotProduced: pending } : {}), downloaded: outcome.zipName, exhibits: outcome.exhibits, files: outcome.files.slice(0, 60), requestsWithDocuments: outcome.answered, withheldAsPrivileged: outcome.withheld, requests: outcome.requests, responsesFilled: outcome.filled, noOriginalStored: outcome.fellBack },
         step: { text: `Downloaded the production: ${outcome.message.replace(/^Downloaded /, "")}` }
       };
     }

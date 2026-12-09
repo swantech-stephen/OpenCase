@@ -1,0 +1,95 @@
+// What the chat agent can do, as ready-made prompts: the "Agent skills" list in the chat (chips and the full list).
+// Each skill names the agent tools it uses, so a test can check every action tool has a skill that shows it off.
+// A prompt with a [bracketed part] needs a detail from the user: it goes into the chat box with that part selected.
+// Pure data with no DOM code, so the browser (window.AgentSkills) and the tests share it.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.AgentSkills = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const SKILLS = [
+    // Review the case
+    { id: "analyze", group: "Review the case", label: "Analyze case", chip: true, tools: ["reanalyze_exhibit"],
+      description: "Reviews every exhibit, re-analyzes thin or unclear ones, and sums up what the evidence shows and what's missing.",
+      prompt: "Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing." },
+    { id: "chronology", group: "Review the case", label: "Check the chronology", chip: true, tools: ["cite_exhibit_in_event"],
+      description: "Checks each chronology event against the exhibits it cites, adds missing citations, and lists events without support.",
+      prompt: "Check each event in the chronology against the exhibits it cites. Re-analyze an exhibit where it is unclear whether it supports the event, cite exhibits that support an event but aren't cited, then list any events that lack support." },
+    { id: "events", group: "Review the case", label: "Add events from an exhibit", tools: ["add_timeline_event"],
+      description: "Reads an exhibit and adds the dated events it shows to the chronology, citing the page.",
+      prompt: "Read [Exhibit 1] and add the dated events it shows to the chronology, citing the exhibit page for each." },
+    { id: "tag", group: "Review the case", label: "Tag documents", tools: ["tag_document"],
+      description: "Reads the documents and tags them by what they are (lease, invoice, photo, correspondence…).",
+      prompt: "Tag every document by what it is (for example lease, invoice, photo, correspondence, notice), reusing the case's existing tags where they fit." },
+    { id: "ocr", group: "Review the case", label: "Read scanned pages", tools: ["read_scanned_pages"],
+      description: "Runs OCR on scanned pages that have no text yet, so search and the agent can read them.",
+      prompt: "Read the scanned pages in the case that don't have text yet (OCR), then tell me which documents had scans and anything hard to read." },
+
+    // Discovery
+    { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
+      description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
+      prompt: "Ingest [Discovery 1]." },
+    { id: "missed", group: "Discovery", label: "Find missed discovery requests", chip: true, tools: ["add_discovery_request"],
+      description: "Checks each discovery document for numbered requests Ingest missed and adds them in their numbered place.",
+      prompt: "Check every discovery document for interrogatories, requests for production and requests for admission that weren't ingested, and add the missing ones word for word in their numbered place." },
+    { id: "their-responses", group: "Discovery", label: "Find their responses", tools: ["suggest_responses"],
+      description: "Finds the other side's responses to our requests in their answers, quoted word for word, for you to review.",
+      prompt: "Find the other side's responses to our requests for admission, interrogatories and requests for production in their discovery answers, and suggest them for review, quoted word for word." },
+    { id: "our-responses", group: "Discovery", label: "Draft our responses", tools: ["suggest_responses"],
+      description: "Drafts our responses to their requests from the case; you keep the ones you want.",
+      prompt: "Draft our responses to their [interrogatories] from the case's counts, chronology and exhibits, and suggest them for review." },
+
+    // Producing documents
+    { id: "match-rfps", group: "Producing documents", label: "Match evidence to their RFPs", chip: true, tools: ["suggest_exhibits_for_request"],
+      description: "Reads their requests for production and suggests the exhibits that answer each, with a reason. You accept or reject them in Produce evidence.",
+      prompt: "Read their requests for production and the evidence, and suggest the exhibits that answer each request, with a reason for each. Tell me which requests have nothing responsive." },
+    { id: "accept-rfps", group: "Producing documents", label: "Accept the suggestions", tools: ["review_production_suggestions", "link_exhibits_to_request"],
+      description: "Accepts the agent's suggested exhibits for their requests (or just the ones you name).",
+      prompt: "Accept your suggested exhibits for [every request]." },
+    { id: "rfp-responses", group: "Producing documents", label: "Write production responses", tools: ["write_production_response"],
+      description: "Fills in each blank response to their requests for production from what's linked to it.",
+      prompt: "Write the responses to their requests for production that are still blank, stating what is produced from the linked exhibits, and tell me which have nothing to produce." },
+    { id: "produce", group: "Producing documents", label: "Download the production", tools: ["download_production", "set_bates_numbering"],
+      description: "Downloads the production zip: a folder per request with the original files, an index and responses by request.",
+      prompt: "Download the production for their requests for production as original files, with a folder per request." },
+    { id: "privilege", group: "Producing documents", label: "Flag privileged documents", tools: ["withhold_exhibit", "download_privilege_log"],
+      description: "Points out documents that look privileged and, once you agree, withholds them and drafts the privilege log.",
+      prompt: "Look through the evidence for documents that may be privileged (for example communications with a lawyer) and list them with why. Don't withhold anything until I confirm." },
+    { id: "confidential", group: "Producing documents", label: "Mark confidential", tools: ["set_confidentiality"],
+      description: "Marks exhibits Confidential or Attorneys' eyes only for a protective order.",
+      prompt: "Mark [Exhibit 1] as Confidential for the production." },
+
+    // Case board
+    { id: "board", group: "Case board", label: "Build the case board", chip: true, tools: ["add_claim_elements", "link_board_items", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board"],
+      description: "Breaks each claim into elements, links the facts, admissions and exhibits that prove or contradict them, and arranges the board.",
+      prompt: "Build the case board: give each claim its elements, link the facts, admissions, exhibits and discovery that prove or contradict each one, add notes for open questions, arrange the board, then tell me what each element still needs." },
+    { id: "board-review", group: "Case board", label: "Accept board suggestions", tools: ["review_board_suggestions", "remove_board_link"],
+      description: "Accepts or rejects the agent's dashed suggestions on the case board.",
+      prompt: "Accept your suggested connections on the case board for [Count 1]." },
+
+    // People, depositions, damages
+    { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
+      description: "Finds the witnesses, counsel and others the documents name, with what they know, for you to keep.",
+      prompt: "Find the people and organizations the case documents name, with their role and what they know, and propose them for the People list." },
+    { id: "outline", group: "People, depositions and damages", label: "Draft a deposition outline", tools: ["draft_deposition_outline"],
+      description: "Drafts an outline for deposing someone, with inconsistencies first, exhibits to mark and earlier testimony.",
+      prompt: "Draft a deposition outline for [name], starting with inconsistencies in what they've said." },
+    { id: "quote", group: "People, depositions and damages", label: "Quote testimony", tools: ["quote_deposition", "mark_transcript"],
+      description: "Searches the deposition transcripts and adds testimony to the chronology with page:line citations.",
+      prompt: "Search the deposition transcripts for testimony about [topic] and add the key lines to the chronology, word for word with their citations." },
+    { id: "damages", group: "People, depositions and damages", label: "Find damages", tools: ["propose_damages"],
+      description: "Reads invoices, bills and records for damages amounts, each tied to its exhibit page, for you to keep.",
+      prompt: "Read the exhibits that show amounts (invoices, bills, pay records) and propose damages lines with the page for each." }
+  ];
+
+  const list = () => SKILLS.slice();
+  const chips = () => SKILLS.filter(s => s.chip);
+  const groups = () => [...new Set(SKILLS.map(s => s.group))].map(name => ({ name, skills: SKILLS.filter(s => s.group === name) }));
+  const byId = id => SKILLS.find(s => s.id === id) || null;
+  /** The [bracketed part] of a prompt the user fills in, as { start, end } in the prompt, or null */
+  function blank(prompt) {
+    const m = /\[[^\]]+\]/.exec(String(prompt || ""));
+    return m ? { start: m.index, end: m.index + m[0].length } : null;
+  }
+
+  return { list, chips, groups, byId, blank };
+});

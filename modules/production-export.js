@@ -96,8 +96,69 @@
       index: e.index,
       text: e.text,
       response: e.response,
-      exhibits: Array.isArray(list[e.index].producedExhibits) ? list[e.index].producedExhibits.slice() : []
+      exhibits: linkedOf(list[e.index]),
+      suggestions: suggestionsOf(list[e.index])
     }));
+  }
+
+  const linkedOf = item => (item && Array.isArray(item.producedExhibits) ? item.producedExhibits.slice() : []);
+
+  /** The agent's suggested exhibits for a request item that aren't linked yet: [{ key, reason }]. */
+  function suggestionsOf(item) {
+    const linked = new Set(linkedOf(item));
+    return (item && Array.isArray(item.suggestedExhibits) ? item.suggestedExhibits : [])
+      .filter(x => x && x.key && !linked.has(x.key))
+      .map(x => ({ key: x.key, reason: str(x.reason) }));
+  }
+
+  /**
+   * Suggests exhibits for their request numbered `number`: picks [{ key, reason }]. They count only once the user
+   * accepts them (the Produce dialog, or decideSuggestions). An exhibit already linked, or one the user rejected
+   * for this request, is skipped; suggesting one again updates its reason. Returns { ok, request, added, skipped } or { error }.
+   */
+  function suggestExhibits(caseData, number, picks) {
+    const request = requests(caseData).find(r => r.number === Number(number));
+    if (!request) return { error: notFound(caseData, number) };
+    const item = caseData.documentRequests[request.index];
+    const rejected = new Set(Array.isArray(item.rejectedExhibits) ? item.rejectedExhibits : []);
+    const list = suggestionsOf(item);
+    const added = [], skipped = [];
+    for (const p of picks || []) {
+      if (!p || !p.key) continue;
+      if (request.exhibits.includes(p.key)) { skipped.push({ key: p.key, why: "already linked" }); continue; }
+      if (rejected.has(p.key)) { skipped.push({ key: p.key, why: "the user rejected it for this request" }); continue; }
+      const reason = str(p.reason).trim().slice(0, 300);
+      const had = list.find(x => x.key === p.key);
+      if (had) { had.reason = reason || had.reason; skipped.push({ key: p.key, why: "already suggested (reason updated)" }); continue; }
+      list.push({ key: p.key, reason });
+      added.push(p.key);
+    }
+    if (list.length) item.suggestedExhibits = list;
+    else delete item.suggestedExhibits;
+    return { ok: true, request, added, skipped };
+  }
+
+  /**
+   * The user's decision on suggestions for the request at `index`: `accept` keys become links, `reject` keys are
+   * dropped and not suggested again. `accept: "all"` takes every suggestion. Returns { accepted, rejected }.
+   */
+  function decideSuggestions(caseData, index, { accept = [], reject = [] } = {}) {
+    const item = caseData && Array.isArray(caseData.documentRequests) ? caseData.documentRequests[index] : null;
+    if (!item) return { accepted: [], rejected: [] };
+    const pending = suggestionsOf(item).map(x => x.key);
+    const take = accept === "all" ? pending : pending.filter(k => (accept || []).includes(k));
+    const drop = pending.filter(k => (reject || []).includes(k) && !take.includes(k));
+    if (take.length) setResponsive(caseData, index, [...linkedOf(item), ...take]);
+    if (drop.length) item.rejectedExhibits = [...new Set([...(item.rejectedExhibits || []), ...drop])];
+    const rest = suggestionsOf(item).filter(x => !take.includes(x.key) && !drop.includes(x.key));
+    if (rest.length) item.suggestedExhibits = rest;
+    else delete item.suggestedExhibits;
+    return { accepted: take, rejected: drop };
+  }
+
+  function notFound(caseData, number) {
+    const count = requests(caseData).length;
+    return count ? `RFP ${number} not found: their requests for production are numbered 1 to ${count}.` : "The case has none of their requests for production.";
   }
 
   /** Saves which exhibits (by key) answer the request at `index` in caseData.documentRequests. */
@@ -116,10 +177,7 @@
    */
   function linkExhibits(caseData, number, keys, { replace = false, remove = [] } = {}) {
     const request = requests(caseData).find(r => r.number === Number(number));
-    if (!request) {
-      const count = requests(caseData).length;
-      return { error: count ? `RFP ${number} not found: their requests for production are numbered 1 to ${count}.` : "The case has none of their requests for production." };
-    }
+    if (!request) return { error: notFound(caseData, number) };
     const drop = new Set(remove || []);
     const next = [...(replace ? [] : request.exhibits), ...(keys || [])].filter(k => !drop.has(k));
     setResponsive(caseData, request.index, next);
@@ -501,5 +559,5 @@
     return null;
   }
 
-  return { redactionsOf, redactedPages, redactionOf, setRedaction, redactionLabel, redactedBates, needsPrivilegeLog, PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
+  return { redactionsOf, redactedPages, redactionOf, setRedaction, redactionLabel, redactedBates, needsPrivilegeLog, PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, suggestionsOf, suggestExhibits, decideSuggestions, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
 });

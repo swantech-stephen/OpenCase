@@ -413,11 +413,10 @@ function importCaseJSON(event) {
       <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Summarize the claims and key defenses in this case.')">Summarize claims</button>
       <button type="button" class="chat-chip" onclick="sendQuickChatMessage('What evidence gaps or timeline inconsistencies exist in our chronology?')">Evidence gaps</button>
       <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Draft 3 key interrogatories for the opposing party based on the claims.')">Suggest questions</button>
+      <button type="button" class="chat-chip chat-chip-skills" onclick="openAgentSkills()" title="See what the agent can do for you">What can the agent do?</button>
     </div>
-    <div class="chat-suggestions" data-chat-mode="agent">
-      <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing.')">Analyze case</button>
-      <button type="button" class="chat-chip" onclick="sendQuickChatMessage('Check each event in the chronology against the exhibits it cites. Re-analyze an exhibit where it is unclear whether it supports the event, then list any events that lack support.')">Check the chronology</button>
-    </div>
+    <!-- Filled from AgentSkills (agent-skills-menu.js): a few skills as chips, and "All skills" for the rest -->
+    <div id="agentSkillChips" class="chat-suggestions" data-chat-mode="agent"></div>
 
     <div id="chatMessages" class="chat-messages-container" role="log" aria-live="polite" aria-label="Chat messages"></div>
 

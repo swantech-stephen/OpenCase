@@ -348,6 +348,8 @@ import "./change-document-category.js";
 import "./document-tags-html.js";
 import "./document-tag-actions.js";
 import "./open-tag-manager.js";
+import "./agent-skills.js";
+import "./agent-skills-menu.js";
 import "./init.js";
 import "./page-annotations.js";
 import "./page-annotation-toolbar.js";
