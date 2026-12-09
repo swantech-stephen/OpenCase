@@ -12,13 +12,28 @@ window.saveCaseToCloud = async function saveCaseToCloud() {
   const compressedData = await compressString(cleanJsonText);
   console.log(`Compressed Size: ${(compressedData.length / 1024 / 1024).toFixed(2)} MB`);
 
-  const res = await fetch('/api/case/save', {
+  const send = (force) => fetch('/api/case/save', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ caseData: compressedData, isCompressed: true })
+    body: JSON.stringify({ caseData: compressedData, isCompressed: true, baseVersion: cloudVersion, force })
   });
 
-  const result = await res.json().catch(() => ({}));
+  let res = await send(false);
+  let result = await res.json().catch(() => ({}));
+  // The cloud copy was saved from another device or browser since this one last synced (#130)
+  if (res.status === 409 && result.conflict) {
+    const when = result.cloudSavedAt ? new Date(CloudVersions.timeOf(result.cloudSavedAt)).toLocaleString() : "";
+    const ok = await confirmDialog({
+      title: "The cloud copy is newer",
+      message: `The cloud copy was saved${when ? ` on ${when}` : ""} from another device or browser, after this case last synced with it. Saving replaces it with this case. The copy it replaces is kept under More → Cloud versions, so you can get it back. To see it first, cancel and use Cloud versions or Load from cloud.`,
+      confirmLabel: "Save anyway"
+    });
+    if (!ok) return false;
+    res = await send(true);
+    result = await res.json().catch(() => ({}));
+  }
   if (!res.ok) throw new Error(result.error || `Save failed (HTTP ${res.status})`);
+  cloudVersion = Number(result.version) || null;
   markCloudSynced();
+  return true;
 }

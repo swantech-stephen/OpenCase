@@ -83,6 +83,8 @@ With an AI provider connected, **Chat with OpenCase** answers questions about th
 
 Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the whole case as JSON, and the short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
 
+**Save to cloud** keeps the copy it replaces, and **More → Cloud versions** lists those earlier copies (the last 20 saves, and the last save of each day for 30 days) to load any of them. If the cloud copy was saved from another device or browser since this one last synced, Save to cloud asks before replacing it.
+
 ![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
 
 ## Try it
@@ -126,6 +128,8 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |
 | `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. Raise it if you add long video recordings as exhibits. |
 | `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
+| `CASE_VERSIONS_KEEP` | `20` | Earlier cloud saves kept per account (More → Cloud versions). |
+| `CASE_VERSION_DAYS` | `30` | Also keep the last save of each day for this many days. |
 
 ## Guide
 

@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const AIProviders = require('./modules/ai-providers');
 const DemoCases = require('./modules/demo-cases');
 const PrecedentSearch = require('./modules/precedent-search');
+const CloudVersions = require('./modules/cloud-versions');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
@@ -70,7 +71,26 @@ db.serialize(() => {
   db.run(`ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'pending'`, () => {});
   db.run(`ALTER TABLE cases ADD COLUMN is_compressed INTEGER DEFAULT 0`, () => {});
+  // Each save gets the next version number; the copy it replaces goes to case_versions (issue #130)
+  db.run(`ALTER TABLE cases ADD COLUMN version INTEGER DEFAULT 0`, () => {});
+  db.run(`
+    CREATE TABLE IF NOT EXISTS case_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      case_data TEXT,
+      is_compressed INTEGER DEFAULT 0,
+      version INTEGER DEFAULT 0,
+      saved_at DATETIME,
+      size INTEGER DEFAULT 0,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+  db.run(`CREATE INDEX IF NOT EXISTS case_versions_user ON case_versions(user_id, saved_at)`);
 });
+
+// How many earlier cloud saves each user keeps (plus the newest of each day for CASE_VERSION_DAYS days)
+const CASE_VERSIONS_KEEP = Math.max(0, parseInt(process.env.CASE_VERSIONS_KEEP, 10) || CloudVersions.DEFAULT_KEEP);
+const CASE_VERSION_DAYS = Math.max(0, parseInt(process.env.CASE_VERSION_DAYS, 10) || CloudVersions.DEFAULT_DAYS);
 
 // Increased payload limits to support compressed or base64 embedded payloads
 // Only the case save needs a large body (compressed case with embedded exhibit images), and it
@@ -226,41 +246,99 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 // --- 4. SECURE SINGLE-USER CASE API ENDPOINTS ---
 
 // Save or Update Case (UPSERT bound strictly to req.user.id)
+// `baseVersion` is the cloud version this browser last saved or loaded. When the cloud copy has moved on since (a
+// save from another device or browser), the save is refused with 409 unless `force` is set; either way the copy
+// a save replaces is kept in case_versions (issue #130).
 app.post(CASE_SAVE_PATH, requireAuth, caseJson, (req, res) => {
-  const { caseData, isCompressed } = req.body;
+  const { caseData, isCompressed, baseVersion, force } = req.body;
   if (!caseData) return res.status(400).json({ error: 'No case data provided' });
 
   const jsonString = typeof caseData === 'string' ? caseData : JSON.stringify(caseData);
   const compressedFlag = isCompressed ? 1 : 0;
+  const userId = req.user.id;
 
-  db.run(
-    `INSERT INTO cases (user_id, case_data, is_compressed, updated_at) 
-     VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-     ON CONFLICT(user_id) DO UPDATE SET 
-       case_data = excluded.case_data, 
-       is_compressed = excluded.is_compressed,
-       updated_at = CURRENT_TIMESTAMP`,
-    [req.user.id, jsonString, compressedFlag],
-    function (err) {
-      if (err) {
-        console.error('Case save error:', err);
-        return res.status(500).json({ error: 'Failed to save case to database' });
-      }
-      res.json({ success: true, message: 'Case successfully saved to cloud!' });
+  db.get(`SELECT case_data, is_compressed, updated_at, version FROM cases WHERE user_id = ?`, [userId], (err, row) => {
+    if (err) return res.status(500).json({ error: 'Failed to save case to database' });
+    const current = row ? Number(row.version) || 0 : 0;
+    if (row && !force && Number(baseVersion) !== current) {
+      return res.status(409).json({
+        error: 'The cloud copy was saved from somewhere else since this case last synced.',
+        conflict: true, cloudVersion: current, cloudSavedAt: row.updated_at
+      });
     }
-  );
+    const next = current + 1;
+    const keepOld = (done) => {
+      if (!row) return done();
+      db.run(
+        `INSERT INTO case_versions (user_id, case_data, is_compressed, version, saved_at, size) VALUES (?, ?, ?, ?, ?, ?)`,
+        [userId, row.case_data, row.is_compressed, current, row.updated_at, String(row.case_data || '').length],
+        done
+      );
+    };
+    keepOld((verr) => {
+      if (verr) {
+        console.error('Case version error:', verr);
+        return res.status(500).json({ error: 'Failed to keep the previous cloud copy, so nothing was saved' });
+      }
+      db.run(
+        `INSERT INTO cases (user_id, case_data, is_compressed, updated_at, version)
+         VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           case_data = excluded.case_data,
+           is_compressed = excluded.is_compressed,
+           updated_at = CURRENT_TIMESTAMP,
+           version = excluded.version`,
+        [userId, jsonString, compressedFlag, next],
+        function (serr) {
+          if (serr) {
+            console.error('Case save error:', serr);
+            return res.status(500).json({ error: 'Failed to save case to database' });
+          }
+          pruneCaseVersions(userId);
+          res.json({ success: true, version: next, message: 'Case successfully saved to cloud!' });
+        }
+      );
+    });
+  });
+});
+
+function pruneCaseVersions(userId) {
+  db.all(`SELECT id, saved_at AS savedAt FROM case_versions WHERE user_id = ?`, [userId], (err, rows) => {
+    if (err || !rows) return;
+    const keep = CloudVersions.toKeep(rows, { keep: CASE_VERSIONS_KEEP, days: CASE_VERSION_DAYS });
+    const drop = rows.filter(r => !keep.has(r.id)).map(r => r.id);
+    if (drop.length) db.run(`DELETE FROM case_versions WHERE user_id = ? AND id IN (${drop.map(() => '?').join(',')})`, [userId, ...drop]);
+  });
+}
+
+// Earlier cloud saves, newest first (without their data)
+app.get('/api/case/versions', requireAuth, (req, res) => {
+  db.all(`SELECT id, version, saved_at AS savedAt, size FROM case_versions WHERE user_id = ? ORDER BY saved_at DESC, id DESC`, [req.user.id], (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Failed to list cloud versions' });
+    res.json({ versions: rows || [] });
+  });
+});
+
+// One earlier cloud save, as /api/case/load returns the current one
+app.get('/api/case/versions/:id', requireAuth, (req, res) => {
+  db.get(`SELECT case_data, is_compressed, version, saved_at FROM case_versions WHERE user_id = ? AND id = ?`, [req.user.id, Number(req.params.id)], (err, row) => {
+    if (err) return res.status(500).json({ error: 'Failed to load that version' });
+    if (!row) return res.status(404).json({ error: 'That version was not found.' });
+    res.json({ caseData: row.case_data, isCompressed: row.is_compressed === 1, version: row.version, savedAt: row.saved_at });
+  });
 });
 
 // Load Case (Fetches ONLY the authenticated user's row)
 app.get('/api/case/load', requireAuth, (req, res) => {
-  db.get(`SELECT case_data, is_compressed, updated_at FROM cases WHERE user_id = ?`, [req.user.id], (err, row) => {
+  db.get(`SELECT case_data, is_compressed, updated_at, version FROM cases WHERE user_id = ?`, [req.user.id], (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to load case data' });
     if (!row) return res.status(404).json({ error: 'No cloud case saved yet for this account.' });
 
     res.json({ 
       caseData: row.case_data, 
-      isCompressed: row.is_compressed === 1, 
-      updatedAt: row.updated_at 
+      isCompressed: row.is_compressed === 1,
+      updatedAt: row.updated_at,
+      version: Number(row.version) || 0
     });
   });
 });

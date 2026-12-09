@@ -15,8 +15,7 @@ document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => 
   const button = e.currentTarget;
   button.disabled = true;
   try {
-    await saveCaseToCloud();
-    notify("Saved to the cloud.", "success");
+    if (await saveCaseToCloud()) notify("Saved to the cloud.", "success");
   } catch (err) {
     notify(`Couldn't save to the cloud: ${err.message}`, "error");
   } finally {

@@ -59,6 +59,9 @@ var cloudSyncHash = null;
 
 var cloudSyncedAt = null;
 
+// The cloud copy's version this browser last saved or loaded; a save from elsewhere since then is a conflict (#130)
+var cloudVersion = null;
+
 var saveStatusTimer = null;
 
 var aiAvailable = false;
@@ -132,6 +135,7 @@ if (typeof caseStateLoaded !== 'undefined') window.caseStateLoaded = caseStateLo
 if (typeof saveCaseTimer !== 'undefined') window.saveCaseTimer = saveCaseTimer;
 if (typeof cloudSyncHash !== 'undefined') window.cloudSyncHash = cloudSyncHash;
 if (typeof cloudSyncedAt !== 'undefined') window.cloudSyncedAt = cloudSyncedAt;
+if (typeof cloudVersion !== 'undefined') window.cloudVersion = cloudVersion;
 if (typeof saveStatusTimer !== 'undefined') window.saveStatusTimer = saveStatusTimer;
 if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
 if (typeof documentView !== 'undefined') window.documentView = documentView;
