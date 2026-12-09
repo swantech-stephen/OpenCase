@@ -1,0 +1,527 @@
+// Function Module: openCaseBoard (issue #132)
+// The case board: a full-screen canvas of cards (claims, their elements, facts, exhibits, discovery, notes) to
+// arrange and connect, and a proof chart showing where each element of each claim stands. The model and the proof
+// logic are in case-board.js; this file draws it and handles the mouse, touch and keyboard.
+//
+// Pan: drag the background. Zoom: the wheel, or the - / + buttons. Move a card: drag it (or arrow keys when focused).
+// Connect: drag from a card's ● handle onto another card, then pick how they relate.
+
+window.caseBoardUI = window.caseBoardUI || { tab: "board", hidden: [], focus: null, selectedLink: null, palette: false, query: "" };
+
+window.openCaseBoard = function openCaseBoard(tab) {
+  CaseBoard.boardOf(caseData);
+  if (CaseBoard.prune(caseData)) saveCaseState();
+  if (tab) caseBoardUI.tab = tab;
+  let root = document.getElementById("caseBoard");
+  if (!root) {
+    root = document.createElement("div");
+    root.id = "caseBoard";
+    root.className = "case-board";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    root.setAttribute("aria-label", "Case board");
+    document.body.appendChild(root);
+    // Escape closes the board (the focused element may have been redrawn away, so listen on the document)
+    document.addEventListener("keydown", ev => {
+      if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented) return;
+      if (document.querySelector(".board-link-menu, dialog.app-dialog[open]")) return;
+      closeCaseBoard();
+    });
+  }
+  root.hidden = false;
+  document.body.classList.add("case-board-open");
+  renderCaseBoard();
+  root.querySelector(".board-tab.is-active")?.focus();
+};
+
+window.closeCaseBoard = function closeCaseBoard() {
+  const root = document.getElementById("caseBoard");
+  if (root) root.hidden = true;
+  document.body.classList.remove("case-board-open");
+  saveCaseState();
+};
+
+window.renderCaseBoard = function renderCaseBoard() {
+  const root = document.getElementById("caseBoard");
+  if (!root || root.hidden) return;
+  const ui = caseBoardUI;
+  const board = CaseBoard.boardOf(caseData);
+  const types = Object.entries(CaseBoard.CARD_TYPES);
+  root.innerHTML = `
+    <div class="board-toolbar">
+      <h2 class="board-title">Case board</h2>
+      <div class="board-tabs" role="tablist" aria-label="Board views">
+        <button type="button" role="tab" class="board-tab${ui.tab === "board" ? " is-active" : ""}" aria-selected="${ui.tab === "board"}" onclick="caseBoardUI.tab='board'; renderCaseBoard()">Board</button>
+        <button type="button" role="tab" class="board-tab${ui.tab === "chart" ? " is-active" : ""}" aria-selected="${ui.tab === "chart"}" onclick="caseBoardUI.tab='chart'; renderCaseBoard()">Proof chart</button>
+      </div>
+      ${ui.tab === "board" ? `
+        <button type="button" class="btn" aria-pressed="${ui.palette}" onclick="caseBoardUI.palette=!caseBoardUI.palette; renderCaseBoard()">${icon("plus")} Add to board</button>
+        <button type="button" class="btn" onclick="caseBoardAddNote()">${icon("edit")} Note</button>
+        <label class="board-inline">Arrange
+          <select class="field-input" onchange="caseBoardArrange(this.value); this.value=''">
+            <option value="">…</option><option value="claims">by claim</option><option value="timeline">by timeline</option>
+          </select>
+        </label>
+        <span class="board-zoom">
+          <button type="button" class="btn btn-icon" onclick="caseBoardZoom(1/1.2)" aria-label="Zoom out">−</button>
+          <span class="board-zoom-value">${Math.round(board.view.zoom * 100)}%</span>
+          <button type="button" class="btn btn-icon" onclick="caseBoardZoom(1.2)" aria-label="Zoom in">+</button>
+          <button type="button" class="btn" onclick="caseBoardFit()">Fit</button>
+        </span>
+        ${ui.focus ? `<button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
+        <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>`}
+      <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
+    </div>
+    ${ui.tab === "board" ? `
+    <div class="board-filters" aria-label="Show on the board">
+      ${types.map(([type, t]) => `<label class="board-filter"><input type="checkbox" ${ui.hidden.includes(type) ? "" : "checked"} onchange="caseBoardToggleType('${type}', this.checked)"> ${esc(t.plural)}</label>`).join("")}
+      <span class="board-legend">${CaseBoard.LINK_TYPES.map(l => `<span class="board-legend-item link-${l.id}" title="${esc(l.help)}">${esc(l.label)}</span>`).join("")}<span class="board-legend-item is-proposed" title="Suggested by the agent: accept or reject it">suggested</span></span>
+    </div>
+    <div class="board-body">
+      ${ui.palette ? caseBoardPaletteHtml() : ""}
+      <div class="board-viewport" tabindex="-1">
+        <div class="board-stage" style="transform: translate(${board.view.x}px, ${board.view.y}px) scale(${board.view.zoom})">
+          <svg class="board-links" aria-hidden="true"><defs>
+            ${CaseBoard.LINK_TYPES.map(l => `<marker id="arrow-${l.id}" class="link-${l.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>`).join("")}
+          </defs></svg>
+          <div class="board-cards">${caseBoardCardsHtml()}</div>
+        </div>
+        ${board.cards.length ? "" : `<div class="board-empty"><p>The board is empty. Use <strong>Add to board</strong> to put claims, facts and exhibits on it, or start from your claims:</p>
+          <button type="button" class="btn btn-primary" onclick="caseBoardStart()">Add every claim with its usual elements</button></div>`}
+      </div>
+    </div>` : `<div class="board-chart">${proofChartHtml()}</div>`}
+  `;
+  if (ui.tab === "board") {
+    caseBoardDrawLinks();
+    caseBoardWire(root);
+  }
+};
+
+// --- Cards ------------------------------------------------------------------------------------------
+
+window.caseBoardVisibleCards = function caseBoardVisibleCards() {
+  const board = CaseBoard.boardOf(caseData);
+  let cards = board.cards.filter(c => !caseBoardUI.hidden.includes(c.type));
+  if (caseBoardUI.focus) {
+    const keep = new Set([caseBoardUI.focus]);
+    board.links.forEach(l => {
+      if (l.from === caseBoardUI.focus) keep.add(l.to);
+      if (l.to === caseBoardUI.focus) keep.add(l.from);
+    });
+    cards = cards.filter(c => keep.has(c.id));
+  }
+  return cards;
+};
+
+window.caseBoardCardsHtml = function caseBoardCardsHtml() {
+  const board = CaseBoard.boardOf(caseData);
+  return caseBoardVisibleCards().map(card => {
+    const d = CaseBoard.describe(caseData, card);
+    const status = card.type === "element" ? CaseBoard.STATUSES[d.status] : null;
+    const factStatus = card.type === "event" ? d.status : "";
+    const count = card.type === "count" ? caseData.counts.find(c => c.id === card.key) : null;
+    const hasElements = count && board.elements.some(e => e.countKey === count.id);
+    const suggestions = count && !hasElements ? CaseBoard.suggestedElements(count) : [];
+    return `
+      <div class="board-card type-${card.type}${status ? ` status-${d.status}` : ""}${factStatus ? ` fact-${factStatus.toLowerCase()}` : ""}${caseBoardUI.focus === card.id ? " is-focus" : ""}"
+        data-card="${card.id}" style="left:${card.x}px; top:${card.y}px" tabindex="0"
+        aria-label="${esc(`${d.label}: ${d.title}${status ? `, ${status.label}` : ""}${factStatus ? `, ${factStatus}` : ""}`)}">
+        <div class="board-card-head">
+          <span class="board-card-type">${esc(d.label)}</span>
+          ${status ? `<span class="board-badge status-${d.status}" title="${esc(status.help)}">${esc(status.label)}</span>` : ""}
+          ${factStatus ? `<span class="board-badge fact-${factStatus.toLowerCase()}" title="The other side's response">${esc(factStatus)}</span>` : ""}
+          <span class="board-card-actions">
+            <button type="button" class="board-mini" data-action="focus" title="Show only this card and what it connects to" aria-label="Focus on this card">◎</button>
+            <button type="button" class="board-mini" data-action="remove" title="Take off the board${card.type === "element" || card.type === "note" ? " (deletes it)" : ""}" aria-label="Remove from board">×</button>
+          </span>
+        </div>
+        <div class="board-card-title">${esc(d.title)}</div>
+        ${d.detail ? `<div class="board-card-detail">${esc(d.detail)}</div>` : ""}
+        ${card.type === "count" ? `<div class="board-card-buttons">
+          <button type="button" class="btn btn-small" data-action="add-element">${icon("plus")} Element</button>
+          ${suggestions.length ? `<button type="button" class="btn btn-small" data-action="usual-elements" title="${esc(suggestions.join("; "))}">Usual elements (${suggestions.length})</button>` : ""}
+        </div>` : ""}
+        ${card.type === "element" || card.type === "note" ? `<div class="board-card-buttons"><button type="button" class="btn btn-small" data-action="edit">${icon("edit")} Edit</button></div>` : ""}
+        <button type="button" class="board-connect" data-action="connect" title="Drag onto another card to connect them" aria-label="Connect from this card">●</button>
+      </div>`;
+  }).join("") + caseBoardLinkLabelsHtml();
+};
+
+window.caseBoardLinkLabelsHtml = function caseBoardLinkLabelsHtml() {
+  const board = CaseBoard.boardOf(caseData);
+  const shown = new Set(caseBoardVisibleCards().map(c => c.id));
+  // An element's line to its own claim is drawn but needs no label
+  const cardById = new Map(board.cards.map(c => [c.id, c]));
+  const isPartOf = l => {
+    const a = cardById.get(l.from), b = cardById.get(l.to);
+    return l.type === "related" && a && b && a.type === "element" && b.type === "count" && board.elements.some(e => e.id === a.key && e.countKey === b.key);
+  };
+  return board.links.filter(l => shown.has(l.from) && shown.has(l.to) && !isPartOf(l)).map(l => {
+    const type = CaseBoard.LINK_TYPES.find(t => t.id === l.type) || CaseBoard.LINK_TYPES[1];
+    const selected = caseBoardUI.selectedLink === l.id;
+    return `<div class="board-link-label link-${l.type}${l.proposed ? " is-proposed" : ""}${selected ? " is-selected" : ""}" data-link="${l.id}" title="${esc(l.note || type.help)}">
+      <button type="button" class="board-link-name" data-action="select-link">${esc(type.label)}${l.proposed ? " ?" : ""}</button>
+      ${l.proposed ? `<button type="button" class="board-mini" data-action="accept-link" title="Accept the agent's suggestion" aria-label="Accept">✓</button><button type="button" class="board-mini" data-action="remove-link" title="Reject it" aria-label="Reject">✕</button>`
+        : selected ? `<select class="board-link-type" data-action="link-type" aria-label="Kind of link">${CaseBoard.LINK_TYPES.map(t => `<option value="${t.id}"${t.id === l.type ? " selected" : ""}>${esc(t.label)}</option>`).join("")}</select><button type="button" class="board-mini" data-action="remove-link" aria-label="Delete link">✕</button>` : ""}
+    </div>`;
+  }).join("");
+};
+
+// Draws the links as arrows between card centres, and places their labels halfway
+window.caseBoardDrawLinks = function caseBoardDrawLinks() {
+  const root = document.getElementById("caseBoard");
+  const svg = root && root.querySelector(".board-links");
+  if (!svg) return;
+  const board = CaseBoard.boardOf(caseData);
+  const box = id => {
+    const el = root.querySelector(`.board-card[data-card="${id}"]`);
+    return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
+  };
+  // The point where the line from the centre of `a` towards `p` leaves `a`'s box
+  const edge = (a, p) => {
+    const cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+    const dx = p.x - cx, dy = p.y - cy;
+    if (!dx && !dy) return { x: cx, y: cy };
+    const s = Math.min(Math.abs((a.w / 2) / (dx || 1e-9)), Math.abs((a.h / 2) / (dy || 1e-9)));
+    return { x: cx + dx * s, y: cy + dy * s };
+  };
+  let maxX = 0, maxY = 0;
+  root.querySelectorAll(".board-card").forEach(el => { maxX = Math.max(maxX, el.offsetLeft + el.offsetWidth); maxY = Math.max(maxY, el.offsetTop + el.offsetHeight); });
+  svg.setAttribute("width", maxX + 400);
+  svg.setAttribute("height", maxY + 400);
+  const paths = board.links.map(l => {
+    const a = box(l.from), b = box(l.to);
+    if (!a || !b) return "";
+    const p1 = edge(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    const p2 = edge(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 });
+    const label = root.querySelector(`.board-link-label[data-link="${l.id}"]`);
+    if (label) { label.style.left = `${(p1.x + p2.x) / 2}px`; label.style.top = `${(p1.y + p2.y) / 2}px`; }
+    return `<path class="board-link link-${l.type}${l.proposed ? " is-proposed" : ""}" d="M${p1.x},${p1.y} L${p2.x},${p2.y}" marker-end="url(#arrow-${l.type})"/>`;
+  }).join("");
+  svg.querySelectorAll("path.board-link, line.board-temp").forEach(p => p.remove());
+  svg.insertAdjacentHTML("beforeend", paths);
+};
+
+// --- Mouse, touch and keys ------------------------------------------------------------------------
+
+window.caseBoardWire = function caseBoardWire(root) {
+  const viewport = root.querySelector(".board-viewport");
+  if (!viewport) return;
+  const board = CaseBoard.boardOf(caseData);
+  const stage = root.querySelector(".board-stage");
+  const toStage = ev => {
+    const r = viewport.getBoundingClientRect();
+    return { x: (ev.clientX - r.left - board.view.x) / board.view.zoom, y: (ev.clientY - r.top - board.view.y) / board.view.zoom };
+  };
+  const applyView = () => {
+    stage.style.transform = `translate(${board.view.x}px, ${board.view.y}px) scale(${board.view.zoom})`;
+    const z = root.querySelector(".board-zoom-value");
+    if (z) z.textContent = `${Math.round(board.view.zoom * 100)}%`;
+  };
+
+  viewport.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const r = viewport.getBoundingClientRect();
+    caseBoardZoom(ev.deltaY < 0 ? 1.1 : 1 / 1.1, { x: ev.clientX - r.left, y: ev.clientY - r.top }, true);
+    applyView();
+  }, { passive: false });
+
+  viewport.addEventListener("click", ev => {
+    const action = ev.target.closest("[data-action]");
+    if (!action) return;
+    const cardEl = ev.target.closest(".board-card");
+    const linkEl = ev.target.closest(".board-link-label");
+    const card = cardEl && board.cards.find(c => c.id === cardEl.dataset.card);
+    const linkId = linkEl && linkEl.dataset.link;
+    switch (action.dataset.action) {
+      case "remove":
+        if (card) { CaseBoard.removeCard(caseData, card.id); if (caseBoardUI.focus === card.id) caseBoardUI.focus = null; caseBoardChanged(); }
+        break;
+      case "focus":
+        caseBoardUI.focus = caseBoardUI.focus === card.id ? null : card.id;
+        renderCaseBoard();
+        break;
+      case "add-element": caseBoardEditText("New element", "What must be proven, e.g. \"They breached the lease\"", "", text => { CaseBoard.addElement(caseData, card.key, text); caseBoardChanged(); }); break;
+      case "usual-elements": {
+        const count = caseData.counts.find(c => c.id === card.key);
+        CaseBoard.suggestedElements(count).forEach(text => CaseBoard.addElement(caseData, card.key, text));
+        caseBoardChanged();
+        break;
+      }
+      case "edit": {
+        const isEl = card.type === "element";
+        const list = isEl ? board.elements : board.notes;
+        const item = list.find(x => x.id === card.key);
+        caseBoardEditText(isEl ? "Edit element" : "Edit note", "", item ? item.text : "", text => {
+          if (isEl) CaseBoard.setElementText(caseData, card.key, text); else CaseBoard.setNoteText(caseData, card.key, text);
+          caseBoardChanged();
+        });
+        break;
+      }
+      case "select-link":
+        caseBoardUI.selectedLink = caseBoardUI.selectedLink === linkId ? null : linkId;
+        renderCaseBoard();
+        break;
+      case "accept-link": CaseBoard.acceptLink(caseData, linkId); caseBoardChanged(); break;
+      case "remove-link": CaseBoard.removeLink(caseData, linkId); caseBoardUI.selectedLink = null; caseBoardChanged(); break;
+    }
+  });
+  viewport.addEventListener("change", ev => {
+    if (ev.target.dataset.action !== "link-type") return;
+    const link = board.links.find(l => l.id === ev.target.closest(".board-link-label").dataset.link);
+    if (link) { link.type = ev.target.value; caseBoardChanged(); }
+  });
+
+  // Dragging: the background pans, a card moves, a card's ● handle draws a link
+  viewport.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0) return;
+    const handle = ev.target.closest(".board-connect");
+    const cardEl = ev.target.closest(".board-card");
+    if (!handle && (ev.target.closest("button, select, input, textarea, .board-link-label"))) return;
+    ev.preventDefault();
+    const start = { x: ev.clientX, y: ev.clientY };
+    let moved = false;
+    if (handle && cardEl) {
+      const from = board.cards.find(c => c.id === cardEl.dataset.card);
+      const svg = root.querySelector(".board-links");
+      const a = { x: cardEl.offsetLeft + cardEl.offsetWidth / 2, y: cardEl.offsetTop + cardEl.offsetHeight / 2 };
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("class", "board-temp");
+      line.setAttribute("x1", a.x); line.setAttribute("y1", a.y); line.setAttribute("x2", a.x); line.setAttribute("y2", a.y);
+      svg.appendChild(line);
+      const move = e => { const p = toStage(e); line.setAttribute("x2", p.x); line.setAttribute("y2", p.y); };
+      const up = e => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        line.remove();
+        const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".board-card");
+        if (target && target.dataset.card !== from.id) caseBoardChooseLink(from.id, target.dataset.card, e.clientX, e.clientY);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      return;
+    }
+    if (cardEl) {
+      const card = board.cards.find(c => c.id === cardEl.dataset.card);
+      const origin = { x: card.x, y: card.y };
+      const move = e => {
+        const dx = (e.clientX - start.x) / board.view.zoom, dy = (e.clientY - start.y) / board.view.zoom;
+        if (!moved && Math.hypot(dx, dy) < 3) return;
+        moved = true;
+        card.x = Math.round(origin.x + dx); card.y = Math.round(origin.y + dy);
+        cardEl.style.left = `${card.x}px`; cardEl.style.top = `${card.y}px`;
+        caseBoardDrawLinks();
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        if (moved) saveCaseState(); else cardEl.focus();
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      return;
+    }
+    const origin = { x: board.view.x, y: board.view.y };
+    viewport.classList.add("is-panning");
+    const move = e => { board.view.x = origin.x + e.clientX - start.x; board.view.y = origin.y + e.clientY - start.y; applyView(); };
+    const up = () => {
+      viewport.classList.remove("is-panning");
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      saveCaseState();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+
+  // Arrow keys move the focused card; Enter on a card focuses it
+  viewport.addEventListener("keydown", ev => {
+    const cardEl = ev.target.classList && ev.target.classList.contains("board-card") ? ev.target : null;
+    if (!cardEl) return;
+    const card = board.cards.find(c => c.id === cardEl.dataset.card);
+    const step = ev.shiftKey ? 50 : 10;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
+    if (d) {
+      ev.preventDefault();
+      CaseBoard.moveCard(caseData, card.id, card.x + d[0], card.y + d[1]);
+      cardEl.style.left = `${card.x}px`; cardEl.style.top = `${card.y}px`;
+      caseBoardDrawLinks();
+      saveCaseState();
+    }
+  });
+};
+
+// After a change to the board: save, redraw, and refresh the rest of the app
+window.caseBoardChanged = function caseBoardChanged() {
+  saveCaseState();
+  renderCaseBoard();
+};
+
+// The menu of link kinds shown where a drag ended
+window.caseBoardChooseLink = function caseBoardChooseLink(fromId, toId, clientX, clientY) {
+  document.querySelector(".board-link-menu")?.remove();
+  const menu = document.createElement("div");
+  menu.className = "board-link-menu";
+  menu.setAttribute("role", "menu");
+  menu.style.left = `${clientX}px`;
+  menu.style.top = `${clientY}px`;
+  menu.innerHTML = `<div class="board-link-menu-title">How are they connected?</div>${CaseBoard.LINK_TYPES.map(t =>
+    `<button type="button" role="menuitem" class="board-link-menu-item link-${t.id}" data-type="${t.id}"><strong>${esc(t.label)}</strong> <span class="muted">${esc(t.help)}</span></button>`).join("")}
+    <button type="button" role="menuitem" class="board-link-menu-item" data-type="">Cancel</button>`;
+  document.body.appendChild(menu);
+  const close = () => { menu.remove(); document.removeEventListener("keydown", onKey, true); };
+  const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  document.addEventListener("keydown", onKey, true);
+  menu.addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-type]");
+    if (!btn) return;
+    if (btn.dataset.type) {
+      CaseBoard.connect(caseData, fromId, toId, btn.dataset.type);
+      caseBoardChanged();
+    }
+    close();
+  });
+  menu.querySelector("button")?.focus();
+};
+
+window.caseBoardEditText = async function caseBoardEditText(title, placeholder, value, done) {
+  const box = document.createElement("div");
+  box.innerHTML = `<textarea class="field-input board-edit-text" rows="3" placeholder="${esc(placeholder)}">${esc(value)}</textarea>`;
+  const choice = await openDialog({ title, content: box, actions: [{ label: "Cancel", value: "cancel" }, { label: "Save", value: "save", variant: "primary" }] });
+  const text = box.querySelector("textarea").value.trim();
+  if (choice === "save" && text) done(text);
+};
+
+window.caseBoardZoom = function caseBoardZoom(factor, around, quiet) {
+  const board = CaseBoard.boardOf(caseData);
+  const viewport = document.querySelector("#caseBoard .board-viewport");
+  const r = viewport ? viewport.getBoundingClientRect() : { width: 800, height: 600 };
+  const p = around || { x: r.width / 2, y: r.height / 2 };
+  const zoom = Math.min(2.5, Math.max(0.2, board.view.zoom * factor));
+  board.view.x = p.x - (p.x - board.view.x) * (zoom / board.view.zoom);
+  board.view.y = p.y - (p.y - board.view.y) * (zoom / board.view.zoom);
+  board.view.zoom = zoom;
+  if (!quiet) renderCaseBoard();
+};
+
+window.caseBoardFit = function caseBoardFit() {
+  const board = CaseBoard.boardOf(caseData);
+  const viewport = document.querySelector("#caseBoard .board-viewport");
+  const cards = caseBoardVisibleCards();
+  if (!viewport || !cards.length) return;
+  const minX = Math.min(...cards.map(c => c.x)), minY = Math.min(...cards.map(c => c.y));
+  const maxX = Math.max(...cards.map(c => c.x + 240)), maxY = Math.max(...cards.map(c => c.y + 140));
+  const r = viewport.getBoundingClientRect();
+  const zoom = Math.min(1.5, Math.max(0.2, Math.min((r.width - 40) / (maxX - minX), (r.height - 40) / (maxY - minY))));
+  board.view = { zoom, x: 20 - minX * zoom, y: 20 - minY * zoom };
+  renderCaseBoard();
+};
+
+window.caseBoardArrange = function caseBoardArrange(mode) {
+  if (!mode) return;
+  CaseBoard.autoLayout(caseData, mode);
+  saveCaseState();
+  renderCaseBoard();
+  caseBoardFit();
+};
+
+window.caseBoardToggleType = function caseBoardToggleType(type, shown) {
+  caseBoardUI.hidden = caseBoardUI.hidden.filter(t => t !== type);
+  if (!shown) caseBoardUI.hidden.push(type);
+  renderCaseBoard();
+};
+
+window.caseBoardAddNote = function caseBoardAddNote() {
+  caseBoardEditText("New note", "A theory, a question, something to find…", "", text => {
+    const board = CaseBoard.boardOf(caseData);
+    CaseBoard.addNote(caseData, text, { x: (60 - board.view.x) / board.view.zoom, y: (60 - board.view.y) / board.view.zoom });
+    caseBoardChanged();
+  });
+};
+
+// Every claim on the board with the usual elements for it, laid out by claim
+window.caseBoardStart = function caseBoardStart() {
+  if (!(caseData.counts || []).length) {
+    notify("Add the case's counts first (Counts section), or add facts and exhibits with Add to board.", "info");
+    caseBoardUI.palette = true;
+    renderCaseBoard();
+    return;
+  }
+  const board = CaseBoard.boardOf(caseData);
+  caseData.counts.forEach(count => {
+    if (!count.id) return;
+    CaseBoard.addCard(caseData, "count", count.id);
+    if (!board.elements.some(e => e.countKey === count.id)) CaseBoard.suggestedElements(count).forEach(t => CaseBoard.addElement(caseData, count.id, t));
+  });
+  caseBoardArrange("claims");
+};
+
+// --- Adding items ----------------------------------------------------------------------------------
+
+window.caseBoardPaletteHtml = function caseBoardPaletteHtml() {
+  const board = CaseBoard.boardOf(caseData);
+  const onBoard = new Set(board.cards.map(c => `${c.type}:${c.key}`));
+  const q = caseBoardUI.query.toLowerCase();
+  const items = CaseBoard.catalog(caseData).filter(i => !onBoard.has(`${i.type}:${i.key}`) && i.type !== "element" && i.type !== "note")
+    .filter(i => !q || `${i.label} ${i.title}`.toLowerCase().includes(q));
+  const groups = Object.entries(CaseBoard.CARD_TYPES).map(([type, t]) => ({ type, t, items: items.filter(i => i.type === type) })).filter(g => g.items.length);
+  return `<aside class="board-palette" aria-label="Add to board">
+    <input type="search" class="field-input" placeholder="Find a claim, fact, exhibit…" value="${esc(caseBoardUI.query)}" oninput="caseBoardUI.query=this.value; renderCaseBoard(); document.querySelector('.board-palette input').focus(); document.querySelector('.board-palette input').setSelectionRange(this.value.length, this.value.length)">
+    ${groups.length ? groups.map(g => `
+      <div class="board-palette-group">
+        <div class="board-palette-head"><span>${esc(g.t.plural)} (${g.items.length})</span>
+          <button type="button" class="btn btn-small" onclick="caseBoardAddAll('${g.type}')">Add all</button></div>
+        ${g.items.map(i => `<button type="button" class="board-palette-item" onclick="caseBoardAdd('${g.type}', '${esc(i.key)}')" title="${esc(i.title)}"><strong>${esc(i.label)}</strong> ${esc(i.title)}</button>`).join("")}
+      </div>`).join("") : `<p class="muted">${q ? "Nothing matches." : "Everything is on the board."}</p>`}
+  </aside>`;
+};
+
+window.caseBoardAdd = function caseBoardAdd(type, key) {
+  const board = CaseBoard.boardOf(caseData);
+  const viewport = document.querySelector("#caseBoard .board-viewport");
+  const r = viewport ? viewport.getBoundingClientRect() : { width: 600, height: 400 };
+  const jitter = (board.cards.length % 6) * 24;
+  CaseBoard.addCard(caseData, type, key, { x: (r.width / 2 - 115 - board.view.x) / board.view.zoom + jitter, y: (r.height / 2 - 60 - board.view.y) / board.view.zoom + jitter });
+  caseBoardChanged();
+};
+
+window.caseBoardAddAll = function caseBoardAddAll(type) {
+  const board = CaseBoard.boardOf(caseData);
+  const onBoard = new Set(board.cards.map(c => `${c.type}:${c.key}`));
+  CaseBoard.catalog(caseData).filter(i => i.type === type && !onBoard.has(`${i.type}:${i.key}`)).forEach(i => CaseBoard.addCard(caseData, i.type, i.key));
+  CaseBoard.autoLayout(caseData, type === "event" ? "timeline" : "claims");
+  saveCaseState();
+  renderCaseBoard();
+  caseBoardFit();
+};
+
+// --- Proof chart -----------------------------------------------------------------------------------
+
+window.proofChartHtml = function proofChartHtml() {
+  const chart = CaseBoard.proofChart(caseData);
+  if (!chart.length) return `<p class="muted board-chart-empty">The case has no counts yet. Add them in the Counts section, then their elements on the board.</p>`;
+  const list = items => (items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : `<span class="muted">—</span>`);
+  const totals = chart.reduce((t, c) => { c.elements.forEach(e => { t[e.status] = (t[e.status] || 0) + 1; }); return t; }, {});
+  return `
+    <p class="board-chart-summary">${Object.entries(CaseBoard.STATUSES).map(([k, s]) => `<span class="board-badge status-${k}">${esc(s.label)}: ${totals[k] || 0}</span>`).join(" ")}</p>
+    ${chart.map(c => `
+      <section class="board-chart-count">
+        <h3>${esc(c.label)}: ${esc(c.title)} ${c.gaps ? `<span class="board-badge status-none">${c.gaps} to shore up</span>` : c.elements.length ? `<span class="board-badge status-admitted">Every element proven</span>` : ""}</h3>
+        ${c.elements.length ? `<table class="board-chart-table">
+          <thead><tr><th scope="col">Element</th><th scope="col">Status</th><th scope="col">Admissions</th><th scope="col">Exhibits</th><th scope="col">Facts</th><th scope="col">Discovery</th><th scope="col">Against</th><th scope="col">Next step</th></tr></thead>
+          <tbody>${c.elements.map(e => `<tr class="status-${e.status}">
+            <th scope="row">${esc(e.text)}</th>
+            <td><span class="board-badge status-${e.status}">${esc(CaseBoard.STATUSES[e.status].label)}</span></td>
+            <td>${list(e.admissions)}</td><td>${list(e.exhibits)}</td><td>${list(e.facts)}</td><td>${list(e.discovery)}</td><td>${list(e.against)}</td>
+            <td>${esc(CaseBoard.gapAdvice(e)) || `<span class="muted">—</span>`}</td></tr>`).join("")}</tbody>
+        </table>` : `<p class="muted">No elements yet. On the board, use <strong>Element</strong> or <strong>Usual elements</strong> on this claim's card.</p>`}
+      </section>`).join("")}`;
+};
+
+window.printProofChart = function printProofChart() {
+  document.body.classList.add("printing-proof-chart");
+  const done = () => { document.body.classList.remove("printing-proof-chart"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 1000);
+};
