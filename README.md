@@ -52,7 +52,7 @@ An event's place comes from its **Location** (in the event's edit form: coordina
 
 ### Chat and an agent that works on the case
 
-With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents and finding discovery requests the ingest missed, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
+With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed and answering requests for production, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
 
 <img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
 
@@ -185,7 +185,8 @@ While an AI provider is connected, the chat button in the bottom-right corner op
   - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
   - cite an exhibit in an existing event;
   - put a custom tag on an exhibit, such as "damages";
-  - find discovery requests the **Ingest** button missed. Ask, for example, "find the interrogatories that weren't ingested". It checks each discovery document against the case, reads the pages where a number is missing, and adds the request in its numbered place, or fills in a response the case lacks. It only adds wording the document actually contains.
+  - find discovery requests the **Ingest** button missed. Ask, for example, "find the interrogatories that weren't ingested". It checks each discovery document against the case, reads the pages where a number is missing, and adds the request in its numbered place, or fills in a response the case lacks. It only adds wording the document actually contains;
+  - answer the other side's requests for production. Ask, for example, "answer their requests for production and give me the files". It reads each request and the exhibits, links the ones that answer it, writes the responses still blank (what was produced, or that nothing responsive exists), can set the Bates numbering when you ask, and downloads the production zip. It never changes a response you've written, and it asks you when an exhibit's fit or an objection is a judgment call.
 
   Each step shows in the chat with a **Show** link to the document or event. When a decision is yours it asks you in the chat; your reply carries on the work.
 

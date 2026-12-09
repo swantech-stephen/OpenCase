@@ -136,6 +136,97 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       };
     }
 
+    case "link_exhibits_to_request": {
+      const keysFor = refs => {
+        const keys = [];
+        for (const ref of Array.isArray(refs) ? refs : []) {
+          const found = exhibitFor(ref);
+          if (found.error) return { error: found.error };
+          keys.push(ProductionExport.keyOf(found.ex));
+        }
+        return { keys };
+      };
+      const add = keysFor(args.exhibitIds);
+      if (add.error) return fail(add.error);
+      const drop = keysFor(args.removeExhibitIds);
+      if (drop.error) return fail(drop.error);
+      if (!add.keys.length && !drop.keys.length && !args.replace) return fail("Name the exhibits to link (exhibitIds) or unlink (removeExhibitIds).");
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const out = ProductionExport.linkExhibits(caseData, args.requestNumber, add.keys, { replace: Boolean(args.replace), remove: drop.keys });
+      if (out.error) { run.edits -= 1; return fail(out.error); }
+      const labelOf = key => (exhibits.find(ex => ex.uid === key) || {}).id || key;
+      const linked = out.exhibits.map(labelOf);
+      renderAll();
+      const text = add.keys.length
+        ? `Linked ${add.keys.map(labelOf).join(", ")} to RFP ${out.request.number}`
+        : `Updated the exhibits for RFP ${out.request.number}: ${linked.length ? linked.join(", ") : "none"}`;
+      logAI("Agent: Production Link", `${text} (now ${linked.join(", ") || "none"})`);
+      return {
+        result: { request: out.request.number, linkedExhibits: linked },
+        step: { text, ...(add.keys.length === 1 ? { ref: labelOf(add.keys[0]) } : {}) }
+      };
+    }
+
+    case "write_production_response": {
+      const request = ProductionExport.requests(caseData).find(r => r.number === Number(args.requestNumber));
+      if (!request) return fail(`RFP ${args.requestNumber} not found. Call get_production_requests for their numbers.`);
+      if (request.response) return fail(`RFP ${request.number} already has a response. Only the user changes a response that's written.`);
+      let text = String(args.text || "").trim().slice(0, 4000);
+      if (!text) {
+        const plan = ProductionExport.plan(caseData);
+        text = ProductionExport.responseFor(request.exhibits.map(k => plan.find(e => e.ex.uid === k)).filter(Boolean));
+        if (!text) return fail(`No exhibits are linked to RFP ${request.number}. Link them first, or give the response's text.`);
+      }
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const item = caseData.documentRequests[request.index];
+      item.response = text;
+      item.status = DiscoveryIngest.responseStatusFor("documentRequests", text);
+      renderAll();
+      logAI("Agent: Production Response", `RFP ${request.number}: ${text}`);
+      return { result: { request: request.number, response: text }, step: { text: `Wrote the response to RFP ${request.number}: ${text.length > 140 ? `${text.slice(0, 139)}…` : text}` } };
+    }
+
+    case "set_bates_numbering": {
+      const current = BatesNumbering.getBatesConfig(caseData);
+      const prefix = typeof args.prefix === "string" ? args.prefix.trim().slice(0, 20) : current.prefix;
+      const startNumber = parseInt(args.startNumber, 10) > 0 ? parseInt(args.startNumber, 10) : current.startNumber;
+      const digits = Math.min(12, parseInt(args.digits, 10) > 0 ? parseInt(args.digits, 10) : current.digits);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      caseData.batesConfig = { ...(caseData.batesConfig || {}), prefix, startNumber, digits };
+      BatesNumbering.updateCaseBates(caseData);
+      renderAll();
+      const first = BatesNumbering.formatBates(startNumber, prefix, digits);
+      logAI("Agent: Bates Numbering", `Prefix "${prefix}", from ${first}`);
+      return { result: { prefix, startNumber, digits, firstNumber: first }, step: { text: `Set Bates numbering to start at ${first}` } };
+    }
+
+    case "download_production": {
+      const hasRequests = ProductionExport.requests(caseData).length > 0;
+      const forRequests = typeof args.forRequests === "boolean" ? args.forRequests : hasRequests;
+      let keys = null;
+      if (!forRequests && Array.isArray(args.exhibitIds) && args.exhibitIds.length) {
+        keys = [];
+        for (const ref of args.exhibitIds) {
+          const found = exhibitFor(ref);
+          if (found.error) return fail(found.error);
+          keys.push(ProductionExport.keyOf(found.ex));
+        }
+      }
+      if (run.downloaded) return fail("The production was already downloaded in this run. Tell the user where it is instead.");
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      run.downloaded = true;
+      const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses) });
+      if (!outcome.ok) return fail(outcome.message);
+      return {
+        result: { downloaded: outcome.zipName, exhibits: outcome.exhibits, files: outcome.files.slice(0, 60), requestsWithDocuments: outcome.answered, requests: outcome.requests, responsesFilled: outcome.filled, noOriginalStored: outcome.fellBack },
+        step: { text: `Downloaded the production: ${outcome.message.replace(/^Downloaded /, "")}` }
+      };
+    }
+
     case "add_discovery_request": {
       const found = DiscoveryAudit.findDocument(caseData, args.document);
       if (!found) return fail(`Document "${args.document}" not found. Call read_document without a document to list them.`);

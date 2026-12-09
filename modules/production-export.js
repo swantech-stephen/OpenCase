@@ -109,6 +109,22 @@
     return true;
   }
 
+  /**
+   * Links exhibits (by key) to their request numbered `number`: added to its links, or in place of them with
+   * `replace`; keys in `remove` are taken off. Returns { ok, request, exhibits } or { error }.
+   */
+  function linkExhibits(caseData, number, keys, { replace = false, remove = [] } = {}) {
+    const request = requests(caseData).find(r => r.number === Number(number));
+    if (!request) {
+      const count = requests(caseData).length;
+      return { error: count ? `RFP ${number} not found: their requests for production are numbered 1 to ${count}.` : "The case has none of their requests for production." };
+    }
+    const drop = new Set(remove || []);
+    const next = [...(replace ? [] : request.exhibits), ...(keys || [])].filter(k => !drop.has(k));
+    setResponsive(caseData, request.index, next);
+    return { ok: true, request, exhibits: [...new Set(next)] };
+  }
+
   /** The folder for a request: "RFP 03 - All invoices for landscaping", numbers padded so folders sort in order. */
   function folderFor(number, text, highest = number) {
     const digits = String(Math.max(highest, number)).length;
@@ -317,5 +333,5 @@
     return null;
   }
 
-  return { sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
+  return { sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 };
 });

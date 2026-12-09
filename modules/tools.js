@@ -96,6 +96,14 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "get_production_requests",
+      description: "List the other side's requests for production (RFP 1, 2, …) with each one's current response and the exhibits linked to it as responsive (with their Bates ranges and whether the original file is stored). Also gives the case's Bates settings.",
+      parameters: { type: "object", properties: {} }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_action_items",
       description: "List what the case still needs, as the Actions required panel shows it: discovery served on us that awaits our response (with due dates) and exhibits the user hasn't described yet.",
       parameters: { type: "object", properties: {} }
@@ -162,6 +170,9 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
       break;
     case "get_action_items":
       message = "Checking what the case still needs…";
+      break;
+    case "get_production_requests":
+      message = "Reading their requests for production and what answers each…";
       break;
     case "read_document":
       message = args.document
@@ -321,6 +332,29 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         total: (caseData.timeline || []).length,
         events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
       };
+
+    case "get_production_requests": {
+      const plan = ProductionExport.plan(caseData);
+      const byKey = new Map(plan.map(e => [ProductionExport.keyOf(e.ex), e]));
+      const requests = ProductionExport.requests(caseData);
+      const bates = BatesNumbering.getBatesConfig(caseData);
+      if (!requests.length) return { requests: [], note: "The case has none of the other side's requests for production.", bates };
+      return {
+        bates,
+        evidenceCount: plan.length,
+        requests: requests.map(r => ({
+          number: r.number,
+          text: r.text,
+          response: r.response,
+          linkedExhibits: r.exhibits.map(k => byKey.get(k)).filter(Boolean).map(e => ({
+            exhibit: e.label,
+            file: ProductionExport.sourceOf(e.ex),
+            bates: e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} – ${e.batesEnd}` : e.batesStart,
+            originalStored: e.originals.length > 0
+          }))
+        }))
+      };
+    }
 
     case "get_action_items": {
       const items = typeof window.getActionItems === "function" ? window.getActionItems() : [];
