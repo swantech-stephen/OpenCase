@@ -179,3 +179,55 @@ test("stamps the Bates numbers onto original PDFs, keeping their text, and leave
   });
   expect(stamped.read("Production index.csv").toString()).toMatch(/,original\, Bates numbers stamped on its PDF pages \(SHA-256 is of the original before stamping\),|"original, Bates numbers stamped/);
 });
+
+test("productions are recorded; a supplemental one holds only what's new for each request, and changes are flagged", async ({ page }, info) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    caseData.partyRole = "PLAINTIFF";
+    caseData.batesConfig = { prefix: "PLTF-", startNumber: 1, digits: 6 };
+    const their = text => ({ id: newDiscoveryId(), text, response: "", servedBy: "DEFENDANT", status: "Pending" });
+    caseData.documentRequests = [their("Produce all medical records."), their("Produce all notes about the accident.")];
+    const [a] = CaseDocs.exhibits(caseData).map(ex => ProductionExport.keyOf(ex));
+    ProductionExport.setResponsive(caseData, 0, [a]);
+  });
+  const download = async name => {
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.locator(".app-dialog button", { hasText: "Download zip" }).click()]);
+    const zip = info.outputPath(`${name}.zip`);
+    await dl.saveAs(zip);
+    return execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").filter(f => !f.endsWith(".csv")).sort();
+  };
+
+  // Production 1: Exhibit 1 for RFP 1. No history yet, so no Supplemental box
+  await page.evaluate(() => { exportEvidenceZip(); });
+  await expect(page.locator("#productionSupplemental")).toHaveCount(0);
+  expect(await download("p1")).toEqual(["RFP 1 - Medical records/PLTF-000001-000002 Exhibit 1 - medical.pdf"]);
+  await expect(page.locator("body")).toContainText("Recorded as Production 1.");
+  expect(await page.evaluate(() => ProductionHistory.list(caseData).map(ProductionHistory.describe))).toEqual([expect.stringMatching(/^Production 1 · \d{4}-\d\d-\d\d · originals · PLTF-000001 – PLTF-000002 · 1 exhibit · RFP 1$/)]);
+
+  // Later, Exhibit 2 also answers RFP 1 and Exhibit 1 answers RFP 2: the supplemental production holds only those
+  await page.evaluate(() => {
+    const [a, b] = CaseDocs.exhibits(caseData).map(ex => ProductionExport.keyOf(ex));
+    ProductionExport.setResponsive(caseData, 0, [a, b]);
+    ProductionExport.setResponsive(caseData, 1, [a]);
+  });
+  await page.evaluate(() => { exportEvidenceZip(); });
+  await expect(page.locator(".production-history summary")).toHaveText("Past productions (1)");
+  await expect(page.locator("#productionSupplemental")).toBeChecked();
+  expect(await download("p2")).toEqual([
+    "RFP 1 - Medical records/PLTF-000003 Exhibit 2 - notes.txt",
+    "RFP 2 - Notes about the accident/PLTF-000001-000002 Exhibit 1 - medical.pdf"
+  ]);
+  await expect(page.locator("body")).toContainText("Recorded as Production 2.");
+
+  // Exhibit 1 loses a page: the dialog flags it, and a past index can be downloaded again
+  await page.evaluate(() => { CaseDocs.exhibits(caseData)[0].pages.pop(); exportEvidenceZip(); });
+  await expect(page.locator(".production-changed")).toContainText("Exhibit 1 (Production 2: 2 pages then, 1 now; Bates PLTF-000001 – PLTF-000002 then, PLTF-000001 now)");
+  await page.locator(".production-history summary").click();
+  const [index] = await Promise.all([page.waitForEvent("download"), page.locator('[data-history-index="1"]').click()]);
+  expect(index.suggestedFilename()).toBe("Production 1 index.csv");
+  expect(fs.readFileSync(await index.path(), "utf8")).toContain("PLTF-000001,PLTF-000002,Exhibit 1");
+});

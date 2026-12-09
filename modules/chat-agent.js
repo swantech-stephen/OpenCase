@@ -171,7 +171,8 @@
             forRequests: { type: "boolean", description: "A folder per request for production. Default true when there are any." },
             exhibitIds: { type: "array", items: { type: "string" }, description: "Without forRequests: the exhibits to produce. Omit for all evidence." },
             format: { type: "string", enum: ["originals", "stamped", "pdf", "both"], description: "originals (default): the files as uploaded, named by Bates range; stamped: the same, with Bates numbers stamped onto original PDFs; pdf: Bates-stamped PDFs of the pages; both." },
-            fillResponses: { type: "boolean", description: "Fill each empty response with what was produced. Default false." }
+            fillResponses: { type: "boolean", description: "Fill each empty response with what was produced. Default false." },
+            supplemental: { type: "boolean", description: "Leave out what earlier productions already held (for requests: what was already produced for each request). Use it for a supplemental production; get_production_requests lists what was produced before." }
           }
         }
       }
