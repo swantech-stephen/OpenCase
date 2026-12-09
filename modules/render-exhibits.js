@@ -93,7 +93,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
     return `
       <div class="exhibit-card" data-ref-kind="exhibit" data-ref-index="${exIdx}">
         <div class="exhibit-card-head">
-          ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(ex.id)}</span>`)}
+          ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(ex.id)}</span>${TrialExhibits.labelOf(caseData, ex) ? ` <span class="exhibit-badge trial-badge" title="Trial exhibit">Trial ${esc(TrialExhibits.labelOf(caseData, ex))}</span>` : ""}`)}
           ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
