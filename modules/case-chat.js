@@ -411,8 +411,11 @@ Instructions:
 
     if (!reply) {
       reply = isAgent
-        ? "I reached the most steps one message allows. Send another message to keep going."
+        ? `I reached the most steps one message allows${run.edits ? `, after ${run.edits} change${run.edits === 1 ? "" : "s"}` : ""}. Say **continue** and I'll pick up where I left off.`
         : "Reached maximum lookup steps while inspecting the case. Please narrow your question.";
+    } else if (isAgent && run.budgetHit && !/\bcontinue\b/i.test(reply)) {
+      // The change budget ran out (#117): make sure the user knows how to carry on
+      reply += `\n\nI made the most changes one message allows (${ChatAgent.MAX_EDITS_PER_RUN}). Say **continue** to keep going.`;
     }
 
     removeStreamingBubble();
