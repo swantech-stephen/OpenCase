@@ -52,7 +52,7 @@ An event's place comes from its **Location** (in the event's edit form: coordina
 
 ### Chat and an agent that works on the case
 
-With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology and tagging documents, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
+With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents and finding discovery requests the ingest missed, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
 
 <img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
 
@@ -71,6 +71,8 @@ Visitors who are not signed in see the sales page at `/`. Its demo links open `/
 **More → Demo cases** loads four fuller cases based on public-domain fairy tales (Three Little Pigs, Goldilocks, Jack and the Beanstalk, Hansel and Gretel). Between them they cover plaintiff and defendant sides, represented and self-represented filers, and all three court types. Each has counts with answers, a chronology with mixed admission statuses, discovery, and exhibits with small generated pictures. The data is in `modules/demo-cases.js`. Signed-in users can also read it as JSON from `GET /api/demo-cases` and `GET /api/demo-cases/:key`.
 
 ## Run it
+
+**Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **More → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.
 
 ### Locally
 
@@ -177,14 +179,15 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 
 While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
 
-- **Chat** answers questions. It can read the case (exhibits and their text, the answer, the chronology, discovery and search) but changes nothing.
+- **Chat** answers questions. It can read the case (every document page by page, the chronology, discovery and search) but changes nothing.
 - **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or use the **Analyze case** and **Check the chronology** suggestions. It starts from what the case still needs (the **Actions required** list) and can:
   - have the AI look at an exhibit again, updating its description and relevance;
   - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
   - cite an exhibit in an existing event;
-  - put a custom tag on an exhibit, such as "damages".
+  - put a custom tag on an exhibit, such as "damages";
+  - find discovery requests the **Ingest** button missed. Ask, for example, "find the interrogatories that weren't ingested". It checks each discovery document against the case, reads the pages where a number is missing, and adds the request in its numbered place, or fills in a response the case lacks. It only adds wording the document actually contains.
 
-  Each step shows in the chat with a **Show** link to the exhibit or event. When a decision is yours it asks you in the chat; your reply carries on the work.
+  Each step shows in the chat with a **Show** link to the document or event. When a decision is yours it asks you in the chat; your reply carries on the work.
 
 Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 20 other changes. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
 
@@ -225,6 +228,16 @@ npm run test:e2e
 The browser tests in `test/e2e/` drive the real app in Chromium with Playwright Test. They start their own server with a throwaway data folder and sign each test in as a new account. No AI model is needed: the chat agent test answers the model's requests with a scripted fake in the browser. They cover opening cases saved by older versions, uploads and the Page buttons, categories and custom tags, filters and export, and an agent run. A test fails on any page or console error. An accessibility check runs axe-core (WCAG 2.1 A and AA) over the workspace, the page viewer, a dialog, the chat panel and the login and sales pages, in the light and dark themes. Without internet access, set `E2E_LIB_DIR` to a folder whose `node_modules` holds the CDN libraries (pdfjs-dist, mammoth, idb-keyval, fflate, exifr).
 
 GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). When a browser test fails, the run keeps its Playwright report and traces as an artifact.
+
+### AI eval
+
+```bash
+npm run eval                                   # LM Studio at localhost:1234 with its loaded model
+OPENCASE_EVAL_API_KEY=... npm run eval -- --provider openai --model gpt-4o
+npm run eval -- --runs 3 --only answer         # repeat, or run one feature's tasks
+```
+
+The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. `npm run eval` runs the real pipelines for reading the answer, ingesting discovery and finding clerk dates on fictional fixtures with known right answers (the sample PDFs in `test-fixtures/` and the Three Little Pigs demo), scores the replies and writes a Markdown report to `eval-results/`. It only runs when you run it, never in CI. `--mock` replies with the expected answers, to check the scoring without a model.
 
 ### Screenshots
 

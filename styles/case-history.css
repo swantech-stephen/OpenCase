@@ -1,0 +1,23 @@
+/* History dialog and the chat's undo offer (issue #94) */
+.case-history-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.case-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.case-history-hash { font-family: var(--font-mono, monospace); font-size: 0.8em; margin-left: 6px; }
+#chatWidgetPanel .chat-undo-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  align-self: stretch;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}

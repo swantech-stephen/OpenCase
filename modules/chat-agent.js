@@ -103,6 +103,27 @@
           required: ["exhibitId", "tag"]
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: "add_discovery_request",
+        description:
+          "Add a discovery request that the Ingest button missed, read from an uploaded document, in its numbered place in the case. " +
+          "When the case already has the request without a response and the document answers it, fills in the response instead. " +
+          "The text must be copied word for word from the document (without its number heading), or the request is refused.",
+        parameters: {
+          type: "object",
+          properties: {
+            document: { type: "string", description: "Where the request is, e.g. 'Discovery 2' or 'Answer'." },
+            kind: { type: "string", enum: ["interrogatories", "documentRequests", "admissions"], description: "admissions means requests for admission." },
+            number: { type: "integer", description: "The request's number in the document, e.g. 3 for Interrogatory No. 3." },
+            text: { type: "string", description: "The request's text, word for word." },
+            response: { type: "string", description: "The answer or response the document gives, word for word. Omit when there is none." }
+          },
+          required: ["document", "kind", "text"]
+        }
+      }
     }
   ];
   const ACTION_NAMES = ACTION_TOOLS.map(t => t.function.name);
@@ -251,6 +272,7 @@
     "3. Use reanalyze_exhibit when an exhibit's description is missing, thin or wrong, or to answer a focused question about what an exhibit shows. Give a question whenever you have one.",
     "4. Build the chronology from the evidence: add_timeline_event for a dated fact an exhibit shows that the timeline lacks, cite_exhibit_in_event when an exhibit supports an event already there. Never invent facts or dates.",
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
+    "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."

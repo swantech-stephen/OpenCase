@@ -27,6 +27,7 @@ window.changeDocumentCategory = async function changeDocumentCategory(kind, inde
   if (!target || target === kind) return;
 
   editingState = null;
+  checkpointCase(`moving ${doc.id || "a document"} to ${target === "answer" ? "the answer" : target}`);
   const holder = CaseDocs.setKind(caseData, doc, target);
   const newLabel = target === "answer" ? "Answer" : holder.id;
 
