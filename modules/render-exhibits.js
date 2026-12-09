@@ -98,6 +98,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
         ${documentTagsRowHtml("exhibit", exIdx, ex)}
+        ${duplicateNoteHtml("exhibit", exIdx)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>

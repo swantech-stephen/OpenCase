@@ -11,6 +11,10 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
       continue;
     }
 
+    // The same file again (same SHA-256): ask before adding a second copy (issue #124). Pages added to an exhibit
+    // or a discovery document, and the answer's pages, are not asked about.
+    if ((mode === "exhibits" || mode === "discovery") && targetAppendExhibitIndex == null && targetAppendDiscoveryIndex == null && !(await checkDuplicateUpload(file))) continue;
+
     // Keep the untouched file on the server before it is converted into page images and text
     const original = await storeOriginal(file);
     if (original) originalRefs.set(file, original);

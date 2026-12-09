@@ -30,6 +30,7 @@ window.renderDocumentList = function renderDocumentList() {
 
   const exhibits = CaseDocs.exhibits(caseData);
   const discovery = CaseDocs.discovery(caseData);
+  window.duplicateGroupsCache = DuplicateFiles.groups(caseData);   // read by duplicateNoteHtml while the cards draw
   const cards = shown.map(item => {
     if (item.kind === "exhibit") return exhibitCardHtml(exhibits[item.index], item.index);
     if (item.kind === "answer") return answerCardHtml();
