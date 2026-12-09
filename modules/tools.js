@@ -356,9 +356,12 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
       const requests = ProductionExport.requests(caseData);
       const bates = BatesNumbering.getBatesConfig(caseData);
       if (!requests.length) return { requests: [], note: "The case has none of the other side's requests for production.", bates };
+      const produced = ProductionHistory.produced(caseData);
       return {
         bates,
         evidenceCount: plan.length,
+        pastProductions: ProductionHistory.list(caseData).map(ProductionHistory.describe),
+        changedSinceProduced: ProductionHistory.changed(caseData, plan).map(c => `${c.label} (Production ${c.production}): ${c.what}`),
         withheldExhibits: plan.filter(e => ProductionExport.privilegeOf(e.ex)).map(e => e.label),
         requests: requests.map(r => ({
           number: r.number,
@@ -369,6 +372,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
             file: ProductionExport.sourceOf(e.ex),
             bates: e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} – ${e.batesEnd}` : e.batesStart,
             originalStored: e.originals.length > 0,
+            ...(produced.get(ProductionExport.keyOf(e.ex))?.requests.has(r.number) ? { alreadyProduced: true } : {}),
             ...(ProductionExport.privilegeOf(e.ex) ? { withheld: ProductionExport.privilegeOf(e.ex) } : {})
           }))
         }))

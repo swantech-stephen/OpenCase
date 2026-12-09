@@ -132,6 +132,7 @@ import "./discovery-doc-options.js";
 import "./discovery-draft-fallback.js";
 import "./discovery-ingest.js";
 import "./production-export.js";
+import "./production-history.js";
 import "./export-evidence-zip.js";
 import "./open-privilege-log.js";
 import "./discovery-audit.js";

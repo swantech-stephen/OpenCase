@@ -28,10 +28,21 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
         </label>`;
   const countText = n => (n ? `${n} document${n === 1 ? "" : "s"}` : "none yet");
+  const history = ProductionHistory.list(caseData);
+  const changes = ProductionHistory.changed(caseData, all);
 
   const form = document.createElement("div");
   form.className = "production-form";
   form.innerHTML = `
+    ${history.length ? `
+    <details class="production-history">
+      <summary>Past productions (${history.length})</summary>
+      <ul class="production-history-list">
+        ${history.slice().reverse().map(p => `<li><span>${esc(ProductionHistory.describe(p))}</span>${p.index ? ` <button type="button" class="link-button" data-history-index="${p.number}">Index</button>` : ""}</li>`).join("")}
+      </ul>
+    </details>
+    <label class="production-row"><input type="checkbox" id="productionSupplemental"${requests.length ? " checked" : ""}> Supplemental: only what hasn't been produced yet</label>` : ""}
+    ${changes.length ? `<div class="production-changed" role="note"><strong>Changed since produced:</strong> ${changes.map(c => `${esc(c.label)} (Production ${c.production}: ${esc(c.what)})`).join("; ")}. Produce ${changes.length === 1 ? "it" : "them"} again, or check the Bates numbers you served still match.</div>` : ""}
     <label class="field-label" for="productionTag">Produce</label>
     <select id="productionTag" class="field-input">
       ${requests.length ? `<option value="rfp" selected>For their requests for production (${requests.length})</option>` : ""}
@@ -79,6 +90,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   const select = form.querySelector("#productionTag");
   select.addEventListener("change", () => {
     const value = select.value;
+    const sup = form.querySelector("#productionSupplemental");
+    if (sup) sup.checked = value === "rfp"; // the duty to supplement is per request; other selections produce as ticked
     form.querySelector(".production-requests").hidden = value !== "rfp";
     form.querySelector(".production-exhibits").hidden = value === "rfp";
     const tag = value.startsWith("tag:") ? value.slice(4) : "";
@@ -98,6 +111,19 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
       if (await attachOriginals()) form.querySelectorAll("[data-attach]").forEach(b => {
         if (originalsOf(CaseDocs.exhibits(caseData)[Number(b.dataset.attach)]).length) b.replaceWith(Object.assign(document.createElement("span"), { className: "production-attached", textContent: "Original attached" }));
       });
+      return;
+    }
+    const past = ev.target.closest("[data-history-index]");
+    if (past) {
+      ev.preventDefault();
+      const p = history.find(x => String(x.number) === past.dataset.historyIndex);
+      if (p) {
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([p.index], { type: "text/csv" })), download: `Production ${p.number} index.csv` });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      }
       return;
     }
     const btn = ev.target.closest("[data-attach]");
@@ -131,7 +157,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     forRequests,
     exhibits: forRequests ? null : boxes.filter(b => b.checked).map(b => keys[Number(b.dataset.index)]),
     format,
-    fill: forRequests && form.querySelector("#productionFill").checked
+    fill: forRequests && form.querySelector("#productionFill").checked,
+    supplemental: Boolean(form.querySelector("#productionSupplemental")?.checked)
   });
   notify(outcome.message, outcome.ok && !outcome.fellBack.length ? "info" : "error");
 };
@@ -142,7 +169,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
  * "pdf" or "both"; `fill` fills each empty response with what was produced. Used by the dialog and the chat agent.
  * Returns { ok, message, exhibits, files, fellBack, filled, answered, requests, zipName }.
  */
-window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false } = {}) {
+window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false } = {}) {
   if (!["originals", "stamped", "pdf", "both"].includes(format)) format = "originals";
   const all = ProductionExport.plan(caseData);
   const keys = all.map(e => ProductionExport.keyOf(e.ex));
@@ -173,6 +200,19 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     if (!chosen.length) return fail("No exhibits were selected.");
   }
 
+  // A supplemental production leaves out what earlier productions already held (#114)
+  let alreadyProduced = [];
+  if (supplemental) {
+    const sup = ProductionHistory.supplemental(caseData, chosen, forRequests);
+    alreadyProduced = sup.dropped;
+    chosen = sup.keep;
+    if (!chosen.length) return fail("Everything selected has already been produced. Untick Supplemental to produce it again.");
+    if (forRequests) {
+      const highest = Math.max(1, ...requests.map(r => r.number));
+      chosen.forEach(e => folders.set(all.indexOf(e), requests.filter(r => e.requests.includes(r.number)).map(r => ProductionExport.folderFor(r.number, r.text, highest))));
+    }
+  }
+
   const files = {};
   const stats = { textPages: 0, pageCount: 0, fellBack: [], unstamped: [] };
   for (const entry of chosen) {
@@ -185,7 +225,8 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
       entry.produced.push({ file: name, as: f.as });
     }));
   }
-  files["Production index.csv"] = fflate.strToU8(ProductionExport.indexCsv(chosen));
+  const indexCsv = ProductionExport.indexCsv(chosen);
+  files["Production index.csv"] = fflate.strToU8(indexCsv);
   const withheld = chosen.filter(e => ProductionExport.privilegeOf(e.ex));
   if (withheld.length) files["Privilege log.csv"] = fflate.strToU8(ProductionExport.privilegeLogCsv(chosen));
 
@@ -218,8 +259,14 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 
+  // The production log (#114)
+  chosen.forEach(e => { e.withheld = Boolean(ProductionExport.privilegeOf(e.ex)); });
+  const production = ProductionHistory.record(caseData, { date: new Date().toISOString(), format, forRequests, servedTo: info.serveOnName || "", entries: chosen, index: indexCsv });
+  saveCaseState();
+
   const answered = forRequests ? requests.filter(r => r.exhibits.some(entryOf)).length : 0;
   const notes = [];
+  if (alreadyProduced.length) notes.push(`Supplemental: left out ${alreadyProduced.map(e => e.label).join(", ")}, already produced.`);
   if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
   if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
@@ -232,7 +279,8 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
   return {
     ok: true,
-    message: `Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}. ${notes.join(" ")}`.trim(),
+    message: `Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}. ${[...notes, `Recorded as Production ${production.number}.`].join(" ")}`.trim(),
+    production: production.number,
     exhibits: chosen.map(e => e.label),
     files: Object.keys(files),
     fellBack: stats.fellBack,
