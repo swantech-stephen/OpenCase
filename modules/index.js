@@ -150,6 +150,8 @@ import "./exhibit-metadata-panel.js";
 import "./exhibit-metadata-records.js";
 import "./exhibit-metadata.js";
 import "./exhibit-needs-metadata.js";
+import "./damages.js";
+import "./open-damages.js";
 import "./trial-exhibits.js";
 import "./open-trial-exhibits.js";
 import "./export-printable-binder.js";

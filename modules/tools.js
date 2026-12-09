@@ -112,6 +112,14 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "get_damages",
+      description: "Read the damages table: each line's category, item, date, amount and the exhibit page behind it (proposed: true marks lines the user hasn't kept), totals by category, the prejudgment interest setting and the total with interest. Use it to answer interrogatories about damages.",
+      parameters: { type: "object", properties: {} }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_action_items",
       description: "List what the case still needs, as the Actions required panel shows it: discovery served on us that awaits our response (with due dates) and exhibits the user hasn't described yet.",
       parameters: { type: "object", properties: {} }
@@ -343,6 +351,18 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         total: (caseData.timeline || []).length,
         events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
       };
+
+    case "get_damages": {
+      const d = Damages.state(caseData);
+      const t = Damages.totals(caseData);
+      return {
+        lines: d.lines.map(l => ({ category: l.category, item: l.description, date: l.date, amount: Damages.money(l.amount), supportedBy: l.cite, ...(l.proposed ? { proposed: true } : {}) })),
+        byCategory: t.byCategory.map(c => ({ category: c.category, amount: Damages.money(c.amount) })),
+        total: Damages.money(t.principal),
+        interest: d.interest.rate ? { ratePercent: d.interest.rate, from: d.interest.from || "each item's date", to: d.interest.to || "today", amount: Damages.money(t.interest), totalWithInterest: Damages.money(t.total) } : null,
+        categories: Damages.CATEGORIES
+      };
+    }
 
     case "get_case_board": {
       const out = CaseBoard.agentView(caseData);

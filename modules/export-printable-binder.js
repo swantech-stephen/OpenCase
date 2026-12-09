@@ -280,6 +280,8 @@ window.exportPrintableBinder = function exportPrintableBinder() {
         <div class="relief-box">${reliefText ? esc(reliefText) : '<em>No prayer for relief entered yet.</em>'}</div>
       </div>
 
+      ${Damages.kept(caseData).length ? `<div class="binder-section page-break"><h3>Damages schedule</h3>${Damages.scheduleHtml(caseData)}</div>` : ""}
+
       ${timelineHtml}
 
       ${exhibitsHtml}

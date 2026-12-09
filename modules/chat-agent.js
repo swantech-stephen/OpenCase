@@ -358,6 +358,36 @@
     {
       type: "function",
       function: {
+        name: "propose_damages",
+        description:
+          "Propose lines for the damages table from amounts the exhibits show (an invoice total, a medical bill, lost pay). " +
+          "They are added as proposals the user keeps or drops in the Damages dialog; they don't count until kept. " +
+          "Read the exhibit first; give the page that shows each amount, and never invent an amount.",
+        parameters: {
+          type: "object",
+          properties: {
+            lines: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  category: { type: "string", enum: ["Repair and replacement", "Medical expenses", "Lost wages", "Rent and housing", "Out-of-pocket", "Other"] },
+                  item: { type: "string", description: "What the amount is for, e.g. 'Roof repair, Acme invoice 77'." },
+                  amount: { type: "string", description: "The amount as the exhibit shows it, e.g. '$1,245.10'." },
+                  date: { type: "string", description: "The date of the charge or loss, YYYY-MM-DD, if the exhibit shows one." },
+                  exhibit: { type: "string", description: "The exhibit page that shows it, e.g. 'Exhibit 3, Pg 1'." }
+                },
+                required: ["item", "amount", "exhibit"]
+              }
+            }
+          },
+          required: ["lines"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "ingest_discovery_document",
         description:
           "Run the Ingest button on a discovery document: read it for its interrogatories, requests for production and " +
@@ -554,6 +584,7 @@
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5e. To fill in responses: when a discovery document hasn't been ingested (or the user asks), ingest_discovery_document runs the Ingest button on it. To find a response to particular requests, of any kind, read the documents that answer them (read_document, search_case), then suggest_responses with side 'ours' for the other side's responses to our requests (quoted word for word) or side 'theirs' for our responses to their requests (drafted from the case). Group suggestions of one kind and side into one call; the user reviews them.",
+    "5f. For damages: get_damages, then read the exhibits that show amounts (invoices, bills, pay records) and propose_damages with the page for each; the user keeps the ones that are damages. Use get_damages's totals when answering an interrogatory about damages.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",
     "5d. To build the case board: get_case_board, then add_claim_elements for claims without elements (reword or drop ones that don't fit with edit_claim_element). For each element, find what proves it and what cuts against it (search_case, get_exhibit, the facts' responses: an Admitted fact is an admission) and link_board_items in batches, with a one-sentence note on each link. Link contradicting evidence with 'contradicts'. Connect exhibits to the facts they support too, and add_board_note for open questions. When the user asked you to build the board or make the connections, link with confirmed: true where the evidence clearly shows it and confirmed: false (a suggestion) where it is a judgment call; otherwise only suggest. Accept or reject suggestions (review_board_suggestions) only when the user says so. Put key items on the board without links with add_to_board, and delete a wrong link with remove_board_link. Finish with arrange_board (best, for the fewest crossing lines), then tell the user which elements are admitted, supported, disputed or still without proof, and what would close each gap (a request for admission, a subpoena, a deposition question).",

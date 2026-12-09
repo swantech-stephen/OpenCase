@@ -1,0 +1,22 @@
+/* Damages (issue #127) */
+.damages .damages-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.damages .damages-table th { text-align: left; font-weight: 600; color: var(--text-muted, var(--text)); padding: 4px; }
+.damages .damages-table td { padding: 3px 4px; vertical-align: middle; }
+.damages .damages-table .field-input { width: 100%; min-width: 0; padding: 4px 6px; }
+.damages .damages-table .damages-amount { text-align: right; }
+.damages .damages-table tr.is-proposed td { background: var(--surface-2); }
+.damages .damages-actions { display: flex; gap: 8px; margin: 8px 0; }
+.damages .damages-heading { font-size: 0.9rem; margin: 12px 0 4px; }
+.damages .damages-interest { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 12px 0; font-size: 0.85rem; }
+.damages .damages-interest .field-input { width: auto; display: inline-block; padding: 3px 6px; }
+.damages .damages-totals { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; margin: 8px 0 0; max-width: 360px; margin-left: auto; }
+.damages .damages-totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.app-dialog:has(.damages) { width: min(920px, calc(100vw - 32px)); }
+.damages .damages-table { table-layout: fixed; }
+.damages .damages-table th:nth-child(1), .damages .damages-table td:nth-child(1) { width: 20%; }
+.damages .damages-table th:nth-child(2), .damages .damages-table td:nth-child(2) { width: 30%; }
+.damages .damages-table th:nth-child(3), .damages .damages-table td:nth-child(3) { width: 16%; }
+.damages .damages-table th:nth-child(4), .damages .damages-table td:nth-child(4) { width: 15%; }
+.damages .damages-table th:nth-child(5), .damages .damages-table td:nth-child(5) { width: 11%; }
+.damages .damages-table td:nth-child(6) { width: 8%; white-space: nowrap; }
+.damages .damages-interest label { display: inline-flex; align-items: center; gap: 6px; }
