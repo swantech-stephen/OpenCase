@@ -593,6 +593,79 @@
     ]
   };
 
+  // What a certificate of service can cover (issue #123). `list` is the case list whose items, when they are our own
+  // requests, get the service date recorded so the other side's deadline counts from it.
+  const SERVED_DOCUMENTS = [
+    { id: "interrogatories", label: "Our interrogatories", list: "interrogatories", title: (a, o) => `${a}'s Interrogatories to ${o}` },
+    { id: "rfp", label: "Our requests for production", list: "documentRequests", title: (a, o) => `${a}'s Requests for Production of Documents to ${o}` },
+    { id: "rfa", label: "Our requests for admission", list: "timeline", title: (a, o) => `${a}'s Requests for Admission to ${o}` },
+    { id: "interrogatory-answers", label: "Our answers to their interrogatories", title: (a, o) => `${a}'s Answers to ${o}'s Interrogatories` },
+    { id: "rfp-responses", label: "Our responses to their requests for production", title: (a, o) => `${a}'s Responses to ${o}'s Requests for Production of Documents` },
+    { id: "rfa-responses", label: "Our responses to their requests for admission", title: (a, o) => `${a}'s Responses to ${o}'s Requests for Admission` },
+    { id: "production", label: "Our document production", title: (a) => `${a}'s Production of Documents` },
+    { id: "privilege-log", label: "Our privilege log", title: (a) => `${a}'s Privilege Log` },
+    { id: "other", label: "Another document", title: () => "" }
+  ];
+  const SERVICE_METHODS = [
+    "United States Mail, with adequate postage affixed",
+    "electronic mail, by agreement of the parties",
+    "the court's electronic filing and service system",
+    "hand delivery",
+    "overnight delivery service"
+  ];
+  const servedDocument = (label) => SERVED_DOCUMENTS.find(d => d.label === label || d.id === label) || SERVED_DOCUMENTS[0];
+
+  /** "July 6, 2026" for an ISO day, or the text as typed */
+  function longDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(value).trim());
+    if (!m) return str(value).trim();
+    return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+
+  const certificateOfService = {
+    id: "certificate-of-service",
+    phase: "discovery",
+    title: "Certificate of Service",
+    description: "Filed with the clerk in place of discovery, responses or a production that are served but not filed (USCR 5.2). Records the service date on the requests it covers.",
+    format: "filing",
+    certificateOfService: false,
+    needs: ["caseNumber"],
+    inputs: [
+      { id: "served", label: "What was served", type: "select", options: SERVED_DOCUMENTS.map(d => d.label) },
+      { id: "documentTitle", label: "Title of what was served", hint: "default: from the choice above, e.g. Plaintiff's Interrogatories to Defendant" },
+      { id: "batesRange", label: "Bates range (for a production)", hint: "e.g. PLTF-000001 through PLTF-000240" },
+      { id: "servedOn", label: "Date served", type: "date", default: "today" },
+      { id: "method", label: "Served by", type: "select", options: SERVICE_METHODS },
+      { id: "recipients", label: "Served on (name and address)", multiline: true, hint: "default: the case's Serve documents on name and address" }
+    ],
+    ai: null,
+    docTitle: () => "CERTIFICATE OF SERVICE",
+    sections: [
+      {
+        id: "certificate", heading: "",
+        build: (c) => {
+          const doc = servedDocument(c.inputs.served);
+          const active = str(c.ctx.activeRole) || "Plaintiff", opposing = str(c.ctx.opposingRole) || "Defendant";
+          const title = str(c.inputs.documentTitle) || doc.title(active, opposing);
+          const bates = str(c.inputs.batesRange);
+          const what = `${title ? `<strong>${c.esc(title)}</strong>` : c.bracket("title of the document served")}${bates ? `, Bates numbered ${c.esc(bates)},` : doc.id === "production" ? `, Bates numbered ${c.bracket("Bates range")},` : ""}`;
+          const typed = c.lines(c.inputs.recipients);
+          const recipients = typed.length ? typed
+            : [str(c.ctx.info?.serveOnName) || str(c.ctx.opposingParty) || "[Name]", ...(c.lines(c.ctx.info?.serveOnAddress).length ? c.lines(c.ctx.info?.serveOnAddress) : ["[Address]", "[City, State ZIP]"])];
+          const rule = c.georgia ? ` Under Uniform Superior Court Rule 5.2, the ${doc.id === "production" || doc.id === "privilege-log" ? "documents" : "discovery"} served ${doc.id === "production" ? "have" : "has"} not been filed with the Court; this certificate is filed in ${doc.id === "production" ? "their" : "its"} place.` : "";
+          return c.w.p(`I hereby certify that on ${c.val(longDate(c.inputs.servedOn), "date served")}, I served a true and correct copy of ${what} upon ${c.esc(opposing)} by ${c.esc(c.inputs.method || SERVICE_METHODS[0])}, addressed as follows:`)
+            + `<div style="margin: 12pt 0 18pt 72pt; line-height: 1.4;">${recipients.map((l, i) => i ? escapeHtml(l) : `<strong>${escapeHtml(l)}</strong>`).join("<br>")}</div>`
+            + (rule ? c.w.p(rule.trim()) : "");
+        }
+      }
+    ]
+  };
+
+  /** The case list a certificate's service date belongs on, or "" when it covers responses, a production or a log */
+  function serviceList(inputs) {
+    return servedDocument(inputs && inputs.served).list || "";
+  }
+
   const discoveryExisting = [
     { id: "requests-for-admission", title: "Requests for Admission", handler: "generateRequestForAdmissions", description: "Matters of fact for the other side to admit or deny." },
     { id: "interrogatories", title: "Interrogatories", handler: "generateInterrogatories", description: "Written questions the other side must answer under oath." },
@@ -600,7 +673,7 @@
     { id: "good-faith-letter", title: "Good Faith Letter (USCR 6.4)", handler: "generateGoodFaithLetter", description: "Conferral letter about overdue discovery responses." }
   ].map(t => ({ ...t, phase: "discovery", format: "existing", needs: [], inputs: [], ai: null, sections: [] }));
 
-  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting];
+  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting, certificateOfService];
 
   const list = () => TEMPLATES.slice();
   const get = (id) => TEMPLATES.find(t => t.id === id) || null;
@@ -721,6 +794,7 @@
 
   return {
     PHASES, TEMPLATES, REQUIREMENTS, FEE_ARRANGEMENTS,
-    list, get, byPhase, render, missingFields, aiRequest, parseAiResult, documentTitle, isFederal, rules
+    list, get, byPhase, render, missingFields, aiRequest, parseAiResult, documentTitle, isFederal, rules,
+    SERVED_DOCUMENTS, SERVICE_METHODS, serviceList, longDate
   };
 });
