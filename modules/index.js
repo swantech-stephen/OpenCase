@@ -302,6 +302,8 @@ import "./set-jurisdiction.js";
 import "./case-documents.js";
 import "./case-hash.js";
 import "./case-image-store.js";
+import "./case-history.js";
+import "./case-history-browser.js";
 import "./case-browser-storage.js";
 import "./update-case-hash.js";
 import "./exhibit-ref.js";

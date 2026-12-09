@@ -10,6 +10,7 @@ let caseWriteChain = Promise.resolve();
 window.writeCaseToBrowser = function writeCaseToBrowser() {
   const run = async () => {
     const { record, images } = CaseImageStore.split(caseData, CaseHash.contentId);
+    const hash = caseHistoryHash(caseData);
     // Only images this browser doesn't hold yet are written; each is copied on its own, once
     const fresh = [...images].filter(([ref]) => !storedCaseImageRefs.has(ref));
     if (fresh.length) {
@@ -17,8 +18,10 @@ window.writeCaseToBrowser = function writeCaseToBrowser() {
       fresh.forEach(([ref]) => storedCaseImageRefs.add(ref));
     }
     await idbKeyval.set(caseStorageKey, { caseData: record, cloudSyncHash, cloudSyncedAt, format: CaseImageStore.FORMAT });
-    // Only after the record no longer refers to them
-    const unused = [...storedCaseImageRefs].filter(ref => !images.has(ref));
+    await recordCaseHistory(record, hash);
+    // Only after the record no longer refers to them; images an earlier version in History uses are kept
+    const kept = caseHistory ? CaseHistory.refs(caseHistory, CaseImageStore.refsIn) : new Set();
+    const unused = [...storedCaseImageRefs].filter(ref => !images.has(ref) && !kept.has(ref));
     if (unused.length) {
       await idbKeyval.delMany(unused.map(caseImageKey));
       unused.forEach(ref => storedCaseImageRefs.delete(ref));
@@ -34,6 +37,7 @@ window.writeCaseToBrowser = function writeCaseToBrowser() {
  */
 window.readCaseFromBrowser = async function readCaseFromBrowser() {
   const stored = await idbKeyval.get(caseStorageKey);
+  await loadCaseHistory();
   if (!stored || !stored.caseData) return stored || null;
   // Every image this browser holds for the case, used or not, so the next save deletes any left unused
   const prefix = `${caseStorageKey}:`;
@@ -45,13 +49,25 @@ window.readCaseFromBrowser = async function readCaseFromBrowser() {
     const found = refs.length ? await idbKeyval.getMany(refs.map(caseImageKey)) : [];
     const byRef = new Map(refs.map((ref, i) => [ref, found[i]]));
     refs.forEach(ref => { if (typeof byRef.get(ref) !== "string") storedCaseImageRefs.delete(ref); });
+    const pristine = structuredClone(stored.caseData); // the record as stored, for History's starting point
     const missing = CaseImageStore.join(stored.caseData, ref => byRef.get(ref));
+    CaseHistory.baseline(caseHistory, pristine, caseHistoryHash(stored.caseData));
     if (missing) {
       console.warn(`${missing} page image(s) of the saved case were missing in this browser.`);
       logAI("Warning", `${missing} page ${missing === 1 ? "image was" : "images were"} missing from this browser's copy of the case. The pages kept their text.`);
     }
   }
   return stored;
+};
+
+/** The page images of a stored record, put back in place (on a copy). Returns { caseData, missing }. */
+window.joinStoredCaseImages = async function joinStoredCaseImages(record) {
+  const copy = structuredClone(record);
+  const refs = CaseImageStore.refsIn(copy);
+  const found = refs.length ? await idbKeyval.getMany(refs.map(caseImageKey)) : [];
+  const byRef = new Map(refs.map((ref, i) => [ref, found[i]]));
+  const missing = CaseImageStore.join(copy, ref => byRef.get(ref));
+  return { caseData: copy, missing };
 };
 
 /** Removes every stored page image of this user's case, for when the browser copy is cleared. */

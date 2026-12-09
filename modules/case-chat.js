@@ -37,6 +37,10 @@ window.renderCaseChat = function renderCaseChat() {
           : "";
       return `<div class="chat-step${msg.failed ? " is-failed" : ""}"><span class="chat-step-text">${esc(msg.text || "")}</span>${ref}</div>`;
     }
+    // After an agent run that changed the case (issue #94): its changes are one History entry
+    if (msg.kind === "undo-offer") {
+      return `<div class="chat-undo-offer"><span>${esc(msg.text || "")}</span> <button type="button" class="btn btn-action" onclick="undoAgentRun(${Number(msg.historyAt) || 0})">Undo the agent's changes</button></div>`;
+    }
     const isUser = msg.role === "user";
     const textHtml = isUser ? esc(msg.text || "").replace(/\n/g, "<br />") : Markdown.toHtml(msg.text || "");
     return `
@@ -296,6 +300,8 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   const run = ChatAgent.createRun(currentChatMode());
   const isAgent = run.mode === "agent";
   caseChatRun = run;
+  // Everything the agent changes in this run is one step in History, so it can be undone at once
+  if (isAgent) holdCaseHistory("the agent's changes");
 
   if (!Array.isArray(caseData.chatMessages)) {
     caseData.chatMessages = [];
@@ -325,7 +331,7 @@ Instructions:
 5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.SYSTEM_ADDENDUM : ""}`;
 
     // Agent steps are shown to the user only; the model gets the tool results within its own run
-    const recentHistory = caseData.chatMessages.slice(0, -1).filter(m => m.kind !== "step").slice(-7).map(m => ({
+    const recentHistory = caseData.chatMessages.slice(0, -1).filter(m => !m.kind) /* steps and undo offers are not conversation */.slice(-7).map(m => ({
       role: m.role === "user" ? "user" : "assistant",
       content: m.text
     }));
@@ -428,6 +434,10 @@ Instructions:
     setChatRunning(false);
     if (statusText) statusText.textContent = "";
     if (isAgent) logAI("Agent", run.stopped ? "Stopped by the user." : "Finished.");
+    if (isAgent && await releaseCaseHistory()) {
+      const entry = caseHistory.entries[caseHistory.entries.length - 1];
+      caseData.chatMessages.push({ role: "assistant", kind: "undo-offer", text: "The agent changed the case.", historyAt: entry.at, timestamp: new Date().toISOString() });
+    }
     saveCaseState();
     renderCaseChat();
   }

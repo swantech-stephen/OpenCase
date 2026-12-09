@@ -70,6 +70,8 @@ Visitors who are not signed in see the sales page at `/`. Its demo links open `/
 
 ## Run it
 
+**Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **More → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.
+
 ### Locally
 
 ```bash
