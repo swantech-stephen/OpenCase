@@ -3,7 +3,7 @@
  * Lists every proposed response with a checkbox, a status and an editable text box. Resolves with the number
  * written after "Add selected", or null if the review was closed without adding.
  */
-window.reviewSuggestedResponses = async function reviewSuggestedResponses(kind, result) {
+window.reviewSuggestedResponses = async function reviewSuggestedResponses(kind, result, { title = "" } = {}) {
   const k = DiscoveryResponse.KINDS[kind];
   const statusLabel = (status) => kind === "admissions" ? TIMELINE_STATUS_LABELS[status] : PartySide.discoveryStatusLabel(kind, status);
   const statusOptions = (selected) => k.statuses
@@ -14,7 +14,7 @@ window.reviewSuggestedResponses = async function reviewSuggestedResponses(kind, 
   const wrap = document.createElement("div");
   wrap.className = "ingest-review";
   wrap.innerHTML = `
-    <p class="muted">${esc(result.items.length === 1 ? "1 response was proposed." : `${result.items.length} responses were proposed.`)} Nothing is added until you choose Add selected. Check each one against the case and edit it first. Requests the AI could not support from the case are left for you.</p>
+    <p class="muted">${esc(result.items.length === 1 ? "1 response was proposed." : `${result.items.length} responses were proposed.`)} Nothing is added until you choose Add selected. Check each one against the case and edit it first. ${result.items.some(i => i.source) ? "Where each came from is under it." : "Requests the AI could not support from the case are left for you."}</p>
     <div class="ingest-toolbar">
       <button type="button" class="btn-action" data-draft-all="all">Select all</button>
       <button type="button" class="btn-action" data-draft-all="none">Select none</button>
@@ -30,6 +30,7 @@ window.reviewSuggestedResponses = async function reviewSuggestedResponses(kind, 
             <select class="field-input" data-status="${idx}" aria-label="Status of the response to ${esc(k.itemLabel)} No. ${item.number}">${statusOptions(item.status)}</select>
             <textarea class="field-input" rows="3" data-text="${idx}" aria-label="Response to ${esc(k.itemLabel)} No. ${item.number}">${esc(item.response)}</textarea>
             ${item.reason ? `<span class="ingest-reason">${esc(item.reason)}</span>` : ""}
+            ${item.source ? `<span class="ingest-reason">From ${esc(item.source)}</span>` : ""}
             ${item.unknownExhibits.length ? `<span class="ingest-flag">Cites ${esc(item.unknownExhibits.join(", "))}, which ${item.unknownExhibits.length === 1 ? "is" : "are"} not in the case. Fix or remove it.</span>` : ""}
           </div>
         </div>`).join("")}
@@ -49,7 +50,7 @@ window.reviewSuggestedResponses = async function reviewSuggestedResponses(kind, 
   update();
 
   const choice = await openDialog({
-    title: `Suggested responses: ${k.plural}`,
+    title: title || `Suggested responses: ${k.plural}`,
     content: wrap,
     actions: [
       { label: "Cancel", value: "cancel" },

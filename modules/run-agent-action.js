@@ -443,6 +443,49 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { ...out, document: found.label }, step: { text, ref: found.label } };
     }
 
+    case "ingest_discovery_document": {
+      const found = DiscoveryAudit.findDocument(caseData, args.document);
+      if (!found) return fail(`Document "${args.document}" not found. Call read_document without a document to list them.`);
+      const index = CaseDocs.discovery(caseData).indexOf(found.doc);
+      if (index < 0) return fail(`${found.label} isn't a discovery document. Read it with read_document and use add_discovery_request or suggest_responses instead.`);
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const out = await ingestDiscoveryDoc(index);
+      if (!out || out.error || out.closed || !(out.added || out.updated)) {
+        run.edits -= 1; // nothing changed, so it doesn't count
+        const why = !out ? "It couldn't be read." : out.error || (out.closed ? "The user closed the review without adding anything." : "Nothing new was kept.");
+        return { result: { ok: false, document: found.label, ...(out || {}), message: why }, step: { text: `Ingested ${found.label}: nothing added`, ref: found.label } };
+      }
+      const parts = [];
+      if (out.added) parts.push(`added ${out.added} ${out.added === 1 ? "request" : "requests"}`);
+      if (out.updated) parts.push(`filled in ${out.updated} ${out.updated === 1 ? "response" : "responses"}`);
+      const text = `Ingested ${found.label}: ${parts.join(", ")}`;
+      logAI("Agent: Ingest", text);
+      return { result: { ok: true, document: found.label, ...out }, step: { text, ref: found.label } };
+    }
+
+    case "suggest_responses": {
+      const kind = args.kind;
+      if (!DiscoveryResponse.isKind(kind)) return fail("kind must be interrogatories, documentRequests or admissions.");
+      const side = args.side === "ours" ? "ours" : "theirs";
+      const built = ResponseAI.suggestionsFrom(caseData, kind, side, args.suggestions);
+      if (!built.items.length) return fail(built.problems.join(" ") || "No suggestions to review.");
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const k = DiscoveryResponse.KINDS[kind];
+      const applied = await reviewSuggestedResponses(kind, built, {
+        title: side === "ours" ? `Their responses to our ${k.plural}` : `Suggested responses: ${k.plural}`
+      });
+      if (!applied) {
+        run.edits -= 1;
+        return { result: { ok: false, applied: 0, skipped: built.problems, message: applied === null ? "The user closed the review without adding." : "Nothing was added." }, step: { text: `Suggested ${built.items.length} ${built.items.length === 1 ? "response" : "responses"}: none kept` } };
+      }
+      const text = `Filled in ${applied} ${applied === 1 ? "response" : "responses"} to ${side === "ours" ? "our" : "their"} ${k.plural}`;
+      renderAll();
+      logAI("Agent: Responses", text);
+      return { result: { ok: true, applied, offered: built.items.length, skipped: built.problems }, step: { text } };
+    }
+
     default:
       return fail(`Unknown action: ${name}`);
   }

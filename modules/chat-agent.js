@@ -353,6 +353,55 @@
           required: ["document", "kind", "text"]
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: "ingest_discovery_document",
+        description:
+          "Run the Ingest button on a discovery document: read it for its interrogatories, requests for production and " +
+          "requests for admission (and the responses it gives), then show the user the same review the button does. " +
+          "Only what the user keeps is added; responses it finds fill in requests already in the case. Returns how many were added and filled in.",
+        parameters: {
+          type: "object",
+          properties: {
+            document: { type: "string", description: "The discovery document, e.g. 'Discovery 2' (read_document lists them)." }
+          },
+          required: ["document"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "suggest_responses",
+        description:
+          "Suggest responses to discovery requests of one kind, for the user to review in the same dialog as the Suggest responses button; " +
+          "only what the user keeps is written, and only to requests that have no response yet. " +
+          "side 'ours' is our requests, answered by the other side: quote their response word for word from their answers (read_document), and say where in source. " +
+          "side 'theirs' is their requests to us: draft our response from the case (counts, timeline, exhibits) and say what it rests on in source. Never invent facts.",
+        parameters: {
+          type: "object",
+          properties: {
+            kind: { type: "string", enum: ["interrogatories", "documentRequests", "admissions"], description: "admissions means requests for admission." },
+            side: { type: "string", enum: ["ours", "theirs"], description: "Whose requests: ours (they responded) or theirs (we respond)." },
+            suggestions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  number: { type: "integer", description: "The request's number, as get_discovery_item and the case list number them." },
+                  status: { type: "string", description: "Admissions: Admitted, Denied, Objection or Pending. Interrogatories: Answered or Objection. Requests for production: Produced or Objection." },
+                  response: { type: "string", description: "The response text. May be empty for a plain Admitted or Denied." },
+                  source: { type: "string", description: "Where it came from, e.g. 'Discovery 2, page 4' or 'Exhibit 3 and the timeline'." }
+                },
+                required: ["number", "status"]
+              }
+            }
+          },
+          required: ["kind", "side", "suggestions"]
+        }
+      }
     }
   ];
   const ACTION_NAMES = ACTION_TOOLS.map(t => t.function.name);
@@ -503,6 +552,7 @@
     "4. Build the chronology from the evidence: add_timeline_event for a dated fact an exhibit shows that the timeline lacks, cite_exhibit_in_event when an exhibit supports an event already there. Never invent facts or dates.",
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
+    "5e. To fill in responses: when a discovery document hasn't been ingested (or the user asks), ingest_discovery_document runs the Ingest button on it. To find a response to particular requests, of any kind, read the documents that answer them (read_document, search_case), then suggest_responses with side 'ours' for the other side's responses to our requests (quoted word for word) or side 'theirs' for our responses to their requests (drafted from the case). Group suggestions of one kind and side into one call; the user reviews them.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",
     "5d. To build the case board: get_case_board, then add_claim_elements for claims without elements (reword or drop ones that don't fit with edit_claim_element). For each element, find what proves it and what cuts against it (search_case, get_exhibit, the facts' responses: an Admitted fact is an admission) and link_board_items in batches, with a one-sentence note on each link. Link contradicting evidence with 'contradicts'. Connect exhibits to the facts they support too, and add_board_note for open questions. When the user asked you to build the board or make the connections, link with confirmed: true where the evidence clearly shows it and confirmed: false (a suggestion) where it is a judgment call; otherwise only suggest. Accept or reject suggestions (review_board_suggestions) only when the user says so. Put key items on the board without links with add_to_board, and delete a wrong link with remove_board_link. Finish with arrange_board (best, for the fewest crossing lines), then tell the user which elements are admitted, supported, disputed or still without proof, and what would close each gap (a request for admission, a subpoena, a deposition question).",
