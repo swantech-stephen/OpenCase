@@ -118,3 +118,6 @@ body.case-board-open { overflow: hidden; }
   body.printing-proof-chart .board-chart { overflow: visible; padding: 0; }
   body.printing-proof-chart .board-chart-count { break-inside: avoid-page; }
 }
+
+/* The chat floats above the board, so the agent can build it while you watch */
+body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z-index: 960; }

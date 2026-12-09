@@ -243,20 +243,94 @@
     {
       type: "function",
       function: {
-        name: "propose_board_link",
+        name: "link_board_items",
         description:
-          "Suggest a connection on the case board, e.g. that a fact or exhibit proves an element of a claim. It shows dashed until the user accepts it, " +
-          "and only accepted links count toward an element's proof. Both items are put on the board if they aren't yet.",
+          "Connect items on the case board, several at once: e.g. that a fact or exhibit proves an element of a claim, or contradicts it. Items not on the board yet are put on it. " +
+          "confirmed: true makes accepted links (and accepts matching suggestions); use it when the user asked you to build the board or make the connections, and only for links the evidence clearly shows. " +
+          "confirmed: false makes suggestions, shown dashed until the user accepts them; use it when unsure. Only accepted links count toward an element's proof.",
         parameters: {
           type: "object",
           properties: {
-            from: { type: "string", description: "The evidence: 'Fact 4' (chronology item 4, which may be an admission), 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', or another element 'Count 1 element 2'." },
-            to: { type: "string", description: "What it bears on, usually an element: 'Count 1 element 2'." },
-            type: { type: "string", enum: ["proves", "supports", "contradicts", "authenticates", "witness", "related"] },
-            note: { type: "string", description: "One sentence on why, shown to the user." }
+            links: {
+              type: "array",
+              description: "from is the evidence ('Fact 4' (chronology item 4, which may be an admission), 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', 'Note 1' or another element); to is what it bears on, usually an element ('Count 1 element 2').",
+              items: { type: "object", properties: { from: { type: "string" }, to: { type: "string" }, type: { type: "string", enum: ["proves", "supports", "contradicts", "authenticates", "witness", "related"] }, note: { type: "string", description: "One sentence on why, shown to the user." } }, required: ["from", "to", "type"] }
+            },
+            confirmed: { type: "boolean" }
           },
-          required: ["from", "to", "type", "note"]
+          required: ["links", "confirmed"]
         }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "review_board_suggestions",
+        description: "Accept or reject suggested links on the case board, when the user tells you to. Omit links to act on every suggestion.",
+        parameters: {
+          type: "object",
+          properties: {
+            decision: { type: "string", enum: ["accept", "reject"] },
+            links: { type: "array", items: { type: "object", properties: { from: { type: "string" }, to: { type: "string" } }, required: ["from", "to"] } }
+          },
+          required: ["decision"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "remove_board_link",
+        description: "Delete a link between two items on the case board, e.g. one that turned out to be wrong.",
+        parameters: { type: "object", properties: { from: { type: "string" }, to: { type: "string" } }, required: ["from", "to"] }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "add_to_board",
+        description: "Put items on the case board without connecting them yet, e.g. key facts or exhibits to work with ('Fact 4', 'Exhibit 3', 'Count 2').",
+        parameters: { type: "object", properties: { items: { type: "array", items: { type: "string" } } }, required: ["items"] }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "add_board_note",
+        description: "Add a note card to the case board: a theory, a question, something to find. Optionally connect it to an item.",
+        parameters: {
+          type: "object",
+          properties: {
+            text: { type: "string" },
+            connect_to: { type: "string", description: "An item to link the note to, e.g. 'Count 1 element 3'." },
+            type: { type: "string", enum: ["proves", "supports", "contradicts", "authenticates", "witness", "related"], description: "How the note relates to it (default related)." }
+          },
+          required: ["text"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "edit_claim_element",
+        description: "Reword an element of a claim on the case board, or remove it (with its links) when it doesn't belong.",
+        parameters: {
+          type: "object",
+          properties: {
+            element: { type: "string", description: "e.g. 'Count 1 element 2'." },
+            text: { type: "string", description: "The new wording." },
+            remove: { type: "boolean" }
+          },
+          required: ["element"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "arrange_board",
+        description: "Lay out the case board: by claim (each claim, its elements and their evidence in columns) or by timeline (facts in date order).",
+        parameters: { type: "object", properties: { layout: { type: "string", enum: ["claims", "timeline"] } }, required: ["layout"] }
       }
     },
     {
@@ -431,7 +505,7 @@
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",
-    "5d. To pin down proof for trial, use the case board: get_case_board, then add_claim_elements for claims without elements, then for each element find what proves or cuts against it (search_case, get_exhibit) and propose_board_link with a one-sentence note. The user accepts or rejects each suggestion on the board. Then tell them which elements still have no proof and what would close the gap (a request for admission, a subpoena, a deposition question).",
+    "5d. To build the case board: get_case_board, then add_claim_elements for claims without elements (reword or drop ones that don't fit with edit_claim_element). For each element, find what proves it and what cuts against it (search_case, get_exhibit, the facts' responses: an Admitted fact is an admission) and link_board_items in batches, with a one-sentence note on each link. Link contradicting evidence with 'contradicts'. Connect exhibits to the facts they support too, and add_board_note for open questions. When the user asked you to build the board or make the connections, link with confirmed: true where the evidence clearly shows it and confirmed: false (a suggestion) where it is a judgment call; otherwise only suggest. Accept or reject suggestions (review_board_suggestions) only when the user says so. Put key items on the board without links with add_to_board, and delete a wrong link with remove_board_link. Finish with arrange_board (claims), then tell the user which elements are admitted, supported, disputed or still without proof, and what would close each gap (a request for admission, a subpoena, a deposition question).",
     "If you run out of steps or changes, say what is left and that the user can say \"continue\". When the user says continue, pick up from your last summary without redoing finished work.",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
