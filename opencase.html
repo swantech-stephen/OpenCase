@@ -63,6 +63,7 @@
               <button type="button" class="menu-item" onclick="draftDiscoveryResponses('admissions')">Responses to requests for admission</button>
             </div>
           </details>
+          <button type="button" class="btn" id="undoBtn" onclick="undoCaseChange()" disabled title="Nothing to undo">Undo</button>
           <button type="button" class="btn" onclick="openPrecedentSearch()">Case law</button>
           <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
           <button id="cloudSaveBtn" type="button" class="btn account-only">Save to cloud</button>
@@ -71,6 +72,7 @@
             <summary class="btn">More</summary>
             <div class="menu-list">
               <button type="button" class="menu-item account-only" id="cloudLoadBtn">Load from cloud</button>
+              <button type="button" class="menu-item" onclick="openCaseHistory()">History (undo earlier changes)</button>
               <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON)</button>
               <button type="button" class="menu-item" onclick="exportCaseCalendar()">Export deadlines to a calendar (.ics)</button>
               <button type="button" class="menu-item" onclick="exportEvidenceZip()">Produce evidence (zip of Bates-stamped PDFs)</button>
@@ -344,6 +346,7 @@ function processCaseData(payload, sourceName = "Imported Data") {
     // Case files from before tagged documents (issue #82) have an exhibits list instead; both load
     if (CaseDocs.looksLikeCase(importedData)) {
       closeDraftEditor();
+      checkpointCase(`importing ${sourceName}`);
       caseData = importedData;
 
       // Brings older case files up to date (flat exhibits, the three document lists)

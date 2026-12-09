@@ -18,6 +18,7 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
   }
 
   window.discoveryIngestRunning = true;
+  holdCaseHistory("ingesting discovery"); // everything it changes is one step in History
   try {
     logAI("Ingesting Discovery", `${name}: reading ${doc.pages.length} page${doc.pages.length === 1 ? "" : "s"}…`);
     const unreadable = await fillMissingDocText(doc, name);
@@ -95,5 +96,6 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
     notify(`Couldn't ingest ${name}: ${err.message}`, "error");
   } finally {
     window.discoveryIngestRunning = false;
+    releaseCaseHistory();
   }
 }

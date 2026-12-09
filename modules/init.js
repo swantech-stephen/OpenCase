@@ -87,6 +87,15 @@ document.addEventListener("click", (e) => {
     if (!menu.contains(e.target) || e.target.closest(".menu-item")) menu.removeAttribute("open");
   });
 });
+// Ctrl+Z / Cmd+Z undoes the last change to the case, except while typing (the field's own undo works there)
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+  const el = e.target;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  if (document.querySelector("dialog[open]")) return;
+  e.preventDefault();
+  undoCaseChange();
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   document.querySelectorAll("details.menu[open]").forEach(menu => {

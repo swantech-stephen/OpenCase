@@ -18,7 +18,7 @@ window.CHAT_TOOLS = [
         properties: {
           kind: {
             type: "string",
-            enum: ["interrogatories", "documentRequests", "requestsForAdmission"],
+            enum: ["interrogatories", "documentRequests", "admissions"],
             description: "Which discovery list to inspect."
           },
           number: {
@@ -47,6 +47,33 @@ window.CHAT_TOOLS = [
             description: "Optional 1-based page number to inspect within a multi-page exhibit."
           }
         }
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_document",
+      description: "Read the text of any uploaded document page by page: the Answer, a discovery document ('Discovery 2') or an exhibit. Omit document to list every document with its label, file name and page count. Long documents come back a few pages at a time.",
+      parameters: {
+        type: "object",
+        properties: {
+          document: { type: "string", description: "The document's label ('Answer', 'Discovery 2', 'Exhibit 3') or file name. Omit to list documents." },
+          fromPage: { type: "integer", description: "First page to read (1-based). Default 1." },
+          toPage: { type: "integer", description: "Last page to read. Default: as far as fits." }
+        }
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "check_discovery_document",
+      description: "Compare a discovery document (interrogatories, requests for production or admission, or the answers to them) with the case. Lists each numbered request the app can read, its page, and whether the case has it, plus gaps: numbers the app couldn't find (1, 2 and 4 found means 3 is probably on the pages between). Read those pages with read_document to find what was missed.",
+      parameters: {
+        type: "object",
+        properties: { document: { type: "string", description: "The document's label ('Discovery 2') or file name." } },
+        required: ["document"]
       }
     }
   },
@@ -118,7 +145,7 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
       const labels = {
         interrogatories: "Interrogatory",
         documentRequests: "Document Request",
-        requestsForAdmission: "Request for Admission"
+        admissions: "Request for Admission"
       };
       const label = labels[args.kind] || "discovery item";
       message = typeof args.number === "number"
@@ -146,6 +173,14 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
       break;
     case "get_production_requests":
       message = "Reading their requests for production and what answers each…";
+      break;
+    case "read_document":
+      message = args.document
+        ? `Reading ${args.document}${args.fromPage ? ` from page ${args.fromPage}` : ""}…`
+        : "Listing the case's documents…";
+      break;
+    case "check_discovery_document":
+      message = `Checking ${args.document || "the discovery document"} against the case…`;
       break;
     case "search_case":
       message = args.query
@@ -199,11 +234,37 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
           timeline: (caseData.timeline || []).length,
           interrogatories: (caseData.interrogatories || []).length,
           documentRequests: (caseData.documentRequests || []).length,
-          requestsForAdmission: (caseData.requestsForAdmission || []).length
+          requestsForAdmission: DiscoveryResponse.entries(caseData, "admissions").length
         }
       };
 
+    case "read_document": {
+      if (!args.document) {
+        const list = DiscoveryAudit.listDocuments(caseData);
+        if (!list.length) return { error: "No documents uploaded yet." };
+        return list.map(d => ({ label: d.label, kind: d.kind, file: d.name, pages: d.pageCount }));
+      }
+      const found = DiscoveryAudit.findDocument(caseData, args.document);
+      if (!found) return { error: `Document "${args.document}" not found. Call read_document without a document to list them.` };
+      return { document: found.label, file: found.name, ...DiscoveryAudit.readPages(found.doc, { from: args.fromPage, to: args.toPage }) };
+    }
+
+    case "check_discovery_document": {
+      const found = DiscoveryAudit.findDocument(caseData, args.document);
+      if (!found) return { error: `Document "${args.document}" not found. Call read_document without a document to list them.` };
+      return { document: found.label, file: found.name, ...DiscoveryAudit.audit(caseData, found.doc) };
+    }
+
     case "get_discovery_item": {
+      if (args.kind === "requestsForAdmission") args.kind = "admissions";
+      if (args.kind === "admissions") {
+        const entries = DiscoveryResponse.entries(caseData, "admissions");
+        if (!entries.length) return { error: "No requests for admission in the case." };
+        const pick = typeof args.number === "number" ? entries[args.number - 1] : null;
+        if (typeof args.number === "number" && !pick) return { error: `Request for admission #${args.number} not found (total: ${entries.length}).` };
+        const show = e => ({ number: e.number, text: e.text, response: e.response, hasResponse: Boolean(e.response) });
+        return pick ? { kind: "admissions", ...show(pick) } : { kind: "admissions", total: entries.length, items: entries.map(show) };
+      }
       const list = Array.isArray(caseData[args.kind]) ? caseData[args.kind] : [];
       if (!list.length) return { error: `No items found in ${args.kind}.` };
 
@@ -316,9 +377,9 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
       const q = (args.query || "").toLowerCase().trim();
       if (!q) return { error: "Empty search query." };
 
-      const matches = { interrogatories: [], documentRequests: [], requestsForAdmission: [], timeline: [], exhibits: [] };
+      const matches = { interrogatories: [], documentRequests: [], timeline: [], exhibits: [] };
 
-      ["interrogatories", "documentRequests", "requestsForAdmission"].forEach((kind) => {
+      ["interrogatories", "documentRequests"].forEach((kind) => {
         (caseData[kind] || []).forEach((it, i) => {
           const text = typeof it === "string" ? it : `${it.text || ""} ${it.response || ""}`;
           if (text.toLowerCase().includes(q)) matches[kind].push({ number: i + 1, text: it.text || it });

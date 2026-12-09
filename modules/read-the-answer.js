@@ -26,6 +26,7 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
   }
 
   window.answerReadRunning = true;
+  holdCaseHistory("reading the answer"); // everything it changes is one step in History
   try {
     logAI("Reading the Answer", `${answer.pages.length} page${answer.pages.length === 1 ? "" : "s"}…`);
     const unreadable = await fillMissingAnswerText(answer);
@@ -86,5 +87,6 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
     notify(`Couldn't read the answer: ${err.message}`, "error");
   } finally {
     window.answerReadRunning = false;
+    releaseCaseHistory();
   }
 }
