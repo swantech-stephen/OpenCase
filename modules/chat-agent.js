@@ -209,6 +209,42 @@
     {
       type: "function",
       function: {
+        name: "add_claim_elements",
+        description:
+          "Add the elements that must be proven for a claim to the case board (it puts the claim on the board too). " +
+          "Omit elements to add the usual ones for that kind of claim. Elements the claim already has are skipped.",
+        parameters: {
+          type: "object",
+          properties: {
+            count: { type: "string", description: "The claim, e.g. 'Count 2'." },
+            elements: { type: "array", items: { type: "string" }, description: "Each element in a short sentence, e.g. 'They breached the lease'." }
+          },
+          required: ["count"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "propose_board_link",
+        description:
+          "Suggest a connection on the case board, e.g. that a fact or exhibit proves an element of a claim. It shows dashed until the user accepts it, " +
+          "and only accepted links count toward an element's proof. Both items are put on the board if they aren't yet.",
+        parameters: {
+          type: "object",
+          properties: {
+            from: { type: "string", description: "The evidence: 'Fact 4' (chronology item 4, which may be an admission), 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', or another element 'Count 1 element 2'." },
+            to: { type: "string", description: "What it bears on, usually an element: 'Count 1 element 2'." },
+            type: { type: "string", enum: ["proves", "supports", "contradicts", "authenticates", "witness", "related"] },
+            note: { type: "string", description: "One sentence on why, shown to the user." }
+          },
+          required: ["from", "to", "type", "note"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "add_discovery_request",
         description:
           "Add a discovery request that the Ingest button missed, read from an uploaded document, in its numbered place in the case. " +
@@ -377,6 +413,7 @@
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone.",
+    "5d. To pin down proof for trial, use the case board: get_case_board, then add_claim_elements for claims without elements, then for each element find what proves or cuts against it (search_case, get_exhibit) and propose_board_link with a one-sentence note. The user accepts or rejects each suggestion on the board. Then tell them which elements still have no proof and what would close the gap (a request for admission, a subpoena, a deposition question).",
     `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."

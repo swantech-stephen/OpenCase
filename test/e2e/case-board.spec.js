@@ -1,0 +1,95 @@
+// Case board (#132): claims and their elements, connecting evidence by dragging, proof status, the proof chart,
+// and the agent's suggested links
+const { test, expect, openApp, fakeModel, sse } = require("./helpers");
+
+const setUpCase = page => page.evaluate(() => {
+  startEmptyCase();
+  caseData.partyRole = "PLAINTIFF";
+  caseData.counts = [{ id: "c1", title: "Breach of contract", description: "They failed to pay rent.", answer: "", servedBy: "PLAINTIFF" }];
+  caseData.timeline = [
+    { date: "2026-01-02", event: "The parties signed the lease.", status: "Admitted", servedBy: "PLAINTIFF" },
+    { date: "2026-03-01", event: "Defendant stopped paying rent.", status: "Denied", servedBy: "PLAINTIFF" }
+  ];
+  renderAll();
+});
+
+test("build a claim's proof on the board and read it in the proof chart", async ({ page }) => {
+  await openApp(page);
+  await setUpCase(page);
+  await page.evaluate(() => openCaseBoard());
+  const board = page.locator("#caseBoard");
+  await board.getByRole("button", { name: "Add every claim with its usual elements" }).click();
+  await expect(board.locator(".board-card.type-element")).toHaveCount(4);
+  await expect(board.locator(".board-card.type-element.status-none")).toHaveCount(4);
+
+  // Add both facts from the palette, then drag a connection from the admitted one to "A valid contract existed"
+  await board.getByRole("button", { name: "Add to board" }).click();
+  await board.locator(".board-palette-group", { hasText: "Facts" }).getByRole("button", { name: "Add all" }).click();
+  await expect(board.locator(".board-card.type-event")).toHaveCount(2);
+  const fact = board.locator(".board-card.type-event", { hasText: "signed the lease" });
+  const element = board.locator(".board-card.type-element", { hasText: "A valid contract existed" });
+  const handle = await fact.locator(".board-connect").boundingBox();
+  const target = await element.locator(".board-card-title").boundingBox();
+  await page.mouse.move(handle.x + 9, handle.y + 9);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 20, target.y + 5, { steps: 8 });
+  await page.mouse.up();
+  await page.locator(".board-link-menu").getByRole("menuitem", { name: /^proves/ }).click();
+  await expect(element).toHaveClass(/status-admitted/);
+  await expect(board.locator(".board-link-label")).toHaveText([/proves/]);
+
+  // The denied fact on "They breached it" makes it disputed
+  await page.evaluate(() => {
+    const b = CaseBoard.boardOf(caseData);
+    const denied = b.cards.find(c => c.type === "event" && CaseBoard.describe(caseData, c).title.includes("stopped"));
+    const el = b.cards.find(c => c.type === "element" && CaseBoard.describe(caseData, c).title === "They breached it");
+    CaseBoard.connect(caseData, denied.id, el.id, "proves");
+    renderCaseBoard();
+  });
+  await expect(board.locator(".board-card.type-element", { hasText: "They breached it" })).toHaveClass(/status-disputed/);
+
+  // Saved with the case, and shown in the proof chart
+  expect(await page.evaluate(() => caseData.board.links.filter(l => l.type === "proves").length)).toBe(2);
+  await board.getByRole("tab", { name: "Proof chart" }).click();
+  const rows = board.locator(".board-chart-table tbody tr");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(0)).toContainText("Admitted");
+  await expect(rows.nth(0)).toContainText("Fact 1");
+  await expect(rows.nth(2)).toContainText("Disputed");
+  await expect(rows.nth(3)).toContainText("No proof yet");
+  await expect(board.locator(".board-chart-count h3")).toContainText("3 to shore up");
+
+  await page.keyboard.press("Escape");
+  await expect(board).toBeHidden();
+});
+
+test("Agent mode adds elements and suggests links the user accepts", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await setUpCase(page);
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  model.script = toolResults => {
+    if (toolResults === 0) return sse.toolCalls([["get_case_board", {}]]);
+    if (toolResults === 1) return sse.toolCalls([["add_claim_elements", { count: "Count 1" }]]);
+    if (toolResults === 2) return sse.toolCalls([["propose_board_link", { from: "Fact 1", to: "Count 1 element 1", type: "proves", note: "The signed lease is the contract." }]]);
+    return sse.text("Count 1 element 1 is admitted once you accept the link; the rest need proof.");
+  };
+  await page.fill("#chatInput", "Pin down what proves my claims");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 15_000 });
+  await expect(page.locator("#chatMessages .chat-step")).toHaveText([
+    /^Added 4 elements to Count 1 on the case board/,
+    /^Suggested on the case board: Fact 1 \(2026-01-02\) proves Count 1 element 1/
+  ]);
+
+  // A suggestion doesn't count until accepted
+  await page.evaluate(() => openCaseBoard());
+  const board = page.locator("#caseBoard");
+  const element = board.locator(".board-card.type-element", { hasText: "A valid contract existed" });
+  await expect(element).toHaveClass(/status-none/);
+  await expect(board.locator(".board-link-label.is-proposed")).toHaveCount(1);
+  await board.getByRole("button", { name: "Accept" }).click();
+  await expect(element).toHaveClass(/status-admitted/);
+  await expect(board.locator(".board-link-label.is-proposed")).toHaveCount(0);
+});

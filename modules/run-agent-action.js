@@ -264,6 +264,52 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { downloaded: true, entries: out.count }, step: { text: `Downloaded the privilege log (${out.count} entr${out.count === 1 ? "y" : "ies"})` } };
     }
 
+    case "add_claim_elements": {
+      const ref = CaseBoard.resolveRef(caseData, args.count);
+      if (!ref || ref.type !== "count") return fail(`"${args.count}" isn't a claim. Use 'Count 1', 'Count 2', … (get_case_board lists them).`);
+      const count = caseData.counts.find(c => c.id === ref.key);
+      const board = CaseBoard.boardOf(caseData);
+      const have = new Set(board.elements.filter(e => e.countKey === ref.key).map(e => e.text.trim().toLowerCase()));
+      const wanted = (Array.isArray(args.elements) && args.elements.length ? args.elements : CaseBoard.suggestedElements(count))
+        .map(t => String(t || "").trim()).filter(t => t && !have.has(t.toLowerCase()));
+      if (!wanted.length) return { result: { unchanged: true, note: "The claim already has those elements (or no usual elements are known for it: give them)." }, step: null };
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      CaseBoard.addCard(caseData, "count", ref.key);
+      wanted.forEach(t => CaseBoard.addElement(caseData, ref.key, t));
+      CaseBoard.autoLayout(caseData, "claims");
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      const label = CaseBoard.describe(caseData, { type: "count", key: ref.key }).label;
+      logAI("Agent: Case board", `${label}: ${wanted.join("; ")}`);
+      return {
+        result: { count: label, added: wanted, elements: CaseBoard.summary(caseData).claims.find(c => c.count === label)?.elements.map(e => e.ref) },
+        step: { text: `Added ${wanted.length} element${wanted.length === 1 ? "" : "s"} to ${label} on the case board: ${wanted.join("; ")}` }
+      };
+    }
+
+    case "propose_board_link": {
+      const from = CaseBoard.resolveRef(caseData, args.from);
+      const to = CaseBoard.resolveRef(caseData, args.to);
+      if (!from) return fail(`"${args.from}" not found. Use 'Fact 4', 'Exhibit 3', 'Their Interrogatory 2' or 'Count 1 element 2'.`);
+      if (!to) return fail(`"${args.to}" not found. Use 'Count 1 element 2' (get_case_board lists them).`);
+      const type = CaseBoard.LINK_TYPES.some(t => t.id === args.type) ? args.type : "supports";
+      const board = CaseBoard.boardOf(caseData);
+      const a = CaseBoard.addCard(caseData, from.type, from.key);
+      const b = CaseBoard.addCard(caseData, to.type, to.key);
+      if (board.links.some(l => l.from === a.id && l.to === b.id && l.type === type)) return { result: { unchanged: true, note: "That link is already on the board." }, step: null };
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      CaseBoard.connect(caseData, a.id, b.id, type, { note: String(args.note || "").slice(0, 300), proposed: true });
+      if (typeof renderCaseBoard === "function") renderCaseBoard();
+      const fromLabel = CaseBoard.describe(caseData, a).label;
+      const toLabel = CaseBoard.describe(caseData, b).label;
+      logAI("Agent: Case board", `Suggested ${fromLabel} ${type} ${toLabel}: ${args.note || ""}`);
+      return {
+        result: { suggested: true, from: fromLabel, to: toLabel, type, note: "Shown dashed on the board until the user accepts it." },
+        step: { text: `Suggested on the case board: ${fromLabel} ${type} ${toLabel}${args.note ? ` (${args.note})` : ""}` }
+      };
+    }
+
     case "add_discovery_request": {
       const found = DiscoveryAudit.findDocument(caseData, args.document);
       if (!found) return fail(`Document "${args.document}" not found. Call read_document without a document to list them.`);

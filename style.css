@@ -263,5 +263,6 @@
 @import "./styles/production-export.css";
 @import "./styles/discovery-numbering.css";
 @import "./styles/case-history.css";
+@import "./styles/case-board.css";
 @import "./styles/duplicate-files.css";
 @import "./styles/phone-layout.css";

@@ -104,6 +104,14 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "get_case_board",
+      description: "Read the case board: each claim (count) with the elements that must be proven for it (refs like 'Count 1 element 2'), each element's proof status (admitted, supported, disputed, none) and the admissions, exhibits, facts and discovery connected to it, plus links the agent suggested that the user hasn't accepted yet.",
+      parameters: { type: "object", properties: {} }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_action_items",
       description: "List what the case still needs, as the Actions required panel shows it: discovery served on us that awaits our response (with due dates) and exhibits the user hasn't described yet.",
       parameters: { type: "object", properties: {} }
@@ -173,6 +181,9 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
       break;
     case "get_production_requests":
       message = "Reading their requests for production and what answers each…";
+      break;
+    case "get_case_board":
+      message = "Reading the case board and what proves each claim…";
       break;
     case "read_document":
       message = args.document
@@ -333,6 +344,12 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
       };
 
+    case "get_case_board": {
+      const out = CaseBoard.summary(caseData);
+      if (!out.claims.length) out.note = "The case has no counts, so there are no claims to prove yet.";
+      else if (!out.claims.some(c => c.elements.length)) out.note = "No claim has elements yet: add_claim_elements adds them (Agent mode).";
+      return out;
+    }
     case "get_production_requests": {
       const plan = ProductionExport.plan(caseData);
       const byKey = new Map(plan.map(e => [ProductionExport.keyOf(e.ex), e]));
