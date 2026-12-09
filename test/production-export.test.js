@@ -105,8 +105,8 @@ test("privilege: withheld exhibits get a log entry, a slip sheet and their own s
   notes.requests = [2];
 
   const log = P.privilegeLogCsv(all).split("\r\n");
-  assert.equal(log[0], "Entry,Bates range,Date,Document type,Author,Recipients,Description,Privilege asserted,Responsive to");
-  assert.equal(log[1], "1,PLTF-000003,2026-04-01,Notes,Plaintiff,,Notes prepared for counsel,Work product,RFP 2");
+  assert.equal(log[0], "Entry,Bates range,Date,Document type,Author,Recipients,Description,Privilege asserted,Responsive to,Withheld or redacted");
+  assert.equal(log[1], "1,PLTF-000003,2026-04-01,Notes,Plaintiff,,Notes prepared for counsel,Work product,RFP 2,Withheld");
   assert.equal(log.length, 3);
 
   assert.match(P.slipSheetText(notes, 1), /DOCUMENT WITHHELD[\s\S]*Exhibit 2, PLTF-000003 \(1 page\)[\s\S]*Work product[\s\S]*entry 1\./);
@@ -144,4 +144,21 @@ test("an original PDF's pages get the stamps of the exhibit pages taken from the
   const plain = { ex, pageBates: ["P-1", "P-2"], pages: [{ original: { id: "c" } }, { original: { id: "c" } }] };
   P.setConfidentiality(ex, "confidential");
   assert.deepEqual(P.originalPageStamps(plain, { id: "c" }), ["CONFIDENTIAL   P-1", "CONFIDENTIAL   P-2"]);
+});
+
+test("redacted exhibits: pages with redaction boxes, a privilege log row with their Bates numbers, and the response says so", () => {
+  const ex = { id: "Exhibit 2", uid: "ex-2", sourceFile: "letter.pdf", pages: [{ rawText: "public" }, { rawText: "secret", annotations: [{ id: "a", type: "redact", x: 0.1, y: 0.1, w: 0.5, h: 0.1 }, { id: "b", type: "highlight", x: 0, y: 0, w: 0.2, h: 0.2 }] }] };
+  assert.deepStrictEqual(P.redactedPages(ex), [1]);
+  assert.strictEqual(P.redactionsOf(ex.pages[1]).length, 1);
+  assert.deepStrictEqual(P.redactionOf(ex), { basis: "Attorney-client privilege", description: "", pages: [2] });
+  P.setRedaction(ex, { basis: "Work product", description: "  Counsel's   notes on the margin " });
+  assert.strictEqual(P.redactionLabel(ex), "REDACTED - Work product");
+  const entry = { ex, label: "Exhibit 2", pages: ex.pages, batesStart: "PLTF-000002", batesEnd: "PLTF-000003", pageBates: ["PLTF-000002", "PLTF-000003"], requests: [1] };
+  assert.ok(P.needsPrivilegeLog([entry]));
+  assert.strictEqual(P.privilegeLogCsv([entry]).split("\r\n")[1], "1,PLTF-000003,,PDF document,,,Counsel's notes on the margin,Work product,RFP 1,Redacted (page 2 of PLTF-000002 - PLTF-000003)");
+  assert.match(P.responseFor([entry]), /Exhibit 2 is produced with redactions for privilege/);
+  assert.match(P.indexCsv([{ ...entry, produced: [{ file: "x.pdf", as: "redacted" }] }]), /redactions burned in \(PLTF-000003\)/);
+  // Withheld whole wins over redacted
+  P.setPrivilege(ex, { basis: "Work product" });
+  assert.strictEqual(P.redactionOf(ex), null);
 });

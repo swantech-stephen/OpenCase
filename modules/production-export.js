@@ -192,6 +192,34 @@
     };
   }
 
+  // --- Redacting part of a document (#119) ---------------------------------------------------------
+
+  /** A page's redaction boxes (page annotations of type "redact", 0–1 across the page image) */
+  const redactionsOf = page => (Array.isArray(page && page.annotations) ? page.annotations : []).filter(a => a && a.type === "redact");
+  /** Indexes of the pages with redactions */
+  const redactedPages = ex => ((ex && ex.pages) || []).map((p, i) => (redactionsOf(p).length ? i : -1)).filter(i => i >= 0);
+  /**
+   * An exhibit's redaction claim, or null when nothing on it is redacted (or it is withheld whole):
+   * { basis, description, pages: [page numbers] }. A redacted exhibit is produced as a PDF of its pages with the
+   * boxes burned in; its original and the text of those pages never go out.
+   */
+  function redactionOf(ex) {
+    const pages = redactedPages(ex);
+    if (!pages.length || privilegeOf(ex)) return null;
+    const r = ex.redaction && typeof ex.redaction === "object" ? ex.redaction : {};
+    return { basis: str(r.basis) || PRIVILEGE_BASES[0], description: str(r.description), pages: pages.map(i => i + 1) };
+  }
+  function setRedaction(ex, info) {
+    if (!ex) return null;
+    const clip1 = (v, n) => str(v).replace(/\s+/g, " ").trim().slice(0, n);
+    ex.redaction = { basis: clip1(info && info.basis, 120) || PRIVILEGE_BASES[0], description: clip1(info && info.description, 600) };
+    return ex.redaction;
+  }
+  /** The label burned into each box */
+  const redactionLabel = ex => `REDACTED - ${(redactionOf(ex) || {}).basis || PRIVILEGE_BASES[0]}`;
+  /** Bates numbers of the redacted pages: "PLTF-000003, PLTF-000004" */
+  const redactedBates = e => (redactionOf(e.ex) || { pages: [] }).pages.map(n => (e.pageBates || [])[n - 1]).filter(Boolean).join(", ");
+
   /** The text of a withheld exhibit's slip sheet, line by line. */
   function slipSheetText(entry, logNumber) {
     const p = privilegeOf(entry.ex) || {};
@@ -205,20 +233,27 @@
     ].join("\n");
   }
 
-  /** "Privilege log.csv": one entry per withheld exhibit, numbered. Describes each without revealing its contents. */
+  /**
+   * "Privilege log.csv": one numbered entry per withheld exhibit, then one per redacted exhibit (with the redacted
+   * pages' Bates numbers). Describes each without revealing its contents.
+   */
   function privilegeLogCsv(entries) {
-    const rows = [["Entry", "Bates range", "Date", "Document type", "Author", "Recipients", "Description", "Privilege asserted", "Responsive to"]];
-    entries.filter(e => privilegeOf(e.ex)).forEach((e, i) => {
+    const rows = [["Entry", "Bates range", "Date", "Document type", "Author", "Recipients", "Description", "Privilege asserted", "Responsive to", "Withheld or redacted"]];
+    const range = e => (e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} - ${e.batesEnd}` : e.batesStart);
+    const rfps = e => (e.requests || []).map(n => `RFP ${n}`).join("; ");
+    entries.filter(e => privilegeOf(e.ex)).forEach(e => {
       const p = privilegeOf(e.ex);
-      rows.push([
-        i + 1,
-        e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} - ${e.batesEnd}` : e.batesStart,
-        p.date, p.docType, p.author, p.recipients, p.description, p.basis,
-        (e.requests || []).map(n => `RFP ${n}`).join("; ")
-      ]);
+      rows.push([rows.length, range(e), p.date, p.docType, p.author, p.recipients, p.description, p.basis, rfps(e), "Withheld"]);
+    });
+    entries.filter(e => redactionOf(e.ex)).forEach(e => {
+      const r = redactionOf(e.ex), d = privilegeDefaults(e.ex);
+      rows.push([rows.length, redactedBates(e) || range(e), d.date, d.docType, d.author, "", r.description, r.basis, rfps(e),
+        `Redacted (page${r.pages.length === 1 ? "" : "s"} ${r.pages.join(", ")} of ${range(e)})`]);
     });
     return toCsv(rows);
   }
+  /** Whether a production needs a privilege log */
+  const needsPrivilegeLog = entries => (entries || []).some(e => privilegeOf(e.ex) || redactionOf(e.ex));
 
   /** The response sentence for a request answered with these exhibits. */
   function responseFor(entries) {
@@ -226,6 +261,8 @@
     const withheld = (entries || []).filter(e => privilegeOf(e.ex));
     const parts = [];
     if (produced.length) parts.push(`Responsive documents are produced as ${rangesText(produced)}.`);
+    const redacted = produced.filter(e => redactionOf(e.ex));
+    if (redacted.length) parts.push(`${redacted.map(e => e.label).join(", ")} ${redacted.length === 1 ? "is" : "are"} produced with redactions for privilege, described in the accompanying privilege log.`);
     if (withheld.length) {
       parts.push(`${produced.length ? "Other responsive documents" : "Responsive documents"}, ${rangesText(withheld)}, are withheld as privileged and described in the accompanying privilege log.`);
     }
@@ -240,7 +277,7 @@
       const entries = r.exhibits.map(entryOf).filter(Boolean);
       rows.push([
         `RFP ${r.number}`, r.text, entries.length ? folderFor(r.number, r.text, highest) : "",
-        entries.length ? entries.map(e => `${e.label}${privilegeOf(e.ex) ? " (withheld, privileged)" : ""}`).join("; ") : "None",
+        entries.length ? entries.map(e => `${e.label}${privilegeOf(e.ex) ? " (withheld, privileged)" : redactionOf(e.ex) ? " (redacted)" : ""}`).join("; ") : "None",
         rangesText(entries)
       ]);
     });
@@ -268,6 +305,7 @@
       rows.push([
         e.batesStart, e.batesEnd, e.label, confidentialityOf(e.ex) ? CONFIDENTIALITY[confidentialityOf(e.ex)].legend : "", (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
         kinds.includes("withheld") ? `withheld (${privilegeOf(e.ex) ? privilegeOf(e.ex).basis : "privileged"}): slip sheet, see privilege log`
+          : kinds.includes("redacted") ? `Bates-stamped PDF with redactions burned in (${redactedBates(e) || "see privilege log"}), see privilege log`
           : kinds.includes("stamped original") ? "original, Bates numbers stamped on its PDF pages (SHA-256 is of the original before stamping)"
           : kinds.includes("original") ? (kinds.length > 1 ? "original and Bates-stamped PDF" : "original") : "Bates-stamped PDF (rebuilt from pages)",
         produced.map(p => p.file).join("; "),
@@ -463,5 +501,5 @@
     return null;
   }
 
-  return { PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
+  return { redactionsOf, redactedPages, redactionOf, setRedaction, redactionLabel, redactedBates, needsPrivilegeLog, PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
 });

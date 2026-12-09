@@ -2,7 +2,7 @@
 //
 // Annotations live on the page object as page.annotations = [ ... ] in page-normalized coordinates:
 // x and y run 0-1 across the unrotated page image (0,0 = top left), so they stay aligned at any zoom, pan or rotation.
-//   highlight / box: { id, type, color, x, y, w, h }
+//   highlight / box / redact: { id, type, color, x, y, w, h }   (redact: blacked out when the page is produced, #119)
 //   pen:             { id, type, color, points: [[x, y], ...] }
 //   note:            { id, type, color, x, y, text }
 //
@@ -11,7 +11,7 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.PageAnnotations = factory();
 })(typeof self !== "undefined" ? self : this, function () {
-  const TYPES = ["highlight", "box", "pen", "note"];
+  const TYPES = ["highlight", "box", "pen", "note", "redact"];
   const COLORS = {
     yellow: { label: "Yellow", hex: "#f5c400" },
     green: { label: "Green", hex: "#1fa855" },
@@ -61,7 +61,7 @@
   function normalize(raw) {
     if (!raw || typeof raw !== "object" || !isType(raw.type)) return null;
     const base = { id: typeof raw.id === "string" && raw.id ? raw.id : newId(), type: raw.type, color: colorKey(raw.color) };
-    if (raw.type === "highlight" || raw.type === "box") {
+    if (raw.type === "highlight" || raw.type === "box" || raw.type === "redact") {
       const x = Number(raw.x), y = Number(raw.y);
       const rect = rectFromPoints({ x, y }, { x: x + Number(raw.w), y: y + Number(raw.h) });
       if (!(rect.w >= MIN_SIZE && rect.h >= MIN_SIZE)) return null;
@@ -116,7 +116,7 @@
   // Does the page point (x, y) touch the annotation? tol is in page units (about 8 screen pixels / page size).
   // Highlights are hit anywhere inside; boxes and pen strokes only on their lines.
   function hitTest(a, x, y, tol = 0.01) {
-    if (a.type === "highlight") return x >= a.x - tol && x <= a.x + a.w + tol && y >= a.y - tol && y <= a.y + a.h + tol;
+    if (a.type === "highlight" || a.type === "redact") return x >= a.x - tol && x <= a.x + a.w + tol && y >= a.y - tol && y <= a.y + a.h + tol;
     if (a.type === "box") {
       const inOuter = x >= a.x - tol && x <= a.x + a.w + tol && y >= a.y - tol && y <= a.y + a.h + tol;
       const inInner = x > a.x + tol && x < a.x + a.w - tol && y > a.y + tol && y < a.y + a.h - tol;
@@ -173,7 +173,7 @@
 
   // SVG inner markup for a page's annotations, drawn in an imgW x imgH pixel box (the image's natural size).
   // kinds: which shapes to include (notes are pins, drawn separately). Shared by the viewer and the binder export.
-  function svgMarkup(list, imgW, imgH, { kinds = ["highlight", "box", "pen"], selectedId = "" } = {}) {
+  function svgMarkup(list, imgW, imgH, { kinds = ["highlight", "box", "pen", "redact"], selectedId = "" } = {}) {
     const stroke = Math.max(2, Math.round(Math.min(imgW, imgH) / 260));
     return (list || []).filter(a => a.type !== "note" && kinds.includes(a.type)).map(a => {
       const hex = hexFor(a.color);
@@ -181,6 +181,10 @@
       const attrs = `data-ann="${escapeAttr(a.id)}" class="ann-mark ann-${a.type}"${sel}`;
       if (a.type === "highlight") {
         return `<rect ${attrs} x="${num(a.x * imgW)}" y="${num(a.y * imgH)}" width="${num(a.w * imgW)}" height="${num(a.h * imgH)}" fill="${hex}" fill-opacity="0.38" />`;
+      }
+      if (a.type === "redact") {
+        // Dark but see-through on screen, so what is redacted can still be checked; solid black when produced
+        return `<rect ${attrs} x="${num(a.x * imgW)}" y="${num(a.y * imgH)}" width="${num(a.w * imgW)}" height="${num(a.h * imgH)}" fill="#000" fill-opacity="0.55" stroke="#000" stroke-width="${stroke}" stroke-dasharray="${stroke * 3} ${stroke * 2}" />`;
       }
       if (a.type === "box") {
         return `<rect ${attrs} x="${num(a.x * imgW)}" y="${num(a.y * imgH)}" width="${num(a.w * imgW)}" height="${num(a.h * imgH)}" fill="none" stroke="${hex}" stroke-width="${stroke}" />`;

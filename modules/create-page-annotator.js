@@ -276,7 +276,7 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
 
   // ---- pointer input ------------------------------------------------------------------------------------
 
-  const DRAW_TOOLS = ["highlight", "box", "pen", "note"];
+  const DRAW_TOOLS = ["highlight", "box", "pen", "note", "redact"];
   const pagePoint = (e) => {
     const g = getGeometry();
     if (!g) return null;
