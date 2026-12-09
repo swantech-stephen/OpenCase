@@ -68,10 +68,11 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     <fieldset class="production-format">
       <legend class="field-label">Files</legend>
       <label class="production-row"><input type="radio" name="productionFormat" value="originals" checked> Original files, named by Bates range</label>
+      <label class="production-row"><input type="radio" name="productionFormat" value="stamped"> Original files, with Bates numbers stamped on original PDFs</label>
       <label class="production-row"><input type="radio" name="productionFormat" value="pdf"> Bates-stamped PDFs of the pages</label>
       <label class="production-row"><input type="radio" name="productionFormat" value="both"> Both</label>
     </fieldset>
-    <small class="field-hint">Originals are the files as uploaded, unchanged. An exhibit without a stored original (marked "PDF only": uploaded before originals were kept${missing ? `, ${missing} here` : ""}) gets a Bates-stamped PDF of its pages instead${missing ? ` (<button type="button" class="link-button" data-attach-all>attach their originals</button>: pick the files and they're matched to the exhibits)` : ""}. Bates numbers follow the case's settings (Bates button in the document list). An index of the production is included.</small>
+    <small class="field-hint">Originals are the files as uploaded, unchanged; the stamped choice draws the Bates number on each page of an original PDF, keeping its text and page size, and leaves other files as they are. An exhibit without a stored original (marked "PDF only": uploaded before originals were kept${missing ? `, ${missing} here` : ""}) gets a Bates-stamped PDF of its pages instead${missing ? ` (<button type="button" class="link-button" data-attach-all>attach their originals</button>: pick the files and they're matched to the exhibits)` : ""}. Bates numbers follow the case's settings (Bates button in the document list). An index of the production is included.</small>
   `;
   const boxes = [...form.querySelectorAll(".production-exhibits input[data-index]")];
   const requestBoxes = [...form.querySelectorAll("input[data-request]")];
@@ -142,7 +143,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
  * Returns { ok, message, exhibits, files, fellBack, filled, answered, requests, zipName }.
  */
 window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false } = {}) {
-  if (!["originals", "pdf", "both"].includes(format)) format = "originals";
+  if (!["originals", "stamped", "pdf", "both"].includes(format)) format = "originals";
   const all = ProductionExport.plan(caseData);
   const keys = all.map(e => ProductionExport.keyOf(e.ex));
   const requests = ProductionExport.requests(caseData);
@@ -173,7 +174,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   }
 
   const files = {};
-  const stats = { textPages: 0, pageCount: 0, fellBack: [] };
+  const stats = { textPages: 0, pageCount: 0, fellBack: [], unstamped: [] };
   for (const entry of chosen) {
     const made = await productionFiles(entry, format, stats);
     entry.produced = [];
@@ -222,6 +223,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
   if (filled) notes.push(`Filled in ${filled} empty response${filled === 1 ? "" : "s"}.`);
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
+  if (stats.unstamped.length) notes.push(`Couldn't stamp the original PDF of ${stats.unstamped.join(", ")} (it may be encrypted or damaged), so it was produced unstamped.`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
   // The same document twice in one production (#124)
   const doubled = DuplicateFiles.inProduction(caseData, chosen.map(e => e.label));
@@ -261,14 +263,20 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
     if (entry.originals.length) {
       for (let i = 0; i < entry.originals.length; i++) {
         const original = entry.originals[i];
-        const bytes = await productionOriginal(original);
+        let bytes = await productionOriginal(original);
         if (!bytes) { made.length = 0; break; }
+        let as = "original";
+        if (format === "stamped" && /\.pdf$/i.test(original.name || "")) {
+          const stamped = await stampOriginalPdf(bytes, ProductionExport.originalPageStamps(entry, original));
+          if (stamped) { bytes = stamped; as = "stamped original"; }
+          else if (!stats.unstamped.includes(entry.label)) stats.unstamped.push(entry.label);
+        }
         const name = ProductionExport.originalNameFor(entry, original, i);
-        made.push({ name, bytes, level: /\.(pdf|jpe?g|png|gif|heic|webp|zip|docx|xlsx|pptx|mp[34]|m4a|mov|wav)$/i.test(name) ? 0 : 6, as: "original" });
+        made.push({ name, bytes, level: /\.(pdf|jpe?g|png|gif|heic|webp|zip|docx|xlsx|pptx|mp[34]|m4a|mov|wav)$/i.test(name) ? 0 : 6, as });
       }
     }
     if (!made.length) stats.fellBack.push(entry.label);
-    if (made.length && format === "originals") return made;
+    if (made.length && format !== "both") return made;
   }
   const pages = [];
   for (let p = 0; p < entry.pages.length; p++) {
@@ -283,6 +291,41 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
   const name = made.length ? entry.fileName.replace(/\.pdf$/i, " (Bates-stamped).pdf") : entry.fileName;
   made.push({ name, bytes: ProductionExport.buildPdf(pages), level: 0, as: "PDF" });
   return made;
+};
+
+// An original PDF with each page's stamp (Bates number and any confidentiality legend) drawn bottom right, in the
+// same white box the rebuilt PDFs use; its text, fonts and page sizes are kept (issue #113). pdf-lib loads the
+// first time it's needed. Null when the PDF can't be read (encrypted, damaged), so the original goes unstamped.
+const PDF_LIB_URL = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+window.stampOriginalPdf = async function stampOriginalPdf(bytes, stamps) {
+  try {
+    if (!window.PDFLib) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = PDF_LIB_URL;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("pdf-lib didn't load"));
+        document.head.appendChild(script);
+      });
+    }
+    const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+    const doc = await PDFDocument.load(bytes);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const size = ProductionExport.STAMP_SIZE;
+    doc.getPages().forEach((page, i) => {
+      const text = ProductionExport.latin1(stamps[i] || "");
+      if (!text) return;
+      const { x: left, y: bottom, width } = page.getCropBox();
+      const w = font.widthOfTextAtSize(text, size) + 8;
+      const x = left + width - ProductionExport.MARGIN / 2 - w, y = bottom + 10;
+      page.drawRectangle({ x, y, width: w, height: size + 6, color: rgb(1, 1, 1) });
+      page.drawText(text, { x: x + 4, y: y + 4, size, font, color: rgb(0, 0, 0) });
+    });
+    return await doc.save();
+  } catch (err) {
+    console.warn("Couldn't stamp the original PDF:", err.message);
+    return null;
+  }
 };
 
 // The bytes of a stored original, or null when the server doesn't have it (or this is the demo)

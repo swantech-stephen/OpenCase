@@ -148,3 +148,34 @@ test("a withheld exhibit becomes a slip sheet, and the zip has the privilege log
   expect(zipped.read("Privilege log.csv").toString()).toContain("1,PLTF-000003,,Text file,Plaintiff,,Notes prepared at counsel's request,Work product,");
   await expect(page.locator(".production-withheld")).toHaveCount(0); // dialog closed
 });
+
+test("stamps the Bates numbers onto original PDFs, keeping their text, and leaves other originals as they are", async ({ page }, info) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { caseData.batesConfig = { prefix: "PLTF-", startNumber: 1, digits: 6 }; ProductionExport.setConfidentiality(CaseDocs.exhibits(caseData)[0], "confidential"); });
+
+  const stamped = await produce(page, info, "stamped", "stamped");
+  expect(stamped.files).toEqual(["PLTF-000001-000002 Exhibit 1 - medical - CONFIDENTIAL.pdf", "PLTF-000003 Exhibit 2 - notes.txt", "Production index.csv"]);
+  expect(stamped.read(stamped.files[1]).equals(fs.readFileSync(fixture("notes.txt")))).toBe(true);
+  const original = await page.evaluate(async b64 => {
+    const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) pages.push((await (await pdf.getPage(i)).getTextContent()).items.map(t => t.str).join(" "));
+    return pages;
+  }, fs.readFileSync(fixture("medical.pdf")).toString("base64"));
+  const text = await page.evaluate(async b64 => {
+    const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) pages.push((await (await pdf.getPage(i)).getTextContent()).items.map(t => t.str).join(" "));
+    return pages;
+  }, stamped.read(stamped.files[0]).toString("base64"));
+  expect(text.length).toBe(2);
+  text.forEach((t, i) => {
+    expect(t).toContain(original[i].trim());
+    expect(t).toContain(`CONFIDENTIAL   PLTF-00000${i + 1}`);
+  });
+  expect(stamped.read("Production index.csv").toString()).toMatch(/,original\, Bates numbers stamped on its PDF pages \(SHA-256 is of the original before stamping\),|"original, Bates numbers stamped/);
+});

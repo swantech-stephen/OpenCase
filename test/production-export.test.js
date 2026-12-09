@@ -126,3 +126,22 @@ test("a confidentiality designation is stamped, named and indexed (#118)", () =>
   assert.equal(ex.production, undefined);
   assert.equal(P.stampFor(ex, "PLTF-000001"), "PLTF-000001");
 });
+
+test("an original PDF's pages get the stamps of the exhibit pages taken from them, by their page in the file", () => {
+  const ex = { id: "Exhibit 1", pages: [] };
+  const entry = {
+    ex,
+    pageBates: ["P-1", "P-2", "P-3"],
+    pages: [
+      { original: { id: "a" }, sourceFile: "scan.pdf (Pg 2)" },
+      { original: { id: "b" }, sourceFile: "photo.jpg" },
+      { original: { id: "a" }, sourceFile: "scan.pdf (Pg 3)" }
+    ]
+  };
+  assert.deepEqual(P.originalPageStamps(entry, { id: "a" }), ["", "P-1", "P-3"]);
+  assert.deepEqual(P.originalPageStamps(entry, { id: "b" }), ["P-2"]);
+  // Without a page number in the source, the file's pages are taken in order
+  const plain = { ex, pageBates: ["P-1", "P-2"], pages: [{ original: { id: "c" } }, { original: { id: "c" } }] };
+  P.setConfidentiality(ex, "confidential");
+  assert.deepEqual(P.originalPageStamps(plain, { id: "c" }), ["CONFIDENTIAL   P-1", "CONFIDENTIAL   P-2"]);
+});
