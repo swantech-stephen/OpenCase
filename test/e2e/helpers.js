@@ -15,7 +15,7 @@ const LOCAL_LIBS = {
   "pdf.worker.min.js": "pdfjs-dist/build/pdf.worker.min.js",
   "mammoth.browser.min.js": "mammoth/mammoth.browser.min.js",
   "idb-keyval/6.3.0/umd.js": "idb-keyval/dist/umd.js",
-  "fflate@0.8.2/lib/browser.js": "fflate/umd/index.js",
+  "fflate@0.8.2/umd/index.js": "fflate/umd/index.js",
   "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
 };
 const PASSWORD = "e2e-password-123";
