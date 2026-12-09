@@ -358,6 +358,36 @@
     {
       type: "function",
       function: {
+        name: "propose_people",
+        description:
+          "Propose people and organizations the case documents name (a witness, the property manager, a contractor, opposing counsel) for the People list. " +
+          "They are added as proposals the user keeps or drops (More → People); someone already listed is skipped. Only people the documents actually name.",
+        parameters: {
+          type: "object",
+          properties: {
+            people: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: { type: "string" },
+                  role: { type: "string", enum: ["Party", "Witness", "Counsel", "Expert", "Organization", "Other"] },
+                  organization: { type: "string" },
+                  contact: { type: "string", description: "Address, phone or email, if a document gives one." },
+                  alsoCalled: { type: "array", items: { type: "string" }, description: "Other names the documents use for them, e.g. 'the landlord'." },
+                  whatTheyKnow: { type: "string", description: "What they saw or know, and the document that shows it, e.g. 'Saw the house fall (Exhibit 2, Pg 1)'." }
+                },
+                required: ["name", "role"]
+              }
+            }
+          },
+          required: ["people"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
         name: "propose_damages",
         description:
           "Propose lines for the damages table from amounts the exhibits show (an invoice total, a medical bill, lost pay). " +
@@ -584,6 +614,7 @@
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
     "5e. To fill in responses: when a discovery document hasn't been ingested (or the user asks), ingest_discovery_document runs the Ingest button on it. To find a response to particular requests, of any kind, read the documents that answer them (read_document, search_case), then suggest_responses with side 'ours' for the other side's responses to our requests (quoted word for word) or side 'theirs' for our responses to their requests (drafted from the case). Group suggestions of one kind and side into one call; the user reviews them.",
+    "5g. For people: get_people, then read the documents for who they name (witnesses, counsel, others) and propose_people with their role and what they know; the user keeps them. Use get_people's personsWithKnowledge when answering an interrogatory asking who has knowledge.",
     "5f. For damages: get_damages, then read the exhibits that show amounts (invoices, bills, pay records) and propose_damages with the page for each; the user keeps the ones that are damages. Use get_damages's totals when answering an interrogatory about damages.",
     "5b. To answer their requests for production: get_production_requests, then for each request find the exhibits that answer it (get_exhibit, search_case) and link_exhibits_to_request. Link only exhibits whose contents fit the request; when one is unclear, ask. Then write_production_response for requests still without a response, and download_production when the user wants the files. Tell the user which requests have no documents. Change the Bates numbering with set_bates_numbering only when the user asks.",
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",

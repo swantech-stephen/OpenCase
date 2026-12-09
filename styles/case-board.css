@@ -59,6 +59,7 @@ body.case-board-open { overflow: hidden; }
 .board-card.type-event { border-left-color: var(--dot-default); }
 .board-card.type-exhibit { border-left-color: var(--warning-border); }
 .board-card.type-interrogatory, .board-card.type-request { border-left-color: var(--border-strong); }
+.board-card.type-person { border-left-color: var(--success-solid); }
 .board-card.type-note { border-left-color: var(--warning); background: var(--warning-bg); }
 .board-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .board-card-type { font-weight: 600; color: var(--text-muted); text-transform: uppercase; font-size: 10px; letter-spacing: .03em; }

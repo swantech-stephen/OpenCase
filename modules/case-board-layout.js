@@ -30,7 +30,7 @@
   const GAP = 28;         // room between cards
   const COL_GAP = 110;    // room between columns, wide enough for a link's label
   const MARGIN = 40;
-  const KIND_ORDER = ["count", "element", "event", "exhibit", "interrogatory", "request", "note"];
+  const KIND_ORDER = ["count", "element", "event", "exhibit", "interrogatory", "request", "person", "note"];
 
   /**
    * Arrange `board` in place. `info` describes the cards: { rank(card) → number for a stable order (claim number,
@@ -447,7 +447,7 @@
 
   function kind(g) {
     let x = MARGIN;
-    const columns = [["count"], ["element"], ["event"], ["exhibit"], ["interrogatory", "request"], ["note"]];
+    const columns = [["count"], ["element"], ["event"], ["exhibit"], ["interrogatory", "request"], ["person"], ["note"]];
     columns.forEach(types => {
       const list = g.cards.filter(c => types.includes(c.type)).sort(g.order);
       if (!list.length) return;

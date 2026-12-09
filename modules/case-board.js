@@ -18,6 +18,7 @@
   const isNode = typeof module === "object" && module.exports;
   const docs = () => (isNode ? require("./case-documents") : self.CaseDocs);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const people = () => (isNode ? require("./people") : self.People);
 
   const CARD_TYPES = {
     count: { label: "Claim", plural: "Claims" },
@@ -26,6 +27,7 @@
     exhibit: { label: "Exhibit", plural: "Exhibits" },
     interrogatory: { label: "Interrogatory", plural: "Interrogatories" },
     request: { label: "Request for production", plural: "Requests for production" },
+    person: { label: "Person", plural: "People" },
     note: { label: "Note", plural: "Notes" }
   };
 
@@ -114,6 +116,7 @@
         out.push({ type, key: item.id, label: `${ours ? "Our" : "Their"} ${word} ${n}`, title: clip(item.text, 140) });
       });
     });
+    people().kept(caseData).forEach(p => out.push({ type: "person", key: p.id, label: p.name, title: clip([p.role, p.organization].filter(Boolean).join(", "), 140) }));
     board.notes.forEach(n => out.push({ type: "note", key: n.id, label: "Note", title: clip(n.text, 140) }));
     return out;
   }
@@ -371,6 +374,8 @@
     if (m) { const c = counts(caseData)[Number(m[1]) - 1]; return c ? { type: "count", key: c.id } : null; }
     m = /^(?:fact|event) (\d+)$/.exec(text);
     if (m) { const e = events(caseData)[Number(m[1]) - 1]; return e ? { type: "event", key: uidOf(e, "ev") } : null; }
+    m = /^person (\d+)$/.exec(text);
+    if (m) { const p = people().kept(caseData)[Number(m[1]) - 1]; return p ? { type: "person", key: p.id } : null; }
     m = /^note (\d+)$/.exec(text);
     if (m) { const n = boardOf(caseData).notes[Number(m[1]) - 1]; return n ? { type: "note", key: n.id } : null; }
     const hit = items.find(i => i.label.toLowerCase() === text)
@@ -384,7 +389,7 @@
   /** The board card for a reference, putting the item on the board if needed: { card, label } or { error } */
   function cardForRef(caseData, ref, { add = true } = {}) {
     const hit = resolveRef(caseData, ref);
-    if (!hit) return { error: `"${str(ref)}" not found. Use 'Fact 4', 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', 'Count 1', 'Count 1 element 2' or 'Note 1' (get_case_board lists them).` };
+    if (!hit) return { error: `"${str(ref)}" not found. Use 'Fact 4', 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', 'Count 1', 'Count 1 element 2', a person's name or 'Note 1' (get_case_board lists them).` };
     const card = add ? addCard(caseData, hit.type, hit.key) : cardOf(boardOf(caseData), hit.type, hit.key);
     if (!card) return { error: `${str(ref)} isn't on the board.` };
     return { card, label: describe(caseData, card).label };
