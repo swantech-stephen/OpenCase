@@ -61,7 +61,8 @@ window.renderCaseBoard = function renderCaseBoard() {
         <button type="button" class="btn" data-requires-ai onclick="caseBoardAskAgent()" title="The agent reads the case and builds out the elements and connections while you watch">${icon("send")} Build with agent</button>
         <label class="board-inline">Arrange
           <select class="field-input" onchange="caseBoardArrange(this.value); this.value=''">
-            <option value="">…</option><option value="claims">by claim</option><option value="timeline">by timeline</option>
+            <option value="">…</option>
+            ${CaseBoardLayout.LAYOUTS.map(l => `<option value="${l.id}" title="${esc(l.help)}">${esc(l.label)}</option>`).join("")}
           </select>
         </label>
         <span class="board-zoom">
@@ -431,12 +432,35 @@ window.caseBoardFit = function caseBoardFit() {
   renderCaseBoard();
 };
 
-window.caseBoardArrange = function caseBoardArrange(mode) {
-  if (!mode) return;
-  CaseBoard.autoLayout(caseData, mode);
+// Arranges the board with the cards' real sizes, moving them to their new places in a short animation, and says
+// how many lines still cross
+window.caseBoardArrange = function caseBoardArrange(mode, { quiet = false } = {}) {
+  if (!mode) return null;
+  const root = document.getElementById("caseBoard");
+  const sizes = {};
+  root?.querySelectorAll(".board-card").forEach(el => { sizes[el.dataset.card] = { w: el.offsetWidth, h: el.offsetHeight }; });
+  const out = CaseBoard.autoLayout(caseData, mode, sizes);
   saveCaseState();
-  renderCaseBoard();
-  caseBoardFit();
+  const stage = root?.querySelector(".board-stage");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (stage && !reduced) {
+    stage.classList.add("is-arranging");
+    CaseBoard.boardOf(caseData).cards.forEach(c => {
+      const el = root.querySelector(`.board-card[data-card="${c.id}"]`);
+      if (el) { el.style.left = `${c.x}px`; el.style.top = `${c.y}px`; }
+    });
+    setTimeout(() => { stage.classList.remove("is-arranging"); caseBoardFit(); }, 420);
+  } else {
+    renderCaseBoard();
+    caseBoardFit();
+  }
+  if (!quiet && out) {
+    const name = (CaseBoardLayout.LAYOUTS.find(l => l.id === out.layout) || {}).label || out.layout;
+    const lines = out.crossings ? `${out.crossings} crossing line${out.crossings === 1 ? "" : "s"}` : "no crossing lines";
+    const behind = out.throughCards ? `, ${out.throughCards} running behind a card` : "";
+    notify(`Arranged${mode === "best" ? ` (${name} came out cleanest)` : ` ${name.toLowerCase()}`}: ${lines}${behind}.`, "info");
+  }
+  return out;
 };
 
 window.caseBoardToggleType = function caseBoardToggleType(type, shown) {
@@ -467,7 +491,8 @@ window.caseBoardStart = function caseBoardStart() {
     CaseBoard.addCard(caseData, "count", count.id);
     if (!board.elements.some(e => e.countKey === count.id)) CaseBoard.suggestedElements(count).forEach(t => CaseBoard.addElement(caseData, count.id, t));
   });
-  caseBoardArrange("claims");
+  renderCaseBoard();                 // drawn first, so the arrangement knows each card's real size
+  caseBoardArrange("best", { quiet: true });
 };
 
 // --- Adding items ----------------------------------------------------------------------------------
@@ -503,10 +528,9 @@ window.caseBoardAddAll = function caseBoardAddAll(type) {
   const board = CaseBoard.boardOf(caseData);
   const onBoard = new Set(board.cards.map(c => `${c.type}:${c.key}`));
   CaseBoard.catalog(caseData).filter(i => i.type === type && !onBoard.has(`${i.type}:${i.key}`)).forEach(i => CaseBoard.addCard(caseData, i.type, i.key));
-  CaseBoard.autoLayout(caseData, type === "event" ? "timeline" : "claims");
   saveCaseState();
   renderCaseBoard();
-  caseBoardFit();
+  caseBoardArrange(type === "event" && !CaseBoard.boardOf(caseData).links.length ? "timeline" : "best", { quiet: true });
 };
 
 // --- Proof chart -----------------------------------------------------------------------------------
@@ -542,7 +566,7 @@ window.printProofChart = function printProofChart() {
 
 // The agent builds the board in Agent mode while the board stays open beside the chat, so the cards and links
 // appear as it works. What it links firmly is accepted; judgment calls come as dashed suggestions to review.
-window.CASE_BOARD_AGENT_PROMPT = "Build out the case board: give every claim its elements, then connect the facts, admissions, exhibits and discovery that prove each element or cut against it. Make the links the evidence clearly shows, suggest the judgment calls, add notes for open questions, arrange it by claim, and tell me where the gaps are.";
+window.CASE_BOARD_AGENT_PROMPT = "Build out the case board: give every claim its elements, then connect the facts, admissions, exhibits and discovery that prove each element or cut against it. Make the links the evidence clearly shows, suggest the judgment calls, add notes for open questions, arrange it with the fewest crossing lines, and tell me where the gaps are.";
 
 window.caseBoardAskAgent = function caseBoardAskAgent() {
   if (window.caseChatRun) { notify("The agent is already working. Wait for it to finish, or stop it in the chat.", "info"); return; }
