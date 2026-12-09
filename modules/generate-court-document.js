@@ -64,4 +64,5 @@ window.generateCourtDocument = async function generateCourtDocument(templateId) 
 
   const html = DocTemplates.render(template, ctx, data, courtDocumentChrome());
   createDraft(template.id, template.title, html);
+  if (template.id === "certificate-of-service") await recordServiceDate(answers.values);
 }

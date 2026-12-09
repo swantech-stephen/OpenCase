@@ -13,6 +13,11 @@ window.collectTemplateInputs = async function collectTemplateInputs(template, { 
     let control;
     if (input.type === "select") {
       control = `<select id="${esc(id)}" class="field-input">${input.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
+    } else if (input.type === "date") {
+      const today = new Date();
+      const value = input.default === "today"
+        ? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}` : "";
+      control = `<input id="${esc(id)}" class="field-input" type="date" value="${value}">`;
     } else if (input.multiline) {
       control = `<textarea id="${esc(id)}" class="field-input" rows="3" placeholder="${esc(input.hint || "")}"></textarea>`;
     } else {

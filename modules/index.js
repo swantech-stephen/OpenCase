@@ -304,6 +304,7 @@ import "./doc-templates.js";
 import "./court-document-chrome.js";
 import "./collect-template-inputs.js";
 import "./generate-court-document.js";
+import "./record-service-date.js";
 import "./open-document-picker.js";
 import "./toggle-pleading-paper.js";
 import "./sync-pleading-paper-toggle.js";

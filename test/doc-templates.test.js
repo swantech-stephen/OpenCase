@@ -252,3 +252,15 @@ test("templates follow the case's jurisdiction: no Georgia citations in a Florid
   assert.match(text(render("motion-to-dismiss", makeCtx({ jurisdiction: Jurisdictions.get("GA") }))), /O\.C\.G\.A\. § 9-11-12\(b\)\(6\)/);
   assert.match(text(render("motion-to-dismiss", makeCtx({ jurisdiction: Jurisdictions.get("US") }))), /Fed\. R\. Civ\. P\. 12\(b\)\(6\)/);
 });
+
+test("a certificate of service names what was served, when, how and on whom, and where its date is recorded", () => {
+  const body = text(render("certificate-of-service", makeCtx(), { inputs: { served: "Our document production", batesRange: "PLTF-000001 through PLTF-000040", servedOn: "2026-07-06", method: "hand delivery", recipients: "Ulric Wolfe\n1 Sample Hollow Road" } }));
+  assert.match(body, /on July 6, 2026, I served a true and correct copy of .*Production of Documents , Bates numbered PLTF-000001 through PLTF-000040, upon .* by hand delivery/);
+  assert.match(body, /Ulric Wolfe 1 Sample Hollow Road/);
+  const html = render("certificate-of-service", makeCtx(), { inputs: { served: "Our interrogatories", servedOn: "" } });
+  assert.ok(html.includes("<!--caption:CERTIFICATE OF SERVICE-->") && html.includes("<!--signature-->") && !html.includes("<!--cos:"));
+  assert.match(text(html), /Interrogatories to /);
+  assert.equal(DocTemplates.serviceList({ served: "Our requests for production" }), "documentRequests");
+  assert.equal(DocTemplates.serviceList({ served: "Our requests for admission" }), "timeline");
+  assert.equal(DocTemplates.serviceList({ served: "Our document production" }), "");
+});
