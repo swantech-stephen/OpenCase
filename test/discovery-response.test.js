@@ -283,3 +283,23 @@ test("a response that starts with the word the label already says does not repea
   // A sentence that only begins with the word is left alone
   assert.match(html("admissions", entry("Admitted", "Admitted in Defendant’s Answer, para. 3.")), /ADMITTED\. Admitted in Defendant’s Answer/);
 });
+
+test("requests keep the number they were served with; unnumbered ones follow the one before (#112)", () => {
+  const R = require("../modules/discovery-response");
+  const theirs = (text, number) => ({ text, servedBy: "DEFENDANT", status: "Pending", response: "", ...(number ? { number } : {}) });
+  const data = { partyRole: "PLAINTIFF", documentRequests: [
+    theirs("Produce the lease.", 1),
+    theirs("Produce the invoices.", 3),        // No. 2 was missed at ingest
+    theirs("Produce the photos."),             // typed in by hand: follows No. 3
+    { text: "Our own request", servedBy: "PLAINTIFF" },
+    theirs("Produce the emails.", 3)           // a second No. 3
+  ] };
+  assert.deepEqual(R.entries(data, "documentRequests").map(e => e.number), [1, 3, 4, 3]);
+  assert.deepEqual(R.servedNumbers(data.documentRequests, "PLAINTIFF"), [1, 3, 4, 1, 3]);
+  assert.deepEqual(R.numberingProblems(data, "documentRequests"), { ours: { duplicates: [], gaps: [] }, theirs: { duplicates: [3], gaps: [2] } });
+  assert.equal(R.storedNumber({ number: "7" }), 7);
+  assert.equal(R.storedNumber({ number: 0 }), 0);
+  // An old case with no stored numbers numbers by position, as before
+  const old = { partyRole: "PLAINTIFF", interrogatories: [theirs("A?"), theirs("B?")] };
+  assert.deepEqual(R.entries(old, "interrogatories").map(e => e.number), [1, 2]);
+});

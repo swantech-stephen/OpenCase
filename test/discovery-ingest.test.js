@@ -221,9 +221,11 @@ test("accepted requests go to the discovery lists and the timeline, as the other
   assert.deepEqual(outcome, { added: 6, updated: 0, skipped: 0 });
   assert.equal(caseData.interrogatories.length, 2);
   assert.equal(caseData.documentRequests.length, 3);
-  assert.deepEqual(Object.keys(caseData.interrogatories[0]), ["id", "text", "response", "servedBy", "status", "servedOn"]);
+  assert.deepEqual(Object.keys(caseData.interrogatories[0]), ["id", "text", "response", "servedBy", "status", "servedOn", "number"]);
+  // Each keeps the number it was served with (#112)
+  assert.deepEqual(caseData.interrogatories.map(i => i.number), [1, 2]);
   assert.ok([...caseData.interrogatories, ...caseData.documentRequests].every(i => i.servedBy === "DEFENDANT" && i.status === "Pending" && i.servedOn === "2026-10-12" && i.id));
-  assert.deepEqual(caseData.timeline, [{ date: "", event: "Admit that you received Invoice #1042.", status: "Pending", response: "", servedBy: "DEFENDANT", servedOn: "2026-10-12" }]);
+  assert.deepEqual(caseData.timeline, [{ date: "", event: "Admit that you received Invoice #1042.", status: "Pending", response: "", servedBy: "DEFENDANT", servedOn: "2026-10-12", number: 1 }]);
 
   // Ingesting the same document again proposes nothing new, and adds nothing even if everything is selected
   const again = D.toProposals(D.extractFromPages(servedPages).items, caseData);

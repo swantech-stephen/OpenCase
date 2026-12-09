@@ -1,0 +1,3 @@
+/* A note under a discovery section's header when request numbers repeat or skip (#112) */
+.discovery-numbering-warning { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: 0.85rem; }
+.discovery-number-field .field-input { max-width: 120px; }

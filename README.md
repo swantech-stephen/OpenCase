@@ -159,6 +159,8 @@ A review window lists every request with its kind, its page (the page button ope
 
 A set of answers ("Defendant's Answers to Plaintiff's First Interrogatories") can be ingested too. Each request comes with the response the document gives. When the case already has that request with no response, the response is filled in on it instead of adding a second copy. A request the case already has starts unchecked, so ingesting the same document twice adds nothing.
 
+Each ingested request keeps the number it was served with. A request missed at ingest and added later, or one that is deleted, doesn't renumber the others. If a section's numbers skip or repeat ("Their requests for production: No. 2 is missing."), a note under its header says so. Editing an item lets you set its number by hand; left empty, it follows the item before it.
+
 The logic is in `modules/discovery-ingest.js`. `node test-fixtures/make-discovery-pdfs.js` writes two sample PDFs to try it with: a set of requests served by the defendant and the defendant's answers to the plaintiff's interrogatories.
 
 ## AI features
