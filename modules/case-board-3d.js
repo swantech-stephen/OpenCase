@@ -7,9 +7,9 @@
   else root.CaseBoard3D = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const AXES = [
-    { id: "kind", label: "By kind", help: "Claims in front, then elements, then facts, discovery and people, with exhibits at the back" },
-    { id: "date", label: "By date", help: "Earliest in front, latest at the back; cards without a date sit with what they connect to" },
-    { id: "links", label: "By connections", help: "The most connected cards in front, loose ends at the back" }
+    { id: "kind", label: "By kind", help: "Exhibits in front, then facts, discovery and people, then elements, with claims at the back" },
+    { id: "date", label: "By date", help: "Latest in front, earliest at the back; cards without a date sit with what they connect to" },
+    { id: "links", label: "By connections", help: "Loose ends in front, the most connected cards at the back" }
   ];
   const KIND_LAYER = { count: 0, element: 1, event: 2, interrogatory: 2, request: 2, person: 2, note: 2.5, exhibit: 3 };
   const LAYER = 320;   // depth between layers, in board pixels
@@ -40,7 +40,15 @@
    * Depth (z, board pixels, 0 = front) for each card. `dateOf(card)` gives a time in ms or NaN (axis "date").
    * Returns a Map id → z.
    */
-  function depths(cards, links, axis = "kind", { dateOf = () => NaN } = {}) {
+  // Each axis is worked out front-to-back as claims / earliest / most connected first, then turned around so those
+  // sit at the back and the evidence, the latest and the loose ends come forward
+  function depths(cards, links, axis = "kind", opts = {}) {
+    const z = rawDepths(cards, links, axis, opts);
+    const max = Math.max(0, ...z.values());
+    z.forEach((v, id) => z.set(id, max - v));
+    return z;
+  }
+  function rawDepths(cards, links, axis, { dateOf = () => NaN } = {}) {
     const z = new Map();
     if (!cards.length) return z;
     const nb = neighbours(cards, links);
@@ -66,7 +74,8 @@
       const vals = [...t.values()];
       const lo = vals.length ? Math.min(...vals) : 0, hi = vals.length ? Math.max(...vals) : 0;
       const span = LAYER * 4;
-      cards.forEach(c => z.set(c.id, t.has(c.id) ? (hi > lo ? ((t.get(c.id) - lo) / (hi - lo)) * span : span / 2) : span + LAYER));
+      // A card with no date at all goes before the earliest, so it ends up at the back
+      cards.forEach(c => z.set(c.id, t.has(c.id) ? LAYER + (hi > lo ? ((t.get(c.id) - lo) / (hi - lo)) * span : span / 2) : 0));
       return z;
     }
     cards.forEach(c => z.set(c.id, (KIND_LAYER[c.type] != null ? KIND_LAYER[c.type] : 2) * LAYER));
