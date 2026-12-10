@@ -302,4 +302,10 @@ Your phone must be able to reach the server: open OpenCase by its network or pub
 
 They open it from **File → Cases shared with me**. A banner shows whose case is open, their role, and who else has it open right now; **Back to my case** returns to their own. Each case keeps its own copy in the browser, so opening a shared case never touches your own.
 
-Changes are shared through **Save to cloud** and picked up with **Load from cloud**. If someone else saved since you last synced, saving asks first, and the copy it replaces is kept under **File → Cloud versions**. Files added to a shared case are stored with the case, under the owner's storage. **Recent changes** in People with access lists each save, who made it and what it added or removed.
+Changes are shared through **Save to cloud**. While a shared case is open, OpenCase checks every 30 seconds whether someone else has saved:
+
+- **Nothing unsaved on your side:** their copy loads by itself, with a note saying who saved and what changed.
+- **You have unsaved changes:** the banner shows who saved, with **Merge their changes**. Merging keeps what you changed and what they changed. Where you both changed the same thing, yours is kept and the note says where. Then **Save to cloud** to share the result.
+- **Saving over a newer copy:** Save to cloud offers **Merge and save**, or **Save anyway**, which replaces their copy (it stays under **File → Cloud versions**).
+
+Chronology facts have no id, so if you both edit the same fact, both versions are kept and you can delete one. Files added to a shared case are stored with the case, under the owner's storage. **Recent changes** in People with access lists each save, who made it and what it added or removed.

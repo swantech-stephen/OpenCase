@@ -20,3 +20,9 @@
 .my-cases .my-cases-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
 .my-cases .case-access-list li > input { flex: 1; min-width: 0; }
 .my-cases-heading { font-size: 0.9rem; margin: 12px 0 4px; color: var(--text-muted); }
+
+/* A newer save by someone else, waiting to be merged (#201) */
+#caseAccessBanner .case-sync-note {
+  color: var(--text);
+  font-weight: 600;
+}

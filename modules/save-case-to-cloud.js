@@ -23,12 +23,20 @@ window.saveCaseToCloud = async function saveCaseToCloud() {
   // The cloud copy was saved from another device or browser since this one last synced (#130)
   if (res.status === 409 && result.conflict) {
     const when = result.cloudSavedAt ? new Date(CloudVersions.timeOf(result.cloudSavedAt)).toLocaleString() : "";
-    const ok = await confirmDialog({
+    const pick = await openDialog({
       title: "The cloud copy is newer",
-      message: `The cloud copy was saved${when ? ` on ${when}` : ""} from another device or browser, after this case last synced with it. Saving replaces it with this case. The copy it replaces is kept under File → Cloud versions, so you can get it back. To see it first, cancel and use Cloud versions or Load from cloud.`,
-      confirmLabel: "Save anyway"
+      message: `The cloud copy was saved${when ? ` on ${when}` : ""} from another device, browser or person, after this case last synced with it. Merge adds their changes to yours and then saves (#201). Save anyway replaces their copy with this case; it's kept under File → Cloud versions, so you can get it back.`,
+      actions: [
+        { value: "merge", label: "Merge and save", variant: "primary" },
+        { value: "force", label: "Save anyway" },
+        { value: "cancel", label: "Cancel" },
+      ],
     });
-    if (!ok) return false;
+    if (!pick) return false;
+    if (pick === "merge") {
+      if (!(await mergeCloudChanges({ quiet: true }))) return false;
+      return saveCaseToCloud();
+    }
     res = await send(true);
     result = await res.json().catch(() => ({}));
   }

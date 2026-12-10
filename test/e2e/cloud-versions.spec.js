@@ -29,7 +29,7 @@ test("saving over a newer cloud copy asks first, and the replaced copies are kep
   await setNumber(page, "26-CV-0003");
   await save(page);
   const conflict = page.locator("dialog.app-dialog", { hasText: "The cloud copy is newer" });
-  await expect(conflict).toContainText("The copy it replaces is kept under File → Cloud versions");
+  await expect(conflict).toContainText("kept under File → Cloud versions");
   await conflict.getByRole("button", { name: "Save anyway" }).click();
   await expect(page.locator("body")).toContainText("Saved to the cloud.");
 

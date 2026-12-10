@@ -830,7 +830,17 @@ app.post('/api/case/presence', requireAuth, caseTarget, (req, res) => {
   if (!here) casePresence.set(req.caseOwnerId, (here = new Map()));
   here.set(req.user.id, { email: req.user.email, at: now });
   for (const [id, p] of here) if (now - p.at > PRESENCE_MS) here.delete(id);
-  res.json({ others: [...here].filter(([id]) => id !== req.user.id).map(([, p]) => p.email) });
+  const others = [...here].filter(([id]) => id !== req.user.id).map(([, p]) => p.email);
+  // The cloud copy's version and its last save, so open pages can pick up each other's saves (#201)
+  db.get(`SELECT version FROM cases WHERE user_id = ?`, [req.caseOwnerId], (err, row) => {
+    db.get(`SELECT email, summary, at, user_id AS userId FROM case_activity WHERE owner_id = ? ORDER BY id DESC LIMIT 1`, [req.caseOwnerId], (aerr, last) => {
+      res.json({
+        others,
+        version: Number(row && row.version) || 0,
+        lastSave: last ? { email: last.email, summary: last.summary, at: last.at, byYou: last.userId === req.user.id } : null,
+      });
+    });
+  });
 });
 
 // --- 4b. LINK SHARING API ENDPOINTS ---
