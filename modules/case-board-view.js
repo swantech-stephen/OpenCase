@@ -454,16 +454,16 @@ window.caseBoardWire = function caseBoardWire(root) {
     ev.preventDefault();
     const start = { x: ev.clientX, y: ev.clientY };
     let moved = false;
-    // In 3D, dragging turns the board (Shift+drag pans) and cards stay where they are
-    if (root.caseBoard3D && !(ev.shiftKey && !cardEl)) {
+    // In 3D, Shift+drag turns the board (dragging right turns it left, dragging down tips it back)
+    if (root.caseBoard3D && ev.shiftKey) {
       const t = caseBoard3DSettings();
       const origin = { rotX: t.rotX, rotY: t.rotY };
       viewport.classList.add("is-panning");
       const move = e => {
         if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 3) return;
         moved = true;
-        t.rotY = origin.rotY + (e.clientX - start.x) * 0.35;
-        t.rotX = Math.max(-80, Math.min(80, origin.rotX - (e.clientY - start.y) * 0.35));
+        t.rotY = origin.rotY - (e.clientX - start.x) * 0.35;
+        t.rotX = Math.max(-80, Math.min(80, origin.rotX + (e.clientY - start.y) * 0.35));
         caseBoard3DRefresh();
       };
       const up = () => {
@@ -491,6 +491,28 @@ window.caseBoardWire = function caseBoardWire(root) {
         line.remove();
         const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".board-card");
         if (target && target.dataset.card !== from.id) caseBoardChooseLink(from.id, target.dataset.card, e.clientX, e.clientY);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      return;
+    }
+    // In 3D a dragged card moves across in its 3D place; the flat board keeps its own position
+    if (cardEl && root.caseBoard3D) {
+      const t = caseBoard3DSettings();
+      const card = board.cards.find(c => c.id === cardEl.dataset.card);
+      const origin = Object.assign({}, t.pos[card.id] || { x: card.x, y: card.y });
+      const s = (root.caseBoard3D.get(card.id) || { s: 1 }).s || 1;
+      const move = e => {
+        const dx = (e.clientX - start.x) / board.view.zoom / s, dy = (e.clientY - start.y) / board.view.zoom / s;
+        if (!moved && Math.hypot(dx, dy) < 3) return;
+        moved = true;
+        t.pos[card.id] = { x: Math.round(origin.x + dx), y: Math.round(origin.y + dy) };
+        caseBoard3DRefresh();
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        if (moved) saveCaseState(); else cardEl.focus();
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
