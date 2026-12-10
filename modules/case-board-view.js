@@ -6,7 +6,7 @@
 // Pan: drag the background. Zoom: the wheel, or the - / + buttons. Move a card: drag it (or arrow keys when focused).
 // Connect: drag from a card's ● handle onto another card, then pick how they relate.
 
-window.caseBoardUI = window.caseBoardUI || { tab: "board", hidden: [], focus: null, selectedLink: null, palette: false, query: "" };
+window.caseBoardUI = window.caseBoardUI || { tab: "board", hidden: [], focus: null, depth: 1, selectedLink: null, palette: false, query: "", match: -1 };
 
 window.openCaseBoard = function openCaseBoard(tab) {
   CaseBoard.boardOf(caseData);
@@ -74,13 +74,31 @@ window.renderCaseBoard = function renderCaseBoard() {
         ${board.cards.length ? (caseBoardVisibleCards().some(c => !c.expanded)
           ? `<button type="button" class="btn" onclick="caseBoardExpandAll(true)" title="Show every card's full text, details and connections">Expand all</button>`
           : `<button type="button" class="btn" onclick="caseBoardExpandAll(false)">Collapse all</button>`) : ""}
-        ${ui.focus ? `<button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
+        ${ui.focus ? `<label class="board-inline">Focus
+          <select class="field-input" onchange="caseBoardUI.depth=Number(this.value); renderCaseBoard()" aria-label="How far out from the focus card to show">
+            <option value="1"${ui.depth !== 2 ? " selected" : ""}>1 step</option>
+            <option value="2"${ui.depth === 2 ? " selected" : ""}>2 steps</option>
+          </select></label>
+          <button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
         <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>
         <button type="button" class="btn" onclick="closeCaseBoard(); openSummaryJudgment()" title="Draft a statement of undisputed material facts and an argument outline from this chart">Summary judgment…</button>`}
       <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
     </div>
     ${ui.tab === "board" ? `
     <div class="board-filters" aria-label="Show on the board">
+      <span class="board-search">
+        <input type="search" class="field-input" id="boardSearch" placeholder="Search the board" aria-label="Search the board" value="${esc(ui.query)}"
+          oninput="caseBoardSearch(this.value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); caseBoardNextMatch(event.shiftKey ? -1 : 1); }">
+        <span class="board-search-count muted" aria-live="polite"></span>
+      </span>
+      <label class="board-inline">View
+        <select class="field-input" onchange="caseBoardViewAction(this.value); this.value=''" aria-label="Saved views">
+          <option value="">${board.views.length ? "Saved views…" : "…"}</option>
+          ${board.views.map(v => `<option value="open:${v.id}">${esc(v.name)}</option>`).join("")}
+          <option value="save">Save this view…</option>
+          ${board.views.length ? `<optgroup label="Delete">${board.views.map(v => `<option value="delete:${v.id}">Delete “${esc(v.name)}”</option>`).join("")}</optgroup>` : ""}
+        </select>
+      </label>
       ${types.map(([type, t]) => `<label class="board-filter"><input type="checkbox" ${ui.hidden.includes(type) ? "" : "checked"} onchange="caseBoardToggleType('${type}', this.checked)"> ${esc(t.plural)}</label>`).join("")}
       <span class="board-legend">${CaseBoard.LINK_TYPES.map(l => `<span class="board-legend-item link-${l.id}" title="${esc(l.help)}">${esc(l.label)}</span>`).join("")}<span class="board-legend-item is-proposed" title="Suggested by the agent: accept or reject it">suggested</span></span>
     </div>
@@ -93,6 +111,7 @@ window.renderCaseBoard = function renderCaseBoard() {
           </defs></svg>
           <div class="board-cards">${caseBoardCardsHtml()}</div>
         </div>
+        ${board.cards.length ? `<div class="board-minimap" title="The whole board: click or drag to move around" aria-hidden="true"><svg></svg></div>` : ""}
         ${board.cards.length ? "" : `<div class="board-empty"><p>The board is empty. Use <strong>Add to board</strong> to put claims, facts and exhibits on it, or start from your claims:</p>
           <button type="button" class="btn btn-primary" onclick="caseBoardStart()">Add every claim with its usual elements</button></div>`}
       </div>
@@ -102,6 +121,8 @@ window.renderCaseBoard = function renderCaseBoard() {
     hydratePageImages(root);
     caseBoardDrawLinks();
     caseBoardWire(root);
+    caseBoardApplySearch();
+    caseBoardDrawMinimap();
   }
 };
 
@@ -111,11 +132,7 @@ window.caseBoardVisibleCards = function caseBoardVisibleCards() {
   const board = CaseBoard.boardOf(caseData);
   let cards = board.cards.filter(c => !caseBoardUI.hidden.includes(c.type));
   if (caseBoardUI.focus) {
-    const keep = new Set([caseBoardUI.focus]);
-    board.links.forEach(l => {
-      if (l.from === caseBoardUI.focus) keep.add(l.to);
-      if (l.to === caseBoardUI.focus) keep.add(l.from);
-    });
+    const keep = CaseBoard.neighborhood(caseData, caseBoardUI.focus, caseBoardUI.depth);
     cards = cards.filter(c => keep.has(c.id));
   }
   return cards;
@@ -332,7 +349,9 @@ window.caseBoardWire = function caseBoardWire(root) {
     stage.style.transform = `translate(${board.view.x}px, ${board.view.y}px) scale(${board.view.zoom})`;
     const z = root.querySelector(".board-zoom-value");
     if (z) z.textContent = `${Math.round(board.view.zoom * 100)}%`;
+    caseBoardDrawMinimap();
   };
+  root.caseBoardApplyView = applyView;
 
   viewport.addEventListener("wheel", ev => {
     ev.preventDefault();
@@ -788,4 +807,133 @@ window.caseBoardAskAgent = function caseBoardAskAgent() {
   openChatWidget();
   setChatMode("agent");
   sendQuickChatMessage(CASE_BOARD_AGENT_PROMPT);
+};
+
+// --- Finding your way on a big board (issue #172) ---------------------------------------------------
+
+// Search: matching cards stay bright and the rest dim; Enter pans to the next match
+window.caseBoardSearch = function caseBoardSearch(query) {
+  caseBoardUI.query = String(query || "");
+  caseBoardUI.match = -1;
+  caseBoardApplySearch();
+};
+
+window.caseBoardApplySearch = function caseBoardApplySearch() {
+  const root = document.getElementById("caseBoard");
+  if (!root) return [];
+  const ids = caseBoardUI.query.trim() ? CaseBoard.searchCards(caseData, caseBoardUI.query) : null;
+  const hit = new Set(ids || []);
+  root.querySelector(".board-stage")?.classList.toggle("is-searching", Boolean(ids));
+  root.querySelectorAll(".board-card").forEach(el => el.classList.toggle("is-match", hit.has(el.dataset.card)));
+  const count = root.querySelector(".board-search-count");
+  if (count) {
+    const shown = new Set(caseBoardVisibleCards().map(c => c.id));
+    const hidden = (ids || []).filter(id => !shown.has(id)).length;
+    count.textContent = ids ? `${ids.length} match${ids.length === 1 ? "" : "es"}${hidden ? ` (${hidden} hidden by a filter or focus)` : ""}` : "";
+  }
+  caseBoardDrawMinimap();
+  return ids || [];
+};
+
+window.caseBoardNextMatch = function caseBoardNextMatch(step = 1) {
+  const ids = CaseBoard.searchCards(caseData, caseBoardUI.query);
+  if (!ids.length) return;
+  caseBoardUI.match = (caseBoardUI.match + step + ids.length) % ids.length;
+  caseBoardGoToCard(ids[caseBoardUI.match]);
+  document.getElementById("boardSearch")?.focus();
+};
+
+// Saved views
+window.caseBoardViewAction = async function caseBoardViewAction(value) {
+  if (!value) return;
+  const [action, id] = value.split(":");
+  if (action === "save") {
+    const box = document.createElement("div");
+    box.innerHTML = `<label class="field-label" for="boardViewName">Name</label>
+      <input id="boardViewName" class="field-input" placeholder="For example “Count I proof” or “Opening”">
+      <p class="muted">Keeps which cards show, the focus, the search, and where you're zoomed in.</p>`;
+    const input = box.querySelector("input");
+    input.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); input.closest("dialog")?.querySelector('[data-value="save"], .btn-primary')?.click(); } });
+    const choice = await openDialog({ title: "Save this view", content: box, actions: [{ label: "Cancel", value: "cancel" }, { label: "Save", value: "save", variant: "primary" }] });
+    const name = input.value.trim();
+    if (choice !== "save" || !name) return;
+    const v = CaseBoard.saveView(caseData, name, caseBoardUI);
+    saveCaseState();
+    renderCaseBoard();
+    notify(`Saved the view “${v.name}”.`, "success");
+  } else if (action === "open") {
+    const state = CaseBoard.applyView(caseData, id);
+    if (!state) return;
+    Object.assign(caseBoardUI, state, { match: -1 });
+    saveCaseState();
+    renderCaseBoard();
+  } else if (action === "delete") {
+    CaseBoard.removeView(caseData, id);
+    saveCaseState();
+    renderCaseBoard();
+  }
+};
+
+// The minimap: every shown card as a block, the visible part of the board as a frame. Click or drag to pan.
+function caseBoardBounds() {
+  const root = document.getElementById("caseBoard");
+  const boxes = [];
+  root?.querySelectorAll(".board-card").forEach(el => boxes.push({ id: el.dataset.card, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, el }));
+  if (!boxes.length) return null;
+  const pad = 40;
+  const minX = Math.min(...boxes.map(b => b.x)) - pad, minY = Math.min(...boxes.map(b => b.y)) - pad;
+  const maxX = Math.max(...boxes.map(b => b.x + b.w)) + pad, maxY = Math.max(...boxes.map(b => b.y + b.h)) + pad;
+  return { boxes, minX, minY, w: maxX - minX, h: maxY - minY };
+}
+
+window.caseBoardDrawMinimap = function caseBoardDrawMinimap() {
+  const root = document.getElementById("caseBoard");
+  const map = root && root.querySelector(".board-minimap");
+  const viewport = root && root.querySelector(".board-viewport");
+  if (!map || !viewport) return;
+  const b = caseBoardBounds();
+  if (!b) { map.hidden = true; return; }
+  map.hidden = false;
+  const board = CaseBoard.boardOf(caseData);
+  const r = viewport.getBoundingClientRect();
+  // The frame covers what's on screen, and the board may be panned well outside the cards: include both
+  const view = { x: -board.view.x / board.view.zoom, y: -board.view.y / board.view.zoom, w: r.width / board.view.zoom, h: r.height / board.view.zoom };
+  const minX = Math.min(b.minX, view.x), minY = Math.min(b.minY, view.y);
+  const w = Math.max(b.minX + b.w, view.x + view.w) - minX, h = Math.max(b.minY + b.h, view.y + view.h) - minY;
+  const searching = caseBoardUI.query.trim() !== "";
+  const svg = map.querySelector("svg");
+  svg.setAttribute("viewBox", `${minX} ${minY} ${w} ${h}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.innerHTML = b.boxes.map(x => {
+    const cls = `mm-card type-${x.el.className.match(/type-(\w+)/)?.[1] || ""}${searching && x.el.classList.contains("is-match") ? " is-match" : ""}`;
+    return `<rect class="${cls}" x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="6"/>`;
+  }).join("") + `<rect class="mm-view" x="${view.x}" y="${view.y}" width="${view.w}" height="${view.h}" vector-effect="non-scaling-stroke"/>`;
+  map.dataset.box = JSON.stringify({ minX, minY, w, h });
+  if (!map.wired) {
+    map.wired = true;
+    const panTo = ev => {
+      const box = JSON.parse(map.dataset.box || "null");
+      const svgRect = map.querySelector("svg").getBoundingClientRect();
+      if (!box || !svgRect.width) return;
+      // preserveAspectRatio meet: the drawing is centred in the svg at one scale
+      const scale = Math.min(svgRect.width / box.w, svgRect.height / box.h);
+      const ox = svgRect.left + (svgRect.width - box.w * scale) / 2, oy = svgRect.top + (svgRect.height - box.h * scale) / 2;
+      const x = box.minX + (ev.clientX - ox) / scale, y = box.minY + (ev.clientY - oy) / scale;
+      const vb = CaseBoard.boardOf(caseData).view;
+      const vr = document.querySelector("#caseBoard .board-viewport").getBoundingClientRect();
+      vb.x = vr.width / 2 - x * vb.zoom;
+      vb.y = vr.height / 2 - y * vb.zoom;
+      document.getElementById("caseBoard").caseBoardApplyView?.();
+    };
+    map.addEventListener("pointerdown", ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      map.setPointerCapture?.(ev.pointerId);
+      panTo(ev);
+      const move = e => panTo(e);
+      const up = () => { map.removeEventListener("pointermove", move); map.removeEventListener("pointerup", up); saveCaseState(); };
+      map.addEventListener("pointermove", move);
+      map.addEventListener("pointerup", up);
+    });
+  }
 };

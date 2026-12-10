@@ -251,3 +251,66 @@ test("expand a card to read its full text, open an exhibit page and jump to what
   await expect(board).toBeHidden();
   await expect(page.locator("#timelineList .timeline-item.action-highlight")).toContainText("END-OF-FACT");
 });
+
+test("big boards: search dims the rest, focus reaches two steps, the minimap pans, views are saved (#172)", async ({ page }) => {
+  await openApp(page);
+  await setUpCase(page);
+  const ids = await page.evaluate(() => {
+    const B = CaseBoard;
+    const { card: el } = B.addElement(caseData, "c1", "Rent was due on the first");
+    const fact = B.addCard(caseData, "event", B.uidOf(caseData.timeline[1], "ev"));
+    const lease = B.addCard(caseData, "event", B.uidOf(caseData.timeline[0], "ev"));
+    B.connect(caseData, fact.id, el.id, "proves");
+    B.connect(caseData, lease.id, fact.id, "supports");
+    for (let i = 0; i < 30; i++) B.addNote(caseData, `Open question ${i}`);
+    B.autoLayout(caseData, "best");
+    saveCaseState();
+    return { el: el.id, fact: fact.id, lease: lease.id };
+  });
+  await page.evaluate(() => openCaseBoard("board"));
+  const board = page.locator("#caseBoard");
+  const total = await board.locator(".board-card").count();
+
+  // Search: the matches stay bright, everything else dims, Enter pans to a match
+  await board.getByRole("searchbox", { name: "Search the board" }).fill("stopped paying");
+  await expect(board.locator(".board-search-count")).toHaveText("1 match");
+  await expect(board.locator(".board-card.is-match")).toHaveCount(1);
+  await expect(board.locator(`.board-card[data-card="${ids.fact}"]`)).toHaveClass(/is-match/);
+  await expect(board.locator(".board-stage")).toHaveClass(/is-searching/);
+  await board.getByRole("searchbox", { name: "Search the board" }).press("Enter");
+  await expect(board.locator(`.board-card[data-card="${ids.fact}"]`)).toBeInViewport();
+  await expect(board.locator(".board-minimap .mm-card.is-match")).toHaveCount(1);
+
+  // Focus on the element: one step shows the fact and the claim, two steps adds the lease behind the fact
+  await board.getByRole("searchbox", { name: "Search the board" }).fill("");
+  await expect(board.locator(".board-card.is-match")).toHaveCount(0);
+  await board.locator(`.board-card[data-card="${ids.el}"]`).getByRole("button", { name: "Focus on this card" }).click();
+  await expect(board.locator(`.board-card[data-card="${ids.lease}"]`)).toHaveCount(0);
+  await expect(board.locator(`.board-card[data-card="${ids.fact}"]`)).toHaveCount(1);
+  await board.getByRole("combobox", { name: "How far out from the focus card to show" }).selectOption("2");
+  await expect(board.locator(`.board-card[data-card="${ids.lease}"]`)).toHaveCount(1);
+  expect(await board.locator(".board-card").count()).toBeLessThan(total);
+
+  // Save it as a view, show everything, then open the view again
+  await board.getByRole("combobox", { name: "Saved views" }).selectOption("save");
+  await page.locator("#boardViewName").fill("Rent proof");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved the view “Rent proof”.")).toBeVisible();
+  await board.getByRole("button", { name: "Show all" }).click();
+  await expect(board.locator(".board-card")).toHaveCount(total);
+  const viewId = await page.evaluate(() => caseData.board.views[0].id);
+  await board.getByRole("combobox", { name: "Saved views" }).selectOption(`open:${viewId}`);
+  await expect(board.locator(`.board-card[data-card="${ids.lease}"]`)).toHaveCount(1);
+  expect(await board.locator(".board-card").count()).toBeLessThan(total);
+  await board.getByRole("button", { name: "Show all" }).click();
+
+  // The minimap: clicking its far corner pans the board there
+  const before = await page.evaluate(() => ({ ...caseData.board.view }));
+  const map = board.locator(".board-minimap");
+  await expect(map.locator(".mm-view")).toHaveCount(1);
+  const box = await map.boundingBox();
+  await page.mouse.click(box.x + box.width - 4, box.y + box.height - 4);
+  const after = await page.evaluate(() => ({ ...caseData.board.view }));
+  expect(after.x !== before.x || after.y !== before.y).toBe(true);
+  expect(after.zoom).toBe(before.zoom);
+});
