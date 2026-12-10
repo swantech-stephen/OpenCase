@@ -134,6 +134,7 @@ import "./discovery-ingest.js";
 import "./production-export.js";
 import "./production-history.js";
 import "./export-evidence-zip.js";
+import "./suggest-evidence-for-request.js";
 import "./open-privilege-log.js";
 import "./discovery-audit.js";
 import "./discovery-items-for-document.js";

@@ -73,7 +73,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
       <div class="production-list">
         ${requests.map((r, ri) => `
           <details class="production-request">
-            <summary><span class="production-label">RFP ${r.number}</span> <span class="production-file">${esc(r.text)}</span> <span class="production-count" data-count="${ri}">${countText(r.exhibits.filter(k => keys.includes(k)).length, r.suggestions.filter(x => keys.includes(x.key)).length)}</span></summary>
+            <summary><span class="production-label">RFP ${r.number}</span> <span class="production-file">${esc(r.text)}</span> <span class="production-count" data-count="${ri}">${countText(r.exhibits.filter(k => keys.includes(k)).length, r.suggestions.filter(x => keys.includes(x.key)).length)}</span> <button type="button" class="btn btn-sm production-ask-agent" data-ask-agent="${r.index}" title="Save your choices, close this and ask the agent to suggest the exhibits for RFP ${r.number}">Suggest evidence</button></summary>
             ${requestRows(r, ri)}
           </details>`).join("")}
       </div>
@@ -178,6 +178,16 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     }
   });
 
+  // "Suggest evidence" on a request: keep what's ticked so far, close, and hand the request to the agent
+  let askAgent = null;
+  form.addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-ask-agent]");
+    if (!btn) return;
+    ev.preventDefault();
+    askAgent = Number(btn.dataset.askAgent);
+    form.closest("dialog")?.querySelector('button[value="save"]')?.click();
+  });
+
   const choice = await openDialog({
     title: "Produce evidence",
     content: form,
@@ -211,7 +221,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     renderAll();
   }
   if (choice === "save") {
-    notify("Saved the exhibits for each request.", "info");
+    if (askAgent != null) suggestEvidenceForRequest(askAgent);
+    else notify("Saved the exhibits for each request.", "info");
     return;
   }
   notify("Gathering the production…", "info");
