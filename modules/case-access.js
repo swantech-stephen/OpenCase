@@ -28,19 +28,21 @@ window.loadCaseAccess = async function loadCaseAccess() {
   }
 };
 
-async function caseAccessCheckIn() {
+window.caseAccessCheckIn = async function caseAccessCheckIn() {
   try {
     const res = await fetch("/api/case/presence", { method: "POST" });
     if (!res.ok) return;
-    caseAccessOthers = (await res.json()).others || [];
+    const out = await res.json();
+    caseAccessOthers = out.others || [];
     renderCaseAccessBanner();
+    await caseSyncCheck(out);
   } catch {}
-}
+};
 
 window.renderCaseAccessBanner = function renderCaseAccessBanner() {
   const el = document.getElementById("caseAccessBanner");
   if (!el || !caseAccess) return;
-  const here = caseAccessOthers.length ? `<span class="case-access-here">Also here now: ${caseAccessOthers.map(esc).join(", ")}</span>` : "";
+  const here = (caseAccessOthers.length ? `<span class="case-access-here">Also here now: ${caseAccessOthers.map(esc).join(", ")}</span>` : "") + caseSyncBannerHtml();
   let html = "";
   if (caseAccess.noAccess) {
     html = `<span>You no longer have access to this shared case.</span> <button type="button" class="btn btn-small" onclick="openCaseFor(null)">Back to my case</button>`;
