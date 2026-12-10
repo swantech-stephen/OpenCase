@@ -1,0 +1,35 @@
+// The model chosen in AI settings is the one every AI call asks for, the chat included, and it survives a reload
+const { test, expect, openApp, fixture, fakeModel, sse } = require("./helpers");
+
+test("the chat and document AI calls use the model picked in AI settings", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+
+  await page.evaluate(() => { openAiSettings(); });
+  await page.fill("#aiModel", "qwen/qwen3-14b");
+  await page.locator("#aiSettingsForm").getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => page.evaluate(() => activeAiModel())).toBe("qwen/qwen3-14b");
+
+  model.script = () => sse.text("Hello from the chosen model.");
+  await page.click("#chatLauncher");
+  await page.fill("#chatInput", "Hi");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+  const chatModels = model.requests.filter(b => !b.response_format).map(b => b.model);
+  expect(chatModels.length).toBeGreaterThan(0);
+  expect([...new Set(chatModels)]).toEqual(["qwen/qwen3-14b"]);
+
+  // A document's AI call (Analyze) asks for it too
+  await page.setInputFiles("#fileInput", fixture("notes.txt"));
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 1, null, { timeout: 20_000 });
+  const before = model.requests.length;
+  await page.locator(".exhibit-card").first().getByRole("button", { name: /Analyze/ }).first().click();
+  await expect.poll(() => model.requests.length).toBeGreaterThan(before);
+  expect([...new Set(model.requests.slice(before).map(b => b.model))]).toEqual(["qwen/qwen3-14b"]);
+
+  // And after a reload
+  await page.reload();
+  await page.waitForFunction(() => window.aiSettings && window.activeAiModel);
+  await expect.poll(() => page.evaluate(() => activeAiModel())).toBe("qwen/qwen3-14b");
+});

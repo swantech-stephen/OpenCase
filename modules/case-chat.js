@@ -178,7 +178,8 @@ async function streamChatCompletion(messages, tools, onToken) {
   }
 
   const payload = {
-    model: window.MODEL_NAME || "google/gemma-4-e4b",
+    // The model chosen in AI settings (MODEL_NAME is only the old built-in default)
+    model: activeAiModel(),
     messages,
     ...(tools ? { tools, tool_choice: "auto" } : {}),
     temperature: 0.3,
