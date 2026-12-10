@@ -1,0 +1,24 @@
+/* Case → Map (issue #215) */
+.case-map { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--surface); }
+.case-map[hidden] { display: none; }
+body.case-map-open { overflow: hidden; }
+.case-map .map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.case-map .map-slider { flex: 0 1 260px; }
+.case-map .map-slider-date { font-size: 0.85em; min-width: 140px; }
+.case-map .map-measure { flex: 1 1 200px; }
+.case-map .map-close { margin-left: auto; }
+.case-map .map-body { flex: 1; display: flex; min-height: 0; }
+.case-map .map-canvas { flex: 1; min-width: 0; }
+.case-map .map-error { padding: 20px; }
+.case-map .map-side { width: 320px; overflow: auto; border-left: 1px solid var(--border); padding: 10px 12px; background: var(--surface-2); }
+.case-map .map-side h3 { font-size: 0.95em; margin: 8px 0 6px; }
+.case-map .map-list, .case-map .map-flags { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.case-map .map-flags li { font-size: 0.85em; padding: 6px 8px; border-left: 3px solid var(--danger); background: var(--surface); }
+.case-map .map-list-item { width: 100%; text-align: left; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 6px 8px; cursor: pointer; font: inherit; color: var(--text); }
+.case-map .map-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.case-map .map-dot.is-fact, .case-map .map-pin.is-fact { background: var(--accent); }
+.case-map .map-dot.is-photo, .case-map .map-pin.is-photo { background: #8a5a00; }
+.case-map .map-pin { border-radius: 50%; color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: var(--shadow-lg); }
+.case-map .map-pin.is-current { outline: 3px solid #b3261e; }
+.case-map .map-popup button { margin-top: 6px; }
+@media (max-width: 720px) { .case-map .map-body { flex-direction: column; } .case-map .map-side { width: auto; max-height: 40vh; border-left: 0; border-top: 1px solid var(--border); } }

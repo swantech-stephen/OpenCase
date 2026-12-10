@@ -221,6 +221,8 @@ import "./transcript.js";
 import "./transcript-view.js";
 import "./contradictions.js";
 import "./open-contradictions.js";
+import "./case-map.js";
+import "./open-case-map.js";
 import "./migrate-claim-to-counts.js";
 import "./migrate-exhibits-to-grouped-format.js";
 import "./move-answer-page.js";

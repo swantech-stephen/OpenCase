@@ -19,6 +19,8 @@ const LOCAL_LIBS = {
   "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
   "pdf-lib@1.17.1/dist/pdf-lib.min.js": "pdf-lib/dist/pdf-lib.min.js",
   "qrcode-generator@1.4.4/qrcode.js": "qrcode-generator/qrcode.js",
+  "leaflet@1.9.4/dist/leaflet.js": "leaflet/dist/leaflet.js",
+  "leaflet@1.9.4/dist/leaflet.css": "leaflet/dist/leaflet.css",
 };
 // Folders served whole (tesseract.js loads its worker, core and language data from these)
 const LOCAL_DIRS = {
@@ -37,7 +39,7 @@ async function routeExternal(context) {
     const url = route.request().url();
     if (libDir) {
       const hit = Object.keys(LOCAL_LIBS).find(end => url.endsWith(end));
-      if (hit) return route.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(libDir, LOCAL_LIBS[hit])) });
+      if (hit) return route.fulfill({ status: 200, contentType: hit.endsWith(".css") ? "text/css" : "application/javascript", body: fs.readFileSync(path.join(libDir, LOCAL_LIBS[hit])) });
       const dir = Object.keys(LOCAL_DIRS).find(d => url.includes(d));
       if (dir) {
         const file = path.join(libDir, LOCAL_DIRS[dir], url.split(dir)[1].split("?")[0]);

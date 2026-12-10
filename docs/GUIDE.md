@@ -315,6 +315,15 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
 
+## Map
+
+**Case → Map** shows the chronology facts that have a place and the photos and videos with GPS in their metadata on an OpenStreetMap map, numbered in date order and joined by a dotted line. A fact's place is its own **Location** (coordinates or a pasted Google Maps link, set when editing it) or, failing that, the GPS of the photo it cites. Nothing is looked up online except the map tiles; addresses aren't turned into places.
+
+- **The list** beside the map is the same points in order; click one to go to its pin. A pin's popup opens the photo or video, or shows the fact in the chronology.
+- **The slider** shows the case up to a date (later pins fade), and **Play** steps through it.
+- **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
+- **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
+
 ## Find contradictions
 
 **Evidence → Find contradictions** sets their statements against each other and against the evidence, for impeachment. Their statements are their answers to your discovery, the facts they denied or admitted, their answer, and deposition transcripts; the evidence is every exhibit page and the rest of the chronology. The AI compares them in batches (so a big case still compares every page with everything they said), and a finding is kept only if both citations exist in the case and both quotes appear there word for word; the dialog says how many it left out. Each finding shows both statements side by side with their citations (click an exhibit citation to go to it) and why they conflict:
