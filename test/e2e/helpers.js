@@ -102,9 +102,16 @@ const test = base.extend({
 
 // Opens the workspace and waits until the saved case has loaded
 // Uploads run OCR on scanned pages unless it's off (#115); only the OCR tests turn it on, so the others don't load tesseract
+const tabsAll = new WeakSet();
 const ocrOff = new WeakSet();
 async function openApp(page, { ocr = false } = {}) {
   if (!ocr && !ocrOff.has(page)) { ocrOff.add(page); await page.addInitScript(() => { try { localStorage.setItem("opencase.ocrAuto", "0"); } catch {} }); }
+  // Tests reach into every section, so they start on the workspace's All tab (once per tab session, so a test
+  // can still change it; workspace-tabs.spec.js covers the tabs themselves)
+  if (!tabsAll.has(page)) {
+    tabsAll.add(page);
+    await page.addInitScript(() => { try { if (!sessionStorage.getItem("e2eTabs")) { localStorage.setItem("opencase.workspaceTab", "all"); sessionStorage.setItem("e2eTabs", "1"); } } catch {} });
+  }
   await page.goto("/");
   await page.waitForFunction(() => window.caseStateLoaded === true, null, { timeout: 15_000 });
   await page.waitForTimeout(400);

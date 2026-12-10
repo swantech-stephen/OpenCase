@@ -144,6 +144,10 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 
 ## Guide
 
+### The workspace in tabs
+
+The case workspace in the middle is split into tabs, so a large case isn't one long scroll: **Overview** (actions required, documents, case details), **Chronology**, **Claims & relief**, **Discovery**, **Court & clerk** and **All** (every section, as before). Each tab shows how many items it holds, the bar stays at the top while you scroll, and arrow keys move between tabs. The tab you pick is remembered in this browser. Links that jump to something, such as a fact from the case board, a response from Actions required or a search result, switch to its tab.
+
 ### Documents
 
 Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Each document carries tags:

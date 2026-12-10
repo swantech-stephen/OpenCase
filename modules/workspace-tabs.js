@@ -62,7 +62,7 @@ window.initWorkspaceTabs = function initWorkspaceTabs() {
   if (!bar) return;
   bar.addEventListener("click", e => {
     const tab = e.target.closest("[data-tab]");
-    if (tab) setWorkspaceTab(tab.dataset.tab);
+    if (tab) setWorkspaceTab(tab.dataset.tab, { focus: true });   // the bar is redrawn: keep focus on the tab
   });
   // Arrow keys move between tabs, Home and End to the ends
   bar.addEventListener("keydown", e => {
