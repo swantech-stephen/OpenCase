@@ -41,12 +41,15 @@ test("AI settings set the agent's limits; a run stops at a lowered limit and run
   await page.evaluate(() => { caseData.timeline = []; });
   model.script = (toolResults, body) => {
     systemPrompt = body.messages[0].content;
-    return toolResults === 0 ? sse.toolCalls(events(120)) : sse.text("Done.");
+    // Count only this message's tool results: the earlier run's may still be in the thread
+    const fresh = body.messages.slice(body.messages.map(m => m.role).lastIndexOf("user")).filter(m => m.role === "tool").length;
+    return fresh === 0 ? sse.toolCalls(events(120)) : sse.text("Done.");
   };
   await page.fill("#chatInput", "Add 120 events");
   await page.press("#chatInput", "Enter");
+  // The run may not have started yet when this is first checked, so wait for its result rather than for no run
+  await expect.poll(() => page.evaluate(() => caseData.timeline.length), { timeout: 60_000 }).toBe(120);
   await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 60_000 });
-  expect(await page.evaluate(() => caseData.timeline.length)).toBe(120);
   expect(systemPrompt).toContain("make as many other changes as the task needs");
 
   // Reopening shows them ticked
