@@ -299,12 +299,14 @@ function setChatRunning(running) {
 async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, stream = false, subagent = null }) {
   const maxTurns = run.maxTurns;
   const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
+  // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
+  const setStatus = text => { if (!statusText) return; statusText.textContent = subagent?.progress ? subagent.progress() : text; };
   for (let turn = 0; turn < maxTurns; turn++) {
     if (run.stopped) return "";
-    if (statusText) {
-      statusText.textContent = who + (turn === 0
+    {
+      setStatus(who + (turn === 0
         ? (subagent ? "starting…" : "Waiting for AI model to analyze your question…")
-        : `Sending retrieved case records back to AI model (step ${turn + 1}${maxTurns === Infinity ? "" : ` of ${maxTurns}`})…`);
+        : `Sending retrieved case records back to AI model (step ${turn + 1}${maxTurns === Infinity ? "" : ` of ${maxTurns}`})…`));
     }
 
     let isStreamingText = false;
@@ -329,7 +331,9 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
       const toolName = call.function?.name;
       const stepPrefix = who + (msg.tool_calls.length > 1 ? `[${i + 1}/${msg.tool_calls.length}] ` : "");
 
-      if (typeof window.describeToolActivity === "function") {
+      if (subagent?.progress) {
+        setStatus("");
+      } else if (typeof window.describeToolActivity === "function") {
         window.describeToolActivity(toolName, call.function?.arguments, stepPrefix);
       } else if (statusText) {
         statusText.textContent = `${stepPrefix}Running ${toolName}…`;
@@ -342,7 +346,8 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
         const action = await runAgentAction(toolName, call.function?.arguments, run);
         result = action.result;
         if (action.step) {
-          caseData.chatMessages.push({ role: "assistant", kind: "step", ...action.step, timestamp: new Date().toISOString() });
+          const step = subagent ? { ...action.step, text: `${subagent.label}: ${action.step.text}` } : action.step;
+          caseData.chatMessages.push({ role: "assistant", kind: "step", ...step, timestamp: new Date().toISOString() });
           renderCaseChat();
         }
       } else if (ChatAgent.isActionTool(toolName)) {
@@ -358,48 +363,64 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
       });
     }
 
-    if (statusText) statusText.textContent = who + "Synthesizing findings from case records…";
+    setStatus(who + "Synthesizing findings from case records…");
   }
   return "";
 }
 
 /**
  * run_subagents: each task gets its own conversation (the case, the agent's instructions and its one task), so
- * the model's whole attention goes to it. They run one after another in the same run: the same limits on
- * changes, the same Stop button, and one Undo for everything. Returns the summaries for the agent.
+ * the model's whole attention goes to it. Up to the "at the same time" limit in AI settings run at once; all
+ * share the run: the same limits on changes, the same Stop button, and one Undo for everything. Returns the
+ * summaries for the agent, in task order.
  */
 async function runSubagents(args, { run, statusText, systemPrompt }) {
-  const parsed = ChatAgent.subagentTasks(args);
+  const parsed = ChatAgent.subagentTasks(args, run.limits);
   if (parsed.error) return { error: parsed.error };
   const { tasks } = parsed;
   const step = (text, failed = false) => {
     caseData.chatMessages.push({ role: "assistant", kind: "step", text, ...(failed ? { failed: true } : {}), timestamp: new Date().toISOString() });
     renderCaseChat();
   };
-  step(`Started ${tasks.length} subagent${tasks.length === 1 ? "" : "s"}: ${tasks.map(t => t.title).join(", ")}`);
+  const atOnce = Math.min(tasks.length, run.limits?.parallel || 1);
+  step(`Started ${tasks.length} subagent${tasks.length === 1 ? "" : "s"}${atOnce > 1 ? `, ${atOnce} at a time` : ""}: ${tasks.map(t => t.title).join(", ")}`);
   const tools = ChatAgent.toolsFor("agent", window.CHAT_TOOLS, { subagent: true });
-  const results = [];
-  for (let i = 0; i < tasks.length; i++) {
+  const results = new Array(tasks.length);
+  let next = 0, running = 0, finishedCount = 0;
+  const progress = atOnce > 1
+    ? () => `Subagents: ${running} running, ${finishedCount} of ${tasks.length} done…`
+    : null;
+
+  const runOne = async i => {
     const task = tasks[i];
+    const label = `Subagent ${i + 1}/${tasks.length} · ${task.title}`;
     if (run.stopped) {
-      results.push({ title: task.title, status: "not started: the user pressed Stop" });
-      continue;
+      results[i] = { title: task.title, status: "not started: the user pressed Stop" };
+      return;
     }
-    logAI("Agent", `Subagent ${i + 1}/${tasks.length}: ${task.title}`);
+    logAI("Agent", `${label}: started`);
     const thread = [
       { role: "system", content: systemPrompt + "\n" + ChatAgent.subagentAddendum(task, i, tasks.length) },
       { role: "user", content: task.instructions }
     ];
+    running += 1;
     try {
-      const summary = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, subagent: { index: i, total: tasks.length, title: task.title } });
-      const finished = Boolean(summary);
-      results.push({ title: task.title, status: finished ? "done" : run.stopped ? "stopped" : "ran out of steps", summary: summary || "" });
-      step(`Subagent ${i + 1}/${tasks.length} · ${task.title}: ${finished ? "done" : run.stopped ? "stopped" : "ran out of steps"}`, !finished);
+      const summary = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, subagent: { index: i, total: tasks.length, title: task.title, label, progress } });
+      const status = summary ? "done" : run.stopped ? "stopped" : "ran out of steps";
+      results[i] = { title: task.title, status, summary: summary || "" };
+      step(`${label}: ${status}`, !summary);
     } catch (err) {
-      results.push({ title: task.title, status: "failed", error: err.message });
-      step(`Subagent ${i + 1}/${tasks.length} · ${task.title}: failed (${err.message})`, true);
+      results[i] = { title: task.title, status: "failed", error: err.message };
+      step(`${label}: failed (${err.message})`, true);
+    } finally {
+      running -= 1;
+      finishedCount += 1;
+      if (progress && statusText) statusText.textContent = progress();
     }
-  }
+  };
+  // A small pool: each worker takes the next task until none are left
+  const worker = async () => { while (next < tasks.length) await runOne(next++); };
+  await Promise.all(Array.from({ length: atOnce }, worker));
   return { subagents: results };
 }
 

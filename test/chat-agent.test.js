@@ -143,7 +143,8 @@ test("running out of changes marks the run and tells the model to hand over with
 
 test("the agent's limits come from AI settings; 0 lifts a limit", () => {
   assert.deepEqual(ChatAgent.normalizeLimits(null), ChatAgent.DEFAULT_LIMITS);
-  assert.deepEqual(ChatAgent.normalizeLimits({ steps: 0, edits: "250", reanalyses: "x" }), { steps: Infinity, edits: 250, reanalyses: ChatAgent.DEFAULT_LIMITS.reanalyses });
+  assert.deepEqual(ChatAgent.normalizeLimits({ steps: 0, edits: "250", reanalyses: "x", parallel: 0 }),
+    { ...ChatAgent.DEFAULT_LIMITS, steps: Infinity, edits: 250, parallel: Infinity });
 
   const run = ChatAgent.createRun("agent", { edits: 0, reanalyses: 0, steps: 0 });
   assert.equal(run.maxTurns, Infinity);
@@ -167,7 +168,10 @@ test("run_subagents tasks are cleaned and capped, and each subagent is told its 
   assert.deepEqual(ChatAgent.subagentTasks({ tasks: [{ title: " RFP 1 ", instructions: " Match RFP 1 " }, { instructions: "Check Exhibit 2" }, { title: "empty" }] }).tasks,
     [{ title: "RFP 1", instructions: "Match RFP 1" }, { title: "Task 2", instructions: "Check Exhibit 2" }]);
   const many = Array.from({ length: ChatAgent.MAX_SUBAGENT_TASKS + 1 }, (_, i) => ({ title: `T${i}`, instructions: "x" }));
-  assert.match(ChatAgent.subagentTasks({ tasks: many }).error, /At most/);
+  assert.match(ChatAgent.subagentTasks({ tasks: many }).error, /At most 10 tasks/);
+  assert.equal(ChatAgent.subagentTasks({ tasks: many }, { subagents: 0 }).tasks.length, many.length, "unlimited in AI settings");
+  assert.match(ChatAgent.subagentTasks({ tasks: many.slice(0, 3) }, { subagents: 2 }).error, /At most 2 tasks/);
+  assert.match(ChatAgent.systemAddendum({ subagents: 4 }), /at most 4 per call/);
   const text = ChatAgent.subagentAddendum({ title: "Match RFP 3" }, 2, 10);
   assert.match(text, /subagent 3 of 10/);
   assert.match(text, /"Match RFP 3"/);

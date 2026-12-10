@@ -1,10 +1,13 @@
 // The agent hands each item to its own subagent: a fresh conversation for one task, whose summary comes back to it
 const { test, expect, openApp, fakeModel, sse } = require("./helpers");
 
-test("Agent runs one subagent per task and gets their summaries back", async ({ page }) => {
+test("Agent runs one subagent per task, one after another, and gets their summaries back", async ({ page }) => {
   const model = await fakeModel(page);
   await openApp(page);
-  await page.evaluate(async () => { await idbKeyval.set(caseStorageKey, { caseData: createEmptyCase() }); });
+  await page.evaluate(async () => {
+    await idbKeyval.set(caseStorageKey, { caseData: createEmptyCase() });
+    setAgentLimits({ ...agentLimits(), parallel: 1 });
+  });
   await openApp(page);
 
   await page.click("#chatLauncher");
@@ -50,4 +53,56 @@ test("Agent runs one subagent per task and gets their summaries back", async ({ 
   ]);
   await expect(page.locator("#chatMessages")).toContainText("Both items handled");
   expect(await page.evaluate(() => caseData.timeline.map(t => t.event))).toEqual(["Fact from task 1.", "Fact from task 2."]);
+});
+
+test("Subagents run at the same time, up to the limit in AI settings", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(async () => {
+    await idbKeyval.set(caseStorageKey, { caseData: createEmptyCase() });
+    setAgentLimits({ ...agentLimits(), subagents: 3, parallel: 2 });
+  });
+  await openApp(page);
+
+  // The limits show in AI settings
+  await page.evaluate(() => { openAiSettings(); });
+  await expect(page.locator("#agentLimit-subagents")).toHaveValue("3");
+  await expect(page.locator("#agentLimit-parallel")).toHaveValue("2");
+  await page.click("#aiCancel");
+
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  model.delay = 300;
+  const order = [];
+  let refused = null, parentResult = null;
+  model.script = (toolResults, body) => {
+    const sub = body.messages[0].content.match(/You are subagent (\d) of 3/);
+    if (sub) {
+      order.push(`${sub[1]}:${toolResults}`);
+      return toolResults === 0
+        ? sse.toolCalls([["add_timeline_event", { date: "", event: `Fact ${sub[1]}.` }]])
+        : sse.text(`Summary ${sub[1]}.`);
+    }
+    const last = body.messages[body.messages.length - 1];
+    if (toolResults === 0) return sse.toolCalls([["run_subagents", { tasks: [1, 2, 3, 4].map(n => ({ title: `Item ${n}`, instructions: `Do item ${n}.` })) }]]);
+    if (toolResults === 1) {
+      refused = JSON.parse(last.content);
+      return sse.toolCalls([["run_subagents", { tasks: [1, 2, 3].map(n => ({ title: `Item ${n}`, instructions: `Do item ${n}.` })) }]]);
+    }
+    parentResult = JSON.parse(last.content);
+    return sse.text("Done.");
+  };
+  await page.fill("#chatInput", "Do the items");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+
+  expect(refused.error).toMatch(/At most 3 tasks per call/);
+  expect(parentResult.subagents.map(s => s.summary)).toEqual(["Summary 1.", "Summary 2.", "Summary 3."]);
+  // Subagents 1 and 2 start together; 3 waits for a free slot
+  expect(order.slice(0, 2).sort()).toEqual(["1:0", "2:0"]);
+  expect(order.indexOf("3:0")).toBeGreaterThan(1);
+  expect(model.requests[0].messages[0].content).toMatch(/at most 3 per call/);
+  await expect(page.locator("#chatMessages .chat-step").first()).toHaveText(/^Started 3 subagents, 2 at a time/);
+  await expect(page.locator("#chatMessages .chat-step", { hasText: "Fact 3." })).toHaveText(/^Subagent 3\/3 · Item 3: Added/);
+  expect((await page.evaluate(() => caseData.timeline.map(t => t.event))).sort()).toEqual(["Fact 1.", "Fact 2.", "Fact 3."]);
 });
