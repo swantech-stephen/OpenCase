@@ -200,3 +200,40 @@ test("an expanded card shows the item's full text and every connection, and expa
   assert.equal(CaseBoard.setExpanded(data, null, false), 3);
   assert.equal("expanded" in fact, false);
 });
+
+test("focus depth, search and saved views (issue #172)", () => {
+  const data = sample();
+  const count = data.counts[0];
+  const { card: el } = B.addElement(data, count.id, "They flattened the zebrawood gazebo");
+  const countCard = B.boardOf(data).cards.find(c => c.type === "count" && c.key === count.id);
+  const fact = B.addCard(data, "event", B.uidOf(data.timeline[0], "ev"));
+  const exhibit = B.addCard(data, "exhibit", B.catalog(data).find(i => i.type === "exhibit").key);
+  B.connect(data, fact.id, el.id, "proves");
+  B.connect(data, exhibit.id, fact.id, "supports");
+
+  const one = B.neighborhood(data, el.id, 1);
+  const direct = new Set([el.id]);
+  B.boardOf(data).links.forEach(l => { if (l.from === el.id) direct.add(l.to); if (l.to === el.id) direct.add(l.from); });
+  assert.deepEqual([...one].sort(), [...direct].sort(), "one step: the card and what it's linked to");
+  assert.ok(one.has(fact.id) && one.has(countCard.id));
+  assert.ok(!one.has(exhibit.id));
+  assert.ok(B.neighborhood(data, el.id, 2).has(exhibit.id), "two steps reaches the exhibit behind the fact");
+
+  assert.deepEqual(B.searchCards(data, "ZEBRAWOOD flattened").sort(), [countCard.id, el.id].sort(), "every word, any order, any case: the element and the claim that lists it");
+  assert.ok(B.searchCards(data, "straw house").length > 1, "full text counts too");
+  assert.deepEqual(B.searchCards(data, "  "), []);
+
+  data.board.view = { x: -100, y: 20, zoom: 0.5 };
+  const v = B.saveView(data, "Count I proof", { hidden: ["note", "bogus"], focus: el.id, depth: 2, query: "straw" });
+  assert.deepEqual(v.hidden, ["note"]);
+  assert.equal(B.saveView(data, "count i PROOF", { focus: null }).id, v.id, "same name replaces the view");
+  assert.equal(B.boardOf(data).views.length, 1);
+  B.saveView(data, "Opening", { focus: el.id, depth: 2, query: "straw" });
+  data.board.view = { x: 0, y: 0, zoom: 1 };
+  B.removeCard(data, el.id);
+  const opening = B.boardOf(data).views.find(x => x.name === "Opening");
+  assert.deepEqual(B.applyView(data, opening.id), { hidden: [], focus: null, depth: 2, query: "straw" }, "a focus card that left the board is dropped");
+  assert.deepEqual(data.board.view, { x: -100, y: 20, zoom: 0.5 });
+  assert.ok(B.removeView(data, opening.id));
+  assert.equal(B.applyView(data, opening.id), null);
+});

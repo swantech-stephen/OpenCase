@@ -79,7 +79,7 @@
   function boardOf(caseData) {
     if (!caseData.board || typeof caseData.board !== "object") caseData.board = {};
     const b = caseData.board;
-    ["cards", "links", "elements", "notes"].forEach(k => { if (!Array.isArray(b[k])) b[k] = []; });
+    ["cards", "links", "elements", "notes", "views"].forEach(k => { if (!Array.isArray(b[k])) b[k] = []; });
     if (!b.view || typeof b.view !== "object") b.view = { x: 40, y: 40, zoom: 1 };
     return b;
   }
@@ -642,7 +642,83 @@
     };
   }
 
+  // --- Finding your way on a big board (issue #172) -------------------------------------------------
+
+  /** The card and everything within `depth` connections of it (accepted and suggested links alike). */
+  function neighborhood(caseData, cardId, depth = 1) {
+    const board = boardOf(caseData);
+    const keep = new Set([cardId]);
+    let edge = [cardId];
+    for (let step = 0; step < Math.max(1, depth) && edge.length; step++) {
+      const next = [];
+      board.links.forEach(l => {
+        for (const [a, b] of [[l.from, l.to], [l.to, l.from]]) {
+          if (edge.includes(a) && !keep.has(b)) { keep.add(b); next.push(b); }
+        }
+      });
+      edge = next;
+    }
+    return keep;
+  }
+
+  /** Ids of the cards whose label, title, detail or full text contain every word of the query, in board order. */
+  function searchCards(caseData, query) {
+    const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return boardOf(caseData).cards.filter(card => {
+      const d = describe(caseData, card);
+      const more = expandedDetail(caseData, card);
+      const sections = (more && more.sections || []).map(x => `${x.label} ${x.text}`);
+      const text = [d.label, d.title, d.detail, ...sections].filter(Boolean).join(" ").toLowerCase();
+      return words.every(w => text.includes(w));
+    }).map(c => c.id);
+  }
+
+  /**
+   * Saves (or replaces, by name) a named view of the board: which kinds of card show, the focus card and depth,
+   * the search, and the pan and zoom. Returns the view.
+   */
+  function saveView(caseData, name, state = {}) {
+    const board = boardOf(caseData);
+    const clean = String(name || "").trim().slice(0, 80);
+    if (!clean) return null;
+    const view = {
+      id: newId("view"),
+      name: clean,
+      hidden: Array.isArray(state.hidden) ? state.hidden.filter(t => CARD_TYPES[t]) : [],
+      focus: state.focus && board.cards.some(c => c.id === state.focus) ? state.focus : null,
+      depth: state.depth === 2 ? 2 : 1,
+      query: String(state.query || "").slice(0, 200),
+      view: { x: Number(board.view.x) || 0, y: Number(board.view.y) || 0, zoom: Number(board.view.zoom) || 1 }
+    };
+    const i = board.views.findIndex(v => v.name.toLowerCase() === clean.toLowerCase());
+    if (i >= 0) { view.id = board.views[i].id; board.views[i] = view; } else board.views.push(view);
+    return view;
+  }
+
+  function removeView(caseData, viewId) {
+    const board = boardOf(caseData);
+    const before = board.views.length;
+    board.views = board.views.filter(v => v.id !== viewId);
+    return board.views.length < before;
+  }
+
+  /** A saved view as UI state, dropping a focus card that has since left the board. Also restores pan and zoom. */
+  function applyView(caseData, viewId) {
+    const board = boardOf(caseData);
+    const v = board.views.find(x => x.id === viewId);
+    if (!v) return null;
+    board.view = { ...v.view };
+    return {
+      hidden: [...v.hidden],
+      focus: v.focus && board.cards.some(c => c.id === v.focus) ? v.focus : null,
+      depth: v.depth || 1,
+      query: v.query || ""
+    };
+  }
+
   return {
+    neighborhood, searchCards, saveView, removeView, applyView,
     CARD_TYPES, LINK_TYPES, STATUSES, ELEMENT_LIBRARY, pagesText, parsePages, pagesCard, setLinkPages,
     boardOf, catalog, describe, addCard, removeCard, moveCard, addElement, setElementText, suggestedElements,
     addNote, setNoteText, connect, removeLink, acceptLink, prune, elementStatus, proofChart, gapAdvice, autoLayout,
