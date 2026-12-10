@@ -45,7 +45,8 @@ test("a comment @mentioning someone shows in their Actions required, and they ca
   await openApp(member);
   await menu(member, "Cases shared with me");
   await member.locator("dialog[open] .case-access-list li", { hasText: ownerEmail }).getByRole("button", { name: "Open" }).click();
-  await member.waitForFunction(() => window.caseStateLoaded === true && window.caseAccess && window.caseAccess.youEmail, null, { timeout: 15_000 });
+  // Opening the shared case reloads the page: wait for the reloaded page to be showing the owner's case
+  await member.waitForFunction(owner => window.caseStateLoaded === true && window.caseAccess && window.caseAccess.youEmail && window.caseAccess.ownerEmail === owner && typeof window.renderAll === "function", ownerEmail, { timeout: 15_000 });
   await member.evaluate(() => renderAll());
   const mentions = member.locator("#actionItemsList .comment-mentions");
   await expect(mentions).toContainText("1 comment mentions you");

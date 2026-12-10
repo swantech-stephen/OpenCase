@@ -78,7 +78,8 @@ test("two-factor sign-in, recovery codes, signing out other browsers and sign-in
   await dialog.locator(".account-security-password input").fill("wrong");
   await dialog.locator("[data-act=confirm-disable]").click();
   await expect(dialog).toContainText("That password is not right");
-  await dialog.getByRole("button", { name: "Turn off" }).click();
+  // The password form stays open after a wrong password: fill it again rather than clicking Turn off,
+  // which would resend the wrong one and clear the field when its answer comes back.
   await dialog.locator(".account-security-password input").fill(PASSWORD);
   await dialog.locator("[data-act=confirm-disable]").click();
   await expect(dialog).toContainText("Set up two-factor sign-in");

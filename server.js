@@ -177,7 +177,7 @@ const aiChatJson = express.json({ limit: '30mb' });
 // The citation finder (#77) reads the text of every document in a case
 const CITATIONS_PATH = '/api/freelaw/citations';
 const citationsJson = express.json({ limit: '20mb' });
-app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH].includes(req.path) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check'].includes(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -1575,13 +1575,13 @@ const PRECEDENT_CACHE_MAX = 200;
 const precedentCache = new Map();
 
 // The only function that talks to CourtListener; fix the call here if their API changes.
-async function fetchCourtListener(url) {
-  const headers = { Accept: 'application/json', 'User-Agent': 'OpenCase' };
+async function fetchCourtListener(url, options = {}) {
+  const headers = { Accept: 'application/json', 'User-Agent': 'OpenCase', ...(options.headers || {}) };
   if (process.env.COURTLISTENER_TOKEN) headers.Authorization = `Token ${process.env.COURTLISTENER_TOKEN}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), PRECEDENT_TIMEOUT_MS);
   try {
-    const r = await fetch(url, { headers, signal: ctrl.signal });
+    const r = await fetch(url, { method: options.method || 'GET', body: options.body, headers, signal: ctrl.signal });
     if (r.status === 429) { const e = new Error('CourtListener is limiting requests right now. Wait a minute and try again.'); e.status = 429; throw e; }
     if (r.status === 401 || r.status === 403) { const e = new Error((process.env.COURTLISTENER_TOKEN ? 'CourtListener rejected the server\'s COURTLISTENER_TOKEN. Check that it is valid.' : 'CourtListener needs a free API token. Create one at courtlistener.com (profile, API) and set COURTLISTENER_TOKEN on the server.')); e.status = 502; throw e; }
     if (!r.ok) { const e = new Error(`CourtListener returned an error (HTTP ${r.status}).`); e.status = 502; throw e; }
@@ -1595,6 +1595,21 @@ async function fetchCourtListener(url) {
     clearTimeout(timer);
   }
 }
+
+// Citation checker (issue #211): CourtListener's citation-lookup API checks every case citation in a draft.
+const COURTLISTENER_URL = (process.env.COURTLISTENER_URL || 'https://www.courtlistener.com').replace(/\/+$/, '');
+app.post('/api/citations/check', requireAuth, citationsJson, async (req, res) => {
+  const text = String((req.body && req.body.text) || '').slice(0, 64000);
+  if (!text.trim()) return res.json({ results: [] });
+  try {
+    const results = await fetchCourtListener(`${COURTLISTENER_URL}/api/rest/v4/citation-lookup/`, {
+      method: 'POST', body: new URLSearchParams({ text }).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    });
+    res.json({ results: Array.isArray(results) ? results : [] });
+  } catch (err) {
+    res.status(err.status || 502).json({ error: err.message });
+  }
+});
 
 app.get('/api/precedent/search', requireAuth, async (req, res) => {
   const built = PrecedentSearch.buildSearchRequest({

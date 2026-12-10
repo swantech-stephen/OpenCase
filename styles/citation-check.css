@@ -1,0 +1,9 @@
+/* Citation check results (issue #211) */
+.citation-results { max-width: 640px; }
+.citation-findings { list-style: none; margin: var(--space-3, 12px) 0 0; padding: 0; display: grid; gap: var(--space-2, 8px); }
+.citation-finding { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--space-2, 8px); align-items: start; padding: var(--space-2, 8px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.citation-status { font-size: 0.78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text); text-align: center; }
+.citation-finding.is-found .citation-status { background: var(--success-bg, var(--surface-2)); color: var(--success, var(--text)); }
+.citation-finding.is-not_found .citation-status, .citation-finding.is-mismatch .citation-status,
+.citation-finding.is-invalid .citation-status, .citation-finding.is-statute_invalid .citation-status { background: var(--danger-bg, var(--surface-2)); color: var(--danger, var(--text)); }
+.citation-finding a { color: var(--accent); }

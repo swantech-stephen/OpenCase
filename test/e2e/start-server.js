@@ -46,6 +46,7 @@ fs.writeFileSync(path.join(os.tmpdir(), `opencase-e2e-mail-${process.env.PORT}.p
 const http = require("http");
 const DOCTOR_PORT = Number(process.env.PORT) + 2;
 const CITATIONS_PORT = Number(process.env.PORT) + 3;
+const COURTLISTENER_PORT = Number(process.env.PORT) + 4;
 const readBody = req => new Promise(resolve => { const chunks = []; req.on("data", c => chunks.push(c)); req.on("end", () => resolve(Buffer.concat(chunks))); });
 http.createServer(async (req, res) => {
   const body = (await readBody(req)).toString("latin1");
@@ -69,6 +70,18 @@ http.createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify({ citations }));
 }).listen(CITATIONS_PORT, "127.0.0.1");
+// Stand-in for CourtListener's citation-lookup API: "Ga. App." citations with volume 999 don't exist.
+http.createServer(async (req, res) => {
+  const text = new URLSearchParams((await readBody(req)).toString("utf8")).get("text") || "";
+  const results = [...text.matchAll(/(\d+) Ga\. App\. (\d+)/g)].map(m => ({
+    citation: m[0], start_index: m.index, end_index: m.index + m[0].length, error_message: "",
+    status: m[1] === "999" ? 404 : 200,
+    clusters: m[1] === "999" ? [] : [{ case_name: "Smith v. Jones", date_filed: "1990-05-01", absolute_url: "/opinion/1/smith-v-jones/" }]
+  }));
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(results));
+}).listen(COURTLISTENER_PORT, "127.0.0.1");
+process.env.COURTLISTENER_URL = `http://127.0.0.1:${COURTLISTENER_PORT}`;
 process.env.DOCTOR_URL = `http://127.0.0.1:${DOCTOR_PORT}`;
 process.env.CITATIONS_URL = `http://127.0.0.1:${CITATIONS_PORT}`;
 

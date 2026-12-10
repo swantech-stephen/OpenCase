@@ -134,6 +134,14 @@ window.CHAT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "check_citations",
+      description: "Check every case and statute citation in some text, or in one of the case's saved documents, against CourtListener's citation database. Returns each citation as found, not found (it may not exist), mismatch (the case name or year written doesn't match the case it points to), ambiguous, or not checked, with the real case name. Run it on anything you write that cites authority, and fix or remove every not found or mismatch before calling the work done.",
+      parameters: { type: "object", properties: { text: { type: "string", description: "Text to check" }, document: { type: "string", description: "Or the title of a saved document to check" } } }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_people",
       description: "Read the people in the case (parties, witnesses, counsel, experts), with contact details and where each is mentioned (exhibit pages, chronology facts, discovery); proposed: true marks ones the user hasn't kept. Also the 'persons with knowledge' lines for an interrogatory answer, and the exhibits that mention counsel (possibly privileged).",
       parameters: { type: "object", properties: {} }
@@ -393,6 +401,24 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         out.outlineMaterial = p ? Depositions.outlineSections(caseData, p) : { error: `${args.person} isn't under People.` };
       }
       return out;
+    }
+
+    case "check_citations": {
+      let text = String(args.text || "");
+      if (!text && args.document) {
+        const want = String(args.document).toLowerCase();
+        const draft = (caseData.drafts || []).find(d => (d.title || "").toLowerCase() === want) || (caseData.drafts || []).find(d => (d.title || "").toLowerCase().includes(want));
+        if (!draft) return { error: `No saved document titled "${args.document}".`, documents: (caseData.drafts || []).map(d => d.title) };
+        const div = document.createElement("div"); div.innerHTML = draft.html || ""; text = div.innerText || div.textContent || "";
+      }
+      if (!text.trim()) return { error: "Give text or a document title to check." };
+      const result = await runCitationCheck(text);
+      return {
+        summary: CitationCheck.summarize(result.findings),
+        checkedAgainstCourtListener: result.available,
+        ...(result.error ? { serviceError: result.error } : {}),
+        citations: result.findings.map(f => ({ citation: f.citation, writtenName: f.writtenName || undefined, status: f.status, note: f.note, caseFound: f.matches[0] ? `${f.matches[0].name}${f.matches[0].year ? ` (${f.matches[0].year})` : ""}` : undefined }))
+      };
     }
 
     case "get_people": {

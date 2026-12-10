@@ -96,7 +96,7 @@ window.injectPleadingToolbar = function injectPleadingToolbar(paperContainer) {
         } else if (btn.custom === 'signAndDate') {
           applySignAndDateToContainer(paperContainer);
         } else if (btn.custom === 'savePDF') {
-          exportPleadingToPDF(paperContainer);
+          citationExportGate(paperContainer).then(ok => { if (ok) exportPleadingToPDF(paperContainer); });
         }
       });
 
