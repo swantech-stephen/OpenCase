@@ -1,0 +1,5 @@
+/* Message imports (issue #212) */
+.message-import fieldset { border: 1px solid var(--border); border-radius: var(--radius); margin: var(--space-3, 12px) 0; padding: var(--space-2, 8px) var(--space-3, 12px); }
+.message-import legend { font-weight: 600; padding: 0 4px; }
+.message-import fieldset label { display: block; margin: 4px 0; }
+.message-import .message-import-dates label, .message-import .message-import-people label { display: inline-block; margin-right: var(--space-3, 12px); }
