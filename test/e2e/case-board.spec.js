@@ -179,3 +179,75 @@ test("the agent cites exhibit pages and interrogatory answers; the board's page 
   await expect(board.locator(".board-chart-table")).toContainText("Exhibit 1, Pg 2:");
   await expect(board.locator(".board-chart-table")).toContainText("Our Interrogatory 1: State the date you last paid rent. Answer: February 1, 2026.");
 });
+
+test("expand a card to read its full text, open an exhibit page and jump to what it connects to", async ({ page }) => {
+  await openApp(page);
+  await setUpCase(page);
+  await page.evaluate(() => {
+    caseData.timeline[0].event = "The parties signed the lease. " + "It ran for twelve months at $1,500 a month and required notice before any rent change. ".repeat(3) + "END-OF-FACT";
+    caseData.documents = [{ id: "Exhibit 1", tags: ["evidence"], userDescription: "The signed lease", relevance: "Shows the contract", pages: [
+      { sourceFile: "lease.pdf", pageLabel: "Page 1", rawText: "Lease page one", imageBase64: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==" }, { sourceFile: "lease.pdf", pageLabel: "Page 2", rawText: "Lease page two" }] }];
+    CaseDocs.migrate(caseData);
+    const b = CaseBoard.boardOf(caseData);
+    const fact = CaseBoard.addCard(caseData, "event", CaseBoard.uidOf(caseData.timeline[0], "ev"), { x: 40, y: 40 });
+    const ex = CaseBoard.addCard(caseData, "exhibit", CaseBoard.uidOf(CaseDocs.exhibits(caseData)[0], "ex"), { x: 700, y: 40 });
+    CaseBoard.connect(caseData, ex.id, fact.id, "supports", { note: "Signed by both parties", pages: [2] });
+    b.view = { x: 0, y: 0, zoom: 1 };
+    renderAll();
+    openCaseBoard();
+  });
+  const board = page.locator("#caseBoard");
+  const fact = board.locator(".board-card.type-event");
+  await expect(fact).not.toContainText("END-OF-FACT");   // clipped while collapsed
+  // A collapsed exhibit card shows its first page
+  await expect(board.locator(".board-card.type-exhibit img.board-cover")).toHaveAttribute("src", /^blob:/);
+
+  // Expand: the full fact, the response, and its connection to the exhibit with the pages and the reason
+  await fact.getByRole("button", { name: "Expand card" }).click();
+  await expect(fact).toHaveClass(/is-expanded/);
+  await expect(fact).toContainText("END-OF-FACT");
+  await expect(fact.locator("dt")).toHaveText(["Date", "Fact", "Their response"]);
+  await expect(fact.locator(".board-more-conns li")).toHaveCount(1);
+  await expect(fact.locator(".board-more-conns")).toContainText("Exhibit 1, Pg 2");
+  await expect(fact.locator(".board-more-conns")).toContainText("Signed by both parties");
+  expect(await page.evaluate(() => caseData.board.cards.find(c => c.type === "event").expanded)).toBe(true);
+  // The evidence behind the fact: the exhibit page its link cites, as a thumbnail that opens the viewer
+  await expect(fact.locator(".board-thumb figcaption")).toHaveText(["Exhibit 1, Pg 2"]);
+  await fact.locator(".board-thumb .page-text").click();
+  await expect(page.locator("dialog.page-viewer")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.page-viewer")).toHaveCount(0);
+
+  // Jump to the exhibit; expand it with Enter; its page buttons open the page viewer
+  await fact.locator(".board-more-conn").click();
+  const exhibit = board.locator(".board-card.type-exhibit");
+  await expect(exhibit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(exhibit).toHaveClass(/is-expanded/);
+  await expect(exhibit.locator("dt")).toHaveText(["Description", "Relevance", "File"]);
+  // Every page as a thumbnail (the image, or the page's text), the cited page marked; the View and page buttons open the viewer
+  await expect(exhibit.locator(".board-thumb figcaption")).toHaveText(["Pg 1", "Pg 2"]);
+  await expect(exhibit.locator(".board-thumb img.page-thumb")).toHaveAttribute("src", /^blob:/);
+  await expect(exhibit.locator(".board-thumb.is-cited")).toHaveCount(1);
+  await expect(exhibit.locator(".board-thumb.is-cited figcaption")).toHaveText("Pg 2");
+  await exhibit.getByRole("button", { name: "View Pg 2" }).click();
+  await expect(page.locator("dialog.page-viewer")).toBeVisible();
+  await expect(page.locator("dialog.page-viewer")).toContainText("Lease page two");
+  await expect(page.locator("dialog.page-viewer")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.page-viewer")).toHaveCount(0);
+  await expect(board).toBeVisible();
+
+  // Collapse all, then Expand all, from the toolbar
+  await board.getByRole("button", { name: "Collapse all" }).click();
+  await expect(board.locator(".board-card.is-expanded")).toHaveCount(0);
+  await board.getByRole("button", { name: "Expand all" }).click();
+  await expect(board.locator(".board-card.is-expanded")).toHaveCount(2);
+
+  // Double-click collapses one; "Show in the case" closes the board and highlights the fact in the chronology
+  await exhibit.locator(".board-card-head").dblclick();
+  await expect(exhibit).not.toHaveClass(/is-expanded/);
+  await fact.getByRole("button", { name: "Show in the case" }).click();
+  await expect(board).toBeHidden();
+  await expect(page.locator("#timelineList .timeline-item.action-highlight")).toContainText("END-OF-FACT");
+});
