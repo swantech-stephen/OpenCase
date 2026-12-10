@@ -224,3 +224,7 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 ### Correspondence and meet-and-confer log
 
 **More → Correspondence and conferences** logs letters, emails, calls and conferences with opposing counsel: the date, how, with whom, the topic, what was said, the discovery requests it concerns, and the letter itself if it's an exhibit. An **agreed extension** moves the response date of each request ticked, and a **follow-up date** is flagged once it passes. **Make conference certificate** drafts a captioned certificate of good-faith conference from the entries, for all of them or for one request, ready to attach to a motion to compel.
+
+### Settlement
+
+**More → Settlement** logs offers and counteroffers with their dates and terms, and shows the gap between the last offer from each side. **Draft demand letter** builds a confidential settlement letter from the case: the chronology facts (denied ones left out), liability claim by claim from the proof chart with the proof behind each element, the damages schedule, and your demand with a deadline. **Draft mediation statement** builds a confidential statement for the mediator with the strengths of each claim, the risks (disputed and unproven elements, with what would close them), damages and the settlement history.
