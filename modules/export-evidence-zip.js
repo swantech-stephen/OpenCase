@@ -18,7 +18,11 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
   const without = all.filter(e => !e.originals.length).length;
   const missing = without ? `${without} of ${all.length}` : "";
   const tags = CaseDocs.tagSummary(caseData).filter(t => !t.standard && all.some(e => CaseDocs.hasTag(e.ex, t.name)));
-  const exhibitRow = (e, attrs, checked, suggestion = null) => `
+  // For a request, which pages of a longer exhibit answer it: blank means the whole exhibit
+  const pagesField = (e, pages) => e.pages.length > 1
+    ? `<input type="text" class="field-input production-pages" data-pages value="${esc(ProductionExport.pagesText(pages || []))}" placeholder="All ${e.pages.length} pages" aria-label="Pages of ${esc(e.label)} to produce for this request, blank for all" title="Only these pages are produced for this request (for example 2-3, 6), as a Bates-stamped PDF. Blank: the whole exhibit.">`
+    : "";
+  const exhibitRow = (e, attrs, checked, suggestion = null, pages = null) => `
         <label class="production-row${suggestion ? " is-suggested" : ""}">
           <input type="checkbox" ${attrs}${checked ? " checked" : ""}>
           <span class="production-label">${esc(e.label)}</span>
@@ -27,13 +31,18 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
             : ProductionExport.redactionOf(e.ex) ? `<span class="production-withheld" title="Pages ${ProductionExport.redactionOf(e.ex).pages.join(", ")} have redactions: produced as a PDF with them burned in, and the privilege log lists them">Redacted</span>`
             : e.originals.length ? "" : `<button type="button" class="production-no-original" data-attach="${e.index}" title="No stored original: produced as a PDF of its pages. Click to attach the original file.">PDF only · attach</button>`}
           <span class="production-bates">${esc(e.batesStart)}${e.batesEnd && e.batesEnd !== e.batesStart ? ` – ${esc(e.batesEnd)}` : ""}</span>
+          ${pages ? pagesField(e, pages.list) : ""}
           ${suggestion ? `<span class="production-suggestion"><span class="production-suggested-badge">Suggested</span> ${esc(suggestion.reason || "")} <button type="button" class="link-button" data-reject>Reject</button></span>` : ""}
         </label>`;
   // The agent's suggestions for a request come first, unticked: ticking one accepts it
   const requestRows = (r, ri) => {
     const sugg = new Map(r.suggestions.map(x => [x.key, x]));
     const order = all.map((e, i) => i).sort((a, b) => Number(sugg.has(keys[b])) - Number(sugg.has(keys[a])));
-    return order.map(i => exhibitRow(all[i], `data-request="${ri}" data-index="${i}"${sugg.has(keys[i]) ? " data-suggested" : ""}`, r.exhibits.includes(keys[i]), sugg.get(keys[i]))).join("");
+    return order.map(i => {
+      const s = sugg.get(keys[i]);
+      const list = r.exhibits.includes(keys[i]) ? r.pages[keys[i]] : s && s.pages;
+      return exhibitRow(all[i], `data-request="${ri}" data-index="${i}"${s ? " data-suggested" : ""}`, r.exhibits.includes(keys[i]), s, { list });
+    }).join("");
   };
   const suggestedCount = requests.reduce((n, r) => n + r.suggestions.filter(x => keys.includes(x.key)).length, 0);
   const countText = (n, s = 0) => `${n ? `${n} document${n === 1 ? "" : "s"}` : "none yet"}${s ? ` · ${s} suggested` : ""}`;
@@ -190,6 +199,13 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
         accept: picked,
         reject: mine.filter(b => rejected.has(`${ri}:${b.dataset.index}`)).map(b => keys[Number(b.dataset.index)])
       });
+      // The pages typed (or suggested) for each ticked exhibit; blank is the whole exhibit
+      const item = caseData.documentRequests[r.index];
+      mine.filter(b => b.checked).forEach(b => {
+        const e = all[Number(b.dataset.index)];
+        const field = b.closest(".production-row").querySelector("[data-pages]");
+        ProductionExport.setPages(item, keys[Number(b.dataset.index)], field ? ProductionExport.cleanPages(field.value, e.pages.length) : null);
+      });
     });
     saveCaseState();
     renderAll();
@@ -226,19 +242,29 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
 
   // Which exhibits go where: one folder per request (an exhibit answering two requests is in both), or the zip's top
   let chosen;
-  const folders = new Map();   // exhibit index -> folder names
+  const folders = new Map();   // entry -> folder names
+  // A request answered by some pages of an exhibit gets its own entry for those pages ("Exhibit 2, Pg 3–4")
+  const parts = new Map();     // "key" or "key|2,3" -> entry
+  const entryFor = (key, r) => {
+    const i = keys.indexOf(key);
+    if (i === -1) return null;
+    const pages = (r.pages && r.pages[key]) || [];
+    const id = pages.length ? `${key}|${pages.join(",")}` : key;
+    if (!parts.has(id)) parts.set(id, ProductionExport.partOf(all[i], pages));
+    return parts.get(id);
+  };
   all.forEach(e => { delete e.requests; });
   if (forRequests) {
     if (!requests.length) return fail("The case has no requests for production from the other side.");
     const highest = Math.max(1, ...requests.map(r => r.number));
     requests.forEach(r => {
-      r.exhibits.map(k => keys.indexOf(k)).filter(i => i !== -1).forEach(i => {
-        if (!folders.has(i)) folders.set(i, []);
-        folders.get(i).push(ProductionExport.folderFor(r.number, r.text, highest));
-        (all[i].requests = all[i].requests || []).push(r.number);
+      r.exhibits.map(k => entryFor(k, r)).filter(Boolean).forEach(entry => {
+        if (!folders.has(entry)) folders.set(entry, []);
+        folders.get(entry).push(ProductionExport.folderFor(r.number, r.text, highest));
+        (entry.requests = entry.requests || []).push(r.number);
       });
     });
-    chosen = all.filter((_, i) => folders.has(i));
+    chosen = [...folders.keys()].sort((a, b) => a.index - b.index || (a.pageNumbers ? a.pageNumbers[0] : 0) - (b.pageNumbers ? b.pageNumbers[0] : 0));
     if (!chosen.length) return fail("No exhibits are linked to any of their requests yet. Tick the exhibits that answer each request first.");
   } else {
     const wanted = new Set(Array.isArray(exhibits) ? exhibits : keys);
@@ -255,7 +281,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     if (!chosen.length) return fail("Everything selected has already been produced. Untick Supplemental to produce it again.");
     if (forRequests) {
       const highest = Math.max(1, ...requests.map(r => r.number));
-      chosen.forEach(e => folders.set(all.indexOf(e), requests.filter(r => e.requests.includes(r.number)).map(r => ProductionExport.folderFor(r.number, r.text, highest))));
+      chosen.forEach(e => folders.set(e, requests.filter(r => e.requests.includes(r.number)).map(r => ProductionExport.folderFor(r.number, r.text, highest))));
     }
   }
 
@@ -264,7 +290,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   for (const entry of chosen) {
     const made = await productionFiles(entry, format, stats);
     entry.produced = [];
-    const places = forRequests ? folders.get(all.indexOf(entry)) : [""];
+    const places = forRequests ? folders.get(entry) : [""];
     places.forEach(folder => made.forEach(f => {
       const name = folder ? `${folder}/${f.name}` : f.name;
       files[name] = [f.bytes, { level: f.level }];
@@ -277,13 +303,17 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (ProductionExport.needsPrivilegeLog(chosen)) files["Privilege log.csv"] = fflate.strToU8(ProductionExport.privilegeLogCsv(chosen));
 
   let filled = 0;
-  const entryOf = key => chosen.find(e => e.ex.uid === key);
+  // The entry produced for a request's exhibit: the pages linked for that request, else the whole exhibit
+  const entryOf = (key, r) => {
+    const entry = r ? entryFor(key, r) : chosen.find(e => e.ex.uid === key);
+    return entry && chosen.includes(entry) ? entry : null;
+  };
   if (forRequests) {
     files["Responses by request.csv"] = fflate.strToU8(ProductionExport.requestsCsv(requests, entryOf));
     if (fill) {
       requests.forEach(r => {
         const item = caseData.documentRequests[r.index];
-        const text = ProductionExport.responseFor(r.exhibits.map(entryOf).filter(Boolean));
+        const text = ProductionExport.responseFor(r.exhibits.map(k => entryOf(k, r)).filter(Boolean));
         if (!text || String(item.response || "").trim()) return;
         item.response = text;
         item.status = DiscoveryIngest.responseStatusFor("documentRequests", text);
@@ -310,7 +340,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   const production = ProductionHistory.record(caseData, { date: new Date().toISOString(), format, forRequests, servedTo: info.serveOnName || "", entries: chosen, index: indexCsv });
   saveCaseState();
 
-  const answered = forRequests ? requests.filter(r => r.exhibits.some(entryOf)).length : 0;
+  const answered = forRequests ? requests.filter(r => r.exhibits.some(k => entryOf(k, r))).length : 0;
   const notes = [];
   if (alreadyProduced.length) notes.push(`Supplemental: left out ${alreadyProduced.map(e => e.label).join(", ")}, already produced.`);
   if (forRequests) notes.push(`${answered} of ${requests.length} request${requests.length === 1 ? " has" : "s have"} documents${answered < requests.length ? "; the rest are listed as None in Responses by request.csv" : ""}.`);
@@ -318,6 +348,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
   if (stats.redacted && stats.redacted.length) notes.push(`${stats.redacted.join(", ")} ${stats.redacted.length === 1 ? "was" : "were"} produced as PDF with the redactions burned in (not the original), and Privilege log.csv lists the redacted pages.`);
   if (stats.unstamped.length) notes.push(`Couldn't stamp the original PDF of ${stats.unstamped.join(", ")} (it may be encrypted or damaged), so it was produced unstamped.`);
+  if (stats.partial && stats.partial.length) notes.push(`${stats.partial.join("; ")}: only those pages answer ${stats.partial.length === 1 ? "its request" : "their requests"}, so ${stats.partial.length === 1 ? "they were" : "each was"} produced as a Bates-stamped PDF of the pages (an original can't be split).`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
   // The same document twice in one production (#124)
   const doubled = DuplicateFiles.inProduction(caseData, chosen.map(e => e.label));
@@ -375,7 +406,11 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
     made.push({ name: entry.fileName.replace(/\.pdf$/i, " (redacted).pdf"), bytes: ProductionExport.buildPdf(pages), level: 0, as: "redacted" });
     return made;
   }
-  if (format !== "pdf") {
+  // Some pages of an exhibit: an original can't be split, so those pages go out as a Bates-stamped PDF
+  if (entry.partial) {
+    stats.partial = stats.partial || [];
+    if (!stats.partial.includes(entry.label)) stats.partial.push(entry.label);
+  } else if (format !== "pdf") {
     if (entry.originals.length) {
       for (let i = 0; i < entry.originals.length; i++) {
         const original = entry.originals[i];
@@ -398,7 +433,7 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
   for (let p = 0; p < entry.pages.length; p++) {
     const page = entry.pages[p] || {};
     const image = await productionImage(page.imageBase64);
-    const text = page.rawText || page.textExtract || page.extractedText || (p === 0 ? entry.ex.rawText : "") || "";
+    const text = page.rawText || page.textExtract || page.extractedText || (p === 0 && !entry.partial ? entry.ex.rawText : "") || "";
     if (!image) stats.textPages++;
     stats.pageCount++;
     pages.push({ ...(image || { text }), stamp: ProductionExport.stampFor(entry.ex, entry.pageBates[p]) });

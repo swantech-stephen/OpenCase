@@ -44,3 +44,5 @@ button.production-no-original:hover { border-color: var(--accent-border); color:
 .production-suggestion { flex-basis: 100%; padding-left: 26px; font-size: 0.85em; color: var(--text-muted, var(--text)); }
 .production-suggested-badge { display: inline-block; padding: 0 6px; border: 1px dashed var(--border-strong); border-radius: var(--radius); font-size: 0.85em; font-weight: 600; }
 .production-suggestions-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+/* Pages of a longer exhibit produced for one request */
+#productionForm .production-pages { width: 9rem; padding: 2px 6px; font-size: 0.8rem; }

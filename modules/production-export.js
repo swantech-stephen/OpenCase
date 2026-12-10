@@ -97,22 +97,103 @@
       text: e.text,
       response: e.response,
       exhibits: linkedOf(list[e.index]),
+      pages: pagesMapOf(list[e.index]),
       suggestions: suggestionsOf(list[e.index])
     }));
   }
 
   const linkedOf = item => (item && Array.isArray(item.producedExhibits) ? item.producedExhibits.slice() : []);
 
-  /** The agent's suggested exhibits for a request item that aren't linked yet: [{ key, reason }]. */
+  // --- Producing part of an exhibit ----------------------------------------------------------------
+  // A request can be answered by some pages of an exhibit (the texts that matter out of a long thread):
+  // item.producedPages = { [exhibit key]: [1-based page numbers] }. A key with no entry is produced whole.
+
+  /** Page numbers, sorted and unique, from [2, "4-6", "8"] or "2, 4-6"; [] when none. */
+  function cleanPages(pages, max = Infinity) {
+    const list = Array.isArray(pages) ? pages : str(pages).split(/[,;]/);
+    const out = new Set();
+    list.forEach(p => {
+      const m = /^\s*(\d+)\s*(?:[-–—]\s*(\d+))?\s*$/.exec(str(p));
+      if (!m) return;
+      const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
+      for (let n = Math.min(a, b); n <= Math.max(a, b) && n - Math.min(a, b) < 2000; n++) if (n >= 1 && n <= max) out.add(n);
+    });
+    return [...out].sort((x, y) => x - y);
+  }
+
+  /** "2–3, 6" for [2, 3, 6] */
+  function pagesText(pages) {
+    const runs = [];
+    cleanPages(pages).forEach(n => {
+      const last = runs[runs.length - 1];
+      if (last && n === last[1] + 1) last[1] = n; else runs.push([n, n]);
+    });
+    return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
+  }
+
+  const pagesMapOf = item => {
+    const map = item && item.producedPages && typeof item.producedPages === "object" ? item.producedPages : {};
+    const out = {};
+    linkedOf(item).forEach(k => { const p = cleanPages(map[k]); if (p.length) out[k] = p; });
+    return out;
+  };
+
+  /** Sets the pages of exhibit `key` produced for a request item; null or [] means the whole exhibit. */
+  function setPages(item, key, pages) {
+    if (!item || !key) return;
+    const p = cleanPages(pages);
+    const map = { ...(item.producedPages || {}) };
+    if (p.length) map[key] = p; else delete map[key];
+    if (Object.keys(map).length) item.producedPages = map; else delete item.producedPages;
+  }
+
+  /**
+   * A plan entry cut down to some of its pages, for a request answered by only those: its own Bates numbers
+   * and file name, labelled "Exhibit 2, Pg 3–4". An original can't be split, so it's produced as a PDF of those
+   * pages (stamped like the rest). The whole entry when `pages` is empty or covers every page.
+   */
+  function partOf(entry, pages) {
+    const wanted = cleanPages(pages, entry.pages.length);
+    if (!wanted.length || wanted.length === entry.pages.length) return entry;
+    const idx = wanted.map(n => n - 1);
+    const pageBates = idx.map(i => entry.pageBates[i] || "");
+    const text = pagesText(wanted);
+    const runs = [];
+    idx.forEach((i, j) => {
+      const last = runs[runs.length - 1];
+      if (last && i === idx[j - 1] + 1) last.end = entry.pageBates[i] || last.end;
+      else runs.push({ start: entry.pageBates[i] || "", end: entry.pageBates[i] || "" });
+    });
+    const first = pageBates[0] || "", last = pageBates[pageBates.length - 1] || "";
+    return {
+      ...entry,
+      label: `${entry.label}, Pg ${text}`,
+      pages: idx.map(i => entry.pages[i]),
+      pageBates,
+      pageNumbers: wanted,
+      batesStart: first,
+      batesEnd: last,
+      batesRuns: runs,
+      originals: [],
+      partial: true,
+      fileName: fileNameFor(`${entry.label} Pg ${text.replace(/–/g, "-")}`, { batesStart: first, batesEnd: last }, entry.ex)
+    };
+  }
+
+  /** The agent's suggested exhibits for a request item that aren't linked yet: [{ key, reason, pages? }]. */
   function suggestionsOf(item) {
     const linked = new Set(linkedOf(item));
     return (item && Array.isArray(item.suggestedExhibits) ? item.suggestedExhibits : [])
       .filter(x => x && x.key && !linked.has(x.key))
-      .map(x => ({ key: x.key, reason: str(x.reason) }));
+      .map(x => {
+        const pages = cleanPages(x.pages);
+        return pages.length ? { key: x.key, reason: str(x.reason), pages } : { key: x.key, reason: str(x.reason) };
+      });
   }
 
   /**
-   * Suggests exhibits for their request numbered `number`: picks [{ key, reason }]. They count only once the user
+   * Suggests exhibits for their request numbered `number`: picks [{ key, reason, pages? }], where pages are the
+   * page numbers that answer it (omitted: the whole exhibit). They count only once the user
    * accepts them (the Produce dialog, or decideSuggestions). An exhibit already linked, or one the user rejected
    * for this request, is skipped; suggesting one again updates its reason. Returns { ok, request, added, skipped } or { error }.
    */
@@ -128,9 +209,15 @@
       if (request.exhibits.includes(p.key)) { skipped.push({ key: p.key, why: "already linked" }); continue; }
       if (rejected.has(p.key)) { skipped.push({ key: p.key, why: "the user rejected it for this request" }); continue; }
       const reason = str(p.reason).trim().slice(0, 300);
+      const pages = cleanPages(p.pages);
       const had = list.find(x => x.key === p.key);
-      if (had) { had.reason = reason || had.reason; skipped.push({ key: p.key, why: "already suggested (reason updated)" }); continue; }
-      list.push({ key: p.key, reason });
+      if (had) {
+        had.reason = reason || had.reason;
+        if (pages.length) had.pages = pages; else delete had.pages;
+        skipped.push({ key: p.key, why: "already suggested (reason and pages updated)" });
+        continue;
+      }
+      list.push(pages.length ? { key: p.key, reason, pages } : { key: p.key, reason });
       added.push(p.key);
     }
     if (list.length) item.suggestedExhibits = list;
@@ -145,10 +232,13 @@
   function decideSuggestions(caseData, index, { accept = [], reject = [] } = {}) {
     const item = caseData && Array.isArray(caseData.documentRequests) ? caseData.documentRequests[index] : null;
     if (!item) return { accepted: [], rejected: [] };
-    const pending = suggestionsOf(item).map(x => x.key);
+    const suggested = suggestionsOf(item);
+    const pending = suggested.map(x => x.key);
     const take = accept === "all" ? pending : pending.filter(k => (accept || []).includes(k));
     const drop = pending.filter(k => (reject || []).includes(k) && !take.includes(k));
     if (take.length) setResponsive(caseData, index, [...linkedOf(item), ...take]);
+    // An accepted suggestion keeps the pages it was made for
+    take.forEach(k => setPages(item, k, (suggested.find(x => x.key === k) || {}).pages));
     if (drop.length) item.rejectedExhibits = [...new Set([...(item.rejectedExhibits || []), ...drop])];
     const rest = suggestionsOf(item).filter(x => !take.includes(x.key) && !drop.includes(x.key));
     if (rest.length) item.suggestedExhibits = rest;
@@ -168,6 +258,8 @@
     const unique = [...new Set((keys || []).filter(Boolean))];
     if (unique.length) item.producedExhibits = unique;
     else delete item.producedExhibits;
+    // Pages of exhibits no longer linked go with them
+    if (item.producedPages) Object.keys(item.producedPages).forEach(k => { if (!unique.includes(k)) setPages(item, k, null); });
     return true;
   }
 
@@ -175,12 +267,14 @@
    * Links exhibits (by key) to their request numbered `number`: added to its links, or in place of them with
    * `replace`; keys in `remove` are taken off. Returns { ok, request, exhibits } or { error }.
    */
-  function linkExhibits(caseData, number, keys, { replace = false, remove = [] } = {}) {
+  function linkExhibits(caseData, number, keys, { replace = false, remove = [], pages = {} } = {}) {
     const request = requests(caseData).find(r => r.number === Number(number));
     if (!request) return { error: notFound(caseData, number) };
     const drop = new Set(remove || []);
     const next = [...(replace ? [] : request.exhibits), ...(keys || [])].filter(k => !drop.has(k));
     setResponsive(caseData, request.index, next);
+    // `pages` { key: [pages] } produces only those pages; a key given with [] goes back to the whole exhibit
+    Object.keys(pages || {}).forEach(k => { if (next.includes(k)) setPages(caseData.documentRequests[request.index], k, pages[k]); });
     return { ok: true, request, exhibits: [...new Set(next)] };
   }
 
@@ -198,6 +292,10 @@
   /** "PLTF-000001 through PLTF-000004 (Exhibit 1) and PLTF-000007 (Exhibit 3)" for a response, or "". */
   function rangesText(entries) {
     const parts = (entries || []).map(e => {
+      if (e.batesRuns && e.batesRuns.length > 1) {
+        const runs = e.batesRuns.map(r => (r.end && r.end !== r.start ? `${r.start} through ${r.end}` : r.start)).filter(Boolean);
+        if (runs.length) return `${runs.join(", ")} (${e.label})`;
+      }
       const range = e.batesStart ? (e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} through ${e.batesEnd}` : e.batesStart) : "";
       return range ? `${range} (${e.label})` : e.label;
     });
@@ -332,7 +430,7 @@
     const highest = Math.max(1, ...reqs.map(r => r.number));
     const rows = [["Request", "Text", "Folder in this production", "Documents produced", "Bates ranges"]];
     reqs.forEach(r => {
-      const entries = r.exhibits.map(entryOf).filter(Boolean);
+      const entries = r.exhibits.map(k => entryOf(k, r)).filter(Boolean);
       rows.push([
         `RFP ${r.number}`, r.text, entries.length ? folderFor(r.number, r.text, highest) : "",
         entries.length ? entries.map(e => `${e.label}${privilegeOf(e.ex) ? " (withheld, privileged)" : redactionOf(e.ex) ? " (redacted)" : ""}`).join("; ") : "None",
@@ -559,5 +657,5 @@
     return null;
   }
 
-  return { redactionsOf, redactedPages, redactionOf, setRedaction, redactionLabel, redactedBates, needsPrivilegeLog, PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, suggestionsOf, suggestExhibits, decideSuggestions, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
+  return { redactionsOf, redactedPages, redactionOf, setRedaction, redactionLabel, redactedBates, needsPrivilegeLog, PRIVILEGE_BASES, privilegeOf, setPrivilege, privilegeDefaults, slipSheetText, privilegeLogCsv, sourceOf, plan, originalNameFor, keyOf, requests, setResponsive, linkExhibits, cleanPages, pagesText, setPages, partOf, suggestionsOf, suggestExhibits, decideSuggestions, folderFor, rangesText, responseFor, requestsCsv, fileNameFor, indexCsv, buildPdf, wrap, jpegSize, latin1 , CONFIDENTIALITY, confidentialityOf, setConfidentiality, stampFor, originalPageStamps, STAMP_SIZE, MARGIN};
 });

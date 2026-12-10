@@ -150,16 +150,30 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       if (add.error) return fail(add.error);
       const drop = keysFor(args.removeExhibitIds);
       if (drop.error) return fail(drop.error);
-      if (!add.keys.length && !drop.keys.length && !args.replace) return fail("Name the exhibits to link (exhibitIds) or unlink (removeExhibitIds).");
+      const pageList = Array.isArray(args.pages) ? args.pages.filter(x => x && x.exhibitId) : [];
+      const hasPages = pageList.length > 0;
+      if (!add.keys.length && !drop.keys.length && !args.replace && !hasPages) return fail("Name the exhibits to link (exhibitIds) or unlink (removeExhibitIds), or the pages to produce (pages).");
       const blocked = ChatAgent.claimEdit(run);
       if (blocked) return fail(blocked);
-      const out = ProductionExport.linkExhibits(caseData, args.requestNumber, add.keys, { replace: Boolean(args.replace), remove: drop.keys });
+      const pageMap = {};
+      for (const { exhibitId: ref, pages: list } of pageList) {
+        const found = exhibitFor(ref);
+        if (found.error) { run.edits -= 1; return fail(found.error); }
+        const count = (found.ex.pages || []).length || 1;
+        const bad = (Array.isArray(list) ? list : []).filter(n => !(Number.isInteger(Number(n)) && n >= 1 && n <= count));
+        if (bad.length) { run.edits -= 1; return fail(`${found.ex.id} has ${count} page${count === 1 ? "" : "s"}; page ${bad.join(", ")} doesn't exist.`); }
+        pageMap[ProductionExport.keyOf(found.ex)] = list;
+      }
+      const out = ProductionExport.linkExhibits(caseData, args.requestNumber, add.keys, { replace: Boolean(args.replace), remove: drop.keys, pages: pageMap });
       if (out.error) { run.edits -= 1; return fail(out.error); }
       const labelOf = key => (exhibits.find(ex => ex.uid === key) || {}).id || key;
       const linked = out.exhibits.map(labelOf);
       renderAll();
+      const pagesNow = ProductionExport.requests(caseData).find(r => r.number === out.request.number)?.pages || {};
+      const withPages = key => `${labelOf(key)}${pagesNow[key] ? `, Pg ${ProductionExport.pagesText(pagesNow[key])}` : ""}`;
       const text = add.keys.length
-        ? `Linked ${add.keys.map(labelOf).join(", ")} to RFP ${out.request.number}`
+        ? `Linked ${add.keys.map(withPages).join("; ")} to RFP ${out.request.number}`
+        : hasPages && !drop.keys.length ? `Set the pages produced for RFP ${out.request.number}: ${Object.keys(pageMap).map(withPages).join("; ")}`
         : `Updated the exhibits for RFP ${out.request.number}: ${linked.length ? linked.join(", ") : "none"}`;
       logAI("Agent: Production Link", `${text} (now ${linked.join(", ") || "none"})`);
       return {
@@ -173,7 +187,11 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       for (const sug of Array.isArray(args.suggestions) ? args.suggestions : []) {
         const found = exhibitFor(sug && sug.exhibitId);
         if (found.error) return fail(found.error);
-        picks.push({ key: ProductionExport.keyOf(found.ex), reason: sug.reason });
+        const count = (found.ex.pages || []).length || 1;
+        const pages = Array.isArray(sug.pages) ? sug.pages : [];
+        const bad = pages.filter(n => !(Number.isInteger(Number(n)) && n >= 1 && n <= count));
+        if (bad.length) return fail(`${found.ex.id} has ${count} page${count === 1 ? "" : "s"}; page ${bad.join(", ")} doesn't exist.`);
+        picks.push({ key: ProductionExport.keyOf(found.ex), reason: sug.reason, pages });
       }
       if (!picks.length) return fail("Give the exhibits to suggest, each with a reason.");
       const blocked = ChatAgent.claimEdit(run);
@@ -189,7 +207,8 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       }
       saveCaseState();
       renderAll();
-      const text = `Suggested ${out.added.map(labelOf).join(", ")} for RFP ${out.request.number}`;
+      const pagesOf = key => { const p = (picks.find(x => x.key === key) || {}).pages || []; return p.length ? `, Pg ${ProductionExport.pagesText(p)}` : ""; };
+      const text = `Suggested ${out.added.map(k => `${labelOf(k)}${pagesOf(k)}`).join(", ")} for RFP ${out.request.number}`;
       logAI("Agent: Production Suggestion", text);
       return {
         result: { request: out.request.number, suggested: out.added.map(labelOf), skipped, note: "The user accepts or rejects suggestions in More → Produce evidence." },
@@ -633,7 +652,8 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
         run.edits -= 1;
         return { result: { ok: false, applied: 0, skipped: built.problems, message: applied === null ? "The user closed the review without adding." : "Nothing was added." }, step: { text: `Suggested ${built.items.length} ${built.items.length === 1 ? "response" : "responses"}: none kept` } };
       }
-      const text = `Filled in ${applied} ${applied === 1 ? "response" : "responses"} to ${side === "ours" ? "our" : "their"} ${k.plural}`;
+      const left = built.problems.length ? ` (${built.problems.length} left out: ${built.problems.join(" ")})` : "";
+      const text = `Filled in ${applied} ${applied === 1 ? "response" : "responses"} to ${side === "ours" ? "our" : "their"} ${k.plural}${left}`;
       renderAll();
       logAI("Agent: Responses", text);
       return { result: { ok: true, applied, offered: built.items.length, skipped: built.problems }, step: { text } };
