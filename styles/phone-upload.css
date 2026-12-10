@@ -1,0 +1,18 @@
+/* The phone page for "Add photos from phone" (#204), and the QR dialog in the workspace */
+body.phone-upload { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--surface-2); color: var(--text); }
+.phone-upload main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+.phone-upload h1 { font-size: 1.4rem; margin: 0 0 8px; }
+.phone-upload-lead, .phone-upload-note { color: var(--text-muted); font-size: 0.95rem; }
+.phone-upload-button { display: block; text-align: center; padding: 16px; margin: 12px 0; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+.phone-upload-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.phone-upload-list { list-style: none; padding: 0; margin: 16px 0; }
+.phone-upload-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+.phone-upload-name { overflow-wrap: anywhere; }
+.phone-upload-list .is-sent .phone-upload-state { color: var(--success, green); white-space: nowrap; }
+.phone-upload-list .is-failed .phone-upload-state { color: var(--danger); }
+
+.phone-qr { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.phone-qr-code { background: #fff; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); line-height: 0; }
+.phone-qr-code svg { width: 220px; height: 220px; }
+.phone-qr-url { font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; user-select: all; }
+.phone-qr-status { font-weight: 600; }

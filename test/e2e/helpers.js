@@ -18,6 +18,7 @@ const LOCAL_LIBS = {
   "fflate@0.8.2/umd/index.js": "fflate/umd/index.js",
   "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
   "pdf-lib@1.17.1/dist/pdf-lib.min.js": "pdf-lib/dist/pdf-lib.min.js",
+  "qrcode-generator@1.4.4/qrcode.js": "qrcode-generator/qrcode.js",
 };
 // Folders served whole (tesseract.js loads its worker, core and language data from these)
 const LOCAL_DIRS = {

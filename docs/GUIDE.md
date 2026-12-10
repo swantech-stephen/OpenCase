@@ -272,6 +272,12 @@ When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
 
 Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
 
+## Add photos from a phone
+
+**Evidence → Add photos from phone** shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
+
+Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
+
 ## Privilege check
 
 **Evidence → Privilege check** flags exhibits that may be privileged or work product: privilege wording in the text ("attorney-client", "privileged", "work product", "legal advice", "in anticipation of litigation"), and anyone listed as **Counsel** under People, in the text or as an email's sender or recipient. "Draft" and "do not forward" count only alongside another reason. For each flag, **Withhold** it (slip sheet and privilege log), **Redact** the part that's privileged in the page viewer, or mark it **Not privileged**. A cleared flag comes back if new reasons turn up.
