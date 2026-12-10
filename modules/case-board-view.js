@@ -126,6 +126,7 @@ window.renderCaseBoard = function renderCaseBoard() {
     caseBoardWire(root);
     caseBoardApplySearch();
     caseBoardDrawMinimap();
+    caseBoardPlaceBubbles();
   }
   caseBoardRestoreProgress();
 };
@@ -152,15 +153,17 @@ window.caseBoardCardsHtml = function caseBoardCardsHtml() {
     const hasElements = count && board.elements.some(e => e.countKey === count.id);
     const suggestions = count && !hasElements ? CaseBoard.suggestedElements(count) : [];
     return `
-      <div class="board-card type-${card.type}${status ? ` status-${d.status}` : ""}${factStatus ? ` fact-${factStatus.toLowerCase()}` : ""}${caseBoardUI.focus === card.id ? " is-focus" : ""}${card.expanded ? " is-expanded" : ""}"
+      <div class="board-card type-${card.type}${status ? ` status-${d.status}` : ""}${factStatus ? ` fact-${factStatus.toLowerCase()}` : ""}${caseBoardUI.focus === card.id ? " is-focus" : ""}${card.expanded ? " is-expanded" : ""}${caseBoardUI.bubbles && caseBoardUI.bubbles[card.id] && caseBoardUI.bubbles[card.id].state === "working" ? " is-suggesting" : ""}"
         data-card="${card.id}" style="left:${card.x}px; top:${card.y}px" tabindex="0"
         aria-label="${esc(`${d.label}: ${d.title}${status ? `, ${status.label}` : ""}${factStatus ? `, ${factStatus}` : ""}`)}">
+        ${caseBoardBubbleHtml(card.id)}
         <div class="board-card-head">
           <span class="board-card-type">${esc(d.label)}</span>
           ${status ? `<span class="board-badge status-${d.status}" title="${esc(status.help)}">${esc(status.label)}</span>` : ""}
           ${factStatus ? `<span class="board-badge fact-${factStatus.toLowerCase()}" title="The other side's response">${esc(factStatus)}</span>` : ""}
           <span class="board-card-actions">
             <button type="button" class="board-mini board-expand" data-action="expand" aria-expanded="${Boolean(card.expanded)}" title="${card.expanded ? "Collapse" : "Expand: full text, details and connections"} (or double-click the card)" aria-label="${card.expanded ? "Collapse card" : "Expand card"}">${card.expanded ? "▾" : "▸"}</button>
+            <button type="button" class="board-mini" data-action="suggest" title="Suggest connections: link its #[…] tags, then ask the AI about every other card" aria-label="Suggest connections">⇄</button>
             <button type="button" class="board-mini" data-action="focus" title="Show only this card and what it connects to" aria-label="Focus on this card">◎</button>
             <button type="button" class="board-mini" data-action="remove" title="Take off the board${card.type === "element" || card.type === "note" ? " (deletes it)" : ""}" aria-label="Remove from board">×</button>
           </span>
@@ -356,6 +359,7 @@ window.caseBoardWire = function caseBoardWire(root) {
     const z = root.querySelector(".board-zoom-value");
     if (z) z.textContent = `${Math.round(board.view.zoom * 100)}%`;
     caseBoardDrawMinimap();
+    caseBoardPlaceBubbles();
   };
   root.caseBoardApplyView = applyView;
 
@@ -390,6 +394,9 @@ window.caseBoardWire = function caseBoardWire(root) {
       }
       case "go-card": caseBoardGoToCard(action.dataset.other); break;
       case "open-item": caseBoardOpenItem(card); break;
+      case "suggest": caseBoardSuggestConnections(card.id); break;
+      case "suggest-stop": caseBoardStopSuggesting(card.id); break;
+      case "bubble-close": delete caseBoardUI.bubbles[card.id]; caseBoardRedrawBubble(card.id); break;
       case "focus":
         caseBoardUI.focus = caseBoardUI.focus === card.id ? null : card.id;
         renderCaseBoard();

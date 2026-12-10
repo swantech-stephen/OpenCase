@@ -84,6 +84,13 @@ Each element shows where it stands: **Admitted** (an admitted fact proves it), *
 
 **Summary judgment** (from **Motions & trial**, or the proof chart's **Summary judgment…** button) lists the facts behind every element the chart shows as admitted or supported, admitted ones first, each with its citations: the other side's admission, the exhibit pages the fact cites, or the discovery answer. Tick and reword the ones to state as undisputed, and **Make draft** writes a captioned statement of undisputed material facts with numbered, cited paragraphs, an argument outline element by element ("See SUMF ¶¶ 1, 3"), and an appendix of the exhibits cited. Elements that are disputed or have no proof are listed in the dialog and marked with a drafting note in the outline, since summary judgment would fail on them.
 
+
+#### Suggest connections for one card
+
+Press **⇄** on any card. OpenCase first links the card to whatever its `#[…]` tags cite (a fact citing `#[Exhibit 2, Pg 3]` is connected to Exhibit 2, page 3), and links any card whose tags cite this one. Those are accepted links, since the citation is already in the case.
+
+Then the AI is asked about **every other card on the board** that isn't connected yet, and must answer for each one: connect or not, which way, what kind of link, which exhibit pages, and why. The cards are split into batches, one subagent per batch, run side by side up to the subagent limits in **AI settings**. A bubble over each card shows the subagent checking it and then its answer; the bubble over your card logs the run and has **■** to stop. The AI's answers come in as dashed suggestions: **✓** accepts one, **✕** rejects it.
+
 ### The chronology as a story on a globe
 
 **File → Export chronology as a story (God's Eye View)** saves the chronology as a scene file for [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view), an open-source 3D globe. Each event becomes a camera shot, titled with its date and text. Import the file in God's Eye View's Scenes panel to play the events in order.
