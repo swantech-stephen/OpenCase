@@ -1229,6 +1229,121 @@ app.get('/demo', (req, res) => {
   res.sendFile(path.join(__dirname, 'opencase.html'));
 });
 
+// --- Web page capture (issue #210) ---
+// The server fetches the page itself, so the record shows what the site sent: every redirect, the final address,
+// the site's IP address and response headers, the time from the server's clock, and a WARC file of the exchange.
+// A full-page screenshot and PDF are added when Chromium (Playwright) is installed on the server. Optionally the
+// Internet Archive saves its own copy. Pages on the server's own machine or private networks are refused.
+const WebCapture = require('./modules/web-capture');
+const dnsLookup = require('dns').promises.lookup;
+const CAPTURE_MAX_BYTES = 15 * 1024 * 1024;
+const captureAllowPrivate = () => process.env.CAPTURE_ALLOW_PRIVATE === '1';
+async function captureAddress(host) {
+  const { address } = await dnsLookup(host);
+  if (WebCapture.isPrivateAddress(address) && !captureAllowPrivate()) {
+    const e = new Error('That address is on a private network, so the server won\'t fetch it.'); e.status = 400; throw e;
+  }
+  return address;
+}
+let captureBrowserType;
+function captureChromium() {
+  if (captureBrowserType !== undefined) return captureBrowserType;
+  for (const mod of ['playwright', 'playwright-core', '@playwright/test']) {
+    try { captureBrowserType = require(mod).chromium; if (captureBrowserType) return captureBrowserType; } catch {}
+  }
+  return (captureBrowserType = null);
+}
+async function captureRendered(url) {
+  const chromium = captureChromium();
+  if (!chromium) return { note: 'No screenshot or PDF: Chromium (Playwright) isn\'t installed on the server.' };
+  let browser;
+  try {
+    browser = await chromium.launch(process.env.CAPTURE_CHROMIUM_PATH ? { executablePath: process.env.CAPTURE_CHROMIUM_PATH } : {});
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.route('**/*', async route => {
+      try { const h = new URL(route.request().url()); if (/^https?:$/.test(h.protocol)) await captureAddress(h.hostname.replace(/^\[|\]$/g, '')); return route.continue(); }
+      catch { return route.abort(); }
+    });
+    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+    await page.waitForTimeout(800);
+    const title = await page.title().catch(() => '');
+    const png = await page.screenshot({ fullPage: true });
+    const pdf = await page.pdf({ format: 'Letter', printBackground: true }).catch(() => null);
+    return { png, pdf, title, note: 'The screenshot and PDF were made by the server\'s browser loading the same address.' };
+  } catch (err) {
+    return { note: `No screenshot or PDF: the server's browser couldn't load the page (${err.message.split('\n')[0]}).` };
+  } finally { if (browser) await browser.close().catch(() => {}); }
+}
+async function captureArchive(url) {
+  const base = (process.env.CAPTURE_ARCHIVE_URL || 'https://web.archive.org').replace(/\/+$/, '');
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const r = await fetch(`${base}/save/${url}`, { headers: { 'User-Agent': 'OpenCase' }, redirect: 'follow', signal: ctrl.signal });
+    const loc = r.headers.get('content-location');
+    if (loc) return { archiveUrl: /^https?:/.test(loc) ? loc : `${base}${loc}` };
+    if (r.ok && /\/web\/\d{8,14}/.test(r.url)) return { archiveUrl: r.url };
+    return { archiveError: `HTTP ${r.status}` };
+  } catch (err) {
+    return { archiveError: err.name === 'AbortError' ? 'it took too long' : 'couldn\'t reach it' };
+  } finally { clearTimeout(timer); }
+}
+const sha256Of = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+
+app.post('/api/capture', requireAuth, async (req, res) => {
+  const checked = WebCapture.checkUrl(req.body && req.body.url);
+  if (!checked.ok) return res.status(400).json({ error: checked.error });
+  const at = new Date().toISOString();
+  const requestHeaders = { 'User-Agent': 'Mozilla/5.0 (compatible; OpenCase web capture)', Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+  const hops = [];
+  let url = checked.url;
+  try {
+    for (let i = 0; i < 6; i++) {
+      const u = new URL(url);
+      const ip = await captureAddress(u.hostname.replace(/^\[|\]$/g, ''));
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 30000);
+      let r;
+      try { r = await fetch(url, { headers: requestHeaders, redirect: 'manual', signal: ctrl.signal }); }
+      finally { clearTimeout(timer); }
+      const responseHeaders = {}; r.headers.forEach((v, k) => { responseHeaders[k] = v; });
+      const loc = r.headers.get('location');
+      if (r.status >= 300 && r.status < 400 && loc) {
+        hops.push({ url, ip, status: r.status, statusText: r.statusText, requestHeaders, responseHeaders, body: new Uint8Array(0) });
+        url = new URL(loc, url).toString();
+        continue;
+      }
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > CAPTURE_MAX_BYTES) return res.status(413).json({ error: 'That page is larger than 15 MB.' });
+      hops.push({ url, ip, status: r.status, statusText: r.statusText, requestHeaders, responseHeaders, body: new Uint8Array(buf) });
+      break;
+    }
+  } catch (err) {
+    return res.status(err.status || 502).json({ error: err.status ? err.message : `Couldn't fetch the page: ${err.name === 'AbortError' ? 'it took too long' : (err.cause && err.cause.code) || err.message}.` });
+  }
+  const last = hops[hops.length - 1];
+  if (!last || (last.status >= 300 && last.status < 400)) return res.status(502).json({ error: 'The page redirected too many times.' });
+
+  const [rendered, archived] = await Promise.all([captureRendered(last.url), req.body.archive ? captureArchive(checked.url) : Promise.resolve({})]);
+  const html = Buffer.from(last.body);
+  const titleMatch = html.toString('utf8').match(/<title[^>]*>([^<]{0,300})<\/title>/i);
+  const capture = {
+    url: checked.url, finalUrl: last.url, at, ip: last.ip, status: last.status, headers: last.responseHeaders,
+    redirects: hops.slice(0, -1).map(h => `${h.url} (${h.status})`), title: (rendered.title || (titleMatch ? titleMatch[1] : '')).trim(),
+    ...archived, browserNote: rendered.note
+  };
+  const isHtml = /html/i.test(last.responseHeaders['content-type'] || '') || /^\s*</.test(html.toString('utf8', 0, 200));
+  const files = [];
+  const add = (ext, type, bytes) => files.push({ name: WebCapture.fileName(capture, ext), type, bytes: Buffer.from(bytes) });
+  if (rendered.pdf) add('pdf', 'application/pdf', rendered.pdf);
+  if (rendered.png) add('png', 'image/png', rendered.png);
+  add(isHtml ? 'html' : 'bin', last.responseHeaders['content-type'] || 'application/octet-stream', html);
+  add('warc', 'application/warc', WebCapture.buildWarc({ at, hops }));
+  capture.files = files.map(f => ({ name: f.name, type: f.type, sha256: sha256Of(f.bytes), size: f.bytes.length }));
+  const manifestText = WebCapture.manifest(capture);
+  files.push({ name: WebCapture.fileName(capture, 'txt').replace(/\.txt$/, ' record.txt'), type: 'text/plain', bytes: Buffer.from(manifestText) });
+  capture.files.push({ name: files[files.length - 1].name, type: 'text/plain', sha256: sha256Of(files[files.length - 1].bytes), size: files[files.length - 1].bytes.length, manifest: true });
+  res.json({ capture, files: files.map(f => ({ name: f.name, type: f.type, base64: f.bytes.toString('base64') })) });
+});
+
 // --- Add photos from a phone (issue #204) ---
 // The workspace opens a short-lived upload link (shown as a QR code). The phone needs no account: the link's
 // token is the only key, it lasts 30 minutes, and it only accepts files. Files wait here in memory until the

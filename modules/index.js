@@ -246,6 +246,8 @@ import "./process-email-file.js";
 import "./freelaw-tools.js";
 import "./citation-check.js";
 import "./check-citations.js";
+import "./web-capture.js";
+import "./capture-web-page.js";
 import "./case-access.js";
 import "./case-sync.js";
 import "./comments.js";

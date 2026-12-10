@@ -1,0 +1,10 @@
+/* Web page capture (issue #210) */
+.web-capture label { display: block; margin: var(--space-3, 12px) 0; }
+.web-capture-url input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+.web-capture-bookmarklet { margin-top: var(--space-3, 12px); }
+.web-capture-meta { margin: var(--space-2, 8px) 0; padding: var(--space-2, 8px) var(--space-3, 12px); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface-2); font-size: 0.88rem; overflow-wrap: anywhere; }
+.web-capture-meta a { color: var(--accent); }
+.web-capture-verify ul { list-style: none; padding: 0; }
+.web-capture-verify li { margin-bottom: var(--space-2, 8px); overflow-wrap: anywhere; }
+.web-capture-verify li.is-ok { color: var(--success); }
+.web-capture-verify li.is-bad { color: var(--danger); }

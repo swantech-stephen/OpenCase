@@ -79,6 +79,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
         ${documentTagsRowHtml("exhibit", exIdx, ex)}
         ${duplicateNoteHtml("exhibit", exIdx)}
         ${emailLinksHtml(ex)}
+        ${webCaptureHtml(exIdx, ex)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>

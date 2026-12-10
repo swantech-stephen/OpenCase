@@ -47,6 +47,7 @@ const http = require("http");
 const DOCTOR_PORT = Number(process.env.PORT) + 2;
 const CITATIONS_PORT = Number(process.env.PORT) + 3;
 const COURTLISTENER_PORT = Number(process.env.PORT) + 4;
+const WEB_PORT = Number(process.env.PORT) + 5;
 const readBody = req => new Promise(resolve => { const chunks = []; req.on("data", c => chunks.push(c)); req.on("end", () => resolve(Buffer.concat(chunks))); });
 http.createServer(async (req, res) => {
   const body = (await readBody(req)).toString("latin1");
@@ -82,6 +83,16 @@ http.createServer(async (req, res) => {
   res.end(JSON.stringify(results));
 }).listen(COURTLISTENER_PORT, "127.0.0.1");
 process.env.COURTLISTENER_URL = `http://127.0.0.1:${COURTLISTENER_PORT}`;
+// A web site to capture (issue #210): /old redirects to /post; /save/... stands in for the Internet Archive
+http.createServer((req, res) => {
+  if (req.url === "/old") { res.writeHead(302, { Location: "/post" }); return res.end(); }
+  if (req.url === "/post") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "X-Site": "stand-in" }); return res.end("<!doctype html><title>Landlord post</title><h1>No refunds, ever.</h1><p>Posted by the landlord.</p>"); }
+  if (req.url.startsWith("/save/")) { res.writeHead(200, { "Content-Location": `/web/20261210120000/${req.url.slice(6)}` }); return res.end("saved"); }
+  res.writeHead(404); res.end();
+}).listen(WEB_PORT, "127.0.0.1");
+process.env.CAPTURE_ARCHIVE_URL = `http://127.0.0.1:${WEB_PORT}`;
+process.env.CAPTURE_ALLOW_PRIVATE = "1";
+process.env.E2E_WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
 process.env.DOCTOR_URL = `http://127.0.0.1:${DOCTOR_PORT}`;
 process.env.CITATIONS_URL = `http://127.0.0.1:${CITATIONS_PORT}`;
 
