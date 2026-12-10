@@ -187,6 +187,13 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     player.setAttribute("aria-label", `${pageName}: ${MediaExhibit.summary(page.media)}`);
     if (page.media.kind === "video" && page.imageBase64) player.poster = page.imageBase64;
     player.addEventListener("error", fallback, { once: true });
+    // A citation to a moment ("Exhibit 7, 04:31") opens the viewer at that second (issue #213)
+    if (window.pendingMediaSeek != null) {
+      const at = window.pendingMediaSeek;
+      window.pendingMediaSeek = null;
+      player.addEventListener("loadedmetadata", () => { player.currentTime = at; }, { once: true });
+      player.dataset.seekTo = String(at);
+    }
     panel.append(player);
     if (url) player.src = url;
     else queueMicrotask(fallback);
@@ -215,7 +222,11 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { saveCaseState(); transcriptChanged = true; }, 300);
     });
-    panel.append(label, transcript);
+    if (kind === "exhibit") {
+      panel.append(transcriptBlock({ page, player, exhibit: src.item, readOnly, rerender: () => show(view.index) }));
+    }
+    // With a machine transcript, the text comes from it; the notes box is for recordings without one
+    if (!page.transcript) panel.append(label, transcript);
     return panel;
   }
   let transcriptChanged = false;
