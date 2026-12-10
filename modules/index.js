@@ -100,6 +100,7 @@ import "./case-field.js";
 import "./case-has-content.js";
 import "./case-search.js";
 import "./case-search-widget.js";
+import "./command-palette.js";
 import "./case-sharing.js";
 import "./change-card-html.js";
 import "./check-ai-availability.js";

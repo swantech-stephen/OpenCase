@@ -121,6 +121,16 @@ window.goToSearchResult = async function goToSearchResult(result, query) {
     return;
   }
 
+  // Kept in their own dialogs or on the case board (#171)
+  if (t.area === "people") { openPeople(); return; }
+  if (t.area === "damages") { openDamages(); return; }
+  if (t.area === "board") {
+    openCaseBoard();
+    await searchNextFrame();
+    if (t.id) caseBoardGoToCard(t.id);
+    return;
+  }
+
   if (SEARCH_LIST_KINDS.includes(t.area)) {
     const containerId = t.area === "timeline" ? "timelineList" : t.area === "counts" ? "countsList" : DISCOVERY_SETS[t.area]?.containerId;
     const container = document.getElementById(containerId);

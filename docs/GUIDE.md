@@ -110,6 +110,8 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 
 The case workspace in the middle is split into tabs, so a large case isn't one long scroll: **Overview** (actions required, documents, case details), **Chronology**, **Claims & relief**, **Discovery**, **Court & clerk** and **All** (every section, as before). Each tab shows how many items it holds, the bar stays at the top while you scroll, and arrow keys move between tabs. The tab you pick is remembered in this browser. Links that jump to something, such as a fact from the case board, a response from Actions required or a search result, switch to its tab.
 
+**Ctrl+K** (Cmd+K on a Mac) opens the command palette: type part of any command in the menus ("produce", "backup", "calendar"), a tab ("go to discovery") or a tool (case board, people, damages) and press Enter. Typing two or more letters also searches the whole case, as Ctrl+F does: exhibit and transcript text (OCR included), the chronology, counts, discovery by served number, filings, people, damages lines and case board notes. Pick a match to jump to it.
+
 ### Documents
 
 Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Each document carries tags:

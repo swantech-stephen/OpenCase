@@ -118,3 +118,19 @@ test("pages with missing or odd data do not throw", () => {
   assert.doesNotThrow(() => S.search(c, "ab"));
   assert.equal(S.search(c, "a\nb").total, 1);
 });
+
+test("searches people, damages lines and case board notes, and labels discovery by served number (#171)", () => {
+  const c = {
+    partyRole: "DEFENDANT",
+    people: [{ id: "p", name: "Mortimer Beane", role: "Witness", aliases: ["bean seller"] }, { id: "q", name: "Bean proposal", proposed: true }],
+    damages: { lines: [{ id: "d", description: "Bean replacement", category: "Out-of-pocket", amount: 100 }] },
+    board: { notes: [{ id: "note1", text: "Ask about the beans" }], cards: [{ id: "c9", type: "note", key: "note1" }] },
+    documentRequests: [{ text: "All bean invoices", servedBy: "PLAINTIFF", number: 7 }]
+  };
+  const r = S.search(c, "bean");
+  const byArea = Object.fromEntries(r.groups.map(g => [g.id, g.results]));
+  assert.deepEqual(byArea.people.map(x => x.label), ["Mortimer Beane", "Mortimer Beane"]);
+  assert.equal(byArea.damages[0].target.index, 0);
+  assert.deepEqual(byArea.board[0].target, { area: "board", id: "c9" });
+  assert.equal(byArea.documentRequests[0].label, "Request No. 7");
+});
