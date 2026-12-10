@@ -1,0 +1,10 @@
+/* The case board's 3D view */
+.case-board .board-3d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.case-board .board-3d-turn { display: inline-flex; gap: 2px; }
+.case-board .board-3d-hint { font-size: 0.85em; }
+.case-board.is-3d .board-card { transform-origin: 50% 50%; filter: opacity(var(--depth-fade, 1)); }
+.case-board.is-3d .board-card:hover, .case-board.is-3d .board-card:focus-within { filter: none; }
+.case-board.is-3d .board-viewport { cursor: grab; background-image: none; }
+.case-board.is-3d .board-viewport.is-panning { cursor: grabbing; }
+.case-board.is-3d .board-connect { display: none; }
+.case-board .btn[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
