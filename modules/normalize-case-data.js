@@ -27,7 +27,13 @@ window.normalizeCaseData = function normalizeCaseData() {
     const items = Array.isArray(caseData[kind]) ? caseData[kind] : [];
     caseData[kind] = items
       .filter(item => item && typeof item === "object")
-      .map(item => ({
+      .map(item => {
+        // Everything else on the item stays: the exhibits linked to a request for production, their pages, the
+        // agent's suggestions and rejections, extensions and the rest. Rebuilding only the fields below used to
+        // drop them on every reload.
+        const { number, ...rest } = item;
+        return {
+        ...rest,
         id: item.id || newDiscoveryId(),
         text: String(item.text ?? ""),
         response: String(item.response ?? ""),
@@ -36,8 +42,9 @@ window.normalizeCaseData = function normalizeCaseData() {
         servedOn: DiscoveryResponse.parseDate(item.servedOn),
         filed: Boolean(item.filed), // the "Filed" lock has to survive a reload
         // The number it was served with (issue #112); without it every reload renumbers by position
-        ...(Number.isInteger(Number(item.number)) && Number(item.number) > 0 ? { number: Number(item.number) } : {})
-      }));
+        ...(Number.isInteger(Number(number)) && Number(number) > 0 ? { number: Number(number) } : {})
+        };
+      });
   });
 
   // Saved case law (see precedent-search.js)
