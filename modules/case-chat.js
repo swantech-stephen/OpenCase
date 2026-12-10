@@ -299,7 +299,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (!text || caseChatRun) return;
 
   // The mode is fixed for the whole run, even if the toggle changes while it works
-  const run = ChatAgent.createRun(currentChatMode());
+  const run = ChatAgent.createRun(currentChatMode(), agentLimits());
   const isAgent = run.mode === "agent";
   caseChatRun = run;
   // Everything the agent changes in this run is one step in History, so it can be undone at once
@@ -330,7 +330,7 @@ Instructions:
 2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
 3. Use your read-only tools (get_exhibit, get_discovery_item, get_answer, get_timeline, get_case_overview, search_case) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
 4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.SYSTEM_ADDENDUM : ""}`;
+5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits) : ""}`;
 
     // Agent steps are shown to the user only; the model gets the tool results within its own run
     const recentHistory = caseData.chatMessages.slice(0, -1).filter(m => !m.kind) /* steps and undo offers are not conversation */.slice(-7).map(m => ({
@@ -347,7 +347,7 @@ Instructions:
     const tools = ChatAgent.toolsFor(run.mode, window.CHAT_TOOLS);
 
     let reply = "";
-    const MAX_TOOL_TURNS = ChatAgent.MAX_TURNS[run.mode];
+    const MAX_TOOL_TURNS = run.maxTurns;
 
     for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
       if (run.stopped) {
@@ -357,7 +357,7 @@ Instructions:
       if (statusText) {
         statusText.textContent = turn === 0
           ? "Waiting for AI model to analyze your question…"
-          : `Sending retrieved case records back to AI model (step ${turn + 1} of ${MAX_TOOL_TURNS})…`;
+          : `Sending retrieved case records back to AI model (step ${turn + 1}${MAX_TOOL_TURNS === Infinity ? "" : ` of ${MAX_TOOL_TURNS}`})…`;
       }
 
       let isStreamingText = false;
@@ -413,11 +413,11 @@ Instructions:
 
     if (!reply) {
       reply = isAgent
-        ? `I reached the most steps one message allows${run.edits ? `, after ${run.edits} change${run.edits === 1 ? "" : "s"}` : ""}. Say **continue** and I'll pick up where I left off.`
+        ? `I reached the most steps one message allows (${run.maxTurns}; you can raise it in AI settings)${run.edits ? `, after ${run.edits} change${run.edits === 1 ? "" : "s"}` : ""}. Say **continue** and I'll pick up where I left off.`
         : "Reached maximum lookup steps while inspecting the case. Please narrow your question.";
     } else if (isAgent && run.budgetHit && !/\bcontinue\b/i.test(reply)) {
       // The change budget ran out (#117): make sure the user knows how to carry on
-      reply += `\n\nI made the most changes one message allows (${ChatAgent.MAX_EDITS_PER_RUN}). Say **continue** to keep going.`;
+      reply += `\n\nI made the most changes one message allows (${run.limits.edits}; you can raise it in AI settings). Say **continue** to keep going.`;
     }
 
     removeStreamingBubble();

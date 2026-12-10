@@ -138,3 +138,24 @@ test("running out of changes marks the run and tells the model to hand over with
   assert.equal(run.budgetHit, true);
   assert.match(ChatAgent.SYSTEM_ADDENDUM, /continue/);
 });
+
+test("the agent's limits come from AI settings; 0 lifts a limit", () => {
+  assert.deepEqual(ChatAgent.normalizeLimits(null), ChatAgent.DEFAULT_LIMITS);
+  assert.deepEqual(ChatAgent.normalizeLimits({ steps: 0, edits: "250", reanalyses: "x" }), { steps: Infinity, edits: 250, reanalyses: ChatAgent.DEFAULT_LIMITS.reanalyses });
+
+  const run = ChatAgent.createRun("agent", { edits: 0, reanalyses: 0, steps: 0 });
+  assert.equal(run.maxTurns, Infinity);
+  for (let i = 0; i < 1000; i++) assert.equal(ChatAgent.claimEdit(run), null);
+  for (let i = 0; i < 50; i++) assert.equal(ChatAgent.claimAction(run, `Exhibit ${i}`), null);
+  // One exhibit is still re-read at most twice, so the agent can't loop on it
+  ChatAgent.claimAction(run, "Exhibit 0");
+  assert.match(ChatAgent.claimAction(run, "Exhibit 0"), /already re-analyzed/);
+
+  const small = ChatAgent.createRun("agent", { edits: 2 });
+  ChatAgent.claimEdit(small); ChatAgent.claimEdit(small);
+  assert.match(ChatAgent.claimEdit(small), /already made 2 changes/);
+  assert.equal(ChatAgent.createRun("chat", { steps: 0 }).maxTurns, ChatAgent.MAX_TURNS.chat);
+
+  assert.match(ChatAgent.systemAddendum({ edits: 0, reanalyses: 0 }), /re-analyze as often as you need .* make as many other changes as the task needs/);
+  assert.match(ChatAgent.systemAddendum({ edits: 250 }), /make at most 250 other changes/);
+});

@@ -17,6 +17,22 @@
   // Edits (timeline events, citations, tags, links, responses) cost no AI call and the whole run can be undone in
   // one step (#94), so the cap only stops a runaway loop: a production of 30 requests or so fits (#117)
   const MAX_EDITS_PER_RUN = 100;
+  // The defaults for the three per-message limits; AI settings can change each, or lift it (0 = unlimited)
+  const DEFAULT_LIMITS = { steps: MAX_TURNS.agent, edits: MAX_EDITS_PER_RUN, reanalyses: MAX_ACTIONS_PER_RUN };
+
+  /** { steps, edits, reanalyses }: each a positive whole number, or Infinity for unlimited (saved as 0). A value
+   *  missing or not a number takes the default. */
+  function normalizeLimits(raw) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    const out = {};
+    Object.keys(DEFAULT_LIMITS).forEach(k => {
+      const v = src[k];
+      const n = v === Infinity || v === "unlimited" ? 0 : (v === "" || v == null ? NaN : Number(v));
+      out[k] = Number.isFinite(n) && n >= 0 ? (n === 0 ? Infinity : Math.floor(n) || 1) : DEFAULT_LIMITS[k];
+    });
+    return out;
+  }
+  const limitText = n => (n === Infinity ? "unlimited" : String(n));
   const MAX_EVENT_LENGTH = 600;
 
   const ACTION_TOOLS = [
@@ -622,17 +638,21 @@
     return pages.slice(0, MAX_PAGES_PER_ACTION);
   }
 
-  function createRun(mode) {
-    return { mode: normalizeMode(mode), stopped: false, actions: 0, edits: 0, perExhibit: {} };
+  function createRun(mode, limits) {
+    const run = { mode: normalizeMode(mode), stopped: false, actions: 0, edits: 0, perExhibit: {}, limits: normalizeLimits(limits) };
+    // How many rounds of tool calls the model gets before it has to answer
+    run.maxTurns = run.mode === "agent" ? run.limits.steps : MAX_TURNS[run.mode];
+    return run;
   }
 
   // Why an edit (no AI call) may not run now, or null; counted only once it is allowed
   function claimEdit(run) {
     if (run.stopped) return "The user stopped the agent.";
     if (run.mode !== "agent") return "Actions are only available in Agent mode. Ask the user to switch the chat to Agent.";
-    if (run.edits >= MAX_EDITS_PER_RUN) {
+    const maxEdits = (run.limits || DEFAULT_LIMITS).edits;
+    if (run.edits >= maxEdits) {
       run.budgetHit = true;
-      return `This run already made ${MAX_EDITS_PER_RUN} changes, the most allowed in one message. Stop making changes: summarize what you did, list what is left to do, and tell the user to say "continue" to carry on.`;
+      return `This run already made ${maxEdits} changes, the most allowed in one message. Stop making changes: summarize what you did, list what is left to do, and tell the user to say "continue" to carry on.`;
     }
     run.edits += 1;
     return null;
@@ -642,8 +662,9 @@
   function claimAction(run, exhibitKey) {
     if (run.stopped) return "The user stopped the agent.";
     if (run.mode !== "agent") return "Actions are only available in Agent mode. Ask the user to switch the chat to Agent.";
-    if (run.actions >= MAX_ACTIONS_PER_RUN) {
-      return `This run already took ${MAX_ACTIONS_PER_RUN} actions, the most allowed. Summarize what you found instead.`;
+    const maxActions = (run.limits || DEFAULT_LIMITS).reanalyses;
+    if (run.actions >= maxActions) {
+      return `This run already took ${maxActions} actions, the most allowed. Summarize what you found instead.`;
     }
     const done = run.perExhibit[exhibitKey] || 0;
     if (done >= MAX_REANALYSES_PER_EXHIBIT) {
@@ -716,7 +737,7 @@
     return flat.length > MAX_EVENT_LENGTH ? `${flat.slice(0, MAX_EVENT_LENGTH - 1)}…` : flat;
   }
 
-  const SYSTEM_ADDENDUM = [
+  const addendumLines = [
     "",
     "AGENT MODE:",
     "You can act on the case as well as answer questions. Work toward what the user asked, step by step:",
@@ -735,10 +756,20 @@
     "5c. Withholding a document as privileged is the user's call: use withhold_exhibit only for exhibits the user named or agreed to (point out ones that look privileged, such as communications with their lawyer, and ask). Read the exhibit and fill its log entry (date, type, author, recipients, a description that doesn't reveal the privileged content). download_privilege_log gives the log alone. Designate exhibits confidential under a protective order with set_confidentiality only when the user asks or confirms.",
     "5d. To build the case board: get_case_board, then add_claim_elements for claims without elements (reword or drop ones that don't fit with edit_claim_element). For each element, find what proves it and what cuts against it (search_case, get_exhibit, the facts' responses: an Admitted fact is an admission; the interrogatories' sworn answers) and link_board_items in batches, with a one-sentence note on each link. Cite exhibits by page: read the exhibit (get_exhibit or read_document) to find the pages that show the point and link 'Exhibit 3, Pg 2' (or give pages), not the whole exhibit, unless it is one page or the whole thing is the proof. Link interrogatory answers that admit or deny an element too ('Their Interrogatory 4'). Link contradicting evidence with 'contradicts'. Connect exhibits to the facts they support too, and add_board_note for open questions. When the user asked you to build the board or make the connections, link with confirmed: true where the evidence clearly shows it and confirmed: false (a suggestion) where it is a judgment call; otherwise only suggest. Accept or reject suggestions (review_board_suggestions) only when the user says so. Put key items on the board without links with add_to_board, and delete a wrong link with remove_board_link. Finish with arrange_board (best, for the fewest crossing lines), then tell the user which elements are admitted, supported, disputed or still without proof, and what would close each gap (a request for admission, a subpoena, a deposition question).",
     "If you run out of steps or changes, say what is left and that the user can say \"continue\". When the user says continue, pick up from your last summary without redoing finished work.",
-    `6. Per message you may re-analyze at most ${MAX_ACTIONS_PER_RUN} times (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and make at most ${MAX_EDITS_PER_RUN} other changes.`,
+    "LIMITS",
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."
-  ].join("\n");
+  ];
+
+  /** The agent's instructions, with the limits the user set in AI settings. */
+  function systemAddendum(limits) {
+    const l = normalizeLimits(limits);
+    const reanalyze = l.reanalyses === Infinity ? "re-analyze as often as you need" : `re-analyze at most ${l.reanalyses} times`;
+    const edits = l.edits === Infinity ? "make as many other changes as the task needs" : `make at most ${l.edits} other changes`;
+    const line = `6. Per message you may ${reanalyze} (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and ${edits}.`;
+    return addendumLines.map(x => (x === "LIMITS" ? line : x)).join("\n");
+  }
+  const SYSTEM_ADDENDUM = systemAddendum(DEFAULT_LIMITS);
 
   return {
     MODES,
@@ -747,6 +778,10 @@
     MAX_REANALYSES_PER_EXHIBIT,
     MAX_PAGES_PER_ACTION,
     MAX_EDITS_PER_RUN,
+    DEFAULT_LIMITS,
+    normalizeLimits,
+    limitText,
+    systemAddendum,
     MAX_EVENT_LENGTH,
     ACTION_TOOLS,
     SYSTEM_ADDENDUM,

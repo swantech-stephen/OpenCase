@@ -267,6 +267,7 @@
 @import "./styles/case-board.css";
 @import "./styles/duplicate-files.css";
 @import "./styles/ai-auto-run.css";
+@import "./styles/agent-limits.css";
 @import "./styles/cloud-versions.css";
 @import "./styles/damages.css";
 @import "./styles/trial-exhibits.css";

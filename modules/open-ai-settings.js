@@ -52,6 +52,16 @@ window.openAiSettings = async function openAiSettings() {
         <input id="ocrAuto" type="checkbox">
         <span>Read scanned pages with OCR when they're uploaded. OCR runs in this browser; nothing is sent. When off, a document's Read scanned pages button runs it.</span>
       </label>
+      <fieldset class="agent-limits">
+        <legend>Agent limits, per message</legend>
+        <p class="panel-hint">How much the agent may do before it stops and asks you to say "continue". Tick Unlimited to let it work until it's done; you can always press Stop.</p>
+        ${[["steps", "Steps (rounds of looking things up and acting)"], ["edits", "Changes to the case"], ["reanalyses", "Exhibit re-analyses (each reads page images with the AI)"]].map(([k, label]) => `
+        <div class="agent-limit-row">
+          <label class="field-label" for="agentLimit-${k}">${label}</label>
+          <input id="agentLimit-${k}" class="field-input" type="number" min="1" step="1" inputmode="numeric">
+          <label class="agent-limit-unlimited"><input id="agentLimitOff-${k}" type="checkbox"> Unlimited</label>
+        </div>`).join("")}
+      </fieldset>
       <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center;">
         <button type="button" id="aiTest" class="btn">Test connection</button>
         <span id="aiTestResult" class="panel-hint" role="status" style="margin: 0;"></span>
@@ -69,6 +79,21 @@ window.openAiSettings = async function openAiSettings() {
   const resultEl = $("aiTestResult");
   $("aiAutoRun").checked = aiAutoRunEnabled();
   $("ocrAuto").checked = ocrAutoEnabled();
+  const limits = agentLimits();
+  Object.keys(limits).forEach(k => {
+    const input = $(`agentLimit-${k}`), off = $(`agentLimitOff-${k}`);
+    const unlimited = limits[k] === Infinity;
+    off.checked = unlimited;
+    input.value = unlimited ? "" : limits[k];
+    input.disabled = unlimited;
+    input.placeholder = unlimited ? "Unlimited" : "";
+    off.addEventListener("change", () => {
+      input.disabled = off.checked;
+      input.placeholder = off.checked ? "Unlimited" : "";
+      if (off.checked) input.value = "";
+      else if (!input.value) input.value = ChatAgent.DEFAULT_LIMITS[k];
+    });
+  });
 
   const setResult = (text, ok) => {
     resultEl.textContent = text;
@@ -177,6 +202,11 @@ window.openAiSettings = async function openAiSettings() {
         readFields();
         setAiAutoRun($("aiAutoRun").checked);
         setOcrAuto($("ocrAuto").checked);
+        const chosen = {};
+        Object.keys(ChatAgent.DEFAULT_LIMITS).forEach(k => {
+          chosen[k] = $(`agentLimitOff-${k}`).checked ? 0 : ($(`agentLimit-${k}`).value || ChatAgent.DEFAULT_LIMITS[k]);
+        });
+        setAgentLimits(chosen);
         try {
           await saveAiSettings(draft);
           notify("AI settings saved.", "success");
