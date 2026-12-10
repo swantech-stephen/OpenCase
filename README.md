@@ -234,7 +234,7 @@ While an AI provider is connected, the chat button in the bottom-right corner op
 
   Each step shows in the chat with a **Show** link to the document or event. When a decision is yours it asks you in the chat; your reply carries on the work.
 
-Each message to the agent may re-analyze at most 6 times (one exhibit at most twice) and make at most 100 other changes, which covers a full set of requests for production. If it runs out of steps or changes, it says what is left: reply **continue** and it carries on. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
+By default each message to the agent may take 30 steps, re-analyze at most 6 times (one exhibit at most twice) and make at most 100 other changes, which covers a full set of requests for production. Change any of these, or tick **Unlimited**, under **Agent limits, per message** in AI settings. If it runs out of steps or changes, it says what is left: reply **continue** and it carries on. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
 
 Agent mode replaces the former **Analyze case** button. Answers given to that button's questions in older cases are still passed to the chat.
 

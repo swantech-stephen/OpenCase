@@ -50,6 +50,7 @@ import "./sanitize-html.js";
 import "./sanitize-prompt-text.js";
 import "./save-ai-settings.js";
 import "./ai-auto-run.js";
+import "./agent-limits.js";
 import "./scroll-top-math.js";
 import "./scroll-to-top.js";
 import "./sha256-hex.js";

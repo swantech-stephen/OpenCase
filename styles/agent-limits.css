@@ -1,0 +1,8 @@
+/* AI settings: the agent's per-message limits */
+.app-dialog .agent-limits { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px 10px; margin: 12px 0; }
+.app-dialog .agent-limits legend { font-weight: 600; font-size: 0.9rem; padding: 0 4px; color: var(--text); }
+.app-dialog .agent-limits .panel-hint { margin: 0 0 8px; }
+.app-dialog .agent-limit-row { display: grid; grid-template-columns: 1fr 6rem auto; gap: 8px; align-items: center; margin: 6px 0; }
+.app-dialog .agent-limit-row .field-label { margin: 0; font-size: 0.85rem; }
+.app-dialog .agent-limit-row .field-input { padding: 4px 6px; }
+.app-dialog .agent-limit-unlimited { display: flex; gap: 4px; align-items: center; font-size: 0.85rem; white-space: nowrap; }
