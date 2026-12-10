@@ -24,7 +24,7 @@ test("draft a statement of undisputed facts from the proof chart", async ({ page
     renderAll();
   });
 
-  await page.locator("details.menu summary", { hasText: "More" }).click();
+  await page.locator("details.menu summary", { hasText: "Motions & trial" }).click();
   await page.getByRole("button", { name: /^Summary judgment/ }).click();
   const dialog = page.getByRole("dialog", { name: "Summary judgment" });
   await expect(dialog.locator(".sj-fact")).toHaveCount(2);

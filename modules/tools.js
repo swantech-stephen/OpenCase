@@ -118,7 +118,7 @@ window.CHAT_TOOLS = [
     type: "function",
     function: {
       name: "search_depositions",
-      description: "Deposition transcripts (exhibits marked as transcripts, under More → Depositions): list them, find lines containing words (each hit has its citation, e.g. 'Smith Dep. 42:7'), or read lines from:to of one transcript as page:line ('42:7' to '42:19'). Cite testimony this way. With person, also returns the material for that person's deposition outline (chronology facts mentioning them with their status, exhibits, discovery answers, earlier testimony).",
+      description: "Deposition transcripts (exhibits marked as transcripts, under Evidence → Depositions): list them, find lines containing words (each hit has its citation, e.g. 'Smith Dep. 42:7'), or read lines from:to of one transcript as page:line ('42:7' to '42:19'). Cite testimony this way. With person, also returns the material for that person's deposition outline (chronology facts mentioning them with their status, exhibits, discovery answers, earlier testimony).",
       parameters: {
         type: "object",
         properties: {

@@ -1,5 +1,5 @@
 // Function Module: openCloudVersions (issue #130)
-// More → Cloud versions: the earlier cloud saves the server keeps (the newest ones, and one a day for a month).
+// File → Cloud versions: the earlier cloud saves the server keeps (the newest ones, and one a day for a month).
 // Loading one replaces the case in this browser; Save to cloud then makes it the current cloud copy.
 window.openCloudVersions = async function openCloudVersions() {
   let versions;

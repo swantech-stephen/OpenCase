@@ -1,7 +1,7 @@
 // Function Module: startDemoWorkspace
 // The no-account demo at /demo (issue #56), linked from the sales page. It opens one of the fictional demo
 // cases (?case=<key>, otherwise the first) and lets the visitor use the whole workspace on it, and switch
-// between the demo cases from the More menu. Nothing is saved or uploaded: caseStorageKey stays empty, so
+// between the demo cases from the Demos menu. Nothing is saved or uploaded: caseStorageKey stays empty, so
 // saveCaseState does nothing, storeOriginal skips the upload, and the account-only controls are hidden.
 window.startDemoWorkspace = function startDemoWorkspace() {
   checkAiAvailability();
@@ -21,7 +21,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     banner.className = "demo-banner";
     banner.setAttribute("role", "note");
     const text = document.createElement("span");
-    text.innerHTML = "<strong>Demo workspace.</strong> Every case here is fictional. Try anything: nothing you change or upload is saved, and it all resets when you reload. Switch cases under <strong>More → Demo cases</strong>.";
+    text.innerHTML = "<strong>Demo workspace.</strong> Every case here is fictional. Try anything: nothing you change or upload is saved, and it all resets when you reload. Switch cases under <strong>Demos → Demo cases</strong>.";
     const actions = document.createElement("span");
     actions.className = "demo-banner-actions";
     const signUp = document.createElement("a");

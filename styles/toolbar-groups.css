@@ -1,0 +1,3 @@
+/* The workspace toolbar in two groups: the case tools (side, new document and the topic menus), then undo, save,
+   share, File and Demos. Each group wraps as a unit, so the rows split between them rather than mid-group. */
+.header-actions .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -25,7 +25,7 @@ window.saveCaseToCloud = async function saveCaseToCloud() {
     const when = result.cloudSavedAt ? new Date(CloudVersions.timeOf(result.cloudSavedAt)).toLocaleString() : "";
     const ok = await confirmDialog({
       title: "The cloud copy is newer",
-      message: `The cloud copy was saved${when ? ` on ${when}` : ""} from another device or browser, after this case last synced with it. Saving replaces it with this case. The copy it replaces is kept under More → Cloud versions, so you can get it back. To see it first, cancel and use Cloud versions or Load from cloud.`,
+      message: `The cloud copy was saved${when ? ` on ${when}` : ""} from another device or browser, after this case last synced with it. Saving replaces it with this case. The copy it replaces is kept under File → Cloud versions, so you can get it back. To see it first, cancel and use Cloud versions or Load from cloud.`,
       confirmLabel: "Save anyway"
     });
     if (!ok) return false;

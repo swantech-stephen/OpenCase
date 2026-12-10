@@ -211,7 +211,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       const text = `Suggested ${out.added.map(k => `${labelOf(k)}${pagesOf(k)}`).join(", ")} for RFP ${out.request.number}`;
       logAI("Agent: Production Suggestion", text);
       return {
-        result: { request: out.request.number, suggested: out.added.map(labelOf), skipped, note: "The user accepts or rejects suggestions in More → Produce evidence." },
+        result: { request: out.request.number, suggested: out.added.map(labelOf), skipped, note: "The user accepts or rejects suggestions in Evidence → Produce evidence." },
         step: { text, open: "production" }
       };
     }
@@ -531,7 +531,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       renderAll();
       const text = `Proposed ${added.length} ${added.length === 1 ? "person" : "people"}: ${added.join(", ")}`;
       logAI("Agent: People", text);
-      return { result: { ok: true, proposed: added.length, skipped, note: "The user keeps or drops them under More → People." }, step: { text } };
+      return { result: { ok: true, proposed: added.length, skipped, note: "The user keeps or drops them under Case → People." }, step: { text } };
     }
 
     case "read_scanned_pages": {
@@ -612,7 +612,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       renderAll();
       const text = `Proposed ${added.length} damages line${added.length === 1 ? "" : "s"}: ${added.join(", ")}`;
       logAI("Agent: Damages", text);
-      return { result: { ok: true, proposed: added.length, problems, note: "The user keeps or drops them in the Damages dialog (Relief section or More → Damages)." }, step: { text } };
+      return { result: { ok: true, proposed: added.length, problems, note: "The user keeps or drops them in the Damages dialog (Relief section or Case → Damages)." }, step: { text } };
     }
 
     case "ingest_discovery_document": {

@@ -34,7 +34,7 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |
 | `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. Raise it if you add long video recordings as exhibits. |
 | `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
-| `CASE_VERSIONS_KEEP` | `20` | Earlier cloud saves kept per account (More → Cloud versions). |
+| `CASE_VERSIONS_KEEP` | `20` | Earlier cloud saves kept per account (File → Cloud versions). |
 | `CASE_VERSION_DAYS` | `30` | Also keep the last save of each day for this many days. |
 
 ## MCP server

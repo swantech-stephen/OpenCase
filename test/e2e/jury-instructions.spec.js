@@ -6,8 +6,8 @@ test("draft jury instructions and a verdict form", async ({ page }) => {
   await page.evaluate(() => loadSampleMatter("pigs"));
   await page.waitForFunction(() => (caseData.counts || []).length > 0);
   await page.evaluate(() => { CaseBoard.addElement(caseData, caseData.counts[0].id, "Defendant entered Lot 1 without permission"); });
-  await page.locator("details.menu summary", { hasText: "More" }).click();
-  await page.getByRole("button", { name: /Draft jury instructions/ }).click();
+  await page.locator("details.menu summary", { hasText: "Motions & trial" }).click();
+  await page.getByRole("button", { name: /Jury instructions/ }).click();
   const ji = await page.evaluate(() => caseData.drafts[0]);
   expect(ji.title).toBe("Proposed Jury Instructions");
   expect(ji.html).toContain("REQUEST TO CHARGE NO. 1");
@@ -15,8 +15,8 @@ test("draft jury instructions and a verdict form", async ({ page }) => {
   expect(ji.html).toContain("Pattern instruction");
   await page.evaluate(() => document.getElementById("pleadingModal").close());
 
-  await page.locator("details.menu summary", { hasText: "More" }).click();
-  await page.getByRole("button", { name: "Draft verdict form" }).click();
+  await page.locator("details.menu summary", { hasText: "Motions & trial" }).click();
+  await page.getByRole("button", { name: /Verdict form/ }).click();
   const vf = await page.evaluate(() => caseData.drafts[0]);
   expect(vf.title).toBe("Verdict Form");
   const n = await page.evaluate(() => caseData.counts.length);

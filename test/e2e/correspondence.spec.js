@@ -8,7 +8,7 @@ test("log a conference, extend a request and draft the certificate", async ({ pa
     caseData.documentRequests.push({ id: "r1", servedBy: caseData.caseInfo.partyRole === "defendant" ? "plaintiff" : "defendant", number: 1, text: "All leases.", response: "" });
     saveCaseState(); renderAll();
   });
-  await page.locator("details.menu summary", { hasText: "More" }).click();
+  await page.locator("details.menu summary", { hasText: "Case" }).click();
   await page.getByRole("button", { name: /Correspondence and conferences/ }).click();
   const form = page.locator(".corr-form");
   await form.locator('input[name="date"]').fill("2026-06-01");

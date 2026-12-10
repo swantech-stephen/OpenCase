@@ -1,4 +1,4 @@
-// More → Produce evidence: a zip of the original files named by Bates range, or Bates-stamped PDFs, plus an index
+// Evidence → Produce evidence: a zip of the original files named by Bates range, or Bates-stamped PDFs, plus an index
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");

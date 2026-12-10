@@ -24,7 +24,7 @@ window.pageAnnotationToolbarHtml = function pageAnnotationToolbarHtml() {
       ${tool("box", "square", "Box (drag to outline)")}
       ${tool("pen", "pen", "Pen (draw freehand)")}
       ${tool("note", "note", "Text note (click to pin a comment)")}
-      ${tool("redact", "redact", "Redact (drag over what to black out when the page is produced; see More → Privilege log)")}
+      ${tool("redact", "redact", "Redact (drag over what to black out when the page is produced; see Evidence → Privilege log)")}
     </div>
     <span class="pv-sep" aria-hidden="true"></span>
     <div class="pv-tools-group" role="group" aria-label="Colour">${swatches}</div>

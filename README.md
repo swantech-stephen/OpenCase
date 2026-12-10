@@ -68,7 +68,7 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 
 ## Try it
 
-Open `/demo` on any OpenCase server to explore a full fictional case with no account. Nothing is saved. In the app, **More → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
+Open `/demo` on any OpenCase server to explore a full fictional case with no account. Nothing is saved. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
 
 ## Get started
 

@@ -1,5 +1,5 @@
 // Function Module: openPeople (issue #126)
-// More → People: who is in the case (parties, witnesses, counsel, experts), where each is mentioned, proposals from
+// Case → People: who is in the case (parties, witnesses, counsel, experts), where each is mentioned, proposals from
 // the case details and the agent to keep or drop, and a witness list.
 window.openPeople = async function openPeople() {
   const wrap = document.createElement("div");
@@ -77,7 +77,7 @@ window.openPeople = async function openPeople() {
 /** The witness list as a captioned draft */
 window.makeWitnessList = function makeWitnessList() {
   if (!People.kept(caseData).some(p => ["Party", "Witness", "Expert"].includes(p.role))) {
-    notify("List the parties, witnesses or experts first (More → People).", "info");
+    notify("List the parties, witnesses or experts first (Case → People).", "info");
     return;
   }
   const ctx = getDocumentContext();
