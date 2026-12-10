@@ -42,7 +42,8 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `REMINDER_HOUR` | `7` | Hour of the day (server time, 0–23) after which each day's reminder emails go out. |
 | `PUBLIC_URL` | none | The address people open OpenCase at; reminder emails link to it. |
 | `CAPTURE_CHROMIUM_PATH` | none | Chromium for web captures' screenshot and PDF, when Playwright's own browser isn't installed. Without either, captures save the HTML, WARC and record only. |
-| `COURTLISTENER_TOKEN` | none | Free CourtListener API token (courtlistener.com, profile, API). Needed for **Check citations** and precedent search. |
+| `COURTLISTENER_TOKEN` | none | Free CourtListener API token (courtlistener.com, profile, API). Needed for **Check citations**, precedent search and federal case lookups in People → Research. |
+| `OPENCORPORATES_API_TOKEN` | none | OpenCorporates API token. Lets People → Research list company registrations and registered agents in place; without it, Research links to opencorporates.com. |
 | `COURTLISTENER_URL` | `https://www.courtlistener.com` | Only for tests or a mirror. |
 | `DOCTOR_URL` | none (`http://doctor:5050` in Docker) | Free Law Project Doctor, for the redaction check and `.doc`/`.wpd`/`.rtf` text. See below. |
 | `CITATIONS_URL` | none (`http://citations:8000` in Docker) | The eyecite service in `freelaw/citations`, for Find legal citations. |

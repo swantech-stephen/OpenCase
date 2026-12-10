@@ -11,6 +11,7 @@ const FreeLaw = require('./modules/freelaw');
 const CaseMembers = require('./modules/case-members');
 const DemoCases = require('./modules/demo-cases');
 const PrecedentSearch = require('./modules/precedent-search');
+const PublicRecords = require('./modules/public-records');
 const CloudVersions = require('./modules/cloud-versions');
 const DeadlineDigest = require('./modules/deadline-digest');
 const zlib = require('zlib');
@@ -1793,6 +1794,52 @@ app.get('/api/precedent/search', requireAuth, async (req, res) => {
     res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
   }
 });
+
+// Public records research (issue #217): federal dockets naming a party (CourtListener) and company registrations
+// (OpenCorporates, only when the server has OPENCORPORATES_API_TOKEN). Results are cached like precedent searches.
+const recordsCache = new Map();
+async function cachedRecords(key, load) {
+  const hit = recordsCache.get(key);
+  if (hit && Date.now() - hit.at < PRECEDENT_CACHE_MS) return hit.data;
+  const data = await load();
+  if (recordsCache.size >= PRECEDENT_CACHE_MAX) recordsCache.delete(recordsCache.keys().next().value);
+  recordsCache.set(key, { at: Date.now(), data });
+  return data;
+}
+app.get('/api/records/dockets', requireAuth, async (req, res) => {
+  const path = PublicRecords.docketSearchPath(req.query.q);
+  if (!path) return res.status(400).json({ error: 'Enter a name to search for.' });
+  try {
+    res.json(await cachedRecords('d' + path, async () => PublicRecords.normalizeDockets(await fetchCourtListener(COURTLISTENER_URL + path), 'https://www.courtlistener.com')));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
+  }
+});
+const OPENCORPORATES_URL = (process.env.OPENCORPORATES_URL || 'https://api.opencorporates.com').replace(/\/+$/, '');
+app.get('/api/records/companies', requireAuth, async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 200);
+  if (!q) return res.status(400).json({ error: 'Enter a name to search for.' });
+  if (!process.env.OPENCORPORATES_API_TOKEN) return res.status(501).json({ error: 'Company lookups in place need OPENCORPORATES_API_TOKEN on the server. Use the OpenCorporates link instead.' });
+  const params = new URLSearchParams({ q, api_token: process.env.OPENCORPORATES_API_TOKEN, per_page: '20' });
+  if (/^us_[a-z]{2}$/.test(String(req.query.jurisdiction || ''))) params.set('jurisdiction_code', req.query.jurisdiction);
+  try {
+    res.json(await cachedRecords('c' + q + (req.query.jurisdiction || ''), async () => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), PRECEDENT_TIMEOUT_MS);
+      try {
+        const r = await fetch(`${OPENCORPORATES_URL}/v0.4/companies/search?${params}`, { headers: { Accept: 'application/json', 'User-Agent': 'OpenCase' }, signal: ctrl.signal });
+        if (!r.ok) { const e = new Error(r.status === 401 || r.status === 403 ? "OpenCorporates rejected the server's OPENCORPORATES_API_TOKEN." : `OpenCorporates returned an error (HTTP ${r.status}).`); e.status = 502; throw e; }
+        return PublicRecords.normalizeCompanies(await r.json());
+      } catch (err) {
+        if (err.status) throw err;
+        const e = new Error(err.name === 'AbortError' ? 'OpenCorporates took too long to answer. Try again.' : 'Could not reach OpenCorporates.'); e.status = 504; throw e;
+      } finally { clearTimeout(timer); }
+    }));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
+  }
+});
+app.get('/api/records/config', requireAuth, (req, res) => res.json({ companies: Boolean(process.env.OPENCORPORATES_API_TOKEN) }));
 
 // --- Deadline reminder emails (issue #180) ---
 // Sent through the SMTP server in SMTP_URL (for example smtps://user:pass@smtp.example.com:465), from SMTP_FROM.

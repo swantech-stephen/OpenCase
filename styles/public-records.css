@@ -1,0 +1,16 @@
+/* Research dialog for a person or organization in People (issue #217) */
+.records-dialog { display: grid; gap: 10px; max-width: 760px; }
+.records-source { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2); }
+.records-source-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.records-source-head > span { display: flex; gap: 8px; align-items: center; }
+.records-results, .records-saved { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.records-results li, .records-saved li { border-top: 1px solid var(--border); padding-top: 6px; display: grid; gap: 3px; justify-items: start; }
+.records-meta { font-size: 0.85em; color: var(--text-muted); }
+.records-row-buttons { display: flex; gap: 6px; }
+.records-done { font-size: 0.85em; color: var(--text-muted); }
+.records-error { color: var(--danger); margin: 6px 0 0; }
+.records-links { margin: 0; line-height: 1.7; }
+.records-manual { display: grid; gap: 6px; }
+.records-manual[open] { padding-bottom: 4px; }
+.records-manual .field-input { width: 100%; margin-top: 6px; }
+.records-manual .btn { margin-top: 6px; }

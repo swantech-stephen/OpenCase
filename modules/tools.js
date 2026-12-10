@@ -176,6 +176,21 @@ window.CHAT_TOOLS = [
         required: ["query"]
       }
     }
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_public_records",
+      description: "Look up public records for a person or organization: federal court cases naming them (CourtListener / RECAP) and, for organizations when the server has an OpenCorporates token, company registrations with status, registered agent and address. Use it to find other lawsuits against a party or who an LLC's registered agent is. A name match isn't proof it's the same party, so say so. The user can save findings from People → Research.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "The person's or organization's name, as listed in People or the case." },
+          companies: { type: "boolean", description: "Also look up company registrations (organizations only)." }
+        },
+        required: ["name"]
+      }
+    }
   }
 ];
 
@@ -238,6 +253,9 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
       break;
     case "check_discovery_document":
       message = `Checking ${args.document || "the discovery document"} against the case…`;
+      break;
+    case "search_public_records":
+      message = `Looking up public records for ${args.name || "the party"}…`;
       break;
     case "search_case":
       message = args.query
@@ -509,6 +527,25 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
             }
           : { type: "exhibit without the user's description", exhibit: item.exhibitId, sourceFile: item.sourceFile, title: item.title })
       };
+    }
+
+    case "search_public_records": {
+      const name = String(args.name || "").trim();
+      if (!name) return { error: "Give a name to look up." };
+      const out = { name };
+      try {
+        const dockets = await fetchRecords("dockets", name);
+        out.federalCases = PublicRecords.otherCasesText(name, dockets);
+        out.cases = dockets.results.slice(0, 10).map(d => ({ title: PublicRecords.docketTitle(d), detail: PublicRecords.docketSummary(d), url: d.url }));
+      } catch (err) { out.federalCasesError = err.message; }
+      if (args.companies || PublicRecords.isOrganization({ name })) {
+        try {
+          const companies = await fetchRecords("companies", name, recordsStateOf().code);
+          out.companies = companies.results.slice(0, 8).map(c => ({ title: PublicRecords.companyTitle(c), detail: PublicRecords.companySummary(c), url: c.url }));
+        } catch (err) { out.companiesError = err.message; }
+      }
+      out.note = "State and county court records, property, UCC and license searches aren't available as lookups: point the user to People → Research, which links to them.";
+      return out;
     }
 
     case "search_case": {

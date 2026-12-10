@@ -72,7 +72,22 @@ http.createServer(async (req, res) => {
   res.end(JSON.stringify({ citations }));
 }).listen(CITATIONS_PORT, "127.0.0.1");
 // Stand-in for CourtListener's citation-lookup API: "Ga. App." citations with volume 999 don't exist.
+// It also answers docket searches (issue #217) and, on /v0.4/, stands in for OpenCorporates' company search.
 http.createServer(async (req, res) => {
+  res.setHeader("Content-Type", "application/json");
+  if (req.method === "GET" && req.url.startsWith("/api/rest/v4/search/")) {
+    const q = new URL(req.url, "http://x").searchParams.get("q") || "";
+    return res.end(JSON.stringify(/Acme/.test(q) ? { count: 3, results: [
+      { caseName: "Doe v. Acme Rentals LLC", court: "N.D. Ga.", docketNumber: "1:24-cv-00123", dateFiled: "2024-03-01", dateTerminated: "2025-01-15", party: ["Jane Doe", "Acme Rentals LLC"], docket_absolute_url: "/docket/111/doe-v-acme-rentals-llc/" },
+      { caseName: "Roe v. Acme Rentals LLC", court: "M.D. Ga.", docketNumber: "5:25-cv-00456", dateFiled: "2025-06-02", party: ["Richard Roe", "Acme Rentals LLC"], docket_absolute_url: "/docket/222/roe-v-acme-rentals-llc/" }
+    ] } : { count: 0, results: [] }));
+  }
+  if (req.method === "GET" && req.url.startsWith("/v0.4/companies/search")) {
+    return res.end(JSON.stringify({ results: { total_count: 1, companies: [{ company: {
+      name: "ACME RENTALS LLC", company_number: "21000123", jurisdiction_code: "us_ga", current_status: "Active/Compliance", company_type: "Domestic Limited Liability Company",
+      incorporation_date: "2019-04-02", registered_address_in_full: "100 Peachtree St, Atlanta, GA 30303", agent_name: "Registered Agents Inc", agent_address: "5 Agent Way, Atlanta, GA",
+      opencorporates_url: "https://opencorporates.com/companies/us_ga/21000123" } }] } }));
+  }
   const text = new URLSearchParams((await readBody(req)).toString("utf8")).get("text") || "";
   const results = [...text.matchAll(/(\d+) Ga\. App\. (\d+)/g)].map(m => ({
     citation: m[0], start_index: m.index, end_index: m.index + m[0].length, error_message: "",
@@ -83,6 +98,8 @@ http.createServer(async (req, res) => {
   res.end(JSON.stringify(results));
 }).listen(COURTLISTENER_PORT, "127.0.0.1");
 process.env.COURTLISTENER_URL = `http://127.0.0.1:${COURTLISTENER_PORT}`;
+process.env.OPENCORPORATES_URL = `http://127.0.0.1:${COURTLISTENER_PORT}`;
+process.env.OPENCORPORATES_API_TOKEN = "test-token";
 // A web site to capture (issue #210): /old redirects to /post; /save/... stands in for the Internet Archive
 http.createServer((req, res) => {
   if (req.url === "/old") { res.writeHead(302, { Location: "/post" }); return res.end(); }
