@@ -1,315 +1,87 @@
 # OpenCase
 
-**A case workspace for civil lawsuits, from magistrate court to superior and federal court.** Gather your evidence, build a chronology that cites it, track discovery and deadlines, draft pleadings and export a court-ready binder, for represented parties and people representing themselves. AI is optional: connect a local model or your own provider key and it can read the other side's answer, ingest discovery and work through the case with you.
+**Your whole lawsuit in one place: evidence, chronology, discovery, deadlines and trial prep, with an AI agent that does the grunt work.**
 
-![The OpenCase workspace: documents with tags on the left, actions required and the clerk calendar in the middle](docs/screenshots/workspace.png)
+Built for civil cases from magistrate court to superior and federal court, for lawyers and for people representing themselves. Open source, self-hosted, and the AI is optional: bring a local model or your own key.
 
-**Contents:** [What it does](#what-it-does) · [Try it](#try-it) · [Run it](#run-it) · [Guide](#guide) · [AI features](#ai-features) · [MCP server](#mcp-server) · [Development](#development) · [License](#license)
+![The OpenCase workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
-## What it does
+[Try the demo](#try-it) · [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md)
 
-### Evidence in one tagged list
+---
 
-Drop in PDFs, images, Word documents, text files or recordings. Each becomes an exhibit with page images, extracted text, Bates numbers and the file's own metadata (date taken, camera, GPS, PDF author, SHA-256). A category tag marks a document as evidence, the other side's answer or a discovery document, and your own tags ("Key", "Damages") let you filter and sort. See [Documents](#documents).
+## Every fact, pinned to its proof
 
-<img src="docs/screenshots/documents.png" alt="The document list: category and tag filters, sort, Bates range and exhibit cards with tags" width="330">
+Drop in PDFs, photos, Word files, texts or recordings. Each becomes a Bates-numbered exhibit with page images, searchable text (scans included, via OCR) and its own metadata. Build a chronology where every event cites the exact page that proves it, and see at a glance what the other side admits or denies.
 
-### A chronology that cites its evidence
+![Chronology events citing exhibit pages, with admitted and denied statuses](docs/screenshots/chronology.png)
 
-Every fact in the chronology can cite exhibit pages: type `#` to pick one, and the citation becomes a tag that jumps to that page. Type `§` to cite a statute or court rule: the Georgia Code titles and sections, the Uniform Superior Court Rules and the Federal Rules of Civil Procedure are built in. Each event tracks who asked the other side to admit it and their response (admitted, denied, objected), so the chronology doubles as your requests for admission.
+## Discovery and production without the paper chase
 
-![Chronology events with exhibit citations, admission statuses and responses](docs/screenshots/chronology.png)
+Interrogatories, requests for production and requests for admission on both sides, with due dates that count business days and warnings before anything is deemed admitted. Ingest their PDFs to pull the requests in, link your evidence to each request, and see what's been produced.
 
-### Deadlines, discovery and documents
+![Requests for production with linked exhibits and response deadlines](docs/screenshots/discovery.png)
 
-- **Actions required** lists what needs you now: discovery served on you with its due date, counts without an answer, and exhibits you haven't described. Their requests for admission come first, with the day they are deemed admitted if you don't answer (O.C.G.A. § 9-11-36(a)(2)). Your own requests for admission that they let pass are listed too, with **Treat as admitted** to record them as established facts. An extension can be entered on any request (**Response extended to**), and its due date follows it.
-- **Discovery**: interrogatories, requests for production and requests for admission on both sides, with responses, objections and due dates. Ingest a discovery PDF to pull its numbered requests in ([how](#ingesting-discovery-documents)).
-- **New document** drafts a complaint, requests for admission, interrogatories, requests for production, a good-faith letter or your responses to the other side's discovery, captioned for the case's court. Supported jurisdictions: Georgia, Florida, Alabama, South Carolina, Tennessee and U.S. District Courts.
-- **New document → Certificate of Service** covers discovery, responses, a production (with its Bates range) or a privilege log that you serve rather than file, and cites Uniform Superior Court Rule 5.2 in Georgia. For your own requests, it offers to record its date as their served date, so the other side's response deadline counts from it.
-- **Case law** searches court opinions through CourtListener (Free Law Project).
-- The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
-- Response due dates that land on a weekend or a court holiday move to the next court day, as O.C.G.A. § 1-3-1(d)(3) and Fed. R. Civ. P. 6(a) provide, and the due date says so ("moved from Jul 4, 2026, a Saturday"). Holidays are the U.S. federal holidays; check your court's own closures.
-- **More → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to OpenCase. Importing a newer export updates those entries instead of adding copies.
+One click produces a standard, served-ready zip: each document once, named by Bates range, originals or stamped PDFs, with an index, responses mapped to Bates numbers, privilege log, redactions and confidentiality stamps.
 
-### Every page, full size
+<img src="docs/screenshots/production.png" alt="The Produce evidence dialog" width="420">
 
-Open any page in a viewer with zoom, rotate, page-by-page navigation and the original file to download. See [Viewing pages](#viewing-pages).
+## See the whole case at once
 
-![The page viewer showing an exhibit page at full size](docs/screenshots/page-viewer.png)
+The case board puts claims, elements, facts, exhibits and discovery on one canvas. Connect what proves what, expand any card to read it or flip through its pages, and arrange it all to keep lines from crossing.
 
-### A binder for court
+![The case board with claims, elements, facts and exhibits connected](docs/screenshots/case-board.png)
 
-**Duplicates:** uploading a file the case already has (same SHA-256) asks first: **Skip**, **Add anyway** or **Show the existing one**. A document that is the same file as another, or has the same text (a re-scan), says so on its card, and a production that includes both copies says so when it downloads.
+The proof chart turns it into a checklist for trial: every element of every claim, what proves it, what cuts against it, and the next step to close each gap.
 
-**Damages** (in the Relief section, or More → Damages) itemizes the damages: category, item, date, amount and the exhibit page behind each line. **Find amounts in exhibits** proposes lines from the dollar amounts in the exhibits' text, and you keep or drop each one. It shows totals by category and, if you set a rate, simple prejudgment interest from each item's date (or a start date you choose). **Use total in prayer for relief** puts the total in the prayer for relief, the binder includes the schedule, and the agent can propose lines and read the totals when answering interrogatories about damages.
-**More → People** lists the parties, witnesses, counsel, experts and organizations, with contact details, other names they go by and what they know. **Suggest from case details** proposes the parties and counsel from the caption; in Agent mode the agent proposes the people the documents name. Each person shows where they are mentioned (exhibit pages, chronology facts, discovery). Kept people can go on the case board as cards, **Make witness list** drafts a captioned witness list, the agent uses the list to answer "persons with knowledge" interrogatories, and the privilege log marks exhibits that mention someone listed as counsel.
-**Scanned pages** (images and PDF pages with no text layer) are read with OCR when they're uploaded, in the browser: nothing is sent anywhere, and the OCR library (tesseract.js, about 7 MB) loads from the CDN the first time it's needed. The text is stored on the page marked as OCR, so search, ingest, depositions and the agent can use it; pages OCR found hard to read still go to the AI as images. Turn it off in AI settings to run it on request instead: **Read scanned pages** on a document, **More → Read scanned pages (OCR)** for the whole case, or ask the agent. PDF text now keeps its line breaks.
-**Redaction:** in the page viewer, Annotate → **Redact** (the black bar) marks what to black out. When evidence is produced, an exhibit with redactions goes out as a Bates-stamped PDF with the boxes burned in solid black and labelled "REDACTED - <privilege>", never as its original and never with the text of those pages. The privilege log has a section for each redacted exhibit (the privilege and what is redacted) and lists the redacted pages by Bates number, and the filled-in response says the exhibit is produced with redactions. On screen the box stays see-through, so you can check what it covers.
-**More → Depositions** marks an uploaded transcript with the witness and date, and reads its page:line numbering. Search finds lines across the transcripts, each with its citation ("Hedgehog Dep. 42:2"); pick lines from:to and **Add to chronology** quotes them word for word with the citation and a link to the transcript page. **Draft outline** builds an outline for deposing someone under People: the chronology facts that mention them (denied ones first, to pin down), the exhibits to mark, their discovery answers and earlier testimony. In Agent mode the agent can search and quote transcripts, mark one, and draft an outline with further topics and questions.
-**More → Trial exhibits** picks the exhibits for trial (the first time, the ones the chronology and counts cite are ticked) and numbers them P-1, P-2 … (D-1 … for the defense), apart from the working exhibit numbers. Once numbered, an exhibit keeps its number; ones added later go at the end. **Make exhibit list** drafts a captioned trial exhibit list with number, exhibit, description and Bates range, and blank Offered, Objection and Admitted columns. **Download zip** gives the exhibits named by trial number ("P-1 - … .pdf"). The binder and the exhibit cards show each one's trial number.
+![The proof chart listing each element's status and evidence](docs/screenshots/proof-chart.png)
 
-**Export binder** builds a printable binder: caption, exhibit index with Bates ranges, counts and answers, the chronology and every exhibit page, with each file's details. Print it or save it as a PDF.
+## An agent that works the case with you
 
-**More → Produce evidence** is for answering the other side's requests for production. Choose **For their requests for production** and tick, under each of their requests, the exhibits that answer it. When only part of an exhibit answers a request (a few messages in a long text-message export), type its pages in the box beside it ("2-3, 5"); the production then holds a Bates-stamped PDF of just those pages, and the response cites them ("PLTF-000002 through PLTF-000003 (Exhibit 1, Pg 2–3)"). Leave the box as all pages to produce the whole exhibit. You can do the same for one request straight from the discovery list: each of their requests for production shows what is linked to it ("Produced: Exhibit 1, Pg 2"), with **Link evidence** to choose its exhibits and pages and review the agent's suggestions, and **Suggest evidence** to have the agent suggest them. As is standard, each document is produced **once**, with its own Bates numbers, however many requests it answers: the zip holds the documents named by Bates range, a `Responses by request.csv` listing for each request the documents and Bates ranges produced for it (or "None"), and each empty response filled in with those Bates ranges (untick it to leave them). A document only part of which answers every request it is linked to is produced as the pages they need. In a supplemental production a document already served isn't produced again; the responses cite its earlier Bates numbers. To produce everything in the same output, tick **Also produce the evidence not linked to any request**: those exhibits are added once each, Bates-numbered after the same scheme, and the index lists them as "None (produced in addition)"; the responses stay as they are. Tick **Also copy each document into a folder per request** only if opposing counsel asked for that. After the download it offers to draft your **Responses to Requests for Production**, which answer each request, cite the Bates numbers and end with a certificate of service, to serve with the production. The choices are saved with the case. You can also produce all the evidence, the exhibits with one tag, or ones ticked by hand. By default it holds each exhibit's **original files**, unchanged, renamed by Bates range ("PLTF-000001-000004 Exhibit 1 - lease.docx"). It can instead, or as well, hold a **Bates-stamped PDF** of each exhibit's pages. Or choose **Original files, with Bates numbers stamped on original PDFs**: each original PDF gets its Bates numbers (and any confidentiality legend) drawn on its pages, keeping its text and page size, and other originals go in unchanged. A `Production index.csv` lists what was produced, with each original's SHA-256. An exhibit uploaded before originals were kept is marked "PDF only" and gets the stamped PDF, rebuilt from its page images and text. To produce its original instead, click **PDF only · attach** (or **Attach original** on the exhibit) and pick the file; **attach their originals** takes several files at once and matches each to its exhibit by SHA-256 or file name. A file whose SHA-256 or page count doesn't fit the exhibit is flagged before it is attached.
+Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events, finds missed discovery requests, matches evidence to their RFPs, drafts responses and builds the case board, showing each step, splitting big jobs across subagents, and undoable in one click. It suggests; you decide.
 
-Each download is recorded on the case as a numbered production: date, files, Bates range, exhibits, the requests each answered, anything withheld, and who it went to. **Past productions** in the dialog lists them, and each one's index can be downloaded again. Once there is a past production, **Supplemental** is ticked when producing for their requests: each request gets only the exhibits not yet produced for it, which is your duty to supplement. If an exhibit's pages or Bates numbers have changed since it was produced, the dialog says so. The agent can make supplemental productions too.
+<p>
+<img src="docs/screenshots/chat-agent.png" alt="The agent working on the case in the chat" width="49%">
+<img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
+</p>
 
-Under a protective order, open **Confidentiality** in the same dialog and designate exhibits *Confidential* or *Confidential – attorneys' eyes only*: the legend is stamped next to the Bates number on PDF pages, added to file names ("… - AEO.pdf") and listed in the index.
+## Court-ready output
 
-**More → Privilege log** marks exhibits withheld as privileged. For each one you give the privilege asserted, the date, type, author and recipients (filled in from the file's metadata where it has them), and a description that doesn't reveal the privileged content. When evidence is produced, a withheld exhibit is replaced by a slip sheet stamped with its Bates number, the zip includes `Privilege log.csv`, and a filled-in response says which documents were withheld. **Save and download log** gives the log on its own.
+Draft pleadings and discovery from the case, total damages with each amount tied to an exhibit page, and export a captioned binder with exhibit index, trial exhibit list and witness list.
 
-![The case binder preview with the caption and exhibit index](docs/screenshots/binder.png)
+<p>
+<img src="docs/screenshots/binder.png" alt="The case binder preview" width="49%">
+<img src="docs/screenshots/damages.png" alt="The damages table with totals" width="49%">
+</p>
 
-### Case board and proof chart
+## And more
 
-**More → Case board** is a canvas for pinning down proof before trial. Put each claim on it with the elements you must prove (**Add every claim with its usual elements** starts you off, and you can edit them), then add facts, exhibits and discovery from **Add to board**. Drag from a card's ● handle onto another card to connect them, and say how: *proves*, *supports*, *contradicts*, *authenticates*, *witness to* or *related*. Drag cards to arrange them, drag the background to pan and use the wheel to zoom, or use **Arrange**:
-
-- **Fewest crossings** tries the arrangements below, untangles each, and keeps the one whose lines cross least (it says which, and how many lines still cross or run behind a card).
-- **By claim**: each claim with its elements down the side and their evidence beside them.
-- **Flow**: claims → elements → evidence → what backs that up, left to right, each column ordered to keep lines short and uncrossed.
-- **Mind map**: each claim in the middle of its own map, its elements around it and their evidence around those.
-- **Spread out**: each connected group of cards drawn together and the groups packed side by side.
-- **Timeline**: facts left to right by date, with what each connects to beneath it.
-- **By kind**: a column for each kind of card.
-
-Every arrangement uses the cards' real sizes, so nothing overlaps, and cards glide to their new places.
-
-Expand a card with its ▸ button, by double-clicking it, or with Enter when it has focus. An expanded card is wider and shows the item in full: a fact's date, text and response; an exhibit's description, relevance, file and tags, a thumbnail of each page (the pages its connections cite are marked; click one to open it in the page viewer, which also plays recordings), a **View** button and the **Original** download; a claim's elements with their status; a request or interrogatory with its answer; a person's role, contact and what they know. Facts, elements, claims, requests and notes show the **Evidence** behind them as thumbnails: the exhibit pages their text cites and the pages of the exhibits they're linked to. A collapsed exhibit card shows its first page. Every card also lists every connection, with the kind of link, the pages it cites and the reason given for it; click one to jump to that card. **Show in the case** closes the board and highlights the fact or exhibit where it lives in the case. Expanding pushes the cards below it out of the way, **Expand all** and **Collapse all** in the toolbar change every card shown (and re-arrange the board), and which cards are expanded is saved with the case.
-
-A link from an exhibit can cite its pages: the link's label then shows them (**Pg 2–3**), and clicking that opens the page. Select a link to type or change its pages. Interrogatories and requests for production go on the board with their answers, and requests for admission are the chronology's facts, with their Admitted or Denied response. **Build with agent** cites the exhibit pages that show each point rather than the whole exhibit, and links the interrogatory answers that bear on an element. The proof chart lists exhibits with their pages ("Exhibit 3, Pg 2–4") and discovery with its answer.
-
-Each element shows where it stands: **Admitted** (an admitted fact proves it), **Supported**, **Disputed** (something contradicts it, or the fact proving it is denied) or **No proof yet**. The **Proof chart** tab lists every element of every claim with its admissions, exhibits, facts and discovery, what cuts against it, and a next step for each gap; **Print / save as PDF** puts it in your trial binder. **Build with agent** has the agent do the work while you watch, with the chat floating beside the board. It gives each claim its elements, puts the facts, admissions, exhibits and discovery on the board and connects them to what they prove or contradict, adds notes for open questions, arranges the board by claim and tells you where the gaps are. Links the evidence clearly shows are made outright. Judgment calls come as dashed suggestions you accept (✓) or reject (✕), or tell the agent to accept or reject. You can also ask it in the chat for anything else on the board ("link Exhibit 4 to the damages element", "drop element 2 of Count 3"), and **Undo the agent's changes** takes back a whole run.
-
-### The chronology as a story on a globe
-
-**More → Export chronology as a story (God's Eye View)** saves the chronology as a scene file for [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view), an open-source 3D globe. Each event becomes a camera shot, titled with its date and text. Import the file in God's Eye View's Scenes panel to play the events in order.
-
-An event's place comes from its **Location** (in the event's edit form: coordinates such as `33.7490, -84.3880`, or a pasted Google Maps link), or else from the GPS in the metadata of the first photo exhibit it cites. An event with neither is shown at the place of the event before it. Nothing is looked up online.
-
-### Chat and an agent that works on the case
-
-With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed, answering requests for production and suggesting what proves each claim on the case board, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
-
-<img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
-
-### Saved, shared and yours
-
-Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the whole case as JSON, and the short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
-
-**Save to cloud** keeps the copy it replaces, and **More → Cloud versions** lists those earlier copies (the last 20 saves, and the last save of each day for 30 days) to load any of them. If the cloud copy was saved from another device or browser since this one last synced, Save to cloud asks before replacing it.
+- **Full-size page viewer** with zoom, annotations and the original file
+- **Depositions**: search transcripts, quote with page:line cites, draft outlines
+- **People** in the case, linked to every page that mentions them
+- **Undo and history**, plus cloud saves with version history
+- **Share links**, calendar export, the chronology as a story on a globe
+- **Light and dark** themes, works on a phone
 
 ![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
 
 ## Try it
 
-To look around without real data, choose **More → Sample matters** in the workspace. There is one represented-by-counsel matter and one self-represented matter, and every name and detail in them is fictional.
+Open `/demo` on any OpenCase server to explore a full fictional case with no account. Nothing is saved. In the app, **More → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
 
-Visitors who are not signed in see the sales page at `/`. Its demo links open `/demo`, the full workspace on one of the fictional demo cases, with no account. Nothing done in the demo is saved or uploaded.
-
-**More → Demo cases** loads four fuller cases based on public-domain fairy tales (Three Little Pigs, Goldilocks, Jack and the Beanstalk, Hansel and Gretel). Between them they cover plaintiff and defendant sides, represented and self-represented filers, and all three court types. Each has counts with answers, a chronology with mixed admission statuses, discovery, and exhibits with small generated pictures. The data is in `modules/demo-cases.js`. Signed-in users can also read it as JSON from `GET /api/demo-cases` and `GET /api/demo-cases/:key`.
-
-## Run it
-
-**Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **More → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.
-
-### Locally
+## Get started
 
 ```bash
 npm install
 npm run start
 ```
 
-Open http://localhost:13641. The first account you register becomes the admin; later accounts wait for the admin to approve them at `/admin`.
+Open http://localhost:13641. The first account you register becomes the admin.
 
-### Docker
-
-Create a `.env` file next to `docker-compose.yml` (it is git-ignored):
-
-```
-JWT_SECRET=<long random value>
-```
-
-Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
-
-### Configuration
-
-| Variable | Default | Notes |
-| --- | --- | --- |
-| `JWT_SECRET` | random per run (development only) | **Required** when `NODE_ENV=production`; the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it logs everyone out. |
-| `AI_KEY_SECRET` | random, saved in `data/ai-key-secret` | Encrypts the AI provider API keys stored on the server (see [AI features](#ai-features)). Set it explicitly in Docker or anywhere `data/` may be rebuilt. Changing it makes saved keys unreadable, so they have to be entered again. |
-| `PORT` | `13641` | |
-| `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |
-| `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. Raise it if you add long video recordings as exhibits. |
-| `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
-| `CASE_VERSIONS_KEEP` | `20` | Earlier cloud saves kept per account (More → Cloud versions). |
-| `CASE_VERSION_DAYS` | `30` | Also keep the last save of each day for this many days. |
-
-## Guide
-
-### The workspace in tabs
-
-The case workspace in the middle is split into tabs, so a large case isn't one long scroll: **Overview** (actions required, documents, case details), **Chronology**, **Claims & relief**, **Discovery**, **Court & clerk** and **All** (every section, as before). Each tab shows how many items it holds, the bar stays at the top while you scroll, and arrow keys move between tabs. The tab you pick is remembered in this browser. Links that jump to something, such as a fact from the case board, a response from Actions required or a search result, switch to its tab.
-
-### Documents
-
-Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Each document carries tags:
-
-- **A category tag**: Evidence, Answer (the other side's answer) or Discovery. Every document has exactly one, and it decides how OpenCase treats the document: exhibits get Bates numbers, the answer can be read into the timeline and counts, discovery documents can be ingested. Click it to move the document to another category; its pages, original files, notes and other tags go with it. Exhibits are renumbered, and a document made the answer when there already is one adds its pages to that answer.
-- **Your own tags** ("Medical", "Key"), added with **+ Tag** and removed with ×. Clicking a tag shows only the documents that have it. **Manage tags** renames (renaming onto another tag merges them), recolors or deletes a tag on every document at once.
-
-The buttons above the list filter by category or by tag, each with a count. **Sort by** orders the list by category, name, page count or tag. Tags are searched by Ctrl+F and listed with each exhibit for the AI.
-
-Cases saved before tags existed (with separate exhibit, answer and discovery lists) open as before: they are converted when they load, and keep everything.
-
-### Viewing pages
-
-Every page of an exhibit, the answer, a discovery document or a court document has a **View** button (the expand icon); clicking the thumbnail does the same. It opens the page at full size in a viewer with previous / next page (arrow keys), zoom (buttons, `+` / `-` / `0`, ctrl + wheel, pinch), drag to move a zoomed page (Shift + arrows from the keyboard), rotate 90° (`R`), a download button for the original file, and close (Esc, the backdrop or the close button). Pages that are only text show the extracted text instead. Zoom and rotate are CSS transforms, so a large scan is decoded once. The code is in `modules/open-page-viewer.js` and the other `page-viewer-*.js` files.
-
-### Exhibit metadata
-
-When an exhibit file is uploaded, OpenCase reads the details stored inside the untouched original (not the page images made from it) in the browser and saves them on the exhibit:
-
-- Images: date taken, camera make and model, lens, software, orientation, size in pixels, GPS position, artist and copyright (read with [exifr](https://github.com/MikeKovarik/exifr) 7.1.3).
-- PDFs: title, author, subject, keywords, creator, producer, created and modified dates, page count (read with pdf.js).
-- Every file: name, type, size, last modified time and SHA-256.
-
-The details show in a collapsible **File metadata** panel on each exhibit and print in a **File details** block on the first page made from each file in the exported binder. GPS is shown as coordinates only; no map is loaded. A file with nothing embedded, or one that can't be read, still gets its file details.
-
-Exhibits uploaded before this existed show **Read metadata** in the document list; it reads the stored originals on request. Exhibits with no stored original can't be read.
-
-### Reading the answer
-
-When you make a document the other side's answer (with its category tag) or press **Read the answer** on it, OpenCase reads its text and proposes updates to the case:
-
-- Each timeline item (these are the requests for admission, numbered in timeline order) can move to Admitted, Denied or Objected, with a note quoting the answer and its page.
-- Each count gets the answer's response and any affirmative defenses in its answer field. Defenses aimed at the whole complaint are added to every count.
-
-The text comes from the PDF's text layer. A scanned page with no text layer is read from its image by the AI model, which needs a provider and model that accept images; pages that can't be read are listed in the review. Long answers are sent in parts of about 6,000 characters, so they fit a local model's context. Only short text goes to the AI (timeline events, count titles and descriptions, the answer text), never exhibit images or the saved case.
-
-A review window lists every proposed change with the current value, the proposed value and the quoted source. Accept or reject them one by one or all at once. Nothing is written until you choose **Apply selected changes**, and changes that would replace a status or answer you already entered start unchecked. Reading the same answer again only proposes what is still different. When you are the defendant, only the timeline is updated, because the counts hold your own answer.
-
-### Ingesting discovery documents
-
-Each discovery document (a document whose category tag is **Discovery**) has an **Ingest** button. It reads the document and proposes its numbered requests for the case:
-
-- Interrogatories and requests for production go to the interrogatories and requests for production lists.
-- Requests for admission go to the timeline, where each item is a request for admission.
-
-The requests are found by their numbering ("INTERROGATORY NO. 3:", "REQUEST NO. 2:", or numbered paragraphs under a section heading), so Ingest works with no AI model connected. Definitions, instructions, the signature block and the certificate of service are left out. With a model connected, it reads the same text in parts and adds requests the numbering missed; a request the document's own words don't support is dropped, and one that is reworded is flagged. Scanned pages are read from their image, as for the answer.
-
-A review window lists every request with its kind, its page (the page button opens the page) and editable text. It also asks who served the requests and when. Both are read from the title and the certificate of service when the document gives them, and default to the other side. The date served sets when our response is due. Nothing is added until you choose **Add selected**.
-
-A set of answers ("Defendant's Answers to Plaintiff's First Interrogatories") can be ingested too. Each request comes with the response the document gives. When the case already has that request with no response, the response is filled in on it instead of adding a second copy. A request the case already has starts unchecked, so ingesting the same document twice adds nothing.
-
-Each ingested request keeps the number it was served with. A request missed at ingest and added later, or one that is deleted, doesn't renumber the others. If a section's numbers skip or repeat ("Their requests for production: No. 2 is missing."), a note under its header says so. Editing an item lets you set its number by hand; left empty, it follows the item before it.
-
-The logic is in `modules/discovery-ingest.js`. `node test-fixtures/make-discovery-pdfs.js` writes two sample PDFs to try it with: a set of requests served by the defendant and the defendant's answers to the plaintiff's interrogatories.
-
-## AI features
-
-Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
-
-| Provider | Where the call is made | Needs |
-| --- | --- | --- |
-| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-e4b` | LM Studio running with its local server on and a model loaded |
-| OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
-| Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
-| Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
-| Custom endpoint | From the OpenCase server | The address of any OpenAI-compatible server (include `/v1`, for example `https://openrouter.ai/api/v1` or an Ollama or vLLM server) and a model name. The key is optional. |
-
-In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
-
-The AI doesn't read new uploads on its own: each document has its own button for that (**Analyze** on an exhibit, **Read the answer**, **Find dates** on a clerk document, **Ingest** on a discovery document). To have every upload read straight away, as before, tick **Run AI on new uploads automatically** in AI settings.
-
-With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
-
-### Chat and Agent mode
-
-While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
-
-- **Chat** answers questions. It can read the case (every document page by page, the chronology, discovery and search) but changes nothing.
-- **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or click one of its skills above the chat: **Analyze case**, **Check the chronology**, **Find missed discovery requests**, **Match evidence to their RFPs** and **Build the case board**. **All skills…** (or **What can the agent do?** in Chat mode) lists everything it can do, grouped, with a **Run** button each; a skill marked **Fill in** puts its prompt in the chat box with the part to fill in (an exhibit, a document, a name) selected. It starts from what the case still needs (the **Actions required** list) and can:
-  - have the AI look at an exhibit again, updating its description and relevance;
-  - add an event to the chronology, citing the exhibit pages that show it (it won't add one that is already there);
-  - cite an exhibit in an existing event;
-  - put a custom tag on an exhibit, such as "damages";
-  - find discovery requests the **Ingest** button missed. Ask, for example, "find the interrogatories that weren't ingested". It checks each discovery document against the case, reads the pages where a number is missing, and adds the request in its numbered place, or fills in a response the case lacks. It only adds wording the document actually contains;
-  - run **Ingest** on a discovery document for you, showing you the same review the button does;
-  - find responses to any discovery request, both sides, all three kinds. Ask, for example, "find their responses to our requests for admission" or "suggest answers to their interrogatories". It quotes the other side's responses word for word from their answers, or drafts yours from the case, and shows them in the same review as **Suggest responses**, saying where each came from. Only what you keep is written, and only to requests without a response;
-  - answer the other side's requests for production. Ask, for example, "answer their requests for production and give me the files". It reads each request and the exhibits and **suggests** the ones that answer it (or, with **Suggest evidence** on one of their requests in the discovery list or in Produce evidence, just that request), each with a one-line reason, reading long exhibits page by page and naming just the pages that answer when only part of one does (you can widen it to the whole exhibit before accepting). Suggestions don't count until you accept them: **More → Produce evidence** (or **Review** on the agent's step) shows them first under each request, dashed, with the reason; tick one to accept it, **Reject** it, or **Accept all suggestions**, then **Save choices** or download. A rejected exhibit isn't suggested again for that request. You can also tell the agent to accept its suggestions or to link exhibits you name. From the linked exhibits it writes the responses still blank (what was produced, or that nothing responsive exists), can set the Bates numbering when you ask, and downloads the production zip. It never changes a response you've written, and it asks you when an exhibit's fit or an objection is a judgment call. It can also withhold exhibits you name as privileged, writing their privilege log entries, and download the log.
-
-  Each step shows in the chat with a **Show** link to the document or event. When a decision is yours it asks you in the chat; your reply carries on the work.
-
-For work on many items (every request for production, every exhibit), the agent can hand each one to its own **subagent**: a fresh conversation with just that task, so the model's whole attention goes to it. Ask for it ("use a subagent for each RFP") or pick **One subagent per item** under All skills. By default it hands out at most 10 tasks per request and runs 3 subagents at the same time; change both (or tick **Unlimited**) under **Agent limits, per message** in AI settings, and set *at the same time* to 1 to run them one after another, for a local model that can only answer one request at a time. Subagents show their steps in the chat, and report a short summary back to the agent, which then answers you. They share the message's limits on changes, **Stop** and **Undo the agent's changes**, and each may take as many steps as one message allows.
-
-By default each message to the agent may take 30 steps, re-analyze at most 6 times (one exhibit at most twice) and make at most 100 other changes, which covers a full set of requests for production. Change any of these, or tick **Unlimited**, under **Agent limits, per message** in AI settings. If it runs out of steps or changes, it says what is left: reply **continue** and it carries on. Looking at the same pages again with the same question replaces the earlier result instead of adding a copy. **Stop** ends the run after the step it is on. The agent's steps also appear in the Activity panel.
-
-Agent mode replaces the former **Analyze case** button. Answers given to that button's questions in older cases are still passed to the chat.
-
-### How keys are stored
-
-- Keys are never kept in the browser, in `localStorage` or in the case file. After you save one, the browser only learns that a key exists.
-- The server stores them per user, encrypted with AES-256-GCM, in the `ai_settings` table of `data/users.db`. The encryption secret is `AI_KEY_SECRET`, or if that is not set, a random value created on first run in `data/ai-key-secret`. Back up or set the secret along with `data/`, or saved keys cannot be read after a restore.
-- Cloud calls go through `POST /api/ai/chat`, which needs a signed-in account and uses the saved key. Cloud answers arrive all at once, so the activity log shows the finished reply instead of streaming it.
-- A custom endpoint is called by the server, so it can reach addresses the server can reach (for example a model on the same network). Addresses that are not `http(s)` or that point at cloud metadata services are refused. In Docker, `localhost` means the container; use `host.docker.internal` for a model running on the host.
-
-### Errors
-
-Settings and AI actions report plain messages: a rejected key, a rate limit (with the wait time when the provider gives one), a model that was not found, a provider outage, or no answer within two minutes.
-
-## MCP server
-
-`mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as OpenCase and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](mcp/README.md).
-
-## Development
-
-### Tests
-
-```bash
-npm test
-```
-
-The unit tests run with Node's built-in test runner and make no network calls: AI providers are tested against a mocked `fetch`. They cover the provider request and response mapping (JSON schema output, image attachments, errors), reading the answer (chunking, mapping, merging, review changes), discovery ingestion, the document list and its tags, the chat agent's tools and limits, browser storage and more. The metadata tests read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`). `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try reading the answer with.
-
-### Browser tests
-
-```bash
-npx playwright install chromium   # once
-npm run test:e2e
-```
-
-The browser tests in `test/e2e/` drive the real app in Chromium with Playwright Test. They start their own server with a throwaway data folder and sign each test in as a new account. No AI model is needed: the chat agent test answers the model's requests with a scripted fake in the browser. They cover opening cases saved by older versions, uploads and the Page buttons, categories and custom tags, filters and export, and an agent run. A test fails on any page or console error. An accessibility check runs axe-core (WCAG 2.1 A and AA) over the workspace, the page viewer, a dialog, the chat panel and the login and sales pages, in the light and dark themes. Without internet access, set `E2E_LIB_DIR` to a folder whose `node_modules` holds the CDN libraries (pdfjs-dist, mammoth, idb-keyval, fflate, exifr).
-
-GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). When a browser test fails, the run keeps its Playwright report and traces as an artifact.
-
-### AI eval
-
-```bash
-npm run eval                                   # LM Studio at localhost:1234 with its loaded model
-OPENCASE_EVAL_API_KEY=... npm run eval -- --provider openai --model gpt-4o
-npm run eval -- --runs 3 --only answer         # repeat, or run one feature's tasks
-```
-
-The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. `npm run eval` runs the real pipelines for reading the answer, ingesting discovery and finding clerk dates on fictional fixtures with known right answers (the sample PDFs in `test-fixtures/` and the Three Little Pigs demo), scores the replies and writes a Markdown report to `eval-results/`. It only runs when you run it, never in CI. `--mock` replies with the expected answers, to check the scoring without a model.
-
-### Screenshots
-
-The pictures in this README are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.
-
-### Architecture
-
-OpenCase is an Express server (`server.js`) and a browser front end built from native ES modules: one small, single-purpose file per feature in `./modules`, with styles split the same way in `./styles`. There is no build step.
-
-If you are a **developer** or an **AI coding agent** (Cursor, Windsurf, Copilot, Claude Code and so on), read [AGENTS.md](./AGENTS.md) before writing code or opening a pull request. The key rules:
-
-* **Scope binding:** all functions attach to `window` (`window.myFunction = function myFunction() {}`), so inline HTML event handlers can reach them.
-* **Global state:** shared state variables belong in `./modules/globals.js` and are attached to `window`.
-* **New modules:** put new functions in `./modules/<feature-name>.js` and register the file in `./modules/index.js`.
-* **DOM and event listeners:** app setup and event listeners belong in `./modules/init.js`.
-* **Shared with Node:** pure logic that `server.js` or the tests also load (for example `modules/ai-providers.js`) uses the dual-format wrapper described in AGENTS.md. Nothing front-end lives at the repo root except `main.js`.
+With Docker, put `JWT_SECRET=<long random value>` in a `.env` file and run `docker compose up -d --build`. Configuration, the MCP server and tests are in [DEVELOPMENT.md](docs/DEVELOPMENT.md); every feature is explained in the [guide](docs/GUIDE.md).
 
 ## License
 
-OpenCase is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+[GNU Affero General Public License v3.0](LICENSE).
 
 OpenCase is not a law firm and does not give legal advice. Check every draft, deadline and AI answer yourself, or with a lawyer, before you rely on it or file it.
