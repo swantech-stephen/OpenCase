@@ -68,7 +68,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
       ${tags.map(t => `<option value="tag:${esc(t.name)}">Evidence tagged “${esc(t.label)}” (${all.filter(e => CaseDocs.hasTag(e.ex, t.name)).length})</option>`).join("")}
     </select>
     <div class="production-requests" ${requests.length ? "" : "hidden"}>
-      <small class="field-hint">Open each request and tick the exhibits that answer it. The zip gets a folder per request, and the choices are saved with the case.</small>
+      <small class="field-hint">Open each request and tick the exhibits that answer it. Each document is produced once, with its own Bates numbers, and each request's response cites them. The choices are saved with the case.</small>
       ${suggestedCount ? `<div class="production-suggestions-bar" role="note"><span>The agent suggested ${suggestedCount} exhibit${suggestedCount === 1 ? "" : "s"}, shown first under each request with its reason. Tick one to accept it, or reject it.</span> <button type="button" class="btn btn-action" data-accept-all>Accept all suggestions</button></div>` : ""}
       <div class="production-list">
         ${requests.map((r, ri) => `
@@ -77,7 +77,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
             ${requestRows(r, ri)}
           </details>`).join("")}
       </div>
-      <label class="production-row production-fill"><input type="checkbox" id="productionFill"> Fill in empty responses with what was produced (“Responsive documents are produced as PLTF-000001 through …”)</label>
+      <label class="production-row production-fill"><input type="checkbox" id="productionFill" checked> Fill in empty responses with the Bates numbers produced for each request (“Responsive documents are produced as PLTF-000001 through …”)</label>
+      <label class="production-row"><input type="checkbox" id="productionFolders"> Also copy each document into a folder per request (only if opposing counsel asked for it: documents answering several requests appear more than once)</label>
     </div>
     <fieldset class="production-list production-exhibits" aria-label="Exhibits to produce" ${requests.length ? "hidden" : ""}>
       ${all.map((e, i) => exhibitRow(e, `data-index="${i}"`, true)).join("")}
@@ -231,18 +232,33 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     exhibits: forRequests ? null : boxes.filter(b => b.checked).map(b => keys[Number(b.dataset.index)]),
     format,
     fill: forRequests && form.querySelector("#productionFill").checked,
+    layout: forRequests && form.querySelector("#productionFolders").checked ? "folders" : "single",
     supplemental: Boolean(form.querySelector("#productionSupplemental")?.checked)
   });
   notify(outcome.message, outcome.ok && !outcome.fellBack.length ? "info" : "error");
+  // What gets served with the production: the written responses citing the Bates numbers
+  if (outcome.ok && forRequests && typeof draftDiscoveryResponses === "function") {
+    const note = document.createElement("div");
+    note.innerHTML = `<p>Serve your written <strong>Responses to Requests for Production</strong> with the production: they answer each request and cite the Bates numbers produced for it${outcome.filled ? ` (${outcome.filled} response${outcome.filled === 1 ? " was" : "s were"} just filled in)` : ""}, and end with a certificate of service.</p>`;
+    const draft = await openDialog({
+      title: "Serve the written responses",
+      content: note,
+      actions: [{ label: "Not now", value: "no" }, { label: "Draft the responses", value: "yes", variant: "primary" }]
+    });
+    if (draft === "yes") draftDiscoveryResponses("documentRequests");
+  }
 };
 
 /**
  * Builds the production zip and downloads it. With `forRequests`, every exhibit linked to one of their requests for
- * production, in a folder per request; otherwise the exhibits whose keys are in `exhibits`. `format` is "originals",
+ * production. The standard `layout` "single" produces each document once, with its own Bates numbers, and the
+ * responses and Responses by request.csv cite them per request (a document answered only in part by every request
+ * it answers is produced as the pages any of them need); "folders" also copies it into a folder per request. Otherwise the exhibits whose keys are in `exhibits`. `format` is "originals",
  * "pdf" or "both"; `fill` fills each empty response with what was produced. Used by the dialog and the chat agent.
  * Returns { ok, message, exhibits, files, fellBack, filled, answered, requests, zipName }.
  */
-window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false } = {}) {
+window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false, layout = "single" } = {}) {
+  const single = layout !== "folders";
   if (!["originals", "stamped", "pdf", "both"].includes(format)) format = "originals";
   const all = ProductionExport.plan(caseData);
   const keys = all.map(e => ProductionExport.keyOf(e.ex));
@@ -265,7 +281,26 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     return parts.get(id);
   };
   all.forEach(e => { delete e.requests; });
-  if (forRequests) {
+  // Single copy: what is produced for each exhibit, whole when any request wants it whole, else every page any
+  // request wants. A request's own pages are cited from it (their Bates numbers are the same).
+  const producedFor = new Map();   // key -> entry
+  if (forRequests && single) {
+    if (!requests.length) return fail("The case has no requests for production from the other side.");
+    const wants = new Map();       // key -> null (whole) or Set of pages
+    requests.forEach(r => r.exhibits.forEach(k => {
+      if (keys.indexOf(k) === -1) return;
+      const pages = (r.pages && r.pages[k]) || [];
+      if (!pages.length) wants.set(k, null);
+      else if (wants.get(k) !== null) wants.set(k, new Set([...(wants.get(k) || []), ...pages]));
+    }));
+    wants.forEach((pages, k) => {
+      const entry = ProductionExport.partOf(all[keys.indexOf(k)], pages ? [...pages].sort((a, b) => a - b) : []);
+      entry.requests = requests.filter(r => r.exhibits.includes(k)).map(r => r.number);
+      producedFor.set(k, entry);
+    });
+    chosen = [...producedFor.values()].sort((a, b) => a.index - b.index);
+    if (!chosen.length) return fail("No exhibits are linked to any of their requests yet. Tick the exhibits that answer each request first.");
+  } else if (forRequests) {
     if (!requests.length) return fail("The case has no requests for production from the other side.");
     const highest = Math.max(1, ...requests.map(r => r.number));
     requests.forEach(r => {
@@ -286,11 +321,13 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   // A supplemental production leaves out what earlier productions already held (#114)
   let alreadyProduced = [];
   if (supplemental) {
-    const sup = ProductionHistory.supplemental(caseData, chosen, forRequests);
+    // With a single copy, a document served before isn't served again: the responses cite its Bates numbers.
+    // With folders, it is copied into the folder of each request it newly answers.
+    const sup = ProductionHistory.supplemental(caseData, chosen, forRequests && !single);
     alreadyProduced = sup.dropped;
     chosen = sup.keep;
     if (!chosen.length) return fail("Everything selected has already been produced. Untick Supplemental to produce it again.");
-    if (forRequests) {
+    if (forRequests && !single) {
       const highest = Math.max(1, ...requests.map(r => r.number));
       chosen.forEach(e => folders.set(e, requests.filter(r => e.requests.includes(r.number)).map(r => ProductionExport.folderFor(r.number, r.text, highest))));
     }
@@ -301,7 +338,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   for (const entry of chosen) {
     const made = await productionFiles(entry, format, stats);
     entry.produced = [];
-    const places = forRequests ? folders.get(entry) : [""];
+    const places = forRequests && !single ? folders.get(entry) : [""];
     places.forEach(folder => made.forEach(f => {
       const name = folder ? `${folder}/${f.name}` : f.name;
       files[name] = [f.bytes, { level: f.level }];
@@ -314,13 +351,21 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (ProductionExport.needsPrivilegeLog(chosen)) files["Privilege log.csv"] = fflate.strToU8(ProductionExport.privilegeLogCsv(chosen));
 
   let filled = 0;
-  // The entry produced for a request's exhibit: the pages linked for that request, else the whole exhibit
+  // The entry cited for a request's exhibit: the pages linked for that request, else the whole exhibit. With a
+  // single copy it is cited even when an earlier production (supplemental) already served it.
   const entryOf = (key, r) => {
+    if (single && forRequests) {
+      if (!producedFor.has(key)) return null;
+      const entry = entryFor(key, r);
+      const made = producedFor.get(key);
+      if (entry) entry.produced = made.produced || [];
+      return entry;
+    }
     const entry = r ? entryFor(key, r) : chosen.find(e => e.ex.uid === key);
     return entry && chosen.includes(entry) ? entry : null;
   };
   if (forRequests) {
-    files["Responses by request.csv"] = fflate.strToU8(ProductionExport.requestsCsv(requests, entryOf));
+    files["Responses by request.csv"] = fflate.strToU8(ProductionExport.requestsCsv(requests, entryOf, { folders: !single }));
     if (fill) {
       requests.forEach(r => {
         const item = caseData.documentRequests[r.index];
@@ -359,6 +404,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
   if (stats.redacted && stats.redacted.length) notes.push(`${stats.redacted.join(", ")} ${stats.redacted.length === 1 ? "was" : "were"} produced as PDF with the redactions burned in (not the original), and Privilege log.csv lists the redacted pages.`);
   if (stats.unstamped.length) notes.push(`Couldn't stamp the original PDF of ${stats.unstamped.join(", ")} (it may be encrypted or damaged), so it was produced unstamped.`);
+  if (forRequests && single) notes.push("Each document is in the zip once; Responses by request.csv and the responses cite its Bates numbers for every request it answers.");
   if (stats.partial && stats.partial.length) notes.push(`${stats.partial.join("; ")}: only those pages answer ${stats.partial.length === 1 ? "its request" : "their requests"}, so ${stats.partial.length === 1 ? "they were" : "each was"} produced as a Bates-stamped PDF of the pages (an original can't be split).`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
   // The same document twice in one production (#124)

@@ -187,12 +187,13 @@
       function: {
         name: "download_production",
         description:
-          "Download the production as a zip for the user. With forRequests (the default when the case has their requests for production), every linked exhibit goes in a folder per request, " +
-          "with an index by request; otherwise give exhibitIds. Use it when the user asks for the files, after the links are right.",
+          "Download the production as a zip for the user. With forRequests (the default when the case has their requests for production), every linked exhibit is produced once, with its Bates numbers, " +
+          "and Responses by request.csv cites them for each request (folders: true also copies each into a folder per request, only if the user asks); otherwise give exhibitIds. Use it when the user asks for the files, after the links are right.",
         parameters: {
           type: "object",
           properties: {
-            forRequests: { type: "boolean", description: "A folder per request for production. Default true when there are any." },
+            forRequests: { type: "boolean", description: "Produce what is linked to their requests for production. Default true when there are any." },
+            folders: { type: "boolean", description: "Also copy each document into a folder per request (documents answering several requests then appear more than once). Default false; only when the user asks." },
             exhibitIds: { type: "array", items: { type: "string" }, description: "Without forRequests: the exhibits to produce. Omit for all evidence." },
             format: { type: "string", enum: ["originals", "stamped", "pdf", "both"], description: "originals (default): the files as uploaded, named by Bates range; stamped: the same, with Bates numbers stamped onto original PDFs; pdf: Bates-stamped PDFs of the pages; both." },
             fillResponses: { type: "boolean", description: "Fill each empty response with what was produced. Default false." },

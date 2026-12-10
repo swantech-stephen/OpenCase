@@ -101,7 +101,7 @@ test("Agent mode answers their requests for production and downloads the product
   const zip = info.outputPath("agent.zip");
   await (await download).saveAs(zip);
   const listing = require("child_process").execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").sort();
-  expect(listing).toEqual(["Production index.csv", "RFP 1 - Medical records/SMITH-0001-0002 Exhibit 1 - medical.pdf", "Responses by request.csv"]);
+  expect(listing).toEqual(["Production index.csv", "Responses by request.csv", "SMITH-0001-0002 Exhibit 1 - medical.pdf"]);
 });
 
 test("Agent mode withholds an exhibit the user named and downloads the privilege log", async ({ page }) => {

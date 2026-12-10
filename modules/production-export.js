@@ -425,14 +425,20 @@
     return parts.join(" ");
   }
 
-  /** "Responses by request.csv": each request, its folder in the zip and the documents produced for it. */
-  function requestsCsv(reqs, entryOf) {
+  /**
+   * "Responses by request.csv": each request, the documents produced for it and their Bates numbers, and where
+   * they are in the zip: the files (each document is in the zip once), or the request's folder with `folders`.
+   */
+  function requestsCsv(reqs, entryOf, { folders = true } = {}) {
     const highest = Math.max(1, ...reqs.map(r => r.number));
-    const rows = [["Request", "Text", "Folder in this production", "Documents produced", "Bates ranges"]];
+    const rows = [["Request", "Text", folders ? "Folder in this production" : "Files in this production", "Documents produced", "Bates ranges"]];
     reqs.forEach(r => {
       const entries = r.exhibits.map(k => entryOf(k, r)).filter(Boolean);
+      const where = !entries.length ? ""
+        : folders ? folderFor(r.number, r.text, highest)
+        : [...new Set(entries.flatMap(e => (e.produced || []).map(p => p.file)))].join("; ") || "produced before";
       rows.push([
-        `RFP ${r.number}`, r.text, entries.length ? folderFor(r.number, r.text, highest) : "",
+        `RFP ${r.number}`, r.text, where,
         entries.length ? entries.map(e => `${e.label}${privilegeOf(e.ex) ? " (withheld, privileged)" : redactionOf(e.ex) ? " (redacted)" : ""}`).join("; ") : "None",
         rangesText(entries)
       ]);

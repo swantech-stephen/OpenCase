@@ -98,15 +98,21 @@ test("produces for their requests for production, a folder per request", async (
   const out = info.outputPath("rfp");
   execFileSync("unzip", ["-q", zip, "-d", out]);
   const listing = execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").sort();
+  // Each document once, named by its Bates range; the responses cite it for every request it answers
   expect(listing).toEqual([
+    "PLTF-000001-000002 Exhibit 1 - medical.pdf",
+    "PLTF-000003 Exhibit 2 - notes.txt",
     "Production index.csv",
-    "RFP 1 - Medical records/PLTF-000001-000002 Exhibit 1 - medical.pdf",
-    "RFP 1 - Medical records/PLTF-000003 Exhibit 2 - notes.txt",
-    "RFP 2 - Notes about the accident/PLTF-000003 Exhibit 2 - notes.txt",
     "Responses by request.csv"
   ]);
   const byRequest = fs.readFileSync(path.join(out, "Responses by request.csv"), "utf8");
+  expect(byRequest).toContain("Request,Text,Files in this production,Documents produced,Bates ranges");
+  expect(byRequest).toContain("RFP 2,Produce all notes about the accident.,PLTF-000003 Exhibit 2 - notes.txt,Exhibit 2,PLTF-000003 (Exhibit 2)");
   expect(byRequest).toContain("RFP 3,Produce your tax returns.,,None,");
+  expect(fs.readFileSync(path.join(out, "Production index.csv"), "utf8")).toContain(",Exhibit 2,,RFP 1; RFP 2,");
+  // Then it offers to draft the written responses to serve with the production
+  await expect(page.locator(".app-dialog", { hasText: "Serve the written responses" })).toBeVisible();
+  await page.locator(".app-dialog button", { hasText: "Not now" }).click();
 
   // The links and the responses are saved with the case; a request with nothing produced keeps its empty response
   const saved = await page.evaluate(() => caseData.documentRequests.map(r => [(r.producedExhibits || []).length, r.response]));
@@ -116,9 +122,21 @@ test("produces for their requests for production, a folder per request", async (
     [0, ""]
   ]);
 
-  // Next time the dialog opens with those exhibits still ticked
+  // Next time the dialog opens with those exhibits still ticked; folders per request only when asked for
   await page.evaluate(() => { exportEvidenceZip(); });
   await expect(page.locator(".production-request").nth(0).locator(".production-count")).toHaveText("2 documents");
+  await page.check("#productionFolders");
+  await page.uncheck("#productionSupplemental");
+  const [again] = await Promise.all([page.waitForEvent("download"), page.locator(".app-dialog button", { hasText: "Download zip" }).click()]);
+  const zip2 = info.outputPath("rfp-folders.zip");
+  await again.saveAs(zip2);
+  expect(execFileSync("unzip", ["-Z1", zip2]).toString().trim().split("\n").sort()).toEqual([
+    "Production index.csv",
+    "RFP 1 - Medical records/PLTF-000001-000002 Exhibit 1 - medical.pdf",
+    "RFP 1 - Medical records/PLTF-000003 Exhibit 2 - notes.txt",
+    "RFP 2 - Notes about the accident/PLTF-000003 Exhibit 2 - notes.txt",
+    "Responses by request.csv"
+  ]);
 });
 
 test("a withheld exhibit becomes a slip sheet, and the zip has the privilege log", async ({ page }, info) => {
@@ -194,17 +212,20 @@ test("productions are recorded; a supplemental one holds only what's new for eac
     const [a] = CaseDocs.exhibits(caseData).map(ex => ProductionExport.keyOf(ex));
     ProductionExport.setResponsive(caseData, 0, [a]);
   });
+  const files = {};
   const download = async name => {
     const [dl] = await Promise.all([page.waitForEvent("download"), page.locator(".app-dialog button", { hasText: "Download zip" }).click()]);
     const zip = info.outputPath(`${name}.zip`);
     await dl.saveAs(zip);
+    await page.locator(".app-dialog button", { hasText: "Not now" }).click();
+    files[name] = execFileSync("unzip", ["-p", zip, "Responses by request.csv"]).toString();
     return execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").filter(f => !f.endsWith(".csv")).sort();
   };
 
   // Production 1: Exhibit 1 for RFP 1. No history yet, so no Supplemental box
   await page.evaluate(() => { exportEvidenceZip(); });
   await expect(page.locator("#productionSupplemental")).toHaveCount(0);
-  expect(await download("p1")).toEqual(["RFP 1 - Medical records/PLTF-000001-000002 Exhibit 1 - medical.pdf"]);
+  expect(await download("p1")).toEqual(["PLTF-000001-000002 Exhibit 1 - medical.pdf"]);
   await expect(page.locator("body")).toContainText("Recorded as Production 1.");
   expect(await page.evaluate(() => ProductionHistory.list(caseData).map(ProductionHistory.describe))).toEqual([expect.stringMatching(/^Production 1 · \d{4}-\d\d-\d\d · originals · PLTF-000001 – PLTF-000002 · 1 exhibit · RFP 1$/)]);
 
@@ -217,15 +238,14 @@ test("productions are recorded; a supplemental one holds only what's new for eac
   await page.evaluate(() => { exportEvidenceZip(); });
   await expect(page.locator(".production-history summary")).toHaveText("Past productions (1)");
   await expect(page.locator("#productionSupplemental")).toBeChecked();
-  expect(await download("p2")).toEqual([
-    "RFP 1 - Medical records/PLTF-000003 Exhibit 2 - notes.txt",
-    "RFP 2 - Notes about the accident/PLTF-000001-000002 Exhibit 1 - medical.pdf"
-  ]);
+  // Exhibit 1 was served already: it isn't produced again, but RFP 2's response cites its Bates numbers
+  expect(await download("p2")).toEqual(["PLTF-000003 Exhibit 2 - notes.txt"]);
+  expect(files.p2).toContain("RFP 2,Produce all notes about the accident.,produced before,Exhibit 1,PLTF-000001 through PLTF-000002 (Exhibit 1)");
   await expect(page.locator("body")).toContainText("Recorded as Production 2.");
 
   // Exhibit 1 loses a page: the dialog flags it, and a past index can be downloaded again
   await page.evaluate(() => { CaseDocs.exhibits(caseData)[0].pages.pop(); exportEvidenceZip(); });
-  await expect(page.locator(".production-changed")).toContainText("Exhibit 1 (Production 2: 2 pages then, 1 now; Bates PLTF-000001 – PLTF-000002 then, PLTF-000001 now)");
+  await expect(page.locator(".production-changed")).toContainText("Exhibit 1 (Production 1: 2 pages then, 1 now; Bates PLTF-000001 – PLTF-000002 then, PLTF-000001 now)");
   await page.locator(".production-history summary").click();
   const [index] = await Promise.all([page.waitForEvent("download"), page.locator('[data-history-index="1"]').click()]);
   expect(index.suggestedFilename()).toBe("Production 1 index.csv");
@@ -258,7 +278,7 @@ test("a request can be answered by some pages of an exhibit: suggested or typed,
   await request(1).locator("summary").click();
   const row = request(1).locator(".production-row", { has: page.locator('input[data-index="0"]') });
   await row.locator("input[type=checkbox]").check();
-  await row.locator("[data-pages]").fill("1");
+  await row.locator("[data-pages]").fill("2");
   await page.check("#productionFill");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -267,21 +287,21 @@ test("a request can be answered by some pages of an exhibit: suggested or typed,
   const zip = info.outputPath("pages.zip");
   await download.saveAs(zip);
   const listing = execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").sort();
+  // Both requests want page 2: it is produced once
   expect(listing).toEqual([
+    "PLTF-000002 Exhibit 1 Pg 2 - medical.pdf",
     "Production index.csv",
-    "RFP 1 - Medical records/PLTF-000002 Exhibit 1 Pg 2 - medical.pdf",
-    "RFP 2 - The doctor's notes/PLTF-000001 Exhibit 1 Pg 1 - medical.pdf",
     "Responses by request.csv"
   ]);
   const out = info.outputPath("pages");
   execFileSync("unzip", ["-q", zip, "-d", out]);
-  const pdf = fs.readFileSync(path.join(out, "RFP 1 - Medical records/PLTF-000002 Exhibit 1 Pg 2 - medical.pdf"), "latin1");
+  const pdf = fs.readFileSync(path.join(out, "PLTF-000002 Exhibit 1 Pg 2 - medical.pdf"), "latin1");
   expect((pdf.match(/\/Type\s*\/Page\b/g) || []).length).toBe(1);
   expect(pdf).toContain("PLTF-000002");
   expect(pdf).not.toContain("PLTF-000001");
   const saved = await page.evaluate(() => caseData.documentRequests.map(r => [Object.values(r.producedPages || {}), r.response]));
   expect(saved).toEqual([
     [[[2]], "Responsive documents are produced as PLTF-000002 (Exhibit 1, Pg 2)."],
-    [[[1]], "Responsive documents are produced as PLTF-000001 (Exhibit 1, Pg 1)."]
+    [[[2]], "Responsive documents are produced as PLTF-000002 (Exhibit 1, Pg 2)."]
   ]);
 });
