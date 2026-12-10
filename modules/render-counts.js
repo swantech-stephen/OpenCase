@@ -88,6 +88,7 @@ window.renderCounts = function renderCounts() {
             <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('counts', ${idx})" title="${item.filed ? `Unlock filed ${label}` : `Mark ${label} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${label} up`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${label} down`)}</button>
+            ${commentButtonHtml("counts", idx, `${label}${item.title ? ` – ${item.title}` : ""}`)}
             <button type="button" class="btn-action btn-icon" onclick="editItem('counts', ${idx})" title="Edit">${icon("edit", `Edit ${label}`)}</button>
             <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveCount(${idx})" title="Delete">${icon("trash", `Delete ${label}`)}</button>
           </span>
