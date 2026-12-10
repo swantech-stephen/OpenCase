@@ -282,6 +282,9 @@ window.exportPrintableBinder = function exportPrintableBinder() {
 
       ${Damages.kept(caseData).length ? `<div class="binder-section page-break"><h3>Damages schedule</h3>${Damages.scheduleHtml(caseData)}</div>` : ""}
 
+      ${["jury-instructions", "verdict-form"].map(type => (caseData.drafts || []).find(d => d.type === type)).filter(Boolean)
+        .map(d => `<div class="binder-section page-break"><h3>${esc(d.title)}</h3>${d.html}</div>`).join("")}
+
       ${timelineHtml}
 
       ${exhibitsHtml}

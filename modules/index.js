@@ -346,6 +346,8 @@ import "./correspondence.js";
 import "./open-correspondence.js";
 import "./settlement.js";
 import "./open-settlement.js";
+import "./jury-instructions.js";
+import "./open-jury-instructions.js";
 import "./case-browser-storage.js";
 import "./update-case-hash.js";
 import "./exhibit-ref.js";
