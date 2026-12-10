@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>OpenCase - Send photos</title>
+  <link rel="stylesheet" href="/styles/variables.css">
+  <link rel="stylesheet" href="/styles/phone-upload.css">
+</head>
+<body class="phone-upload">
+  <main>
+    <h1>Send to OpenCase</h1>
+    <p class="phone-upload-lead">Photos, videos and PDFs you send here are added to the case open on your computer as evidence.</p>
+    <label class="phone-upload-button phone-upload-primary">Take a photo
+      <input type="file" id="phoneCamera" accept="image/*" capture="environment" hidden>
+    </label>
+    <label class="phone-upload-button">Choose photos or files
+      <input type="file" id="phonePick" accept="image/*,video/*,audio/*,application/pdf" multiple hidden>
+    </label>
+    <ul id="phoneSent" class="phone-upload-list" aria-live="polite"></ul>
+    <p class="phone-upload-note">This link works for 30 minutes and only accepts files. Close the window on your computer to end it sooner.</p>
+  </main>
+  <script src="/phone-upload-page.js"></script>
+</body>
+</html>

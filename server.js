@@ -1219,6 +1219,75 @@ app.get('/demo', (req, res) => {
   res.sendFile(path.join(__dirname, 'opencase.html'));
 });
 
+// --- Add photos from a phone (issue #204) ---
+// The workspace opens a short-lived upload link (shown as a QR code). The phone needs no account: the link's
+// token is the only key, it lasts 30 minutes, and it only accepts files. Files wait here in memory until the
+// workspace that opened the link fetches them and adds them as evidence the usual way.
+const PHONE_MS = 30 * 60 * 1000;
+const PHONE_MAX_FILES = 40;
+const PHONE_MAX_FILE = 25 * 1024 * 1024;
+const PHONE_MAX_TOTAL = 200 * 1024 * 1024;
+const phoneUploads = new Map(); // token -> { userId, caseKey, expires, files: [{ name, type, bytes }], total }
+const phoneSession = (token) => {
+  const s = /^[0-9a-f]{32}$/.test(String(token)) ? phoneUploads.get(token) : null;
+  if (s && s.expires < Date.now()) { phoneUploads.delete(token); return null; }
+  return s || null;
+};
+setInterval(() => { for (const [t, s] of phoneUploads) if (s.expires < Date.now()) phoneUploads.delete(t); }, 60 * 1000).unref();
+
+app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
+  if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
+  const token = crypto.randomBytes(16).toString('hex');
+  phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], total: 0 });
+  const base = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  res.json({ token, url: `${base}/phone/${token}`, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
+});
+
+// The workspace that opened the link: what has arrived since `after`, one file's bytes, and closing the link
+const ownPhoneSession = (req, res) => {
+  const s = phoneSession(req.params.token);
+  if (!s || s.userId !== req.user.id) { res.status(404).json({ error: 'That upload link has ended.' }); return null; }
+  return s;
+};
+app.get('/api/phone-upload/:token', requireAuth, (req, res) => {
+  const s = ownPhoneSession(req, res);
+  if (!s) return;
+  const after = Math.max(0, Number(req.query.after) || 0);
+  res.json({ count: s.files.length, files: s.files.slice(after).map((f, i) => ({ index: after + i, name: f.name, type: f.type, size: f.bytes.length })), expiresAt: s.expires });
+});
+app.get('/api/phone-upload/:token/files/:index', requireAuth, (req, res) => {
+  const s = ownPhoneSession(req, res);
+  if (!s) return;
+  const f = s.files[Number(req.params.index)];
+  if (!f) return res.status(404).json({ error: 'No such file.' });
+  res.set({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }).send(f.bytes);
+});
+app.delete('/api/phone-upload/:token', requireAuth, (req, res) => {
+  if (ownPhoneSession(req, res)) { phoneUploads.delete(req.params.token); res.json({ success: true }); }
+});
+
+// The phone's side: the page, its script, and each file it sends
+app.get('/phone/:token', (req, res) => {
+  if (!phoneSession(req.params.token)) return res.status(404).type('text').send('This upload link has ended. Open a new one from OpenCase on your computer.');
+  res.set('Cache-Control', 'no-store').sendFile(path.join(__dirname, 'phone-upload.html'));
+});
+app.get('/phone-upload-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'phone-upload-page.js')));
+app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit: PHONE_MAX_FILE }), (req, res) => {
+  const s = phoneSession(req.params.token);
+  if (!s) return res.status(404).json({ error: 'This upload link has ended. Open a new one from OpenCase on your computer.' });
+  const type = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!/^(image|video|audio)\/[\w.+-]+$|^application\/pdf$/.test(type)) return res.status(415).json({ error: 'Only photos, videos, recordings and PDFs can be sent.' });
+  const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!bytes.length) return res.status(400).json({ error: 'The file was empty.' });
+  if (s.files.length >= PHONE_MAX_FILES || s.total + bytes.length > PHONE_MAX_TOTAL) return res.status(413).json({ error: 'This link has taken all it can. Open a new one from your computer.' });
+  let name = String(req.get('x-file-name') || '');
+  try { name = decodeURIComponent(name); } catch {}
+  name = name.replace(/[\\/\x00-\x1f]/g, '_').slice(0, 120) || `Photo ${s.files.length + 1}.${(type.split('/')[1] || 'bin').replace('jpeg', 'jpg')}`;
+  s.files.push({ name, type, bytes });
+  s.total += bytes.length;
+  res.json({ received: s.files.length });
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {
