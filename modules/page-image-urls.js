@@ -32,18 +32,43 @@ window.pageImageUrl = function pageImageUrl(dataUrl) {
   return url;
 };
 
+function hydrateOne(img) {
+  const [kind, docIdx, pageIdx] = img.dataset.pageImg.split(":");
+  const page = pageViewerSource(kind, Number(docIdx))?.pages?.[Number(pageIdx)];
+  const url = pageImageUrl(page?.imageBase64);
+  if (url && img.getAttribute("src") !== url) img.src = url;
+}
+
+// Large cases (issue #179): an image is decoded only once it comes near the screen, not all 2,000 at every render
+let pageImageObserver = null;
+function observer() {
+  if (pageImageObserver || typeof IntersectionObserver !== "function") return pageImageObserver;
+  pageImageObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      pageImageObserver.unobserve(entry.target);
+      if (entry.target.isConnected) hydrateOne(entry.target);
+    }
+  }, { rootMargin: "1200px 0px" });
+  return pageImageObserver;
+}
+
 /**
- * Gives every <img data-page-img="kind:doc:page"> inside root its image. Images that no render has used for a
- * while are released, so deleted pages don't hold memory.
+ * Gives every <img data-page-img="kind:doc:page"> inside root its image as it nears the screen. Images that no
+ * render has used for a while are released, so deleted pages don't hold memory.
  */
 window.hydratePageImages = function hydratePageImages(root) {
   if (!root) return;
   pageImagePass += 1;
+  const io = observer();
   root.querySelectorAll("img[data-page-img]").forEach(img => {
+    if (!io) return hydrateOne(img);
+    // Keep an image that's already showing: re-marking its cache entry stops it being released
     const [kind, docIdx, pageIdx] = img.dataset.pageImg.split(":");
-    const page = pageViewerSource(kind, Number(docIdx))?.pages?.[Number(pageIdx)];
-    const url = pageImageUrl(page?.imageBase64);
-    if (url && img.getAttribute("src") !== url) img.src = url;
+    const data = pageViewerSource(kind, Number(docIdx))?.pages?.[Number(pageIdx)]?.imageBase64;
+    const hit = data && pageImageCache.get(data);
+    if (hit && img.getAttribute("src") === hit.url) hit.pass = pageImagePass;
+    else io.observe(img);
   });
   // Kept for a few renders: a filter or a collapsed card may hide an image only briefly
   for (const [key, entry] of pageImageCache) {
