@@ -36,6 +36,7 @@ window.flashSearchTarget = function flashSearchTarget(el) {
   if (!el) return;
   revealSearchTarget(el);
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  revealInWorkspace(el);
   el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   el.classList.remove("action-highlight");
   void el.offsetWidth; // restart the highlight if it is already showing
@@ -103,6 +104,7 @@ window.showQueryInDraft = function showQueryInDraft(query) {
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
+    if (node.parentElement) revealInWorkspace(node.parentElement);
     node.parentElement?.scrollIntoView({ block: "center" });
     return;
   }

@@ -12,6 +12,7 @@ window.goToActionItem = function goToActionItem(kind, index) {
   if (!row) return;
 
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  revealInWorkspace(row);
   row.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   row.classList.add("action-highlight");
   setTimeout(() => row.classList.remove("action-highlight"), 2600);

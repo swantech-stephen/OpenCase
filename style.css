@@ -45,6 +45,7 @@
 @import "./styles/app-container.css";
 @import "./styles/sidebar-left.css";
 @import "./styles/workspace.css";
+@import "./styles/workspace-tabs.css";
 @import "./styles/sidebar-right.css";
 @import "./styles/panel-heading.css";
 @import "./styles/panel-heading-section.css";

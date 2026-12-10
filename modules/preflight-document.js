@@ -28,6 +28,7 @@ window.preflightDocument = async function preflightDocument(ctx, docName, { need
   });
   if (choice === "go") {
     const el = document.getElementById(missing[0].field);
+    if (el) revealInWorkspace(el);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     el?.focus({ preventScroll: true });
   }

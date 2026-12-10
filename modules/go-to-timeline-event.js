@@ -14,6 +14,7 @@ window.goToTimelineEvent = function goToTimelineEvent(index) {
     return;
   }
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  revealInWorkspace(el);
   el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   el.classList.remove("action-highlight");
   void el.offsetWidth; // restart the highlight when the same link is clicked twice

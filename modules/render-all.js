@@ -15,6 +15,7 @@ window.renderAllNow = function renderAllNow() {
   renderRelief();
   renderDiscovery();
   renderDrafts();
+  renderWorkspaceTabs();
   if (window.renderCaseChat) renderCaseChat();
   applyAiAvailability();
   updateCaseHash();

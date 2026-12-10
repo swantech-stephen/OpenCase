@@ -101,6 +101,8 @@
         </div>
       </div>
 
+      <div id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace sections"></div>
+
       <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
         <h3 id="gettingStartedTitle">Build your case in four steps</h3>
         <ol>
@@ -116,13 +118,13 @@
         </div>
       </section>
 
-      <section class="output-section" aria-labelledby="actionsTitle">
+      <section data-workspace-tab="overview" class="output-section" aria-labelledby="actionsTitle">
         <h4 id="actionsTitle">Actions required</h4>
         <div id="actionItemsList"></div>
       </section>
 
       <!-- TWO-COLUMN CLERK CONTAINER -->
-      <div class="clerk-grid-container">
+      <div data-workspace-tab="court" class="clerk-grid-container">
         
         <!-- CLERK CALENDAR (LEFT COLUMN) -->
         <section class="output-section" aria-labelledby="clerkCalendarTitle" style="margin: 0;">
@@ -154,7 +156,7 @@
 
       </div>
 
-      <section class="output-section" aria-labelledby="documentsTitle">
+      <section data-workspace-tab="overview" class="output-section" aria-labelledby="documentsTitle">
         <div class="section-header">
           <h4 id="documentsTitle">Documents</h4>
         </div>
@@ -162,35 +164,35 @@
         <ul id="draftsList" class="drafts-list"></ul>
       </section>
 
-      <section class="output-section" aria-labelledby="caseDetailsTitle">
+      <section data-workspace-tab="overview" class="output-section" aria-labelledby="caseDetailsTitle">
         <h4 id="caseDetailsTitle">Case details</h4>
         <div id="caseInfoContainer"></div>
       </section>
 
-      <section class="output-section" aria-labelledby="chronologyTitle">
+      <section data-workspace-tab="chronology" class="output-section" aria-labelledby="chronologyTitle">
         <h4 id="chronologyTitle">Chronology</h4>
         <p class="section-hint">Facts in date order. Statuses track the other side's admissions.</p>
         <div id="timelineList"></div>
       </section>
 
-      <section class="output-section" aria-labelledby="claimTitle">
+      <section data-workspace-tab="claims" class="output-section" aria-labelledby="claimTitle">
         <h4 id="claimTitle">Counts</h4>
         <p class="section-hint">Each claim in the case, with the answer or defense to it. The complaint and the answer list the counts in this order.</p>
         <div id="countsList"></div>
       </section>
 
-      <section class="output-section" aria-labelledby="reliefTitle">
+      <section data-workspace-tab="claims" class="output-section" aria-labelledby="reliefTitle">
         <h4 id="reliefTitle">Prayer for relief</h4>
         <div id="reliefSummaryView"></div>
       </section>
 
-      <section class="output-section" aria-labelledby="interrogatoriesTitle">
+      <section data-workspace-tab="discovery" class="output-section" aria-labelledby="interrogatoriesTitle">
         <h4 id="interrogatoriesTitle">Interrogatories</h4>
         <p class="section-hint">Each question and the other side's answer. New interrogatory documents print this list in this order.</p>
         <div id="interrogatoriesList"></div>
       </section>
 
-      <section class="output-section" aria-labelledby="documentRequestsTitle">
+      <section data-workspace-tab="discovery" class="output-section" aria-labelledby="documentRequestsTitle">
         <h4 id="documentRequestsTitle">Requests for production</h4>
         <p class="section-hint">Each document request and the other side's response. New requests for production print this list in this order.</p>
         <div id="documentRequestsList"></div>

@@ -93,6 +93,7 @@ import "./exhibit-analysis-text.js";
 import "./chat-agent.js";
 import "./run-agent-action.js";
 import "./go-to-timeline-event.js";
+import "./workspace-tabs.js";
 import "./case-chat.js";
 import "./chat-widget.js";
 import "./case-field.js";
