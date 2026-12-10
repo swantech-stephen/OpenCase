@@ -16,6 +16,7 @@ window.reviewIngestedDiscovery = async function reviewIngestedDiscovery(proposal
     .join("");
   const days = DiscoveryResponse.responseDays(caseData.caseInfo);
   const responding = proposals.filter(p => p.action === "respond").length;
+  const replacing = proposals.filter(p => p.action === "replace").length;
 
   const groups = DiscoveryIngest.KIND_NAMES.map(kind => {
     const cards = proposals
@@ -29,6 +30,7 @@ window.reviewIngestedDiscovery = async function reviewIngestedDiscovery(proposal
   wrap.innerHTML = `
     <p class="muted">Found ${esc(DiscoveryIngest.summary(proposals))} in ${esc(name)}${result.isResponse ? ", which looks like a set of answers" : ""}. Nothing is added until you choose Add selected. Edit any text first. Interrogatories and requests for production go to the discovery lists, and requests for admission go to the timeline.</p>
     ${responding ? `<p class="muted">${responding} ${responding === 1 ? "request is" : "requests are"} already in the case with no response, so the response from this document is filled in instead.</p>` : ""}
+    ${replacing ? `<p class="muted">${replacing} ${replacing === 1 ? "request has" : "requests have"} a different response in the case. Selected, the response from this document replaces it.</p>` : ""}
     ${warnings.map(w => `<p class="ingest-warning" role="alert">${esc(w)}</p>`).join("")}
     <div class="ingested-served">
       <div class="field">

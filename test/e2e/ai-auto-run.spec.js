@@ -48,3 +48,35 @@ test("with auto-run on, an uploaded discovery document opens the Ingest review, 
   await page.waitForFunction(() => caseData.timeline.length === 3);
   expect(await page.evaluate(() => caseData.timeline.map(t => t.status))).toEqual(["Denied", "Admitted", "Denied"]);
 });
+
+test("Ingest on our filed responses fills in their requests, matched by number when the requests aren't repeated", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    caseData.partyRole = "PLAINTIFF";
+    caseData.interrogatories.push(
+      { id: "a", text: "State your full name.", servedBy: "DEFENDANT", status: "Pending", response: "" },
+      { id: "b", text: "Identify your witnesses.", servedBy: "DEFENDANT", status: "Pending", response: "Draft answer" }
+    );
+    caseData.timeline.push({ date: "", event: "Admit that you signed the lease.", servedBy: "DEFENDANT", status: "Pending" });
+  });
+  await page.waitForFunction(() => window.aiAvailable === true, null, { timeout: 10_000 });
+  const { sse } = require("./helpers");
+  model.script = () => sse.text('{"items": []}');
+  const text = [
+    "PLAINTIFF JOHN SMITH'S RESPONSES TO DEFENDANT'S FIRST DISCOVERY REQUESTS",
+    "RESPONSE TO INTERROGATORY NO. 1: John Smith.",
+    "RESPONSE TO INTERROGATORY NO. 2: Jane Doe.",
+    "RESPONSE TO REQUEST FOR ADMISSION NO. 1: Not admitted."
+  ].join("\n");
+  await page.evaluate(t => handleFiles([new File([t], "our-responses.txt", { type: "text/plain" })], "discovery"), text);
+  await page.getByRole("button", { name: "Ingest", exact: false }).first().click();
+  const review = page.locator("dialog.app-dialog", { hasText: "Ingest Discovery 1" });
+  await expect(review).toBeVisible({ timeout: 15_000 });
+  await expect(review).toContainText('a different response: "Draft answer"');
+  await review.getByRole("button", { name: "Add selected" }).click();
+  await page.waitForFunction(() => caseData.timeline[0].status === "Denied");
+  expect(await page.evaluate(() => [caseData.interrogatories.map(i => i.response), caseData.interrogatories.length, caseData.timeline.length]))
+    .toEqual([["John Smith.", "Jane Doe."], 2, 1]);
+});
