@@ -129,6 +129,12 @@ Cases saved before tags existed (with separate exhibit, answer and discovery lis
 
 Every page of an exhibit, the answer, a discovery document or a court document has a **View** button (the expand icon); clicking the thumbnail does the same. It opens the page at full size in a viewer with previous / next page (arrow keys), zoom (buttons, `+` / `-` / `0`, ctrl + wheel, pinch), drag to move a zoomed page (Shift + arrows from the keyboard), rotate 90° (`R`), a download button for the original file, and close (Esc, the backdrop or the close button). Pages that are only text show the extracted text instead. Zoom and rotate are CSS transforms, so a large scan is decoded once. The code is in `modules/open-page-viewer.js` and the other `page-viewer-*.js` files.
 
+### Emails
+
+Upload `.eml` files (most mail programs save or drag out emails this way) or Outlook `.msg` files like any other exhibit. The email becomes one page of text: From, To, Cc, Date and Subject, then the message. Each attachment becomes its own exhibit right after it, and the two cards link to each other ("Attachments: Exhibit 6", "Attached to the email in Exhibit 5"), even after exhibits are renumbered. The `.eml` or `.msg` file is kept as the original, so it can be produced as sent.
+
+The sender, recipients and date are saved as the exhibit's metadata, so a privilege log entry for an email starts with its author, recipients and date filled in. Uploaded to discovery, the answer or a clerk document, an email's attachments are listed by name rather than split out.
+
 ### Exhibit metadata
 
 When an exhibit file is uploaded, OpenCase reads the details stored inside the untouched original (not the page images made from it) in the browser and saves them on the exhibit:

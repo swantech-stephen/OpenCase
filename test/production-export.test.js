@@ -97,7 +97,7 @@ test("privilege: withheld exhibits get a log entry, a slip sheet and their own s
   const all = P.plan(data);
   const [lease, notes] = all;
   lease.ex.metadata = [{ fields: { author: "Dana Smith", created: "2026-03-04T10:00:00" } }];
-  assert.deepEqual(P.privilegeDefaults(lease.ex), { date: "2026-03-04", author: "Dana Smith", docType: "PDF document" });
+  assert.deepEqual(P.privilegeDefaults(lease.ex), { date: "2026-03-04", author: "Dana Smith", recipients: "", docType: "PDF document" });
 
   assert.equal(P.privilegeOf(notes.ex), null);
   P.setPrivilege(notes.ex, { basis: "Work product", description: "Notes  prepared for   counsel", author: "Plaintiff", date: "2026-04-01", docType: "Notes" });

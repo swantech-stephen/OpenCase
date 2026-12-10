@@ -16,25 +16,7 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     // or a discovery document, and the answer's pages, are not asked about.
     if ((mode === "exhibits" || mode === "discovery") && targetAppendExhibitIndex == null && targetAppendDiscoveryIndex == null && !(await checkDuplicateUpload(file))) continue;
 
-    // Keep the untouched file on the server before it is converted into page images and text
-    const original = await storeOriginal(file);
-    if (original) originalRefs.set(file, original);
-
-    // Read metadata for exhibits or discovery docs
-    if (mode === 'exhibits') {
-      const metadata = await readFileMetadata(file, original);
-      if (metadata) metadataRefs.set(file, metadata);
-    }
-
-    if (mediaKind) {
-      await processMediaFile(file, mode);
-    } else if (ext === 'pdf') {
-      await processPdfByPage(file, mode);
-    } else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
-      await processImageFile(file, mode);
-    } else {
-      await processTextOrDocxFile(file, mode);
-    }
+    await processUploadedFile(file, mode);
   }
 
   // Clear target pointers after processing complete file batch
