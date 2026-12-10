@@ -117,7 +117,7 @@ window.makeDepositionOutline = function makeDepositionOutline(person, extraTopic
   const html = `<div data-template="deposition-outline" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">
     <h2 style="text-align: center;">DEPOSITION OUTLINE: ${String(person.name).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])).toUpperCase()}</h2>
     <p style="text-align: center;"><em>Attorney work product</em></p>
-    ${Depositions.outlineHtml(caseData, person, extraTopics)}
+    ${Depositions.outlineHtml(caseData, person, [...extraTopics, ...Contradictions.outlineTopics(caseData, person)])}
   </div>`;
   createDraft("deposition-outline", `Deposition outline: ${person.name}`, html);
 };

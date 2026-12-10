@@ -62,6 +62,10 @@
       description: "Hands each item to its own subagent so each gets full attention (one per exhibit, request or document), then sums up.",
       prompt: "Use a separate subagent for each [of their requests for production, to suggest the evidence that answers it], then give me a short summary." },
 
+    { id: "contradictions", group: "Review the case", label: "Find contradictions", chip: true, tools: ["record_contradictions"],
+      description: "Compares their discovery answers, denials, answer and testimony with each other and with the evidence, and records each contradiction with both quotes.",
+      prompt: "Find contradictions for impeachment: compare their discovery answers, denials, answer and deposition testimony with each other and with the exhibits and chronology (use a subagent per witness or topic if there's a lot). Record each one with exact quotes, put the strongest on the case board, then list them briefly." },
+
     // Case board
     { id: "board", group: "Case board", label: "Build the case board", chip: true, tools: ["add_claim_elements", "link_board_items", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board"],
       description: "Breaks each claim into elements, links the facts, admissions and exhibits that prove or contradict them, and arranges the board.",
