@@ -232,3 +232,7 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 ### Jury instructions and verdict form
 
 **Motions & trial → Jury instructions** drafts a captioned request to charge for each claim, listing its elements from the case board (a claim with no elements gets a slot and a drafting note), with a slot for the pattern-instruction citation and Given / Refused / Modified lines. **Motions & trial → Verdict form** drafts a question per claim and a damages line for each category in the damages table. The latest of each goes into the printable binder.
+
+### Time and costs
+
+**Case → Time and costs** logs attorney time (date, who, hours, rate, the work done) and case costs (filing fees, service, transcripts, copies and so on, each with its receipt as an exhibit). It shows the totals, downloads them as a CSV, and drafts a captioned **schedule of attorney's fees and costs** for a fee petition or a **bill of costs**. **Include costs in damages** puts the costs total in the damages table as one line, which follows the costs as you add more; use it only when the claim allows recovering them.
