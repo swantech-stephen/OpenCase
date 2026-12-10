@@ -236,3 +236,7 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 ### Time and costs
 
 **Case → Time and costs** logs attorney time (date, who, hours, rate, the work done) and case costs (filing fees, service, transcripts, copies and so on, each with its receipt as an exhibit). It shows the totals, downloads them as a CSV, and drafts a captioned **schedule of attorney's fees and costs** for a fee petition or a **bill of costs**. **Include costs in damages** puts the costs total in the damages table as one line, which follows the costs as you add more; use it only when the claim allows recovering them.
+
+## Email reminders
+
+**File → Email reminders** turns on a daily email to your account's address: responses that are overdue, what's due in the next 1, 3, 7, 14 or 30 days, and requests for admission close to being deemed admitted. It's only sent on days something is due, and it reads the cloud copy of the case, so **Save to cloud** after changes. **Save and send a test** sends one straight away. The server needs `SMTP_URL` set (see docs/DEVELOPMENT.md).

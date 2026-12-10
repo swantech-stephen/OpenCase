@@ -10,6 +10,8 @@ const AIProviders = require('./modules/ai-providers');
 const DemoCases = require('./modules/demo-cases');
 const PrecedentSearch = require('./modules/precedent-search');
 const CloudVersions = require('./modules/cloud-versions');
+const DeadlineDigest = require('./modules/deadline-digest');
+const zlib = require('zlib');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
@@ -910,6 +912,108 @@ app.get('/api/precedent/search', requireAuth, async (req, res) => {
     res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
   }
 });
+
+// --- Deadline reminder emails (issue #180) ---
+// Sent through the SMTP server in SMTP_URL (for example smtps://user:pass@smtp.example.com:465), from SMTP_FROM.
+// Each account chooses whether to get a daily digest; it goes out once a day at or after REMINDER_HOUR (server time).
+db.run(`
+  CREATE TABLE IF NOT EXISTS reminder_prefs (
+    user_id INTEGER PRIMARY KEY,
+    prefs TEXT DEFAULT '{}',
+    last_sent TEXT,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+`);
+const REMINDER_HOUR = Math.min(23, Math.max(0, Number(process.env.REMINDER_HOUR ?? 7) || 0));
+let mailer = null;
+function getMailer() {
+  if (!process.env.SMTP_URL) return null;
+  if (!mailer) mailer = require('nodemailer').createTransport(process.env.SMTP_URL);
+  return mailer;
+}
+const mailFrom = () => process.env.SMTP_FROM || 'OpenCase <no-reply@localhost>';
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+async function reminderPrefs(userId) {
+  const row = await dbGet(`SELECT prefs, last_sent FROM reminder_prefs WHERE user_id = ?`, [userId]);
+  let p = {};
+  try { p = JSON.parse(row?.prefs || '{}'); } catch { p = {}; }
+  return { prefs: DeadlineDigest.prefs(p), lastSent: row?.last_sent || null };
+}
+
+async function loadCaseFor(userId) {
+  const row = await dbGet(`SELECT case_data, is_compressed FROM cases WHERE user_id = ?`, [userId]);
+  if (!row || !row.case_data) return null;
+  const json = row.is_compressed === 1 ? zlib.gunzipSync(Buffer.from(row.case_data, 'base64')).toString('utf8') : row.case_data;
+  return JSON.parse(json);
+}
+
+// Builds and sends one account's digest. Returns 'sent', 'nothing' (nothing due) or 'nocase'
+async function sendDigest(user, prefs, { force = false } = {}) {
+  const caseData = await loadCaseFor(user.id);
+  if (!caseData) return 'nocase';
+  const digest = DeadlineDigest.build(caseData, { prefs });
+  const mail = DeadlineDigest.email([{ caseData, digest, url: process.env.PUBLIC_URL || '' }], { days: prefs.days });
+  if (!mail && !force) return 'nothing';
+  const message = mail || { subject: 'OpenCase: nothing due', text: `Nothing is overdue or due in the next ${prefs.days} days.`, html: `<p>Nothing is overdue or due in the next ${prefs.days} days.</p>` };
+  await getMailer().sendMail({ from: mailFrom(), to: user.email, ...message });
+  return mail ? 'sent' : 'nothing';
+}
+
+app.get('/api/reminders', requireAuth, async (req, res) => {
+  try {
+    const { prefs, lastSent } = await reminderPrefs(req.user.id);
+    res.json({ prefs, lastSent, email: req.user.email, configured: Boolean(process.env.SMTP_URL), hour: REMINDER_HOUR });
+  } catch {
+    res.status(500).json({ error: 'Could not load reminder settings.' });
+  }
+});
+
+app.put('/api/reminders', requireAuth, async (req, res) => {
+  const prefs = DeadlineDigest.prefs(req.body && req.body.prefs);
+  try {
+    await dbRun(`INSERT INTO reminder_prefs (user_id, prefs) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET prefs = excluded.prefs`, [req.user.id, JSON.stringify(prefs)]);
+    res.json({ prefs });
+  } catch {
+    res.status(500).json({ error: 'Could not save reminder settings.' });
+  }
+});
+
+app.post('/api/reminders/test', requireAuth, async (req, res) => {
+  if (!getMailer()) return res.status(400).json({ error: 'Email is not set up on this server (SMTP_URL).' });
+  try {
+    const { prefs } = await reminderPrefs(req.user.id);
+    const outcome = await sendDigest(req.user, prefs, { force: true });
+    if (outcome === 'nocase') return res.status(404).json({ error: 'Save the case to the cloud first; reminders read the cloud copy.' });
+    res.json({ sent: true, outcome });
+  } catch (err) {
+    res.status(502).json({ error: `The email could not be sent: ${err.message}` });
+  }
+});
+
+async function runReminders(now = new Date()) {
+  if (!getMailer() || now.getHours() < REMINDER_HOUR) return;
+  const today = localDay(now);
+  const rows = await new Promise((resolve, reject) => db.all(
+    `SELECT u.id, u.email, r.prefs, r.last_sent FROM reminder_prefs r JOIN users u ON u.id = r.user_id WHERE u.status = 'approved'`,
+    [], (err, r) => (err ? reject(err) : resolve(r || []))));
+  for (const row of rows) {
+    let p = {};
+    try { p = JSON.parse(row.prefs || '{}'); } catch { p = {}; }
+    const prefs = DeadlineDigest.prefs(p);
+    if (!prefs.enabled || row.last_sent === today) continue;
+    try {
+      await sendDigest(row, prefs);
+      await dbRun(`UPDATE reminder_prefs SET last_sent = ? WHERE user_id = ?`, [today, row.id]);
+    } catch (err) {
+      console.error(`Reminder email to user ${row.id} failed: ${err.message}`);
+    }
+  }
+}
+if (process.env.SMTP_URL) {
+  setInterval(() => runReminders().catch(err => console.error('Reminder run failed:', err.message)), 15 * 60 * 1000).unref();
+  setTimeout(() => runReminders().catch(() => {}), 10 * 1000).unref();
+}
 
 app.listen(PORT, HOST, () => {
   console.log(`OpenCase running at http://localhost:${PORT}`);

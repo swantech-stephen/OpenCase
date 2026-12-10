@@ -1,0 +1,80 @@
+// Deadline digest (issue #180): what's overdue, what's due in the next few days, and requests for admission close to
+// being deemed admitted, for one case, as the text and HTML of a reminder email. Built from the same events as the
+// calendar export (calendar-export.js). Pure logic shared by the server (which sends it) and the tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.DeadlineDigest = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const isNode = typeof module === "object" && module.exports;
+  const calendar = () => (isNode ? require("./calendar-export") : self.CalendarExport);
+  const str = v => (v == null ? "" : String(v));
+  const esc = t => str(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // The parties, and the case number when there is one ("Ann v. Bob (26-CV-0180)")
+  const titleOf = caseData => {
+    const no = str(caseData && caseData.caseInfo && caseData.caseInfo.caseNumber).trim();
+    return `${calendar().caseTitle(caseData)}${no ? ` (${no})` : ""}`;
+  };
+  const DEFAULT_PREFS = { enabled: false, days: 7, overdue: true, admissions: true };
+
+  /** Cleans a user's reminder choices */
+  function prefs(input) {
+    const p = input && typeof input === "object" ? input : {};
+    return {
+      enabled: p.enabled === true,
+      days: [1, 3, 7, 14, 30].includes(Number(p.days)) ? Number(p.days) : DEFAULT_PREFS.days,
+      overdue: p.overdue !== false,
+      admissions: p.admissions !== false
+    };
+  }
+
+  const isoDay = d => d.toISOString().slice(0, 10);
+  const addDays = (iso, n) => isoDay(new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000));
+
+  /**
+   * { overdue, upcoming, admissions, total } for one case. upcoming is due today through `days` ahead;
+   * admissions are the requests for admission among them (or overdue), listed on their own when asked for.
+   */
+  function build(caseData, { now = new Date(), prefs: p = DEFAULT_PREFS } = {}) {
+    const choice = prefs({ ...p, enabled: true });
+    const today = isoDay(now);
+    const until = addDays(today, choice.days);
+    const all = calendar().events(caseData, { now });
+    const isRfa = e => e.kind === "timeline";
+    const overdue = choice.overdue ? all.filter(e => e.date < today && str(e.uid).startsWith("response-")) : [];
+    const upcoming = all.filter(e => e.date >= today && e.date <= until);
+    const admissions = choice.admissions ? [...overdue, ...upcoming].filter(isRfa) : [];
+    const notRfa = list => (choice.admissions ? list.filter(e => !isRfa(e)) : list);
+    const out = { today, until, overdue: notRfa(overdue), upcoming: notRfa(upcoming), admissions };
+    out.total = out.overdue.length + out.upcoming.length + out.admissions.length;
+    return out;
+  }
+
+  const line = e => `${e.date}${e.time ? ` ${e.time}` : ""}: ${e.title}`;
+
+  /** The email for one or more cases: { subject, text, html }, or null when nothing is due. cases: [{ caseData, digest, url }] */
+  function email(cases, { days = DEFAULT_PREFS.days } = {}) {
+    const withItems = cases.filter(c => c.digest && c.digest.total);
+    if (!withItems.length) return null;
+    const total = withItems.reduce((n, c) => n + c.digest.total, 0);
+    const overdue = withItems.reduce((n, c) => n + c.digest.overdue.length, 0);
+    const subject = `OpenCase: ${total} deadline${total === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}`;
+    const sections = c => [
+      ["Requests for admission: answer or they may be deemed admitted", c.digest.admissions],
+      ["Overdue", c.digest.overdue],
+      [`Due in the next ${days} day${days === 1 ? "" : "s"}`, c.digest.upcoming]
+    ].filter(([, list]) => list.length);
+    const text = withItems.map(c => [
+      `Case: ${titleOf(c.caseData)}`,
+      ...sections(c).map(([h, list]) => `\n${h}\n${list.map(e => `- ${line(e)}`).join("\n")}`),
+      c.url ? `\nOpen the case: ${c.url}` : ""
+    ].join("\n")).join("\n\n") + "\n\nYou get this email because deadline reminders are on in OpenCase (File → Email reminders).";
+    const html = `<div style="font-family: Arial, sans-serif; font-size: 14px; color: #222;">${withItems.map(c => `
+      <h2 style="font-size: 16px;">${esc(titleOf(c.caseData))}</h2>
+      ${sections(c).map(([h, list]) => `<p style="margin: 12px 0 4px;"><strong>${esc(h)}</strong></p><ul style="margin: 0;">${list.map(e => `<li>${esc(line(e))}</li>`).join("")}</ul>`).join("")}
+      ${c.url ? `<p><a href="${esc(c.url)}">Open the case in OpenCase</a></p>` : ""}`).join("")}
+      <p style="color: #777; font-size: 12px;">You get this email because deadline reminders are on in OpenCase (File → Email reminders).</p></div>`;
+    return { subject, text, html };
+  }
+
+  return { DEFAULT_PREFS, prefs, build, email };
+});
