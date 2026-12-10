@@ -14,9 +14,13 @@ window.requestExhibitsHtml = function requestExhibitsHtml(index) {
     return `<button type="button" class="exhibit-tag" data-ref="${esc(ref)}" onclick="goToExhibitRef(this.dataset.ref)" title="Show ${esc(label)}">${icon("tag")}${esc(label)}</button>`;
   }).filter(Boolean);
   const waiting = request.suggestions.filter(s => byKey.has(s.key)).length;
-  if (!tags.length && !waiting) return "";
+  const label = `RFP ${request.number}`;
   return `<div class="request-exhibits">
-    ${tags.length ? `<strong>Produced:</strong> ${tags.join(" ")}` : ""}
-    ${waiting ? `<button type="button" class="btn-link request-exhibits-review" onclick="exportEvidenceZip()">${waiting} suggested · review</button>` : ""}
+    <strong>Produced:</strong> ${tags.length ? tags.join(" ") : `<span class="request-exhibits-none">nothing linked yet</span>`}
+    ${waiting ? `<button type="button" class="btn-link request-exhibits-review" onclick="linkEvidenceToRequest(${index})">${waiting} suggested · review</button>` : ""}
+    <span class="request-exhibits-actions">
+      <button type="button" class="btn-action btn-link-evidence" onclick="linkEvidenceToRequest(${index})" title="Choose the exhibits that answer ${label}">${icon("tag")} Link evidence</button>
+      <button type="button" class="btn-action btn-suggest-evidence" onclick="suggestEvidenceForRequest(${index})" title="Ask the agent to suggest the exhibits that answer ${label}">${icon("search")} Suggest evidence</button>
+    </span>
   </div>`;
 };

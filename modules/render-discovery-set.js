@@ -110,7 +110,6 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
             ${deadlineLineHtml(kind, item)}
           </div>
           <span class="row-actions">
-            ${kind === "documentRequests" && theirs ? `<button type="button" class="btn-action btn-suggest-evidence" onclick="suggestEvidenceForRequest(${idx})" title="Ask the agent to suggest the exhibits that answer ${esc(number)}">${icon("search")} Suggest evidence</button>` : ""}
             <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('${kind}', ${idx})" title="${item.filed ? `Unlock filed ${number}` : `Mark ${number} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>
