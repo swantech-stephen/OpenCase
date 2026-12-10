@@ -41,6 +41,37 @@ process.env.SMTP_URL = `smtp://127.0.0.1:${SMTP_PORT}`;
 process.env.SMTP_FROM = "OpenCase <reminders@example.test>";
 fs.writeFileSync(path.join(os.tmpdir(), `opencase-e2e-mail-${process.env.PORT}.path`), MAIL_LOG);
 
+// Stand-ins for the Free Law Project services (#77): Doctor answers with one hidden-text finding on page 1 of any
+// PDF and fixed text for other files; the citation service finds "<volume> Ga. App. <page>" citations.
+const http = require("http");
+const DOCTOR_PORT = Number(process.env.PORT) + 2;
+const CITATIONS_PORT = Number(process.env.PORT) + 3;
+const readBody = req => new Promise(resolve => { const chunks = []; req.on("data", c => chunks.push(c)); req.on("end", () => resolve(Buffer.concat(chunks))); });
+http.createServer(async (req, res) => {
+  const body = (await readBody(req)).toString("latin1");
+  res.setHeader("Content-Type", "application/json");
+  if (req.method === "GET") return res.end("Heartbeat detected.");
+  if (req.url.startsWith("/utils/check-redactions/pdf/")) {
+    return res.end(JSON.stringify({ error: false, results: /filename="[^"]*\.pdf"/i.test(body) ? { 1: [{ bbox: [10, 10, 90, 20], text: "SSN 123-45-6789" }] } : {} }));
+  }
+  if (req.url.startsWith("/extract/doc/text/")) {
+    return res.end(JSON.stringify({ content: "Text read by Doctor from a WordPerfect file.", err: "", extension: "wpd", extracted_by_ocr: false, page_count: 1 }));
+  }
+  res.statusCode = 404; res.end("{}");
+}).listen(DOCTOR_PORT, "127.0.0.1");
+http.createServer(async (req, res) => {
+  if (req.method === "GET") return res.end("ok");
+  const { text } = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+  const citations = [...String(text || "").matchAll(/(\d+) Ga\. App\. (\d+)/g)].map(m => ({
+    type: "FullCaseCitation", text: m[0], corrected: m[0], start: m.index, end: m.index + m[0].length,
+    volume: m[1], reporter: "Ga. App.", page: m[2], plaintiff: "Smith", defendant: "Jones", year: "1990", pinCite: "", court: "gactapp"
+  }));
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify({ citations }));
+}).listen(CITATIONS_PORT, "127.0.0.1");
+process.env.DOCTOR_URL = `http://127.0.0.1:${DOCTOR_PORT}`;
+process.env.CITATIONS_URL = `http://127.0.0.1:${CITATIONS_PORT}`;
+
 const cleanUp = () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} };
 process.on("exit", cleanUp);
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));

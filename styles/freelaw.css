@@ -1,0 +1,7 @@
+/* Free Law Project tools (issue #77): the bad-redaction and legal-citation result dialogs */
+.freelaw-results h3 { margin: var(--space-4, 16px) 0 var(--space-2, 8px); font-size: 1rem; }
+.freelaw-findings, .freelaw-citations { margin: 0; padding-left: 1.2em; }
+.freelaw-findings li, .freelaw-citations li { margin-bottom: var(--space-2, 8px); }
+.freelaw-citations a { color: var(--accent); font-weight: 600; }
+.freelaw-places { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; font-size: 0.85rem; color: var(--text-muted); }
+.freelaw-results h3 .muted { font-weight: 400; font-size: 0.85rem; }
