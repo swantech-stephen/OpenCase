@@ -20,7 +20,7 @@ const JWT_SECRET_PLACEHOLDER = 'YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE';
 let JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === JWT_SECRET_PLACEHOLDER) {
   if (process.env.NODE_ENV === 'production') {
-    console.error('JWT_SECRET must be set to a long random value in production (see README). Refusing to start.');
+    console.error('JWT_SECRET must be set to a long random value in production (see docs/DEVELOPMENT.md). Refusing to start.');
     process.exit(1);
   }
   JWT_SECRET = crypto.randomBytes(32).toString('hex');

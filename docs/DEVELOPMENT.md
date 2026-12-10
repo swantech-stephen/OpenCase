@@ -1,0 +1,89 @@
+# Running and developing OpenCase
+
+Setup, configuration, the MCP server, tests and the code layout. For what the app does, see the [guide](GUIDE.md).
+
+## Run it
+
+
+### Locally
+
+```bash
+npm install
+npm run start
+```
+
+Open http://localhost:13641. The first account you register becomes the admin; later accounts wait for the admin to approve them at `/admin`.
+
+### Docker
+
+Create a `.env` file next to `docker-compose.yml` (it is git-ignored):
+
+```
+JWT_SECRET=<long random value>
+```
+
+Then run `docker compose up -d --build`. Accounts, saved cases and the original uploaded files (`./data/originals/<user id>/`) persist in `./data`.
+
+### Configuration
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `JWT_SECRET` | random per run (development only) | **Required** when `NODE_ENV=production`; the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it logs everyone out. |
+| `AI_KEY_SECRET` | random, saved in `data/ai-key-secret` | Encrypts the AI provider API keys stored on the server (see [AI features](GUIDE.md#ai-features)). Set it explicitly in Docker or anywhere `data/` may be rebuilt. Changing it makes saved keys unreadable, so they have to be entered again. |
+| `PORT` | `13641` | |
+| `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |
+| `MAX_ORIGINAL_MB` | `100` | Largest single file accepted as an original. Raise it if you add long video recordings as exhibits. |
+| `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
+| `CASE_VERSIONS_KEEP` | `20` | Earlier cloud saves kept per account (More → Cloud versions). |
+| `CASE_VERSION_DAYS` | `30` | Also keep the last save of each day for this many days. |
+
+## MCP server
+
+`mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as OpenCase and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](../mcp/README.md).
+
+## Development
+
+### Tests
+
+```bash
+npm test
+```
+
+The unit tests run with Node's built-in test runner and make no network calls: AI providers are tested against a mocked `fetch`. They cover the provider request and response mapping (JSON schema output, image attachments, errors), reading the answer (chunking, mapping, merging, review changes), discovery ingestion, the document list and its tags, the chat agent's tools and limits, browser storage and more. The metadata tests read the sample files in `test/fixtures` (regenerate them with `node test/fixtures/make-fixtures.js`). `node test-fixtures/make-answer-pdf.js` writes a small sample answer PDF (`test-fixtures/sample-answer.pdf`) to try reading the answer with.
+
+### Browser tests
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+The browser tests in `test/e2e/` drive the real app in Chromium with Playwright Test. They start their own server with a throwaway data folder and sign each test in as a new account. No AI model is needed: the chat agent test answers the model's requests with a scripted fake in the browser. They cover opening cases saved by older versions, uploads and the Page buttons, categories and custom tags, filters and export, and an agent run. A test fails on any page or console error. An accessibility check runs axe-core (WCAG 2.1 A and AA) over the workspace, the page viewer, a dialog, the chat panel and the login and sales pages, in the light and dark themes. Without internet access, set `E2E_LIB_DIR` to a folder whose `node_modules` holds the CDN libraries (pdfjs-dist, mammoth, idb-keyval, fflate, exifr).
+
+GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). When a browser test fails, the run keeps its Playwright report and traces as an artifact.
+
+### AI eval
+
+```bash
+npm run eval                                   # LM Studio at localhost:1234 with its loaded model
+OPENCASE_EVAL_API_KEY=... npm run eval -- --provider openai --model gpt-4o
+npm run eval -- --runs 3 --only answer         # repeat, or run one feature's tasks
+```
+
+The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. `npm run eval` runs the real pipelines for reading the answer, ingesting discovery and finding clerk dates on fictional fixtures with known right answers (the sample PDFs in `test-fixtures/` and the Three Little Pigs demo), scores the replies and writes a Markdown report to `eval-results/`. It only runs when you run it, never in CI. `--mock` replies with the expected answers, to check the scoring without a model.
+
+### Screenshots
+
+The pictures in the README and the guide are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.
+
+### Architecture
+
+OpenCase is an Express server (`server.js`) and a browser front end built from native ES modules: one small, single-purpose file per feature in `./modules`, with styles split the same way in `./styles`. There is no build step.
+
+If you are a **developer** or an **AI coding agent** (Cursor, Windsurf, Copilot, Claude Code and so on), read [AGENTS.md](../AGENTS.md) before writing code or opening a pull request. The key rules:
+
+* **Scope binding:** all functions attach to `window` (`window.myFunction = function myFunction() {}`), so inline HTML event handlers can reach them.
+* **Global state:** shared state variables belong in `./modules/globals.js` and are attached to `window`.
+* **New modules:** put new functions in `./modules/<feature-name>.js` and register the file in `./modules/index.js`.
+* **DOM and event listeners:** app setup and event listeners belong in `./modules/init.js`.
+* **Shared with Node:** pure logic that `server.js` or the tests also load (for example `modules/ai-providers.js`) uses the dual-format wrapper described in AGENTS.md. Nothing front-end lives at the repo root except `main.js`.

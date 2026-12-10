@@ -135,6 +135,7 @@ async function main() {
     await page.evaluate(() => setAllDocumentsCollapsed(false));
 
     // 3. The chronology, with exhibit citations as tags
+    await page.evaluate(() => setWorkspaceTab("chronology", { scroll: false }));
     await page.evaluate(() => document.querySelector("#timelineList .timeline-item").scrollIntoView({ block: "start" }));
     await page.evaluate(() => { document.getElementById("workspace").scrollTop -= 70; });
     await page.waitForTimeout(300);
@@ -143,6 +144,7 @@ async function main() {
     await shot("chronology", { clip: { x: list.x, y: first.y - 56, width: list.width, height: 560 } });
 
     // 4. The page viewer
+    await page.evaluate(() => setWorkspaceTab("overview", { scroll: false }));
     await resetScroll();
     await page.locator("#documentList img.page-thumb").first().click();
     await page.waitForTimeout(700);
@@ -177,7 +179,87 @@ async function main() {
     await shot("chat-agent", { clip: await clipOf("#chatWidgetPanel", 16) });
     await page.evaluate(() => { chatWidgetState.open = false; aiAvailable = false; updateChatWidgetVisibility(); });
 
-    // 7. Dark theme
+    const dialogClip = async () => clipOf("dialog[open]", 0);
+    const closeDialogs = () => page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+
+    // 7. Discovery: their request for production with the exhibits linked to it
+    await page.evaluate(() => {
+      const ex = CaseDocs.exhibits(caseData);
+      const theirs = (caseData.documentRequests || []).findIndex(r => !PartySide.isOurs(r, caseData.partyRole));
+      if (theirs >= 0 && ex[0]) ProductionExport.setResponsive(caseData, theirs, ex.slice(0, 2).map(e => ProductionExport.keyOf(e)));
+      if (theirs >= 0 && ex[1]) ProductionExport.setPages(caseData, theirs, ProductionExport.keyOf(ex[1]), [1]);
+      renderAllNow();
+      setWorkspaceTab("discovery", { scroll: false });
+      document.getElementById("workspace").scrollTop = 0;
+    });
+    await page.waitForTimeout(400);
+    {
+      const section = page.locator('section[aria-labelledby="documentRequestsTitle"]');
+      await section.evaluate(el => el.scrollIntoView({ block: "start" }));
+      await page.waitForTimeout(300);
+      await section.screenshot({ path: path.join(OUT, "discovery.png") });
+      console.log("docs/screenshots/discovery.png");
+    }
+    await page.evaluate(() => setWorkspaceTab("overview", { scroll: false }));
+
+    // 8. Producing evidence for their requests
+    await page.evaluate(() => { exportEvidenceZip(); });
+    await page.waitForSelector("dialog[open]");
+    await page.waitForTimeout(500);
+    await shot("production", { clip: await dialogClip() });
+    await closeDialogs();
+
+    // 9. The case board: claims, elements, facts and exhibits connected, one exhibit expanded
+    await page.evaluate(() => {
+      openCaseBoard();
+      caseBoardStart();
+      const b = CaseBoard.boardOf(caseData);
+      const cat = CaseBoard.catalog(caseData);
+      cat.filter(c => c.type === "event").slice(0, 4).forEach(c => CaseBoard.addCard(caseData, "event", c.key));
+      cat.filter(c => c.type === "exhibit").slice(0, 2).forEach(c => CaseBoard.addCard(caseData, "exhibit", c.key));
+      const els = b.cards.filter(c => c.type === "element");
+      const evs = b.cards.filter(c => c.type === "event");
+      const exs = b.cards.filter(c => c.type === "exhibit");
+      evs.forEach((ev, i) => { if (els[i]) CaseBoard.connect(caseData, ev.id, els[i].id, i === 1 ? "contradicts" : "proves"); });
+      exs.forEach((ex, i) => { if (evs[i]) CaseBoard.connect(caseData, ex.id, evs[i].id, "supports", { pages: [1], note: "Shows it" }); });
+      if (exs[0]) CaseBoard.setExpanded(caseData, exs[0].id, true);
+      renderCaseBoard();
+      caseBoardArrange("best", { quiet: true });
+    });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => caseBoardFit());
+    await page.waitForTimeout(500);
+    await shot("case-board");
+
+    // 10. The proof chart
+    await page.evaluate(() => { caseBoardUI.tab = "chart"; renderCaseBoard(); });
+    await page.waitForTimeout(400);
+    await shot("proof-chart");
+    await page.evaluate(() => { caseBoardUI.tab = "board"; closeCaseBoard(); });
+
+    // 11. The agent's skills
+    await page.evaluate(() => { aiAvailable = true; openAgentSkills(); });
+    await page.waitForSelector("dialog[open]");
+    await page.waitForTimeout(400);
+    await shot("agent-skills", { clip: await dialogClip() });
+    await closeDialogs();
+    await page.evaluate(() => { aiAvailable = false; });
+
+    // 12. Damages, each line backed by an exhibit
+    await page.evaluate(() => {
+      const ex = CaseDocs.exhibits(caseData);
+      const cite = n => (ex[n] ? `${ex[n].id}, Pg 1` : "");
+      Damages.addLine(caseData, { category: "Repair and replacement", description: "Golden harp (appraised value)", amount: "4,800", date: "2026-03-02", cite: cite(0) });
+      Damages.addLine(caseData, { category: "Repair and replacement", description: "Hen that lays golden eggs", amount: "12,500", date: "2026-03-09", cite: cite(1) });
+      Damages.addLine(caseData, { category: "Out-of-pocket", description: "Castle door and beanstalk damage", amount: "1,375.40", date: "2026-03-15", cite: cite(2) });
+      openDamages();
+    });
+    await page.waitForSelector("dialog[open]");
+    await page.waitForTimeout(400);
+    await shot("damages", { clip: await dialogClip() });
+    await closeDialogs();
+
+    // 13. Dark theme
     await page.evaluate(() => applyTheme("dark"));
     await resetScroll();
     await page.waitForTimeout(800);
