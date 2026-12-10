@@ -15,5 +15,25 @@ services:
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env to a long random value}
       # Optional: encrypts saved AI API keys. When empty, a random secret is kept in ./data/ai-key-secret
       - AI_KEY_SECRET=${AI_KEY_SECRET:-}
+      # Free Law Project tools (docs/DEVELOPMENT.md). Unset or unreachable, the features say they aren't set up
+      - DOCTOR_URL=${DOCTOR_URL:-http://doctor:5050}
+      - CITATIONS_URL=${CITATIONS_URL:-http://citations:8000}
     volumes:
       - ./data:/usr/src/app/data
+
+  # Free Law Project tools, started with: docker compose --profile freelaw up -d
+  # Doctor: X-Ray redaction check, and text from .doc, .wpd and .rtf files
+  doctor:
+    image: freelawproject/doctor:latest
+    profiles: ["freelaw"]
+    restart: always
+    expose:
+      - "5050"
+
+  # eyecite: finds legal citations in document text
+  citations:
+    build: ./freelaw/citations
+    profiles: ["freelaw"]
+    restart: always
+    expose:
+      - "8000"

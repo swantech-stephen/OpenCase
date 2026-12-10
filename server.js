@@ -7,6 +7,7 @@ const cookieParser = require('cookie-parser');
 const fs = require('fs');
 const crypto = require('crypto');
 const AIProviders = require('./modules/ai-providers');
+const FreeLaw = require('./modules/freelaw');
 const DemoCases = require('./modules/demo-cases');
 const PrecedentSearch = require('./modules/precedent-search');
 const CloudVersions = require('./modules/cloud-versions');
@@ -136,7 +137,10 @@ const caseJson = express.json({ limit: '200mb' });
 // AI calls carry exhibit page images, so they get a larger limit too (also parsed after requireAuth)
 const AI_CHAT_PATH = '/api/ai/chat';
 const aiChatJson = express.json({ limit: '30mb' });
-app.use((req, res, next) => (req.path === CASE_SAVE_PATH || req.path === AI_CHAT_PATH ? next() : smallJson(req, res, next)));
+// The citation finder (#77) reads the text of every document in a case
+const CITATIONS_PATH = '/api/freelaw/citations';
+const citationsJson = express.json({ limit: '20mb' });
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH].includes(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -782,6 +786,102 @@ app.get('/api/originals/:id', requireAuth, async (req, res) => {
     });
   } catch {
     res.status(404).json({ error: 'Original not found' });
+  }
+});
+
+// --- Free Law Project tools (issue #77) -------------------------------------------------------------
+// Doctor (https://github.com/freelawproject/doctor) and an eyecite service (freelaw/citations) run beside OpenCase
+// in Docker. Both are optional: DOCTOR_URL and CITATIONS_URL point at them, and without them these routes say
+// the tool isn't set up.
+const DOCTOR_URL = (process.env.DOCTOR_URL || '').replace(/\/+$/, '');
+const CITATIONS_URL = (process.env.CITATIONS_URL || '').replace(/\/+$/, '');
+const FREELAW_STATUS_MS = 60 * 1000;
+let freelawStatus = { at: 0, value: null };
+
+async function serviceUp(url) {
+  if (!url) return false;
+  try {
+    const res = await fetch(url + '/', { signal: AbortSignal.timeout(2000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/freelaw/status', requireAuth, async (req, res) => {
+  if (!freelawStatus.value || Date.now() - freelawStatus.at > FREELAW_STATUS_MS) {
+    const [doctor, citations] = await Promise.all([serviceUp(DOCTOR_URL), serviceUp(CITATIONS_URL)]);
+    freelawStatus = { at: Date.now(), value: { doctor, citations } };
+  }
+  res.json(freelawStatus.value);
+});
+
+/** A stored original of this user, as { meta, bytes }, or null */
+async function readOriginal(userId, id) {
+  const paths = originalPaths(userId, String(id || ''));
+  if (!paths) return null;
+  try {
+    const meta = JSON.parse(await fs.promises.readFile(paths.meta, 'utf8'));
+    return { meta, bytes: await fs.promises.readFile(paths.data) };
+  } catch {
+    return null;
+  }
+}
+
+/** Sends one stored original to a Doctor endpoint as the multipart field "file" (Doctor goes by the file name) */
+async function callDoctor(endpoint, original, timeoutMs) {
+  const form = new FormData();
+  form.append('file', new Blob([original.bytes], { type: original.meta.type || 'application/octet-stream' }), original.meta.name);
+  const res = await fetch(DOCTOR_URL + endpoint, { method: 'POST', body: form, signal: AbortSignal.timeout(timeoutMs) });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch {}
+  return { ok: res.ok, status: res.status, json, text };
+}
+
+const doctorMissing = (res) => res.status(503).json({ error: 'Doctor is not set up on this server. See docs/DEVELOPMENT.md (Free Law Project tools).' });
+
+// X-Ray, through Doctor: text that is still in the PDF under a black box
+app.post('/api/freelaw/redactions/:id', requireAuth, async (req, res) => {
+  if (!DOCTOR_URL) return doctorMissing(res);
+  const original = await readOriginal(req.user.id, req.params.id);
+  if (!original) return res.status(404).json({ error: 'Original not found' });
+  if (!/\.pdf$/i.test(original.meta.name) && original.meta.type !== 'application/pdf') return res.status(400).json({ error: 'Only PDFs can be checked for redactions.' });
+  try {
+    const out = await callDoctor('/utils/check-redactions/pdf/', original, 120000);
+    if (!out.ok || !out.json || out.json.error) return res.status(502).json({ error: `Doctor could not check this PDF${out.json && out.json.msg ? `: ${out.json.msg}` : ''}.` });
+    res.json({ findings: FreeLaw.redactionFindings(out.json) });
+  } catch (err) {
+    res.status(502).json({ error: `Doctor did not answer (${err.message}).` });
+  }
+});
+
+// Text from files the browser can't read (Word 97-2003 .doc, WordPerfect, RTF), OCR included where Doctor has it
+app.post('/api/freelaw/text/:id', requireAuth, async (req, res) => {
+  if (!DOCTOR_URL) return doctorMissing(res);
+  const original = await readOriginal(req.user.id, req.params.id);
+  if (!original) return res.status(404).json({ error: 'Original not found' });
+  try {
+    const out = await callDoctor('/extract/doc/text/?ocr_available=True', original, 300000);
+    if (!out.ok || !out.json) return res.status(502).json({ error: 'Doctor could not read this file.' });
+    if (out.json.err) return res.status(502).json({ error: `Doctor could not read this file: ${out.json.err}` });
+    res.json({ text: String(out.json.content || ''), pageCount: Number(out.json.page_count) || null, byOcr: Boolean(out.json.extracted_by_ocr) });
+  } catch (err) {
+    res.status(502).json({ error: `Doctor did not answer (${err.message}).` });
+  }
+});
+
+// eyecite: legal citations in a piece of text
+app.post(CITATIONS_PATH, requireAuth, citationsJson, async (req, res) => {
+  if (!CITATIONS_URL) return res.status(503).json({ error: 'The citation finder is not set up on this server. See docs/DEVELOPMENT.md (Free Law Project tools).' });
+  const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 5000000) : '';
+  try {
+    const r = await fetch(CITATIONS_URL + '/citations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(120000) });
+    const json = await r.json().catch(() => null);
+    if (!r.ok || !json || !Array.isArray(json.citations)) return res.status(502).json({ error: 'The citation finder could not read this text.' });
+    res.json({ citations: json.citations });
+  } catch (err) {
+    res.status(502).json({ error: `The citation finder did not answer (${err.message}).` });
   }
 });
 

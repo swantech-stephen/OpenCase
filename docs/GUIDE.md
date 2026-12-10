@@ -263,3 +263,11 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Upload their documents as exhibits, then **log the production**: the date received, a name, and which exhibits it held. Bates numbers ("JONES000001") are read from the pages, and files named for a request ("RFP 3 - invoices.pdf", "Request Nos. 4-6") are linked to it. You can link or unlink documents for each request by hand.
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
+
+## Free Law Project tools
+
+When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
+- **Check for bad redactions:** checks every PDF original in the case for text still hidden under a black box, which anyone can copy out. Useful before producing a PDF someone else redacted, and on what the other side produces. It lists each page and the hidden text. OpenCase's own Redact tool isn't affected: it removes the text when producing.
+- **Find legal citations:** lists every case, statute and article the case documents cite, with the pages that cite each one and a link to search CourtListener for it.
+
+Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
