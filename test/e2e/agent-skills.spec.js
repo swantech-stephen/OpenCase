@@ -128,4 +128,15 @@ test("Suggest evidence on one of their RFPs asks the agent about that request, f
   await page.waitForFunction(() => caseData.documentRequests[2].suggestedExhibits?.length === 1, null, { timeout: 20_000 });
   expect(prompts[1]).toContain('their RFP 4 ("Produce your tax returns.")');
   expect(await page.evaluate(() => caseData.documentRequests[2].producedExhibits.length)).toBe(1);
+
+  // The request's row shows what's linked as exhibit tags, and what's still waiting to be reviewed
+  await page.waitForFunction(() => !window.caseChatRun);
+  await page.evaluate(() => renderAll());
+  const rows = page.locator(".timeline-item").filter({ has: page.locator(".btn-suggest-evidence") });
+  await expect(rows.nth(0).locator(".request-exhibits")).toHaveText(/1 suggested · review/);
+  await expect(rows.nth(1).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 2"]);
+  await page.evaluate(() => { ProductionExport.linkExhibits(caseData, 1, [CaseDocs.exhibits(caseData)[0].uid], { pages: { [CaseDocs.exhibits(caseData)[0].uid]: [2] } }); renderAll(); });
+  await expect(rows.nth(0).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 1, Pg 2"]);
+  await rows.nth(0).locator(".request-exhibits .exhibit-tag").click();
+  await expect(page.locator('.exhibit-card[data-ref-index="0"] .page-card[data-ref-page="1"]')).toHaveClass(/action-highlight/);
 });
