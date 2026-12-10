@@ -122,6 +122,24 @@ test("produces for their requests for production, a folder per request", async (
     [0, ""]
   ]);
 
+  // Everything in one output: the RFP production plus the evidence not linked to a request
+  await page.setInputFiles("#fileInput", [{ name: "receipt.txt", mimeType: "text/plain", buffer: Buffer.from("Receipt for the tow truck, $180, paid March 3, 2026.") }]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 3, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { exportEvidenceZip(); });
+  await page.uncheck("#productionSupplemental");
+  await page.check("#productionUnlinked");
+  const [all] = await Promise.all([page.waitForEvent("download"), page.locator(".app-dialog button", { hasText: "Download zip" }).click()]);
+  const zipAll = info.outputPath("rfp-all.zip");
+  await all.saveAs(zipAll);
+  await page.locator(".app-dialog button", { hasText: "Not now" }).click();
+  const allListing = execFileSync("unzip", ["-Z1", zipAll]).toString().trim().split("\n").sort();
+  expect(allListing.filter(f => !f.endsWith(".csv"))).toEqual(["PLTF-000001-000002 Exhibit 1 - medical.pdf", "PLTF-000003 Exhibit 2 - notes.txt", "PLTF-000004 Exhibit 3 - receipt.txt"]);
+  const allIndex = execFileSync("unzip", ["-p", zipAll, "Production index.csv"]).toString();
+  expect(allIndex).toMatch(/,Exhibit 3,,None \(produced in addition\),/);
+  expect(execFileSync("unzip", ["-p", zipAll, "Responses by request.csv"]).toString()).not.toContain("Exhibit 3");
+  await expect(page.locator("body")).toContainText("Also produced 1 exhibit not linked to any request (Exhibit 3)");
+
   // Next time the dialog opens with those exhibits still ticked; folders per request only when asked for
   await page.evaluate(() => { exportEvidenceZip(); });
   await expect(page.locator(".production-request").nth(0).locator(".production-count")).toHaveText("2 documents");

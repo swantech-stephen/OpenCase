@@ -465,7 +465,7 @@
       const produced = Array.isArray(e.produced) ? e.produced : [{ file: e.fileName, as: "PDF" }];
       const kinds = [...new Set(produced.map(p => p.as))];
       rows.push([
-        e.batesStart, e.batesEnd, e.label, confidentialityOf(e.ex) ? CONFIDENTIALITY[confidentialityOf(e.ex)].legend : "", (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
+        e.batesStart, e.batesEnd, e.label, confidentialityOf(e.ex) ? CONFIDENTIALITY[confidentialityOf(e.ex)].legend : "", Array.isArray(e.requests) && !e.requests.length ? "None (produced in addition)" : (e.requests || []).map(n => `RFP ${n}`).join("; "), e.pages.length,
         kinds.includes("withheld") ? `withheld (${privilegeOf(e.ex) ? privilegeOf(e.ex).basis : "privileged"}): slip sheet, see privilege log`
           : kinds.includes("redacted") ? `Bates-stamped PDF with redactions burned in (${redactedBates(e) || "see privilege log"}), see privilege log`
           : kinds.includes("stamped original") ? "original, Bates numbers stamped on its PDF pages (SHA-256 is of the original before stamping)"

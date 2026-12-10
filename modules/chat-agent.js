@@ -193,6 +193,7 @@
           type: "object",
           properties: {
             forRequests: { type: "boolean", description: "Produce what is linked to their requests for production. Default true when there are any." },
+            includeUnlinked: { type: "boolean", description: "With forRequests: also produce the evidence not linked to any request, each once. Default false; only when the user asks to produce everything." },
             folders: { type: "boolean", description: "Also copy each document into a folder per request (documents answering several requests then appear more than once). Default false; only when the user asks." },
             exhibitIds: { type: "array", items: { type: "string" }, description: "Without forRequests: the exhibits to produce. Omit for all evidence." },
             format: { type: "string", enum: ["originals", "stamped", "pdf", "both"], description: "originals (default): the files as uploaded, named by Bates range; stamped: the same, with Bates numbers stamped onto original PDFs; pdf: Bates-stamped PDFs of the pages; both." },
