@@ -131,3 +131,31 @@ body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z
 .board-link-pages { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: inherit; font: inherit; font-size: 0.9em; padding: 0 4px; margin-left: 2px; cursor: pointer; }
 .board-link-pages:hover { border-color: var(--border-strong); }
 .board-link-pages-input { font: inherit; font-size: 0.9em; width: 7em; padding: 0 4px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+
+/* Expanded cards: wider, the full text, the exhibit's pages and every connection */
+.board-card.is-expanded { width: 340px; z-index: 2; cursor: default; user-select: text; box-shadow: var(--shadow-lg); }
+.board-card.is-expanded .board-card-head { cursor: move; user-select: none; }
+.board-card.is-expanded .board-card-title { -webkit-line-clamp: unset; display: block; }
+.board-card.is-flash { outline: 3px solid var(--focus); outline-offset: 2px; }
+.board-card-more { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; max-height: 420px; overflow: auto; }
+.board-card-more dl { margin: 0; }
+.board-card-more dt { font-weight: 600; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; margin-top: 6px; }
+.board-card-more dt:first-child { margin-top: 0; }
+.board-card-more dd { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.4; }
+.board-more-pages { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
+.board-page { min-width: 24px; padding: 2px 5px; font-size: 11px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer; }
+.board-page:hover { background: var(--accent-soft); border-color: var(--accent); }
+.board-more-head { margin-top: 8px; font-weight: 600; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; }
+.board-more-conns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.board-more-conns li { border-left: 3px solid var(--border-strong); padding-left: 6px; }
+.board-more-conns li.link-proves { border-left-color: var(--success); }
+.board-more-conns li.link-supports { border-left-color: var(--accent); }
+.board-more-conns li.link-contradicts { border-left-color: var(--danger); }
+.board-more-conns li.is-proposed { border-left-style: dashed; }
+.board-more-conn { display: block; width: 100%; text-align: left; background: transparent; border: 0; padding: 2px 0; color: var(--text); cursor: pointer; font: inherit; }
+.board-more-conn:hover .board-more-other { text-decoration: underline; }
+.board-more-kind { color: var(--text-muted); margin-right: 4px; }
+.board-more-other { font-weight: 600; }
+.board-more-title { display: block; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-more-why { display: block; font-style: italic; color: var(--text-muted); }
+.board-more-note { color: var(--text-muted); margin: 4px 0 0; font-size: 11px; }

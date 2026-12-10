@@ -71,6 +71,9 @@ window.renderCaseBoard = function renderCaseBoard() {
           <button type="button" class="btn btn-icon" onclick="caseBoardZoom(1.2)" aria-label="Zoom in">+</button>
           <button type="button" class="btn" onclick="caseBoardFit()">Fit</button>
         </span>
+        ${board.cards.length ? (caseBoardVisibleCards().some(c => !c.expanded)
+          ? `<button type="button" class="btn" onclick="caseBoardExpandAll(true)" title="Show every card's full text, details and connections">Expand all</button>`
+          : `<button type="button" class="btn" onclick="caseBoardExpandAll(false)">Collapse all</button>`) : ""}
         ${ui.focus ? `<button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
         <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>`}
       <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
@@ -126,7 +129,7 @@ window.caseBoardCardsHtml = function caseBoardCardsHtml() {
     const hasElements = count && board.elements.some(e => e.countKey === count.id);
     const suggestions = count && !hasElements ? CaseBoard.suggestedElements(count) : [];
     return `
-      <div class="board-card type-${card.type}${status ? ` status-${d.status}` : ""}${factStatus ? ` fact-${factStatus.toLowerCase()}` : ""}${caseBoardUI.focus === card.id ? " is-focus" : ""}"
+      <div class="board-card type-${card.type}${status ? ` status-${d.status}` : ""}${factStatus ? ` fact-${factStatus.toLowerCase()}` : ""}${caseBoardUI.focus === card.id ? " is-focus" : ""}${card.expanded ? " is-expanded" : ""}"
         data-card="${card.id}" style="left:${card.x}px; top:${card.y}px" tabindex="0"
         aria-label="${esc(`${d.label}: ${d.title}${status ? `, ${status.label}` : ""}${factStatus ? `, ${factStatus}` : ""}`)}">
         <div class="board-card-head">
@@ -134,12 +137,13 @@ window.caseBoardCardsHtml = function caseBoardCardsHtml() {
           ${status ? `<span class="board-badge status-${d.status}" title="${esc(status.help)}">${esc(status.label)}</span>` : ""}
           ${factStatus ? `<span class="board-badge fact-${factStatus.toLowerCase()}" title="The other side's response">${esc(factStatus)}</span>` : ""}
           <span class="board-card-actions">
+            <button type="button" class="board-mini board-expand" data-action="expand" aria-expanded="${Boolean(card.expanded)}" title="${card.expanded ? "Collapse" : "Expand: full text, details and connections"} (or double-click the card)" aria-label="${card.expanded ? "Collapse card" : "Expand card"}">${card.expanded ? "▾" : "▸"}</button>
             <button type="button" class="board-mini" data-action="focus" title="Show only this card and what it connects to" aria-label="Focus on this card">◎</button>
             <button type="button" class="board-mini" data-action="remove" title="Take off the board${card.type === "element" || card.type === "note" ? " (deletes it)" : ""}" aria-label="Remove from board">×</button>
           </span>
         </div>
-        <div class="board-card-title">${esc(d.title)}</div>
-        ${d.detail ? `<div class="board-card-detail">${esc(d.detail)}</div>` : ""}
+        ${card.expanded ? "" : `<div class="board-card-title">${esc(d.title)}</div>`}
+        ${card.expanded ? caseBoardCardMoreHtml(card) : d.detail ? `<div class="board-card-detail">${esc(d.detail)}</div>` : ""}
         ${card.type === "count" ? `<div class="board-card-buttons">
           <button type="button" class="btn btn-small" data-action="add-element">${icon("plus")} Element</button>
           ${suggestions.length ? `<button type="button" class="btn btn-small" data-action="usual-elements" title="${esc(suggestions.join("; "))}">Usual elements (${suggestions.length})</button>` : ""}
@@ -148,6 +152,30 @@ window.caseBoardCardsHtml = function caseBoardCardsHtml() {
         <button type="button" class="board-connect" data-action="connect" title="Drag onto another card to connect them" aria-label="Connect from this card">●</button>
       </div>`;
   }).join("") + caseBoardLinkLabelsHtml();
+};
+
+// The body of an expanded card: the full text, an exhibit's pages, every connection, and a way back to the item in the case
+window.caseBoardCardMoreHtml = function caseBoardCardMoreHtml(card) {
+  const more = CaseBoard.expandedDetail(caseData, card);
+  const MAX_PAGES = 30;
+  const pageBtns = more.pages > 1 || card.type === "exhibit"
+    ? `<div class="board-more-pages" aria-label="Pages">${Array.from({ length: Math.min(more.pages, MAX_PAGES) }, (_, i) =>
+        `<button type="button" class="board-page" data-action="open-page" data-page="${i + 1}" title="View page ${i + 1}">${i + 1}</button>`).join("")}${more.pages > MAX_PAGES ? `<span class="board-more-note">+${more.pages - MAX_PAGES} more</span>` : ""}</div>` : "";
+  const conns = more.connections.map(c => `<li class="link-${c.type}${c.proposed ? " is-proposed" : ""}">
+      <button type="button" class="board-more-conn" data-action="go-card" data-other="${c.otherId}" title="${esc(c.note || `Go to ${c.other}`)}">
+        <span class="board-more-kind">${c.outgoing ? "" : "← "}${esc(c.label)}${c.outgoing ? " →" : ""}${c.proposed ? " (suggested)" : ""}</span>
+        <span class="board-more-other">${esc(c.other)}${c.pages.length ? `, ${esc(CaseBoard.pagesText(c.pages))}` : ""}</span>
+        ${c.title ? `<span class="board-more-title">${esc(c.title)}</span>` : ""}
+      </button>${c.note ? `<span class="board-more-why">${esc(c.note)}</span>` : ""}</li>`).join("");
+  const openable = ["event", "exhibit", "person"].includes(card.type);
+  const title = CaseBoard.describe(caseData, card).title;
+  return `<div class="board-card-more">
+    ${more.sections.length ? `<dl>${more.sections.map(x => `<dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd>`).join("")}</dl>` : `<div class="board-card-title">${esc(title)}</div>`}
+    ${pageBtns}
+    <div class="board-more-head">Connections (${more.connections.length})</div>
+    ${conns ? `<ul class="board-more-conns">${conns}</ul>` : `<p class="board-more-note">Not connected yet. Drag the ● handle onto another card.</p>`}
+    ${openable ? `<div class="board-card-buttons"><button type="button" class="btn btn-small" data-action="open-item">${icon("search")} Show in the case</button></div>` : ""}
+  </div>`;
 };
 
 window.caseBoardLinkLabelsHtml = function caseBoardLinkLabelsHtml() {
@@ -258,6 +286,19 @@ window.caseBoardWire = function caseBoardWire(root) {
       case "remove":
         if (card) { CaseBoard.removeCard(caseData, card.id); if (caseBoardUI.focus === card.id) caseBoardUI.focus = null; caseBoardChanged(); }
         break;
+      case "expand":
+        CaseBoard.setExpanded(caseData, card.id, !card.expanded);
+        caseBoardChanged();
+        if (card.expanded) caseBoardMakeRoom(card.id);
+        root.querySelector(`.board-card[data-card="${card.id}"] .board-expand`)?.focus();
+        break;
+      case "open-page": {
+        const idx = CaseDocs.exhibits(caseData).findIndex(ex => ex.uid === card.key);
+        if (idx >= 0) openPageViewer("exhibit", idx, Number(action.dataset.page) - 1, action);
+        break;
+      }
+      case "go-card": caseBoardGoToCard(action.dataset.other); break;
+      case "open-item": caseBoardOpenItem(card); break;
       case "focus":
         caseBoardUI.focus = caseBoardUI.focus === card.id ? null : card.id;
         renderCaseBoard();
@@ -294,6 +335,14 @@ window.caseBoardWire = function caseBoardWire(root) {
       case "remove-link": CaseBoard.removeLink(caseData, linkId); caseBoardUI.selectedLink = null; caseBoardChanged(); break;
     }
   });
+  viewport.addEventListener("dblclick", ev => {
+    const cardEl = ev.target.closest(".board-card");
+    if (!cardEl || ev.target.closest("button, select, input, textarea, a")) return;
+    const id = cardEl.dataset.card;
+    CaseBoard.setExpanded(caseData, id, !board.cards.find(c => c.id === id)?.expanded);
+    caseBoardChanged();
+    if (board.cards.find(c => c.id === id)?.expanded) caseBoardMakeRoom(id);
+  });
   viewport.addEventListener("change", ev => {
     if (ev.target.dataset.action === "link-pages") {
       CaseBoard.setLinkPages(caseData, ev.target.closest(".board-link-label").dataset.link, CaseBoard.parsePages(ev.target.value));
@@ -311,6 +360,7 @@ window.caseBoardWire = function caseBoardWire(root) {
     const handle = ev.target.closest(".board-connect");
     const cardEl = ev.target.closest(".board-card");
     if (!handle && (ev.target.closest("button, select, input, textarea, .board-link-label"))) return;
+    if (!handle && ev.target.closest(".board-card-more")) return;   // an expanded card's text can be selected and copied
     ev.preventDefault();
     const start = { x: ev.clientX, y: ev.clientY };
     let moved = false;
@@ -372,6 +422,14 @@ window.caseBoardWire = function caseBoardWire(root) {
     const cardEl = ev.target.classList && ev.target.classList.contains("board-card") ? ev.target : null;
     if (!cardEl) return;
     const card = board.cards.find(c => c.id === cardEl.dataset.card);
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      CaseBoard.setExpanded(caseData, card.id, !card.expanded);
+      caseBoardChanged();
+      if (card.expanded) caseBoardMakeRoom(card.id);
+      root.querySelector(`.board-card[data-card="${card.id}"]`)?.focus();
+      return;
+    }
     const step = ev.shiftKey ? 50 : 10;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
     if (d) {
@@ -442,8 +500,9 @@ window.caseBoardFit = function caseBoardFit() {
   const viewport = document.querySelector("#caseBoard .board-viewport");
   const cards = caseBoardVisibleCards();
   if (!viewport || !cards.length) return;
+  const size = c => { const el = viewport.querySelector(`.board-card[data-card="${c.id}"]`); return el ? { w: el.offsetWidth, h: el.offsetHeight } : { w: 240, h: 140 }; };
   const minX = Math.min(...cards.map(c => c.x)), minY = Math.min(...cards.map(c => c.y));
-  const maxX = Math.max(...cards.map(c => c.x + 240)), maxY = Math.max(...cards.map(c => c.y + 140));
+  const maxX = Math.max(...cards.map(c => c.x + size(c).w)), maxY = Math.max(...cards.map(c => c.y + size(c).h));
   const r = viewport.getBoundingClientRect();
   const zoom = Math.min(1.5, Math.max(0.2, Math.min((r.width - 40) / (maxX - minX), (r.height - 40) / (maxY - minY))));
   board.view = { zoom, x: 20 - minX * zoom, y: 20 - minY * zoom };
@@ -479,6 +538,78 @@ window.caseBoardArrange = function caseBoardArrange(mode, { quiet = false } = {}
     notify(`Arranged${mode === "best" ? ` (${name} came out cleanest)` : ` ${name.toLowerCase()}`}: ${lines}${behind}.`, "info");
   }
   return out;
+};
+
+window.caseBoardExpandAll = function caseBoardExpandAll(on) {
+  const shown = new Set(caseBoardVisibleCards().map(c => c.id));
+  CaseBoard.boardOf(caseData).cards.filter(c => shown.has(c.id)).forEach(c => CaseBoard.setExpanded(caseData, c.id, on));
+  caseBoardChanged();
+  caseBoardArrange("best", { quiet: true });   // the cards changed size: lay them out again so none overlap
+};
+
+// An expanded card grows over its neighbours: push the cards it now covers down (and the ones those then cover)
+window.caseBoardMakeRoom = function caseBoardMakeRoom(cardId) {
+  const root = document.getElementById("caseBoard");
+  const board = CaseBoard.boardOf(caseData);
+  if (!root) return;
+  const GAP = 24;
+  const boxOf = c => { const el = root.querySelector(`.board-card[data-card="${c.id}"]`); return el ? { c, el, x: c.x, y: c.y, w: el.offsetWidth, h: el.offsetHeight } : null; };
+  const boxes = board.cards.map(boxOf).filter(Boolean);
+  const hit = (a, b) => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+  const queue = boxes.filter(b => b.c.id === cardId);
+  const fixed = new Set([cardId]);
+  let moved = 0;
+  while (queue.length && moved < 400) {
+    const a = queue.shift();
+    boxes.filter(b => !fixed.has(b.c.id) && b.y + b.h / 2 >= a.y && hit(a, b)).forEach(b => {
+      b.y = b.c.y = a.y + a.h + GAP;
+      b.el.style.top = `${b.y}px`;
+      fixed.add(b.c.id);
+      queue.push(b);
+      moved++;
+    });
+  }
+  if (moved) { caseBoardDrawLinks(); saveCaseState(); }
+};
+
+// Pans to a card (showing it if a filter or focus hides it), focuses it and flashes it
+window.caseBoardGoToCard = function caseBoardGoToCard(cardId) {
+  const board = CaseBoard.boardOf(caseData);
+  const card = board.cards.find(c => c.id === cardId);
+  if (!card) return;
+  if (!caseBoardVisibleCards().some(c => c.id === cardId)) {
+    caseBoardUI.hidden = caseBoardUI.hidden.filter(t => t !== card.type);
+    if (caseBoardUI.focus) caseBoardUI.focus = cardId;
+  }
+  const viewport = document.querySelector("#caseBoard .board-viewport");
+  if (viewport) {
+    const r = viewport.getBoundingClientRect();
+    board.view.zoom = Math.max(board.view.zoom, 0.9);   // close enough to read
+    board.view.x = r.width / 2 - (card.x + 115) * board.view.zoom;
+    board.view.y = r.height / 3 - card.y * board.view.zoom;
+  }
+  renderCaseBoard();
+  const el = document.querySelector(`#caseBoard .board-card[data-card="${cardId}"]`);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  el.classList.remove("is-flash");
+  void el.offsetWidth;
+  el.classList.add("is-flash");
+  setTimeout(() => el.classList.remove("is-flash"), 1600);
+};
+
+// Closes the board and shows the card's item where it lives in the case
+window.caseBoardOpenItem = function caseBoardOpenItem(card) {
+  if (card.type === "event") {
+    const i = (caseData.timeline || []).findIndex(e => e && e.uid === card.key);
+    if (i >= 0) { closeCaseBoard(); goToTimelineEvent(i); }
+  } else if (card.type === "exhibit") {
+    const ex = CaseDocs.exhibits(caseData).find(x => x.uid === card.key);
+    if (ex) { closeCaseBoard(); goToExhibitRef(ex.id); }
+  } else if (card.type === "person") {
+    closeCaseBoard();
+    openPeople();
+  }
 };
 
 window.caseBoardToggleType = function caseBoardToggleType(type, shown) {

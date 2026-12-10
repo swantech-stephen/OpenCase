@@ -164,3 +164,39 @@ test("the agent's item list shares its room between kinds, so discovery isn't cr
   assert.equal(view.items.length, 240);
   assert.equal(view.moreItems, 162);
 });
+
+test("an expanded card shows the item's full text and every connection, and expanding is saved on the card", () => {
+  const CaseBoard = require("../modules/case-board");
+  const long = "The parties signed the lease on January 2. " + "It ran for twelve months at $1,500 a month. ".repeat(6);
+  const data = {
+    partyRole: "PLAINTIFF",
+    counts: [{ id: "c1", title: "Breach of contract", description: "They failed to pay rent." }],
+    timeline: [{ date: "2026-01-02", event: long, status: "Admitted", response: "Admitted." }],
+    documents: []
+  };
+  const count = CaseBoard.addCard(data, "count", "c1");
+  const el = CaseBoard.addElement(data, "c1", "A valid contract existed");
+  const elCard = CaseBoard.boardOf(data).cards.find(c => c.type === "element");
+  const fact = CaseBoard.addCard(data, "event", CaseBoard.uidOf(data.timeline[0], "ev"));
+  CaseBoard.connect(data, fact.id, elCard.id, "proves", { note: "The signed lease" });
+
+  const factMore = CaseBoard.expandedDetail(data, fact);
+  assert.deepEqual(factMore.sections.map(s => s.label), ["Date", "Fact", "Their response"]);
+  assert.equal(factMore.sections[1].text, long.trim());   // not clipped
+  assert.equal(factMore.sections[2].text, "Admitted: Admitted.");
+  assert.equal(factMore.connections.length, 1);
+  assert.equal(factMore.connections[0].label, "proves");
+  assert.equal(factMore.connections[0].outgoing, true);
+  assert.equal(factMore.connections[0].otherId, elCard.id);
+  assert.equal(factMore.connections[0].note, "The signed lease");
+
+  const countMore = CaseBoard.expandedDetail(data, count);
+  assert.ok(countMore.sections.some(s => s.label === "Element 1 (Admitted)" && s.text === "A valid contract existed"));
+  assert.ok(el);
+
+  assert.equal(CaseBoard.setExpanded(data, fact.id, true), 1);
+  assert.equal(fact.expanded, true);
+  assert.equal(CaseBoard.setExpanded(data, null, true), 2);   // the rest
+  assert.equal(CaseBoard.setExpanded(data, null, false), 3);
+  assert.equal("expanded" in fact, false);
+});

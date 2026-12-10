@@ -140,6 +140,82 @@
     return out;
   }
 
+  /**
+   * What an expanded card shows: the item's full text in labelled sections, how many pages an
+   * exhibit has, and every connection with the card at its other end. Pure, so the view and the tests share it.
+   *   { sections: [{ label, text }], pages, connections: [{ linkId, otherId, type, label, other, title, pages, proposed, outgoing, note }] }
+   */
+  function expandedDetail(caseData, card) {
+    const board = boardOf(caseData);
+    const sections = [];
+    const add = (label, text) => { const t = str(text).trim(); if (t) sections.push({ label, text: t }); };
+    let pages = 0;
+    if (card.type === "count") {
+      const c = counts(caseData).find(x => x.id === card.key);
+      if (c) { add("Claim", c.title); add("Allegations", c.description); }
+      board.elements.filter(e => e.countKey === card.key).forEach((el, i) => {
+        const st = STATUSES[elementStatus(caseData, el.id).status];
+        add(`Element ${i + 1}${st ? ` (${st.label})` : ""}`, el.text);
+      });
+    } else if (card.type === "element") {
+      const el = board.elements.find(e => e.id === card.key);
+      const st = elementStatus(caseData, card.key);
+      if (el) add("Must prove", el.text);
+      if (STATUSES[st.status]) add("Proof", STATUSES[st.status].help);
+    } else if (card.type === "event") {
+      const e = events(caseData).find(x => x.uid === card.key);
+      if (e) { add("Date", e.date); add("Fact", stripRefs(e.event || e.description)); add("Their response", [e.status, e.response].filter(Boolean).join(": ")); }
+    } else if (card.type === "exhibit") {
+      const ex = docs().exhibits(caseData).find(x => x.uid === card.key);
+      if (ex) {
+        pages = Array.isArray(ex.pages) ? ex.pages.length : 0;
+        add("Description", ex.userDescription || ex.description);
+        if (ex.userDescription && ex.description && ex.description !== ex.userDescription) add("Analysis", ex.description);
+        add("Relevance", ex.relevance);
+        add("File", [...new Set((ex.pages || []).map(p => p && p.sourceFile).filter(Boolean))].join(", ") || ex.sourceFile);
+        const tags = (ex.tags || []).filter(t => t !== "evidence");
+        if (tags.length) add("Tags", tags.join(", "));
+      }
+    } else if (card.type === "interrogatory" || card.type === "request") {
+      const it = [...listOf(caseData, "interrogatories"), ...listOf(caseData, "documentRequests")].find(x => x.id === card.key);
+      if (it) { add("Request", it.text); add("Response", it.response); add("Status", it.status); }
+    } else if (card.type === "person") {
+      const p = people().kept(caseData).find(x => x.id === card.key);
+      if (p) {
+        add("Role", [p.role, p.organization].filter(Boolean).join(", "));
+        add("Also called", (p.aliases || []).join(", "));
+        add("Contact", p.contact);
+        add("Knows about", p.notes);
+      }
+    } else if (card.type === "note") {
+      const n = board.notes.find(x => x.id === card.key);
+      if (n) add("Note", n.text);
+    }
+    const all = catalog(caseData);
+    const connections = board.links.filter(l => l.from === card.id || l.to === card.id).map(l => {
+      const outgoing = l.from === card.id;
+      const other = board.cards.find(c => c.id === (outgoing ? l.to : l.from));
+      const item = other && all.find(c => c.type === other.type && c.key === other.key);
+      const type = LINK_TYPES.find(t => t.id === l.type) || LINK_TYPES[1];
+      return {
+        linkId: l.id, otherId: other ? other.id : "", type: type.id, label: type.label, outgoing, proposed: Boolean(l.proposed),
+        other: item ? item.label : "(deleted)", title: item ? item.title : "", pages: Array.isArray(l.pages) ? l.pages.slice() : [], note: str(l.note)
+      };
+    }).filter(c => c.otherId);
+    return { sections, pages, connections };
+  }
+
+  /** Expands or collapses a card (all cards when cardId is null). Returns how many changed. */
+  function setExpanded(caseData, cardId, on) {
+    let n = 0;
+    boardOf(caseData).cards.forEach(c => {
+      if (cardId != null && c.id !== cardId) return;
+      if (Boolean(c.expanded) !== Boolean(on)) n++;
+      if (on) c.expanded = true; else delete c.expanded;
+    });
+    return n;
+  }
+
   // --- Changing the board ------------------------------------------------------------------------
 
   const cardOf = (board, type, key) => board.cards.find(c => c.type === type && c.key === key);
@@ -570,6 +646,6 @@
     CARD_TYPES, LINK_TYPES, STATUSES, ELEMENT_LIBRARY, pagesText, parsePages, pagesCard, setLinkPages,
     boardOf, catalog, describe, addCard, removeCard, moveCard, addElement, setElementText, suggestedElements,
     addNote, setNoteText, connect, removeLink, acceptLink, prune, elementStatus, proofChart, gapAdvice, autoLayout,
-    resolveRef, summary, uidOf, cardForRef, linkBetween, linkRefs, agentView
+    resolveRef, summary, uidOf, cardForRef, linkBetween, linkRefs, agentView, expandedDetail, setExpanded
   };
 });
