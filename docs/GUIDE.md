@@ -272,6 +272,12 @@ When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
 
 Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
 
+## Privilege check
+
+**Evidence → Privilege check** flags exhibits that may be privileged or work product: privilege wording in the text ("attorney-client", "privileged", "work product", "legal advice", "in anticipation of litigation"), and anyone listed as **Counsel** under People, in the text or as an email's sender or recipient. "Draft" and "do not forward" count only alongside another reason. For each flag, **Withhold** it (slip sheet and privilege log), **Redact** the part that's privileged in the page viewer, or mark it **Not privileged**. A cleared flag comes back if new reasons turn up.
+
+**Produce evidence** runs the same check before downloading and stops on anything not yet reviewed, with **Review them** or **Produce anyway**. The agent's productions list unreviewed flags in their summary.
+
 ## Several cases
 
 **File → My cases** lists every case on your account. **Create and open** starts a new, empty case; **Open** switches to another one (the page reloads into it). Each case has its own cloud copy, saved versions, people with access, read-only link and original files, and its own copy in this browser. When you have more than one case, a bar under the header names the open one.

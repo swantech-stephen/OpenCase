@@ -235,7 +235,8 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     fill: forRequests && form.querySelector("#productionFill").checked,
     layout: forRequests && form.querySelector("#productionFolders").checked ? "folders" : "single",
     includeUnlinked: forRequests && form.querySelector("#productionUnlinked").checked,
-    supplemental: Boolean(form.querySelector("#productionSupplemental")?.checked)
+    supplemental: Boolean(form.querySelector("#productionSupplemental")?.checked),
+    confirmPrivilege: confirmPrivilegeScreen
   });
   notify(outcome.message, outcome.ok && !outcome.fellBack.length ? "info" : "error");
   // What gets served with the production: the written responses citing the Bates numbers
@@ -259,7 +260,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
  * "pdf" or "both"; `fill` fills each empty response with what was produced. Used by the dialog and the chat agent.
  * Returns { ok, message, exhibits, files, fellBack, filled, answered, requests, zipName }.
  */
-window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false, layout = "single", includeUnlinked = false } = {}) {
+window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false, layout = "single", includeUnlinked = false, confirmPrivilege = null } = {}) {
   const single = layout !== "folders";
   if (!["originals", "stamped", "pdf", "both"].includes(format)) format = "originals";
   const all = ProductionExport.plan(caseData);
@@ -345,6 +346,12 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     }
   }
 
+  // Exhibits that may be privileged and haven't been reviewed (#203): the dialog asks; the agent is told
+  const unscreened = PrivilegeScreen.unreviewed(caseData, chosen.map(e => e.ex));
+  if (unscreened.length && confirmPrivilege && !(await confirmPrivilege(unscreened))) {
+    return fail("Nothing was produced, so the possibly privileged exhibits can be reviewed first (Evidence → Privilege check).");
+  }
+
   const files = {};
   const stats = { textPages: 0, pageCount: 0, fellBack: [], unstamped: [] };
   for (const entry of chosen) {
@@ -424,6 +431,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   // The same document twice in one production (#124)
   const doubled = DuplicateFiles.inProduction(caseData, chosen.map(e => e.label));
   doubled.forEach(d => notes.push(`${d.labels.join(" and ")} look like the same document (${d.reason}); check one isn't a duplicate.`));
+  if (unscreened.length) notes.push(`Not reviewed for privilege: ${unscreened.map(f => `${f.label} (${PrivilegeScreen.describe(f)})`).join("; ")}.`);
   if (stats.textPages) notes.push(`${stats.textPages} PDF page${stats.textPages === 1 ? " has" : "s have"} no image and ${stats.textPages === 1 ? "was" : "were"} set as text.`);
   logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests && e.requests.length ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
   return {
@@ -435,6 +443,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     fellBack: stats.fellBack,
     withheld: withheld.map(e => e.label),
     duplicates: doubled,
+    unreviewedPrivilege: unscreened.map(f => f.label),
     filled,
     answered,
     requests: requests.length,

@@ -160,6 +160,8 @@ import "./freelaw.js";
 import "./case-members.js";
 import "./exhibit-needs-metadata.js";
 import "./people.js";
+import "./privilege-screen.js";
+import "./open-privilege-screen.js";
 import "./open-people.js";
 import "./ocr-pages.js";
 import "./ocr.js";

@@ -407,6 +407,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
         }),
         personsWithKnowledge: People.personsWithKnowledge(caseData),
         possiblyPrivileged: People.possiblyPrivileged(caseData),
+        privilegeCheck: PrivilegeScreen.unreviewed(caseData).map(f => ({ exhibit: f.label, why: PrivilegeScreen.describe(f) })),
         roles: People.ROLES
       };
     }
