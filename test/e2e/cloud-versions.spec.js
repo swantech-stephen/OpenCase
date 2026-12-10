@@ -44,8 +44,8 @@ test("saving over a newer cloud copy asks first, and the replaced copies are kep
   // Saving it now is not a conflict: this device last synced with the current cloud copy
   await save(page);
   await expect(page.locator("dialog.app-dialog", { hasText: "The cloud copy is newer" })).toHaveCount(0);
-  await expect(page.locator("body")).toContainText("Saved to the cloud.");
-  expect(await page.evaluate(() => cloudVersion)).toBe(4);
+  // "Saved to the cloud." is already on the page from the earlier save, so wait for the version itself
+  await expect.poll(() => page.evaluate(() => cloudVersion)).toBe(4);
 
   expect(errors).toEqual([]);
   await other.close();
