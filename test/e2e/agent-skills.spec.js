@@ -82,3 +82,50 @@ test("The chat lists the agent's skills: chips run one, and a fill-in skill puts
   await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 15_000 });
   await expect(page.locator("#chatMessages .chat-msg").first()).toContainText("suggest the exhibits that answer each request");
 });
+
+test("Suggest evidence on one of their RFPs asks the agent about that request, from the list or Produce evidence", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    caseData.partyRole = "PLAINTIFF";
+    const their = (text, number) => ({ id: newDiscoveryId(), text, response: "", servedBy: "DEFENDANT", status: "Pending", ...(number ? { number } : {}) });
+    caseData.documentRequests = [
+      { id: newDiscoveryId(), text: "Our own request.", response: "", servedBy: "PLAINTIFF", status: "Pending" },
+      their("Produce all medical records."), their("Produce your tax returns.", 4)
+    ];
+    renderAll();
+  });
+  const prompts = [];
+  model.script = (toolResults, body) => {
+    if (toolResults === 0) {
+      prompts.push(body.messages.filter(m => m.role === "user").pop().content);
+      const number = /RFP (\d+)/.exec(prompts.at(-1))[1];
+      return sse.toolCalls([["suggest_exhibits_for_request", { requestNumber: Number(number), suggestions: [{ exhibitId: "Exhibit 1", pages: [1], reason: "The medical report" }] }]]);
+    }
+    return sse.text("Suggested Exhibit 1.");
+  };
+
+  // Only their requests get the button; ours doesn't
+  await expect(page.locator(".btn-suggest-evidence")).toHaveCount(2);
+  await page.locator(".btn-suggest-evidence").first().click();
+  await page.waitForFunction(() => caseData.documentRequests[1].suggestedExhibits?.length === 1, null, { timeout: 20_000 });
+  await page.waitForFunction(() => !window.caseChatRun);
+  expect(prompts[0]).toContain('their RFP 1 ("Produce all medical records.")');
+  await expect(page.locator("#chatModeToggle [data-chat-mode=agent]")).toHaveAttribute("aria-pressed", "true");
+
+  // From Produce evidence: what's ticked is kept, the dialog closes and the agent gets RFP 4
+  await page.evaluate(() => { exportEvidenceZip(); });
+  const dialog = page.locator("dialog[open]");
+  const rfp4 = dialog.locator(".production-request").nth(1);
+  await rfp4.locator("summary").click();
+  await rfp4.locator(".production-row input[type=checkbox]").nth(1).check();
+  await rfp4.locator("[data-ask-agent]").click();
+  await expect(dialog).toHaveCount(0);
+  await page.waitForFunction(() => caseData.documentRequests[2].suggestedExhibits?.length === 1, null, { timeout: 20_000 });
+  expect(prompts[1]).toContain('their RFP 4 ("Produce your tax returns.")');
+  expect(await page.evaluate(() => caseData.documentRequests[2].producedExhibits.length)).toBe(1);
+});
