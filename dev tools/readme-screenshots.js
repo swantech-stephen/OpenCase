@@ -209,27 +209,92 @@ async function main() {
     await shot("production", { clip: await dialogClip() });
     await closeDialogs();
 
-    // 9. The case board: claims, elements, facts and exhibits connected, one exhibit expanded
+    // 9. The case board: every claim and element, the facts, exhibits and discovery behind them, connected
     await page.evaluate(() => {
       openCaseBoard();
       caseBoardStart();
+      caseBoardCancelJob();
       const b = CaseBoard.boardOf(caseData);
       const cat = CaseBoard.catalog(caseData);
-      cat.filter(c => c.type === "event").slice(0, 4).forEach(c => CaseBoard.addCard(caseData, "event", c.key));
-      cat.filter(c => c.type === "exhibit").slice(0, 2).forEach(c => CaseBoard.addCard(caseData, "exhibit", c.key));
-      const els = b.cards.filter(c => c.type === "element");
-      const evs = b.cards.filter(c => c.type === "event");
-      const exs = b.cards.filter(c => c.type === "exhibit");
-      evs.forEach((ev, i) => { if (els[i]) CaseBoard.connect(caseData, ev.id, els[i].id, i === 1 ? "contradicts" : "proves"); });
-      exs.forEach((ex, i) => { if (evs[i]) CaseBoard.connect(caseData, ex.id, evs[i].id, "supports", { pages: [1], note: "Shows it" }); });
-      if (exs[0]) CaseBoard.setExpanded(caseData, exs[0].id, true);
+      ["event", "exhibit"].forEach(t => cat.filter(c => c.type === t).forEach(c => CaseBoard.addCard(caseData, t, c.key)));
+      cat.filter(c => c.type === "interrogatory").slice(0, 2).forEach(c => CaseBoard.addCard(caseData, "interrogatory", c.key));
+      cat.filter(c => c.type === "request").slice(0, 2).forEach(c => CaseBoard.addCard(caseData, "request", c.key));
+      const of = t => b.cards.filter(c => c.type === t);
+      const el = of("element"), ev = of("event"), ex = of("exhibit"), rog = of("interrogatory"), rfp = of("request");
+      const link = (from, to, type, opts) => from && to && CaseBoard.connect(caseData, from.id, to.id, type, opts);
+      // Facts → elements (Count 1 and 2: owned, took, demanded, value; Count 3: owned, entered, damages)
+      link(ev[0], el[0], "proves"); link(ev[0], el[4], "proves");
+      link(ev[4], el[1], "proves"); link(ev[5], el[5], "proves");
+      link(ev[6], el[2], "proves"); link(ev[6], el[6], "proves");
+      link(ev[3], el[9], "proves"); link(ev[7], el[9], "supports"); link(ev[8], el[10], "supports");
+      link(ev[1], el[1], "contradicts", { note: "He says the cow paid for it" });
+      link(ev[2], ev[3], "related");
+      // Exhibits → facts, to the page
+      link(ex[2], ev[0], "proves", { pages: [1] }); link(ex[0], ev[1], "supports", { pages: [1] });
+      link(ex[1], ev[3], "supports", { pages: [1] }); link(ex[3], ev[6], "proves", { pages: [1] });
+      // Discovery, and two links the agent suggested, waiting to be accepted
+      link(rog[0], el[1], "contradicts"); link(rog[1], ev[4], "supports");
+      link(rfp[0], ex[2], "related", { proposed: true, note: "The 1998 inventory answers RFP 1" });
+      link(ex[3], el[6], "proves", { proposed: true, note: "The demand letter shows the refusal" });
+      // Leave off what nothing connects to yet, so the picture is the web of proof
+      b.cards.filter(c => !b.links.some(l => l.from === c.id || l.to === c.id)).forEach(c => CaseBoard.removeCard(caseData, c.id));
       renderCaseBoard();
-      caseBoardArrange("best", { quiet: true });
+    });
+    // Of the arrangements, use the one whose shape best fills a wide screen
+    await page.evaluate(async () => {
+      const b = CaseBoard.boardOf(caseData);
+      const shapeOf = () => {
+        const xs = b.cards.map(c => c.x), ys = b.cards.map(c => c.y);
+        return (Math.max(...xs) - Math.min(...xs) + 240) / (Math.max(...ys) - Math.min(...ys) + 160);
+      };
+      let best = null;
+      for (const mode of ["best", "spread", "mindmap", "claims", "flow", "timeline"]) {
+        await caseBoardArrange(mode, { quiet: true });
+        const off = Math.abs(Math.log(shapeOf() / 2));
+        if (!best || off < best.off) best = { mode, off };
+      }
+      window.__boardMode = best.mode;
+      await caseBoardArrange(best.mode, { quiet: true });
     });
     await page.waitForTimeout(1200);
     await page.evaluate(() => caseBoardFit());
     await page.waitForTimeout(500);
     await shot("case-board");
+
+    // 9b. One exhibit card opened up, close: its details, page thumbnails (cited pages marked) and connections
+    await page.evaluate(() => {
+      const card = CaseBoard.boardOf(caseData).cards.filter(c => c.type === "exhibit")[2];
+      CaseBoard.setExpanded(caseData, card.id, true);
+      const view = CaseBoard.boardOf(caseData).view;
+      view.zoom = 1;
+      view.x = 500 - card.x;
+      view.y = 20 - card.y;
+      renderCaseBoard();
+    });
+    await page.waitForTimeout(2000);
+    await shot("case-board-card", { clip: await clipOf("#caseBoard .board-card.is-expanded", 40) });
+    await page.evaluate(() => { CaseBoard.boardOf(caseData).cards.forEach(c => CaseBoard.setExpanded(caseData, c.id, false)); renderCaseBoard(); });
+
+    // 9c. Focus on one claim, two steps out: its elements, the facts behind them and the exhibits behind those
+    await page.evaluate(async () => {
+      caseBoardUI.focus = CaseBoard.boardOf(caseData).cards.find(c => c.type === "count").id;
+      caseBoardUI.depth = 2;
+      renderCaseBoard();
+      await caseBoardArrange("flow", { quiet: true });
+    });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => caseBoardFit());
+    await page.waitForTimeout(500);
+    await shot("case-board-focus");
+    await page.evaluate(() => { caseBoardUI.focus = null; caseBoardUI.depth = 1; renderCaseBoard(); });
+
+    // 9d. The same board in 3D, spread out so lines pass in front of and behind each other
+    await page.evaluate(async () => { await caseBoardArrange(window.__boardMode, { quiet: true }); caseBoard3DToggle(); await caseBoard3DSpread(); });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => { caseBoardFit(); document.querySelectorAll(".toast-region").forEach(t => t.remove()); });
+    await page.waitForTimeout(600);
+    await shot("case-board-3d");
+    await page.evaluate(() => caseBoard3DToggle());
 
     // 10. The proof chart
     await page.evaluate(() => { caseBoardUI.tab = "chart"; renderCaseBoard(); });
