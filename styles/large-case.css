@@ -1,0 +1,15 @@
+/* Large cases (issue #179): cards off the screen skip layout and painting until they're scrolled near.
+   The intrinsic sizes are estimates that keep the scrollbar steady; the browser remembers each card's real size. */
+#workspace .exhibit-card,
+#workspace .doc-group > .exhibit-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+#workspace .page-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+#workspace .timeline-item:not(.is-editing) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 110px;
+}

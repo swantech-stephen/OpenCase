@@ -62,31 +62,10 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
       `;
     }
 
-    // Render individual pages inside this exhibit group
-    const pagesHtml = (ex.pages || []).map((page, pIdx) => {
-      const isFirstPg = pIdx === 0;
-      const isLastPg = pIdx === ex.pages.length - 1;
-      const label = page.pageLabel || `Pg ${pIdx + 1}`;
-
-      return `
-        <div class="page-card" data-ref-page="${pIdx}">
-          <div class="page-card-head">
-            <strong>${icon("file")} ${esc(label)}</strong>
-            ${page.batesNumber ? `<span class="badge badge-bates" style="font-size: 0.75rem; font-family: monospace; padding: 1px 5px;">${esc(page.batesNumber)}</span>` : ""}
-            ${annotationBadge(page)}
-          </div>
-          ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
-          <span class="row-actions">
-              ${pageViewButton("exhibit", exIdx, pIdx, label)}
-              <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, -1)" ${isFirstPg ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
-              <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, 1)" ${isLastPg ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
-              <button type="button" class="btn-action btn-icon" onclick="movePageToAnotherExhibit(${exIdx}, ${pIdx})" title="Move page to another exhibit">${icon("move", `Move ${label} to another exhibit`)}</button>
-              <button type="button" class="btn-action btn-icon btn-danger" onclick="removePage(${exIdx}, ${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
-            </span>
-          ${pagePreviewHtml("exhibit", exIdx, pIdx, page, label)}
-        </div>
-      `;
-    }).join("");
+    // In a large case the pages are drawn when the card nears the screen (lazy-pages.js, issue #179)
+    const pagesHtml = lazyPagesActive()
+      ? ""
+      : exhibitPagesHtml(ex, exIdx);
 
     const sectionId = "exhibit:" + ex.id;
     const open = collapseIsOpen(sectionId, true);
@@ -122,10 +101,38 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
         ${ex.description ? `<p class="exhibit-note"><strong>AI summary:</strong> ${esc(ex.description)}</p>` : ""}
         ${exhibitMetadataPanel(ex)}
         ${exhibitNotesHtml(ex)}
-        <div class="pages-container">
+        <div class="pages-container"${lazyPagesActive() ? ` ${lazyPagesAttrs("exhibit", exIdx, pageCount)}` : ""}>
           ${pagesHtml}
         </div>
         </div>
       </div>
     `;
 }
+
+/** The page cards inside one exhibit's card. */
+window.exhibitPagesHtml = function exhibitPagesHtml(ex, exIdx) {
+  return (ex.pages || []).map((page, pIdx) => {
+      const isFirstPg = pIdx === 0;
+      const isLastPg = pIdx === ex.pages.length - 1;
+      const label = page.pageLabel || `Pg ${pIdx + 1}`;
+
+      return `
+        <div class="page-card" data-ref-page="${pIdx}">
+          <div class="page-card-head">
+            <strong>${icon("file")} ${esc(label)}</strong>
+            ${page.batesNumber ? `<span class="badge badge-bates" style="font-size: 0.75rem; font-family: monospace; padding: 1px 5px;">${esc(page.batesNumber)}</span>` : ""}
+            ${annotationBadge(page)}
+          </div>
+          ${page.sourceFile ? `<small class="page-source">${esc(page.sourceFile)}</small>` : ""}
+          <span class="row-actions">
+              ${pageViewButton("exhibit", exIdx, pIdx, label)}
+              <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, -1)" ${isFirstPg ? "disabled" : ""} title="Move page up">${icon("up", `Move ${label} up`)}</button>
+              <button type="button" class="btn-action btn-icon" onclick="movePage(${exIdx}, ${pIdx}, 1)" ${isLastPg ? "disabled" : ""} title="Move page down">${icon("down", `Move ${label} down`)}</button>
+              <button type="button" class="btn-action btn-icon" onclick="movePageToAnotherExhibit(${exIdx}, ${pIdx})" title="Move page to another exhibit">${icon("move", `Move ${label} to another exhibit`)}</button>
+              <button type="button" class="btn-action btn-icon btn-danger" onclick="removePage(${exIdx}, ${pIdx})" title="Delete page">${icon("trash", `Delete ${label}`)}</button>
+            </span>
+          ${pagePreviewHtml("exhibit", exIdx, pIdx, page, label)}
+        </div>
+      `;
+  }).join("");
+};
