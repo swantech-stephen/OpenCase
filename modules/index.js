@@ -244,6 +244,8 @@ import "./process-pdf-by-page.js";
 import "./process-text-or-docx-file.js";
 import "./process-email-file.js";
 import "./freelaw-tools.js";
+import "./citation-check.js";
+import "./check-citations.js";
 import "./case-access.js";
 import "./case-sync.js";
 import "./comments.js";

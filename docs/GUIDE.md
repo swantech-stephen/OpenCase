@@ -264,6 +264,16 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
+## Citation check
+
+**Check citations** in the document editor checks every case citation against CourtListener's database of published opinions:
+- **Found:** shows the real case name and year, with a link to the opinion.
+- **Not found:** no case has that citation. It may be a typo, or made up (AI tools invent citations).
+- **Check the name or year:** the citation is real but points to a different case, or the year in the draft is wrong.
+- **Statutes:** O.C.G.A. sections are checked against the title list and named when they're in the law library; U.S.C. sections get a link to read the text.
+
+**Print / Save PDF** checks first and asks before exporting a document with a citation that wasn't found or doesn't match. In Agent mode, the agent checks the citations in anything it writes. The server needs `COURTLISTENER_TOKEN` (see docs/DEVELOPMENT.md); without it, case citations are listed as not checked.
+
 ## Free Law Project tools
 
 When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:

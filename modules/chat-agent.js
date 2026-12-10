@@ -805,6 +805,7 @@
     "1. Read before you act: check exhibits with get_exhibit or search_case first.",
     "2. Start a broad request such as \"analyze the case\" with get_action_items, to see what the case still needs.",
     "3. Use reanalyze_exhibit when an exhibit's description is missing, thin or wrong, or to answer a focused question about what an exhibit shows. Give a question whenever you have one.",
+    "3a. Never invent a case, statute or rule citation. Cite only authority the user gave or the case already holds, and run check_citations on anything you write that cites authority; fix or remove every citation it reports as not found or mismatch before calling the work done.",
     "4. Build the chronology from the evidence: add_timeline_event for a dated fact an exhibit shows that the timeline lacks, cite_exhibit_in_event when an exhibit supports an event already there. Never invent facts or dates.",
     "5. Use tag_document to group exhibits the user will want to find together (for example 'damages' or 'key').",
     "5a. To find discovery requests the app missed, run check_discovery_document on each discovery document (read_document lists them). For every number it reports missing or in a gap, read those pages with read_document, then add_discovery_request with the exact wording. Don't add anything the document doesn't say.",
