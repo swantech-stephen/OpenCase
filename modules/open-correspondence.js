@@ -1,0 +1,117 @@
+// Function Module: openCorrespondence, makeConferenceCertificate (issue #174)
+// The correspondence and meet-and-confer log: letters, emails, calls and conferences with opposing counsel, the
+// requests each concerns, agreed extensions (which move those requests' due dates) and follow-up dates, and a
+// good-faith conference certificate drafted from it. The logic is in correspondence.js.
+window.openCorrespondence = async function openCorrespondence() {
+  const wrap = document.createElement("div");
+  wrap.className = "corr";
+  let editing = null;   // id of the entry in the form, or null for a new one
+  const today = new Date().toISOString().slice(0, 10);
+  const exhibits = CaseDocs.exhibits(caseData);
+
+  const draw = () => {
+    const reqs = Correspondence.requests(caseData);
+    const e = editing ? Correspondence.list(caseData).find(x => x.id === editing) || {} : { date: today, type: "sent", method: "Letter", requests: [] };
+    const labelOf = new Map(reqs.map(r => [r.key, r.label]));
+    const due = new Set(Correspondence.followUpsDue(caseData, today).map(x => x.id));
+    const rows = Correspondence.sorted(caseData);
+    wrap.innerHTML = `
+      <form class="corr-form" aria-label="${editing ? "Edit entry" : "New entry"}">
+        <div class="corr-grid">
+          <label>Date <input type="date" class="field-input" name="date" value="${esc(e.date || "")}"></label>
+          <label>Kind <select class="field-input" name="type">${Object.entries(Correspondence.TYPES).map(([v, l]) => `<option value="${v}"${e.type === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+          <label>How <select class="field-input" name="method">${Correspondence.METHODS.map(m => `<option${e.method === m ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+          <label>With <input class="field-input" name="with" value="${esc(e.with || "")}" placeholder="Opposing counsel's name"></label>
+        </div>
+        <label>Topic <input class="field-input" name="topic" value="${esc(e.topic || "")}" placeholder="For example: deficient responses to our RFPs"></label>
+        <label>What was said or agreed <textarea class="field-input" name="summary" rows="2">${esc(e.summary || "")}</textarea></label>
+        ${reqs.length ? `<fieldset class="corr-requests"><legend>Requests it concerns</legend>
+          ${reqs.map(r => `<label title="${esc(r.text)}"><input type="checkbox" name="req" value="${esc(r.key)}"${(e.requests || []).includes(r.key) ? " checked" : ""}> ${esc(r.label)}</label>`).join("")}
+        </fieldset>` : ""}
+        <div class="corr-grid">
+          <label>Agreed extension to <input type="date" class="field-input" name="extendedTo" value="${esc(e.extendedTo || "")}" title="Moves the response date of each request ticked above"></label>
+          <label>Follow up on <input type="date" class="field-input" name="followUp" value="${esc(e.followUp || "")}"></label>
+          <label>The letter itself <select class="field-input" name="record"><option value="">(none)</option>${exhibits.map(x => `<option value="${esc(x.uid || "")}"${x.uid && x.uid === e.record ? " selected" : ""}>${esc(x.id)}${x.userDescription ? `: ${esc(x.userDescription.slice(0, 50))}` : ""}</option>`).join("")}</select></label>
+        </div>
+        <div class="corr-actions">
+          <button type="submit" class="btn btn-primary">${editing ? "Save entry" : "Add entry"}</button>
+          ${editing ? `<button type="button" class="btn" data-cancel>Cancel</button>` : ""}
+        </div>
+      </form>
+      <h3 class="corr-heading">Log</h3>
+      ${rows.length ? `<ul class="corr-list">${rows.map(x => `
+        <li class="corr-entry" data-entry="${esc(x.id)}">
+          <div class="corr-entry-head">
+            <strong>${esc(x.date || "No date")}</strong>
+            <span class="badge">${esc(Correspondence.TYPES[x.type])} · ${esc(x.method)}</span>
+            ${x.with ? `<span>${esc(x.with)}</span>` : ""}
+            ${x.followUp ? `<span class="badge${due.has(x.id) ? " badge-warning" : ""}">Follow up ${esc(x.followUp)}</span>` : ""}
+            <span class="corr-entry-actions"><button type="button" class="btn-action" data-edit>Edit</button><button type="button" class="btn-action btn-danger" data-delete aria-label="Delete entry">✕</button></span>
+          </div>
+          ${x.topic ? `<div>${esc(x.topic)}</div>` : ""}
+          ${x.summary ? `<div class="muted">${esc(x.summary)}</div>` : ""}
+          ${x.requests.length || x.extendedTo ? `<div class="muted">${esc(x.requests.map(k => labelOf.get(k)).filter(Boolean).join(", "))}${x.extendedTo ? ` · extended to ${esc(x.extendedTo)}` : ""}</div>` : ""}
+          ${x.record ? `<button type="button" class="btn-link" data-record="${esc(x.record)}">${esc((exhibits.find(ex => ex.uid === x.record) || {}).id || "Letter")}</button>` : ""}
+        </li>`).join("")}</ul>` : `<p class="panel-hint">Nothing logged yet.</p>`}
+      ${rows.length ? `<div class="corr-cert">
+        <label>Conference certificate for <select class="field-input" data-cert-for><option value="">all of it</option>${reqs.filter(r => rows.some(x => x.requests.includes(r.key))).map(r => `<option value="${esc(r.key)}">${esc(r.label)}</option>`).join("")}</select></label>
+        <button type="button" class="btn" data-cert>Make conference certificate</button>
+      </div>` : ""}`;
+  };
+
+  wrap.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    const entry = {
+      date: f.date.value, type: f.type.value, method: f.method.value, with: f.with.value, topic: f.topic.value, summary: f.summary.value,
+      requests: [...f.querySelectorAll('input[name="req"]:checked')].map(i => i.value),
+      extendedTo: f.extendedTo.value, followUp: f.followUp.value, record: f.record.value
+    };
+    if (!entry.topic.trim() && !entry.summary.trim()) { notify("Add a topic or what was said.", "info"); return; }
+    if (editing) Correspondence.update(caseData, editing, entry); else Correspondence.add(caseData, entry);
+    if (entry.extendedTo && entry.requests.length) notify(`Response dates of the ticked requests moved to ${entry.extendedTo}.`, "info");
+    editing = null;
+    saveCaseState();
+    renderAll();
+    draw();
+  });
+  wrap.addEventListener("click", async ev => {
+    const id = ev.target.closest("[data-entry]")?.dataset.entry;
+    if (ev.target.closest("[data-edit]")) { editing = id; draw(); wrap.querySelector('input[name="topic"]')?.focus(); }
+    else if (ev.target.closest("[data-cancel]")) { editing = null; draw(); }
+    else if (ev.target.closest("[data-delete]")) { Correspondence.remove(caseData, id); saveCaseState(); draw(); }
+    else if (ev.target.closest("[data-record]")) {
+      const ex = exhibits.find(x => x.uid === ev.target.dataset.record);
+      if (ex) { wrap.closest("dialog")?.close(); goToExhibitRef(ex.id); }
+    } else if (ev.target.closest("[data-cert]")) {
+      const key = wrap.querySelector("[data-cert-for]").value;
+      if (makeConferenceCertificate(key ? [key] : [])) wrap.closest("dialog")?.close();
+    }
+  });
+
+  draw();
+  await openDialog({ title: "Correspondence and conferences", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  saveCaseState();
+};
+
+/** A certificate of good-faith conference, as a captioned draft, from the log entries about the given requests. */
+window.makeConferenceCertificate = function makeConferenceCertificate(requestKeys = []) {
+  const statements = Correspondence.conferenceStatements(caseData, requestKeys);
+  if (!statements.length) {
+    notify("Nothing in the log concerns those requests.", "info");
+    return 0;
+  }
+  const ctx = getDocumentContext();
+  const chrome = courtDocumentChrome();
+  const title = "CERTIFICATE OF GOOD-FAITH CONFERENCE";
+  const html = `<div data-template="conference-certificate" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
+    ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
+    <p style="text-indent: 36pt;">Counsel for ${esc(ctx.activeParty || ctx.activeRole || "the moving party")} certifies that, before filing this motion, counsel conferred or attempted to confer in good faith with opposing counsel to resolve the issues it raises without the court's intervention, as follows:</p>
+    <ol>${statements.map(s => `<li style="margin-bottom: 6px;">${esc(s.sentence)}</li>`).join("")}</ol>
+    <p style="text-indent: 36pt;">Despite these efforts, the parties were unable to resolve the matters set out in the motion.</p>
+    ${chrome.signatureBlock(ctx)}
+  </div>`;
+  createDraft("conference-certificate", "Certificate of Good-Faith Conference", html);
+  notify("Drafted the conference certificate.", "success");
+  return statements.length;
+};

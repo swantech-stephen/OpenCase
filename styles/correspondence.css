@@ -1,0 +1,17 @@
+/* Correspondence and meet-and-confer log (issue #174) */
+.corr { width: min(680px, 80vw); max-width: 100%; }
+.corr .field-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.corr-form, .corr-grid > label { min-width: 0; }
+.corr-form { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.corr-form label { display: grid; gap: 2px; font-size: 12px; color: var(--text-muted); }
+.corr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.corr-requests { display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 120px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; font-size: 12px; }
+.corr-requests label { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.corr-actions { display: flex; gap: 8px; }
+.corr-heading { margin: 14px 0 6px; font-size: 14px; }
+.corr-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
+.corr-entry { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; display: grid; gap: 2px; }
+.corr-entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.corr-entry-actions { margin-left: auto; display: inline-flex; gap: 4px; }
+.corr-cert { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+.corr-cert label { display: grid; gap: 2px; font-size: 12px; color: var(--text-muted); }
