@@ -299,6 +299,8 @@ import "./side-select.js";
 import "./sign-and-date.js";
 import "./start-empty-case.js";
 import "./store-original.js";
+import "./case-backup.js";
+import "./case-backup-io.js";
 import "./stream-fetch-json.js";
 import "./submit-exhibit-action.js";
 import "./suggest-discovery-responses.js";
