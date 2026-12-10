@@ -351,6 +351,7 @@ import "./open-jury-instructions.js";
 import "./time-costs.js";
 import "./open-time-costs.js";
 import "./open-email-reminders.js";
+import "./open-account-security.js";
 import "./case-browser-storage.js";
 import "./update-case-hash.js";
 import "./exhibit-ref.js";

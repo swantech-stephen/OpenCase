@@ -240,3 +240,13 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 ## Email reminders
 
 **File → Email reminders** turns on a daily email to your account's address: responses that are overdue, what's due in the next 1, 3, 7, 14 or 30 days, and requests for admission close to being deemed admitted. It's only sent on days something is due, and it reads the cloud copy of the case, so **Save to cloud** after changes. **Save and send a test** sends one straight away. The server needs `SMTP_URL` set (see docs/DEVELOPMENT.md).
+
+## Security
+
+The **Security** button at the top (accounts only):
+- **Two-factor sign-in:** set it up with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and the like) by entering the key it shows, then a code. You get 10 one-time **recovery codes** for when you lose your phone; save them somewhere safe. Turning it off, or making new recovery codes, asks for your password.
+- **Signed in:** the browsers signed in to your account, and **Sign out everywhere else**.
+- **Recent sign-ins:** successful and failed sign-ins, with the browser and address.
+
+An administrator can require two-factor sign-in for every account on the Admin page. A server can also encrypt saved cases at rest (`CASE_ENCRYPTION`, see docs/DEVELOPMENT.md).
+

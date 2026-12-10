@@ -1,0 +1,15 @@
+/* Security: two-factor sign-in, signed-in browsers, sign-in history (issue #178) */
+.app-dialog:has(.account-security) { width: min(680px, calc(100vw - 32px)); }
+.account-security { display: grid; gap: 1rem; }
+.account-security h3 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--text); }
+.account-security p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.account-security-key { font-family: monospace; font-size: 1.05rem; letter-spacing: 0.05em; margin: 0.4rem 0; padding: 0.4rem 0.6rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.account-security-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.account-security-code { width: 8rem; }
+.account-security-codes { font-family: monospace; padding: 0.5rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); columns: 2; margin: 0 0 0.5rem; }
+.account-security-password { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.account-security-password input { width: 14rem; }
+.account-security-list { margin: 0 0 0.5rem; padding-left: 1.2rem; }
+.account-security-history { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.account-security-history th, .account-security-history td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border-strong); }
+.account-security-error { color: var(--danger); font-weight: 600; }

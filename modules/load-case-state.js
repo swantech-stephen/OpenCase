@@ -8,6 +8,8 @@ window.loadCaseState = async function loadCaseState() {
   try {
     const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null));
     if (me?.user?.id) caseStorageKey = `opencase:case:${me.user.id}`;
+    // The administrator requires two-factor sign-in and this account hasn't set it up (issue #178)
+    if (me?.needsTwoFactor) setTimeout(() => openAccountSecurity({ required: true }), 0);
 
     if (window.idbKeyval) {
       await idbKeyval.del(LEGACY_CASE_STORAGE_KEY);
@@ -21,7 +23,7 @@ window.loadCaseState = async function loadCaseState() {
         // it still does (same content, newer layout), so it isn't shown as unsaved because of the move alone
         // (A fingerprint saved before issue #70 is in the older format)
         wasInSync = cloudSyncHash !== null && (fingerprintCase(caseData) === cloudSyncHash || fingerprintCaseLegacy(caseData) === cloudSyncHash);
-      } else if (caseStorageKey) {
+      } else if (caseStorageKey && !me?.needsTwoFactor) {
         // No copy in this browser (new device, or after logout): pick up the cloud copy
         restoredFromCloud = await restoreCaseFromCloud();
       }

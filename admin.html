@@ -111,6 +111,13 @@
       <a href="/" class="btn-back">← Back to App</a>
     </header>
 
+    <div class="card" style="margin-bottom: 16px; padding: 16px;">
+      <label style="display: flex; gap: 8px; align-items: center;">
+        <input type="checkbox" id="require-2fa" onchange="saveSettings()"> Require two-factor sign-in for every account
+      </label>
+      <p id="settings-note" style="font-size: 13px; color: var(--text-muted); margin: 8px 0 0;">Accounts without it are asked to set it up (Security) before they can open a case.</p>
+    </div>
+
     <div class="card">
       <table>
         <thead>
@@ -186,7 +193,24 @@
       return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    async function loadSettings() {
+      const res = await fetch('/api/admin/settings');
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('require-2fa').checked = Boolean(data.require2fa);
+      if (data.caseEncryption) document.getElementById('settings-note').innerText += ' Saved cases are encrypted on this server (CASE_ENCRYPTION).';
+    }
+
+    async function saveSettings() {
+      const box = document.getElementById('require-2fa');
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ require2fa: box.checked })
+      });
+      if (!res.ok) { box.checked = !box.checked; alert('Failed to save the setting.'); }
+    }
+
     loadUsers();
+    loadSettings();
   </script>
 </body>
 </html>

@@ -12,6 +12,7 @@ const PrecedentSearch = require('./modules/precedent-search');
 const CloudVersions = require('./modules/cloud-versions');
 const DeadlineDigest = require('./modules/deadline-digest');
 const zlib = require('zlib');
+const TOTP = require('./modules/totp');
 
 const app = express();
 const PORT = process.env.PORT || 13641;
@@ -88,6 +89,38 @@ db.serialize(() => {
     )
   `);
   db.run(`CREATE INDEX IF NOT EXISTS case_versions_user ON case_versions(user_id, saved_at)`);
+
+  // Account security (issue #178): one row per signed-in browser, the sign-in history, two-factor sign-in, and
+  // server-wide settings an admin can change (such as requiring two-factor sign-in)
+  db.run(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      last_seen DATETIME DEFAULT CURRENT_TIMESTAMP,
+      ip TEXT,
+      user_agent TEXT,
+      revoked INTEGER DEFAULT 0,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+  db.run(`
+    CREATE TABLE IF NOT EXISTS login_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      ip TEXT,
+      user_agent TEXT,
+      outcome TEXT,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+  db.run(`CREATE INDEX IF NOT EXISTS login_events_user ON login_events(user_id, at)`);
+  db.run(`CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT)`);
+  db.run(`ALTER TABLE users ADD COLUMN totp_secret TEXT`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN totp_enabled INTEGER DEFAULT 0`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN totp_last_step INTEGER DEFAULT -1`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN recovery_codes TEXT`, () => {});
 });
 
 // How many earlier cloud saves each user keeps (plus the newest of each day for CASE_VERSION_DAYS days)
@@ -119,17 +152,35 @@ const requireAuth = (req, res, next) => {
 
   try {
     const verified = jwt.verify(token, JWT_SECRET);
-    
-    db.get(`SELECT id, email, role, status FROM users WHERE id = ?`, [verified.id], (err, user) => {
-      if (err || !user || user.status !== 'approved') {
+    // Every sign-in is a session row (issue #178), so it can be listed and signed out from elsewhere
+    if (!verified.sid || verified.purpose) throw new Error('not a session token');
+
+    db.get(`SELECT u.id, u.email, u.role, u.status, u.totp_enabled, s.revoked, s.last_seen
+            FROM users u JOIN sessions s ON s.user_id = u.id WHERE u.id = ? AND s.id = ?`, [verified.id, verified.sid], (err, user) => {
+      if (err || !user || user.revoked) {
+        res.clearCookie('token');
+        if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Signed out. Sign in again.' });
+        return res.redirect('/login.html');
+      }
+      if (user.status !== 'approved') {
         res.clearCookie('token');
         if (req.path.startsWith('/api/')) {
           return res.status(403).json({ error: 'Account pending approval or denied.' });
         }
         return res.redirect('/login.html?error=pending');
       }
-      
-      req.user = user;
+      // last_seen is kept to the nearest few minutes, so each request doesn't write
+      if (Date.now() - Date.parse(`${String(user.last_seen).replace(" ", "T")}Z`) > 5 * 60 * 1000) {
+        db.run(`UPDATE sessions SET last_seen = CURRENT_TIMESTAMP WHERE id = ?`, [verified.sid]);
+      }
+      req.sessionId = verified.sid;
+      req.user = { id: user.id, email: user.email, role: user.role, status: user.status, twoFactor: user.totp_enabled === 1 };
+      // When an admin requires two-factor sign-in, an account without it can only reach its security settings
+      if (!req.user.twoFactor && requireTwoFactor && !TWO_FACTOR_EXEMPT.test(req.originalUrl)) {
+        if (req.path.startsWith('/api/') || req.originalUrl.startsWith('/api/')) {
+          return res.status(403).json({ error: 'Set up two-factor sign-in first (Security).', needsTwoFactor: true });
+        }
+      }
       next();
     });
   } catch (err) {
@@ -162,6 +213,28 @@ const requireAuthOrShare = (req, res, next) => {
   }
   return requireAuth(req, res, next);
 };
+
+// Whether every account must use two-factor sign-in (an admin setting, kept in app_settings)
+let requireTwoFactor = false;
+db.get(`SELECT value FROM app_settings WHERE key = 'require_2fa'`, [], (err, row) => { if (!err && row) requireTwoFactor = row.value === '1'; });
+// (an admin can still change the setting, so turning it on can't lock everyone out of it)
+const TWO_FACTOR_EXEMPT = /^\/api\/(auth\/|account\/|admin\/settings$)/;
+
+const clientIp = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().slice(0, 64);
+const clientAgent = req => String(req.headers['user-agent'] || '').slice(0, 300);
+const logSignIn = (req, userId, outcome) => db.run(
+  `INSERT INTO login_events (user_id, ip, user_agent, outcome) VALUES (?, ?, ?, ?)`, [userId, clientIp(req), clientAgent(req), outcome]);
+
+// Starts a session for a signed-in user: a session row and the cookie that names it
+function startSession(req, res, user, done) {
+  const sid = crypto.randomBytes(16).toString('hex');
+  db.run(`INSERT INTO sessions (id, user_id, ip, user_agent) VALUES (?, ?, ?, ?)`, [sid, user.id, clientIp(req), clientAgent(req)], (err) => {
+    if (err) return res.status(500).json({ error: 'Could not start a session.' });
+    const token = jwt.sign({ id: user.id, email: user.email, role: user.role, sid }, JWT_SECRET, { expiresIn: '7d' });
+    res.cookie('token', token, { httpOnly: true, secure: true, sameSite: 'lax' });
+    done();
+  });
+}
 
 const requireAdmin = (req, res, next) => {
   if (req.user && req.user.role === 'admin') {
@@ -197,9 +270,8 @@ app.post('/api/auth/register', async (req, res) => {
           if (err) return res.status(400).json({ error: 'User already exists' });
 
           if (isFirstUser) {
-            const token = jwt.sign({ id: this.lastID, email, role }, JWT_SECRET, { expiresIn: '7d' });
-            res.cookie('token', token, { httpOnly: true, secure: true, sameSite: 'lax' });
-            return res.json({ success: true, message: 'Admin account created and logged in.', status: 'approved' });
+            return startSession(req, res, { id: this.lastID, email, role }, () =>
+              res.json({ success: true, message: 'Admin account created and logged in.', status: 'approved' }));
           }
 
           res.json({
@@ -221,7 +293,10 @@ app.post('/api/auth/login', (req, res) => {
     if (err || !user) return res.status(400).json({ error: 'Invalid credentials' });
 
     const validPassword = await bcrypt.compare(password, user.password);
-    if (!validPassword) return res.status(400).json({ error: 'Invalid credentials' });
+    if (!validPassword) {
+      logSignIn(req, user.id, 'wrong password');
+      return res.status(400).json({ error: 'Invalid credentials' });
+    }
 
     if (user.status === 'pending') {
       return res.status(403).json({ error: 'Your account is pending administrator approval.' });
@@ -230,19 +305,154 @@ app.post('/api/auth/login', (req, res) => {
       return res.status(403).json({ error: 'Your registration request was denied.' });
     }
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-    res.cookie('token', token, { httpOnly: true, secure: true, sameSite: 'lax' });
-    res.json({ success: true, user: { id: user.id, email: user.email, role: user.role } });
+    // Two-factor sign-in: the password only earns a short-lived ticket, exchanged for a session with a code
+    if (user.totp_enabled === 1) {
+      const ticket = jwt.sign({ id: user.id, purpose: '2fa' }, JWT_SECRET, { expiresIn: '5m' });
+      return res.json({ success: false, twoFactor: true, ticket });
+    }
+    startSession(req, res, user, () => {
+      logSignIn(req, user.id, 'signed in');
+      res.json({ success: true, user: { id: user.id, email: user.email, role: user.role } });
+    });
   });
 });
 
+// The second step of a two-factor sign-in: an authenticator code, or one of the recovery codes
+app.post('/api/auth/2fa', async (req, res) => {
+  const { ticket, code } = req.body || {};
+  let claim;
+  try { claim = jwt.verify(String(ticket || ''), JWT_SECRET); } catch { claim = null; }
+  if (!claim || claim.purpose !== '2fa') return res.status(401).json({ error: 'That sign-in took too long. Enter your password again.' });
+  try {
+    const user = await dbGet(`SELECT * FROM users WHERE id = ?`, [claim.id]);
+    if (!user || user.totp_enabled !== 1 || user.status !== 'approved') return res.status(401).json({ error: 'Enter your password again.' });
+    const secret = decryptAiKeys(user.id, user.totp_secret)?.secret;
+    const step = secret ? TOTP.verify(secret, code, { lastStep: Number(user.totp_last_step) }) : -1;
+    let outcome = null;
+    if (step >= 0) {
+      await dbRun(`UPDATE users SET totp_last_step = ? WHERE id = ?`, [step, user.id]);
+      outcome = 'signed in (two-factor)';
+    } else {
+      let hashes = [];
+      try { hashes = JSON.parse(user.recovery_codes || '[]'); } catch { hashes = []; }
+      const left = TOTP.useRecoveryCode(hashes, code);
+      if (left) {
+        await dbRun(`UPDATE users SET recovery_codes = ? WHERE id = ?`, [JSON.stringify(left), user.id]);
+        outcome = `signed in (recovery code; ${left.length} left)`;
+      }
+    }
+    if (!outcome) {
+      logSignIn(req, user.id, 'wrong two-factor code');
+      return res.status(400).json({ error: 'That code is not right. Try the current code from your authenticator app.' });
+    }
+    startSession(req, res, user, () => {
+      logSignIn(req, user.id, outcome);
+      res.json({ success: true, user: { id: user.id, email: user.email, role: user.role } });
+    });
+  } catch {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 app.post('/api/auth/logout', (req, res) => {
+  try {
+    const claim = jwt.verify(String(req.cookies.token || ''), JWT_SECRET);
+    if (claim.sid) db.run(`UPDATE sessions SET revoked = 1 WHERE id = ?`, [claim.sid]);
+  } catch { /* already invalid */ }
   res.clearCookie('token');
   res.json({ success: true });
 });
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
-  res.json({ user: req.user });
+  res.json({ user: req.user, needsTwoFactor: requireTwoFactor && !req.user.twoFactor });
+});
+
+// --- Account security (issue #178) ---
+const dbAllP = (sql, params) => new Promise((resolve, reject) => db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows || []))));
+
+app.get('/api/account/security', requireAuth, async (req, res) => {
+  try {
+    const user = await dbGet(`SELECT totp_enabled, recovery_codes FROM users WHERE id = ?`, [req.user.id]);
+    let left = 0;
+    try { left = JSON.parse(user.recovery_codes || '[]').length; } catch { left = 0; }
+    const sessions = await dbAllP(`SELECT id, created_at AS createdAt, last_seen AS lastSeen, ip, user_agent AS userAgent FROM sessions
+      WHERE user_id = ? AND revoked = 0 AND created_at > datetime('now', '-7 days') ORDER BY last_seen DESC`, [req.user.id]);
+    const history = await dbAllP(`SELECT at, ip, user_agent AS userAgent, outcome FROM login_events WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT 30`, [req.user.id]);
+    res.json({
+      email: req.user.email,
+      twoFactor: user.totp_enabled === 1,
+      recoveryCodesLeft: left,
+      required: requireTwoFactor,
+      sessions: sessions.map(s => ({ ...s, current: s.id === req.sessionId, id: undefined, ref: crypto.createHash('sha256').update(s.id).digest('hex').slice(0, 16) })),
+      history
+    });
+  } catch {
+    res.status(500).json({ error: 'Could not load the security settings.' });
+  }
+});
+
+// Starts setting up two-factor sign-in: a new secret, kept (encrypted) until a code from it is confirmed
+app.post('/api/account/2fa/setup', requireAuth, async (req, res) => {
+  if (req.user.twoFactor) return res.status(400).json({ error: 'Two-factor sign-in is already on.' });
+  const secret = TOTP.newSecret();
+  await dbRun(`UPDATE users SET totp_secret = ? WHERE id = ?`, [encryptAiKeys(req.user.id, { secret }), req.user.id]);
+  res.json({ secret, otpauth: TOTP.otpauthUrl(secret, req.user.email) });
+});
+
+app.post('/api/account/2fa/enable', requireAuth, async (req, res) => {
+  const user = await dbGet(`SELECT totp_secret FROM users WHERE id = ?`, [req.user.id]);
+  const secret = decryptAiKeys(req.user.id, user?.totp_secret)?.secret;
+  if (!secret) return res.status(400).json({ error: 'Start the setup again.' });
+  const step = TOTP.verify(secret, (req.body || {}).code);
+  if (step < 0) return res.status(400).json({ error: 'That code is not right. Check the time on your phone and try the current code.' });
+  const codes = TOTP.newRecoveryCodes();
+  await dbRun(`UPDATE users SET totp_enabled = 1, totp_last_step = ?, recovery_codes = ? WHERE id = ?`, [step, JSON.stringify(codes.map(TOTP.hashCode)), req.user.id]);
+  logSignIn(req, req.user.id, 'two-factor sign-in turned on');
+  res.json({ enabled: true, recoveryCodes: codes });
+});
+
+// Turning it off (or making new recovery codes) needs the password again
+async function checkPassword(req, res) {
+  const user = await dbGet(`SELECT password FROM users WHERE id = ?`, [req.user.id]);
+  if (!user || !(await bcrypt.compare(String((req.body || {}).password || ''), user.password))) {
+    res.status(400).json({ error: 'That password is not right.' });
+    return false;
+  }
+  return true;
+}
+
+app.post('/api/account/2fa/disable', requireAuth, async (req, res) => {
+  if (requireTwoFactor) return res.status(400).json({ error: 'Your administrator requires two-factor sign-in.' });
+  if (!(await checkPassword(req, res))) return;
+  await dbRun(`UPDATE users SET totp_enabled = 0, totp_secret = NULL, recovery_codes = NULL, totp_last_step = -1 WHERE id = ?`, [req.user.id]);
+  logSignIn(req, req.user.id, 'two-factor sign-in turned off');
+  res.json({ enabled: false });
+});
+
+app.post('/api/account/2fa/recovery-codes', requireAuth, async (req, res) => {
+  if (!req.user.twoFactor) return res.status(400).json({ error: 'Two-factor sign-in is off.' });
+  if (!(await checkPassword(req, res))) return;
+  const codes = TOTP.newRecoveryCodes();
+  await dbRun(`UPDATE users SET recovery_codes = ? WHERE id = ?`, [JSON.stringify(codes.map(TOTP.hashCode)), req.user.id]);
+  res.json({ recoveryCodes: codes });
+});
+
+// Signs out every other browser (this one stays signed in)
+app.post('/api/account/sessions/sign-out-others', requireAuth, async (req, res) => {
+  await dbRun(`UPDATE sessions SET revoked = 1 WHERE user_id = ? AND id != ?`, [req.user.id, req.sessionId]);
+  logSignIn(req, req.user.id, 'signed out other sessions');
+  res.json({ success: true });
+});
+
+app.get('/api/admin/settings', requireAuth, requireAdmin, (req, res) => {
+  res.json({ require2fa: requireTwoFactor, caseEncryption: CASE_ENCRYPTION });
+});
+
+app.put('/api/admin/settings', requireAuth, requireAdmin, async (req, res) => {
+  const want = Boolean((req.body || {}).require2fa);
+  await dbRun(`INSERT INTO app_settings (key, value) VALUES ('require_2fa', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [want ? '1' : '0']);
+  requireTwoFactor = want;
+  res.json({ require2fa: requireTwoFactor });
 });
 
 // --- 4. SECURE SINGLE-USER CASE API ENDPOINTS ---
@@ -290,7 +500,7 @@ app.post(CASE_SAVE_PATH, requireAuth, caseJson, (req, res) => {
            is_compressed = excluded.is_compressed,
            updated_at = CURRENT_TIMESTAMP,
            version = excluded.version`,
-        [userId, jsonString, compressedFlag, next],
+        [userId, sealCase(userId, jsonString), compressedFlag, next],
         function (serr) {
           if (serr) {
             console.error('Case save error:', serr);
@@ -326,7 +536,7 @@ app.get('/api/case/versions/:id', requireAuth, (req, res) => {
   db.get(`SELECT case_data, is_compressed, version, saved_at FROM case_versions WHERE user_id = ? AND id = ?`, [req.user.id, Number(req.params.id)], (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to load that version' });
     if (!row) return res.status(404).json({ error: 'That version was not found.' });
-    res.json({ caseData: row.case_data, isCompressed: row.is_compressed === 1, version: row.version, savedAt: row.saved_at });
+    res.json({ caseData: openCase(req.user.id, row.case_data), isCompressed: row.is_compressed === 1, version: row.version, savedAt: row.saved_at });
   });
 });
 
@@ -337,7 +547,7 @@ app.get('/api/case/load', requireAuth, (req, res) => {
     if (!row) return res.status(404).json({ error: 'No cloud case saved yet for this account.' });
 
     res.json({ 
-      caseData: row.case_data, 
+      caseData: openCase(req.user.id, row.case_data),
       isCompressed: row.is_compressed === 1,
       updatedAt: row.updated_at,
       version: Number(row.version) || 0
@@ -391,7 +601,7 @@ app.get('/api/shared/:token', (req, res) => {
   }
 
   db.get(
-    `SELECT c.case_data, c.is_compressed, c.updated_at, s.created_at as shared_at
+    `SELECT c.user_id, c.case_data, c.is_compressed, c.updated_at, s.created_at as shared_at
      FROM case_shares s
      JOIN cases c ON c.user_id = s.user_id
      WHERE s.token = ?`,
@@ -401,7 +611,7 @@ app.get('/api/shared/:token', (req, res) => {
       if (!row) return res.status(404).json({ error: 'Shared case not found or link has expired' });
 
       res.json({
-        caseData: row.case_data,
+        caseData: openCase(row.user_id, row.case_data),
         isCompressed: row.is_compressed === 1,
         readOnly: true,
         updatedAt: row.updated_at,
@@ -709,6 +919,39 @@ function decryptAiKeys(userId, stored) {
   }
 }
 
+// Encryption of saved cases at rest (issue #178), on when CASE_ENCRYPTION=1. Uses a key derived from the same server
+// secret as the AI keys, with the user id bound in. Encrypted rows start with "enc1:"; they stay readable after the
+// setting is turned off, and turning it on encrypts the rows already saved.
+const CASE_ENCRYPTION = /^(1|true|on|yes)$/i.test(String(process.env.CASE_ENCRYPTION || ''));
+const CASE_KEY = crypto.scryptSync(loadAiKeySecret(), 'opencase-case-data', 32);
+const SEALED = 'enc1:';
+function sealCase(userId, text) {
+  if (!CASE_ENCRYPTION || text == null || String(text).startsWith(SEALED)) return text;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', CASE_KEY, iv);
+  cipher.setAAD(Buffer.from(String(userId)));
+  const enc = Buffer.concat([cipher.update(String(text), 'utf8'), cipher.final()]);
+  return SEALED + [iv, cipher.getAuthTag(), enc].map(b => b.toString('base64')).join('.');
+}
+function openCase(userId, stored) {
+  if (typeof stored !== 'string' || !stored.startsWith(SEALED)) return stored;
+  const [iv, tag, enc] = stored.slice(SEALED.length).split('.').map(p => Buffer.from(p, 'base64'));
+  const decipher = crypto.createDecipheriv('aes-256-gcm', CASE_KEY, iv);
+  decipher.setAAD(Buffer.from(String(userId)));
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+}
+if (CASE_ENCRYPTION) {
+  for (const table of ['cases', 'case_versions']) {
+    const key = table === 'cases' ? 'user_id' : 'id';
+    db.all(`SELECT ${key} AS k, user_id, case_data FROM ${table} WHERE case_data IS NOT NULL AND case_data NOT LIKE 'enc1:%'`, [], (err, rows) => {
+      if (err || !rows) return;
+      for (const r of rows) db.run(`UPDATE ${table} SET case_data = ? WHERE ${key} = ?`, [sealCase(r.user_id, r.case_data), r.k]);
+      if (rows.length) console.log(`Encrypted ${rows.length} saved ${table === 'cases' ? 'cases' : 'case versions'}.`);
+    });
+  }
+}
+
 db.run(`
   CREATE TABLE IF NOT EXISTS ai_settings (
     user_id INTEGER PRIMARY KEY,
@@ -944,7 +1187,8 @@ async function reminderPrefs(userId) {
 async function loadCaseFor(userId) {
   const row = await dbGet(`SELECT case_data, is_compressed FROM cases WHERE user_id = ?`, [userId]);
   if (!row || !row.case_data) return null;
-  const json = row.is_compressed === 1 ? zlib.gunzipSync(Buffer.from(row.case_data, 'base64')).toString('utf8') : row.case_data;
+  const data = openCase(userId, row.case_data);
+  const json = row.is_compressed === 1 ? zlib.gunzipSync(Buffer.from(data, 'base64')).toString('utf8') : data;
   return JSON.parse(json);
 }
 
