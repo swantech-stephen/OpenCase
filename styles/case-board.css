@@ -173,3 +173,21 @@ body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z
 .board-thumb .board-page:hover { color: var(--text); background: transparent; text-decoration: underline; }
 .board-thumb.is-cited .board-page { color: var(--accent); font-weight: 600; }
 .board-card-buttons .btn-action { font-size: 11px; }
+
+/* Finding your way on a big board (issue #172) */
+.board-search { display: inline-flex; align-items: center; gap: 6px; }
+.board-search input { width: 200px; padding: 3px 8px; font-size: 12px; }
+.board-search-count { font-size: 12px; }
+.board-stage.is-searching .board-card:not(.is-match) { opacity: 0.25; }
+.board-stage.is-searching .board-card.is-match { box-shadow: 0 0 0 3px var(--accent), var(--shadow-lg); }
+.board-stage.is-searching .board-links, .board-stage.is-searching .board-link-label { opacity: 0.35; }
+.board-minimap { position: absolute; right: 12px; bottom: 12px; width: 200px; height: 140px; z-index: 5; cursor: crosshair;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-lg); opacity: 0.92; }
+.board-minimap svg { width: 100%; height: 100%; display: block; }
+.board-minimap .mm-card { fill: var(--border-strong); }
+.board-minimap .mm-card.type-count { fill: var(--accent); }
+.board-minimap .mm-card.type-element { fill: var(--text-muted); }
+.board-minimap .mm-card.is-match { fill: var(--warning); }
+.board-minimap .mm-view { fill: var(--accent-soft); fill-opacity: 0.35; stroke: var(--accent); stroke-width: 2px; }
+@media (max-width: 700px) { .board-minimap { width: 120px; height: 90px; } }
+@media print { .board-minimap { display: none; } }
