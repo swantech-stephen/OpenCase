@@ -168,6 +168,8 @@ import "./open-phone-upload.js";
 import "./open-people.js";
 import "./public-records.js";
 import "./open-public-records.js";
+import "./docket-watch.js";
+import "./docket-watch-ui.js";
 import "./ocr-pages.js";
 import "./ocr.js";
 import "./depositions.js";

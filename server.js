@@ -1841,6 +1841,46 @@ app.get('/api/records/companies', requireAuth, async (req, res) => {
 });
 app.get('/api/records/config', requireAuth, (req, res) => res.json({ companies: Boolean(process.env.OPENCORPORATES_API_TOKEN) }));
 
+// Docket watch (issue #218): reads a CourtListener docket's entries or a court's RSS feed, and fetches free RECAP
+// documents. RSS feeds on private networks are refused, like web captures.
+const DocketWatch = require('./modules/docket-watch');
+const COURTLISTENER_STORAGE = (process.env.COURTLISTENER_STORAGE_URL || 'https://storage.courtlistener.com/').replace(/\/*$/, '/');
+app.get('/api/docket/check', requireAuth, async (req, res) => {
+  const src = DocketWatch.parseSource(req.query.url);
+  if (src.error) return res.status(400).json({ error: src.error });
+  try {
+    if (src.kind === 'courtlistener') {
+      const json = await fetchCourtListener(`${COURTLISTENER_URL}/api/rest/v4/docket-entries/?docket=${src.docketId}&order_by=-entry_number`);
+      return res.json({ kind: src.kind, entries: DocketWatch.fromCourtListener(json, COURTLISTENER_STORAGE) });
+    }
+    if (src.kind !== 'rss') return res.json({ kind: src.kind, entries: [] });
+    await captureAddress(new URL(src.url).hostname.replace(/^\[|\]$/g, ''));
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const r = await fetch(src.url, { headers: { 'User-Agent': 'OpenCase', Accept: 'application/rss+xml, application/xml, text/xml' }, redirect: 'error', signal: ctrl.signal });
+      if (!r.ok) return res.status(502).json({ error: `The feed answered HTTP ${r.status}.` });
+      const xml = (await r.text()).slice(0, 3 * 1024 * 1024);
+      res.json({ kind: src.kind, entries: DocketWatch.fromRss(xml) });
+    } finally { clearTimeout(timer); }
+  } catch (err) {
+    res.status(err.status || 502).json({ error: err.name === 'AbortError' ? 'The docket took too long to answer.' : (err.message || 'Could not read the docket.') });
+  }
+});
+app.get('/api/docket/document', requireAuth, async (req, res) => {
+  const url = String(req.query.url || '');
+  if (!url.startsWith(COURTLISTENER_STORAGE) || /\.\./.test(url)) return res.status(400).json({ error: 'Only free RECAP documents can be fetched.' });
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'OpenCase' }, signal: ctrl.signal });
+    if (!r.ok) return res.status(502).json({ error: `RECAP answered HTTP ${r.status}.` });
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 50 * 1024 * 1024) return res.status(413).json({ error: 'The document is too large.' });
+    res.type('application/pdf').send(buf);
+  } catch (err) {
+    res.status(504).json({ error: 'Could not download the document.' });
+  } finally { clearTimeout(timer); }
+});
+
 // --- Deadline reminder emails (issue #180) ---
 // Sent through the SMTP server in SMTP_URL (for example smtps://user:pass@smtp.example.com:465), from SMTP_FROM.
 // Each account chooses whether to get a daily digest; it goes out once a day at or after REMINDER_HOUR (server time).
