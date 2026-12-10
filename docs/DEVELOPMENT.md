@@ -47,6 +47,16 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `DOCTOR_URL` | none (`http://doctor:5050` in Docker) | Free Law Project Doctor, for the redaction check and `.doc`/`.wpd`/`.rtf` text. See below. |
 | `CITATIONS_URL` | none (`http://citations:8000` in Docker) | The eyecite service in `freelaw/citations`, for Find legal citations. |
 
+### Transcription
+
+Recordings are transcribed on your own machine by [Whisper](https://github.com/ahmetoner/whisper-asr-webservice), run beside the app in Docker; the audio never goes to an outside service:
+
+```bash
+docker compose --profile transcribe up -d
+```
+
+The app finds it at `TRANSCRIBE_URL` (`http://whisper:9000`). `ASR_MODEL` picks the model (`base` by default; `small` or `medium` are more accurate and slower) and `ASR_ENGINE` the engine (`faster_whisper`). Set `TRANSCRIBE_DIARIZE=1` to ask for speaker labels from an engine that supports them (`whisperx`). Without the service, recordings keep their typed notes and the **Transcribe** button doesn't show. A long recording on a CPU can take about as long as the recording itself.
+
 ### Free Law Project tools
 
 OpenCase can use two services from the [Free Law Project](https://free.law/open-source-tools/), run beside it in Docker:

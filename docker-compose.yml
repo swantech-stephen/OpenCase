@@ -18,6 +18,8 @@ services:
       # Free Law Project tools (docs/DEVELOPMENT.md). Unset or unreachable, the features say they aren't set up
       - DOCTOR_URL=${DOCTOR_URL:-http://doctor:5050}
       - CITATIONS_URL=${CITATIONS_URL:-http://citations:8000}
+      # Local transcription of recordings (docs/DEVELOPMENT.md), started with: docker compose --profile transcribe up -d
+      - TRANSCRIBE_URL=${TRANSCRIBE_URL:-http://whisper:9000}
     volumes:
       - ./data:/usr/src/app/data
 
@@ -37,3 +39,14 @@ services:
     restart: always
     expose:
       - "8000"
+
+  # Whisper speech-to-text, run on this machine: recordings never leave it
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    profiles: ["transcribe"]
+    restart: always
+    environment:
+      - ASR_ENGINE=${ASR_ENGINE:-faster_whisper}
+      - ASR_MODEL=${ASR_MODEL:-base}
+    expose:
+      - "9000"

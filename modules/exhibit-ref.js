@@ -64,6 +64,18 @@
    * A page that doesn't exist ("Exhibit 1, Pg 9" of a 2-page exhibit) falls back to the whole document.
    */
   function resolve(caseData, tag) {
+    // "<document>, 04:31": a moment of a recording (issue #213); its page is the recording's
+    const timed = String(tag ?? "").trim().match(/^(.*?)[,\s]+(?:at\s+)?((?:\d{1,3}:)?\d{1,2}:\d{2}(?:\.\d+)?)$/i);
+    if (timed && timed[1].trim()) {
+      const parts = timed[2].split(":").map(Number);
+      const time = parts.reduce((sum, v) => sum * 60 + v, 0);
+      const base = resolve(caseData, timed[1]);
+      if (base) {
+        const ex = base.kind === "exhibit" ? caseDocs().exhibits(caseData || {})[base.index] : null;
+        const mediaPage = ex ? (ex.pages || []).findIndex(pg => pg && pg.media) : -1;
+        return { ...base, page: base.page != null ? base.page : (mediaPage >= 0 ? mediaPage : null), time };
+      }
+    }
     const key = normalize(tag);
     if (!key) return null;
     const { docs, pages } = targets(caseData);

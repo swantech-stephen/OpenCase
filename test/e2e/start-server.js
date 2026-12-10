@@ -93,6 +93,20 @@ http.createServer((req, res) => {
 process.env.CAPTURE_ARCHIVE_URL = `http://127.0.0.1:${WEB_PORT}`;
 process.env.CAPTURE_ALLOW_PRIVATE = "1";
 process.env.E2E_WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
+// A stand-in for the Whisper ASR web service: two speakers, three lines, whatever the recording
+const WHISPER_PORT = Number(process.env.PORT) + 6;
+http.createServer(async (req, res) => {
+  await readBody(req);
+  if (req.method === "GET") return res.end("ok");
+  if (!req.url.startsWith("/asr")) { res.writeHead(404); return res.end(); }
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify({ language: "en", text: "…", segments: [
+    { start: 0.4, end: 3.1, text: " Did you get the repair invoice?", speaker: "SPEAKER_00" },
+    { start: 3.4, end: 6.9, text: " Yes, I got it on March 3rd and I'm not paying it.", speaker: "SPEAKER_01" },
+    { start: 7.2, end: 9.5, text: " Then I'll see you in court.", speaker: "SPEAKER_00" }
+  ] }));
+}).listen(WHISPER_PORT, "127.0.0.1");
+process.env.TRANSCRIBE_URL = `http://127.0.0.1:${WHISPER_PORT}`;
 process.env.DOCTOR_URL = `http://127.0.0.1:${DOCTOR_PORT}`;
 process.env.CITATIONS_URL = `http://127.0.0.1:${CITATIONS_PORT}`;
 

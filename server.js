@@ -1159,6 +1159,57 @@ app.post('/api/freelaw/text/:id', requireAuth, caseTarget, async (req, res) => {
   }
 });
 
+// Transcription (issue #213): a Whisper service beside OpenCase (openai-whisper-asr-webservice, or anything with
+// the same /asr API), so recordings never leave the server. A long recording takes a while, so starting one gives a
+// job id to poll. TRANSCRIBE_DIARIZE=1 asks for speaker labels (needs the whisperx engine).
+const TRANSCRIBE_URL = (process.env.TRANSCRIBE_URL || '').replace(/\/+$/, '');
+const TRANSCRIBE_MODEL = process.env.TRANSCRIBE_MODEL || '';
+const TRANSCRIBE_ENGINE = process.env.TRANSCRIBE_ENGINE || 'Whisper';
+const transcribeJobs = new Map();
+let transcribeStatus = { at: 0, value: null };
+
+app.get('/api/transcribe/status', requireAuth, async (req, res) => {
+  if (!transcribeStatus.value || Date.now() - transcribeStatus.at > FREELAW_STATUS_MS) {
+    transcribeStatus = { at: Date.now(), value: { available: await serviceUp(TRANSCRIBE_URL) } };
+  }
+  res.json(transcribeStatus.value);
+});
+
+app.post('/api/transcribe/:id', requireAuth, caseTarget, async (req, res) => {
+  if (!TRANSCRIBE_URL) return res.status(503).json({ error: 'Transcription is not set up on this server. See docs/DEVELOPMENT.md (Transcription).' });
+  const original = await readOriginal(req.caseOwnerId, req.params.id);
+  if (!original) return res.status(404).json({ error: 'Original not found' });
+  const id = crypto.randomBytes(12).toString('hex');
+  const job = { owner: req.user.id, state: 'running', started: Date.now(), json: null, error: '' };
+  transcribeJobs.set(id, job);
+  // Finished jobs are kept an hour for the browser to collect
+  for (const [k, j] of transcribeJobs) if (j.state !== 'running' && Date.now() - j.started > 3600 * 1000) transcribeJobs.delete(k);
+  (async () => {
+    try {
+      const form = new FormData();
+      form.append('audio_file', new Blob([original.bytes], { type: original.meta.type || 'application/octet-stream' }), original.meta.name);
+      const params = new URLSearchParams({ task: 'transcribe', output: 'json', encode: 'true' });
+      if (process.env.TRANSCRIBE_DIARIZE === '1') params.set('diarize', 'true');
+      const out = await fetch(`${TRANSCRIBE_URL}/asr?${params}`, { method: 'POST', body: form, signal: AbortSignal.timeout(4 * 3600 * 1000) });
+      const text = await out.text();
+      if (!out.ok) throw new Error(`the transcription service answered ${out.status}`);
+      job.json = JSON.parse(text);
+      job.state = 'done';
+    } catch (err) {
+      job.state = 'error';
+      job.error = `Transcription failed: ${err.message}`;
+    }
+  })();
+  res.json({ job: id });
+});
+
+app.get('/api/transcribe/jobs/:job', requireAuth, (req, res) => {
+  const job = transcribeJobs.get(req.params.job);
+  if (!job || job.owner !== req.user.id) return res.status(404).json({ error: 'No such transcription' });
+  res.json({ state: job.state, seconds: Math.round((Date.now() - job.started) / 1000), error: job.error || undefined,
+    result: job.state === 'done' ? job.json : undefined, model: TRANSCRIBE_MODEL, engine: TRANSCRIBE_ENGINE });
+});
+
 // eyecite: legal citations in a piece of text
 app.post(CITATIONS_PATH, requireAuth, citationsJson, async (req, res) => {
   if (!CITATIONS_URL) return res.status(503).json({ error: 'The citation finder is not set up on this server. See docs/DEVELOPMENT.md (Free Law Project tools).' });

@@ -1,0 +1,17 @@
+/* Machine transcript of a recording, under the player in the page viewer (issue #213) */
+.page-viewer .pv-transcript-block { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.page-viewer .pv-transcript-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.page-viewer .pv-transcript-actions input[type="search"] { flex: 1 1 200px; min-width: 0; }
+.page-viewer .pv-transcript-note { color: var(--text-muted); font-size: 0.85em; }
+.page-viewer .pv-transcript-speakers { display: flex; flex-wrap: wrap; gap: 6px; }
+.page-viewer .pv-transcript-speakers input { width: 160px; }
+.page-viewer .pv-transcript-lines { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.page-viewer .pv-transcript-lines li { display: grid; grid-template-columns: auto auto 1fr auto; gap: 8px; align-items: baseline; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.page-viewer .pv-transcript-lines li:last-child { border-bottom: 0; }
+.page-viewer .pv-transcript-lines li.is-current { background: var(--accent-soft); }
+.page-viewer .pv-time { font-variant-numeric: tabular-nums; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+.page-viewer .pv-speaker { font-weight: 600; white-space: nowrap; }
+.page-viewer .pv-line-actions { display: flex; gap: 4px; opacity: 0.6; }
+.page-viewer .pv-transcript-lines li:hover .pv-line-actions,
+.page-viewer .pv-transcript-lines li:focus-within .pv-line-actions { opacity: 1; }
+.page-viewer .pv-transcript-lines li[hidden] { display: none; }

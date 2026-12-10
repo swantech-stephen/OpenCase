@@ -10,6 +10,13 @@ window.goToExhibitRef = function goToExhibitRef(tag) {
     return;
   }
 
+  // A moment of a recording ("Exhibit 7, 04:31", issue #213) opens the player at that second
+  if (target.time != null && target.kind === "exhibit" && target.page != null) {
+    window.pendingMediaSeek = target.time;
+    openPageViewer("exhibit", target.index, target.page);
+    return;
+  }
+
   // The document list may be filtered to another category (see render-document-list.js)
   showDocumentKind(target.kind, target.index);
 

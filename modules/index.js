@@ -217,6 +217,8 @@ import "./load-sample-matter.js";
 import "./mark-cloud-synced.js";
 import "./markdown.js";
 import "./media-exhibit.js";
+import "./transcript.js";
+import "./transcript-view.js";
 import "./migrate-claim-to-counts.js";
 import "./migrate-exhibits-to-grouped-format.js";
 import "./move-answer-page.js";
