@@ -240,6 +240,7 @@ import "./process-text-or-docx-file.js";
 import "./process-email-file.js";
 import "./freelaw-tools.js";
 import "./case-access.js";
+import "./my-cases.js";
 import "./process-uploaded-file.js";
 import "./read-discovery.js";
 import "./read-document.js";

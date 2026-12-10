@@ -272,6 +272,15 @@ When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
 
 Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
 
+## Several cases
+
+**File → My cases** lists every case on your account. **Create and open** starts a new, empty case; **Open** switches to another one (the page reloads into it). Each case has its own cloud copy, saved versions, people with access, read-only link and original files, and its own copy in this browser. When you have more than one case, a bar under the header names the open one.
+
+- **Rename** a case, or leave the name blank to use the parties' names.
+- **Archive** a case you're done with: it leaves the list and the reminder emails, and you can restore it. Your first case can't be archived.
+- **Delete** an archived case to remove it from the server for good. Download a full backup first if you might need it.
+- Reminder emails cover all your active cases. The MCP server still works on your first case.
+
 ## Working together
 
 **File → People with access** lets you invite other accounts on this server to your case:

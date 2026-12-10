@@ -17,7 +17,7 @@ window.loadCaseAccess = async function loadCaseAccess() {
     if (res.status === 403 && out.noAccess) {
       caseAccess = { ownerId: caseOwnerId, role: null, noAccess: true, members: [] };
     } else if (res.ok) {
-      caseAccess = { ownerId: out.ownerId, ownerEmail: out.ownerEmail, role: out.role, you: out.you, members: out.members, activity: out.activity };
+      caseAccess = { ownerId: out.ownerId, ownerEmail: out.ownerEmail, role: out.role, you: out.you, members: out.members, activity: out.activity, caseName: out.caseName || "", caseCount: out.caseCount || 1 };
     } else return;
   } catch { return; }
   renderCaseAccessBanner();
@@ -45,12 +45,16 @@ window.renderCaseAccessBanner = function renderCaseAccessBanner() {
   if (caseAccess.noAccess) {
     html = `<span>You no longer have access to this shared case.</span> <button type="button" class="btn btn-small" onclick="openCaseFor(null)">Back to my case</button>`;
   } else if (caseAccess.role !== "owner") {
-    html = `<span>You're working in <strong>${esc(caseAccess.ownerEmail)}</strong>'s case as <strong>${esc(caseRoleLabel(caseAccess.role))}</strong>${caseAccess.role === "viewer" ? " (changes can't be saved)" : caseAccess.role === "contributor" ? " (you can add and edit, not delete)" : ""}.</span>
+    html = `<span>You're working in <strong>${esc(caseAccess.ownerEmail)}</strong>'s case${caseAccess.caseName ? ` <strong>${esc(caseAccess.caseName)}</strong>` : ""} as <strong>${esc(caseRoleLabel(caseAccess.role))}</strong>${caseAccess.role === "viewer" ? " (changes can't be saved)" : caseAccess.role === "contributor" ? " (you can add and edit, not delete)" : ""}.</span>
       ${here}
       <button type="button" class="btn btn-small" onclick="openCaseAccess()">People with access</button>
       <button type="button" class="btn btn-small" onclick="openCaseFor(null)">Back to my case</button>`;
-  } else if (here) {
-    html = `${here} <button type="button" class="btn btn-small" onclick="openCaseAccess()">People with access</button>`;
+  } else if (caseAccess.caseCount > 1 || here) {
+    // With more than one case (#200), the banner says which one is open
+    html = `${caseAccess.caseCount > 1 ? `<span>Case: <strong>${esc(caseAccess.caseName)}</strong></span>` : ""}
+      ${here}
+      ${here ? `<button type="button" class="btn btn-small" onclick="openCaseAccess()">People with access</button>` : ""}
+      ${caseAccess.caseCount > 1 ? `<button type="button" class="btn btn-small" onclick="openMyCases()">My cases</button>` : ""}`;
   }
   el.innerHTML = html;
   el.hidden = !html;
@@ -93,12 +97,13 @@ window.openSharedCases = async function openSharedCases() {
   box.className = "case-access";
   box.innerHTML = `
     <ul class="case-access-list">
-      <li><span><strong>Your own case</strong></span>${current ? `<button type="button" class="btn btn-small" data-open="">Open</button>` : `<span class="muted">Open now</span>`}</li>
-      ${list.map(c => `<li><span><strong>${esc(c.ownerEmail)}</strong>'s case <span class="muted">· ${esc(caseRoleLabel(c.role))}${c.updatedAt ? ` · saved ${esc(new Date(CloudVersions.timeOf(c.updatedAt)).toLocaleString())}` : " · nothing saved yet"}</span></span>
+      <li><span><strong>Your own cases</strong> <span class="muted">· File → My cases</span></span><button type="button" class="btn btn-small" data-mine="1">My cases</button></li>
+      ${list.map(c => `<li><span><strong>${esc(c.ownerEmail)}</strong>'s case${c.name ? ` <strong>${esc(c.name)}</strong>` : ""} <span class="muted">· ${esc(caseRoleLabel(c.role))}${c.updatedAt ? ` · saved ${esc(new Date(CloudVersions.timeOf(c.updatedAt)).toLocaleString())}` : " · nothing saved yet"}</span></span>
         ${Number(c.ownerId) === Number(current) ? `<span class="muted">Open now</span>` : `<button type="button" class="btn btn-small" data-open="${Number(c.ownerId)}">Open</button>`}</li>`).join("")}
     </ul>
     ${list.length ? "" : `<p class="muted">No one has shared a case with you yet. They can invite you from File → People with access.</p>`}`;
   box.addEventListener("click", ev => {
+    if (ev.target.closest("[data-mine]")) { box.closest("dialog")?.close("mine"); openMyCases(); return; }
     const b = ev.target.closest("[data-open]");
     if (!b) return;
     box.closest("dialog")?.close("open");

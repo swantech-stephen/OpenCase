@@ -92,6 +92,18 @@ db.serialize(() => {
   `);
   db.run(`CREATE INDEX IF NOT EXISTS case_versions_user ON case_versions(user_id, saved_at)`);
 
+  // More than one case per account (issue #200). An account's first case is keyed by its user id; each further
+  // case gets a negative key here, so case keys never collide with user ids. Every per-case table (cases,
+  // case_versions, case_members, case_activity, case_shares) and the originals folder use the case key.
+  db.run(`
+    CREATE TABLE IF NOT EXISTS case_keys (
+      id INTEGER PRIMARY KEY,
+      owner_id INTEGER,
+      name TEXT,
+      archived INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
   // Working together (issue #131): accounts invited to another account's case, and who saved what
   db.run(`
     CREATE TABLE IF NOT EXISTS case_members (
@@ -492,20 +504,59 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, async (req, res) => {
 // Which case a request works on (issue #131): the signed-in account's own, or one it was invited to, chosen with
 // the caseOwner cookie (set by POST /api/case/open, so page images and original files follow it too). Sets
 // req.caseOwnerId and req.caseRole ('owner', 'editor', 'contributor' or 'viewer').
+// The caseOwner cookie holds a case key (#200): the account's id for its first case, a negative id for the others.
+// req.caseUserId is the account that owns the case.
 const caseTarget = (req, res, next) => {
-  const owner = Number(req.cookies.caseOwner) || req.user.id;
-  if (owner === req.user.id) { req.caseOwnerId = owner; req.caseRole = 'owner'; return next(); }
-  db.get(`SELECT role FROM case_members WHERE owner_id = ? AND member_id = ?`, [owner, req.user.id], (err, row) => {
-    if (err) return res.status(500).json({ error: 'Failed to check access to this case' });
-    if (!row) {
+  const key = Number(req.cookies.caseOwner) || req.user.id;
+  caseAccessFor(req.user.id, key).then((access) => {
+    if (!access) {
       res.clearCookie('caseOwner');
       return res.status(403).json({ error: 'You no longer have access to that case. Reload to go back to your own.', noAccess: true });
     }
-    req.caseOwnerId = owner;
-    req.caseRole = row.role;
+    req.caseOwnerId = key;
+    req.caseUserId = access.ownerId;
+    req.caseRole = access.role;
     next();
-  });
+  }, () => res.status(500).json({ error: 'Failed to check access to this case' }));
 };
+
+/** The account that owns a case key, or null when the key names no case */
+async function caseOwnerOf(key) {
+  key = Number(key);
+  if (!key) return null;
+  if (key > 0) return key;
+  const row = await dbGet(`SELECT owner_id FROM case_keys WHERE id = ?`, [key]);
+  return row ? row.owner_id : null;
+}
+
+/** { ownerId, role } for a user and a case key, or null when they have no access */
+async function caseAccessFor(userId, key) {
+  const ownerId = await caseOwnerOf(key);
+  if (!ownerId) return null;
+  if (ownerId === userId) return { ownerId, role: 'owner' };
+  const row = await dbGet(`SELECT role FROM case_members WHERE owner_id = ? AND member_id = ?`, [key, userId]);
+  return row ? { ownerId, role: row.role } : null;
+}
+
+/** "Smith v. Jones", or the case number, from a case object */
+function caseTitleOf(c) {
+  const i = (c && c.caseInfo) || {};
+  return [i.plaintiff, i.defendant].map(x => String(x || '').trim()).filter(Boolean).join(' v. ') || String(i.caseNumber || '').trim();
+}
+
+/** The cases an account owns: its first case (its user id) and any others, oldest first */
+async function ownCases(userId) {
+  const keys = await dbAllP(`SELECT id, name, archived, created_at FROM case_keys WHERE owner_id = ? ORDER BY created_at, id DESC`, [userId]);
+  const first = keys.find(k => k.id === userId) || { id: userId, name: null, archived: 0 };
+  const list = [first, ...keys.filter(k => k.id !== userId)];
+  const out = [];
+  for (const k of list) {
+    const row = await dbGet(`SELECT case_data, is_compressed, updated_at FROM cases WHERE user_id = ?`, [k.id]);
+    const title = row ? caseTitleOf(caseObjectOf(k.id, row.case_data, row.is_compressed === 1)) : '';
+    out.push({ id: k.id, custom: k.name || '', name: k.name || title || (k.id === userId ? 'My first case' : 'Untitled case'), title, archived: k.archived === 1, primary: k.id === userId, updatedAt: row ? row.updated_at : null });
+  }
+  return out;
+}
 
 /** The case object in a stored row, or null when it can't be read */
 function caseObjectOf(ownerId, stored, compressed) {
@@ -643,19 +694,25 @@ app.get('/api/case/load', requireAuth, caseTarget, (req, res) => {
 // Who has access to the case this browser has open, and its recent changes. Only the owner sees invitations'
 // controls; members see the list.
 app.get('/api/case/members', requireAuth, caseTarget, (req, res) => {
-  db.get(`SELECT email FROM users WHERE id = ?`, [req.caseOwnerId], (err, owner) => {
+  db.get(`SELECT email FROM users WHERE id = ?`, [req.caseUserId], (err, owner) => {
     if (err || !owner) return res.status(500).json({ error: 'Failed to list who has access' });
     db.all(`SELECT u.id, u.email, m.role, m.created_at AS invitedAt FROM case_members m JOIN users u ON u.id = m.member_id WHERE m.owner_id = ? ORDER BY u.email`, [req.caseOwnerId], (merr, members) => {
       if (merr) return res.status(500).json({ error: 'Failed to list who has access' });
       db.all(`SELECT email, summary, at FROM case_activity WHERE owner_id = ? ORDER BY id DESC LIMIT 30`, [req.caseOwnerId], (aerr, activity) => {
-        res.json({ ownerId: req.caseOwnerId, ownerEmail: owner.email, role: req.caseRole, you: req.user.id, members: members || [], activity: activity || [] });
+        ownCases(req.caseUserId).then(cases => {
+          const here = cases.find(c => c.id === req.caseOwnerId);
+          const active = cases.filter(c => !c.archived).length;
+          res.json({ ownerId: req.caseOwnerId, ownerEmail: owner.email, role: req.caseRole, you: req.user.id, members: members || [], activity: activity || [],
+            caseName: here ? (req.caseRole === 'owner' ? here.name : here.custom || here.title) : '', caseCount: req.caseRole === 'owner' ? active : 1 });
+        }, () => res.status(500).json({ error: 'Failed to list access' }));
       });
     });
   });
 });
 
-// Invite an account to your own case, or change its role
-app.post('/api/case/members', requireAuth, async (req, res) => {
+// Invite an account to the open case (yours), or change its role
+app.post('/api/case/members', requireAuth, caseTarget, async (req, res) => {
+  if (req.caseRole !== 'owner') return res.status(403).json({ error: 'Only the owner can invite people to this case.' });
   const email = String(req.body?.email || '').trim().toLowerCase();
   const role = String(req.body?.role || '');
   if (!CaseMembers.isRole(role)) return res.status(400).json({ error: 'Choose editor, contributor or viewer.' });
@@ -663,15 +720,16 @@ app.post('/api/case/members', requireAuth, async (req, res) => {
     if (err) return res.status(500).json({ error: 'Failed to invite' });
     if (!user || user.status !== 'approved') return res.status(404).json({ error: `No approved account uses ${email || 'that address'}. They need to sign up first.` });
     if (user.id === req.user.id) return res.status(400).json({ error: "That's your own account." });
-    db.run(`INSERT INTO case_members (owner_id, member_id, role) VALUES (?, ?, ?) ON CONFLICT(owner_id, member_id) DO UPDATE SET role = excluded.role`, [req.user.id, user.id, role], (ierr) => {
+    db.run(`INSERT INTO case_members (owner_id, member_id, role) VALUES (?, ?, ?) ON CONFLICT(owner_id, member_id) DO UPDATE SET role = excluded.role`, [req.caseOwnerId, user.id, role], (ierr) => {
       if (ierr) return res.status(500).json({ error: 'Failed to invite' });
       res.json({ success: true, member: { id: user.id, email: user.email, role } });
     });
   });
 });
 
-app.delete('/api/case/members/:id', requireAuth, (req, res) => {
-  db.run(`DELETE FROM case_members WHERE owner_id = ? AND member_id = ?`, [req.user.id, Number(req.params.id)], (err) => {
+app.delete('/api/case/members/:id', requireAuth, caseTarget, (req, res) => {
+  if (req.caseRole !== 'owner') return res.status(403).json({ error: 'Only the owner can remove people from this case.' });
+  db.run(`DELETE FROM case_members WHERE owner_id = ? AND member_id = ?`, [req.caseOwnerId, Number(req.params.id)], (err) => {
     if (err) return res.status(500).json({ error: 'Failed to remove access' });
     res.json({ success: true });
   });
@@ -679,25 +737,88 @@ app.delete('/api/case/members/:id', requireAuth, (req, res) => {
 
 // Cases other accounts invited you to
 app.get('/api/case/shared-with-me', requireAuth, (req, res) => {
-  db.all(`SELECT u.id AS ownerId, u.email AS ownerEmail, m.role, c.updated_at AS updatedAt
-          FROM case_members m JOIN users u ON u.id = m.owner_id LEFT JOIN cases c ON c.user_id = m.owner_id
-          WHERE m.member_id = ? ORDER BY u.email`, [req.user.id], (err, rows) => {
+  db.all(`SELECT m.owner_id AS ownerId, u.email AS ownerEmail, k.name, m.role, c.updated_at AS updatedAt, c.case_data, c.is_compressed
+          FROM case_members m LEFT JOIN case_keys k ON k.id = m.owner_id
+          JOIN users u ON u.id = COALESCE(k.owner_id, m.owner_id) LEFT JOIN cases c ON c.user_id = m.owner_id
+          WHERE m.member_id = ? AND COALESCE(k.archived, 0) = 0 ORDER BY u.email, m.owner_id`, [req.user.id], (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to list shared cases' });
-    res.json({ cases: rows || [], current: Number(req.cookies.caseOwner) || req.user.id });
+    const cases = (rows || []).map(({ case_data, is_compressed, ...r }) => ({
+      ...r, name: r.name || (case_data ? caseTitleOf(caseObjectOf(r.ownerId, case_data, is_compressed === 1)) : '') || ''
+    }));
+    res.json({ cases, current: Number(req.cookies.caseOwner) || req.user.id });
   });
 });
 
 // Switch this browser to a case: your own (owner = your id) or one you were invited to
-app.post('/api/case/open', requireAuth, (req, res) => {
+app.post('/api/case/open', requireAuth, async (req, res) => {
   const owner = Number(req.body?.owner) || req.user.id;
   const cookie = { httpOnly: true, secure: true, sameSite: 'lax' };
   if (owner === req.user.id) { res.clearCookie('caseOwner'); return res.json({ ownerId: owner, role: 'owner' }); }
-  db.get(`SELECT role FROM case_members WHERE owner_id = ? AND member_id = ?`, [owner, req.user.id], (err, row) => {
-    if (err) return res.status(500).json({ error: 'Failed to open that case' });
-    if (!row) return res.status(403).json({ error: "You don't have access to that case." });
+  try {
+    const access = await caseAccessFor(req.user.id, owner);
+    if (!access) return res.status(403).json({ error: "You don't have access to that case." });
     res.cookie('caseOwner', String(owner), cookie);
-    res.json({ ownerId: owner, role: row.role });
-  });
+    res.json({ ownerId: owner, role: access.role });
+  } catch {
+    res.status(500).json({ error: 'Failed to open that case' });
+  }
+});
+
+// --- Your cases (issue #200) ---
+app.get('/api/cases', requireAuth, async (req, res) => {
+  try {
+    res.json({ cases: await ownCases(req.user.id), current: Number(req.cookies.caseOwner) || req.user.id });
+  } catch {
+    res.status(500).json({ error: 'Failed to list your cases' });
+  }
+});
+
+const caseNameOf = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+
+app.post('/api/cases', requireAuth, async (req, res) => {
+  try {
+    const row = await dbGet(`SELECT MIN(id) AS low FROM case_keys`, []);
+    const id = Math.min(Number(row && row.low) || 0, 0) - 1;
+    await dbRun(`INSERT INTO case_keys (id, owner_id, name) VALUES (?, ?, ?)`, [id, req.user.id, caseNameOf(req.body?.name) || null]);
+    res.json({ id });
+  } catch {
+    res.status(500).json({ error: 'Failed to create the case' });
+  }
+});
+
+// Rename, archive or restore one of your cases
+app.patch('/api/cases/:id', requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  try {
+    if (await caseOwnerOf(id) !== req.user.id) return res.status(404).json({ error: 'No such case.' });
+    if (id === req.user.id && req.body?.archived) return res.status(400).json({ error: "Your first case can't be archived." });
+    const cur = (await dbGet(`SELECT name, archived FROM case_keys WHERE id = ?`, [id])) || { name: null, archived: 0 };
+    const name = req.body && 'name' in req.body ? caseNameOf(req.body.name) || null : cur.name;
+    const archived = req.body && 'archived' in req.body ? (req.body.archived ? 1 : 0) : cur.archived;
+    await dbRun(`INSERT INTO case_keys (id, owner_id, name, archived) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, archived = excluded.archived`,
+      [id, req.user.id, name, archived]);
+    if (archived && Number(req.cookies.caseOwner) === id) res.clearCookie('caseOwner');
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: 'Failed to update the case' });
+  }
+});
+
+// Delete an archived case for good: its cloud copy, versions, sharing, activity and original files
+app.delete('/api/cases/:id', requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  try {
+    if (id === req.user.id || await caseOwnerOf(id) !== req.user.id) return res.status(404).json({ error: 'No such case.' });
+    const k = await dbGet(`SELECT archived FROM case_keys WHERE id = ?`, [id]);
+    if (!k || k.archived !== 1) return res.status(400).json({ error: 'Archive the case before deleting it.' });
+    for (const [table, col] of [['cases', 'user_id'], ['case_versions', 'user_id'], ['case_shares', 'user_id'], ['case_members', 'owner_id'], ['case_activity', 'owner_id'], ['case_keys', 'id']]) {
+      await dbRun(`DELETE FROM ${table} WHERE ${col} = ?`, [id]);
+    }
+    await fs.promises.rm(userOriginalsDir(id), { recursive: true, force: true });
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: 'Failed to delete the case' });
+  }
 });
 
 // Who else has this case open: each open page checks in every 30 seconds
@@ -715,8 +836,8 @@ app.post('/api/case/presence', requireAuth, caseTarget, (req, res) => {
 // --- 4b. LINK SHARING API ENDPOINTS ---
 
 // Get current share status/link for authenticated user
-app.get('/api/case/share', requireAuth, (req, res) => {
-  db.get(`SELECT token, created_at FROM case_shares WHERE user_id = ?`, [req.user.id], (err, row) => {
+app.get('/api/case/share', requireAuth, caseTarget, (req, res) => {
+  db.get(`SELECT token, created_at FROM case_shares WHERE user_id = ?`, [req.caseOwnerId], (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to query share link' });
     if (!row) return res.json({ shared: false });
     const shareUrl = `${req.protocol}://${req.get('host')}/shared/${row.token}`;
@@ -725,7 +846,8 @@ app.get('/api/case/share', requireAuth, (req, res) => {
 });
 
 // Create or regenerate share link for authenticated user
-app.post('/api/case/share', requireAuth, (req, res) => {
+app.post('/api/case/share', requireAuth, caseTarget, (req, res) => {
+  if (req.caseRole !== 'owner') return res.status(403).json({ error: 'Only the owner can share a read-only link.' });
   const token = crypto.randomBytes(16).toString('hex');
   db.run(
     `INSERT INTO case_shares (user_id, token, permission, created_at)
@@ -733,7 +855,7 @@ app.post('/api/case/share', requireAuth, (req, res) => {
      ON CONFLICT(user_id) DO UPDATE SET
        token = excluded.token,
        created_at = CURRENT_TIMESTAMP`,
-    [req.user.id, token],
+    [req.caseOwnerId, token],
     function (err) {
       if (err) return res.status(500).json({ error: 'Failed to create share link' });
       const shareUrl = `${req.protocol}://${req.get('host')}/shared/${token}`;
@@ -743,8 +865,9 @@ app.post('/api/case/share', requireAuth, (req, res) => {
 });
 
 // Revoke/disable share link for authenticated user
-app.delete('/api/case/share', requireAuth, (req, res) => {
-  db.run(`DELETE FROM case_shares WHERE user_id = ?`, [req.user.id], function (err) {
+app.delete('/api/case/share', requireAuth, caseTarget, (req, res) => {
+  if (req.caseRole !== 'owner') return res.status(403).json({ error: 'Only the owner can turn off the link.' });
+  db.run(`DELETE FROM case_shares WHERE user_id = ?`, [req.caseOwnerId], function (err) {
     if (err) return res.status(500).json({ error: 'Failed to revoke share link' });
     res.json({ success: true, message: 'Share link disabled' });
   });
@@ -1449,10 +1572,14 @@ async function loadCaseFor(userId) {
 
 // Builds and sends one account's digest. Returns 'sent', 'nothing' (nothing due) or 'nocase'
 async function sendDigest(user, prefs, { force = false } = {}) {
-  const caseData = await loadCaseFor(user.id);
-  if (!caseData) return 'nocase';
-  const digest = DeadlineDigest.build(caseData, { prefs });
-  const mail = DeadlineDigest.email([{ caseData, digest, url: process.env.PUBLIC_URL || '' }], { days: prefs.days });
+  const entries = [];
+  for (const c of await ownCases(user.id)) {
+    if (c.archived) continue;
+    const caseData = await loadCaseFor(c.id);
+    if (caseData) entries.push({ caseData, digest: DeadlineDigest.build(caseData, { prefs }), url: process.env.PUBLIC_URL || '' });
+  }
+  if (!entries.length) return 'nocase';
+  const mail = DeadlineDigest.email(entries, { days: prefs.days });
   if (!mail && !force) return 'nothing';
   const message = mail || { subject: 'OpenCase: nothing due', text: `Nothing is overdue or due in the next ${prefs.days} days.`, html: `<p>Nothing is overdue or due in the next ${prefs.days} days.</p>` };
   await getMailer().sendMail({ from: mailFrom(), to: user.email, ...message });
