@@ -71,6 +71,7 @@
         const moved = items[0].dueMovedFrom ? `The due date moved from ${items[0].dueMovedFrom} (${items[0].dueMovedReason}) to the next court day.` : "";
         events.push({
           uid: `response-${group.kind}-${due}`,
+          kind: group.kind, // "timeline" is requests for admission
           date: due,
           title: `Response due: ${what}`,
           description: [
@@ -151,5 +152,10 @@
     return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length, responses: responses.length, clerk: clerk.length };
   }
 
-  return { escapeText, fold, caseKey, buildIcs };
+  /** Every dated event, soonest first: our response deadlines and the clerk calendar (used by the email digest) */
+  function events(caseData, { now = new Date() } = {}) {
+    return [...responseEvents(caseData, now), ...clerkEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  }
+
+  return { escapeText, fold, caseKey, caseTitle, buildIcs, events };
 });

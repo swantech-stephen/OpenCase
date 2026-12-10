@@ -1,0 +1,6 @@
+/* File → Email reminders */
+.app-dialog:has(.email-reminders) { width: min(560px, calc(100vw - 32px)); }
+.email-reminders { display: grid; gap: 0.6rem; }
+.email-reminders p { overflow-wrap: anywhere; margin: 0; }
+.email-reminders-row { display: flex; align-items: center; gap: 0.5rem; color: var(--text); }
+.email-reminders-warn { padding: 0.5rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
