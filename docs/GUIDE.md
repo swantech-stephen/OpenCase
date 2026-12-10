@@ -220,3 +220,7 @@ Agent mode replaces the former **Analyze case** button. Answers given to that bu
 ### Errors
 
 Settings and AI actions report plain messages: a rejected key, a rate limit (with the wait time when the provider gives one), a model that was not found, a provider outage, or no answer within two minutes.
+
+### Correspondence and meet-and-confer log
+
+**More → Correspondence and conferences** logs letters, emails, calls and conferences with opposing counsel: the date, how, with whom, the topic, what was said, the discovery requests it concerns, and the letter itself if it's an exhibit. An **agreed extension** moves the response date of each request ticked, and a **follow-up date** is flagged once it passes. **Make conference certificate** drafts a captioned certificate of good-faith conference from the entries, for all of them or for one request, ready to attach to a motion to compel.

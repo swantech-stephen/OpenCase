@@ -342,6 +342,8 @@ import "./case-board.js";
 import "./case-board-view.js";
 import "./summary-judgment.js";
 import "./open-summary-judgment.js";
+import "./correspondence.js";
+import "./open-correspondence.js";
 import "./case-browser-storage.js";
 import "./update-case-hash.js";
 import "./exhibit-ref.js";
