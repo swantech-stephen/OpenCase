@@ -228,3 +228,7 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 ### Settlement
 
 **More → Settlement** logs offers and counteroffers with their dates and terms, and shows the gap between the last offer from each side. **Draft demand letter** builds a confidential settlement letter from the case: the chronology facts (denied ones left out), liability claim by claim from the proof chart with the proof behind each element, the damages schedule, and your demand with a deadline. **Draft mediation statement** builds a confidential statement for the mediator with the strengths of each claim, the risks (disputed and unproven elements, with what would close them), damages and the settlement history.
+
+### Jury instructions and verdict form
+
+**More → Draft jury instructions** drafts a captioned request to charge for each claim, listing its elements from the case board (a claim with no elements gets a slot and a drafting note), with a slot for the pattern-instruction citation and Given / Refused / Modified lines. **More → Draft verdict form** drafts a question per claim and a damages line for each category in the damages table. The latest of each goes into the printable binder.
