@@ -15,7 +15,7 @@ window.saveCaseToCloud = async function saveCaseToCloud() {
   const send = (force) => fetch('/api/case/save', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ caseData: compressedData, isCompressed: true, baseVersion: cloudVersion, force })
+    body: JSON.stringify({ caseData: compressedData, isCompressed: true, baseVersion: cloudVersion, force, caseOwner: caseAccess ? caseAccess.ownerId : undefined })
   });
 
   let res = await send(false);

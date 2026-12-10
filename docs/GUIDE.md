@@ -271,3 +271,14 @@ When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
 - **Find legal citations:** lists every case, statute and article the case documents cite, with the pages that cite each one and a link to search CourtListener for it.
 
 Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
+
+## Working together
+
+**File → People with access** lets you invite other accounts on this server to your case:
+- **Editor:** can change and delete anything.
+- **Contributor:** can add and edit, but a save that deletes anything (an exhibit, a chronology fact, a claim, a request…) is refused.
+- **Viewer:** can look, but not save.
+
+They open it from **File → Cases shared with me**. A banner shows whose case is open, their role, and who else has it open right now; **Back to my case** returns to their own. Each case keeps its own copy in the browser, so opening a shared case never touches your own.
+
+Changes are shared through **Save to cloud** and picked up with **Load from cloud**. If someone else saved since you last synced, saving asks first, and the copy it replaces is kept under **File → Cloud versions**. Files added to a shared case are stored with the case, under the owner's storage. **Recent changes** in People with access lists each save, who made it and what it added or removed.

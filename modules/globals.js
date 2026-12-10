@@ -49,6 +49,10 @@ var LEGACY_CASE_STORAGE_KEY = "magistrateCaseData";
 var caseStorageKey = null;
 
 // The no-account demo at /demo (issue #56): a fictional case, nothing saved or uploaded
+// The account whose case is open when it was shared with you (issue #131); null for your own. caseAccess holds
+// { ownerId, ownerEmail, role, members } once loaded.
+var caseOwnerId = null;
+var caseAccess = null;
 var IS_DEMO = location.pathname.replace(/\/+$/, "") === "/demo";
 
 var caseStateLoaded = false;
@@ -131,6 +135,8 @@ if (typeof hashtagStartIndex !== 'undefined') window.hashtagStartIndex = hashtag
 if (typeof LEGACY_CASE_STORAGE_KEY !== 'undefined') window.LEGACY_CASE_STORAGE_KEY = LEGACY_CASE_STORAGE_KEY;
 if (typeof caseStorageKey !== 'undefined') window.caseStorageKey = caseStorageKey;
 if (typeof IS_DEMO !== 'undefined') window.IS_DEMO = IS_DEMO;
+if (typeof caseOwnerId !== 'undefined') window.caseOwnerId = caseOwnerId;
+if (typeof caseAccess !== 'undefined') window.caseAccess = caseAccess;
 if (typeof caseStateLoaded !== 'undefined') window.caseStateLoaded = caseStateLoaded;
 if (typeof saveCaseTimer !== 'undefined') window.saveCaseTimer = saveCaseTimer;
 if (typeof cloudSyncHash !== 'undefined') window.cloudSyncHash = cloudSyncHash;
