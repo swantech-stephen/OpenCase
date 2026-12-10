@@ -190,4 +190,18 @@ test("Link evidence on one of their RFPs picks its exhibits and pages, and revie
     { linked: ["Exhibit 1"], pages: [[2]], rejected: [], pending: 0 },
     { linked: ["Exhibit 2"], pages: [], rejected: ["Exhibit 1"], pending: 0 }
   ]);
+
+  // All of it survives reopening the case, and so does an edit to the request
+  await page.evaluate(() => { saveCaseState(); });
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.waitForFunction(() => window.caseData && caseData.documentRequests?.length === 2, null, { timeout: 20_000 });
+  const reloaded = page.locator(".timeline-item").filter({ has: page.locator(".btn-link-evidence") });
+  await expect(reloaded.nth(0).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 1, Pg 2"]);
+  await expect(reloaded.nth(1).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 2"]);
+  expect(await page.evaluate(() => caseData.documentRequests[1].rejectedExhibits.length)).toBe(1);
+  await reloaded.nth(0).getByRole("button", { name: /^Edit/ }).click();
+  await page.fill("#edit-dsc-text", "Produce all medical records from 2025.");
+  await page.locator("#edit-dsc-text").locator("xpath=ancestor::div[contains(@class,'timeline-item')]").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(reloaded.nth(0).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 1, Pg 2"]);
 });
