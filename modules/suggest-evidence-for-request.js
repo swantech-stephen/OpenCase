@@ -13,6 +13,7 @@ window.suggestEvidenceForRequest = function suggestEvidenceForRequest(index) {
   sendQuickChatMessage(
     `Suggest the evidence for their RFP ${number}${quoted ? ` ("${quoted}")` : ""}. ` +
     "Read the exhibits that might answer it and suggest each one that does, with a one-line reason; for a long exhibit, " +
-    "name just the pages that answer. Tell me if nothing in the case is responsive."
+    "name just the pages that answer. Don't explain your choices in the chat (the reasons show with each suggestion): " +
+    "when you've made the suggestions, reply only \"Done.\", or \"Done. Nothing responsive found.\" if nothing answers it."
   );
 };
