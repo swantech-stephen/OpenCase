@@ -41,7 +41,7 @@
     // Producing documents
     { id: "match-rfps", group: "Producing documents", label: "Match evidence to their RFPs", chip: true, tools: ["suggest_exhibits_for_request"],
       description: "Reads their requests for production and suggests the exhibits that answer each, with a reason. You accept or reject them in Produce evidence.",
-      prompt: "Read their requests for production and the evidence, and suggest the exhibits that answer each request, with a reason for each. Tell me which requests have nothing responsive." },
+      prompt: "Read their requests for production and the evidence, and suggest the exhibits that answer each request, with a reason for each. Don't explain your choices in the chat (the reasons show with each suggestion): when you've made the suggestions, reply only \"Done.\" and, if any, which requests have nothing responsive." },
     { id: "accept-rfps", group: "Producing documents", label: "Accept the suggestions", tools: ["review_production_suggestions", "link_exhibits_to_request"],
       description: "Accepts the agent's suggested exhibits for their requests (or just the ones you name).",
       prompt: "Accept your suggested exhibits for [every request]." },
