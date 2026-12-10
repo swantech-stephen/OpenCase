@@ -351,7 +351,10 @@
 
     for (const m of full.matchAll(RESPONSE_RE)) {
       const label = (m[1] || m[2]).toUpperCase();
-      markers.push({ type: "response", index: m.index, end: m.index + m[0].length, label });
+      // "RESPONSE TO INTERROGATORY NO. 4:" names the request it answers, so a set of responses that doesn't
+      // repeat the requests can still be matched to them by number
+      const ref = /\bto\s+(.+?)\s*(?:no\.?|number|#)\s*(\d{1,3})/i.exec(m[0]);
+      markers.push({ type: "response", index: m.index, end: m.index + m[0].length, label, refKind: ref ? labelKind(ref[1]) : null, refNumber: ref ? Number(ref[2]) : null });
     }
     for (const m of full.matchAll(ITEM_RE)) {
       if (overlaps(m, "response")) continue;                    // "RESPONSE TO INTERROGATORY NO. 4:" is a response
@@ -444,14 +447,15 @@
 
     const close = (index) => {
       if (!current) return;
-      const text = cleanText(full.slice(current.start, current.responseAt ?? index));
+      const text = current.responseOnly ? "" : cleanText(full.slice(current.start, current.responseAt ?? index));
       let response = current.responseAt === undefined ? "" : cleanText(full.slice(current.responseStart, index));
       if (response && current.responseLabel === "OBJECTION" && !/^objection/i.test(response)) response = `Objection: ${response}`;
-      if (text.length >= 3) {
+      if (text.length >= 3 || (current.responseOnly && response)) {
         items.push({
           kind: current.kind, number: current.number, text, response,
           responseStatus: responseStatusFor(current.kind, response),
-          page: current.page, kindCertain: current.kindCertain, source: "rules"
+          page: current.page, kindCertain: current.kindCertain, source: "rules",
+          ...(current.responseOnly ? { responseOnly: true } : {})
         });
       }
       current = null;
@@ -467,7 +471,17 @@
 
     markers.forEach(marker => {
       if (marker.type === "response") {
-        if (current && current.responseAt === undefined) {
+        const answered = !current || current.responseAt !== undefined;
+        if (answered && marker.refNumber && !plain) {
+          // A response that names its request without repeating it
+          const kind = marker.refKind || (sectionCertain && section) || genericKind;
+          close(marker.index);
+          current = { kind, number: marker.refNumber, start: marker.index, page: pageAt(marker.index), kindCertain: Boolean(marker.refKind),
+            responseOnly: true, responseAt: marker.index, responseStart: marker.end, responseLabel: marker.label };
+          last[kind] = marker.refNumber;
+          section = kind;
+          headingSince = false;
+        } else if (current && current.responseAt === undefined) {
           current.responseAt = marker.index;
           current.responseStart = marker.end;
           current.responseLabel = marker.label;
@@ -511,6 +525,10 @@
   function describeDocument(full) {
     const P = side();
     const head = full.slice(0, 2500);
+    // "… Responses to Defendant's First Interrogatories" names the party that served the requests, whatever
+    // way the responding party's own name is written before it
+    const answering = /\b(?:answers?|responses?|objections?)\s+(?:and\s+(?:answers?|responses?|objections?)\s+)?to\s+(?:the\s+)?(plaintiff|defendant)(?:'s|s'|s)?\b/i.exec(head);
+    if (answering) return { servedBy: P.normalizeSide(answering[1]), isResponse: true };
     const title = /\b(plaintiff|defendant)(?:'s|s')?\s+(?:(?:first|second|third|fourth|fifth|amended|supplemental|verified|sworn|initial|continuing)\s+)*(?:set\s+of\s+)?(answers?|responses?|objections?|interrogator(?:y|ies)|requests?)\b/i.exec(head);
     if (title) {
       const party = P.normalizeSide(title[1]);
@@ -674,15 +692,22 @@
       const kind = KIND_NAMES.find(k => KINDS[k].aiName === str(entry.kind).toLowerCase() || k === str(entry.kind));
       // The label is not part of the request, even when the model copies it
       const text = cleanText(str(entry.text).replace(new RegExp(`^${ITEM_RE.source}`, "i"), ""));
-      if (!kind || text.length < 3) return;
+      const number = Number.isInteger(Number(entry.number)) && Number(entry.number) > 0 ? Number(entry.number) : null;
+      let response = cleanText(str(entry.response).replace(/^(?:answer|response)\s*:\s*/i, ""));
+      if (response && supportOf(response, docText, docWords) === "none") response = "";
+      if (!kind) return;
+      if (text.length < 3) {
+        // A response that doesn't repeat its request: kept by number, to be matched to the request in the case
+        if (response && number) {
+          result.items.push({ kind, number, text: "", response, responseStatus: responseStatusFor(kind, response),
+            page: pageNumbers.has(Number(entry.page)) ? Number(entry.page) : null, kindCertain: false, source: "ai", textFound: true, responseOnly: true });
+        }
+        return;
+      }
 
       const support = supportOf(text, docText, docWords);
       if (support === "none") { result.unsupported++; return; }
 
-      let response = cleanText(str(entry.response).replace(/^(?:answer|response)\s*:\s*/i, ""));
-      if (response && supportOf(response, docText, docWords) === "none") response = "";
-
-      const number = Number.isInteger(Number(entry.number)) && Number(entry.number) > 0 ? Number(entry.number) : null;
       const page = locatePage(text, pages) ?? (pageNumbers.has(Number(entry.page)) ? Number(entry.page) : null);
       result.items.push({
         kind, number, text, response,
@@ -705,6 +730,7 @@
       reply.items.forEach(item => {
         const key = item.number === null ? null : `${item.kind}|${item.number}`;
         const have = key && byKey.get(key);
+        if (have && have.responseOnly && !item.responseOnly) { have.text = item.text; have.textFound = item.textFound; delete have.responseOnly; }
         if (!have) {
           const copy = { ...item };
           items.push(copy);
@@ -757,6 +783,7 @@
       const merged = { ...rule, source: "both", textFound: true };
       if (!rule.kindCertain && ai.kind !== rule.kind) merged.kind = ai.kind;
       if (!rule.response && ai.response) merged.response = ai.response;
+      if (rule.responseOnly && ai.text) { merged.text = ai.text; delete merged.responseOnly; }
       merged.responseStatus = responseStatusFor(merged.kind, merged.response);
       return merged;
     });
@@ -820,8 +847,36 @@
       const have = existingText(kind, list[index]);
       if (!have) continue;
       if (squash(core(kind, have)) === squash(wanted) || wordOverlap(core(kind, have), wanted) >= SAME_REQUEST) {
-        const awaiting = !str(list[index].response) && side().awaitingResponse(kind === "admissions" ? "timeline" : kind, list[index]);
-        return { index, text: have, awaiting };
+        const response = str(list[index].response).trim();
+        const awaiting = !response && side().awaitingResponse(kind === "admissions" ? "timeline" : kind, list[index]);
+        return { index, text: have, awaiting, response };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The case's request of a kind that went by a number, among the requests one side served (the other side's
+   * when `servedBy` isn't given), numbered the way the discovery lists number them: the number stored at ingest,
+   * else one more than the request before it on that side. Returns { index, text, awaiting, response } or null.
+   */
+  function findByNumber(caseData, kind, number, servedBy) {
+    const P = side();
+    const role = caseData && caseData.partyRole;
+    const by = P.normalizeSide(servedBy, P.theirSide(role));
+    const list = caseData && Array.isArray(caseData[KINDS[kind].listKey]) ? caseData[KINDS[kind].listKey] : [];
+    let last = 0;
+    for (let index = 0; index < list.length; index++) {
+      const item = list[index];
+      if (!item || typeof item !== "object" || P.sideOf(item, role) !== by) continue;
+      const text = existingText(kind, item);
+      if (!text) continue;
+      const stored = Number(item.number);
+      const n = Number.isInteger(stored) && stored > 0 ? stored : last + 1;
+      last = n;
+      if (n === number) {
+        const response = str(item.response).trim();
+        return { index, text, response, awaiting: !response };
       }
     }
     return null;
@@ -831,19 +886,34 @@
    * Proposals for the review. Each request gets an id and is compared with the case:
    *   action "add"      a new item. It starts unchecked when the case already has the same request.
    *   action "respond"  the case has the request without a response and the document gives one, so
-   *                     accepting it fills in the response instead of adding a second copy.
+   *                     accepting it fills in the response instead of adding a second copy. That holds even
+   *                     when the request already has a status (Answered, Disputed …) but no response text.
+   *   action "replace"  the case has the request with a different response, such as a draft written before
+   *                     the filed one, so accepting it puts the document's response in its place.
    */
-  function toProposals(items, caseData) {
+  function toProposals(items, caseData, servedBy) {
     return items.map((item, i) => {
-      const match = findExisting(caseData, item.kind, item.text);
-      const respond = Boolean(match && item.response && match.awaiting);
+      let match;
+      if (item.responseOnly) {
+        match = findByNumber(caseData, item.kind, item.number, servedBy);
+        if (!match) {
+          return { ...item, id: `ing-${i + 1}`, action: "add", selected: false, duplicateOf: "", duplicateIndex: -1, currentResponse: "", unmatched: true };
+        }
+        item = { ...item, text: match.text };
+      } else {
+        match = findExisting(caseData, item.kind, item.text);
+      }
+      const filed = str(item.response).trim();
+      const respond = Boolean(match && filed && !match.response);
+      const replace = Boolean(match && filed && match.response && squash(match.response) !== squash(filed));
       return {
         ...item,
         id: `ing-${i + 1}`,
-        action: respond ? "respond" : "add",
-        selected: !match || respond,
+        action: respond ? "respond" : replace ? "replace" : "add",
+        selected: !match || respond || replace,
         duplicateOf: match ? match.text : "",
-        duplicateIndex: match ? match.index : -1
+        duplicateIndex: match ? match.index : -1,
+        currentResponse: match ? match.response : ""
       };
     });
   }
@@ -884,9 +954,10 @@
       const response = cleanText(proposal.response);
       const status = responseStatusFor(kind, response);
 
-      if (proposal.action === "respond") {
+      if (proposal.action === "respond" || proposal.action === "replace") {
         const item = list[proposal.duplicateIndex];
-        if (response && item && typeof item === "object" && existingText(kind, item) === proposal.duplicateOf && !str(item.response)) {
+        const fits = response && item && typeof item === "object" && existingText(kind, item) === proposal.duplicateOf;
+        if (fits && (proposal.action === "replace" || !str(item.response).trim())) {
           item.response = response;
           item.status = status;
           result.updated++;
@@ -913,7 +984,7 @@
     // the Ingest button (ingest-discovery-doc.js)
     KINDS, KIND_NAMES, MAX_REQUEST_CHARS, MAX_ITEMS, docPages, extractFromPages, describeDocument,
     responseStatusFor, buildSchema, buildMessages, chunkDocument, normalizeReply, mergeReplies,
-    refine, readDocument, findExisting, toProposals, countByKind, summary, applyItems,
+    refine, readDocument, findExisting, findByNumber, toProposals, countByKind, summary, applyItems,
     // checking a document against the case (discovery-audit.js)
     squash, wordsOf, cleanText, supportOf, locatePage, existingText
   };

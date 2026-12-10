@@ -284,14 +284,15 @@ test("their answers to our requests fill in the responses instead of adding seco
   ], caseData);
   assert.deepEqual(proposals.map(p => [p.action, p.selected, p.duplicateIndex]), [
     ["respond", true, 0],    // ours, unanswered: take the response
-    ["add", false, 1],       // already has a response the user wrote: left alone
+    ["replace", true, 1],    // a different response the user wrote: the filed one replaces it, shown in the review
     ["respond", true, 0]     // "Admit that" in front doesn't make it a different request
   ]);
 
   const outcome = D.applyItems(caseData, proposals.filter(p => p.selected), { servedBy: "PLAINTIFF", newId });
-  assert.deepEqual(outcome, { added: 0, updated: 2, skipped: 0 });
+  assert.deepEqual(outcome, { added: 0, updated: 3, skipped: 0 });
   assert.deepEqual([caseData.interrogatories[0].response, caseData.interrogatories[0].status], ["Dana Whitfield.", "Answered"]);
-  assert.equal(caseData.interrogatories[1].response, "Already noted by hand.");
+  assert.deepEqual([caseData.interrogatories[1].response, caseData.interrogatories[1].status], ["Objection: vague.", "Objection"]);
+  assert.equal(proposals[1].currentResponse, "Already noted by hand.");
   assert.deepEqual([caseData.timeline[0].response, caseData.timeline[0].status], ["Admitted.", "Admitted"]);
   assert.equal(caseData.interrogatories.length, 2);
   assert.equal(caseData.timeline.length, 1);
@@ -340,4 +341,60 @@ test("the sample PDFs in test-fixtures read as expected", () => {
   const answers = D.extractFromPages(pagesOf(F.INTERROGATORY_ANSWERS));
   assert.deepEqual([answers.servedBy, answers.servedOn, answers.isResponse], ["PLAINTIFF", "", true]);
   assert.deepEqual(answers.items.map(i => i.responseStatus), ["Answered", "Answered", "Objection"]);
+});
+
+test("our filed responses fill in their requests, even with a status set or a draft response", () => {
+  const caseData = emptyCase("PLAINTIFF");
+  caseData.interrogatories.push(
+    { id: "a", text: "State your full name and address.", response: "", servedBy: "DEFENDANT", status: "Answered" },
+    { id: "b", text: "Identify all witnesses.", response: "Draft: Jane", servedBy: "DEFENDANT", status: "Pending" }
+  );
+  caseData.timeline.push({ date: "", event: "Admit that you signed the lease.", status: "Disputed", servedBy: "DEFENDANT" });
+  const doc = `PLAINTIFF'S RESPONSES TO DEFENDANT'S FIRST INTERROGATORIES AND REQUESTS FOR ADMISSION
+INTERROGATORY NO. 1: State your full name and address.
+RESPONSE: John Smith, 12 Oak St.
+INTERROGATORY NO. 2: Identify all witnesses.
+ANSWER: Jane Doe.
+REQUEST FOR ADMISSION NO. 1: Admit that you signed the lease.
+RESPONSE: Not admitted.`;
+  const read = D.extractFromPages([{ page: 1, text: doc }]);
+  assert.equal(read.servedBy, "DEFENDANT");
+  const proposals = D.toProposals(read.items, caseData, read.servedBy);
+  assert.deepEqual(proposals.map(p => [p.kind, p.action, p.selected]), [
+    ["interrogatories", "respond", true], ["interrogatories", "replace", true], ["admissions", "respond", true]
+  ]);
+  assert.deepEqual(D.applyItems(caseData, proposals, { servedBy: read.servedBy, newId }), { added: 0, updated: 3, skipped: 0 });
+  assert.deepEqual(caseData.interrogatories.map(i => i.response), ["John Smith, 12 Oak St.", "Jane Doe."]);
+  assert.deepEqual([caseData.timeline[0].response, caseData.timeline[0].status], ["Not admitted.", "Denied"]);
+});
+
+test("responses that don't repeat the requests are matched to them by number", () => {
+  const caseData = emptyCase("PLAINTIFF");
+  caseData.interrogatories.push(
+    { id: "o", text: "Our own question.", servedBy: "PLAINTIFF" },
+    { id: "a", text: "State your name.", servedBy: "DEFENDANT" },
+    { id: "b", text: "List your witnesses.", servedBy: "DEFENDANT", number: 3 }
+  );
+  caseData.timeline.push({ date: "2024", event: "A plain fact in the chronology." }, { date: "", event: "Admit you signed.", servedBy: "DEFENDANT", status: "Pending" });
+  const doc = `Plaintiff John Smith’s Responses to Defendant’s First Discovery Requests
+RESPONSE TO INTERROGATORY NO. 1: John Smith.
+RESPONSE TO INTERROGATORY NO. 3: Jane Doe.
+RESPONSE TO REQUEST FOR ADMISSION NO. 1: Denied.
+RESPONSE TO REQUEST FOR ADMISSION NO. 2: Admitted.
+Respectfully submitted,`;
+  const read = D.extractFromPages([{ page: 1, text: doc }]);
+  assert.equal(read.servedBy, "DEFENDANT");
+  assert.ok(read.items.every(item => item.responseOnly && !item.text));
+  const proposals = D.toProposals(read.items, caseData, read.servedBy);
+  assert.deepEqual(proposals.map(p => [p.number, p.action, p.selected, p.text]), [
+    [1, "respond", true, "State your name."],
+    [3, "respond", true, "List your witnesses."],
+    [1, "respond", true, "Admit you signed."],
+    [2, "add", false, ""]            // no RFA 2 in the case: flagged, not added
+  ]);
+  assert.equal(proposals[3].unmatched, true);
+  assert.deepEqual(D.applyItems(caseData, proposals.filter(p => p.selected), { servedBy: "DEFENDANT", newId }), { added: 0, updated: 3, skipped: 0 });
+  assert.deepEqual(caseData.interrogatories.map(i => i.response || ""), ["", "John Smith.", "Jane Doe."]);
+  assert.equal(caseData.timeline[1].status, "Denied");
+  assert.equal(caseData.timeline[0].response, undefined);
 });

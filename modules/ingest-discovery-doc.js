@@ -59,7 +59,7 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
       warnings.push(`The AI model listed ${result.unsupported} ${result.unsupported === 1 ? "request" : "requests"} that the document's text doesn't contain. ${result.unsupported === 1 ? "It was" : "They were"} left out.`);
     }
 
-    const proposals = DiscoveryIngest.toProposals(result.items, caseData);
+    const proposals = DiscoveryIngest.toProposals(result.items, caseData, result.servedBy);
     if (proposals.length === 0) {
       logAI("Ingesting Discovery", `${name}: no numbered requests found.`);
       notify(`No numbered requests found in ${name}.${warnings.length ? ` ${warnings[0]}` : ""} You can add them by hand.`, warnings.length ? "error" : "info");
