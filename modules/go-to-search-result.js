@@ -59,6 +59,7 @@ window.searchTargetLookup = function searchTargetLookup(t) {
           showDocumentKind(kind, t.doc || 0);
           const card = document.querySelector(`#documentList .exhibit-card[data-ref-kind="${kind}"][data-ref-index="${t.doc || 0}"]`);
           if (!card || t.page == null) return card || null;
+          fillLazyPagesIn(card);
           return card.querySelectorAll(".page-card")[t.page] || card;
         }
       };

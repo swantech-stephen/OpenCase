@@ -39,6 +39,7 @@ window.renderDocumentList = function renderDocumentList() {
 
   listEl.innerHTML = bars + (cards || `<p class="panel-hint" style="margin-top: 12px;">No documents match this filter.</p>`);
   hydratePageImages(listEl); // page thumbnails get their images here, not in the HTML (issue #70)
+  fillLazyPages(listEl);     // large cases: page cards are drawn as they near the screen (issue #179)
 }
 
 /**

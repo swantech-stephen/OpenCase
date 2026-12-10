@@ -225,6 +225,7 @@ import "./open-page-viewer.js";
 import "./original-download-buttons.js";
 import "./page-view-triggers.js";
 import "./page-image-urls.js";
+import "./lazy-pages.js";
 import "./page-viewer-dialog.js";
 import "./preflight-document.js";
 import "./print-active-draft.js";
