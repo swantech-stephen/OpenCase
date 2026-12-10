@@ -94,7 +94,7 @@ With an AI provider connected, **Chat with OpenCase** answers questions about th
 
 ### Saved, shared and yours
 
-Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the whole case as JSON, and the short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
+Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the case as JSON (page images, but not the original files). **More → Download full backup** downloads one `.opencase.zip` with the case and every original file, each with its SHA-256; restore it on any OpenCase server with **Import case file or restore a backup**, which uploads the originals again and re-links them. The short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
 
 **Save to cloud** keeps the copy it replaces, and **More → Cloud versions** lists those earlier copies (the last 20 saves, and the last save of each day for 30 days) to load any of them. If the cloud copy was saved from another device or browser since this one last synced, Save to cloud asks before replacing it.
 
