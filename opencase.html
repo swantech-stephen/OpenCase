@@ -79,13 +79,14 @@
               <button type="button" class="menu-item" onclick="openDepositions()">Depositions</button>
               <button type="button" class="menu-item" onclick="ocrScannedPages()">Read scanned pages (OCR)</button>
               <button type="button" class="menu-item" onclick="openTrialExhibits()">Trial exhibits</button>
-              <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON)</button>
+              <button type="button" class="menu-item" onclick="exportCaseBackup()">Download full backup (case and original files)</button>
+              <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON, no original files)</button>
               <button type="button" class="menu-item" onclick="exportCaseCalendar()">Export deadlines to a calendar (.ics)</button>
               <button type="button" class="menu-item" onclick="exportEvidenceZip()">Produce evidence (originals or Bates-stamped PDFs)</button>
               <button type="button" class="menu-item" onclick="openPrivilegeLog()">Privilege log (withhold documents)</button>
               <button type="button" class="menu-item" onclick="openCaseBoard()">Case board (connect evidence, proof chart)</button>
               <button type="button" class="menu-item" onclick="exportGodsEyeStory()">Export chronology as a story (God's Eye View)</button>
-              <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file (JSON)</button>
+              <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file or restore a backup</button>
               <div class="menu-divider"></div>
               <div class="menu-heading">Sample matters</div>
               <button type="button" class="menu-item" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
@@ -97,7 +98,7 @@
               <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
             </div>
           </details>
-          <input type="file" id="importJsonInput" accept=".json" hidden onchange="importCaseJSON(event)">
+          <input type="file" id="importJsonInput" accept=".json,.zip" hidden onchange="importCaseJSON(event)">
         </div>
       </div>
 
@@ -380,6 +381,12 @@ function processCaseData(payload, sourceName = "Imported Data") {
 function importCaseJSON(event) {
   const file = event.target.files[0];
   if (!file) return;
+  // A full backup (.opencase.zip, issue #177) carries the original files too
+  if (/\.zip$/i.test(file.name)) {
+    event.target.value = '';
+    importCaseBackup(file);
+    return;
+  }
 
   const reader = new FileReader();
   reader.onload = function(e) {
