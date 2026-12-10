@@ -264,6 +264,17 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
+## Capture a web page
+
+**Evidence → Capture a web page** saves online evidence before it's deleted or changed. The server fetches the page itself and adds one exhibit with:
+- a full-page screenshot and PDF (when the server has Chromium; see docs/DEVELOPMENT.md);
+- the page's HTML, and a WARC file (the web-archiving standard) of the exchange, redirects included;
+- a record of the requested and final address, the time from the server's clock (UTC), the site's IP address, the HTTP status and response headers, and the SHA-256 of every file.
+
+Tick **Also ask the Internet Archive to save a copy** for an independent record; its link is kept with the capture. **Verify** on the exhibit downloads each file again and checks it still matches its SHA-256.
+
+The dialog also has a **Capture in OpenCase** bookmarklet: drag it to your bookmarks bar, and clicking it on a page opens this dialog with that page's address. The server can only fetch public pages: for a page you need to be signed in to see, save it as a PDF from your browser and upload it. Addresses on the server's own machine or a private network are refused.
+
 ## Citation check
 
 **Check citations** in the document editor checks every case citation against CourtListener's database of published opinions:

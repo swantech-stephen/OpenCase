@@ -11,6 +11,7 @@ setupDropZone(null, discoveryInput, 'discovery');
 
 document.addEventListener("DOMContentLoaded", loadCaseState);
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
+document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
 
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
   const button = e.currentTarget;
