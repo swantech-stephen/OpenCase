@@ -270,6 +270,7 @@
 @import "./styles/discovery-numbering.css";
 @import "./styles/case-history.css";
 @import "./styles/case-board.css";
+@import "./styles/case-board-3d.css";
 @import "./styles/summary-judgment.css";
 @import "./styles/correspondence.css";
 @import "./styles/settlement.css";

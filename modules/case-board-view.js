@@ -71,6 +71,7 @@ window.renderCaseBoard = function renderCaseBoard() {
           <button type="button" class="btn btn-icon" onclick="caseBoardZoom(1.2)" aria-label="Zoom in">+</button>
           <button type="button" class="btn" onclick="caseBoardFit()">Fit</button>
         </span>
+        <button type="button" class="btn" aria-pressed="${CaseBoard3D.settingsOf(board).on}" onclick="caseBoard3DToggle()" title="Show the board in 3D: depth by kind, date or connections, so crossing lines pass in front of or behind each other">3D</button>
         ${board.cards.length ? (caseBoardVisibleCards().some(c => !c.expanded)
           ? `<button type="button" class="btn" onclick="caseBoardExpandAll(true)" title="Show every card's full text, details and connections">Expand all</button>`
           : `<button type="button" class="btn" onclick="caseBoardExpandAll(false)">Collapse all</button>`) : ""}
@@ -102,6 +103,7 @@ window.renderCaseBoard = function renderCaseBoard() {
       ${types.map(([type, t]) => `<label class="board-filter"><input type="checkbox" ${ui.hidden.includes(type) ? "" : "checked"} onchange="caseBoardToggleType('${type}', this.checked)"> ${esc(t.plural)}</label>`).join("")}
       <span class="board-legend">${CaseBoard.LINK_TYPES.map(l => `<span class="board-legend-item link-${l.id}" title="${esc(l.help)}">${esc(l.label)}</span>`).join("")}<span class="board-legend-item is-proposed" title="Suggested by the agent: accept or reject it">suggested</span></span>
     </div>
+    ${caseBoard3DBarHtml()}
     <div class="board-body">
       ${ui.palette ? caseBoardPaletteHtml() : ""}
       <div class="board-viewport" tabindex="-1">
@@ -111,7 +113,7 @@ window.renderCaseBoard = function renderCaseBoard() {
           </defs></svg>
           <div class="board-cards">${caseBoardCardsHtml()}</div>
         </div>
-        ${board.cards.length ? `<div class="board-minimap" title="The whole board: click or drag to move around" aria-hidden="true"><svg></svg></div>` : ""}
+        ${board.cards.length && !CaseBoard3D.settingsOf(board).on ? `<div class="board-minimap" title="The whole board: click or drag to move around" aria-hidden="true"><svg></svg></div>` : ""}
         ${board.cards.length ? "" : `<div class="board-empty"><p>The board is empty. Use <strong>Add to board</strong> to put claims, facts and exhibits on it, or start from your claims:</p>
           <button type="button" class="btn btn-primary" onclick="caseBoardStart()">Add every claim with its usual elements</button></div>`}
       </div>
@@ -119,6 +121,7 @@ window.renderCaseBoard = function renderCaseBoard() {
   `;
   if (ui.tab === "board") {
     hydratePageImages(root);
+    caseBoard3DApply(root);
     caseBoardDrawLinks();
     caseBoardWire(root);
     caseBoardApplySearch();
@@ -294,6 +297,8 @@ window.caseBoardDrawLinks = function caseBoardDrawLinks() {
   if (!svg) return;
   const board = CaseBoard.boardOf(caseData);
   const box = id => {
+    const in3d = caseBoard3DBox(root, id);
+    if (in3d) return in3d;
     const el = root.querySelector(`.board-card[data-card="${id}"]`);
     return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
   };
@@ -449,6 +454,28 @@ window.caseBoardWire = function caseBoardWire(root) {
     ev.preventDefault();
     const start = { x: ev.clientX, y: ev.clientY };
     let moved = false;
+    // In 3D, dragging turns the board (Shift+drag pans) and cards stay where they are
+    if (root.caseBoard3D && !(ev.shiftKey && !cardEl)) {
+      const t = caseBoard3DSettings();
+      const origin = { rotX: t.rotX, rotY: t.rotY };
+      viewport.classList.add("is-panning");
+      const move = e => {
+        if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 3) return;
+        moved = true;
+        t.rotY = origin.rotY + (e.clientX - start.x) * 0.35;
+        t.rotX = Math.max(-80, Math.min(80, origin.rotX - (e.clientY - start.y) * 0.35));
+        caseBoard3DRefresh();
+      };
+      const up = () => {
+        viewport.classList.remove("is-panning");
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        if (moved) { CaseBoard3D.settingsOf(board); saveCaseState(); } else if (cardEl) cardEl.focus();
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      return;
+    }
     if (handle && cardEl) {
       const from = board.cards.find(c => c.id === cardEl.dataset.card);
       const svg = root.querySelector(".board-links");
@@ -513,6 +540,11 @@ window.caseBoardWire = function caseBoardWire(root) {
       caseBoardChanged();
       if (card.expanded) caseBoardMakeRoom(card.id);
       root.querySelector(`.board-card[data-card="${card.id}"]`)?.focus();
+      return;
+    }
+    if (root.caseBoard3D) {
+      const turn = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[ev.key];
+      if (turn) { ev.preventDefault(); caseBoard3DTurn(...turn); saveCaseState(); }
       return;
     }
     const step = ev.shiftKey ? 50 : 10;
@@ -586,8 +618,11 @@ window.caseBoardFit = function caseBoardFit() {
   const cards = caseBoardVisibleCards();
   if (!viewport || !cards.length) return;
   const size = c => { const el = viewport.querySelector(`.board-card[data-card="${c.id}"]`); return el ? { w: el.offsetWidth, h: el.offsetHeight } : { w: 240, h: 140 }; };
-  const minX = Math.min(...cards.map(c => c.x)), minY = Math.min(...cards.map(c => c.y));
-  const maxX = Math.max(...cards.map(c => c.x + size(c).w)), maxY = Math.max(...cards.map(c => c.y + size(c).h));
+  // In 3D the cards are where they show after turning
+  const root = document.getElementById("caseBoard");
+  const boxes = cards.map(c => caseBoard3DBox(root, c.id) || Object.assign({ x: c.x, y: c.y }, size(c)));
+  const minX = Math.min(...boxes.map(b => b.x)), minY = Math.min(...boxes.map(b => b.y));
+  const maxX = Math.max(...boxes.map(b => b.x + b.w)), maxY = Math.max(...boxes.map(b => b.y + b.h));
   const r = viewport.getBoundingClientRect();
   const zoom = Math.min(1.5, Math.max(0.2, Math.min((r.width - 40) / (maxX - minX), (r.height - 40) / (maxY - minY))));
   board.view = { zoom, x: 20 - minX * zoom, y: 20 - minY * zoom };
@@ -602,9 +637,12 @@ window.caseBoardArrange = function caseBoardArrange(mode, { quiet = false } = {}
   const sizes = {};
   root?.querySelectorAll(".board-card").forEach(el => { sizes[el.dataset.card] = { w: el.offsetWidth, h: el.offsetHeight }; });
   const out = CaseBoard.autoLayout(caseData, mode, sizes);
+  // In 3D the new arrangement replaces any 3D spread, and cards jump straight to it
+  const three = CaseBoard3D.settingsOf(CaseBoard.boardOf(caseData));
+  if (three.on) three.pos = {};
   saveCaseState();
   const stage = root?.querySelector(".board-stage");
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || three.on;
   if (stage && !reduced) {
     stage.classList.add("is-arranging");
     CaseBoard.boardOf(caseData).cards.forEach(c => {
