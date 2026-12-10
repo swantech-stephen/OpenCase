@@ -1,0 +1,19 @@
+/* Evidence → Their production (issue #120) */
+.app-dialog:has(.their-prod) { width: min(900px, calc(100vw - 32px)); }
+.their-prod { display: grid; gap: 0.75rem; }
+.their-prod p { margin: 0; }
+.their-prod h3 { margin: 0.25rem 0 0; font-size: 1rem; color: var(--text); }
+.their-prod-add { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0.5rem 0.75rem; display: grid; gap: 0.5rem; }
+.their-prod-fields { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.their-prod-fields label { display: flex; gap: 0.4rem; align-items: center; }
+.their-prod-picks { display: grid; gap: 0.2rem; max-height: 9rem; overflow: auto; }
+.their-prod-add .btn { justify-self: start; }
+.their-prod-log { margin: 0; padding-left: 1.2rem; }
+.their-prod-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.their-prod-table th, .their-prod-table td { text-align: left; vertical-align: top; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border-strong); }
+.their-prod-table tr.is-deficient td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.their-prod-doc { display: inline-block; margin: 0 0.4rem 0.25rem 0; }
+.their-prod-link { max-width: 8rem; }
+.their-prod-issue { color: var(--danger); }
+.their-prod-flag { font-size: 0.8rem; font-weight: 600; color: var(--danger); margin-left: 0.4rem; }
+.their-prod-actions { display: flex; justify-content: flex-end; }
