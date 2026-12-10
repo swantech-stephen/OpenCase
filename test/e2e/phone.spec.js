@@ -20,7 +20,7 @@ test("the workspace fits a phone screen", async ({ page }) => {
   });
   expect(coverage.barBottom, "top bar is off screen once scrolled").toBeLessThanOrEqual(Math.max(0, coverage.panelTop));
 
-  // The More menu opens inside the screen
+  // The last menu (Demos) opens inside the screen
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator(".header-actions details.menu > summary").last().click();
   const menu = await page.locator("details.menu[open] > .menu-list").boundingBox();

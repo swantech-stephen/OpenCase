@@ -1,5 +1,5 @@
 // Function Module: exportEvidenceZip
-// More → "Produce evidence (zip)": pick the evidence to produce (for each of their requests for production, all of
+// Evidence → "Produce evidence": pick the evidence to produce (for each of their requests for production, all of
 // it, a tag, or by hand) and download a zip with each exhibit's original files, named by Bates range, and/or a Bates-stamped PDF of its pages, plus an index
 // (production-export.js names the files, builds the PDFs and the index; originals come from the server).
 window.exportEvidenceZip = async function exportEvidenceZip() {

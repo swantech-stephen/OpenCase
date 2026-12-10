@@ -1,6 +1,6 @@
 // Function Module: suggestEvidenceForRequest — the "Suggest evidence" button on each of their requests for
 // production. Opens the chat in Agent mode and asks it to suggest the exhibits (and pages) that answer that one
-// request. The suggestions then wait for you in More → Produce evidence.
+// request. The suggestions then wait for you in Evidence → Produce evidence.
 window.suggestEvidenceForRequest = function suggestEvidenceForRequest(index) {
   const item = caseData.documentRequests?.[index];
   if (!item) return;

@@ -1,5 +1,5 @@
 // Function Module: renderDemoCasesMenu
-// Fills the "Demo cases" section of the More menu from the demo case list.
+// Fills the "Demo cases" section of the Demos menu from the demo case list.
 window.renderDemoCasesMenu = function renderDemoCasesMenu() {
   const menu = document.getElementById("demoCasesMenu");
   if (!menu) return;

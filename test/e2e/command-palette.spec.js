@@ -22,7 +22,7 @@ test("Ctrl+K runs commands by name and finds people, damages and board notes in 
   await expect(page.locator("#commandPalette")).toBeHidden();
   expect(await page.evaluate(() => currentWorkspaceTab())).toBe("discovery");
 
-  // A menu command (More → Damages runs the same dialog)
+  // A menu command (Case → Damages runs the same dialog)
   await page.keyboard.press("Control+k");
   await input.fill("damages");
   await page.keyboard.press("Enter");

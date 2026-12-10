@@ -1,4 +1,4 @@
-// More → Depositions (issue #128): mark transcripts, search them by page:line, quote lines into the chronology
+// Evidence → Depositions (issue #128): mark transcripts, search them by page:line, quote lines into the chronology
 // with a "Smith Dep. 42:7–19" citation, and draft an outline for deposing a person.
 window.openDepositions = async function openDepositions() {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -42,7 +42,7 @@ window.openDepositions = async function openDepositions() {
         <select class="field-input" data-outline-person aria-label="Person to depose">${persons.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
         <button type="button" class="btn" data-outline>Draft outline</button>
       </div><small class="field-hint">Built from the chronology (denied facts first, to pin down), the exhibits that mention them, their discovery answers and earlier testimony. In Agent mode, ask the agent to sharpen it.</small>`
-        : `<p class="muted">Add the person under More → People first.</p>`}`;
+        : `<p class="muted">Add the person under Case → People first.</p>`}`;
   };
   draw();
 

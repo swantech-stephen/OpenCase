@@ -39,6 +39,7 @@
       <div class="header-bar">
         <h2>Case workspace</h2>
         <div class="header-actions">
+          <div class="toolbar-group" role="group" aria-label="Case tools">
           <label class="role-selector-container" for="partyRoleSelect">
             <span class="field-label">Our side</span>
             <select id="partyRoleSelect" class="field-input" onchange="handleRoleChange(this.value)">
@@ -63,46 +64,71 @@
               <button type="button" class="menu-item" onclick="draftDiscoveryResponses('admissions')">Responses to requests for admission</button>
             </div>
           </details>
+          <details class="menu">
+            <summary class="btn">Evidence</summary>
+            <div class="menu-list align-left">
+              <div class="menu-heading">Organize</div>
+              <button type="button" class="menu-item" onclick="openCaseBoard()"><span class="menu-item-title">Case board</span><span class="menu-item-desc">Connect evidence to claims; proof chart</span></button>
+              <button type="button" class="menu-item" onclick="openDepositions()"><span class="menu-item-title">Depositions</span><span class="menu-item-desc">Transcripts, quotes and outlines</span></button>
+              <button type="button" class="menu-item" onclick="ocrScannedPages()"><span class="menu-item-title">Read scanned pages (OCR)</span><span class="menu-item-desc">Make scans searchable</span></button>
+              <div class="menu-heading">Produce</div>
+              <button type="button" class="menu-item" onclick="exportEvidenceZip()"><span class="menu-item-title">Produce evidence</span><span class="menu-item-desc">Originals or Bates-stamped PDFs, by request</span></button>
+              <button type="button" class="menu-item" onclick="openPrivilegeLog()"><span class="menu-item-title">Privilege log</span><span class="menu-item-desc">Withhold or redact documents</span></button>
+            </div>
+          </details>
+          <details class="menu">
+            <summary class="btn">Case</summary>
+            <div class="menu-list align-left">
+              <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>
+              <button type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
+              <button type="button" class="menu-item" onclick="openCorrespondence()"><span class="menu-item-title">Correspondence and conferences</span><span class="menu-item-desc">Meet-and-confer log and certificate</span></button>
+              <button type="button" class="menu-item" onclick="openSettlement()"><span class="menu-item-title">Settlement</span><span class="menu-item-desc">Offers, demand letter, mediation statement</span></button>
+              <button type="button" class="menu-item" onclick="exportCaseCalendar()"><span class="menu-item-title">Export deadlines to a calendar</span><span class="menu-item-desc">An .ics file for your calendar app</span></button>
+            </div>
+          </details>
+          <details class="menu">
+            <summary class="btn">Motions &amp; trial</summary>
+            <div class="menu-list align-left">
+              <button type="button" class="menu-item" onclick="openSummaryJudgment()"><span class="menu-item-title">Summary judgment</span><span class="menu-item-desc">Undisputed facts from the proof chart</span></button>
+              <button type="button" class="menu-item" onclick="openTrialExhibits()"><span class="menu-item-title">Trial exhibits</span><span class="menu-item-desc">P-1, P-2 numbering and the exhibit list</span></button>
+              <button type="button" class="menu-item" onclick="makeJuryInstructions()"><span class="menu-item-title">Jury instructions</span><span class="menu-item-desc">Drafted element by element</span></button>
+              <button type="button" class="menu-item" onclick="makeVerdictForm()"><span class="menu-item-title">Verdict form</span><span class="menu-item-desc">A question for each claim</span></button>
+            </div>
+          </details>
+          </div>
+          <div class="toolbar-group" role="group" aria-label="Save and share">
           <button type="button" class="btn" id="undoBtn" onclick="undoCaseChange()" disabled title="Nothing to undo">Undo</button>
           <button type="button" class="btn" onclick="openPrecedentSearch()">Case law</button>
           <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
           <button id="cloudSaveBtn" type="button" class="btn account-only">Save to cloud</button>
           <button id="shareCaseBtn" type="button" class="btn account-only" onclick="openShareDialog()">Share</button>
           <details class="menu">
-            <summary class="btn">More</summary>
+            <summary class="btn">File</summary>
             <div class="menu-list">
               <button type="button" class="menu-item account-only" id="cloudLoadBtn">Load from cloud</button>
               <button type="button" class="menu-item account-only" onclick="openCloudVersions()">Cloud versions</button>
               <button type="button" class="menu-item" onclick="openCaseHistory()">History (undo earlier changes)</button>
-              <button type="button" class="menu-item" onclick="openDamages()">Damages</button>
-              <button type="button" class="menu-item" onclick="openPeople()">People</button>
-              <button type="button" class="menu-item" onclick="openDepositions()">Depositions</button>
-              <button type="button" class="menu-item" onclick="ocrScannedPages()">Read scanned pages (OCR)</button>
-              <button type="button" class="menu-item" onclick="openTrialExhibits()">Trial exhibits</button>
-              <button type="button" class="menu-item" onclick="makeJuryInstructions()">Draft jury instructions (element by element)</button>
-              <button type="button" class="menu-item" onclick="makeVerdictForm()">Draft verdict form</button>
-              <button type="button" class="menu-item" onclick="openSettlement()">Settlement (offers, demand letter, mediation statement)</button>
-              <button type="button" class="menu-item" onclick="openCorrespondence()">Correspondence and conferences (meet-and-confer log)</button>
-              <button type="button" class="menu-item" onclick="openSummaryJudgment()">Summary judgment (undisputed facts from the proof chart)</button>
+              <div class="menu-divider"></div>
               <button type="button" class="menu-item" onclick="exportCaseBackup()">Download full backup (case and original files)</button>
               <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON, no original files)</button>
-              <button type="button" class="menu-item" onclick="exportCaseCalendar()">Export deadlines to a calendar (.ics)</button>
-              <button type="button" class="menu-item" onclick="exportEvidenceZip()">Produce evidence (originals or Bates-stamped PDFs)</button>
-              <button type="button" class="menu-item" onclick="openPrivilegeLog()">Privilege log (withhold documents)</button>
-              <button type="button" class="menu-item" onclick="openCaseBoard()">Case board (connect evidence, proof chart)</button>
-              <button type="button" class="menu-item" onclick="exportGodsEyeStory()">Export chronology as a story (God's Eye View)</button>
               <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file or restore a backup</button>
+              <button type="button" class="menu-item" onclick="exportGodsEyeStory()">Export chronology as a story (God's Eye View)</button>
               <div class="menu-divider"></div>
+              <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
+            </div>
+          </details>
+          <details class="menu">
+            <summary class="btn">Demos</summary>
+            <div class="menu-list">
               <div class="menu-heading">Sample matters</div>
               <button type="button" class="menu-item" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
               <button type="button" class="menu-item" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
               <div class="menu-divider"></div>
               <div class="menu-heading">Demo cases (fairy tales)</div>
               <div id="demoCasesMenu"></div>
-              <div class="menu-divider"></div>
-              <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
             </div>
           </details>
+          </div>
           <input type="file" id="importJsonInput" accept=".json,.zip" hidden onchange="importCaseJSON(event)">
         </div>
       </div>

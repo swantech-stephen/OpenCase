@@ -10,7 +10,7 @@ window.openSummaryJudgment = async function openSummaryJudgment() {
     .flatMap(c => c.elements.filter(e => e.problem && e.status !== "admitted" && e.status !== "supported").map(e => ({ count: c.label, ...e })));
   const hasElements = CaseBoard.boardOf(caseData).elements.length > 0;
   if (!hasElements) {
-    notify("Give your claims their elements on the case board first, and connect the evidence that proves them (More → Case board).", "info");
+    notify("Give your claims their elements on the case board first, and connect the evidence that proves them (Evidence → Case board).", "info");
     return;
   }
 

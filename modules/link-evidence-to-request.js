@@ -1,6 +1,6 @@
 // Function Module: linkEvidenceToRequest — "Link evidence" on one of their requests for production in the
 // discovery list: tick the exhibits that answer it (and, for a longer exhibit, the pages), and accept or reject
-// the agent's suggestions, without opening More → Produce evidence. Same links Produce evidence uses.
+// the agent's suggestions, without opening Evidence → Produce evidence. Same links Produce evidence uses.
 window.linkEvidenceToRequest = async function linkEvidenceToRequest(index) {
   const request = ProductionExport.requests(caseData).find(r => r.index === index);
   if (!request) return;

@@ -108,7 +108,7 @@ document.addEventListener("keydown", (e) => {
 // this syncs the toggle button in the app bar with it.
 applyTheme(getThemeChoice());
 
-// Fill the "Demo cases" section of the More menu
+// Fill the "Demo cases" section of the Demos menu
 renderDemoCasesMenu();
 
 // Check if loaded from a shared link

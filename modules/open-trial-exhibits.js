@@ -1,5 +1,5 @@
 // Function Module: openTrialExhibits (issue #129)
-// More → Trial exhibits: pick the exhibits for trial (first time: the ones the chronology and counts cite), numbered
+// Motions & trial → Trial exhibits: pick the exhibits for trial (first time: the ones the chronology and counts cite), numbered
 // P-1, P-2 … apart from the working exhibit numbers. Exhibits already numbered keep their numbers; newly picked ones
 // go at the end. From here: the trial exhibit list (a draft document) and a zip named by trial number.
 window.openTrialExhibits = async function openTrialExhibits() {

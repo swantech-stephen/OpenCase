@@ -1,5 +1,5 @@
 // Function Module: openPrivilegeLog
-// More → "Privilege log": mark exhibits withheld as privileged, with what the log says about each (basis, date,
+// Evidence → "Privilege log": mark exhibits withheld as privileged, with what the log says about each (basis, date,
 // author, recipients, a description that doesn't reveal the privileged content). A withheld exhibit is replaced by
 // a slip sheet when evidence is produced, and the production zip includes the log. "Save and download" also
 // downloads the log on its own (production-export.js writes it).
@@ -10,7 +10,7 @@ window.openPrivilegeLog = async function openPrivilegeLog() {
     return;
   }
   const P = ProductionExport;
-  // Exhibits that mention someone listed as counsel (More → People) may be privileged (#126)
+  // Exhibits that mention someone listed as counsel (Case → People) may be privileged (#126)
   const counselIn = new Map(People.possiblyPrivileged(caseData).map(x => [x.label, x.counsel]));
   const form = document.createElement("div");
   form.className = "production-form privilege-form";

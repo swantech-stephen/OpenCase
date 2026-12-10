@@ -1,4 +1,4 @@
-// More → Download full backup, then restore it (issue #177): the case and every original file make the round trip
+// File → Download full backup, then restore it (issue #177): the case and every original file make the round trip
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");

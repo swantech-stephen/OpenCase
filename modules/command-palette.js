@@ -3,7 +3,7 @@
 
 window.commandPaletteState = { open: false, items: [], selected: 0, returnFocus: null };
 
-// Every command in the workspace's menus (New document, More …), read from the page so it stays in step with them
+// Every command in the workspace's menus (New document, Evidence, Case, Motions & trial, File, Demos), read from the page so it stays in step with them
 window.commandPaletteCommands = function commandPaletteCommands() {
   const out = [];
   document.querySelectorAll("#workspace details.menu, header details.menu").forEach(menu => {
