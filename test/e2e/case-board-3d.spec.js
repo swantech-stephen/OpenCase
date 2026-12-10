@@ -21,6 +21,7 @@ test("turn the case board in 3D to untangle crossing lines", async ({ page }) =>
   await board.getByRole("button", { name: "Add every claim with its usual elements" }).click();
   await board.getByRole("button", { name: "Add to board" }).click();
   await board.locator(".board-palette-group", { hasText: "Facts" }).getByRole("button", { name: "Add all" }).click();
+  await expect(board.locator(".board-progress")).toHaveCount(0);
   await expect(board.locator(".board-stage.is-arranging")).toHaveCount(0);
   // Connect each fact to an element so lines cross the board
   await page.evaluate(() => {

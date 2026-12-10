@@ -91,5 +91,6 @@ A few modules hold pure logic or data that `server.js` and `test/` also use: `ai
 
 - The browser imports the file from `modules/index.js` like any other module; the wrapper attaches one namespace object to `window`, and the rest of the app calls `AIProviders.callProvider(...)`.
 - `server.js` and the tests load it with `require('./modules/ai-providers')` / `require('../modules/ai-providers')`. `package.json` has no `"type": "module"`, so Node treats `.js` files as CommonJS.
+- `case-board-worker.js` is a Web Worker script, started by `case-board-jobs.js` with `new Worker()`; it loads `case-board-layout.js` and `case-board-3d.js` with `importScripts` and is not imported in `modules/index.js`.
 - `totp.js` (two-factor sign-in codes) is server-only: it uses Node's `crypto`, is plain CommonJS and is not imported in `modules/index.js`.
 - Keep the DOM-facing part in a separate function module (for example `render-demo-cases-menu.js` fills the menu from `DemoCases.list()`).

@@ -363,6 +363,7 @@ import "./case-board.js";
 import "./case-board-3d.js";
 import "./case-board-view.js";
 import "./case-board-3d-view.js";
+import "./case-board-jobs.js";
 import "./summary-judgment.js";
 import "./open-summary-judgment.js";
 import "./correspondence.js";

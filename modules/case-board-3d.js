@@ -160,9 +160,10 @@
   }
 
   // The turn with the fewest crossings and cards covering each other, preferring angles close to a gentle default
-  function bestAngle(pts, links) {
+  function bestAngle(pts, links, onProgress) {
     let best = null;
     for (let rotY = -70; rotY <= 70; rotY += 10) {
+      if (onProgress) onProgress((rotY + 70) / 150);
       for (let rotX = -50; rotX <= 50; rotX += 10) {
         const proj = projectAll(pts, { rotX, rotY });
         const n = crossings(proj, links);
@@ -178,7 +179,7 @@
    * others away by their distance in 3D, so cards at different depths can share a spot on the flat board.
    * Returns { pos: { id: { x, y } } } as top-left corners, centred where the cards were.
    */
-  function spreadOut(pts, links, { iterations = 220 } = {}) {
+  function spreadOut(pts, links, { iterations = 220, onProgress = null } = {}) {
     const n = pts.length;
     if (!n) return { pos: {} };
     const idx = new Map(pts.map((p, i) => [p.id, i]));
@@ -188,6 +189,7 @@
     const cx0 = x.reduce((a, b) => a + b, 0) / n, cy0 = y.reduce((a, b) => a + b, 0) / n;
     let temp = k;
     for (let it = 0; it < iterations; it++) {
+      if (onProgress && it % 10 === 0) onProgress((it / iterations) * 0.9);
       const fx = new Float64Array(n), fy = new Float64Array(n);
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
