@@ -82,7 +82,6 @@ window.renderCaseBoard = function renderCaseBoard() {
           <button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
         <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>
         <button type="button" class="btn" onclick="closeCaseBoard(); openSummaryJudgment()" title="Draft a statement of undisputed material facts and an argument outline from this chart">Summary judgment…</button>`}
-        <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>`}
       <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
     </div>
     ${ui.tab === "board" ? `
