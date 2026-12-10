@@ -15,7 +15,7 @@ window.addTimelineItem = function addTimelineItem() {
 
   if (!eventVal) {
     notify("Describe what happened before adding the event.", "error");
-    eventEl.focus();
+    revealInWorkspace(eventEl).focus();
     return;
   }
 

@@ -10,6 +10,7 @@ window.goToResponses = function goToResponses(kind) {
 
   const container = document.getElementById(listKey === "timeline" ? "timelineList" : DISCOVERY_SETS[listKey].containerId);
   const editing = container?.querySelector(".is-editing");
+  if (editing || container) revealInWorkspace(editing || container);
   (editing || container)?.scrollIntoView({ behavior: "smooth", block: "center" });
   editing?.querySelector("[id$='-response']")?.focus({ preventScroll: true });
 }

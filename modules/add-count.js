@@ -5,11 +5,11 @@ window.addCount = function addCount() {
   const answer = document.getElementById("new-count-answer")?.value.trim() || "";
   if (!title && !description) {
     notify("Name the count or say what it is about before adding it.", "error");
-    document.getElementById("new-count-title")?.focus();
+    revealInWorkspace(document.getElementById("new-count-title"))?.focus();
     return;
   }
   const servedBy = PartySide.normalizeSide(document.getElementById("new-count-side")?.value, PartySide.defaultSide("counts", caseData.partyRole, "manual"));
   caseData.counts.push({ id: newCountId(), title, description, answer, servedBy });
   refreshCounts();
-  document.getElementById("new-count-title")?.focus();
+  revealInWorkspace(document.getElementById("new-count-title"))?.focus();
 }

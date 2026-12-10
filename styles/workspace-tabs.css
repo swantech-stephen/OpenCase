@@ -1,0 +1,50 @@
+/* Tabs across the top of the case workspace: one tab's sections at a time, so a large case isn't one long scroll */
+#workspace .workspace-tabs {
+  position: sticky;
+  top: -24px;               /* the workspace's top padding: the bar sticks flush to its top edge */
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 -4px 16px;
+  padding: 8px 4px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+#workspace .workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#workspace .workspace-tab:hover { color: var(--text); background: var(--surface); }
+#workspace .workspace-tab.is-active {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+#workspace .workspace-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#workspace .workspace-tab-count {
+  min-width: 1.5em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--text);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+#workspace .workspace-tab-hidden { display: none !important; }
+
+@media (max-width: 900px) {
+  #workspace .workspace-tabs { top: -16px; flex-wrap: nowrap; overflow-x: auto; }
+  #workspace .workspace-tab { flex: none; }
+}
