@@ -702,7 +702,7 @@ app.get('/api/case/members', requireAuth, caseTarget, (req, res) => {
         ownCases(req.caseUserId).then(cases => {
           const here = cases.find(c => c.id === req.caseOwnerId);
           const active = cases.filter(c => !c.archived).length;
-          res.json({ ownerId: req.caseOwnerId, ownerEmail: owner.email, role: req.caseRole, you: req.user.id, members: members || [], activity: activity || [],
+          res.json({ ownerId: req.caseOwnerId, ownerEmail: owner.email, role: req.caseRole, you: req.user.id, youEmail: req.user.email, members: members || [], activity: activity || [],
             caseName: here ? (req.caseRole === 'owner' ? here.name : here.custom || here.title) : '', caseCount: req.caseRole === 'owner' ? active : 1 });
         }, () => res.status(500).json({ error: 'Failed to list access' }));
       });
@@ -1655,7 +1655,18 @@ async function sendDigest(user, prefs, { force = false } = {}) {
   for (const c of await ownCases(user.id)) {
     if (c.archived) continue;
     const caseData = await loadCaseFor(c.id);
-    if (caseData) entries.push({ caseData, digest: DeadlineDigest.build(caseData, { prefs }), url: process.env.PUBLIC_URL || '' });
+    if (caseData) entries.push({ caseData, digest: DeadlineDigest.build(caseData, { prefs, me: user.email }), url: process.env.PUBLIC_URL || '' });
+  }
+  // Cases shared with this account: only the comments that @mention them (#202), not the owner's deadlines
+  const shared = await dbAllP(`SELECT m.owner_id AS id FROM case_members m LEFT JOIN case_keys k ON k.id = m.owner_id
+    WHERE m.member_id = ? AND COALESCE(k.archived, 0) = 0`, [user.id]).catch(() => []);
+  for (const c of shared) {
+    const caseData = await loadCaseFor(c.id);
+    if (!caseData) continue;
+    const digest = DeadlineDigest.build(caseData, { prefs, me: user.email });
+    digest.overdue = []; digest.upcoming = []; digest.admissions = [];
+    digest.total = digest.mentions.length;
+    if (digest.total) entries.push({ caseData, digest, url: process.env.PUBLIC_URL || '' });
   }
   if (!entries.length) return 'nocase';
   const mail = DeadlineDigest.email(entries, { days: prefs.days });

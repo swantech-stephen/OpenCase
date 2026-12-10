@@ -308,4 +308,8 @@ Changes are shared through **Save to cloud**. While a shared case is open, OpenC
 - **You have unsaved changes:** the banner shows who saved, with **Merge their changes**. Merging keeps what you changed and what they changed. Where you both changed the same thing, yours is kept and the note says where. Then **Save to cloud** to share the result.
 - **Saving over a newer copy:** Save to cloud offers **Merge and save**, or **Save anyway**, which replaces their copy (it stays under **File → Cloud versions**).
 
-Chronology facts have no id, so if you both edit the same fact, both versions are kept and you can delete one. Files added to a shared case are stored with the case, under the owner's storage. **Recent changes** in People with access lists each save, who made it and what it added or removed.
+Chronology facts have no id, so if you both edit the same fact, both versions are kept and you can delete one.
+
+### Comments and @mentions
+
+Each exhibit, chronology fact, claim and discovery request has a comment button. Comment on it, or on one page of an exhibit, and type `@` plus someone's email (or pick them from **Mention**) to ask them something. They see it under **Actions required**, and in their reminder email if they get one, until the thread is resolved. **File → Comments** lists every thread. Comments are saved with the case but aren't included in exports, productions or court documents. Files added to a shared case are stored with the case, under the owner's storage. **Recent changes** in People with access lists each save, who made it and what it added or removed.

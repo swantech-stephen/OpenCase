@@ -128,6 +128,7 @@ window.renderTimeline = function renderTimeline() {
               <button type="button" class="btn-action btn-icon ${t.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('timeline', ${idx})" title="${t.filed ? "Unlock filed event" : "Mark as filed (locks against accidental edits)"}">${icon(t.filed ? "lock" : "unlock", t.filed ? "Unlock" : "Lock")}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, 1)" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>
+              ${commentButtonHtml("timeline", idx, `Fact${dateVal ? `, ${dateVal}` : ""}`)}
               <button type="button" class="btn-action btn-icon" onclick="editItem('timeline', ${idx})" title="Edit">${icon("edit", "Edit event")}</button>
               <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveTimelineItem(${idx})" title="Delete">${icon("trash", "Delete event")}</button>
             </span>

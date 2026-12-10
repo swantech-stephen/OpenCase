@@ -17,7 +17,7 @@ window.loadCaseAccess = async function loadCaseAccess() {
     if (res.status === 403 && out.noAccess) {
       caseAccess = { ownerId: caseOwnerId, role: null, noAccess: true, members: [] };
     } else if (res.ok) {
-      caseAccess = { ownerId: out.ownerId, ownerEmail: out.ownerEmail, role: out.role, you: out.you, members: out.members, activity: out.activity, caseName: out.caseName || "", caseCount: out.caseCount || 1 };
+      caseAccess = { ownerId: out.ownerId, ownerEmail: out.ownerEmail, role: out.role, you: out.you, youEmail: out.youEmail, members: out.members, activity: out.activity, caseName: out.caseName || "", caseCount: out.caseCount || 1 };
     } else return;
   } catch { return; }
   renderCaseAccessBanner();

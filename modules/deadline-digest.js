@@ -7,6 +7,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const calendar = () => (isNode ? require("./calendar-export") : self.CalendarExport);
+  const comments = () => (isNode ? require("./case-comments") : self.CaseComments);
   const str = v => (v == null ? "" : String(v));
   const esc = t => str(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // The parties, and the case number when there is one ("Ann v. Bob (26-CV-0180)")
@@ -34,7 +35,7 @@
    * { overdue, upcoming, admissions, total } for one case. upcoming is due today through `days` ahead;
    * admissions are the requests for admission among them (or overdue), listed on their own when asked for.
    */
-  function build(caseData, { now = new Date(), prefs: p = DEFAULT_PREFS } = {}) {
+  function build(caseData, { now = new Date(), prefs: p = DEFAULT_PREFS, me = "" } = {}) {
     const choice = prefs({ ...p, enabled: true });
     const today = isoDay(now);
     const until = addDays(today, choice.days);
@@ -44,8 +45,12 @@
     const upcoming = all.filter(e => e.date >= today && e.date <= until);
     const admissions = choice.admissions ? [...overdue, ...upcoming].filter(isRfa) : [];
     const notRfa = list => (choice.admissions ? list.filter(e => !isRfa(e)) : list);
-    const out = { today, until, overdue: notRfa(overdue), upcoming: notRfa(upcoming), admissions };
-    out.total = out.overdue.length + out.upcoming.length + out.admissions.length;
+    // Open comments that @mention the recipient (#202)
+    const mentions = me ? comments().mentionsFor(caseData, me).map(({ thread, message }) => ({
+      date: str(message.at).slice(0, 10), title: `${message.author || "Someone"} on ${comments().placeOf(thread)}: ${message.text.length > 160 ? `${message.text.slice(0, 159)}…` : message.text}`,
+    })) : [];
+    const out = { today, until, overdue: notRfa(overdue), upcoming: notRfa(upcoming), admissions, mentions };
+    out.total = out.overdue.length + out.upcoming.length + out.admissions.length + out.mentions.length;
     return out;
   }
 
@@ -57,11 +62,14 @@
     if (!withItems.length) return null;
     const total = withItems.reduce((n, c) => n + c.digest.total, 0);
     const overdue = withItems.reduce((n, c) => n + c.digest.overdue.length, 0);
-    const subject = `OpenCase: ${total} deadline${total === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}`;
+    const mentions = withItems.reduce((n, c) => n + (c.digest.mentions || []).length, 0);
+    const due = total - mentions;
+    const subject = `OpenCase: ${[due ? `${due} deadline${due === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}` : "", mentions ? `${mentions} mention${mentions === 1 ? "" : "s"} of you` : ""].filter(Boolean).join("; ")}`;
     const sections = c => [
       ["Requests for admission: answer or they may be deemed admitted", c.digest.admissions],
       ["Overdue", c.digest.overdue],
-      [`Due in the next ${days} day${days === 1 ? "" : "s"}`, c.digest.upcoming]
+      [`Due in the next ${days} day${days === 1 ? "" : "s"}`, c.digest.upcoming],
+      ["Mentions of you", c.digest.mentions || []]
     ].filter(([, list]) => list.length);
     const text = withItems.map(c => [
       `Case: ${titleOf(c.caseData)}`,

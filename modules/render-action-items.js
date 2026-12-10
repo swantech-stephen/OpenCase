@@ -12,6 +12,7 @@ window.renderActionItems = function renderActionItems() {
   actionListEl.querySelectorAll("input[id^='action-input-']").forEach(input => { if (input.value) typed[input.id] = input.value; });
 
   let html = groups.length + (exhibits.length ? 1 : 0) > 1 ? `<div class="collapse-all-bar">${collapseAllButtonsHtml("action:")}</div>` : "";
+  html += commentMentionsHtml();
   html += groups.map(g => (g.type === "DEEMED_ADMITTED" ? deemedAdmittedGroupHtml(g) : actionGroupHtml(g))).join("");
 
   if (CaseDocs.exhibits(caseData).length === 0) {
