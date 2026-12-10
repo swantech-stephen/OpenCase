@@ -80,6 +80,8 @@ window.renderCaseBoard = function renderCaseBoard() {
             <option value="2"${ui.depth === 2 ? " selected" : ""}>2 steps</option>
           </select></label>
           <button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
+        <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>
+        <button type="button" class="btn" onclick="closeCaseBoard(); openSummaryJudgment()" title="Draft a statement of undisputed material facts and an argument outline from this chart">Summary judgment…</button>`}
         <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>`}
       <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
     </div>

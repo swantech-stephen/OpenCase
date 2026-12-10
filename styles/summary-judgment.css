@@ -1,0 +1,9 @@
+/* Summary judgment dialog (issue #173) */
+.sj-dialog { max-width: 720px; }
+.sj-facts { padding-left: 22px; margin: 8px 0; max-height: 52vh; overflow: auto; }
+.sj-fact { margin-bottom: 12px; }
+.sj-fact-head { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+.sj-fact textarea { width: 100%; }
+.sj-cites { display: block; color: var(--text-muted); margin-top: 2px; }
+.sj-problems { margin-top: 10px; padding: 8px 12px; border-radius: var(--radius); background: var(--warning-bg); color: var(--text); }
+.sj-problems ul { margin: 4px 0 0; padding-left: 18px; }

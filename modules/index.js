@@ -340,6 +340,8 @@ import "./case-history-browser.js";
 import "./case-board-layout.js";
 import "./case-board.js";
 import "./case-board-view.js";
+import "./summary-judgment.js";
+import "./open-summary-judgment.js";
 import "./case-browser-storage.js";
 import "./update-case-hash.js";
 import "./exhibit-ref.js";
