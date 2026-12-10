@@ -55,7 +55,7 @@ window.openAiSettings = async function openAiSettings() {
       <fieldset class="agent-limits">
         <legend>Agent limits, per message</legend>
         <p class="panel-hint">How much the agent may do before it stops and asks you to say "continue". Tick Unlimited to let it work until it's done; you can always press Stop.</p>
-        ${[["steps", "Steps (rounds of looking things up and acting)"], ["edits", "Changes to the case"], ["reanalyses", "Exhibit re-analyses (each reads page images with the AI)"]].map(([k, label]) => `
+        ${[["steps", "Steps (rounds of looking things up and acting)"], ["edits", "Changes to the case"], ["reanalyses", "Exhibit re-analyses (each reads page images with the AI)"], ["subagents", "Subagents per request (each works on one item with a fresh conversation)"], ["parallel", "Subagents running at the same time (1 runs them one after another)"]].map(([k, label]) => `
         <div class="agent-limit-row">
           <label class="field-label" for="agentLimit-${k}">${label}</label>
           <input id="agentLimit-${k}" class="field-input" type="number" min="1" step="1" inputmode="numeric">

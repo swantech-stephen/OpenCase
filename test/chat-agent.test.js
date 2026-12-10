@@ -15,11 +15,13 @@ test("unknown or missing modes fall back to chat", () => {
 
 test("only Agent mode gets the action tools, on top of the read-only ones", () => {
   assert.deepEqual(ChatAgent.toolsFor("chat", READ_ONLY).map(t => t.function.name), ["get_exhibit"]);
-  const actions = ["reanalyze_exhibit", "add_timeline_event", "cite_exhibit_in_event", "tag_document", "link_exhibits_to_request", "write_production_response", "set_bates_numbering", "download_production", "withhold_exhibit", "download_privilege_log", "set_confidentiality", "add_claim_elements", "link_board_items", "review_board_suggestions", "remove_board_link", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board", "add_discovery_request", "propose_people", "read_scanned_pages", "mark_transcript", "quote_deposition", "draft_deposition_outline", "propose_damages", "ingest_discovery_document", "suggest_responses", "suggest_exhibits_for_request", "review_production_suggestions"];
+  const actions = ["reanalyze_exhibit", "add_timeline_event", "cite_exhibit_in_event", "tag_document", "link_exhibits_to_request", "write_production_response", "set_bates_numbering", "download_production", "withhold_exhibit", "download_privilege_log", "set_confidentiality", "add_claim_elements", "link_board_items", "review_board_suggestions", "remove_board_link", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board", "add_discovery_request", "propose_people", "read_scanned_pages", "mark_transcript", "quote_deposition", "draft_deposition_outline", "propose_damages", "ingest_discovery_document", "suggest_responses", "suggest_exhibits_for_request", "review_production_suggestions", "run_subagents"];
   assert.deepEqual(ChatAgent.toolsFor("agent", READ_ONLY).map(t => t.function.name), ["get_exhibit", ...actions]);
   assert.deepEqual(ChatAgent.toolsFor("agent", undefined).map(t => t.function.name), actions);
   for (const name of actions) assert.equal(ChatAgent.isActionTool(name), true, name);
   assert.equal(ChatAgent.isActionTool("get_exhibit"), false);
+  // A subagent gets the same tools but can't start subagents of its own
+  assert.deepEqual(ChatAgent.toolsFor("agent", READ_ONLY, { subagent: true }).map(t => t.function.name), ["get_exhibit", ...actions.filter(a => a !== "run_subagents")]);
   // The read-only list given in is not changed
   assert.equal(READ_ONLY.length, 1);
 });
@@ -141,7 +143,8 @@ test("running out of changes marks the run and tells the model to hand over with
 
 test("the agent's limits come from AI settings; 0 lifts a limit", () => {
   assert.deepEqual(ChatAgent.normalizeLimits(null), ChatAgent.DEFAULT_LIMITS);
-  assert.deepEqual(ChatAgent.normalizeLimits({ steps: 0, edits: "250", reanalyses: "x" }), { steps: Infinity, edits: 250, reanalyses: ChatAgent.DEFAULT_LIMITS.reanalyses });
+  assert.deepEqual(ChatAgent.normalizeLimits({ steps: 0, edits: "250", reanalyses: "x", parallel: 0 }),
+    { ...ChatAgent.DEFAULT_LIMITS, steps: Infinity, edits: 250, parallel: Infinity });
 
   const run = ChatAgent.createRun("agent", { edits: 0, reanalyses: 0, steps: 0 });
   assert.equal(run.maxTurns, Infinity);
@@ -158,4 +161,19 @@ test("the agent's limits come from AI settings; 0 lifts a limit", () => {
 
   assert.match(ChatAgent.systemAddendum({ edits: 0, reanalyses: 0 }), /re-analyze as often as you need .* make as many other changes as the task needs/);
   assert.match(ChatAgent.systemAddendum({ edits: 250 }), /make at most 250 other changes/);
+});
+
+test("run_subagents tasks are cleaned and capped, and each subagent is told its one task", () => {
+  assert.match(ChatAgent.subagentTasks({}).error, /Give tasks/);
+  assert.deepEqual(ChatAgent.subagentTasks({ tasks: [{ title: " RFP 1 ", instructions: " Match RFP 1 " }, { instructions: "Check Exhibit 2" }, { title: "empty" }] }).tasks,
+    [{ title: "RFP 1", instructions: "Match RFP 1" }, { title: "Task 2", instructions: "Check Exhibit 2" }]);
+  const many = Array.from({ length: ChatAgent.MAX_SUBAGENT_TASKS + 1 }, (_, i) => ({ title: `T${i}`, instructions: "x" }));
+  assert.match(ChatAgent.subagentTasks({ tasks: many }).error, /At most 10 tasks/);
+  assert.equal(ChatAgent.subagentTasks({ tasks: many }, { subagents: 0 }).tasks.length, many.length, "unlimited in AI settings");
+  assert.match(ChatAgent.subagentTasks({ tasks: many.slice(0, 3) }, { subagents: 2 }).error, /At most 2 tasks/);
+  assert.match(ChatAgent.systemAddendum({ subagents: 4 }), /at most 4 per call/);
+  const text = ChatAgent.subagentAddendum({ title: "Match RFP 3" }, 2, 10);
+  assert.match(text, /subagent 3 of 10/);
+  assert.match(text, /"Match RFP 3"/);
+  assert.match(ChatAgent.SYSTEM_ADDENDUM, /run_subagents with one task per item/);
 });
