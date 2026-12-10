@@ -248,6 +248,8 @@ import "./citation-check.js";
 import "./check-citations.js";
 import "./web-capture.js";
 import "./capture-web-page.js";
+import "./message-import.js";
+import "./import-messages.js";
 import "./case-access.js";
 import "./case-sync.js";
 import "./comments.js";

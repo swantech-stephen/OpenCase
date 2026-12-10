@@ -264,6 +264,16 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
+## Import messages
+
+**Evidence → Import messages** (or drop the file on the documents) reads the exports phones and social media give you:
+- **WhatsApp:** "Export chat" (the `.txt`, or the `.zip` with media).
+- **Android text messages:** the `.xml` from the SMS Backup & Restore app, MMS pictures included.
+- **Facebook Messenger and Instagram:** the `message_1.json` files from "Download your information" (choose JSON).
+- **iPhone:** a CSV export from a tool such as iMazing.
+
+Pick the conversations, and optionally a date range and whose messages to keep. Each conversation becomes one exhibit with a page per day; every message is numbered, so you can cite one as `#[Exhibit 4, msg 12]`. Pictures sent in the chat follow the day's page as their own pages. The export file is kept as the original, so it can be produced and its SHA-256 checked. The agent and case search read the messages like any other exhibit text.
+
 ## Capture a web page
 
 **Evidence → Capture a web page** saves online evidence before it's deleted or changed. The server fetches the page itself and adds one exhibit with:

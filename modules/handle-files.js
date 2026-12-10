@@ -16,6 +16,12 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     // or a discovery document, and the answer's pages, are not asked about.
     if ((mode === "exhibits" || mode === "discovery") && targetAppendExhibitIndex == null && targetAppendDiscoveryIndex == null && !(await checkDuplicateUpload(file))) continue;
 
+    // A WhatsApp, SMS, Facebook, Instagram or CSV message export: import it as conversations (issue #212)
+    if (mode === "exhibits" && targetAppendExhibitIndex == null && /\.(txt|zip|xml|json|csv)$/i.test(file.name) && await readMessageExport(file)) {
+      await importMessagesFromFile(file);
+      continue;
+    }
+
     await processUploadedFile(file, mode);
   }
 

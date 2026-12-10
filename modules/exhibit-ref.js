@@ -71,6 +71,17 @@
     const exact = pages.find(t => t.key === key) || docs.find(t => t.key === key);
     if (exact) return { ...exact.target };
 
+    // "<document> msg 12": an imported conversation's numbered message (issue #212), on the page that holds it
+    const mm = key.match(/^(.*?) ?msgs? ?#?(\d+)(?: ?[-–] ?\d+)?$/);
+    if (mm) {
+      const d = docs.find(t => t.key === mm[1].trim());
+      if (!d) return null;
+      const ex = d.target.kind === "exhibit" ? caseDocs().exhibits(caseData || {})[d.target.index] : null;
+      const n = Number(mm[2]);
+      const pageIndex = ex ? (ex.pages || []).findIndex(pg => pg && Array.isArray(pg.messageRange) && n >= pg.messageRange[0] && n <= pg.messageRange[1]) : -1;
+      return { ...d.target, page: pageIndex >= 0 ? pageIndex : null };
+    }
+
     // "<document> pg 2", "<document> pg 2-3": find the document, then the (first) page
     const m = key.match(/^(.*?) ?pg (\d+)(?: ?[-–] ?\d+)?$/);
     const base = m ? m[1].trim() : key;
