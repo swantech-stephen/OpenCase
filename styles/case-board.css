@@ -142,7 +142,6 @@ body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z
 .board-card-more dt { font-weight: 600; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; margin-top: 6px; }
 .board-card-more dt:first-child { margin-top: 0; }
 .board-card-more dd { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.4; }
-.board-more-pages { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
 .board-page { min-width: 24px; padding: 2px 5px; font-size: 11px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer; }
 .board-page:hover { background: var(--accent-soft); border-color: var(--accent); }
 .board-more-head { margin-top: 8px; font-weight: 600; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; }
@@ -159,3 +158,18 @@ body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z
 .board-more-title { display: block; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-more-why { display: block; font-style: italic; color: var(--text-muted); }
 .board-more-note { color: var(--text-muted); margin: 4px 0 0; font-size: 11px; }
+
+/* Evidence on the board: an exhibit's cover on its card, page thumbnails when expanded */
+.board-cover { float: right; width: 44px; height: 56px; object-fit: cover; object-position: top; margin: 0 0 4px 6px; border: 1px solid var(--border); border-radius: 3px; background: var(--paper); }
+.board-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 4px; }
+.board-thumb { position: relative; margin: 0; display: flex; flex-direction: column; align-items: stretch; }
+.board-thumb .page-thumb { height: 84px; max-height: none; margin: 0; object-fit: cover; object-position: top; }
+.board-thumb .page-text { height: 84px; max-height: none; margin: 0; padding: 4px; font-size: 9px; line-height: 1.25; border: 1px solid var(--border); border-radius: 4px; background: var(--paper); }
+.board-thumb-blank { height: 84px; border: 1px dashed var(--border-strong); border-radius: 4px; background: var(--surface-2); color: var(--text-muted); font-size: 18px; cursor: zoom-in; }
+.board-thumb-media { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); font-size: 18px; color: var(--text); text-shadow: 0 0 3px var(--surface); pointer-events: none; }
+.board-thumb.is-cited .page-thumb, .board-thumb.is-cited .page-text, .board-thumb.is-cited .board-thumb-blank { outline: 2px solid var(--accent); outline-offset: 1px; }
+.board-thumb figcaption { text-align: center; margin-top: 2px; }
+.board-thumb .board-page { border: 0; background: transparent; padding: 0; min-width: 0; font-size: 10px; color: var(--text-muted); }
+.board-thumb .board-page:hover { color: var(--text); background: transparent; text-decoration: underline; }
+.board-thumb.is-cited .board-page { color: var(--accent); font-weight: 600; }
+.board-card-buttons .btn-action { font-size: 11px; }

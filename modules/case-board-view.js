@@ -98,6 +98,7 @@ window.renderCaseBoard = function renderCaseBoard() {
     </div>` : `<div class="board-chart">${proofChartHtml()}</div>`}
   `;
   if (ui.tab === "board") {
+    hydratePageImages(root);
     caseBoardDrawLinks();
     caseBoardWire(root);
   }
@@ -142,7 +143,7 @@ window.caseBoardCardsHtml = function caseBoardCardsHtml() {
             <button type="button" class="board-mini" data-action="remove" title="Take off the board${card.type === "element" || card.type === "note" ? " (deletes it)" : ""}" aria-label="Remove from board">×</button>
           </span>
         </div>
-        ${card.expanded ? "" : `<div class="board-card-title">${esc(d.title)}</div>`}
+        ${card.expanded ? "" : `${card.type === "exhibit" ? caseBoardCoverHtml(card) : ""}<div class="board-card-title">${esc(d.title)}</div>`}
         ${card.expanded ? caseBoardCardMoreHtml(card) : d.detail ? `<div class="board-card-detail">${esc(d.detail)}</div>` : ""}
         ${card.type === "count" ? `<div class="board-card-buttons">
           <button type="button" class="btn btn-small" data-action="add-element">${icon("plus")} Element</button>
@@ -158,9 +159,21 @@ window.caseBoardCardsHtml = function caseBoardCardsHtml() {
 window.caseBoardCardMoreHtml = function caseBoardCardMoreHtml(card) {
   const more = CaseBoard.expandedDetail(caseData, card);
   const MAX_PAGES = 30;
-  const pageBtns = more.pages > 1 || card.type === "exhibit"
-    ? `<div class="board-more-pages" aria-label="Pages">${Array.from({ length: Math.min(more.pages, MAX_PAGES) }, (_, i) =>
-        `<button type="button" class="board-page" data-action="open-page" data-page="${i + 1}" title="View page ${i + 1}">${i + 1}</button>`).join("")}${more.pages > MAX_PAGES ? `<span class="board-more-note">+${more.pages - MAX_PAGES} more</span>` : ""}</div>` : "";
+  let pageBtns = "";
+  if (card.type === "exhibit") {
+    const exIdx = CaseDocs.exhibits(caseData).findIndex(ex => ex.uid === card.key);
+    const ex = CaseDocs.exhibits(caseData)[exIdx];
+    // The pages the connections cite are marked, so you can see which pages matter
+    const cited = new Set(more.connections.flatMap(c => c.pages));
+    const tiles = (ex ? ex.pages : []).slice(0, MAX_PAGES).map((page, i) => caseBoardPageTileHtml(exIdx, i, page, cited.has(i + 1))).join("");
+    pageBtns = ex ? `<div class="board-more-head">Pages (${more.pages})${cited.size ? ` · cited pages marked` : ""}</div>
+      <div class="board-thumbs">${tiles}${more.pages > MAX_PAGES ? `<span class="board-more-note">+${more.pages - MAX_PAGES} more: open the viewer and page through</span>` : ""}</div>
+      <div class="board-card-buttons">${more.pages ? `<button type="button" class="btn btn-small" data-action="open-page" data-page="1">${icon("expand")} View</button>` : ""}${originalDownloadButtons(ex)}</div>` : "";
+  } else {
+    // The evidence behind this card: pages its text cites (#[Exhibit 1, Pg 2]) and pages of the exhibits it's linked to
+    const tiles = caseBoardEvidencePages(card).map(e => caseBoardPageTileHtml(e.exIdx, e.pageIdx, e.page, false, e.label)).join("");
+    if (tiles) pageBtns = `<div class="board-more-head">Evidence</div><div class="board-thumbs">${tiles}</div>`;
+  }
   const conns = more.connections.map(c => `<li class="link-${c.type}${c.proposed ? " is-proposed" : ""}">
       <button type="button" class="board-more-conn" data-action="go-card" data-other="${c.otherId}" title="${esc(c.note || `Go to ${c.other}`)}">
         <span class="board-more-kind">${c.outgoing ? "" : "← "}${esc(c.label)}${c.outgoing ? " →" : ""}${c.proposed ? " (suggested)" : ""}</span>
@@ -176,6 +189,58 @@ window.caseBoardCardMoreHtml = function caseBoardCardMoreHtml(card) {
     ${conns ? `<ul class="board-more-conns">${conns}</ul>` : `<p class="board-more-note">Not connected yet. Drag the ● handle onto another card.</p>`}
     ${openable ? `<div class="board-card-buttons"><button type="button" class="btn btn-small" data-action="open-item">${icon("search")} Show in the case</button></div>` : ""}
   </div>`;
+};
+
+// A collapsed exhibit card's first page, small, beside its title
+window.caseBoardCoverHtml = function caseBoardCoverHtml(card) {
+  const exIdx = CaseDocs.exhibits(caseData).findIndex(ex => ex.uid === card.key);
+  const page = exIdx >= 0 && CaseDocs.exhibits(caseData)[exIdx].pages[0];
+  if (!page || !page.imageBase64) return "";
+  return `<img class="board-cover" draggable="false" data-page-img="exhibit:${exIdx}:0" alt="" ${pageViewThumbAttrs("exhibit", exIdx, 0)} />`;
+};
+
+// One page as a small tile: its thumbnail (or text, or a media icon) and its label; clicking opens the page viewer
+window.caseBoardPageTileHtml = function caseBoardPageTileHtml(exIdx, pageIdx, page, cited, label) {
+  const name = label || `Pg ${pageIdx + 1}`;
+  const media = page && page.media ? `<span class="board-thumb-media" aria-hidden="true">${page.media.kind === "video" ? "▶" : "♪"}</span>` : "";
+  const preview = page && (page.imageBase64 || page.textExtract || page.rawText) ? pagePreviewHtml("exhibit", exIdx, pageIdx, page, name) : "";
+  return `<figure class="board-thumb${cited ? " is-cited" : ""}"${cited ? ` title="Cited by a connection"` : ""}>
+    ${preview || `<button type="button" class="board-thumb-blank" onclick="openPageViewer('exhibit', ${exIdx}, ${pageIdx}, this)" aria-label="View ${esc(name)}">${media || esc(String(pageIdx + 1))}</button>`}
+    ${preview ? media : ""}
+    <figcaption><button type="button" class="board-page" data-action="open-page" data-ex="${exIdx}" data-page="${pageIdx + 1}" aria-label="View ${esc(name)}">${esc(name)}</button></figcaption>
+  </figure>`;
+};
+
+// The exhibit pages behind a fact, element, claim, request or note: what its text cites, then what it's linked to
+window.caseBoardEvidencePages = function caseBoardEvidencePages(card, max = 12) {
+  const exhibits = CaseDocs.exhibits(caseData);
+  const out = [];
+  const seen = new Set();
+  const push = (exIdx, pageIdx) => {
+    const ex = exhibits[exIdx];
+    const page = ex && ex.pages[pageIdx];
+    const key = `${exIdx}:${pageIdx}`;
+    if (!page || seen.has(key) || out.length >= max) return;
+    seen.add(key);
+    out.push({ exIdx, pageIdx, page, label: `${ex.id || `Exhibit ${exIdx + 1}`}${ex.pages.length > 1 ? `, Pg ${pageIdx + 1}` : ""}` });
+  };
+  if (card.type === "event") {
+    const e = (caseData.timeline || []).find(x => x && x.uid === card.key);
+    String((e && (e.event || e.description)) || "").replace(/#\[([^\]]+)\]/g, (_, tag) => {
+      const t = ExhibitRef.resolve(caseData, tag);
+      if (t && t.kind === "exhibit") push(t.index, t.page == null ? 0 : t.page);
+      return "";
+    });
+  }
+  const board = CaseBoard.boardOf(caseData);
+  board.links.filter(l => l.from === card.id || l.to === card.id).forEach(l => {
+    const other = board.cards.find(c => c.id === (l.from === card.id ? l.to : l.from));
+    if (!other || other.type !== "exhibit") return;
+    const exIdx = exhibits.findIndex(ex => ex.uid === other.key);
+    if (exIdx < 0) return;
+    (l.pages && l.pages.length ? l.pages : [1]).forEach(p => push(exIdx, p - 1));
+  });
+  return out;
 };
 
 window.caseBoardLinkLabelsHtml = function caseBoardLinkLabelsHtml() {
@@ -293,7 +358,7 @@ window.caseBoardWire = function caseBoardWire(root) {
         root.querySelector(`.board-card[data-card="${card.id}"] .board-expand`)?.focus();
         break;
       case "open-page": {
-        const idx = CaseDocs.exhibits(caseData).findIndex(ex => ex.uid === card.key);
+        const idx = action.dataset.ex != null ? Number(action.dataset.ex) : CaseDocs.exhibits(caseData).findIndex(ex => ex.uid === card.key);
         if (idx >= 0) openPageViewer("exhibit", idx, Number(action.dataset.page) - 1, action);
         break;
       }

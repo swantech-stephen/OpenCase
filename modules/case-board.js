@@ -66,7 +66,7 @@
   const str = v => (v == null ? "" : String(v));
   const clip = (text, max) => { const t = str(text).replace(/\s+/g, " ").trim(); return t.length > max ? `${t.slice(0, max - 1)}…` : t; };
   const newId = prefix => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-  const stripRefs = text => str(text).replace(/#\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
+  const stripRefs = text => str(text).replace(/#\[[^\]]*\]/g, "").replace(/\s+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
 
   /** A lasting key on a chronology item or exhibit, given the first time it is needed. */
   function uidOf(item, prefix) {
