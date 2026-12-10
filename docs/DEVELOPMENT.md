@@ -36,6 +36,7 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `MAX_USER_ORIGINALS_MB` | `2048` | Total originals one account may store. |
 | `CASE_VERSIONS_KEEP` | `20` | Earlier cloud saves kept per account (File → Cloud versions). |
 | `CASE_VERSION_DAYS` | `30` | Also keep the last save of each day for this many days. |
+| `CASE_ENCRYPTION` | off | `1` encrypts saved cases and their earlier versions on the server (AES-256-GCM, with a key derived from `AI_KEY_SECRET` or `data/ai-key.secret`). Turning it on encrypts the cases already saved; keep that secret backed up, since cases can't be read without it. |
 | `SMTP_URL` | none | SMTP server for deadline reminder emails, e.g. `smtps://user:pass@smtp.example.com:465`. Without it, File → Email reminders sends nothing. |
 | `SMTP_FROM` | `OpenCase <no-reply@localhost>` | The From address on reminder emails. |
 | `REMINDER_HOUR` | `7` | Hour of the day (server time, 0–23) after which each day's reminder emails go out. |

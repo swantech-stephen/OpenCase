@@ -227,6 +227,16 @@
       <button type="submit" id="btn-text" class="btn-submit">Sign In</button>
     </form>
 
+    <!-- Two-factor sign-in (issue #178): after the password, a code from the authenticator app or a recovery code -->
+    <form id="code-form" onsubmit="handleCodeSubmit(event)" style="display: none;">
+      <div class="form-group">
+        <label for="code">Code from your authenticator app</label>
+        <input type="text" id="code" required inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 16px;">Lost your phone? Enter one of your recovery codes instead.</p>
+      <button type="submit" class="btn-submit">Verify</button>
+    </form>
+
     <div class="toggle-mode">
       <span id="toggle-text">Don't have an account?</span>
       <a href="#" id="toggle-btn" onclick="toggleAuthMode(event)">Register</a>
@@ -289,6 +299,13 @@
           toggleAuthMode();
           noticeBox.innerText = data.message;
           noticeBox.style.display = 'block';
+        } else if (response.ok && data.twoFactor) {
+          signInTicket = data.ticket;
+          document.getElementById('auth-form').style.display = 'none';
+          document.querySelector('.toggle-mode').style.display = 'none';
+          document.getElementById('code-form').style.display = 'block';
+          document.getElementById('sub-heading').innerText = 'Two-factor sign-in';
+          document.getElementById('code').focus();
         } else if (response.ok && data.success) {
           // Success: redirect to protected main app
           window.location.href = '/';
@@ -296,6 +313,31 @@
           errorBox.innerText = data.error || 'Authentication failed. Please check your credentials.';
           errorBox.style.display = 'block';
         }
+      } catch (err) {
+        errorBox.innerText = 'Server error. Unable to connect to authentication backend.';
+        errorBox.style.display = 'block';
+      }
+    }
+
+    let signInTicket = null;
+    async function handleCodeSubmit(event) {
+      event.preventDefault();
+      const errorBox = document.getElementById('error-box');
+      errorBox.style.display = 'none';
+      try {
+        const response = await fetch('/api/auth/2fa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticket: signInTicket, code: document.getElementById('code').value.trim() })
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+          window.location.href = '/';
+          return;
+        }
+        errorBox.innerText = data.error || 'That code is not right.';
+        errorBox.style.display = 'block';
+        if (response.status === 401) setTimeout(() => location.reload(), 1500);
       } catch (err) {
         errorBox.innerText = 'Server error. Unable to connect to authentication backend.';
         errorBox.style.display = 'block';
