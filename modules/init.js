@@ -120,3 +120,4 @@ initChatWidget();
 renderAgentSkillChips();
 // Ctrl+F / Cmd+F opens the case search (see case-search-widget.js)
 document.addEventListener("keydown", handleCaseSearchShortcut);
+document.addEventListener("keydown", handleCommandPaletteShortcut);

@@ -9,6 +9,7 @@
   else root.CaseSearch = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
+  const discoveryResponse = () => (typeof module === "object" && module.exports ? require("./discovery-response") : self.DiscoveryResponse);
   const MIN_QUERY = 2;
   const SNIPPET_RADIUS = 48;
   const MAX_PER_FIELD = 5;
@@ -29,7 +30,10 @@
     { id: "counts", label: "Counts", scope: "Workspace" },
     { id: "relief", label: "Prayer for relief", scope: "Workspace" },
     { id: "interrogatories", label: "Interrogatories", scope: "Workspace" },
-    { id: "documentRequests", label: "Requests for production", scope: "Workspace" }
+    { id: "documentRequests", label: "Requests for production", scope: "Workspace" },
+    { id: "people", label: "People", scope: "Workspace" },
+    { id: "damages", label: "Damages", scope: "Workspace" },
+    { id: "board", label: "Case board notes", scope: "Workspace" }
   ];
 
   const CASE_INFO_LABELS = {
@@ -151,14 +155,45 @@
     add("relief", "Prayer for relief", "Text", Array.isArray(c.relief) ? c.relief.join("\n") : c.relief, { area: "relief" });
 
     for (const [kind, noun] of [["interrogatories", "Interrogatory"], ["documentRequests", "Request"]]) {
+      // The number each was served with (#112), not its place in the list
+      const numbers = discoveryResponse() ? discoveryResponse().servedNumbers(c[kind] || [], c.partyRole) : [];
       (c[kind] || []).forEach((item, i) => {
         if (!item) return;
-        const label = `${noun} No. ${i + 1}`;
+        const label = `${noun} No. ${numbers[i] || i + 1}`;
         const target = { area: kind, index: i };
         add(kind, label, noun === "Request" ? "Documents requested" : "Question", item.text, target);
         add(kind, label, "Response", item.response, target);
       });
     }
+    (Array.isArray(c.people) ? c.people : []).forEach((p, i) => {
+      if (!p || p.proposed) return;
+      const label = str(p.name) || `Person ${i + 1}`;
+      const target = { area: "people", index: i };
+      add("people", label, "Name", p.name, target);
+      add("people", label, "Role", [p.role, p.organization].filter(Boolean).join(", "), target);
+      add("people", label, "Also known as", (p.aliases || []).join(", "), target);
+      add("people", label, "Contact", p.contact, target);
+      add("people", label, "Notes", p.notes, target);
+    });
+
+    const damages = c.damages && Array.isArray(c.damages.lines) ? c.damages.lines : [];
+    damages.forEach((line, i) => {
+      if (!line || line.proposed) return;
+      const label = str(line.description) || `Damages line ${i + 1}`;
+      const target = { area: "damages", index: i };
+      add("damages", label, "Item", line.description, target);
+      add("damages", label, "Category", line.category, target);
+      add("damages", label, "Supported by", line.cite, target);
+    });
+
+    // A note's card has the note's id as its key (case-board.js addNote)
+    const board = c.board && typeof c.board === "object" ? c.board : {};
+    const cards = Array.isArray(board.cards) ? board.cards : [];
+    (Array.isArray(board.notes) ? board.notes : []).forEach(note => {
+      if (!note) return;
+      const card = cards.find(k => k && k.type === "note" && k.key === note.id);
+      add("board", "Note", "Text", note.text, { area: "board", id: card ? card.id : null });
+    });
     return entries;
   }
 
