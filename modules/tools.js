@@ -105,7 +105,7 @@ window.CHAT_TOOLS = [
     type: "function",
     function: {
       name: "get_case_board",
-      description: "Read the case board: each claim (count) with the elements that must be proven for it (refs like 'Count 1 element 2'), each element's proof status (admitted, supported, disputed, none) and what is connected to it; every link (suggestion: true marks ones the user hasn't accepted); the notes; and the items that can go on the board (facts with the other side's response, exhibits, discovery), with whether each is on it already.",
+      description: "Read the case board: each claim (count) with the elements that must be proven for it (refs like 'Count 1 element 2'), each element's proof status (admitted, supported, disputed, none) and what is connected to it; every link (suggestion: true marks ones the user hasn't accepted); the notes; and the items that can go on the board (facts with the other side's response, exhibits with their page count, interrogatories and requests with their answers), with whether each is on it already. Links show the exhibit pages they cite.",
       parameters: { type: "object", properties: {} }
     }
   },

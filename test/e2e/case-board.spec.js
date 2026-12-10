@@ -131,3 +131,51 @@ test("Build with agent: the agent links, notes and arranges while the board is o
     /^Arranged the case board \(By claim\): no crossing lines$/
   ]);
 });
+
+test("the agent cites exhibit pages and interrogatory answers; the board's page button opens the page", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await setUpCase(page);
+  await page.setInputFiles("#fileInput", [require("./helpers").fixture("medical.pdf")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 1 && CaseDocs.exhibits(caseData)[0].pages.length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    caseData.interrogatories = [{ id: "i1", text: "State the date you last paid rent.", response: "February 1, 2026.", servedBy: "PLAINTIFF", status: "Answered" }];
+    renderAll();
+  });
+  await page.evaluate(() => openCaseBoard());
+  const board = page.locator("#caseBoard");
+  const results = [];
+  model.script = (toolResults, body) => {
+    body.messages.slice(-1).filter(m => m.role === "tool").forEach(m => results.push(JSON.parse(m.content)));
+    if (toolResults === 0) return sse.toolCalls([["get_case_board", {}]]);
+    if (toolResults === 1) return sse.toolCalls([["add_claim_elements", { count: "Count 1" }]]);
+    if (toolResults === 2) return sse.toolCalls([["link_board_items", { confirmed: true, links: [
+      { from: "Exhibit 1, Pg 2", to: "Count 1 element 4", type: "proves", note: "Page 2 shows the bill." },
+      { from: "Our Interrogatory 1", to: "Count 1 element 3", type: "proves", note: "They swore they last paid in February." },
+      { from: "Exhibit 1", to: "Count 1 element 3", type: "supports", pages: [7] }
+    ] }]]);
+    return sse.text("Linked.");
+  };
+  await board.getByRole("button", { name: "Build with agent" }).click();
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+
+  // The agent saw the interrogatory's answer and the exhibit's page count; a page that doesn't exist was refused
+  const items = results[0].items;
+  expect(items.find(i => i.ref === "Our Interrogatory 1").response).toBe("February 1, 2026.");
+  expect(items.find(i => i.ref === "Exhibit 1").pages).toBe(2);
+  expect(results[2].results.map(r => r.status)).toEqual(["added", "added", "error"]);
+  await expect(page.locator("#chatMessages .chat-step").last()).toHaveText(/^Linked on the case board: Exhibit 1, Pg 2 proves Count 1 element 4; Our Interrogatory 1 proves Count 1 element 3/);
+
+  const pagesBtn = board.locator(".board-link-pages");
+  await expect(pagesBtn).toHaveText("Pg 2");
+  await pagesBtn.click();
+  await expect(page.locator("dialog.page-viewer")).toBeVisible();
+  await expect(page.locator("dialog.page-viewer")).toContainText(/2 of 2|Pg 2|Page 2/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.page-viewer")).toHaveCount(0);
+
+  await board.getByRole("tab", { name: "Proof chart" }).click();
+  await expect(board.locator(".board-chart-table")).toContainText("Exhibit 1, Pg 2:");
+  await expect(board.locator(".board-chart-table")).toContainText("Our Interrogatory 1: State the date you last paid rent. Answer: February 1, 2026.");
+});
