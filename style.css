@@ -271,6 +271,7 @@
 @import "./styles/summary-judgment.css";
 @import "./styles/correspondence.css";
 @import "./styles/settlement.css";
+@import "./styles/time-costs.css";
 @import "./styles/toolbar-groups.css";
 @import "./styles/duplicate-files.css";
 @import "./styles/ai-auto-run.css";
