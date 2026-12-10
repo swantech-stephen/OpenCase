@@ -7,7 +7,10 @@ window.loadCaseState = async function loadCaseState() {
   checkAiAvailability();
   try {
     const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null));
-    if (me?.user?.id) caseStorageKey = `opencase:case:${me.user.id}`;
+    // A case someone shared (#131) has its own copy in this browser, so opening it never touches your own
+    if (me?.user?.id) caseStorageKey = `opencase:case:${me.user.id}${me.caseOwner ? `:shared:${me.caseOwner}` : ""}`;
+    caseOwnerId = me?.caseOwner || null;
+    if (me?.user?.id) setTimeout(() => loadCaseAccess(), 0);
     // The administrator requires two-factor sign-in and this account hasn't set it up (issue #178)
     if (me?.needsTwoFactor) setTimeout(() => openAccountSecurity({ required: true }), 0);
 

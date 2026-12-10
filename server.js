@@ -8,6 +8,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const AIProviders = require('./modules/ai-providers');
 const FreeLaw = require('./modules/freelaw');
+const CaseMembers = require('./modules/case-members');
 const DemoCases = require('./modules/demo-cases');
 const PrecedentSearch = require('./modules/precedent-search');
 const CloudVersions = require('./modules/cloud-versions');
@@ -90,6 +91,30 @@ db.serialize(() => {
     )
   `);
   db.run(`CREATE INDEX IF NOT EXISTS case_versions_user ON case_versions(user_id, saved_at)`);
+
+  // Working together (issue #131): accounts invited to another account's case, and who saved what
+  db.run(`
+    CREATE TABLE IF NOT EXISTS case_members (
+      owner_id INTEGER,
+      member_id INTEGER,
+      role TEXT DEFAULT 'viewer',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (owner_id, member_id),
+      FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY(member_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+  db.run(`
+    CREATE TABLE IF NOT EXISTS case_activity (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_id INTEGER,
+      user_id INTEGER,
+      email TEXT,
+      summary TEXT,
+      at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
 
   // Account security (issue #178): one row per signed-in browser, the sign-in history, two-factor sign-in, and
   // server-wide settings an admin can change (such as requiring two-factor sign-in)
@@ -364,11 +389,14 @@ app.post('/api/auth/logout', (req, res) => {
     if (claim.sid) db.run(`UPDATE sessions SET revoked = 1 WHERE id = ?`, [claim.sid]);
   } catch { /* already invalid */ }
   res.clearCookie('token');
+  res.clearCookie('caseOwner');
   res.json({ success: true });
 });
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
-  res.json({ user: req.user, needsTwoFactor: requireTwoFactor && !req.user.twoFactor });
+  // caseOwner: the case this browser has open when it isn't the account's own (#131)
+  const owner = Number(req.cookies.caseOwner);
+  res.json({ user: req.user, needsTwoFactor: requireTwoFactor && !req.user.twoFactor, caseOwner: owner && owner !== req.user.id ? owner : null });
 });
 
 // --- Account security (issue #178) ---
@@ -459,19 +487,59 @@ app.put('/api/admin/settings', requireAuth, requireAdmin, async (req, res) => {
   res.json({ require2fa: requireTwoFactor });
 });
 
-// --- 4. SECURE SINGLE-USER CASE API ENDPOINTS ---
+// --- 4. CASE API ENDPOINTS ---
+
+// Which case a request works on (issue #131): the signed-in account's own, or one it was invited to, chosen with
+// the caseOwner cookie (set by POST /api/case/open, so page images and original files follow it too). Sets
+// req.caseOwnerId and req.caseRole ('owner', 'editor', 'contributor' or 'viewer').
+const caseTarget = (req, res, next) => {
+  const owner = Number(req.cookies.caseOwner) || req.user.id;
+  if (owner === req.user.id) { req.caseOwnerId = owner; req.caseRole = 'owner'; return next(); }
+  db.get(`SELECT role FROM case_members WHERE owner_id = ? AND member_id = ?`, [owner, req.user.id], (err, row) => {
+    if (err) return res.status(500).json({ error: 'Failed to check access to this case' });
+    if (!row) {
+      res.clearCookie('caseOwner');
+      return res.status(403).json({ error: 'You no longer have access to that case. Reload to go back to your own.', noAccess: true });
+    }
+    req.caseOwnerId = owner;
+    req.caseRole = row.role;
+    next();
+  });
+};
+
+/** The case object in a stored row, or null when it can't be read */
+function caseObjectOf(ownerId, stored, compressed) {
+  try {
+    let text = openCase(ownerId, stored);
+    if (compressed) text = zlib.gunzipSync(Buffer.from(String(text), 'base64')).toString('utf8');
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function logCaseActivity(ownerId, user, summary) {
+  db.run(`INSERT INTO case_activity (owner_id, user_id, email, summary) VALUES (?, ?, ?, ?)`, [ownerId, user.id, user.email, summary], () => {
+    db.run(`DELETE FROM case_activity WHERE owner_id = ? AND id NOT IN (SELECT id FROM case_activity WHERE owner_id = ? ORDER BY id DESC LIMIT 200)`, [ownerId, ownerId]);
+  });
+}
 
 // Save or Update Case (UPSERT bound strictly to req.user.id)
 // `baseVersion` is the cloud version this browser last saved or loaded. When the cloud copy has moved on since (a
 // save from another device or browser), the save is refused with 409 unless `force` is set; either way the copy
 // a save replaces is kept in case_versions (issue #130).
-app.post(CASE_SAVE_PATH, requireAuth, caseJson, (req, res) => {
-  const { caseData, isCompressed, baseVersion, force } = req.body;
+app.post(CASE_SAVE_PATH, requireAuth, caseTarget, caseJson, (req, res) => {
+  const { caseData, isCompressed, baseVersion, force, caseOwner } = req.body;
   if (!caseData) return res.status(400).json({ error: 'No case data provided' });
+  // A tab still showing another case than the one this browser has open now (#131)
+  if (caseOwner != null && Number(caseOwner) !== req.caseOwnerId) {
+    return res.status(409).json({ error: 'This browser switched to another case since this page loaded. Reload the page, then save again.', wrongCase: true });
+  }
+  if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not save changes to it.' });
 
   const jsonString = typeof caseData === 'string' ? caseData : JSON.stringify(caseData);
   const compressedFlag = isCompressed ? 1 : 0;
-  const userId = req.user.id;
+  const userId = req.caseOwnerId;
 
   db.get(`SELECT case_data, is_compressed, updated_at, version FROM cases WHERE user_id = ?`, [userId], (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to save case to database' });
@@ -482,6 +550,16 @@ app.post(CASE_SAVE_PATH, requireAuth, caseJson, (req, res) => {
         conflict: true, cloudVersion: current, cloudSavedAt: row.updated_at
       });
     }
+    // What this save changes, for the activity list; contributors can add and edit but not delete
+    const before = row ? caseObjectOf(userId, row.case_data, row.is_compressed === 1) : null;
+    const after = caseObjectOf(userId, jsonString, compressedFlag === 1);
+    if (!CaseMembers.canDelete(req.caseRole)) {
+      const removed = before && after ? CaseMembers.removals(before, after) : [];
+      if (!after || removed.length) {
+        return res.status(403).json({ error: after ? `Contributors can't delete. This save removes ${removed.join(', ')}; ask an editor, or put them back and save again.` : 'This save could not be checked.' });
+      }
+    }
+    const summary = before && after ? CaseMembers.summarize(before, after) : 'saved the case';
     const next = current + 1;
     const keepOld = (done) => {
       if (!row) return done();
@@ -511,6 +589,7 @@ app.post(CASE_SAVE_PATH, requireAuth, caseJson, (req, res) => {
             return res.status(500).json({ error: 'Failed to save case to database' });
           }
           pruneCaseVersions(userId);
+          logCaseActivity(userId, req.user, summary);
           res.json({ success: true, version: next, message: 'Case successfully saved to cloud!' });
         }
       );
@@ -528,30 +607,30 @@ function pruneCaseVersions(userId) {
 }
 
 // Earlier cloud saves, newest first (without their data)
-app.get('/api/case/versions', requireAuth, (req, res) => {
-  db.all(`SELECT id, version, saved_at AS savedAt, size FROM case_versions WHERE user_id = ? ORDER BY saved_at DESC, id DESC`, [req.user.id], (err, rows) => {
+app.get('/api/case/versions', requireAuth, caseTarget, (req, res) => {
+  db.all(`SELECT id, version, saved_at AS savedAt, size FROM case_versions WHERE user_id = ? ORDER BY saved_at DESC, id DESC`, [req.caseOwnerId], (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to list cloud versions' });
     res.json({ versions: rows || [] });
   });
 });
 
 // One earlier cloud save, as /api/case/load returns the current one
-app.get('/api/case/versions/:id', requireAuth, (req, res) => {
-  db.get(`SELECT case_data, is_compressed, version, saved_at FROM case_versions WHERE user_id = ? AND id = ?`, [req.user.id, Number(req.params.id)], (err, row) => {
+app.get('/api/case/versions/:id', requireAuth, caseTarget, (req, res) => {
+  db.get(`SELECT case_data, is_compressed, version, saved_at FROM case_versions WHERE user_id = ? AND id = ?`, [req.caseOwnerId, Number(req.params.id)], (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to load that version' });
     if (!row) return res.status(404).json({ error: 'That version was not found.' });
-    res.json({ caseData: openCase(req.user.id, row.case_data), isCompressed: row.is_compressed === 1, version: row.version, savedAt: row.saved_at });
+    res.json({ caseData: openCase(req.caseOwnerId, row.case_data), isCompressed: row.is_compressed === 1, version: row.version, savedAt: row.saved_at });
   });
 });
 
 // Load Case (Fetches ONLY the authenticated user's row)
-app.get('/api/case/load', requireAuth, (req, res) => {
-  db.get(`SELECT case_data, is_compressed, updated_at, version FROM cases WHERE user_id = ?`, [req.user.id], (err, row) => {
+app.get('/api/case/load', requireAuth, caseTarget, (req, res) => {
+  db.get(`SELECT case_data, is_compressed, updated_at, version FROM cases WHERE user_id = ?`, [req.caseOwnerId], (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to load case data' });
     if (!row) return res.status(404).json({ error: 'No cloud case saved yet for this account.' });
 
     res.json({ 
-      caseData: openCase(req.user.id, row.case_data),
+      caseData: openCase(req.caseOwnerId, row.case_data),
       isCompressed: row.is_compressed === 1,
       updatedAt: row.updated_at,
       version: Number(row.version) || 0
@@ -559,7 +638,81 @@ app.get('/api/case/load', requireAuth, (req, res) => {
   });
 });
 
-// --- 4a. LINK SHARING API ENDPOINTS ---
+// --- 4a. WORKING TOGETHER (issue #131) ---
+
+// Who has access to the case this browser has open, and its recent changes. Only the owner sees invitations'
+// controls; members see the list.
+app.get('/api/case/members', requireAuth, caseTarget, (req, res) => {
+  db.get(`SELECT email FROM users WHERE id = ?`, [req.caseOwnerId], (err, owner) => {
+    if (err || !owner) return res.status(500).json({ error: 'Failed to list who has access' });
+    db.all(`SELECT u.id, u.email, m.role, m.created_at AS invitedAt FROM case_members m JOIN users u ON u.id = m.member_id WHERE m.owner_id = ? ORDER BY u.email`, [req.caseOwnerId], (merr, members) => {
+      if (merr) return res.status(500).json({ error: 'Failed to list who has access' });
+      db.all(`SELECT email, summary, at FROM case_activity WHERE owner_id = ? ORDER BY id DESC LIMIT 30`, [req.caseOwnerId], (aerr, activity) => {
+        res.json({ ownerId: req.caseOwnerId, ownerEmail: owner.email, role: req.caseRole, you: req.user.id, members: members || [], activity: activity || [] });
+      });
+    });
+  });
+});
+
+// Invite an account to your own case, or change its role
+app.post('/api/case/members', requireAuth, async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const role = String(req.body?.role || '');
+  if (!CaseMembers.isRole(role)) return res.status(400).json({ error: 'Choose editor, contributor or viewer.' });
+  db.get(`SELECT id, email, status FROM users WHERE lower(email) = ?`, [email], (err, user) => {
+    if (err) return res.status(500).json({ error: 'Failed to invite' });
+    if (!user || user.status !== 'approved') return res.status(404).json({ error: `No approved account uses ${email || 'that address'}. They need to sign up first.` });
+    if (user.id === req.user.id) return res.status(400).json({ error: "That's your own account." });
+    db.run(`INSERT INTO case_members (owner_id, member_id, role) VALUES (?, ?, ?) ON CONFLICT(owner_id, member_id) DO UPDATE SET role = excluded.role`, [req.user.id, user.id, role], (ierr) => {
+      if (ierr) return res.status(500).json({ error: 'Failed to invite' });
+      res.json({ success: true, member: { id: user.id, email: user.email, role } });
+    });
+  });
+});
+
+app.delete('/api/case/members/:id', requireAuth, (req, res) => {
+  db.run(`DELETE FROM case_members WHERE owner_id = ? AND member_id = ?`, [req.user.id, Number(req.params.id)], (err) => {
+    if (err) return res.status(500).json({ error: 'Failed to remove access' });
+    res.json({ success: true });
+  });
+});
+
+// Cases other accounts invited you to
+app.get('/api/case/shared-with-me', requireAuth, (req, res) => {
+  db.all(`SELECT u.id AS ownerId, u.email AS ownerEmail, m.role, c.updated_at AS updatedAt
+          FROM case_members m JOIN users u ON u.id = m.owner_id LEFT JOIN cases c ON c.user_id = m.owner_id
+          WHERE m.member_id = ? ORDER BY u.email`, [req.user.id], (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Failed to list shared cases' });
+    res.json({ cases: rows || [], current: Number(req.cookies.caseOwner) || req.user.id });
+  });
+});
+
+// Switch this browser to a case: your own (owner = your id) or one you were invited to
+app.post('/api/case/open', requireAuth, (req, res) => {
+  const owner = Number(req.body?.owner) || req.user.id;
+  const cookie = { httpOnly: true, secure: true, sameSite: 'lax' };
+  if (owner === req.user.id) { res.clearCookie('caseOwner'); return res.json({ ownerId: owner, role: 'owner' }); }
+  db.get(`SELECT role FROM case_members WHERE owner_id = ? AND member_id = ?`, [owner, req.user.id], (err, row) => {
+    if (err) return res.status(500).json({ error: 'Failed to open that case' });
+    if (!row) return res.status(403).json({ error: "You don't have access to that case." });
+    res.cookie('caseOwner', String(owner), cookie);
+    res.json({ ownerId: owner, role: row.role });
+  });
+});
+
+// Who else has this case open: each open page checks in every 30 seconds
+const casePresence = new Map(); // ownerId -> Map(userId -> { email, at })
+const PRESENCE_MS = 75 * 1000;
+app.post('/api/case/presence', requireAuth, caseTarget, (req, res) => {
+  const now = Date.now();
+  let here = casePresence.get(req.caseOwnerId);
+  if (!here) casePresence.set(req.caseOwnerId, (here = new Map()));
+  here.set(req.user.id, { email: req.user.email, at: now });
+  for (const [id, p] of here) if (now - p.at > PRESENCE_MS) here.delete(id);
+  res.json({ others: [...here].filter(([id]) => id !== req.user.id).map(([, p]) => p.email) });
+});
+
+// --- 4b. LINK SHARING API ENDPOINTS ---
 
 // Get current share status/link for authenticated user
 app.get('/api/case/share', requireAuth, (req, res) => {
@@ -682,7 +835,7 @@ async function userOriginalsBytes(dir) {
 // Upload: the request body is the file itself, streamed to disk unchanged.
 // Details travel in headers: X-File-Name (URI-encoded), X-File-Type, X-File-Last-Modified (ms),
 // and optionally X-File-Sha256, which the server checks against what it received.
-app.post('/api/originals', requireAuth, async (req, res) => {
+app.post('/api/originals', requireAuth, caseTarget, async (req, res) => {
   let tmpPath = null;
   try {
     const declared = Number(req.get('content-length'));
@@ -691,7 +844,9 @@ app.post('/api/originals', requireAuth, async (req, res) => {
     }
 
     const id = crypto.randomUUID();
-    const paths = originalPaths(req.user.id, id);
+    // Files added to a shared case are kept with the case, under its owner's storage (#131)
+    if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add files to it.' });
+    const paths = originalPaths(req.caseOwnerId, id);
     await fs.promises.mkdir(paths.dir, { recursive: true });
     if (declared && (await userOriginalsBytes(paths.dir)) + declared > MAX_USER_ORIGINALS_BYTES) {
       return res.status(413).json({ error: 'Your stored originals have reached the storage limit.' });
@@ -763,8 +918,8 @@ app.post('/api/originals', requireAuth, async (req, res) => {
 // Download: only files in the signed-in user's own folder can be found.
 // ?inline=1 lets the page viewer play an audio or video original in place (sendFile answers the range
 // requests used for seeking); every other type is always sent as a download.
-app.get('/api/originals/:id', requireAuth, async (req, res) => {
-  const paths = originalPaths(req.user.id, req.params.id);
+app.get('/api/originals/:id', requireAuth, caseTarget, async (req, res) => {
+  const paths = originalPaths(req.caseOwnerId, req.params.id);
   if (!paths) return res.status(404).json({ error: 'Original not found' });
 
   try {
@@ -842,9 +997,9 @@ async function callDoctor(endpoint, original, timeoutMs) {
 const doctorMissing = (res) => res.status(503).json({ error: 'Doctor is not set up on this server. See docs/DEVELOPMENT.md (Free Law Project tools).' });
 
 // X-Ray, through Doctor: text that is still in the PDF under a black box
-app.post('/api/freelaw/redactions/:id', requireAuth, async (req, res) => {
+app.post('/api/freelaw/redactions/:id', requireAuth, caseTarget, async (req, res) => {
   if (!DOCTOR_URL) return doctorMissing(res);
-  const original = await readOriginal(req.user.id, req.params.id);
+  const original = await readOriginal(req.caseOwnerId, req.params.id);
   if (!original) return res.status(404).json({ error: 'Original not found' });
   if (!/\.pdf$/i.test(original.meta.name) && original.meta.type !== 'application/pdf') return res.status(400).json({ error: 'Only PDFs can be checked for redactions.' });
   try {
@@ -857,9 +1012,9 @@ app.post('/api/freelaw/redactions/:id', requireAuth, async (req, res) => {
 });
 
 // Text from files the browser can't read (Word 97-2003 .doc, WordPerfect, RTF), OCR included where Doctor has it
-app.post('/api/freelaw/text/:id', requireAuth, async (req, res) => {
+app.post('/api/freelaw/text/:id', requireAuth, caseTarget, async (req, res) => {
   if (!DOCTOR_URL) return doctorMissing(res);
-  const original = await readOriginal(req.user.id, req.params.id);
+  const original = await readOriginal(req.caseOwnerId, req.params.id);
   if (!original) return res.status(404).json({ error: 'Original not found' });
   try {
     const out = await callDoctor('/extract/doc/text/?ocr_available=True', original, 300000);
