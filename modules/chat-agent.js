@@ -34,6 +34,10 @@
   }
   const limitText = n => (n === Infinity ? "unlimited" : String(n));
   const MAX_EVENT_LENGTH = 600;
+  // run_subagents: how many focused tasks one call may hand out. Subagents run one after another, each with its
+  // own conversation (so its whole context goes to its one task) but the same case, limits and Stop button.
+  const MAX_SUBAGENT_TASKS = 25;
+  const SUBAGENT_TOOL = "run_subagents";
 
   const ACTION_TOOLS = [
     {
@@ -592,6 +596,35 @@
           }
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: SUBAGENT_TOOL,
+        description:
+          "Hand out several independent tasks to subagents, one each, so each gets its full attention: for example one per exhibit to describe, " +
+          "one per request for production to match, one per discovery document to check. Each subagent starts fresh with the case and the same tools " +
+          "(it can't start subagents itself), does only its task, and returns a short summary; you get the summaries back to combine. " +
+          `At most ${MAX_SUBAGENT_TASKS} tasks per call. Use it when there are several items that each need careful reading; do small or connected work yourself.`,
+        parameters: {
+          type: "object",
+          properties: {
+            tasks: {
+              type: "array",
+              description: "One entry per subagent.",
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string", description: "A few words naming the task, shown to the user, e.g. 'Match evidence to RFP 3'." },
+                  instructions: { type: "string", description: "Everything the subagent needs, standing alone: the item (by its number or name), what to do, which tools to use, and what to report back. It sees the case but not this conversation." }
+                },
+                required: ["title", "instructions"]
+              }
+            }
+          },
+          required: ["tasks"]
+        }
+      }
     }
   ];
   const ACTION_NAMES = ACTION_TOOLS.map(t => t.function.name);
@@ -600,9 +633,32 @@
   const isActionTool = name => ACTION_NAMES.includes(name);
 
   // The tools offered to the model: always the read-only ones, plus actions in Agent mode
-  function toolsFor(mode, readOnlyTools) {
+  /** The tools for a run. A subagent gets the agent's tools except run_subagents, so it can't hand work on. */
+  function toolsFor(mode, readOnlyTools, { subagent = false } = {}) {
     const base = Array.isArray(readOnlyTools) ? readOnlyTools : [];
-    return normalizeMode(mode) === "agent" ? [...base, ...ACTION_TOOLS] : base;
+    if (normalizeMode(mode) !== "agent") return base;
+    return [...base, ...(subagent ? ACTION_TOOLS.filter(t => t.function.name !== SUBAGENT_TOOL) : ACTION_TOOLS)];
+  }
+
+  /** The tasks of a run_subagents call, cleaned: [{ title, instructions }], or { error }. */
+  function subagentTasks(args) {
+    const raw = Array.isArray(args && args.tasks) ? args.tasks : [];
+    const tasks = raw
+      .filter(t => t && typeof t === "object" && String(t.instructions || "").trim())
+      .map((t, i) => ({ title: String(t.title || "").trim().slice(0, 80) || `Task ${i + 1}`, instructions: String(t.instructions).trim() }));
+    if (!tasks.length) return { error: "Give tasks: [{ title, instructions }], each with instructions." };
+    if (tasks.length > MAX_SUBAGENT_TASKS) return { error: `At most ${MAX_SUBAGENT_TASKS} tasks per call. Split them into several calls.` };
+    return { tasks };
+  }
+
+  /** What a subagent is told on top of the agent's instructions. */
+  function subagentAddendum(task, index, total) {
+    return [
+      "",
+      `You are subagent ${index + 1} of ${total}, started by the OpenCase agent to do one task with your full attention: "${task.title}".`,
+      "Do only this task, carefully and completely, reading whatever it needs. Don't do other work you notice; mention it in your summary instead.",
+      "When you finish, reply with a short summary for the agent that started you: what you found, what you changed (with numbers and exhibits), and anything left or uncertain. No preamble."
+    ].join("\n");
   }
 
   function parseArgs(raw) {
@@ -757,6 +813,7 @@
     "5d. To build the case board: get_case_board, then add_claim_elements for claims without elements (reword or drop ones that don't fit with edit_claim_element). For each element, find what proves it and what cuts against it (search_case, get_exhibit, the facts' responses: an Admitted fact is an admission; the interrogatories' sworn answers) and link_board_items in batches, with a one-sentence note on each link. Cite exhibits by page: read the exhibit (get_exhibit or read_document) to find the pages that show the point and link 'Exhibit 3, Pg 2' (or give pages), not the whole exhibit, unless it is one page or the whole thing is the proof. Link interrogatory answers that admit or deny an element too ('Their Interrogatory 4'). Link contradicting evidence with 'contradicts'. Connect exhibits to the facts they support too, and add_board_note for open questions. When the user asked you to build the board or make the connections, link with confirmed: true where the evidence clearly shows it and confirmed: false (a suggestion) where it is a judgment call; otherwise only suggest. Accept or reject suggestions (review_board_suggestions) only when the user says so. Put key items on the board without links with add_to_board, and delete a wrong link with remove_board_link. Finish with arrange_board (best, for the fewest crossing lines), then tell the user which elements are admitted, supported, disputed or still without proof, and what would close each gap (a request for admission, a subpoena, a deposition question).",
     "If you run out of steps or changes, say what is left and that the user can say \"continue\". When the user says continue, pick up from your last summary without redoing finished work.",
     "LIMITS",
+    `6a. When several independent items each need careful reading (ten exhibits to describe, every request for production to match, each discovery document to check), use ${SUBAGENT_TOOL} with one task per item, each written so it stands alone, then combine their summaries for the user. Do small or connected work yourself.`,
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
     "8. Finish with a short summary of what you did and what the user should do next."
   ];
@@ -779,6 +836,10 @@
     MAX_PAGES_PER_ACTION,
     MAX_EDITS_PER_RUN,
     DEFAULT_LIMITS,
+    MAX_SUBAGENT_TASKS,
+    SUBAGENT_TOOL,
+    subagentTasks,
+    subagentAddendum,
     normalizeLimits,
     limitText,
     systemAddendum,

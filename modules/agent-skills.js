@@ -58,6 +58,10 @@
       description: "Marks exhibits Confidential or Attorneys' eyes only for a protective order.",
       prompt: "Mark [Exhibit 1] as Confidential for the production." },
 
+    { id: "subagents", group: "Review the case", label: "One subagent per item", tools: ["run_subagents"],
+      description: "Hands each item to its own subagent so each gets full attention (one per exhibit, request or document), then sums up.",
+      prompt: "Use a separate subagent for each [of their requests for production, to suggest the evidence that answers it], then give me a short summary." },
+
     // Case board
     { id: "board", group: "Case board", label: "Build the case board", chip: true, tools: ["add_claim_elements", "link_board_items", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board"],
       description: "Breaks each claim into elements, links the facts, admissions and exhibits that prove or contradict them, and arranges the board.",

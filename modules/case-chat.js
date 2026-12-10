@@ -291,6 +291,118 @@ function setChatRunning(running) {
   document.getElementById("chatWidgetPanel")?.classList.toggle("is-running", running);
 }
 
+/**
+ * The model ↔ tools loop of one chat run (or one subagent): asks the model, runs the tools it calls, and repeats
+ * until it answers in text. Returns the answer, or "" when the steps ran out or the user pressed Stop. A
+ * run_subagents call runs each task as its own loop with a fresh conversation (see runSubagents).
+ */
+async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, stream = false, subagent = null }) {
+  const maxTurns = run.maxTurns;
+  const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
+  for (let turn = 0; turn < maxTurns; turn++) {
+    if (run.stopped) return "";
+    if (statusText) {
+      statusText.textContent = who + (turn === 0
+        ? (subagent ? "starting…" : "Waiting for AI model to analyze your question…")
+        : `Sending retrieved case records back to AI model (step ${turn + 1}${maxTurns === Infinity ? "" : ` of ${maxTurns}`})…`);
+    }
+
+    let isStreamingText = false;
+    const msg = await streamChatCompletion(thread, tools.length ? tools : undefined, stream ? (partialText) => {
+      if (!isStreamingText) {
+        isStreamingText = true;
+        if (statusText) statusText.textContent = "Streaming AI response…";
+      }
+      updateStreamingBubble(partialText);
+    } : null);
+
+    if (!msg?.tool_calls || msg.tool_calls.length === 0 || typeof window.executeChatTool !== "function") {
+      return msg?.content || "(No response received from model)";
+    }
+
+    // If the model emitted any pre-tool text, clear the temporary bubble before running tools
+    if (stream) removeStreamingBubble();
+    thread.push(msg);
+
+    for (let i = 0; i < msg.tool_calls.length; i++) {
+      const call = msg.tool_calls[i];
+      const toolName = call.function?.name;
+      const stepPrefix = who + (msg.tool_calls.length > 1 ? `[${i + 1}/${msg.tool_calls.length}] ` : "");
+
+      if (typeof window.describeToolActivity === "function") {
+        window.describeToolActivity(toolName, call.function?.arguments, stepPrefix);
+      } else if (statusText) {
+        statusText.textContent = `${stepPrefix}Running ${toolName}…`;
+      }
+
+      let result;
+      if (toolName === ChatAgent.SUBAGENT_TOOL && !subagent && run.mode === "agent") {
+        result = await runSubagents(ChatAgent.parseArgs(call.function?.arguments), { run, statusText, systemPrompt });
+      } else if (ChatAgent.isActionTool(toolName) && !(subagent && toolName === ChatAgent.SUBAGENT_TOOL)) {
+        const action = await runAgentAction(toolName, call.function?.arguments, run);
+        result = action.result;
+        if (action.step) {
+          caseData.chatMessages.push({ role: "assistant", kind: "step", ...action.step, timestamp: new Date().toISOString() });
+          renderCaseChat();
+        }
+      } else if (ChatAgent.isActionTool(toolName)) {
+        result = { error: "A subagent can't start subagents. Do the task yourself." };
+      } else {
+        result = await window.executeChatTool(toolName, call.function?.arguments);
+      }
+      thread.push({
+        role: "tool",
+        tool_call_id: call.id,
+        name: toolName,
+        content: JSON.stringify(result)
+      });
+    }
+
+    if (statusText) statusText.textContent = who + "Synthesizing findings from case records…";
+  }
+  return "";
+}
+
+/**
+ * run_subagents: each task gets its own conversation (the case, the agent's instructions and its one task), so
+ * the model's whole attention goes to it. They run one after another in the same run: the same limits on
+ * changes, the same Stop button, and one Undo for everything. Returns the summaries for the agent.
+ */
+async function runSubagents(args, { run, statusText, systemPrompt }) {
+  const parsed = ChatAgent.subagentTasks(args);
+  if (parsed.error) return { error: parsed.error };
+  const { tasks } = parsed;
+  const step = (text, failed = false) => {
+    caseData.chatMessages.push({ role: "assistant", kind: "step", text, ...(failed ? { failed: true } : {}), timestamp: new Date().toISOString() });
+    renderCaseChat();
+  };
+  step(`Started ${tasks.length} subagent${tasks.length === 1 ? "" : "s"}: ${tasks.map(t => t.title).join(", ")}`);
+  const tools = ChatAgent.toolsFor("agent", window.CHAT_TOOLS, { subagent: true });
+  const results = [];
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
+    if (run.stopped) {
+      results.push({ title: task.title, status: "not started: the user pressed Stop" });
+      continue;
+    }
+    logAI("Agent", `Subagent ${i + 1}/${tasks.length}: ${task.title}`);
+    const thread = [
+      { role: "system", content: systemPrompt + "\n" + ChatAgent.subagentAddendum(task, i, tasks.length) },
+      { role: "user", content: task.instructions }
+    ];
+    try {
+      const summary = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, subagent: { index: i, total: tasks.length, title: task.title } });
+      const finished = Boolean(summary);
+      results.push({ title: task.title, status: finished ? "done" : run.stopped ? "stopped" : "ran out of steps", summary: summary || "" });
+      step(`Subagent ${i + 1}/${tasks.length} · ${task.title}: ${finished ? "done" : run.stopped ? "stopped" : "ran out of steps"}`, !finished);
+    } catch (err) {
+      results.push({ title: task.title, status: "failed", error: err.message });
+      step(`Subagent ${i + 1}/${tasks.length} · ${task.title}: failed (${err.message})`, true);
+    }
+  }
+  return { subagents: results };
+}
+
 window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (e && e.preventDefault) e.preventDefault();
 
@@ -346,71 +458,8 @@ Instructions:
     ];
 
     const tools = ChatAgent.toolsFor(run.mode, window.CHAT_TOOLS);
-
-    let reply = "";
-    const MAX_TOOL_TURNS = run.maxTurns;
-
-    for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
-      if (run.stopped) {
-        reply = "Stopped. Send another message to pick up where I left off.";
-        break;
-      }
-      if (statusText) {
-        statusText.textContent = turn === 0
-          ? "Waiting for AI model to analyze your question…"
-          : `Sending retrieved case records back to AI model (step ${turn + 1}${MAX_TOOL_TURNS === Infinity ? "" : ` of ${MAX_TOOL_TURNS}`})…`;
-      }
-
-      let isStreamingText = false;
-      const msg = await streamChatCompletion(thread, tools.length ? tools : undefined, (partialText) => {
-        if (!isStreamingText) {
-          isStreamingText = true;
-          if (statusText) statusText.textContent = "Streaming AI response…";
-        }
-        updateStreamingBubble(partialText);
-      });
-
-      if (!msg?.tool_calls || msg.tool_calls.length === 0 || typeof window.executeChatTool !== "function") {
-        reply = msg?.content || "(No response received from model)";
-        break;
-      }
-
-      // If the model emitted any pre-tool text, clear the temporary bubble before running tools
-      removeStreamingBubble();
-      thread.push(msg);
-
-      for (let i = 0; i < msg.tool_calls.length; i++) {
-        const call = msg.tool_calls[i];
-        const toolName = call.function?.name;
-        const stepPrefix = msg.tool_calls.length > 1 ? `[${i + 1}/${msg.tool_calls.length}] ` : "";
-
-        if (typeof window.describeToolActivity === "function") {
-          window.describeToolActivity(toolName, call.function?.arguments, stepPrefix);
-        } else if (statusText) {
-          statusText.textContent = `${stepPrefix}Running ${toolName}…`;
-        }
-
-        let result;
-        if (ChatAgent.isActionTool(toolName)) {
-          const action = await runAgentAction(toolName, call.function?.arguments, run);
-          result = action.result;
-          if (action.step) {
-            caseData.chatMessages.push({ role: "assistant", kind: "step", ...action.step, timestamp: new Date().toISOString() });
-            renderCaseChat();
-          }
-        } else {
-          result = await window.executeChatTool(toolName, call.function?.arguments);
-        }
-        thread.push({
-          role: "tool",
-          tool_call_id: call.id,
-          name: toolName,
-          content: JSON.stringify(result)
-        });
-      }
-
-      if (statusText) statusText.textContent = "Synthesizing findings from case records…";
-    }
+    let reply = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, stream: true });
+    if (run.stopped && !reply) reply = "Stopped. Send another message to pick up where I left off.";
 
     if (!reply) {
       reply = isAgent
