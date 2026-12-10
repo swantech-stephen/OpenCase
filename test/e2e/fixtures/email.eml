@@ -1,0 +1,19 @@
+From: Dana Smith <dana@lawfirm.example>
+To: Ann Client <ann@example.com>
+Cc: Bob <bob@example.com>
+Date: Tue, 05 May 2026 14:30:00 -0400
+Subject: Re: repair invoice
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="B1"
+
+--B1
+Content-Type: text/plain; charset=utf-8
+
+Ann, the invoice is attached. Keep this between us.
+--B1
+Content-Type: text/plain; name="invoice.txt"
+Content-Disposition: attachment; filename="invoice.txt"
+Content-Transfer-Encoding: base64
+
+UmVwYWlyIGludm9pY2U6ICQxLDIwMCwgcGFpZCBNYXkgMSwgMjAyNi4K
+--B1--

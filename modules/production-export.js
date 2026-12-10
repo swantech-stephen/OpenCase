@@ -344,6 +344,7 @@
     return {
       date: str(fields.created || fields.dateTaken || fields.modified).slice(0, 10),
       author: str(fields.author),
+      recipients: str(fields.recipients),
       docType: types[ext.toLowerCase()] || ""
     };
   }

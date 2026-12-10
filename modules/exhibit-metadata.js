@@ -303,6 +303,7 @@
     const mime = typeof type === "string" ? type.toLowerCase() : "";
     const ext = typeof name === "string" && name.includes(".") ? name.split(".").pop().toLowerCase() : "";
     if (mime === "application/pdf" || ext === "pdf") return "pdf";
+    if (ext === "eml" || ext === "msg" || mime === "message/rfc822" || mime === "application/vnd.ms-outlook") return "email";
     if (mime.startsWith("image/") || IMAGE_EXTENSIONS.includes(ext)) return "image";
     if (mime.startsWith("video/")) return "video";
     if (mime.startsWith("audio/")) return "audio";
@@ -381,7 +382,7 @@
     const rec = record && typeof record === "object" ? record : {};
     const file = rec.file && typeof rec.file === "object" ? rec.file : {};
     const f = rec.fields && typeof rec.fields === "object" ? rec.fields : {};
-    const kind = ["image", "pdf", "audio", "video"].includes(rec.kind) ? rec.kind : "other";
+    const kind = ["image", "pdf", "audio", "video", "email"].includes(rec.kind) ? rec.kind : "other";
     const rows = [];
     const add = (label, value, extra) => {
       const text = typeof value === "string" ? value : "";
@@ -427,6 +428,14 @@
       const pages = positiveInt(f.pageCount);
       add("Pages", pages ? String(pages) : "");
       add("PDF version", textOf(f.pdfVersion));
+    } else if (kind === "email") {
+      add("From", textOf(f.from));
+      add("To", textOf(f.to));
+      add("Cc", textOf(f.cc));
+      add("Sent", formatDate(parseDate(f.created)));
+      add("Subject", textOf(f.subject));
+      const n = finiteNumber(f.attachmentCount);
+      add("Attachments", n ? String(n) : "");
     } else if (kind === "audio" || kind === "video") {
       add("Length", formatLength(finiteNumber(f.duration)));
       const width = positiveInt(f.width);
@@ -500,6 +509,10 @@
     try {
       if (kind === "image") fields = await readImageFields(file, lib.exifr || globals.exifr);
       else if (kind === "pdf") fields = await readPdfFields(file, lib.pdfjsLib || globals.pdfjsLib);
+      else if (kind === "email") {
+        const E = lib.EmailFiles || globals.EmailFiles;
+        if (E && file && file.arrayBuffer) fields = E.metadataFields(E.parse(ref.name, new Uint8Array(await file.arrayBuffer())));
+      }
       else if (kind === "audio" || kind === "video") {
         const probe = lib.probeMedia || globals.probeMediaFile;
         if (probe) fields = normalizeMedia(await probe(file));

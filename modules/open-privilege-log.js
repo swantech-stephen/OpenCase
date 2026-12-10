@@ -62,7 +62,7 @@ window.openPrivilegeLog = async function openPrivilegeLog() {
             ${field(i, "date", "Date", d.date || "")}
             ${field(i, "docType", "Document type", d.docType || "")}
             ${field(i, "author", "Author", d.author || "")}
-            ${field(i, "recipients", "Recipients", (p && p.recipients) || "")}
+            ${field(i, "recipients", "Recipients", (p ? p.recipients : d.recipients) || "")}
             ${field(i, "description", "Description", (p && p.description) || "", true)}
           </div>${redactFields}
         </details>`;
