@@ -34,7 +34,9 @@ window.normalizeCaseData = function normalizeCaseData() {
         servedBy: item.servedBy,
         status: item.status,
         servedOn: DiscoveryResponse.parseDate(item.servedOn),
-        filed: Boolean(item.filed) // the "Filed" lock has to survive a reload
+        filed: Boolean(item.filed), // the "Filed" lock has to survive a reload
+        // The number it was served with (issue #112); without it every reload renumbers by position
+        ...(Number.isInteger(Number(item.number)) && Number(item.number) > 0 ? { number: Number(item.number) } : {})
       }));
   });
 

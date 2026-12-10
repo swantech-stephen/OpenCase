@@ -43,7 +43,7 @@ test("Agent suggests exhibits for their RFPs; the user accepts one and rejects o
   const rows = rfp1.locator(".production-row.is-suggested");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("The medical report the request asks for");
-  await rows.nth(0).locator("input").check();
+  await rows.nth(0).locator("input[type=checkbox]").check();
   await rows.nth(1).locator("[data-reject]").click();
   await expect(rfp1.locator(".production-count")).toHaveText("1 document");
   await dialog.getByRole("button", { name: "Save choices" }).click();

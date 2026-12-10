@@ -231,3 +231,57 @@ test("productions are recorded; a supplemental one holds only what's new for eac
   expect(index.suggestedFilename()).toBe("Production 1 index.csv");
   expect(fs.readFileSync(await index.path(), "utf8")).toContain("PLTF-000001,PLTF-000002,Exhibit 1");
 });
+
+test("a request can be answered by some pages of an exhibit: suggested or typed, produced as a stamped PDF of those pages", async ({ page }, info) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    caseData.partyRole = "PLAINTIFF";
+    caseData.batesConfig = { prefix: "PLTF-", startNumber: 1, digits: 6 };
+    const their = text => ({ id: newDiscoveryId(), text, response: "", servedBy: "DEFENDANT", status: "Pending" });
+    caseData.documentRequests = [their("Produce all medical records."), their("Produce the doctor's notes.")];
+    // The agent suggests only page 2 of Exhibit 1 for RFP 1
+    const key = ProductionExport.keyOf(CaseDocs.exhibits(caseData)[0]);
+    ProductionExport.suggestExhibits(caseData, 1, [{ key, reason: "The report on page 2", pages: [2] }]);
+  });
+
+  await page.evaluate(() => { exportEvidenceZip(); });
+  const request = n => page.locator(".production-request").nth(n);
+  await request(0).locator("summary").click();
+  const suggested = request(0).locator(".production-row.is-suggested");
+  await expect(suggested.locator("[data-pages]")).toHaveValue("2");
+  await suggested.locator("input[type=checkbox]").check();
+  // For RFP 2 the user types the page
+  await request(1).locator("summary").click();
+  const row = request(1).locator(".production-row", { has: page.locator('input[data-index="0"]') });
+  await row.locator("input[type=checkbox]").check();
+  await row.locator("[data-pages]").fill("1");
+  await page.check("#productionFill");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator(".app-dialog button", { hasText: "Download zip" }).click()
+  ]);
+  const zip = info.outputPath("pages.zip");
+  await download.saveAs(zip);
+  const listing = execFileSync("unzip", ["-Z1", zip]).toString().trim().split("\n").sort();
+  expect(listing).toEqual([
+    "Production index.csv",
+    "RFP 1 - Medical records/PLTF-000002 Exhibit 1 Pg 2 - medical.pdf",
+    "RFP 2 - The doctor's notes/PLTF-000001 Exhibit 1 Pg 1 - medical.pdf",
+    "Responses by request.csv"
+  ]);
+  const out = info.outputPath("pages");
+  execFileSync("unzip", ["-q", zip, "-d", out]);
+  const pdf = fs.readFileSync(path.join(out, "RFP 1 - Medical records/PLTF-000002 Exhibit 1 Pg 2 - medical.pdf"), "latin1");
+  expect((pdf.match(/\/Type\s*\/Page\b/g) || []).length).toBe(1);
+  expect(pdf).toContain("PLTF-000002");
+  expect(pdf).not.toContain("PLTF-000001");
+  const saved = await page.evaluate(() => caseData.documentRequests.map(r => [Object.values(r.producedPages || {}), r.response]));
+  expect(saved).toEqual([
+    [[[2]], "Responsive documents are produced as PLTF-000002 (Exhibit 1, Pg 2)."],
+    [[[1]], "Responsive documents are produced as PLTF-000001 (Exhibit 1, Pg 1)."]
+  ]);
+});

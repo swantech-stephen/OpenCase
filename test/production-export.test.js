@@ -188,3 +188,35 @@ test("suggested exhibits wait for the user: accepted ones become links, rejected
   assert.deepEqual(P.requests(data)[1].exhibits, [k2]);
   assert.equal("suggestedExhibits" in data.documentRequests[1], false);
 });
+
+test("a request can be answered by some pages of an exhibit", () => {
+  const data = caseData();
+  data.documents[0].pages = [1, 2, 3, 4, 5].map(n => ({ rawText: `message ${n}` }));
+  data.documentRequests = [{ id: "r1", text: "Produce all texts about the rent.", servedBy: "DEFENDANT" }];
+  const all = P.plan(data);
+  const k1 = P.keyOf(all[0].ex);
+  assert.deepEqual(P.cleanPages(["2", "4-5", 9, "x"], 5), [2, 4, 5]);
+  assert.equal(P.pagesText([5, 2, 3, 3]), "2–3, 5");
+
+  // Suggested with pages; accepting keeps them
+  P.suggestExhibits(data, 1, [{ key: k1, reason: "The texts about March rent", pages: [2, 3, 5] }]);
+  assert.deepEqual(P.requests(data)[0].suggestions, [{ key: k1, reason: "The texts about March rent", pages: [2, 3, 5] }]);
+  P.decideSuggestions(data, 0, { accept: "all" });
+  const r = P.requests(data)[0];
+  assert.deepEqual([r.exhibits, r.pages], [[k1], { [k1]: [2, 3, 5] }]);
+
+  // The part has its own Bates numbers, label and file name, and no original (it can't be split)
+  const part = P.partOf(all[0], r.pages[k1]);
+  assert.deepEqual([part.label, part.batesStart, part.batesEnd, part.fileName, part.originals.length, part.pages.map(p => p.rawText)],
+    ["Exhibit 1, Pg 2–3, 5", "PLTF-000002", "PLTF-000005", "PLTF-000002-000005 Exhibit 1 Pg 2-3, 5 - lease.pdf", 0, ["message 2", "message 3", "message 5"]]);
+  assert.equal(P.responseFor([part]), "Responsive documents are produced as PLTF-000002 through PLTF-000003, PLTF-000005 (Exhibit 1, Pg 2–3, 5).");
+  assert.equal(P.partOf(all[0], [1, 2, 3, 4, 5]), all[0]);   // every page is the whole exhibit
+  assert.equal(P.partOf(all[0], []), all[0]);
+
+  // Back to the whole exhibit, and pages go when the link does
+  P.linkExhibits(data, 1, [], { pages: { [k1]: [] } });
+  assert.deepEqual(P.requests(data)[0].pages, {});
+  P.linkExhibits(data, 1, [], { pages: { [k1]: [4] } });
+  P.linkExhibits(data, 1, [], { remove: [k1] });
+  assert.equal(data.documentRequests[0].producedPages, undefined);
+});

@@ -190,3 +190,44 @@ test("Agent mode runs Ingest on a document and suggests responses it found, for 
   expect(state.rogs).toEqual(["State all damages you claim.", "Identify every witness to the events of April 6, 2026."]);
   expect(state.rfas).toEqual([["Admitted", "Admitted."], ["Pending", ""]]);
 });
+
+test("the agent looks up and answers requests by the numbers the case shows, on each side", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(async () => {
+    const data = createEmptyCase();
+    data.partyRole = "PLAINTIFF";
+    // Our interrogatories and theirs interleaved, one of theirs served as No. 5
+    data.interrogatories = [
+      { id: "o1", text: "Our first question.", servedBy: "PLAINTIFF", status: "Pending", response: "" },
+      { id: "t1", text: "State your name.", servedBy: "DEFENDANT", status: "Pending", response: "" },
+      { id: "o2", text: "Our second question.", servedBy: "PLAINTIFF", status: "Pending", response: "" },
+      { id: "t5", text: "Identify your witnesses.", servedBy: "DEFENDANT", status: "Pending", response: "", number: 5 }
+    ];
+    await idbKeyval.set(caseStorageKey, { caseData: data });
+  });
+  await openApp(page);
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  const results = [];
+  model.script = (toolResults, body) => {
+    const last = body.messages[body.messages.length - 1];
+    if (last.role === "tool") results.push(JSON.parse(last.content));
+    if (toolResults === 0) return sse.toolCalls([["get_discovery_item", { kind: "interrogatories", side: "theirs", number: 5 }]]);
+    if (toolResults === 1) return sse.toolCalls([["suggest_responses", { kind: "interrogatories", side: "theirs", suggestions: [
+      { number: 1, status: "Answered", response: "Pat Pig.", source: "Case caption" },
+      { number: 5, status: "Answered", response: "Hazel Hedgehog.", source: "Timeline" }
+    ] }]]);
+    return sse.text("Drafted both.");
+  };
+  await page.fill("#chatInput", "Answer their interrogatories");
+  await page.press("#chatInput", "Enter");
+  const review = page.locator("dialog.app-dialog", { hasText: "Suggested responses" });
+  await expect(review).toContainText("Identify your witnesses.");
+  await review.getByRole("button", { name: "Add selected" }).click();
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 15_000 });
+
+  expect(results[0]).toMatchObject({ number: 5, side: "theirs", text: "Identify your witnesses.", needsResponse: true });
+  expect(results[1]).toMatchObject({ ok: true, applied: 2, offered: 2 });
+  expect(await page.evaluate(() => caseData.interrogatories.map(i => i.response))).toEqual(["", "Pat Pig.", "", "Hazel Hedgehog."]);
+});

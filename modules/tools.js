@@ -12,7 +12,7 @@ window.CHAT_TOOLS = [
     type: "function",
     function: {
       name: "get_discovery_item",
-      description: "Retrieve a specific discovery item by its 1-based number (e.g., Interrogatory No. 5), or list all items in that discovery set.",
+      description: "Retrieve a discovery request by the number it was served with (as the case's discovery lists show it), or list every request of a kind. Each side numbers its own requests, so give side with a number: theirs (their requests to us, which we respond to) or ours (our requests, which they respond to). suggest_responses uses the same numbers and sides.",
       parameters: {
         type: "object",
         properties: {
@@ -23,7 +23,12 @@ window.CHAT_TOOLS = [
           },
           number: {
             type: "integer",
-            description: "1-based item number (e.g., 5 for Interrogatory No. 5). Omit to list all items in the set."
+            description: "The request's number, e.g. 5 for Interrogatory No. 5. Omit to list all requests of the kind."
+          },
+          side: {
+            type: "string",
+            enum: ["theirs", "ours"],
+            description: "Whose requests: theirs (served on us) or ours (served on them). Omit to list both."
           }
         },
         required: ["kind"]
@@ -301,34 +306,36 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
 
     case "get_discovery_item": {
       if (args.kind === "requestsForAdmission") args.kind = "admissions";
-      if (args.kind === "admissions") {
-        const entries = DiscoveryResponse.entries(caseData, "admissions");
-        if (!entries.length) return { error: "No requests for admission in the case." };
-        const pick = typeof args.number === "number" ? entries[args.number - 1] : null;
-        if (typeof args.number === "number" && !pick) return { error: `Request for admission #${args.number} not found (total: ${entries.length}).` };
-        const show = e => ({ number: e.number, text: e.text, response: e.response, hasResponse: Boolean(e.response) });
-        return pick ? { kind: "admissions", ...show(pick) } : { kind: "admissions", total: entries.length, items: entries.map(show) };
-      }
-      const list = Array.isArray(caseData[args.kind]) ? caseData[args.kind] : [];
-      if (!list.length) return { error: `No items found in ${args.kind}.` };
-
+      if (!DiscoveryResponse.isKind(args.kind)) return { error: "kind must be interrogatories, documentRequests or admissions." };
+      // Numbered per side as served, the same way the case's lists and suggest_responses number them
+      const k = DiscoveryResponse.KINDS[args.kind];
+      const role = caseData.partyRole;
+      const list = Array.isArray(caseData[k.listKey]) ? caseData[k.listKey] : [];
+      const numbers = DiscoveryResponse.servedNumbers(list, role);
+      const all = [];
+      list.forEach((item, i) => {
+        if (!item || typeof item !== "object") return;
+        const text = DiscoveryResponse.requestText(args.kind, item);
+        if (!text) return;
+        const status = DiscoveryResponse.statusOf(args.kind, item);
+        const response = String(item.response || "").trim();
+        all.push({
+          number: numbers[i],
+          side: PartySide.isOurs(item, role) ? "ours" : "theirs",
+          text, status, response,
+          needsResponse: DiscoveryResponse.needsResponse(args.kind, status, response)
+        });
+      });
+      const side = args.side === "ours" || args.side === "theirs" ? args.side : null;
+      const items = side ? all.filter(e => e.side === side) : all;
+      if (!items.length) return { error: `No ${side ? `${side === "ours" ? "of our" : "of their"} ` : ""}${k.plural} in the case.` };
       if (typeof args.number === "number") {
-        const item = list[args.number - 1];
-        if (!item) return { error: `${args.kind} #${args.number} not found (total items: ${list.length}).` };
-        const text = typeof item === "string" ? item : (item.text || "");
-        const response = typeof item === "object" ? (item.response || "") : "";
-        return { kind: args.kind, number: args.number, id: item.id || null, text, response, needsAnswer: !response.trim() };
+        const hits = items.filter(e => e.number === args.number);
+        if (!hits.length) return { error: `${k.itemLabel} No. ${args.number} not found${side ? ` among ${side === "ours" ? "our" : "their"} requests` : ""}. Numbers: ${items.map(e => `${e.side} ${e.number}`).join(", ")}.` };
+        if (hits.length > 1) return { kind: args.kind, matches: hits, note: "Both sides have a request with this number; give side to pick one." };
+        return { kind: args.kind, ...hits[0] };
       }
-
-      return {
-        kind: args.kind,
-        total: list.length,
-        items: list.map((it, i) => ({
-          number: i + 1,
-          text: typeof it === "string" ? it : (it.text || ""),
-          hasResponse: Boolean(typeof it === "object" && (it.response || "").trim())
-        }))
-      };
+      return { kind: args.kind, total: items.length, items: items.map(({ number, side: who, text, status, needsResponse }) => ({ number, side: who, text, status, needsResponse })) };
     }
 
     case "get_exhibit": {
@@ -439,15 +446,17 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
           number: r.number,
           text: r.text,
           response: r.response,
-          linkedExhibits: r.exhibits.map(k => byKey.get(k)).filter(Boolean).map(e => ({
+          linkedExhibits: r.exhibits.filter(k => byKey.has(k)).map(k => [k, byKey.get(k)]).map(([k, e]) => ({
             exhibit: e.label,
+            pageCount: e.pages.length,
+            ...(r.pages[k] ? { pagesProduced: ProductionExport.pagesText(r.pages[k]) } : {}),
             file: ProductionExport.sourceOf(e.ex),
             bates: e.batesEnd && e.batesEnd !== e.batesStart ? `${e.batesStart} – ${e.batesEnd}` : e.batesStart,
             originalStored: e.originals.length > 0,
             ...(produced.get(ProductionExport.keyOf(e.ex))?.requests.has(r.number) ? { alreadyProduced: true } : {}),
             ...(ProductionExport.privilegeOf(e.ex) ? { withheld: ProductionExport.privilegeOf(e.ex) } : {})
           })),
-          ...(r.suggestions.length ? { suggestedNotYetAccepted: r.suggestions.map(x => ({ exhibit: byKey.get(x.key)?.label || x.key, reason: x.reason })) } : {})
+          ...(r.suggestions.length ? { suggestedNotYetAccepted: r.suggestions.map(x => ({ exhibit: byKey.get(x.key)?.label || x.key, reason: x.reason, ...(x.pages ? { pages: ProductionExport.pagesText(x.pages) } : {}) })) } : {})
         }))
       };
     }
