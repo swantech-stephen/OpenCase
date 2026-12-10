@@ -29,6 +29,7 @@ window.buildPageViewerDialog = function buildPageViewerDialog() {
         ${button("fit", "fit", "Fit page to window", "0")}
         ${button("rotate", "rotate-cw", "Rotate 90 degrees", "R")}
         ${button("annotate", "annotate", "Annotate this page")}
+        ${button("forensics", "search", "Check photo: metadata, edits and reverse search")}
         <span class="pv-sep" aria-hidden="true"></span>
         <a class="btn-action btn-icon" data-pv="download" download hidden>${icon("download")}</a>
         ${button("close", "close", "Close", "Esc")}
@@ -48,7 +49,8 @@ window.buildPageViewerDialog = function buildPageViewerDialog() {
     download: part("download"),
     buttons: {
       prev: part("prev"), next: part("next"), zoomOut: part("zoom-out"), zoomIn: part("zoom-in"),
-      fit: part("fit"), rotate: part("rotate"), annotate: part("annotate"), close: part("close")
+      fit: part("fit"), rotate: part("rotate"), annotate: part("annotate"),
+      forensics: part("forensics"), close: part("close")
     },
     tools: part("tools")
   };

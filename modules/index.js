@@ -223,6 +223,8 @@ import "./contradictions.js";
 import "./open-contradictions.js";
 import "./case-map.js";
 import "./open-case-map.js";
+import "./photo-forensics.js";
+import "./open-photo-forensics.js";
 import "./migrate-claim-to-counts.js";
 import "./migrate-exhibits-to-grouped-format.js";
 import "./move-answer-page.js";
