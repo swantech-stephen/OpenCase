@@ -2,3 +2,5 @@
 .discovery-main .request-exhibits { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; font-size: 0.85rem; color: var(--text-muted); }
 .discovery-main .request-exhibits strong { color: var(--text); font-weight: 600; }
 .discovery-main .request-exhibits-review { font-size: 0.8rem; }
+.discovery-main .request-exhibits-none { font-style: italic; }
+.discovery-main .request-exhibits-actions { display: inline-flex; gap: 6px; margin-left: auto; }

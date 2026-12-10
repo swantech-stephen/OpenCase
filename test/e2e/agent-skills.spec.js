@@ -140,3 +140,54 @@ test("Suggest evidence on one of their RFPs asks the agent about that request, f
   await rows.nth(0).locator(".request-exhibits .exhibit-tag").click();
   await expect(page.locator('.exhibit-card[data-ref-index="0"] .page-card[data-ref-page="1"]')).toHaveClass(/action-highlight/);
 });
+
+test("Link evidence on one of their RFPs picks its exhibits and pages, and reviews the agent's suggestions, right there", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.setInputFiles("#fileInput", [fixture("medical.pdf"), fixture("notes.txt")]);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 2, null, { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    caseData.partyRole = "PLAINTIFF";
+    caseData.documentRequests = [
+      { id: "a", text: "Produce all medical records.", response: "", servedBy: "DEFENDANT", status: "Pending" },
+      { id: "b", text: "Produce your notes.", response: "", servedBy: "DEFENDANT", status: "Pending" }
+    ];
+    const [m, n] = CaseDocs.exhibits(caseData).map(ex => ProductionExport.keyOf(ex));
+    ProductionExport.suggestExhibits(caseData, 2, [{ key: n, reason: "The notes asked for" }, { key: m, reason: "Mentions notes" }]);
+    renderAll();
+  });
+  const rows = page.locator(".timeline-item").filter({ has: page.locator(".btn-link-evidence") });
+  await expect(rows).toHaveCount(2);
+
+  // RFP 1: tick Exhibit 1, page 2 only
+  await rows.nth(0).locator(".btn-link-evidence").click();
+  let dialog = page.locator("dialog[open]");
+  await expect(dialog).toContainText("Evidence for RFP 1");
+  const ex1 = dialog.locator(".production-row").filter({ hasText: "Exhibit 1" });
+  await ex1.locator("input[type=checkbox]").check();
+  await ex1.locator("[data-pages]").fill("2");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(rows.nth(0).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 1, Pg 2"]);
+
+  // RFP 2: the agent's suggestions come first; accept one, reject the other
+  await expect(rows.nth(1).locator(".request-exhibits")).toContainText("2 suggested · review");
+  await rows.nth(1).locator(".request-exhibits-review").click();
+  dialog = page.locator("dialog[open]");
+  const suggested = dialog.locator(".production-row.is-suggested");
+  await expect(suggested).toHaveCount(2);
+  await suggested.filter({ hasText: "Exhibit 2" }).locator("input[type=checkbox]").check();
+  await suggested.filter({ hasText: "Exhibit 1" }).locator("[data-reject]").click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(rows.nth(1).locator(".request-exhibits .exhibit-tag")).toHaveText(["Exhibit 2"]);
+  await expect(rows.nth(1).locator(".request-exhibits-review")).toHaveCount(0);
+
+  const saved = await page.evaluate(() => {
+    const ids = new Map(CaseDocs.exhibits(caseData).map(ex => [ex.uid, ex.id]));
+    return caseData.documentRequests.map(r => ({ linked: (r.producedExhibits || []).map(k => ids.get(k)), pages: Object.values(r.producedPages || {}), rejected: (r.rejectedExhibits || []).map(k => ids.get(k)), pending: (r.suggestedExhibits || []).length }));
+  });
+  expect(saved).toEqual([
+    { linked: ["Exhibit 1"], pages: [[2]], rejected: [], pending: 0 },
+    { linked: ["Exhibit 2"], pages: [], rejected: ["Exhibit 1"], pending: 0 }
+  ]);
+});
