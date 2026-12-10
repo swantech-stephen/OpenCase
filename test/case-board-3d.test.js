@@ -4,26 +4,26 @@ const T = require("../modules/case-board-3d");
 
 const card = (id, type, x, y) => ({ id, type, x, y });
 
-test("depth by kind puts claims in front and exhibits at the back", () => {
+test("depth by kind puts exhibits in front and claims at the back", () => {
   const cards = [card("a", "count", 0, 0), card("b", "element", 0, 0), card("c", "event", 0, 0), card("d", "exhibit", 0, 0)];
   const z = T.depths(cards, [], "kind");
-  assert.ok(z.get("a") < z.get("b") && z.get("b") < z.get("c") && z.get("c") < z.get("d"));
+  assert.ok(z.get("a") > z.get("b") && z.get("b") > z.get("c") && z.get("c") > z.get("d"));
 });
 
 test("depth by date orders dated cards and gives undated ones their neighbours' date", () => {
   const cards = [card("e1", "event", 0, 0), card("e2", "event", 0, 0), card("x", "exhibit", 0, 0), card("n", "note", 0, 0)];
   const dates = { e1: Date.parse("2024-01-01"), e2: Date.parse("2024-12-31") };
   const z = T.depths(cards, [{ from: "x", to: "e2" }], "date", { dateOf: c => (dates[c.id] != null ? dates[c.id] : NaN) });
-  assert.ok(z.get("e1") < z.get("e2"));
+  assert.ok(z.get("e1") > z.get("e2"), "the latest is in front");
   assert.strictEqual(z.get("x"), z.get("e2"));
-  assert.ok(z.get("n") > z.get("e2"), "a card with no date at all sits at the back");
+  assert.ok(z.get("n") > z.get("e1"), "a card with no date at all sits at the back");
 });
 
-test("depth by connections puts hubs in front", () => {
+test("depth by connections puts hubs at the back", () => {
   const cards = ["h", "a", "b", "c"].map(id => card(id, "note", 0, 0));
   const links = ["a", "b", "c"].map(id => ({ from: "h", to: id }));
   const z = T.depths(cards, links, "links");
-  assert.ok(z.get("h") < z.get("a"));
+  assert.ok(z.get("h") > z.get("a"));
 });
 
 test("turning the board changes which lines cross, and the best angle finds fewer crossings", () => {

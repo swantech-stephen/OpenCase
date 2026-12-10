@@ -42,16 +42,16 @@ test("turn the case board in 3D to untangle crossing lines", async ({ page }) =>
   expect(await transformOf(".board-card.type-count")).toMatch(/scale/);
   await expect(board.locator(".board-3d-crossings")).toHaveText(/line/);
 
-  // Claims sit in front of exhibits... and facts behind elements: the front card scales up, the back one down
+  // Facts sit in front of claims: the front card scales up, the back one down
   const scale = sel => board.locator(sel).first().evaluate(el => Number(/scale\(([\d.]+)\)/.exec(el.style.transform)[1]));
   await page.evaluate(() => caseBoard3DView("front"));
-  expect(await scale(".board-card.type-count")).toBeGreaterThan(await scale(".board-card.type-event"));
+  expect(await scale(".board-card.type-event")).toBeGreaterThan(await scale(".board-card.type-count"));
 
-  // By date: the earliest fact is in front of the latest
+  // By date: the latest fact is in front of the earliest
   await board.getByLabel("What sets each card's depth").selectOption("date");
   const early = await scale('.board-card.type-event:has-text("signed the lease")');
   const late = await scale('.board-card.type-event:has-text("stopped paying")');
-  expect(early).toBeGreaterThan(late);
+  expect(late).toBeGreaterThan(early);
 
   // Shift+drag turns the board, inverted: right turns it left, down tips it back
   const angle = () => page.evaluate(() => [caseBoard3DSettings().rotY, caseBoard3DSettings().rotX, CaseBoard.boardOf(caseData).view.x]);
