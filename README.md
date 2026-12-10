@@ -28,11 +28,30 @@ One click produces a standard, served-ready zip: each document once, named by Ba
 
 ## See the whole case at once
 
-The case board puts claims, elements, facts, exhibits and discovery on one canvas. Connect what proves what, expand any card to read it or flip through its pages, and arrange it all to keep lines from crossing.
+The **case board** is a war room for your proof. Every claim and the elements you must prove, every fact, exhibit, interrogatory and request for production, on one canvas, connected by what *proves*, *supports* or *contradicts* what, down to the page.
 
-![The case board with claims, elements, facts and exhibits connected](docs/screenshots/case-board.png)
+![The case board: four claims, their elements, and the facts, exhibits and discovery behind each, connected](docs/screenshots/case-board.png)
 
-The proof chart turns it into a checklist for trial: every element of every claim, what proves it, what cuts against it, and the next step to close each gap.
+- **Arrange it in one click.** Fewest crossings, by claim, flow, mind map or timeline. Layouts run in the background, so even a board with hundreds of cards never freezes the page.
+- **Status at a glance.** Each element shows *Admitted*, *Supported*, *Disputed* or *No proof yet*, and each fact its answer status.
+- **The agent builds it with you.** Its suggested connections show dashed, each with a reason, until you accept them.
+
+**Focus on one claim** and see only what proves it, two steps out: the elements, the facts behind them, and the discovery that cuts against them.
+
+![Focus on Count 1: its elements and the facts and discovery that prove or contradict each](docs/screenshots/case-board-focus.png)
+
+<table>
+<tr>
+<td width="38%"><img src="docs/screenshots/case-board-card.png" alt="An exhibit card opened up on the board: description, page thumbnails with the cited page marked, and its connections"></td>
+<td><b>Open any card</b> to read it in place: an exhibit's description, its pages as thumbnails with the cited pages marked (click one to open the viewer), and every connection.<br><br><b>Search, minimap and saved views</b> keep a big board navigable: "Count I proof" or "Opening" is one click away.</td>
+</tr>
+</table>
+
+**Go 3D** when the lines get tangled. Cards keep their places and get depth by kind, by date or by how connected they are, so crossing lines pass in front of and behind each other. **Best angle** turns it to where the fewest lines cross.
+
+![The same board in 3D: cards at different depths, lines passing in front of and behind each other](docs/screenshots/case-board-3d.png)
+
+The **proof chart** turns it into a checklist for trial: every element of every claim, what proves it, what cuts against it, and the next step to close each gap.
 
 ![The proof chart listing each element's status and evidence](docs/screenshots/proof-chart.png)
 
