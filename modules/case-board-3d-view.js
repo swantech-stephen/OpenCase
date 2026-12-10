@@ -1,6 +1,6 @@
 // Function Module: the case board's 3D view. Cards keep their place across the board; depth comes from the chosen
 // axis (kind, date or connections), and the board can be turned so crossing lines pass in front of or behind each
-// other. Drag the background to turn, Shift+drag to pan, scroll to zoom. The math is in case-board-3d.js.
+// other. Shift+drag to turn, drag to pan or move a card, scroll to zoom. The math is in case-board-3d.js.
 
 window.caseBoard3DSettings = function caseBoard3DSettings() {
   return CaseBoard3D.settingsOf(CaseBoard.boardOf(caseData));
@@ -163,6 +163,6 @@ window.caseBoard3DBarHtml = function caseBoard3DBarHtml() {
       </select>
     </label>
     <button type="button" class="btn" onclick="caseBoard3DReset()">Reset</button>
-    <span class="muted board-3d-hint">Drag to turn · Shift+drag to pan · <span class="board-3d-angle">turned ${Math.round(t.rotY)}°, tipped ${Math.round(t.rotX)}°</span> · <span class="board-3d-crossings" aria-live="polite"></span></span>
+    <span class="muted board-3d-hint">Shift+drag to turn · drag to pan or move a card · <span class="board-3d-angle">turned ${Math.round(t.rotY)}°, tipped ${Math.round(t.rotX)}°</span> · <span class="board-3d-crossings" aria-live="polite"></span></span>
   </div>`;
 };

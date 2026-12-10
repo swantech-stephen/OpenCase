@@ -42,26 +42,63 @@ test("turn the case board in 3D to untangle crossing lines", async ({ page }) =>
   expect(await transformOf(".board-card.type-count")).toMatch(/scale/);
   await expect(board.locator(".board-3d-crossings")).toHaveText(/line/);
 
-  // Claims sit in front of exhibits... and facts behind elements: the front card scales up, the back one down
+  // Facts sit in front of claims: the front card scales up, the back one down
   const scale = sel => board.locator(sel).first().evaluate(el => Number(/scale\(([\d.]+)\)/.exec(el.style.transform)[1]));
   await page.evaluate(() => caseBoard3DView("front"));
-  expect(await scale(".board-card.type-count")).toBeGreaterThan(await scale(".board-card.type-event"));
+  expect(await scale(".board-card.type-event")).toBeGreaterThan(await scale(".board-card.type-count"));
 
-  // By date: the earliest fact is in front of the latest
+  // By date: the latest fact is in front of the earliest
   await board.getByLabel("What sets each card's depth").selectOption("date");
   const early = await scale('.board-card.type-event:has-text("signed the lease")');
   const late = await scale('.board-card.type-event:has-text("stopped paying")');
-  expect(early).toBeGreaterThan(late);
+  expect(late).toBeGreaterThan(early);
 
-  // Dragging the background turns the board
-  const before = await page.evaluate(() => caseBoard3DSettings().rotY);
+  // Shift+drag turns the board, inverted: right turns it left, down tips it back
+  const angle = () => page.evaluate(() => [caseBoard3DSettings().rotY, caseBoard3DSettings().rotX, CaseBoard.boardOf(caseData).view.x]);
+  const [y0, x0, pan0] = await angle();
   const vp = await board.locator(".board-viewport").boundingBox();
-  await page.mouse.move(vp.x + 20, vp.y + vp.height - 20);
+  // A spot on the background with no card on it
+  const spot = await page.evaluate(({ x, y, width: w, height: h }) => {
+    for (let py = y + 10; py < y + h - 10; py += 20) for (let px = x + 10; px < x + w - 10; px += 20) {
+      const el = document.elementFromPoint(px, py);
+      if (el && el.closest(".board-viewport") && !el.closest(".board-card, .board-link-label")) return { x: px, y: py };
+    }
+    return null;
+  }, vp);
+  await page.keyboard.down("Shift");
+  await page.mouse.move(spot.x, spot.y);
   await page.mouse.down();
-  await page.mouse.move(vp.x + 220, vp.y + vp.height - 20, { steps: 6 });
+  await page.mouse.move(spot.x + 200, spot.y + 60, { steps: 6 });
   await page.mouse.up();
-  const after = await page.evaluate(() => caseBoard3DSettings().rotY);
-  expect(after - before).toBeGreaterThan(40);
+  await page.keyboard.up("Shift");
+  const [y1, x1, pan1] = await angle();
+  expect(y0 - y1).toBeGreaterThan(40);
+  expect(x1 - x0).toBeGreaterThan(10);
+  expect(pan1).toBe(pan0);
+  // A plain drag on the background pans, without turning
+  const spot2 = await page.evaluate(({ x, y, width: w, height: h }) => {
+    for (let py = y + 10; py < y + h - 10; py += 20) for (let px = x + 10; px < x + w - 10; px += 20) {
+      const el = document.elementFromPoint(px, py);
+      if (el && el.closest(".board-viewport") && !el.closest(".board-card, .board-link-label")) return { x: px, y: py };
+    }
+    return null;
+  }, vp);
+  await page.mouse.move(spot2.x, spot2.y);
+  await page.mouse.down();
+  await page.mouse.move(spot2.x + 100, spot2.y, { steps: 4 });
+  await page.mouse.up();
+  const [y2, , pan2] = await angle();
+  expect(y2).toBe(y1);
+  expect(pan2 - pan1).toBeGreaterThan(50);
+  // Dragging a card moves its 3D place only
+  const flatBefore = await page.evaluate(() => CaseBoard.boardOf(caseData).cards.map(c => [c.x, c.y]));
+  const claim = await board.locator(".board-card.type-count .board-card-title").first().boundingBox();
+  await page.mouse.move(claim.x + 10, claim.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(claim.x + 90, claim.y + 45, { steps: 5 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => Object.keys(caseBoard3DSettings().pos).length)).toBe(1);
+  expect(await page.evaluate(() => CaseBoard.boardOf(caseData).cards.map(c => [c.x, c.y]))).toEqual(flatBefore);
 
   // Best angle never leaves more crossings than the current one; spreading keeps the flat board's positions
   const flat = await page.evaluate(() => CaseBoard.boardOf(caseData).cards.map(c => [c.x, c.y]));
