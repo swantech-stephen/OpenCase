@@ -56,6 +56,7 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 
 ## And more
 
+- **Ctrl+K** to run any command or search the whole case
 - **Full-size page viewer** with zoom, annotations and the original file
 - **Depositions**: search transcripts, quote with page:line cites, draft outlines
 - **People** in the case, linked to every page that mentions them

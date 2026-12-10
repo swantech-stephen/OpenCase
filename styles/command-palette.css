@@ -1,0 +1,46 @@
+/* Ctrl+K command palette (see modules/command-palette.js) */
+.command-palette {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(70vh, 640px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 520;
+}
+.command-palette-input { width: 100%; font-size: 1rem; }
+.command-palette-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+.command-palette-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.command-palette-item.is-selected { background: var(--accent-soft); outline: 1px solid var(--border-strong); }
+.command-palette-item.is-result { flex-direction: column; gap: 2px; }
+.command-palette-item.is-none { cursor: default; color: var(--text-muted); }
+.command-palette-item.is-more { color: var(--accent); }
+.command-palette-label { font-weight: 500; }
+.command-palette-group-tag { margin-left: auto; font-size: 0.8rem; }
+.command-palette-snippet { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.command-palette-snippet mark { background: var(--warning-bg); color: var(--warning); }
+.command-palette-group {
+  margin-top: 8px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.command-palette-hint { margin: 0; font-size: 0.75rem; }
