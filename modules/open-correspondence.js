@@ -16,7 +16,7 @@ window.openCorrespondence = async function openCorrespondence() {
     const due = new Set(Correspondence.followUpsDue(caseData, today).map(x => x.id));
     const rows = Correspondence.sorted(caseData);
     wrap.innerHTML = `
-      <form class="corr-form" aria-label="${editing ? "Edit entry" : "New entry"}">
+      <div class="corr-form" role="group" aria-label="${editing ? "Edit entry" : "New entry"}">
         <div class="corr-grid">
           <label>Date <input type="date" class="field-input" name="date" value="${esc(e.date || "")}"></label>
           <label>Kind <select class="field-input" name="type">${Object.entries(Correspondence.TYPES).map(([v, l]) => `<option value="${v}"${e.type === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -34,10 +34,10 @@ window.openCorrespondence = async function openCorrespondence() {
           <label>The letter itself <select class="field-input" name="record"><option value="">(none)</option>${exhibits.map(x => `<option value="${esc(x.uid || "")}"${x.uid && x.uid === e.record ? " selected" : ""}>${esc(x.id)}${x.userDescription ? `: ${esc(x.userDescription.slice(0, 50))}` : ""}</option>`).join("")}</select></label>
         </div>
         <div class="corr-actions">
-          <button type="submit" class="btn btn-primary">${editing ? "Save entry" : "Add entry"}</button>
+          <button type="button" class="btn btn-primary" data-save>${editing ? "Save entry" : "Add entry"}</button>
           ${editing ? `<button type="button" class="btn" data-cancel>Cancel</button>` : ""}
         </div>
-      </form>
+      </div>
       <h3 class="corr-heading">Log</h3>
       ${rows.length ? `<ul class="corr-list">${rows.map(x => `
         <li class="corr-entry" data-entry="${esc(x.id)}">
@@ -59,12 +59,13 @@ window.openCorrespondence = async function openCorrespondence() {
       </div>` : ""}`;
   };
 
-  wrap.addEventListener("submit", ev => {
-    ev.preventDefault();
-    const f = ev.target;
+  // The dialog wraps its content in a form, so this is a plain group: a nested <form> would be dropped on redraw
+  const save = () => {
+    const f = {};
+    wrap.querySelectorAll(".corr-form [name]").forEach(el => { if (el.name !== "req") f[el.name] = el; });
     const entry = {
       date: f.date.value, type: f.type.value, method: f.method.value, with: f.with.value, topic: f.topic.value, summary: f.summary.value,
-      requests: [...f.querySelectorAll('input[name="req"]:checked')].map(i => i.value),
+      requests: [...wrap.querySelectorAll('.corr-form input[name="req"]:checked')].map(i => i.value),
       extendedTo: f.extendedTo.value, followUp: f.followUp.value, record: f.record.value
     };
     if (!entry.topic.trim() && !entry.summary.trim()) { notify("Add a topic or what was said.", "info"); return; }
@@ -74,8 +75,12 @@ window.openCorrespondence = async function openCorrespondence() {
     saveCaseState();
     renderAll();
     draw();
+  };
+  wrap.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" && ev.target.matches('.corr-form input:not([type="checkbox"])')) { ev.preventDefault(); save(); }
   });
   wrap.addEventListener("click", async ev => {
+    if (ev.target.closest("[data-save]")) { save(); return; }
     const id = ev.target.closest("[data-entry]")?.dataset.entry;
     if (ev.target.closest("[data-edit]")) { editing = id; draw(); wrap.querySelector('input[name="topic"]')?.focus(); }
     else if (ev.target.closest("[data-cancel]")) { editing = null; draw(); }

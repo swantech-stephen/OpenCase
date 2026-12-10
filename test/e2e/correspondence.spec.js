@@ -23,10 +23,17 @@ test("log a conference, extend a request and draft the certificate", async ({ pa
   await expect(page.locator(".corr-entry")).toContainText("extended to 2026-07-15");
   expect(await page.evaluate(() => caseData.documentRequests[0].extendedTo)).toBe("2026-07-15");
 
+  // Editing after a redraw (the form must survive it)
+  await page.locator(".corr-entry").getByRole("button", { name: "Edit" }).click();
+  await page.locator('.corr-form input[name="topic"]').fill("late and incomplete responses");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.locator(".corr-entry")).toContainText("late and incomplete responses");
+  await expect(page.locator(".corr-entry")).toHaveCount(1);
+
   await page.getByRole("button", { name: "Make conference certificate" }).click();
   const draft = await page.evaluate(() => ({ title: caseData.drafts[0].title, html: caseData.drafts[0].html || caseData.drafts[0].content || "" }));
   expect(draft.title).toBe("Certificate of Good-Faith Conference");
-  expect(draft.html).toMatch(/On 2026-06-01, counsel .*Ms\. Wolf.*late responses/);
+  expect(draft.html).toMatch(/On 2026-06-01, counsel .*Ms\. Wolf.*late and incomplete responses/);
 
   await page.waitForTimeout(1500);
   await page.reload();
