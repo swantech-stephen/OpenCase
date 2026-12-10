@@ -126,3 +126,8 @@ body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z
 /* Arranging: cards glide to their new places; the lines fade out until they've landed */
 .board-stage.is-arranging .board-card { transition: left 0.38s ease, top 0.38s ease; }
 .board-stage.is-arranging .board-links, .board-stage.is-arranging .board-link-label { opacity: 0; transition: opacity 0.1s; }
+
+/* The exhibit pages a link cites ("Pg 2–3"): opens the page; editable on a selected link */
+.board-link-pages { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: inherit; font: inherit; font-size: 0.9em; padding: 0 4px; margin-left: 2px; cursor: pointer; }
+.board-link-pages:hover { border-color: var(--border-strong); }
+.board-link-pages-input { font: inherit; font-size: 0.9em; width: 7em; padding: 0 4px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }

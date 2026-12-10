@@ -129,3 +129,38 @@ test("the agent links by reference: confirmed links count, suggestions wait, and
   assert.ok(view.items.some(i => i.ref === fact && i.onBoard));
   assert.ok(view.items.some(i => !i.onBoard));
 });
+
+test("links cite exhibit pages: from the reference or given, checked, merged and shown in the proof chart", () => {
+  const c = {
+    partyRole: "PLAINTIFF",
+    counts: [{ id: "c1", title: "Breach of contract" }],
+    documents: [{ id: "Exhibit 1", tags: ["evidence"], description: "The invoices", pages: [{}, {}, {}, {}] }],
+    interrogatories: [{ id: "i1", text: "Do you admit you were paid?", servedBy: "PLAINTIFF", response: "Yes, on May 1." }]
+  };
+  B.addElement(c, "c1", "We performed");
+  assert.deepEqual(B.parsePages("Pg 2, 4, 6–7"), [2, 4, 6, 7]);
+  assert.equal(B.pagesText([1, 2, 3, 5]), "Pg 1–3, 5");
+
+  const first = B.linkRefs(c, { from: "Exhibit 1, Pg 2-3", to: "Count 1 element 1", type: "proves" }, { confirmed: true });
+  assert.deepEqual([first.status, first.from], ["added", "Exhibit 1, Pg 2–3"]);
+  assert.equal(B.linkRefs(c, { from: "Exhibit 1", to: "Count 1 element 1", type: "proves", pages: [9] }, { confirmed: true }).error, "Exhibit 1 has 4 pages; there is no page 9.");
+  assert.equal(B.linkRefs(c, { from: "Ex. 1 p. 4", to: "Count 1 element 1", type: "proves" }, { confirmed: true }).status, "pages added");
+  assert.equal(B.linkRefs(c, { from: "Count 1", to: "Count 1 element 1", type: "related", pages: [1] }).error, "Pages are for an exhibit: one end of the link must be an exhibit.");
+  B.linkRefs(c, { from: "Our Interrogatory 1", to: "Count 1 element 1", type: "proves" }, { confirmed: true });
+
+  const el = B.proofChart(c)[0].elements[0];
+  assert.deepEqual(el.exhibits, ["Exhibit 1, Pg 2–4: The invoices"]);
+  assert.deepEqual(el.discovery, ["Our Interrogatory 1: Do you admit you were paid? Answer: Yes, on May 1."]);
+  const view = B.agentView(c);
+  assert.equal(view.links.find(l => l.from === "Exhibit 1").pages, "Pg 2–4");
+  assert.deepEqual(view.items.find(i => i.ref === "Our Interrogatory 1").response, "Yes, on May 1.");
+  assert.equal(view.items.find(i => i.ref === "Exhibit 1").pages, 4);
+});
+
+test("the agent's item list shares its room between kinds, so discovery isn't crowded out", () => {
+  const c = { partyRole: "PLAINTIFF", timeline: Array.from({ length: 400 }, (_, i) => ({ event: `Fact ${i}` })), interrogatories: [{ text: "Q1", servedBy: "DEFENDANT" }, { text: "Q2", servedBy: "DEFENDANT" }] };
+  const view = B.agentView(c);
+  assert.ok(view.items.some(i => i.ref === "Their Interrogatory 2"));
+  assert.equal(view.items.length, 240);
+  assert.equal(view.moreItems, 162);
+});

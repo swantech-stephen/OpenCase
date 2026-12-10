@@ -373,7 +373,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
         const out = CaseBoard.linkRefs(caseData, spec, { confirmed });
         if (out.status === "error" || out.status === "unchanged") run.edits -= 1;   // nothing changed, so it doesn't count
         results.push(out);
-        if (out.status === "added" || out.status === "accepted") made.push(`${out.from} ${out.type} ${out.to}`);
+        if (out.status === "added" || out.status === "accepted" || out.status === "pages added") made.push(`${out.from} ${out.type} ${out.to}`);
       }
       if (!made.length) return { result: { results }, step: null };
       if (typeof renderCaseBoard === "function") renderCaseBoard();

@@ -219,7 +219,7 @@
   }
 
   /** Connects two cards. `proposed` marks a link the agent suggested, shown dashed until accepted. */
-  function connect(caseData, fromId, toId, type = "supports", { note = "", proposed = false } = {}) {
+  function connect(caseData, fromId, toId, type = "supports", { note = "", proposed = false, pages = null } = {}) {
     const board = boardOf(caseData);
     if (fromId === toId || !board.cards.some(c => c.id === fromId) || !board.cards.some(c => c.id === toId)) return null;
     const kind = LINK_IDS.includes(type) ? type : "supports";
@@ -228,11 +228,59 @@
       same.type = kind;
       if (note) same.note = clip(note, 300);
       if (!proposed) delete same.proposed;
+      const merged = cleanPages([...(same.pages || []), ...(pages || [])]);
+      if (merged.length) same.pages = merged;
       return same;
     }
-    const link = { id: newId("link"), from: fromId, to: toId, type: kind, ...(note ? { note: clip(note, 300) } : {}), ...(proposed ? { proposed: true } : {}) };
+    const cited = cleanPages(pages);
+    const link = { id: newId("link"), from: fromId, to: toId, type: kind, ...(note ? { note: clip(note, 300) } : {}), ...(proposed ? { proposed: true } : {}), ...(cited.length ? { pages: cited } : {}) };
     board.links.push(link);
     return link;
+  }
+
+  /** Page numbers (1-based), unique and sorted */
+  function cleanPages(pages) {
+    return [...new Set((Array.isArray(pages) ? pages : []).map(Number).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+  }
+
+  /** "Pg 3", "Pg 3–5", "Pg 2, 4, 6–7" for page numbers */
+  function pagesText(pages) {
+    const list = cleanPages(pages);
+    if (!list.length) return "";
+    const runs = [];
+    list.forEach(n => {
+      const last = runs[runs.length - 1];
+      if (last && n === last[1] + 1) last[1] = n; else runs.push([n, n]);
+    });
+    return `Pg ${runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}`;
+  }
+
+  /** The exhibit card a link's pages belong to (its exhibit end; the "from" end when both are exhibits), or null */
+  function pagesCard(caseData, link) {
+    const board = boardOf(caseData);
+    const ends = [link.from, link.to].map(id => board.cards.find(c => c.id === id)).filter(c => c && c.type === "exhibit");
+    return ends[0] || null;
+  }
+
+  /** Sets the exhibit pages a link cites (empty: the whole exhibit). */
+  function setLinkPages(caseData, linkId, pages) {
+    const link = boardOf(caseData).links.find(l => l.id === linkId);
+    if (!link) return false;
+    const list = cleanPages(pages);
+    if (list.length) link.pages = list; else delete link.pages;
+    return true;
+  }
+
+  /** Reads "3", "3-5", "Pg 2, 4, 6–7" into page numbers */
+  function parsePages(text) {
+    const out = [];
+    str(text).replace(/\b(?:pgs?|pages?|pp?)\.?/gi, " ").split(/[,;&]|\band\b/).forEach(part => {
+      const m = /(\d+)\s*(?:[-–—]|to)\s*(\d+)/.exec(part) || /(\d+)/.exec(part);
+      if (!m) return;
+      const a = Number(m[1]), b = Number(m[2] || m[1]);
+      for (let n = Math.min(a, b); n <= Math.max(a, b) && n - Math.min(a, b) < 500; n++) out.push(n);
+    });
+    return cleanPages(out);
   }
 
   function removeLink(caseData, linkId) {
@@ -297,9 +345,17 @@
    */
   function proofChart(caseData) {
     const board = boardOf(caseData);
-    const label = c => { const d = describe(caseData, c); return `${d.label}: ${d.title}`; };
     return counts(caseData).map((count, ci) => {
       const elements = board.elements.filter(e => e.countKey === count.id).map(el => {
+        const elCard = cardOf(board, "element", el.id);
+        // "Exhibit 2, Pg 3–4: the invoice" when the link cites pages
+        const label = c => {
+          const d = describe(caseData, c);
+          const link = elCard && board.links.find(l => !l.proposed && ((l.from === c.id && l.to === elCard.id) || (l.to === c.id && l.from === elCard.id)));
+          const pg = link && c.type === "exhibit" && link.pages ? pagesText(link.pages) : "";
+          const answer = (c.type === "interrogatory" || c.type === "request") && d.detail ? ` Answer: ${d.detail}` : "";
+          return `${d.label}${pg ? `, ${pg}` : ""}: ${d.title}${answer}`;
+        };
         const s = elementStatus(caseData, el.id);
         const group = type => s.support.filter(c => c.type === type && !s.admitted.includes(c)).map(label);
         return {
@@ -362,7 +418,13 @@
    * "Interrogatory 5" / "Their Request 2" / "Our Request 1", "Note 2". Returns { type, key } or null.
    */
   function resolveRef(caseData, ref) {
-    const text = str(ref).trim().toLowerCase().replace(/\s+/g, " ");
+    let text = str(ref).trim().toLowerCase().replace(/\s+/g, " ");
+    // "Exhibit 3, Pg 2", "Exhibit 3 pages 2-4", "Exhibit 3 p. 5": the exhibit, with the pages cited
+    const pg = /^(.*?)[,\s]+(?:pgs?|pages?|pp?)\.?\s*(\d[\d\s,;–—-]*(?:(?:and|to)\s*\d+)*)$/.exec(text);
+    if (pg && /^(?:exhibit|ex\.?|exh\.?) /.test(pg[1])) {
+      const hit = resolveRef(caseData, pg[1].replace(/^(?:ex|exh)\.? /, "exhibit "));
+      return hit ? { ...hit, pages: parsePages(pg[2]) } : null;
+    }
     const items = catalog(caseData);
     let m = /^count (\d+) element (\d+)$/.exec(text);
     if (m) {
@@ -392,7 +454,7 @@
     if (!hit) return { error: `"${str(ref)}" not found. Use 'Fact 4', 'Exhibit 3', 'Their Interrogatory 2', 'Our Request 1', 'Count 1', 'Count 1 element 2', a person's name or 'Note 1' (get_case_board lists them).` };
     const card = add ? addCard(caseData, hit.type, hit.key) : cardOf(boardOf(caseData), hit.type, hit.key);
     if (!card) return { error: `${str(ref)} isn't on the board.` };
-    return { card, label: describe(caseData, card).label };
+    return { card, label: describe(caseData, card).label, pages: hit.pages || [] };
   }
 
   /** The link between two references (either direction), or null */
@@ -407,26 +469,42 @@
    * Connects two references. `confirmed` makes an accepted link (and accepts a matching suggestion); otherwise it is
    * a suggestion shown dashed. Returns { status: "added" | "accepted" | "unchanged" | "error", from, to, type, error }.
    */
-  function linkRefs(caseData, { from, to, type, note } = {}, { confirmed = false } = {}) {
+  function linkRefs(caseData, { from, to, type, note, pages } = {}, { confirmed = false } = {}) {
     const kind = LINK_IDS.includes(type) ? type : "supports";
     const a = cardForRef(caseData, from);
     if (a.error) return { status: "error", error: a.error };
     const b = cardForRef(caseData, to);
     if (b.error) return { status: "error", error: b.error };
     if (a.card.id === b.card.id) return { status: "error", error: "A card can't be linked to itself." };
-    const out = { from: a.label, to: b.label, type: kind };
+    // The pages cited: given, or from "Exhibit 3, Pg 2"; checked against the exhibit's page count
+    const exhibitEnd = a.card.type === "exhibit" ? a : b.card.type === "exhibit" ? b : null;
+    let cited = cleanPages(Array.isArray(pages) ? pages : parsePages(pages));
+    if (!cited.length && exhibitEnd) cited = exhibitEnd.pages || [];
+    if (cited.length && !exhibitEnd) return { status: "error", error: "Pages are for an exhibit: one end of the link must be an exhibit." };
+    if (cited.length) {
+      const ex = docs().exhibits(caseData).find(x => x.uid === exhibitEnd.card.key);
+      const count = ex && Array.isArray(ex.pages) ? ex.pages.length : 0;
+      const bad = cited.filter(n => n > count);
+      if (count && bad.length) return { status: "error", error: `${exhibitEnd.label} has ${count} page${count === 1 ? "" : "s"}; there is no page ${bad.join(", ")}.` };
+    }
+    const pg = cited.length ? pagesText(cited) : "";
+    const out = { from: a.label + (pg && exhibitEnd === a ? `, ${pg}` : ""), to: b.label + (pg && exhibitEnd === b ? `, ${pg}` : ""), type: kind };
     const board = boardOf(caseData);
     const same = board.links.find(l => l.from === a.card.id && l.to === b.card.id && l.type === kind);
     if (same) {
+      const before = (same.pages || []).join();
+      const merged = cleanPages([...(same.pages || []), ...cited]);
+      if (merged.length) same.pages = merged;
+      if (note && !same.note) same.note = clip(note, 300);
       if (confirmed && same.proposed) { delete same.proposed; return { ...out, status: "accepted" }; }
-      return { ...out, status: "unchanged" };
+      return { ...out, status: merged.join() !== before ? "pages added" : "unchanged" };
     }
-    connect(caseData, a.card.id, b.card.id, kind, { note: str(note), proposed: !confirmed });
+    connect(caseData, a.card.id, b.card.id, kind, { note: str(note), proposed: !confirmed, pages: cited });
     return { ...out, status: "added" };
   }
 
   /** What's on the board and what could go on it, for the agent */
-  function agentView(caseData, { maxItems = 150 } = {}) {
+  function agentView(caseData, { maxItems = 240 } = {}) {
     const board = boardOf(caseData);
     const label = c => describe(caseData, c).label;
     const byId = new Map(board.cards.map(c => [c.id, c]));
@@ -435,12 +513,20 @@
       const a = byId.get(l.from), b = byId.get(l.to);
       return l.type === "related" && a && b && a.type === "element" && b.type === "count";
     };
-    const items = catalog(caseData).filter(i => i.type !== "element");
+    const all = catalog(caseData).filter(i => i.type !== "element");
+    // Share the room between kinds, so a long chronology doesn't crowd out the discovery (kept in the case's order)
+    const kinds = [...new Set(all.map(i => i.type))];
+    const keep = new Set();
+    for (let round = 0; keep.size < Math.min(maxItems, all.length); round++) {
+      kinds.forEach(k => { const next = all.filter(i => i.type === k)[round]; if (next && keep.size < maxItems) keep.add(next); });
+    }
+    const items = all.filter(i => keep.has(i));
+    const discovery = [...listOf(caseData, "interrogatories"), ...listOf(caseData, "documentRequests")];
     return {
       ...summary(caseData),
       links: board.links.filter(l => !isPartOf(l)).map(l => ({
         from: byId.get(l.from) ? label(byId.get(l.from)) : "?", to: byId.get(l.to) ? label(byId.get(l.to)) : "?",
-        type: l.type, ...(l.note ? { note: l.note } : {}), ...(l.proposed ? { suggestion: true } : {})
+        type: l.type, ...(l.pages ? { pages: pagesText(l.pages) } : {}), ...(l.note ? { note: l.note } : {}), ...(l.proposed ? { suggestion: true } : {})
       })),
       notes: board.notes.map((n, i) => ({ ref: `Note ${i + 1}`, text: n.text })),
       items: items.slice(0, maxItems).map(i => {
@@ -448,10 +534,16 @@
         if (i.type === "event") {
           const ev = events(caseData).find(e => e.uid === i.key);
           if (ev && ev.status && ev.status !== "Pending") out.response = ev.status;
+        } else if (i.type === "interrogatory" || i.type === "request") {
+          const it = discovery.find(x => x.id === i.key);
+          if (it && str(it.response).trim()) out.response = clip(it.response, 160);
+        } else if (i.type === "exhibit") {
+          const ex = docs().exhibits(caseData).find(x => x.uid === i.key);
+          if (ex && Array.isArray(ex.pages)) out.pages = ex.pages.length;
         }
         return out;
       }),
-      ...(items.length > maxItems ? { moreItems: items.length - maxItems } : {})
+      ...(all.length > items.length ? { moreItems: all.length - items.length, note: "Some items aren't listed; refer to them by ref anyway (e.g. 'Fact 210', 'Their Interrogatory 14')." } : {})
     };
   }
 
@@ -475,7 +567,7 @@
   }
 
   return {
-    CARD_TYPES, LINK_TYPES, STATUSES, ELEMENT_LIBRARY,
+    CARD_TYPES, LINK_TYPES, STATUSES, ELEMENT_LIBRARY, pagesText, parsePages, pagesCard, setLinkPages,
     boardOf, catalog, describe, addCard, removeCard, moveCard, addElement, setElementText, suggestedElements,
     addNote, setNoteText, connect, removeLink, acceptLink, prune, elementStatus, proofChart, gapAdvice, autoLayout,
     resolveRef, summary, uidOf, cardForRef, linkBetween, linkRefs, agentView

@@ -24,7 +24,7 @@ window.openCaseBoard = function openCaseBoard(tab) {
     // Escape closes the board (the focused element may have been redrawn away, so listen on the document)
     document.addEventListener("keydown", ev => {
       if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented) return;
-      if (document.querySelector(".board-link-menu, dialog.app-dialog[open]")) return;
+      if (document.querySelector(".board-link-menu, dialog[open]")) return;   // a dialog over the board (the page viewer too) takes Esc first
       if (ev.target.closest && ev.target.closest(".chat-widget-panel")) return;   // Esc in the chat is the chat's
       closeCaseBoard();
     });
@@ -162,10 +162,16 @@ window.caseBoardLinkLabelsHtml = function caseBoardLinkLabelsHtml() {
   return board.links.filter(l => shown.has(l.from) && shown.has(l.to) && !isPartOf(l)).map(l => {
     const type = CaseBoard.LINK_TYPES.find(t => t.id === l.type) || CaseBoard.LINK_TYPES[1];
     const selected = caseBoardUI.selectedLink === l.id;
+    // The exhibit pages the link cites: a button each run opens the page; a selected link can change them
+    const exCard = CaseBoard.pagesCard(caseData, l);
+    const pagesBtn = exCard && l.pages && l.pages.length
+      ? `<button type="button" class="board-link-pages" data-action="open-pages" title="View ${esc(CaseBoard.pagesText(l.pages))} of the exhibit">${esc(CaseBoard.pagesText(l.pages))}</button>` : "";
+    const pagesEdit = selected && exCard && !l.proposed
+      ? `<input type="text" class="board-link-pages-input" data-action="link-pages" value="${esc((l.pages || []).join(", "))}" placeholder="pages, e.g. 2-3" aria-label="Exhibit pages this link cites" size="8">` : "";
     return `<div class="board-link-label link-${l.type}${l.proposed ? " is-proposed" : ""}${selected ? " is-selected" : ""}" data-link="${l.id}" title="${esc(l.note || type.help)}">
-      <button type="button" class="board-link-name" data-action="select-link">${esc(type.label)}${l.proposed ? " ?" : ""}</button>
+      <button type="button" class="board-link-name" data-action="select-link">${esc(type.label)}${l.proposed ? " ?" : ""}</button>${selected && !l.proposed ? "" : pagesBtn}
       ${l.proposed ? `<button type="button" class="board-mini" data-action="accept-link" title="Accept the agent's suggestion" aria-label="Accept">✓</button><button type="button" class="board-mini" data-action="remove-link" title="Reject it" aria-label="Reject">✕</button>`
-        : selected ? `<select class="board-link-type" data-action="link-type" aria-label="Kind of link">${CaseBoard.LINK_TYPES.map(t => `<option value="${t.id}"${t.id === l.type ? " selected" : ""}>${esc(t.label)}</option>`).join("")}</select><button type="button" class="board-mini" data-action="remove-link" aria-label="Delete link">✕</button>` : ""}
+        : selected ? `${pagesEdit}<select class="board-link-type" data-action="link-type" aria-label="Kind of link">${CaseBoard.LINK_TYPES.map(t => `<option value="${t.id}"${t.id === l.type ? " selected" : ""}>${esc(t.label)}</option>`).join("")}</select><button type="button" class="board-mini" data-action="remove-link" aria-label="Delete link">✕</button>` : ""}
     </div>`;
   }).join("");
 };
@@ -278,10 +284,22 @@ window.caseBoardWire = function caseBoardWire(root) {
         renderCaseBoard();
         break;
       case "accept-link": CaseBoard.acceptLink(caseData, linkId); caseBoardChanged(); break;
+      case "open-pages": {
+        const link = board.links.find(l => l.id === linkId);
+        const card = link && CaseBoard.pagesCard(caseData, link);
+        const idx = card ? CaseDocs.exhibits(caseData).findIndex(ex => ex.uid === card.key) : -1;
+        if (idx >= 0 && link.pages && link.pages.length) openPageViewer("exhibit", idx, link.pages[0] - 1, ev.target);
+        break;
+      }
       case "remove-link": CaseBoard.removeLink(caseData, linkId); caseBoardUI.selectedLink = null; caseBoardChanged(); break;
     }
   });
   viewport.addEventListener("change", ev => {
+    if (ev.target.dataset.action === "link-pages") {
+      CaseBoard.setLinkPages(caseData, ev.target.closest(".board-link-label").dataset.link, CaseBoard.parsePages(ev.target.value));
+      caseBoardChanged();
+      return;
+    }
     if (ev.target.dataset.action !== "link-type") return;
     const link = board.links.find(l => l.id === ev.target.closest(".board-link-label").dataset.link);
     if (link) { link.type = ev.target.value; caseBoardChanged(); }
