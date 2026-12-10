@@ -20,6 +20,11 @@ window.caseBoard3DDateOf = function caseBoard3DDateOf(card) {
   return NaN;
 };
 
+// The links as plain data (to send to the worker)
+window.caseBoard3DLinks = function caseBoard3DLinks() {
+  return CaseBoard.boardOf(caseData).links.map(l => ({ from: l.from, to: l.to }));
+};
+
 // The cards as 3D points, with their real sizes
 window.caseBoard3DPoints = function caseBoard3DPoints(root) {
   const board = CaseBoard.boardOf(caseData);
@@ -108,10 +113,11 @@ window.caseBoard3DView = function caseBoard3DView(which) {
 };
 
 // Turns the board to the angle where the fewest lines cross
-window.caseBoard3DBestAngle = function caseBoard3DBestAngle({ quiet = false } = {}) {
+window.caseBoard3DBestAngle = async function caseBoard3DBestAngle({ quiet = false } = {}) {
   const root = document.getElementById("caseBoard");
   if (!root) return null;
-  const best = CaseBoard3D.bestAngle(caseBoard3DPoints(root), CaseBoard.boardOf(caseData).links);
+  const best = await caseBoardJob("bestAngle", { pts: caseBoard3DPoints(root), links: caseBoard3DLinks() }, "Finding the best angle");
+  if (!best) return null;
   caseBoard3DSet({ rotX: best.rotX, rotY: best.rotY });
   if (!quiet) notify(best.crossings ? `Turned to the angle with the fewest crossings: ${best.crossings} left.` : "Turned to an angle where no lines cross.", "success");
   return best;
@@ -119,16 +125,17 @@ window.caseBoard3DBestAngle = function caseBoard3DBestAngle({ quiet = false } = 
 
 // Spreads cards apart across the board with each card's depth kept, then finds the best angle. The flat board
 // keeps its own arrangement.
-window.caseBoard3DSpread = function caseBoard3DSpread() {
+window.caseBoard3DSpread = async function caseBoard3DSpread() {
   const root = document.getElementById("caseBoard");
   if (!root) return null;
-  const links = CaseBoard.boardOf(caseData).links;
+  const links = caseBoard3DLinks();
   const before = root.caseBoard3D ? CaseBoard3D.crossings(root.caseBoard3D, links) : null;
+  const out = await caseBoardJob("spread3d", { pts: caseBoard3DPoints(root), links }, "Spreading the board out in 3D");
+  if (!out) return null;
   const t = caseBoard3DSettings();
-  const { pos } = CaseBoard3D.spreadOut(caseBoard3DPoints(root), links);
-  t.pos = Object.assign({}, t.pos, pos);
-  renderCaseBoard();
-  const best = caseBoard3DBestAngle({ quiet: true });
+  t.pos = Object.assign({}, t.pos, out.pos);
+  const best = out.best;
+  caseBoard3DSet({ rotX: best.rotX, rotY: best.rotY });
   caseBoardFit();
   notify(`Spread out in 3D: ${best.crossings} ${best.crossings === 1 ? "line crosses" : "lines cross"}${before != null ? ` (was ${before})` : ""}. The flat board is unchanged.`, "success");
   return { before, after: best.crossings };

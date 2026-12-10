@@ -127,6 +127,7 @@ window.renderCaseBoard = function renderCaseBoard() {
     caseBoardApplySearch();
     caseBoardDrawMinimap();
   }
+  caseBoardRestoreProgress();
 };
 
 // --- Cards ------------------------------------------------------------------------------------------
@@ -653,12 +654,16 @@ window.caseBoardFit = function caseBoardFit() {
 
 // Arranges the board with the cards' real sizes, moving them to their new places in a short animation, and says
 // how many lines still cross
-window.caseBoardArrange = function caseBoardArrange(mode, { quiet = false } = {}) {
+window.caseBoardArrange = async function caseBoardArrange(mode, { quiet = false } = {}) {
   if (!mode) return null;
   const root = document.getElementById("caseBoard");
   const sizes = {};
   root?.querySelectorAll(".board-card").forEach(el => { sizes[el.dataset.card] = { w: el.offsetWidth, h: el.offsetHeight }; });
-  const out = CaseBoard.autoLayout(caseData, mode, sizes);
+  // Worked out in the background (a big board takes a few seconds), with a progress bar across the board
+  const input = Object.assign(CaseBoard.layoutInput(caseData, sizes), { mode });
+  const out = await caseBoardJob("arrange", input, mode === "best" ? "Finding the cleanest arrangement" : "Arranging the board");
+  if (!out) return null;   // cancelled
+  CaseBoard.applyLayout(caseData, out.positions);
   // In 3D the new arrangement replaces any 3D spread, and cards jump straight to it
   const three = CaseBoard3D.settingsOf(CaseBoard.boardOf(caseData));
   if (three.on) three.pos = {};
@@ -671,12 +676,14 @@ window.caseBoardArrange = function caseBoardArrange(mode, { quiet = false } = {}
       const el = root.querySelector(`.board-card[data-card="${c.id}"]`);
       if (el) { el.style.left = `${c.x}px`; el.style.top = `${c.y}px`; }
     });
-    setTimeout(() => { stage.classList.remove("is-arranging"); caseBoardFit(); }, 420);
-  } else {
+    await new Promise(r => setTimeout(r, 420));
+    stage.classList.remove("is-arranging");
+    caseBoardFit();
+  } else if (root && !root.hidden) {
     renderCaseBoard();
     caseBoardFit();
   }
-  if (!quiet && out) {
+  if (!quiet) {
     const name = (CaseBoardLayout.LAYOUTS.find(l => l.id === out.layout) || {}).label || out.layout;
     const lines = out.crossings ? `${out.crossings} crossing line${out.crossings === 1 ? "" : "s"}` : "no crossing lines";
     const behind = out.throughCards ? `, ${out.throughCards} running behind a card` : "";

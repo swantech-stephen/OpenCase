@@ -467,6 +467,39 @@
    * Arranges the cards: "best" (fewest crossing lines), "claims", "flow", "mindmap", "spread", "timeline" or "kind"
    * (see case-board-layout.js). `sizes` maps card id → { w, h } as drawn. Returns { layout, crossings, throughCards }.
    */
+  /**
+   * What the layouts need, as plain data (for arranging in a Web Worker): each card's rank (a fact's date, else
+   * its place in the case) and the claim an element belongs to.
+   */
+  function layoutInput(caseData, sizes = {}) {
+    const board = boardOf(caseData);
+    const countList = counts(caseData);
+    const evs = events(caseData);
+    const items = catalog(caseData);
+    const order = new Map(items.map((it, i) => [`${it.type}:${it.key}`, i]));
+    const elementOf = new Map(board.elements.map(e => [e.id, e]));
+    const ranks = {}, countOf = {};
+    board.cards.forEach(card => {
+      let r;
+      if (card.type === "event") {
+        const e = evs.find(x => x.uid === card.key);
+        const t = e ? Date.parse(str(e.date)) : NaN;
+        r = Number.isNaN(t) ? 1e15 + (order.get(`event:${card.key}`) || 0) : t;
+      } else r = order.has(`${card.type}:${card.key}`) ? order.get(`${card.type}:${card.key}`) : 1e9;
+      ranks[card.id] = r;
+      if (card.type === "element" && elementOf.get(card.key)) countOf[card.id] = elementOf.get(card.key).countKey;
+    });
+    return {
+      board: { cards: board.cards.map(c => ({ id: c.id, type: c.type, key: c.key, x: c.x, y: c.y })), links: board.links.map(l => ({ from: l.from, to: l.to })) },
+      ranks, countOf, countKeys: countList.map(c => c.id), sizes
+    };
+  }
+
+  /** Puts the cards where an arrangement (from layoutInput / CaseBoardLayout.arrangeData) placed them */
+  function applyLayout(caseData, positions) {
+    boardOf(caseData).cards.forEach(c => { const p = positions && positions[c.id]; if (p) { c.x = p.x; c.y = p.y; } });
+  }
+
   function autoLayout(caseData, mode = "claims", sizes = {}) {
     const board = boardOf(caseData);
     const countList = counts(caseData);
@@ -721,7 +754,7 @@
     neighborhood, searchCards, saveView, removeView, applyView,
     CARD_TYPES, LINK_TYPES, STATUSES, ELEMENT_LIBRARY, pagesText, parsePages, pagesCard, setLinkPages,
     boardOf, catalog, describe, addCard, removeCard, moveCard, addElement, setElementText, suggestedElements,
-    addNote, setNoteText, connect, removeLink, acceptLink, prune, elementStatus, proofChart, gapAdvice, autoLayout,
+    addNote, setNoteText, connect, removeLink, acceptLink, prune, elementStatus, proofChart, gapAdvice, autoLayout, layoutInput, applyLayout,
     resolveRef, summary, uidOf, cardForRef, linkBetween, linkRefs, agentView, expandedDetail, setExpanded
   };
 });

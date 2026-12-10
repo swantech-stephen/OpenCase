@@ -491,7 +491,15 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
     case "arrange_board": {
       const layout = CaseBoardLayout.IDS.includes(args.layout) ? args.layout : "best";
       const open = document.getElementById("caseBoard") && !document.getElementById("caseBoard").hidden;
-      const out = open ? caseBoardArrange(layout, { quiet: true }) : CaseBoard.autoLayout(caseData, layout);
+      let out = open ? await caseBoardArrange(layout, { quiet: true }) : null;
+      if (!out) {
+        // Board closed (or the arranging was cancelled): arrange in the background without the board's sizes
+        const res = await caseBoardJob("arrange", Object.assign(CaseBoard.layoutInput(caseData), { mode: layout }), "Arranging the board");
+        if (!res) return fail("Arranging was cancelled.");
+        CaseBoard.applyLayout(caseData, res.positions);
+        saveCaseState();
+        out = res;
+      }
       const name = (CaseBoardLayout.LAYOUTS.find(l => l.id === out.layout) || {}).label || out.layout;
       return {
         result: { arranged: out.layout, crossingLines: out.crossings, linesBehindCards: out.throughCards },

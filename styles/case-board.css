@@ -191,3 +191,9 @@ body.case-board-open .chat-launcher, body.case-board-open .chat-widget-panel { z
 .board-minimap .mm-view { fill: var(--accent-soft); fill-opacity: 0.35; stroke: var(--accent); stroke-width: 2px; }
 @media (max-width: 700px) { .board-minimap { width: 120px; height: 90px; } }
 @media print { .board-minimap { display: none; } }
+
+/* Progress of slow board work (arranging, 3D spread), across the top of the board */
+.case-board .board-progress { position: relative; flex: none; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 3px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 0.85em; }
+.case-board .board-progress-fill { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width 0.2s ease; }
+.case-board .board-progress-text { color: var(--text); }
+.case-board .board-progress-cancel { margin-left: auto; }

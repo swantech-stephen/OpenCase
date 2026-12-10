@@ -68,7 +68,7 @@ Under a protective order, open **Confidentiality** in the same dialog and design
 - **Mind map**: each claim in the middle of its own map, its elements around it and their evidence around those.
 - **Spread out**: each connected group of cards drawn together and the groups packed side by side.
 - **Timeline**: facts left to right by date, with what each connects to beneath it.
-- **By kind**: a column for each kind of card.
+Every arrangement uses the cards' real sizes, so nothing overlaps, and cards glide to their new places. Arranging (and **Best angle** and **Spread in 3D**) runs in the background, so the page never freezes: a bar across the top of the board shows the progress, and **Cancel** stops it and leaves the cards where they were.
 
 Every arrangement uses the cards' real sizes, so nothing overlaps, and cards glide to their new places.
 

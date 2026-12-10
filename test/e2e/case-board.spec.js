@@ -26,6 +26,7 @@ test("build a claim's proof on the board and read it in the proof chart", async 
   await board.getByRole("button", { name: "Add to board" }).click();
   await board.locator(".board-palette-group", { hasText: "Facts" }).getByRole("button", { name: "Add all" }).click();
   await expect(board.locator(".board-card.type-event")).toHaveCount(2);
+  await expect(board.locator(".board-progress")).toHaveCount(0);
   await expect(board.locator(".board-stage.is-arranging")).toHaveCount(0);   // cards have landed
   const fact = board.locator(".board-card.type-event", { hasText: "signed the lease" });
   const element = board.locator(".board-card.type-element", { hasText: "A valid contract existed" });

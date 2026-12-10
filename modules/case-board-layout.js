@@ -37,23 +37,43 @@
    * element order, fact date, exhibit number), countOf(card) → the claim key an element belongs to, countKeys:
    * the claims in order }. `sizes` maps card id → { w, h } as measured; missing ones use W × H.
    */
-  function arrange(board, mode, info = {}, sizes = {}) {
+  // `onProgress(fraction)` is told how far along it is (the untangling is the slow part on a big board)
+  function arrange(board, mode, info = {}, sizes = {}, onProgress = null) {
     const layout = IDS.includes(mode) ? mode : "claims";
     const g = graph(board, info, sizes);
     if (!g.cards.length) return { board, layout, ...score(g) };
+    const report = typeof onProgress === "function" ? onProgress : () => {};
     if (layout === "best") {
       // Every arrangement that keeps the claims readable, each untangled; the lowest score wins
       let best = null;
-      ["flow", "claims", "mindmap", "spread"].forEach(id => {
+      ["flow", "claims", "mindmap", "spread"].forEach((id, i) => {
+        g.report = f => report((i + f) / 4);
         runLayout(g, id);
         const sc = score(g);
         if (!best || sc.cost < best.sc.cost) best = { id, sc, at: g.cards.map(c => [c.x, c.y]) };
       });
       g.cards.forEach((c, i) => { c.x = best.at[i][0]; c.y = best.at[i][1]; });
+      report(1);
       return { board, layout: best.id, ...best.sc };
     }
+    g.report = report;
     runLayout(g, layout);
+    report(1);
     return { board, layout, ...score(g) };
+  }
+
+  /**
+   * The same from plain data that can be sent to a Web Worker: { board: { cards, links }, ranks: { id: n },
+   * countOf: { id: countKey }, countKeys, sizes }. Returns { layout, crossings, throughCards, positions: { id: {x, y} } }.
+   */
+  function arrangeData(input, mode, onProgress) {
+    const ranks = input.ranks || {}, countOf = input.countOf || {};
+    const board = { cards: (input.board.cards || []).map(c => Object.assign({}, c)), links: input.board.links || [] };
+    const info = { rank: c => (ranks[c.id] != null ? ranks[c.id] : NaN), countOf: c => countOf[c.id] || null, countKeys: input.countKeys || [] };
+    const out = arrange(board, mode, info, input.sizes || {}, onProgress);
+    const positions = {};
+    board.cards.forEach(c => { positions[c.id] = { x: c.x, y: c.y }; });
+    return { layout: out.layout, crossings: out.crossings, throughCards: out.throughCards, positions };
   }
 
   function runLayout(g, layout) {
@@ -82,10 +102,13 @@
   function graph(board, info, sizes) {
     const cards = board.cards.slice();
     const byId = new Map(cards.map(c => [c.id, c]));
-    const size = c => {
+    // Each card's size, worked out once (asked for millions of times while untangling)
+    const sized = new Map(cards.map(c => {
       const s = sizes && sizes[c.id];
-      return { w: s && s.w > 0 ? s.w : W, h: s && s.h > 0 ? s.h : H };
-    };
+      return [c, { w: s && s.w > 0 ? s.w : W, h: s && s.h > 0 ? s.h : H }];
+    }));
+    const fallback = { w: W, h: H };
+    const size = c => sized.get(c) || fallback;
     const adj = new Map(cards.map(c => [c.id, new Set()]));
     (board.links || []).forEach(l => {
       if (!byId.has(l.from) || !byId.has(l.to) || l.from === l.to) return;
@@ -467,6 +490,7 @@
       g.cards.forEach(c => g.adj.get(c.id).forEach(o => { if (g.added.get(c.id) < g.added.get(o)) g.links.push([c, g.byId.get(o)]); }));
       g.linksAt = new Map(g.cards.map(c => [c.id, []]));
       g.links.forEach(l => { g.linksAt.get(l[0].id).push(l); g.linksAt.get(l[1].id).push(l); });
+      g.linkIndex = new Map(g.links.map((l, i) => [l, i]));
     }
     return g.links;
   };
@@ -475,16 +499,25 @@
   /** Two straight links cross (links sharing a card don't count) */
   function cross(g, l1, l2) {
     if (l1[0] === l2[0] || l1[0] === l2[1] || l1[1] === l2[0] || l1[1] === l2[1]) return false;
-    const p1 = centre(g, l1[0]), p2 = centre(g, l1[1]), p3 = centre(g, l2[0]), p4 = centre(g, l2[1]);
-    return orient(p1, p2, p3) * orient(p1, p2, p4) < 0 && orient(p3, p4, p1) * orient(p3, p4, p2) < 0;
+    // Plain numbers rather than point objects: this runs millions of times on a big board
+    const s1 = g.size(l1[0]), s2 = g.size(l1[1]), s3 = g.size(l2[0]), s4 = g.size(l2[1]);
+    const x1 = l1[0].x + s1.w / 2, y1 = l1[0].y + s1.h / 2, x2 = l1[1].x + s2.w / 2, y2 = l1[1].y + s2.h / 2;
+    const x3 = l2[0].x + s3.w / 2, y3 = l2[0].y + s3.h / 2, x4 = l2[1].x + s4.w / 2, y4 = l2[1].y + s4.h / 2;
+    // Links whose boxes don't meet can't cross (most pairs on a big board)
+    if (Math.max(x1, x2) < Math.min(x3, x4) || Math.max(x3, x4) < Math.min(x1, x2) ||
+        Math.max(y1, y2) < Math.min(y3, y4) || Math.max(y3, y4) < Math.min(y1, y2)) return false;
+    const o = (ax, ay, bx, by, cx, cy) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+    return o(x1, y1, x2, y2, x3, y3) * o(x1, y1, x2, y2, x4, y4) < 0 && o(x3, y3, x4, y4, x1, y1) * o(x3, y3, x4, y4, x2, y2) < 0;
   }
 
   /** A link runs behind a card that isn't one of its ends (the card is shrunk a little, so grazing doesn't count) */
   function through(g, l, c) {
     if (l[0] === c || l[1] === c) return false;
-    const p = centre(g, l[0]), q = centre(g, l[1]);
+    const sp = g.size(l[0]), sq = g.size(l[1]);
+    const p = { x: l[0].x + sp.w / 2, y: l[0].y + sp.h / 2 }, q = { x: l[1].x + sq.w / 2, y: l[1].y + sq.h / 2 };
     const s = g.size(c), pad = 8;
     const x1 = c.x + pad, y1 = c.y + pad, x2 = c.x + s.w - pad, y2 = c.y + s.h - pad;
+    if (Math.max(p.x, q.x) < x1 || Math.min(p.x, q.x) > x2 || Math.max(p.y, q.y) < y1 || Math.min(p.y, q.y) > y2) return false;
     let t0 = 0, t1 = 1;
     const dx = q.x - p.x, dy = q.y - p.y;
     for (const [pp, qq] of [[-dx, p.x - x1], [dx, x2 - p.x], [-dy, p.y - y1], [dy, y2 - p.y]]) {
@@ -518,7 +551,8 @@
     set.forEach(c => g.linksAt.get(c.id).forEach(l => touched.add(l)));
     let cost = 0;
     touched.forEach(l => {
-      links.forEach(o => { if (o !== l && (!touched.has(o) || links.indexOf(o) < links.indexOf(l)) && cross(g, l, o)) cost += COST.crossing; });
+      const li = g.linkIndex.get(l);
+      links.forEach(o => { if (o !== l && (!touched.has(o) || g.linkIndex.get(o) < li) && cross(g, l, o)) cost += COST.crossing; });
       g.cards.forEach(c => { if (through(g, l, c)) cost += COST.through; });
       cost += len(g, l) * COST.length;
     });
@@ -536,11 +570,15 @@
     const links = linksOf(g);
     if (!links.length) return;
     const movable = g.cards.filter(c => g.linksAt.get(c.id).length);
-    const budget = 400000;   // pair checks, so a huge board still arranges quickly
+    // Pair checks allowed: each costs about (links at both cards) × (links + cards), so a big board gets fewer
+    // checks and still arranges in a few seconds
+    const perCheck = 2 * ((4 * links.length) / Math.max(1, movable.length)) * (links.length + g.cards.length) + 2 * links.length;
+    const budget = Math.max(1500, Math.min(400000, Math.round(3e7 / perCheck)));
     let checks = 0;
     for (let round = 0; round < 6; round++) {
       let improved = false;
       for (let i = 0; i < movable.length; i++) {
+        if (g.report) g.report(Math.min(0.99, Math.max((round + i / movable.length) / 6, checks / budget)));
         for (let j = i + 1; j < movable.length; j++) {
           const a = movable[i], b = movable[j];
           if (!may(a, b, g) || ++checks > budget) continue;
@@ -617,5 +655,5 @@
     return score(graph(board, {}, sizes));
   }
 
-  return { LAYOUTS, IDS, arrange, overlaps, measure };
+  return { LAYOUTS, IDS, arrange, arrangeData, overlaps, measure };
 });
