@@ -266,6 +266,7 @@
 @import "./styles/discovery-numbering.css";
 @import "./styles/case-history.css";
 @import "./styles/case-board.css";
+@import "./styles/summary-judgment.css";
 @import "./styles/duplicate-files.css";
 @import "./styles/ai-auto-run.css";
 @import "./styles/agent-limits.css";
