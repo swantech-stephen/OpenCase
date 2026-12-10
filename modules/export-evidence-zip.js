@@ -78,6 +78,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
           </details>`).join("")}
       </div>
       <label class="production-row production-fill"><input type="checkbox" id="productionFill" checked> Fill in empty responses with the Bates numbers produced for each request (“Responsive documents are produced as PLTF-000001 through …”)</label>
+      <label class="production-row"><input type="checkbox" id="productionUnlinked"> Also produce the evidence not linked to any request (each once, Bates-numbered, listed in the index as not linked to a request)</label>
       <label class="production-row"><input type="checkbox" id="productionFolders"> Also copy each document into a folder per request (only if opposing counsel asked for it: documents answering several requests appear more than once)</label>
     </div>
     <fieldset class="production-list production-exhibits" aria-label="Exhibits to produce" ${requests.length ? "hidden" : ""}>
@@ -233,6 +234,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
     format,
     fill: forRequests && form.querySelector("#productionFill").checked,
     layout: forRequests && form.querySelector("#productionFolders").checked ? "folders" : "single",
+    includeUnlinked: forRequests && form.querySelector("#productionUnlinked").checked,
     supplemental: Boolean(form.querySelector("#productionSupplemental")?.checked)
   });
   notify(outcome.message, outcome.ok && !outcome.fellBack.length ? "info" : "error");
@@ -257,7 +259,7 @@ window.exportEvidenceZip = async function exportEvidenceZip() {
  * "pdf" or "both"; `fill` fills each empty response with what was produced. Used by the dialog and the chat agent.
  * Returns { ok, message, exhibits, files, fellBack, filled, answered, requests, zipName }.
  */
-window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false, layout = "single" } = {}) {
+window.runProduction = async function runProduction({ forRequests = false, exhibits = null, format = "originals", fill = false, supplemental = false, layout = "single", includeUnlinked = false } = {}) {
   const single = layout !== "folders";
   if (!["originals", "stamped", "pdf", "both"].includes(format)) format = "originals";
   const all = ProductionExport.plan(caseData);
@@ -318,6 +320,16 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     if (!chosen.length) return fail("No exhibits were selected.");
   }
 
+  // The rest of the evidence, when asked for: each produced once, whole, linked to no request ("Other documents"
+  // with folders). Privileged exhibits still go out as slip sheets and redacted ones redacted.
+  let unlinked = [];
+  if (forRequests && includeUnlinked) {
+    const linked = new Set(requests.flatMap(r => r.exhibits));
+    unlinked = all.filter((e, i) => !linked.has(keys[i]));
+    unlinked.forEach(e => { e.requests = []; if (!single) folders.set(e, ["Other documents"]); });
+    chosen = [...chosen, ...unlinked].sort((a, b) => a.index - b.index || (a.pageNumbers ? a.pageNumbers[0] : 0) - (b.pageNumbers ? b.pageNumbers[0] : 0));
+  }
+
   // A supplemental production leaves out what earlier productions already held (#114)
   let alreadyProduced = [];
   if (supplemental) {
@@ -329,7 +341,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
     if (!chosen.length) return fail("Everything selected has already been produced. Untick Supplemental to produce it again.");
     if (forRequests && !single) {
       const highest = Math.max(1, ...requests.map(r => r.number));
-      chosen.forEach(e => folders.set(e, requests.filter(r => e.requests.includes(r.number)).map(r => ProductionExport.folderFor(r.number, r.text, highest))));
+      chosen.forEach(e => folders.set(e, e.requests.length ? requests.filter(r => e.requests.includes(r.number)).map(r => ProductionExport.folderFor(r.number, r.text, highest)) : ["Other documents"]));
     }
   }
 
@@ -404,6 +416,8 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   if (withheld.length) notes.push(`${withheld.map(e => e.label).join(", ")} ${withheld.length === 1 ? "was" : "were"} withheld as privileged: a slip sheet takes ${withheld.length === 1 ? "its" : "their"} place, and Privilege log.csv lists ${withheld.length === 1 ? "it" : "them"}.`);
   if (stats.redacted && stats.redacted.length) notes.push(`${stats.redacted.join(", ")} ${stats.redacted.length === 1 ? "was" : "were"} produced as PDF with the redactions burned in (not the original), and Privilege log.csv lists the redacted pages.`);
   if (stats.unstamped.length) notes.push(`Couldn't stamp the original PDF of ${stats.unstamped.join(", ")} (it may be encrypted or damaged), so it was produced unstamped.`);
+  const unlinkedLeft = unlinked.filter(e => chosen.includes(e));
+  if (unlinkedLeft.length) notes.push(`Also produced ${unlinkedLeft.length} exhibit${unlinkedLeft.length === 1 ? "" : "s"} not linked to any request (${unlinkedLeft.map(e => e.label).join(", ")}).`);
   if (forRequests && single) notes.push("Each document is in the zip once; Responses by request.csv and the responses cite its Bates numbers for every request it answers.");
   if (stats.partial && stats.partial.length) notes.push(`${stats.partial.join("; ")}: only those pages answer ${stats.partial.length === 1 ? "its request" : "their requests"}, so ${stats.partial.length === 1 ? "they were" : "each was"} produced as a Bates-stamped PDF of the pages (an original can't be split).`);
   if (stats.fellBack.length) notes.push(`No stored original for ${stats.fellBack.join(", ")}, so ${stats.fellBack.length === 1 ? "it was" : "they were"} produced as Bates-stamped PDF${stats.fellBack.length === 1 ? "" : "s"} of the pages.`);
@@ -411,7 +425,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   const doubled = DuplicateFiles.inProduction(caseData, chosen.map(e => e.label));
   doubled.forEach(d => notes.push(`${d.labels.join(" and ")} look like the same document (${d.reason}); check one isn't a duplicate.`));
   if (stats.textPages) notes.push(`${stats.textPages} PDF page${stats.textPages === 1 ? " has" : "s have"} no image and ${stats.textPages === 1 ? "was" : "were"} set as text.`);
-  logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
+  logAI("Evidence Produced", `${chosen.map(e => `${e.label} (${[...new Set(e.produced.map(p => p.as))].join(" + ")}${e.requests && e.requests.length ? `; RFP ${e.requests.join(", ")}` : ""})`).join(", ")}`);
   return {
     ok: true,
     message: `Downloaded ${chosen.length} exhibit${chosen.length === 1 ? "" : "s"}. ${[...notes, `Recorded as Production ${production.number}.`].join(" ")}`.trim(),

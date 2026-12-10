@@ -292,7 +292,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       const blocked = ChatAgent.claimEdit(run);
       if (blocked) return fail(blocked);
       run.downloaded = true;
-      const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses), supplemental: Boolean(args.supplemental), layout: args.folders === true ? "folders" : "single" });
+      const outcome = await runProduction({ forRequests, exhibits: keys, format: args.format, fill: Boolean(args.fillResponses), supplemental: Boolean(args.supplemental), layout: args.folders === true ? "folders" : "single", includeUnlinked: args.includeUnlinked === true });
       if (!outcome.ok) return fail(outcome.message);
       const pending = ProductionExport.requests(caseData).reduce((n, r) => n + r.suggestions.length, 0);
       return {
