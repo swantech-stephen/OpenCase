@@ -35,6 +35,7 @@ test("their unanswered requests for admission come first, with the deemed-admitt
   assert.strictEqual(steps[0].id, "respond-timeline");
   assert.ok(steps.some(s => s.id === "respond-interrogatories"));
   assert.strictEqual(G.stage(c, { now: NOW }).id, "discovery");
+  assert.strictEqual(G.stage({ ...c, interrogatories: [] }, { now: NOW }).id, "discovery");
 });
 
 test("checklists and help follow the court", () => {

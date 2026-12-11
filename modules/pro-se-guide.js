@@ -116,7 +116,9 @@
     const today = new Date(now).toISOString().slice(0, 10);
     const soon = new Date(new Date(now).getTime() + 45 * 864e5).toISOString().slice(0, 10);
     const trialSoon = events(c, now).some(e => /trial|pretrial|pre-trial|calendar call/i.test(e.title) && e.date >= today && e.date <= soon);
-    const hasDiscovery = DISCOVERY_LISTS.some(k => Array.isArray(c[k]) && c[k].some(i => i && str(i.text).trim()));
+    // Requests for admission live in the chronology as facts that were served
+    const hasDiscovery = DISCOVERY_LISTS.some(k => Array.isArray(c[k]) && c[k].some(i => i && str(i.text).trim()))
+      || (c.timeline || []).some(i => i && i.servedOn);
     const drafts = (c.drafts || []).map(d => str(d.title)).join(" ");
     let id = "starting";
     if ((c.trialExhibits || []).length || trialSoon) id = "trial";
