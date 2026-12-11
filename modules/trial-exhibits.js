@@ -71,7 +71,9 @@
       const p = plan.get(t.key) || {};
       const bates = p.batesEnd && p.batesEnd !== p.batesStart ? `${p.batesStart} – ${p.batesEnd}` : str(p.batesStart);
       const description = str(t.ex.userDescription || t.ex.description || exportApi().sourceOf(t.ex));
-      return `<tr><td style="font-weight: bold;">${esc(t.label)}</td><td>${esc(t.ex.id)}</td><td>${esc(description)}</td><td>${esc(bates)}</td><td></td><td></td><td></td></tr>`;
+      const st = statusOf(caseData, t.key);
+      const admitted = st.admitted || (st.excluded ? `Excluded ${st.excluded}` : st.withdrawn ? `Withdrawn ${st.withdrawn}` : "");
+      return `<tr><td style="font-weight: bold;">${esc(t.label)}</td><td>${esc(t.ex.id)}</td><td>${esc(description)}</td><td>${esc(bates)}</td><td>${esc(st.offered)}</td><td>${esc(st.objected)}</td><td>${esc(admitted)}</td></tr>`;
     }).join("");
     const cell = "border: 1px solid #000; padding: 4pt 6pt; vertical-align: top; text-align: left;";
     return `${title ? `<div style="text-align: center; font-weight: bold; margin: 12pt 0;">${esc(title)}</div>` : ""}
@@ -81,11 +83,18 @@
       </table>`;
   }
 
+  /** The latest date of each courtroom event for one exhibit, from caseData.trialLog ("" when never) */
+  function statusOf(caseData, key) {
+    const out = { offered: "", objected: "", admitted: "", excluded: "", withdrawn: "" };
+    (Array.isArray(caseData && caseData.trialLog) ? caseData.trialLog : []).forEach(e => { if (e && e.key === key && e.status in out) out[e.status] = str(e.at).slice(0, 10); });
+    return out;
+  }
+
   /** A file name for a trial exhibit: "P-3 - medical.pdf" */
   function fileName(label, original) {
     const clean = str(original).replace(/[\\/:*?"<>|]+/g, "_").trim() || "exhibit.pdf";
     return `${label} - ${clean}`;
   }
 
-  return { prefix, list, set, labelOf, suggested, listHtml, fileName };
+  return { prefix, list, set, labelOf, suggested, listHtml, fileName, statusOf };
 });

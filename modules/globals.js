@@ -89,6 +89,10 @@ var TIMELINE_STATUS_BADGES = { Admitted: "badge-success", Denied: "badge-danger"
 
 var activeDraftId = null;
 
+// Presentation mode (issue #220): what's on the audience screen, and the channel to it
+var presenterState = { blank: false, split: false, active: 0, tool: "zoom", panes: [null, null] };
+var presenterChannel = null;
+
 var DISCOVERY_SETS = {
   interrogatories: {
     containerId: "interrogatoriesList",
@@ -151,6 +155,8 @@ if (typeof caseHistory !== 'undefined') window.caseHistory = caseHistory;
 if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS = TIMELINE_STATUS_LABELS;
 if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES = TIMELINE_STATUS_BADGES;
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;
+if (typeof presenterState !== 'undefined') window.presenterState = presenterState;
+if (typeof presenterChannel !== 'undefined') window.presenterChannel = presenterChannel;
 if (typeof DISCOVERY_SETS !== 'undefined') window.DISCOVERY_SETS = DISCOVERY_SETS;
 
 
