@@ -434,3 +434,20 @@ test("re-ingesting our response to their interrogatory updates theirs, not our i
   assert.equal(c.interrogatories.length, 2);
   assert.deepEqual(c.interrogatories.map(i => i.response), ["", "John Smith, 1 Main St."]);
 });
+
+test("a long response is kept whole, never cut short", () => {
+  const long = Array.from({ length: 120 }, (_, i) => `Sentence ${i + 1} of the response explains the objection and the answer in detail.`).join(" ");
+  const text = `INTERROGATORY NO. 1: State every fact supporting your defense.\nRESPONSE: ${long}\nINTERROGATORY NO. 2: Identify every witness.\nRESPONSE: None.`;
+  const result = D.extractFromPages([{ page: 1, text }]);
+  const first = result.items.find(i => i.number === 1);
+  assert.ok(first.response.length > 3000);
+  assert.ok(first.response.endsWith("Sentence 120 of the response explains the objection and the answer in detail."));
+  assert.ok(!first.response.includes("…"));
+});
+
+test("the AI's fuller copy of a response replaces a shorter one", () => {
+  const rule = { kind: "interrogatories", number: 1, text: "State every fact.", response: "Defendant objects as overbroad.", kindCertain: true };
+  const ai = { kind: "interrogatories", number: 1, text: "State every fact.", response: "Defendant objects as overbroad. Subject to the objection, Defendant states the roof was inspected on May 2." };
+  const out = D.refine([rule], [ai]);
+  assert.equal(out[0].response, ai.response);
+});

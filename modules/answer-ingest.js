@@ -13,9 +13,11 @@
   const MAX_CHUNK_CHARS = 6000;   // roughly 1,500 tokens of answer text per call, small enough for a local model
   const MIN_TEXT_CHARS = 20;      // a page with less text than this is treated as scanned
   const MAX_ITEM_CHARS = 400;     // timeline events and count descriptions are shortened in the prompt
-  const MAX_QUOTE_CHARS = 300;
 
   const str = (value) => String(value ?? "").trim();
+
+  /** Copied text as it is kept: whole, with its whitespace tidied and nothing cut. */
+  const verbatim = (text) => str(text).replace(/\s+/g, " ").trim();
 
   function clip(text, max) {
     const clean = str(text).replace(/\s+/g, " ");
@@ -136,7 +138,7 @@
           properties: {
             number: { type: "integer", description: "The timeline item number from the list in the request." },
             status: { type: "string", enum: [...RESPONSE_STATUSES, "None"], description: "What the answer says about the item." },
-            quote: { type: "string", description: "The words in the answer that respond to the item, copied exactly." },
+            quote: { type: "string", description: "The answer's whole response to the item, copied word for word, in full." },
             page: { type: "integer", description: "The answer page the quote is on." }
           },
           required: ["number", "status", "quote", "page"],
@@ -155,7 +157,7 @@
             number: { type: "integer", description: "The count number from the list in the request." },
             response: { type: "string", description: "A short statement of how the answer responds to the count, such as Denied." },
             defenses: { type: "array", items: { type: "string" }, description: "Affirmative defenses the answer raises against this count only." },
-            quote: { type: "string", description: "The words in the answer that respond to the count, copied exactly." },
+            quote: { type: "string", description: "The answer's whole response to the count, copied word for word, in full." },
             page: { type: "integer", description: "The answer page the quote is on." }
           },
           required: ["number", "response", "defenses", "quote", "page"],
@@ -192,7 +194,7 @@
       "- A timeline item is a fact the case asserts. Report a response only when the answer admits it, denies it, or objects to it, whether by number or by repeating the allegation.",
       "- Use Admitted, Denied or Objection. A statement that the party lacks knowledge or information to form a belief counts as Denied. If the answer admits part and denies part, use Denied.",
       "- Leave out any item this part of the answer does not address. Do not invent entries for them, and never write placeholder entries such as \"N/A\", an empty quote or page 0. An empty list is a correct answer.",
-      "- quote must be copied word for word from the answer text, 300 characters at most.",
+      "- quote is the answer's whole response to the item (copied word for word, in full: every sentence, objection and subpart. Never shorten, summarize or paraphrase it).",
       "- page is the number in the --- ANSWER PAGE n --- line above the quote.",
       withCounts ? "- For each count, give a short response and list only affirmative defenses the answer ties to that count. Defenses aimed at the whole complaint go in generalDefenses." : "- Do not report counts."
     ].join("\n");
@@ -253,7 +255,7 @@
       if (!status || !tNumbers.has(number) || seenT.has(number)) return;
       if (!meaningful(entry.quote)) return; // a response the answer's words don't show is a guess
       seenT.add(number);
-      result.timeline.push({ number, status, quote: clip(entry.quote, MAX_QUOTE_CHARS), page: wholeNumber(entry.page) || null });
+      result.timeline.push({ number, status, quote: verbatim(entry.quote), page: wholeNumber(entry.page) || null });
     });
 
     (Array.isArray(raw.counts) ? raw.counts : []).forEach(entry => {
@@ -263,7 +265,7 @@
       const defenses = uniqueStrings(entry.defenses).filter(meaningful).map(d => clip(d, 300));
       if (!response && defenses.length === 0) return;
       seenC.add(number);
-      result.counts.push({ number, response, defenses, quote: clip(entry.quote, MAX_QUOTE_CHARS), page: wholeNumber(entry.page) || null });
+      result.counts.push({ number, response, defenses, quote: verbatim(entry.quote), page: wholeNumber(entry.page) || null });
     });
 
     result.generalDefenses = uniqueStrings(raw.generalDefenses).filter(meaningful).map(d => clip(d, 300));
@@ -291,7 +293,7 @@
           counts.set(entry.number, { ...entry, defenses: [...entry.defenses] });
         } else {
           if (!have.response) have.response = entry.response;
-          if (!have.quote) { have.quote = entry.quote; have.page = entry.page; }
+          if (!have.quote || (entry.quote && entry.quote.length > have.quote.length && entry.status === have.status)) { have.quote = entry.quote; have.page = entry.page; }
           have.defenses = uniqueStrings([...have.defenses, ...entry.defenses]);
         }
       });

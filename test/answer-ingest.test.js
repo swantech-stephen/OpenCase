@@ -444,3 +444,11 @@ test("normalizeResult drops placeholder entries: N/A counts and timeline answers
   assert.deepEqual(result.counts, []);
   assert.deepEqual(result.generalDefenses, []);
 });
+
+test("normalizeResult keeps the whole quote, however long", () => {
+  const caseData = sampleCase();
+  const refs = { tRefs: AI.timelineRefs(caseData.timeline), cRefs: AI.countRefs(caseData.counts) };
+  const quote = "Defendant admits only that it inspected the roof, and denies the remaining allegations of this paragraph. ".repeat(8).trim();
+  const result = AI.normalizeResult({ timeline: [{ number: 1, status: "Denied", quote, page: 1 }], counts: [], generalDefenses: [] }, refs);
+  assert.equal(result.timeline[0].quote, quote);
+});

@@ -19,8 +19,7 @@
   const side = () => (isNode ? require("./party-side") : self.PartySide);
 
   const MAX_PAGES = 4;            // pages sent per request
-  const MAX_PAGE_CHARS = 3500;
-  const MAX_RESPONSE_CHARS = 2500;
+  const MAX_PAGE_CHARS = 8000;   // a whole page, so a long response isn't cut off before the model sees its end
   const KIND_WORDS = {
     interrogatories: /\binterrogator(?:y|ies)\b/i,
     documentRequests: /\b(?:requests?\s+(?:for|to)\s+produc\w*|RFPs?\b|production)/i,
@@ -192,7 +191,7 @@
       "The response is the text that answers this request: an answer, a production statement, \"Admitted\", \"Denied\", or objections followed by an answer.",
       `This request was served by ${partyName(caseData, servedBy)}, so its response was written by ${partyName(caseData, responder)}. Only use a response written by ${partyName(caseData, responder)}.`,
       `${P.possessive(servedBy)} own responses in these pages answer requests the other side served, often with the same numbers and wording. Never use them, even when the request text matches. Pages are marked with who the document is from when its title says so.`,
-      "Copy the response word for word from the page, including any objections. Do not copy the request itself, and do not copy the response to a different request.",
+      "Copy the whole response word for word from the page, in full: every sentence, objection and subpart, continuing onto the next page if it does. Never shorten, summarize or paraphrase it. Do not copy the request itself, and do not copy the response to a different request.",
       `If no page contains the response to this request, set found to false and response to "".`,
       `status is ${kindInfo(kind).statuses.map(s => `"${s}"`).join(", ")}, or "Pending" when not found.`,
       "page is the label of the page the response starts on, exactly as given. reason says in one sentence how you know it is this request's response.",
@@ -214,7 +213,7 @@
     let r = raw;
     if (typeof r === "string") { try { r = JSON.parse(r); } catch { return { found: false, reason: "The AI's reply couldn't be read." }; } }
     if (!r || typeof r !== "object") return { found: false, reason: "The AI gave no answer." };
-    const response = str(r.response).slice(0, MAX_RESPONSE_CHARS);
+    const response = str(r.response);
     const reason = str(r.reason).slice(0, 300);
     if (!r.found || !response) return { found: false, reason: reason || "No response to this request was found." };
     const label = pages.map(p => p.label).find(l => l.toLowerCase() === str(r.page).toLowerCase()) || "";
