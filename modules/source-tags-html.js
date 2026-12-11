@@ -1,7 +1,8 @@
 // Function Module: sourceTagsHtml
 /**
  * Where an item's text and response came from, as clickable page references: "Source: Complaint, Pg 3 ·
- * Response from: Answer, Pg 10". Set by complaint ingest, discovery ingest, reading the answer and Find response.
+ * Response from: Answer, Pg 10". Set by complaint ingest, discovery ingest, reading the answer, Find response, and the
+ * agent's add_discovery_request and suggest_responses.
  */
 window.sourceTagsHtml = function sourceTagsHtml(item) {
   if (!item || typeof item !== "object") return "";
