@@ -36,7 +36,7 @@ test("the prompt names the request and its number, and lists the pages by label"
   const c = caseWithDocs();
   const pages = RF.candidatePages(c, "interrogatories", 0);
   const [, user] = RF.buildMessages(c, "interrogatories", 0, pages);
-  assert.match(user.content, /Interrogatory No\. 1:\nIdentify every person who inspected the roof\./);
+  assert.match(user.content, /Interrogatory No\. 1, served by the Plaintiff \(find Defendant.s response\):\nIdentify every person who inspected the roof\./);
   assert.match(user.content, /=== Defendant's Responses, Pg 3 ===/);
 });
 
@@ -60,4 +60,24 @@ test("the response format is a json_schema one, as LM Studio and OpenAI require"
   const f = RF.buildSchema("admissions");
   assert.equal(f.type, "json_schema");
   assert.deepEqual(f.json_schema.schema.properties.status.enum, ["Admitted", "Denied", "Objection", "Pending"]);
+});
+
+test("our own responses with the same wording are ranked out, and the prompt says whose response to find", () => {
+  const c = {
+    partyRole: "PLAINTIFF",
+    caseInfo: { plaintiff: "Jane Roe", defendant: "Acme Roofing, LLC" },
+    timeline: [{ event: "Admit that the roof leaked in April.", servedBy: "PLAINTIFF", status: "Pending", response: "" }],
+    interrogatories: [], documentRequests: [],
+    documents: [
+      { id: "Our responses", tags: ["discovery"], pages: [{ rawText: "PLAINTIFF'S RESPONSES TO DEFENDANT'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that the roof leaked in April.\nRESPONSE: Admitted." }] },
+      { id: "Their responses", tags: ["discovery"], pages: [{ rawText: "DEFENDANT ACME ROOFING, LLC'S RESPONSES TO PLAINTIFF'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that the roof leaked in April.\nRESPONSE: Denied." }] }
+    ]
+  };
+  const pages = RF.candidatePages(c, "admissions", 0);
+  assert.deepEqual(pages.map(p => p.label), ["Their responses, Pg 1"]);
+  assert.equal(pages[0].from, "Defendant's responses");
+  const [system, user] = RF.buildMessages(c, "admissions", 0, pages);
+  assert.match(system.content, /served by the Plaintiff \(Jane Roe\), so its response was written by the Defendant \(Acme Roofing, LLC\)/);
+  assert.match(user.content, /served by the Plaintiff \(Jane Roe\)/);
+  assert.match(user.content, /=== Their responses, Pg 1 === \(from: Defendant's responses\)/);
 });
