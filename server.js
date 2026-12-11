@@ -1448,6 +1448,7 @@ app.get('/phone/:token', (req, res) => {
   if (!phoneSession(req.params.token)) return res.status(404).type('text').send('This upload link has ended. Open a new one from OpenCase on your computer.');
   res.set('Cache-Control', 'no-store').sendFile(path.join(__dirname, 'phone-upload.html'));
 });
+app.get('/present', (req, res) => res.sendFile(path.join(__dirname, 'present.html')));
 app.get('/phone-upload-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'phone-upload-page.js')));
 app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit: PHONE_MAX_FILE }), (req, res) => {
   const s = phoneSession(req.params.token);
