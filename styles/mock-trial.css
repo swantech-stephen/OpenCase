@@ -1,0 +1,87 @@
+/* Mock trial (issue #247): the courtroom over the workspace, the jury box on the left */
+body.mock-trial-open { overflow: hidden; }
+#mockTrial { position: fixed; inset: 0; z-index: 900; background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+#mockTrial[hidden] { display: none; }
+#mockTrial .mt-shell { display: flex; flex-direction: column; height: 100%; }
+#mockTrial .mt-header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--appbar-bg); color: var(--appbar-text); }
+#mockTrial .mt-header h2 { margin: 0; font-size: 18px; color: var(--appbar-text); }
+#mockTrial .mt-header .btn { margin-left: auto; color: var(--appbar-text); border-color: var(--appbar-btn-border); background: transparent; }
+#mockTrial .mt-tabs { display: flex; gap: 4px; }
+#mockTrial .mt-tab { background: transparent; color: var(--appbar-text); border: 1px solid transparent; border-radius: var(--radius); padding: 5px 12px; cursor: pointer; font: inherit; }
+#mockTrial .mt-tab:hover { background: var(--appbar-btn-hover); }
+#mockTrial .mt-tab.is-active { background: var(--appbar-chip-bg); border-color: var(--appbar-btn-border); }
+#mockTrial .mt-disclaimer { margin: 0; padding: 6px 16px; background: var(--warning-bg); color: var(--warning); font-size: 13px; border-bottom: 1px solid var(--warning-border); }
+#mockTrial .mt-running { display: flex; align-items: center; gap: 12px; padding: 6px 16px; background: var(--accent-soft); border-bottom: 1px solid var(--accent-border); font-size: 13px; }
+#mockTrial .mt-progress::before { content: "● "; color: var(--accent); animation: mt-pulse 1s ease-in-out infinite; }
+@keyframes mt-pulse { 50% { opacity: 0.3; } }
+#mockTrial .mt-body { flex: 1; display: grid; grid-template-columns: minmax(250px, 320px) 1fr; min-height: 0; }
+#mockTrial .mt-main { overflow: auto; padding: 16px 20px 40px; }
+
+/* The jury box */
+#mockTrial .mt-jury { border-right: 1px solid var(--border); background: var(--surface-2); padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+#mockTrial .mt-jury-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+#mockTrial .mt-jury-head h3 { margin: 0 auto 0 0; font-size: 15px; }
+#mockTrial .mt-seats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#mockTrial .mt-seat { position: relative; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; font: inherit; font-size: 12px; min-height: 76px; }
+#mockTrial .mt-seat:hover:not(:disabled) { border-color: var(--accent-border); }
+#mockTrial .mt-seat:disabled { cursor: default; }
+#mockTrial .mt-seat.is-proven { border-left-color: var(--success-solid); }
+#mockTrial .mt-seat.is-not-proven { border-left-color: var(--danger-solid); }
+#mockTrial .mt-seat.is-busy { box-shadow: 0 0 0 2px var(--accent-border); }
+#mockTrial .mt-seat-name { font-weight: 600; font-size: 13px; }
+#mockTrial .mt-seat-job { color: var(--text-muted); }
+#mockTrial .mt-seat-traits { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+#mockTrial .mt-seat-traits span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 0 6px; font-size: 11px; }
+#mockTrial .mt-seat-bubble { margin-top: 4px; padding: 3px 6px; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: var(--radius); font-size: 11px; }
+#mockTrial .mt-seat.is-busy .mt-seat-bubble::before { content: "● "; color: var(--accent); animation: mt-pulse 1s ease-in-out infinite; }
+#mockTrial .mt-jury-actions { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+
+/* Stress test and courtroom */
+#mockTrial .mt-label { display: block; font-weight: 600; margin: 12px 0 4px; }
+#mockTrial textarea.field-input, #mockTrial input.field-input { width: 100%; box-sizing: border-box; }
+#mockTrial .mt-actions, #mockTrial .mt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+#mockTrial .mt-row input.field-input { flex: 1; width: auto; min-width: 200px; }
+#mockTrial .mt-phases { display: flex; gap: 0; list-style: none; padding: 0; margin: 0 0 12px; }
+#mockTrial .mt-phases li { flex: 1; text-align: center; padding: 6px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--text-muted); }
+#mockTrial .mt-phases li + li { border-left: none; }
+#mockTrial .mt-phases li.is-done { background: var(--surface-2); color: var(--text); }
+#mockTrial .mt-phases li.is-current { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#mockTrial .mt-transcript { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; max-height: 46vh; overflow: auto; font-family: var(--font-doc); }
+#mockTrial .mt-line { display: grid; grid-template-columns: 190px 1fr; gap: 10px; padding: 4px 0; border-bottom: 1px dotted var(--border); }
+#mockTrial .mt-speaker { font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.02em; }
+#mockTrial .mt-line-us .mt-speaker { color: var(--accent); }
+#mockTrial .mt-line-them .mt-speaker { color: var(--danger); }
+#mockTrial .mt-line-judge .mt-speaker, #mockTrial .mt-line-clerk .mt-speaker { color: var(--warning); }
+#mockTrial .mt-line-clerk .mt-text { font-style: italic; }
+#mockTrial .mt-line.is-stricken .mt-text { text-decoration: line-through; color: var(--text-muted); }
+#mockTrial .mt-now { margin: 10px 0 0; font-weight: 600; }
+#mockTrial .mt-offer { padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* Verdict and debrief */
+#mockTrial .mt-results h3 { margin: 20px 0 8px; }
+#mockTrial .mt-verdicts { display: grid; gap: 6px; }
+#mockTrial .mt-verdict { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); border-left-width: 5px; background: var(--surface); }
+#mockTrial .mt-verdict.is-win { border-left-color: var(--success-solid); background: var(--success-bg); }
+#mockTrial .mt-verdict.is-loss { border-left-color: var(--danger-solid); background: var(--danger-bg); }
+#mockTrial .mt-verdict.is-hung { border-left-color: var(--warning-border); background: var(--warning-bg); }
+#mockTrial .mt-verdict-result { margin-left: auto; font-weight: 600; }
+#mockTrial .mt-debrief { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+#mockTrial .mt-debrief > div { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
+#mockTrial .mt-debrief h4 { margin: 4px 0; font-size: 14px; }
+#mockTrial .mt-debrief ul { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+#mockTrial .mt-ballot, #mockTrial .mt-closings { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; margin: 6px 0; font-size: 13px; }
+#mockTrial .mt-ballot summary, #mockTrial .mt-closings summary { cursor: pointer; }
+#mockTrial .mt-pre { white-space: pre-wrap; font-size: 12px; }
+#mockTrial .mt-runs { padding-left: 18px; }
+#mockTrial .mt-runs li { margin: 4px 0; }
+#mockTrial .mt-juror-form label { display: block; margin: 6px 0; }
+
+body.mock-trial-open .chat-launcher, body.mock-trial-open .chat-widget-panel { z-index: 960; }
+
+@media (max-width: 760px) {
+  #mockTrial .mt-body { grid-template-columns: 1fr; overflow: auto; }
+  #mockTrial .mt-jury { border-right: none; border-bottom: 1px solid var(--border); }
+  #mockTrial .mt-main { overflow: visible; }
+  #mockTrial .mt-header { flex-wrap: wrap; }
+  #mockTrial .mt-line { grid-template-columns: 1fr; gap: 2px; }
+}
