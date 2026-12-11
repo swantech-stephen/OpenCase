@@ -44,7 +44,7 @@ test("an answer with no pages and missing collections are left out", () => {
 });
 
 test("counts per category", () => {
-  assert.deepEqual(DocumentList.counts(DocumentList.items(taggedCase())), { all: 6, exhibit: 3, answer: 1, discovery: 2 });
+  assert.deepEqual(DocumentList.counts(DocumentList.items(taggedCase())), { all: 6, exhibit: 3, answer: 1, complaint: 0, discovery: 2 });
 });
 
 test("category sort groups by kind in saved order, whatever the list order", () => {

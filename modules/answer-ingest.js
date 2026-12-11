@@ -98,6 +98,100 @@
     return chunks;
   }
 
+  // --- Responses by complaint paragraph ----------------------------------------------------------
+  //
+  // Most answers respond paragraph by paragraph: "54. Denied.", "Defendant denies the allegations contained in
+  // Paragraph 54 of the Complaint.", "Paragraphs 10 through 14 are admitted.", "¶ 7: Defendant lacks knowledge
+  // ... and therefore denies the same." These are read by rules, so a response to the complaint's paragraph 54
+  // goes to the fact that is paragraph 54, never to whatever happens to be 54th in the case's list.
+
+  const PARA_REF = /(?:\bparagraphs?|\bparas?\.|¶¶?)\s*(?:nos?\.?\s*)?(\d{1,3}(?:\s*(?:,|and|&|through|thru|to|-|–|—)\s*(?:and\s+)?\d{1,3})*)/gi;
+
+  /** The paragraph numbers a piece of text names: "Paragraphs 3, 4 and 10 through 12" gives [3, 4, 10, 11, 12]. */
+  function paragraphRefs(text) {
+    const out = [];
+    let m;
+    PARA_REF.lastIndex = 0;
+    while ((m = PARA_REF.exec(str(text)))) {
+      const parts = m[1].split(/\s*(,|and|&|through|thru|to|-|–|—)\s*/i).map(t => t.trim()).filter(Boolean);
+      let prev = null;
+      let range = false;
+      parts.forEach(part => {
+        if (/^(through|thru|to|-|–|—)$/i.test(part)) { range = true; return; }
+        if (!/^\d+$/.test(part)) return;
+        const n = Number(part);
+        if (range && prev !== null && n > prev && n - prev <= 200) { for (let k = prev + 1; k <= n; k++) out.push(k); }
+        else out.push(n);
+        prev = n; range = false;
+      });
+    }
+    return [...new Set(out)].filter(n => n > 0);
+  }
+
+  /** Admitted, Denied or Objection for what a response says, or "" when it says none of them. */
+  function classifyResponse(text) {
+    const t = str(text).toLowerCase();
+    if (!t) return "";
+    const denies = /\bden(?:y|ies|ied|ial)\b|\bwithout (?:sufficient )?(?:knowledge|information)|\black(?:s|ing)? (?:sufficient )?(?:knowledge|information)|\binsufficient (?:knowledge|information)|\bneither admits? nor den|\bnot true\b|\buntrue\b|\bis false\b|\badmits? only\b/.test(t);
+    if (denies) return "Denied"; // a part admission with the rest denied counts as Denied
+    if (/\badmit(?:s|ted)?\b/.test(t)) return "Admitted";
+    if (/\bobject(?:s|ion|ions)?\b|no (?:response|answer) (?:is )?required|\blegal conclusions?\b|speaks? for itself/.test(t)) return "Objection";
+    return "";
+  }
+
+  /**
+   * Responses the answer gives by complaint paragraph: [{ paragraph, status, quote, page }]. A numbered answer
+   * paragraph that names no paragraph answers the complaint paragraph with its own number ("54. Denied."); one
+   * that names paragraphs answers those. The quote is the whole response, word for word.
+   */
+  function paragraphResponses(pages) {
+    const starts = [];
+    let full = "";
+    (pages || []).forEach(p => {
+      const text = str(p && p.text);
+      if (!text) return;
+      if (full) full += "\n";
+      starts.push({ at: full.length, page: p.page });
+      full += text;
+    });
+    const pageAt = (i) => { let pg = starts.length ? starts[0].page : null; for (const s of starts) { if (s.at <= i) pg = s.page; else break; } return pg; };
+
+    // Units: numbered answer paragraphs ("12. Denied."), or for an answer without them, its sentences
+    const marks = [];
+    const marker = /(^|\n)[ \t]*(?:¶\s*)?(\d{1,3})[.:)][ \t]+(?=\S)/g;
+    let m;
+    while ((m = marker.exec(full))) marks.push({ number: Number(m[2]), start: m.index + m[1].length, textStart: m.index + m[0].length });
+    // After a counterclaim heading, the numbered paragraphs are the defendant's own allegations, not responses
+    const counterclaim = /(?:^|\n)[ \t]*[^a-z\n]*\b(?:COUNTERCLAIMS?|CROSS-?CLAIMS?|THIRD[- ]PARTY COMPLAINT)\b[^a-z\n]*(?:\n|$)/.exec(full);
+    const stopAt = counterclaim ? counterclaim.index : full.length;
+    const units = (marks.length
+      ? marks.map((mk, i) => ({ number: mk.number, start: mk.start, text: full.slice(mk.textStart, Math.min(stopAt, i + 1 < marks.length ? marks[i + 1].start : full.length)) }))
+      : [{ number: null, start: 0, text: full.slice(0, stopAt) }]).filter(u => u.start < stopAt);
+
+    const found = new Map();
+    units.forEach(unit => {
+      // A heading line after the unit's text ("SECOND DEFENSE") isn't part of its response
+      const body = unit.text.split("\n").filter(line => !/^[^a-z]{4,80}$/.test(line.trim()) || /\b(?:ADMIT|DEN)/.test(line)).join(" ");
+      const sentences = verbatim(body).split(/(?<=[.;])\s+(?=[A-Z¶(])/);
+      const groups = [];
+      sentences.forEach(sentence => {
+        const refs = paragraphRefs(sentence);
+        if (refs.length) groups.push({ refs, text: [sentence] });
+        else if (groups.length) groups[groups.length - 1].text.push(sentence);
+        else if (unit.number !== null) groups.push({ refs: [unit.number], text: [sentence] });
+      });
+      groups.forEach(group => {
+        const quote = verbatim(groups.length === 1 ? body : group.text.join(" "));
+        const status = classifyResponse(group.text.join(" "));
+        if (!status) return;
+        group.refs.forEach(n => {
+          if (!found.has(n)) found.set(n, { paragraph: n, status, quote, page: pageAt(unit.start) });
+        });
+      });
+    });
+    return [...found.values()].sort((a, b) => a.paragraph - b.paragraph);
+  }
+
   // --- What the AI is asked about ----------------------------------------------------------------
 
   /**
@@ -111,7 +205,8 @@
       if (include && !include(item)) return;
       const event = item && typeof item === "object" ? str(item.event || item.description) : str(item);
       if (!event) return;
-      refs.push({ number: refs.length + 1, index, date: str(item && item.date), event: clip(event, MAX_ITEM_CHARS) });
+      const para = Number(item && item.complaintParagraph);
+      refs.push({ number: refs.length + 1, index, date: str(item && item.date), event: clip(event, MAX_ITEM_CHARS), ...(Number.isInteger(para) && para > 0 ? { paragraph: para } : {}) });
     });
     return refs;
   }
@@ -196,13 +291,14 @@
       "- Leave out any item this part of the answer does not address. Do not invent entries for them, and never write placeholder entries such as \"N/A\", an empty quote or page 0. An empty list is a correct answer.",
       "- quote is the answer's whole response to the item (copied word for word, in full: every sentence, objection and subpart. Never shorten, summarize or paraphrase it).",
       "- page is the number in the --- ANSWER PAGE n --- line above the quote.",
+      "- The answer usually responds by complaint paragraph number (\"Paragraph 54\", \"¶ 54\", or its own numbered paragraph 54). Such a response belongs only to the item marked (Complaint ¶54). Never give it to the item numbered 54 in this list, and never give it to an item without that mark.",
       withCounts ? "- For each count, give a short response and list only affirmative defenses the answer ties to that count. Defenses aimed at the whole complaint go in generalDefenses." : "- Do not report counts."
     ].join("\n");
 
     const lists = [
       "TIMELINE ITEMS (the numbers match the requests for admission):",
       tRefs.length
-        ? tRefs.map(ref => `${ref.number}. ${ref.date ? `[${ref.date}] ` : ""}${ref.event}`).join("\n")
+        ? tRefs.map(ref => `${ref.number}. ${ref.paragraph ? `(Complaint ¶${ref.paragraph}) ` : ""}${ref.date ? `[${ref.date}] ` : ""}${ref.event}`).join("\n")
         : "(none)"
     ];
     if (withCounts) {
@@ -383,7 +479,7 @@
         kind: "timeline",
         index: ref.index,
         number: entry.number,
-        label: `Request ${entry.number}`,
+        label: ref.paragraph ? `Complaint ¶${ref.paragraph}` : `Request ${entry.number}`,
         subject: ref.event,
         eventSnapshot: str(item.event),
         fromStatus,
@@ -469,11 +565,13 @@
         if (!item || typeof item !== "object" || str(item.event) !== change.eventSnapshot) return;
         item.status = change.toStatus;
         item.response = change.toResponse;
+        if (change.page) item.responseSource = `Answer, Pg ${change.page}`;
         written++;
       } else if (change.kind === "count") {
         const count = (caseData.counts || []).find(c => c.id === change.countId);
         if (!count) return;
         count.answer = change.toAnswer;
+        if (change.page) count.responseSource = `Answer, Pg ${change.page}`;
         written++;
       }
     });
@@ -487,8 +585,10 @@
    * returns the checked, merged result. A chunk that fails is recorded in `failures`; the others still count.
    * `onProgress(done, total)` is called after each chunk.
    */
-  async function readAnswer({ jurisdiction, pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress }) {
+  async function readAnswer({ jurisdiction, pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress, paragraphOf }) {
     const tRefs = timelineRefs(timeline, include);
+    // Facts without their own complaint paragraph can still be linked to one (by wording, from the complaint)
+    if (paragraphOf) tRefs.forEach(ref => { if (!ref.paragraph) { const n = paragraphOf(timeline[ref.index]); if (Number.isInteger(n) && n > 0) ref.paragraph = n; } });
     const cRefs = includeCounts ? countRefs(counts, include) : [];
     const chunks = chunkPages(pages, maxChars);
     const schema = buildSchema({ withCounts: includeCounts && cRefs.length > 0 });
@@ -496,11 +596,34 @@
     const results = [];
     const failures = [];
 
+    // Responses by paragraph number come first: they are read by rules and can't land on the wrong fact
+    const byParagraph = paragraphResponses(pages);
+    const refOfParagraph = new Map(tRefs.filter(r => r.paragraph).map(r => [r.paragraph, r]));
+    const ruleTimeline = [];
+    byParagraph.forEach(resp => {
+      const ref = refOfParagraph.get(resp.paragraph);
+      if (ref && !ruleTimeline.some(e => e.number === ref.number)) ruleTimeline.push({ number: ref.number, status: resp.status, quote: resp.quote, page: resp.page, paragraph: resp.paragraph });
+    });
+    if (ruleTimeline.length) results.push({ timeline: ruleTimeline, counts: [], generalDefenses: [] });
+    const paragraphs = {
+      found: byParagraph.length,
+      matched: ruleTimeline.length,
+      unmatched: byParagraph.filter(r => !refOfParagraph.has(r.paragraph)).map(r => r.paragraph)
+    };
+
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
       try {
         const raw = await ask(buildMessages({ jurisdiction, chunk, tRefs, cRefs, withCounts }), schema);
-        results.push(normalizeResult(raw, { tRefs, cRefs: withCounts ? cRefs : [] }));
+        const result = normalizeResult(raw, { tRefs, cRefs: withCounts ? cRefs : [] });
+        // A response that names a paragraph number belongs to the fact that is that paragraph, and no other
+        result.timeline = result.timeline.filter(entry => {
+          const named = paragraphRefs(entry.quote);
+          if (!named.length) return true;
+          const ref = tRefs.find(r => r.number === entry.number);
+          return Boolean(ref && ref.paragraph && named.includes(ref.paragraph));
+        });
+        results.push(result);
       } catch (err) {
         failures.push({ chunk, error: err });
       }
@@ -508,7 +631,7 @@
     }
 
     const merged = verifyQuotes(mergeResults(results), pages);
-    return { merged, tRefs, cRefs, chunks, failures };
+    return { merged, tRefs, cRefs, chunks, failures, paragraphs };
   }
 
   return {
@@ -516,6 +639,7 @@
     pageText, needsVision, answerPages, chunkPages,
     timelineRefs, countRefs, buildSchema, buildMessages,
     normalizeResult, mergeResults, locateQuote, verifyQuotes,
-    responseNote, mergeNote, proposeChanges, applyChanges, readAnswer
+    responseNote, mergeNote, proposeChanges, applyChanges, readAnswer,
+    paragraphRefs, classifyResponse, paragraphResponses
   };
 });

@@ -76,7 +76,8 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
     const outcome = DiscoveryIngest.applyItems(caseData, kept.items, {
       servedBy: kept.servedBy,
       servedOn: DiscoveryResponse.parseDate(kept.servedOn),
-      newId: newDiscoveryId
+      newId: newDiscoveryId,
+      docLabel: doc.id || ""
     });
     if (outcome.added || outcome.updated) {
       doc.ingestedAt = new Date().toISOString();

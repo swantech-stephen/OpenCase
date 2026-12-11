@@ -4,8 +4,8 @@
 //   document: { id, tags: ["evidence" | "answer" | "discovery", ...custom tags], pages: [...], name, userDescription,
 //               attorneyDescription, description, relevance, batesStart, batesEnd, ... }
 //
-// Standard tags: every document has exactly one of "evidence" (an exhibit), "answer" (the other side's answer) or
-// "discovery" (a served discovery document), always first in its tags. It decides how the rest of the app treats
+// Standard tags: every document has exactly one of "evidence" (an exhibit), "answer" (the other side's answer),
+// "discovery" (a served discovery document) or "complaint" (the complaint that started the case), always first in its tags. It decides how the rest of the app treats
 // the document (Bates numbers, "Read the answer", "Ingest", ...). There is at most one answer; more answer pages are
 // added to it. Custom tags are free text the user adds ("Medical", "Key"); caseData.documentTags keeps their colors.
 //
@@ -20,8 +20,11 @@
   const STANDARD = [
     { tag: "evidence", kind: "exhibit", label: "Evidence" },
     { tag: "answer", kind: "answer", label: "Answer" },
-    { tag: "discovery", kind: "discovery", label: "Discovery" }
+    { tag: "discovery", kind: "discovery", label: "Discovery" },
+    { tag: "complaint", kind: "complaint", label: "Complaint" }
   ];
+  // Kinds a case holds at most one of: more pages of that kind join the one it has
+  const SINGLE = ["answer", "complaint"];
   const KINDS = STANDARD.map(s => s.kind);
   const TAG_OF_KIND = Object.fromEntries(STANDARD.map(s => [s.kind, s.tag]));
   const KIND_OF_TAG = Object.fromEntries(STANDARD.map(s => [s.tag, s.kind]));
@@ -117,6 +120,7 @@
   function legacy(data, kind) {
     if (kind === "exhibit") return (Array.isArray(data.exhibits) ? data.exhibits : []).filter(isObj);
     if (kind === "answer") return isObj(data.answer) ? [data.answer] : [];
+    if (kind !== "discovery") return []; // the complaint only exists in the documents shape
     return (Array.isArray(data.discoveryFiles) ? data.discoveryFiles : []).filter(isObj);
   }
 
@@ -131,6 +135,8 @@
   const discovery = data => ofKind(data, "discovery");
   /** The answer, or null. Only one with pages counts; see migrate(). */
   const answer = data => ofKind(data, "answer")[0] || null;
+  /** The complaint, or null. Like the answer, a case has at most one. */
+  const complaint = data => ofKind(data, "complaint")[0] || null;
 
   /** { kind, index } of a document (index within its kind), or null. */
   function locate(data, doc) {
@@ -151,8 +157,8 @@
    *  the case already has one. Renumbers. Returns the document that now holds the pages. */
   function add(data, doc, kind = "exhibit") {
     const docs = docsArray(data);
-    if (kind === "answer") {
-      const existing = answer(data);
+    if (SINGLE.includes(kind)) {
+      const existing = ofKind(data, kind)[0];
       if (existing && existing !== doc) {
         existing.pages.push(...(Array.isArray(doc.pages) ? doc.pages : []));
         reindex(data);
@@ -204,8 +210,8 @@
     delete doc.batesEnd;
     (doc.pages || []).forEach(page => { if (isObj(page)) delete page.batesNumber; });
 
-    if (kind === "answer") {
-      const existing = answer(data);
+    if (SINGLE.includes(kind)) {
+      const existing = ofKind(data, kind)[0];
       if (existing) {
         existing.pages.push(...doc.pages);
         const custom = customTags(doc);
@@ -245,6 +251,7 @@
     };
     exhibits(data).forEach((doc, i) => label(doc, `Exhibit ${i + 1}`));
     ofKind(data, "answer").forEach(doc => label(doc, "Answer"));
+    ofKind(data, "complaint").forEach(doc => label(doc, "Complaint"));
     const used = new Set();
     discovery(data).forEach((doc, i) => {
       let id = cleanTag(doc.id);
@@ -279,10 +286,12 @@
     delete data.discoveryFiles;
 
     docs.forEach(doc => normalizeDocTags(doc));
-    const answers = docs.filter(d => kindOf(d) === "answer");
-    answers.slice(1).forEach(extra => {
-      answers[0].pages.push(...extra.pages);
-      docs.splice(docs.indexOf(extra), 1);
+    SINGLE.forEach(kind => {
+      const ones = docs.filter(d => kindOf(d) === kind);
+      ones.slice(1).forEach(extra => {
+        ones[0].pages.push(...extra.pages);
+        docs.splice(docs.indexOf(extra), 1);
+      });
     });
 
     data.documents = docs;
@@ -413,7 +422,7 @@
   return {
     STANDARD, KINDS, TAG_OF_KIND, KIND_OF_TAG, CATEGORY_KIND, TAG_COLORS, MAX_TAG_LENGTH,
     cleanTag, standardTag, isStandardTag, kindOf, customTags, hasTag, normalizeDocTags,
-    all, entries, ofKind, exhibits, discovery, answer, locate,
+    SINGLE, all, entries, ofKind, exhibits, discovery, answer, complaint, locate,
     add, remove, move, setKind, reindex, migrate, looksLikeCase,
     tagDefs, tagSummary, addTag, removeTag, renameTag, deleteTag, setTagColor, tagColor
   };

@@ -34,6 +34,7 @@ window.renderDocumentList = function renderDocumentList() {
   const cards = shown.map(item => {
     if (item.kind === "exhibit") return exhibitCardHtml(exhibits[item.index], item.index);
     if (item.kind === "answer") return answerCardHtml();
+    if (item.kind === "complaint") return complaintCardHtml();
     return discoveryCardHtml(discovery[item.index], item.index);
   }).join("");
 

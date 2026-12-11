@@ -1013,7 +1013,7 @@
    * holds word for word is never added twice, and a response is only filled in on an item that still has none.
    * Returns { added, updated, skipped }.
    */
-  function applyItems(caseData, proposals, { servedBy, servedOn = "", newId }) {
+  function applyItems(caseData, proposals, { servedBy, servedOn = "", newId, docLabel = "" }) {
     const P = side();
     const by = P.normalizeSide(servedBy, P.theirSide(caseData.partyRole));
     const result = { added: 0, updated: 0, skipped: 0 };
@@ -1027,6 +1027,14 @@
       const list = caseData[key];
       const response = cleanText(proposal.response);
       const status = responseStatusFor(kind, response);
+      // Where the text came from, as a citable page ("Discovery 2, Pg 4"), shown on the item
+      const pg = Number(proposal.page);
+      const source = docLabel ? (Number.isInteger(pg) && pg > 0 ? `${docLabel}, Pg ${pg}` : docLabel) : "";
+      const mark = (item, { request = false, reply = false }) => {
+        if (!source) return;
+        if (request) item.requestSource = source;
+        if (reply) item.responseSource = source;
+      };
 
       if (proposal.action === "respond" || proposal.action === "replace") {
         const item = list[proposal.duplicateIndex];
@@ -1034,6 +1042,7 @@
         if (fits && (proposal.action === "replace" || !str(item.response).trim())) {
           item.response = response;
           item.status = status;
+          mark(item, { reply: true });
           result.updated++;
         } else {
           result.skipped++;
@@ -1050,6 +1059,7 @@
         if (kind === "admissions") { same.event = text; if (same.description) delete same.description; }
         else same.text = text;
         if (response) { same.response = response; same.status = status; }
+        mark(same, { request: true, reply: Boolean(response) });
         const num = Number(proposal.number);
         if (Number.isInteger(num) && num > 0 && !(Number(same.number) > 0)) same.number = num;
         result.updated++;
@@ -1060,8 +1070,9 @@
       // The number it was served with, so later additions or deletions don't renumber it (#112)
       const n = Number(proposal.number);
       const number = Number.isInteger(n) && n > 0 ? { number: n } : {};
-      if (kind === "admissions") list.push({ date: "", event: text, status, response, servedBy: by, servedOn, ...number });
-      else list.push({ id: newId(), text, response, servedBy: by, status, servedOn, ...number });
+      const sources = source ? { requestSource: source, ...(response ? { responseSource: source } : {}) } : {};
+      if (kind === "admissions") list.push({ date: "", event: text, status, response, servedBy: by, servedOn, ...number, ...sources });
+      else list.push({ id: newId(), text, response, servedBy: by, status, servedOn, ...number, ...sources });
       result.added++;
     });
     return result;

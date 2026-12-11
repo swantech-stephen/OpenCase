@@ -37,7 +37,13 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
         : "The answer has no readable text.");
     }
 
+    // "Defendant denies Paragraph 54" is matched through the complaint: facts carry their paragraph once the
+    // complaint is ingested, and the rest are matched to a paragraph by their wording
+    const complaintDoc = CaseDocs.complaint(caseData);
+    const complaintParas = complaintDoc ? ComplaintIngest.paragraphs(ComplaintIngest.docPages(complaintDoc)) : [];
+
     const result = await AnswerIngest.readAnswer({
+      paragraphOf: item => ComplaintIngest.paragraphFor(item, complaintParas),
       jurisdiction: caseData.caseInfo && caseData.caseInfo.jurisdiction,
       pages,
       timeline: caseData.timeline,
@@ -60,7 +66,12 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
     }
 
     const changes = AnswerIngest.proposeChanges(caseData, result.merged, { tRefs: result.tRefs, cRefs: result.cRefs, includeCounts: !isDefense });
-    const warnings = answerReadWarnings(result, unreadable, isDefense);
+    // With the complaint in the case, only its factual paragraphs are worth a warning (not parties, counts, relief)
+    if (complaintDoc && result.paragraphs) {
+      const facts = new Set(ComplaintIngest.read(complaintParas).facts.map(f => f.paragraph));
+      result.paragraphs.unmatched = result.paragraphs.unmatched.filter(n => facts.has(n));
+    }
+    const warnings = answerReadWarnings(result, unreadable, isDefense, Boolean(complaintDoc));
 
     if (changes.length === 0) {
       answer.readAt = new Date().toISOString();

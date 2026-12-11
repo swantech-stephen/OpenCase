@@ -452,3 +452,53 @@ test("normalizeResult keeps the whole quote, however long", () => {
   const result = AI.normalizeResult({ timeline: [{ number: 1, status: "Denied", quote, page: 1 }], counts: [], generalDefenses: [] }, refs);
   assert.equal(result.timeline[0].quote, quote);
 });
+
+// --- Responses by complaint paragraph ----------------------------------------------------------
+
+test("paragraphRefs expands lists and ranges", () => {
+  assert.deepStrictEqual(AI.paragraphRefs("Defendant denies Paragraphs 3, 4 and 10 through 12 and ¶ 20 of the Complaint."), [3, 4, 10, 11, 12, 20]);
+  assert.deepStrictEqual(AI.paragraphRefs("Defendant admits the allegations of paragraph 54."), [54]);
+});
+
+test("classifyResponse reads the common answer styles", () => {
+  assert.equal(AI.classifyResponse("Defendant denies the allegations contained in Paragraph 54 of the Complaint."), "Denied");
+  assert.equal(AI.classifyResponse("Defendant is without knowledge or information sufficient to form a belief as to the truth of the allegations and therefore denies them."), "Denied");
+  assert.equal(AI.classifyResponse("Admitted."), "Admitted");
+  assert.equal(AI.classifyResponse("Defendant admits only that it is a Georgia company and denies the remaining allegations."), "Denied");
+  assert.equal(AI.classifyResponse("Paragraph 9 states a legal conclusion to which no response is required."), "Objection");
+});
+
+test("paragraphResponses finds responses by paragraph in numbered and narrative answers, and stops at a counterclaim", () => {
+  const numbered = AI.paragraphResponses([{ page: 1, text: "1. Admitted.\n2. Denied.\n3. Defendant denies the allegations in Paragraph 3 of the Complaint.\nCOUNTERCLAIM\n1. Plaintiff owes Defendant $2,000." }]);
+  assert.deepStrictEqual(numbered.map(r => [r.paragraph, r.status]), [[1, "Admitted"], [2, "Denied"], [3, "Denied"]]);
+  const narrative = AI.paragraphResponses([{ page: 10, text: "Defendant denies the allegations contained in Paragraph 54 of the Complaint. Defendant admits the allegations of Paragraph 55." }]);
+  assert.deepStrictEqual(narrative.map(r => [r.paragraph, r.status, r.page]), [[54, "Denied", 10], [55, "Admitted", 10]]);
+});
+
+test("readAnswer puts a response to Paragraph 54 on the fact that is paragraph 54, not the 54th item, and drops an AI guess naming the wrong paragraph", async () => {
+  const timeline = [];
+  for (let i = 1; i <= 60; i++) timeline.push({ date: "", event: `Fact number ${i} about the roof.`, status: "Pending", response: "", servedBy: "PLAINTIFF" });
+  timeline[4].complaintParagraph = 54; // the fifth item is paragraph 54
+  const pages = [{ page: 10, text: "Defendant denies the allegations contained in Paragraph 54 of the Complaint." }];
+  const result = await AI.readAnswer({
+    pages, timeline, counts: [], includeCounts: false,
+    // the AI wrongly puts it on item 54
+    ask: async () => ({ timeline: [{ number: 54, response: "Denied", quote: "Defendant denies the allegations contained in Paragraph 54 of the Complaint.", page: 10 }], counts: [], generalDefenses: [] })
+  });
+  const entries = result.merged.timeline;
+  assert.equal(entries.length, 1);
+  const ref = result.tRefs.find(r => r.number === entries[0].number);
+  assert.equal(ref.index, 4);
+  assert.equal(entries[0].response || entries[0].status, "Denied");
+  assert.deepStrictEqual(result.paragraphs.unmatched, []);
+});
+
+test("readAnswer reports paragraph responses with no matching fact", async () => {
+  const result = await AI.readAnswer({
+    pages: [{ page: 2, text: "Defendant denies Paragraph 12 of the Complaint." }],
+    timeline: [{ event: "Something happened.", status: "Pending", servedBy: "PLAINTIFF" }], counts: [], includeCounts: false,
+    ask: async () => ({ timeline: [], counts: [], generalDefenses: [] }),
+    paragraphOf: () => null
+  });
+  assert.deepStrictEqual(result.paragraphs.unmatched, [12]);
+});

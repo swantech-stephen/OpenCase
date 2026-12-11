@@ -81,7 +81,7 @@ test("uploads, Page buttons, categories, custom tags, filters and export", async
   await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 5, null, { timeout: 20_000 });
   await page.waitForTimeout(400);
   await page.click('#documentList .exhibit-card[data-ref-kind="exhibit"][data-ref-index="4"] .doc-tag-standard');
-  expect(await page.$$eval("dialog select option", os => os.map(o => o.textContent))).toEqual(["The other side's answer (add its pages to the answer)", "Discovery"]);
+  expect(await page.$$eval("dialog select option", os => os.map(o => o.textContent))).toEqual(["The other side's answer (add its pages to the answer)", "Discovery", "The complaint"]);
   await page.selectOption("dialog select", "answer");
   await page.getByRole("button", { name: "Move", exact: true }).click();
   await page.waitForTimeout(800);

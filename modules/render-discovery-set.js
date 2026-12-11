@@ -106,6 +106,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
             </div>
             <div class="discovery-text">${esc(item.text)}</div>
             ${responded ? `<div class="discovery-response"><strong>${theirs ? "Your response" : "Response"}:</strong> ${esc(item.response).replace(/#\[([^\]]+)\]/g, (match, tag) => exhibitTagHtml(tag))}</div>` : ""}
+            ${sourceTagsHtml(item)}
             ${kind === "documentRequests" && theirs ? requestExhibitsHtml(idx) : ""}
             ${deadlineLineHtml(kind, item)}
             ${findResponseHtml(kind, idx, item)}

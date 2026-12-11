@@ -50,9 +50,10 @@ window.searchTargetLookup = function searchTargetLookup(t) {
   switch (t.area) {
     case "exhibits":
     case "answer":
+    case "complaint":
     case "discoveryFiles": {
       // Exhibits, the answer and discovery documents share one list, which may be filtered or sorted (issue #82)
-      const kind = t.area === "exhibits" ? "exhibit" : t.area === "answer" ? "answer" : "discovery";
+      const kind = t.area === "exhibits" ? "exhibit" : t.area === "answer" || t.area === "complaint" ? t.area : "discovery";
       return {
         container: document.getElementById("documentList"),
         find: () => {

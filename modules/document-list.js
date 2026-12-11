@@ -15,7 +15,8 @@
   const CATEGORIES = [
     { kind: "exhibit", tag: "evidence", label: "Evidence", short: "Evidence" },
     { kind: "answer", tag: "answer", label: "The other side's answer", short: "Answer" },
-    { kind: "discovery", tag: "discovery", label: "Discovery", short: "Discovery" }
+    { kind: "discovery", tag: "discovery", label: "Discovery", short: "Discovery" },
+    { kind: "complaint", tag: "complaint", label: "The complaint", short: "Complaint" }
   ];
   const KINDS = CATEGORIES.map(c => c.kind);
   const SORTS = [
@@ -34,10 +35,10 @@
     const docs = caseDocs();
     const counters = { exhibit: 0, answer: 0, discovery: 0 };
     return docs.entries(caseData)
-      .filter(({ doc, kind }) => kind !== "answer" || pageCount(doc) > 0)
+      .filter(({ doc, kind }) => (kind !== "answer" && kind !== "complaint") || pageCount(doc) > 0)
       .map(({ doc, kind }, order) => {
         const index = counters[kind]++;
-        const fallback = kind === "exhibit" ? `Exhibit ${index + 1}` : kind === "answer" ? "Answer" : `Discovery ${index + 1}`;
+        const fallback = kind === "exhibit" ? `Exhibit ${index + 1}` : kind === "answer" ? "Answer" : kind === "complaint" ? "Complaint" : `Discovery ${index + 1}`;
         return { kind, index, label: String(doc.id || fallback), pages: pageCount(doc), tags: docs.customTags(doc), order };
       });
   }

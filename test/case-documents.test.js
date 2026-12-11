@@ -208,6 +208,6 @@ test("tagSummary lists the standard tags then custom tags with counts", () => {
   CaseDocs.addTag(data, CaseDocs.exhibits(data)[1], "alpha");
   const summary = CaseDocs.tagSummary(data);
   assert.deepEqual(summary.map(s => [s.name, s.count, s.standard]), [
-    ["evidence", 2, true], ["answer", 1, true], ["discovery", 2, true], ["Alpha", 2, false], ["zeta", 1, false]
+    ["evidence", 2, true], ["answer", 1, true], ["discovery", 2, true], ["complaint", 0, true], ["Alpha", 2, false], ["zeta", 1, false]
   ]);
 });

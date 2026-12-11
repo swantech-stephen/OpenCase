@@ -14,6 +14,9 @@ window.pageViewerSource = function pageViewerSource(kind, docIdx) {
   } else if (kind === "answer") {
     item = CaseDocs.answer(data);
     title = "Answer";
+  } else if (kind === "complaint") {
+    item = CaseDocs.complaint(data);
+    title = "Complaint";
   } else if (kind === "discovery") {
     item = CaseDocs.discovery(data)[docIdx];
     title = item?.id || `Discovery ${docIdx + 1}`;

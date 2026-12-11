@@ -88,5 +88,4 @@ window.reviewDocumentChanges = async function reviewDocumentChanges(changes, war
   return ingest.applyChanges(caseData, changes, acceptedIds);
 };
 
-// Backward-compatible alias
-window.reviewAnswerChanges = window.reviewDocumentChanges;
+// The answer's own review is review-answer-changes.js (it writes through answer-ingest.js); don't alias over it.
