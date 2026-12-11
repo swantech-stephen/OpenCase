@@ -55,3 +55,9 @@ test("accepting a suggestion replaces the old response and status and records wh
   assert.deepEqual([c.timeline[1].response, c.timeline[1].status, c.timeline[1].responseSource], ["Denied.", "Denied", "Defendant's Responses, Pg 2"]);
   assert.equal(RF.apply(c, "admissions", 9, { found: true, response: "x", status: "Denied" }), false);
 });
+
+test("the response format is a json_schema one, as LM Studio and OpenAI require", () => {
+  const f = RF.buildSchema("admissions");
+  assert.equal(f.type, "json_schema");
+  assert.deepEqual(f.json_schema.schema.properties.status.enum, ["Admitted", "Denied", "Objection", "Pending"]);
+});

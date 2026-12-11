@@ -96,7 +96,13 @@
 
   function buildSchema(kind) {
     return {
+      type: "json_schema",
+      json_schema: {
+        name: "found_response",
+        strict: true,
+        schema: {
       type: "object",
+      additionalProperties: false,
       properties: {
         found: { type: "boolean" },
         response: { type: "string" },
@@ -105,6 +111,8 @@
         reason: { type: "string" }
       },
       required: ["found", "response", "status", "page", "reason"]
+        }
+      }
     };
   }
 
