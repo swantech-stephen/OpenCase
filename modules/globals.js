@@ -231,3 +231,6 @@ window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", d
 
 // Ctrl+F case search (see case-search-widget.js): whether the panel is open, what was typed and its results
 window.caseSearchState = { open: false, query: "", results: null, rows: [], selected: 0, more: {}, timer: null, returnFocus: null, panel: null };
+
+// Mock trial (issue #247): the open run, which tab shows, and whether AI calls are running
+window.mockTrialUI = { tab: "stress", trial: null, running: false, stop: false, status: {}, viewing: null };

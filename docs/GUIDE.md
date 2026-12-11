@@ -360,6 +360,26 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
 - **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
 
+## Your judge
+
+**Motions & trial → Your judge** helps you learn how the judge on your case works.
+
+- **How this judge has ruled:** pick a kind of motion (summary judgment, motion to compel, dismissal, sanctions and more) and search the judge's published opinions on CourtListener. Each shows whether the motion was granted, denied or granted in part, read from the opinion's text, with a count at the top. Open the opinion to confirm. Many state trial-court orders are never published, so few results doesn't mean the judge hasn't ruled.
+- **Save** the useful ones to the case with their citation; **Copy citation** puts it on the clipboard.
+- **Standing orders and courtroom rules:** searches for the judge's standing orders and courtroom procedures, and a place to keep them (a link, an uploaded copy, and what each requires), plus your own notes on the courtroom.
+- **Summarize with AI** explains how the judge has ruled, citing only the rulings you saved, and points out what the standing orders require.
+
+Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
+
+## Mock trial
+
+**Motions & trial → Mock trial** lets you practise trying the case against an AI jury, an AI judge and AI opposing counsel, all working only from the case file. It's practice, not a prediction: the results show what to strengthen, not how a real jury will decide.
+
+- **Jury box.** 6, 8 or 12 jurors, each with an age, an occupation, some life experience and three attitudes: trust in companies and institutions, their view of lawsuits, and how much proof they need. Click a juror to edit them, or **New panel** for a fresh mix. There are deliberately no fields for race, religion or other protected traits. Choose a unanimous or majority verdict.
+- **Jury stress test.** Write your closing argument (or **Draft it for me**). The AI opposing counsel gives the other side's closing, then each juror votes on every claim and deliberates once after hearing the others. Each seat shows the juror's vote as it comes in. The result gives the verdict on each claim, each juror's reasons, and a debrief: weak points jurors named, gaps in the proof chart, what persuaded them, and the jurors who changed their mind or were unsure. The number of AI calls is shown before you start, and jurors run as many at once as **AI settings → Agent limits** allows.
+- **Courtroom.** Give your opening, then call witnesses from People (the parties are included). On your own witness you ask the questions: the AI opposing counsel may object, the AI judge rules and cites the rule of evidence, and the witness answers in character from the facts, exhibits and deposition that mention them. Pass the witness for their cross, and object to their questions (a sustained objection strikes the answer). **Offer** an exhibit and the judge rules on it, using its custody and authentication record and the foundation you laid; the jury only weighs exhibits that were admitted. After closings, **Send it to the jury**.
+- **Past runs.** The last 10 runs are kept with the case, with their transcripts, verdicts and debriefs, so you can compare them as the case improves.
+
 ## Find contradictions
 
 **Evidence → Find contradictions** sets their statements against each other and against the evidence, for impeachment. Their statements are their answers to your discovery, the facts they denied or admitted, their answer, and deposition transcripts; the evidence is every exhibit page and the rest of the chronology. The AI compares them in batches (so a big case still compares every page with everything they said), and a finding is kept only if both citations exist in the case and both quotes appear there word for word; the dialog says how many it left out. Each finding shows both statements side by side with their citations (click an exhibit citation to go to it) and why they conflict:

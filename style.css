@@ -303,7 +303,9 @@
 @import "./styles/present.css";
 @import "./styles/next-steps.css";
 @import "./styles/custody.css";
+@import "./styles/mock-trial.css";
 @import "./styles/depositions.css";
 @import "./styles/agent-skills.css";
+@import "./styles/judge-research.css";
 @import "./styles/find-response.css";
 @import "./styles/phone-layout.css";

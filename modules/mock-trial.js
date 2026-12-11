@@ -1,0 +1,406 @@
+// Mock trial (issue #247): practice trying the case against an AI jury, an AI opposing counsel and an AI judge,
+// all working from the case file. Pure logic shared by the browser and the tests: juror personas, the case
+// brief each role reads, the prompts and reply schemas, the tally and the debrief. The courtroom itself is
+// open-mock-trial.js.
+//
+//   caseData.mockTrials = [{ id, at, mode: "stress" | "trial", panel, rule, closings: { ours, theirs },
+//                            transcript, admitted, excluded, ballots, verdicts, debrief }]   (newest first, 10 kept)
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.MockTrial = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const isNode = typeof module === "object" && module.exports;
+  const need = (name, global) => (isNode ? require(`./${name}`) : self[global]);
+  const board = () => need("case-board", "CaseBoard");
+  const jury = () => need("jury-instructions", "JuryInstructions");
+  const people = () => need("people", "People");
+  const depos = () => need("depositions", "Depositions");
+  const docs = () => need("case-documents", "CaseDocs");
+  const damages = () => need("damages", "Damages");
+  const custody = () => need("custody", "Custody");
+  const jurisdictions = () => need("jurisdictions", "Jurisdictions");
+
+  const str = v => (v == null ? "" : String(v));
+  const clip = (t, n) => { const s = str(t).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+  const clean = t => str(t).replace(/\s*#\[[^\]]*\]/g, "").replace(/\s+([.,;:])/g, "$1").trim();
+  const KEEP = 10;
+  const DISCLAIMER = "Practice only. AI jurors, judges and lawyers are not a prediction of what a real court or jury will do.";
+
+  // --- Juror personas -----------------------------------------------------------------------------------------
+  // Attitudes and life experience only. There are deliberately no fields for race, religion or other protected
+  // characteristics: they invite stereotyped output, and picking jurors by them is unlawful.
+
+  const ATTITUDES = {
+    institutions: { label: "Trust in companies and institutions", values: { "-2": "very distrustful", "-1": "somewhat distrustful", "0": "neutral", "1": "somewhat trusting", "2": "very trusting" } },
+    lawsuits: { label: "View of lawsuits", values: { "-2": "thinks most lawsuits are greedy", "-1": "a bit skeptical of people who sue", "0": "neutral", "1": "believes courts are where wrongs get righted", "2": "strongly sympathetic to people who sue" } },
+    proof: { label: "Proof they need", values: { "1": "decides on gut feeling", "2": "fairly easy to convince", "3": "wants solid evidence", "4": "needs documents, not just testimony", "5": "very hard to convince" } }
+  };
+  const NAMES = ["Alex", "Jordan", "Casey", "Morgan", "Riley", "Taylor", "Jamie", "Avery", "Quinn", "Drew", "Reese", "Rowan", "Sam", "Parker", "Hayden", "Emerson", "Blake", "Kendall", "Logan", "Skyler", "Dana", "Robin", "Shawn", "Terry"];
+  const JOBS = ["retired schoolteacher", "nurse", "small-business owner", "truck driver", "accountant", "warehouse supervisor", "software developer", "hair stylist", "electrician", "bank teller", "insurance adjuster", "restaurant manager", "college student", "pastor's assistant", "real-estate agent", "machinist", "paralegal", "retired police officer", "stay-at-home parent", "HR manager", "mechanic", "pharmacist", "farmer", "customer-service rep"];
+  const LIVES = ["has rented for years and once fought a landlord over a deposit", "owns a home and rents out a second property", "was once sued over a car accident", "has never been to court", "served on a jury before", "runs payroll and reads contracts for a living", "has a relative who is a lawyer", "had an insurance claim denied", "was a witness in a small-claims case", "works with the public all day and has heard every excuse", "grew up in a family business", "has been through a hard divorce"];
+
+  /** A seeded random function (mulberry32), so a panel can be regenerated the same way in tests */
+  function seeded(seed) {
+    let a = (Number(seed) >>> 0) || 1;
+    return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  function normalizeJuror(j, i = 0) {
+    const n = (v, lo, hi, d) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+    return {
+      id: str(j && j.id) || `j${i + 1}`,
+      name: clip(j && j.name, 40) || `Juror ${i + 1}`,
+      age: n(j && j.age, 18, 99, 40),
+      occupation: clip(j && j.occupation, 60),
+      background: clip(j && j.background, 240),
+      institutions: n(j && j.institutions, -2, 2, 0),
+      lawsuits: n(j && j.lawsuits, -2, 2, 0),
+      proof: n(j && j.proof, 1, 5, 3)
+    };
+  }
+
+  /** A varied panel of `size` jurors */
+  function randomPanel(size = 6, rand = Math.random) {
+    const pick = (list, used) => { let v; let tries = 0; do { v = list[Math.floor(rand() * list.length)]; tries++; } while (used.has(v) && tries < 30); used.add(v); return v; };
+    const used = { n: new Set(), j: new Set(), l: new Set() };
+    return Array.from({ length: Math.max(1, Math.min(12, Number(size) || 6)) }, (_, i) => normalizeJuror({
+      id: `j${i + 1}`,
+      name: pick(NAMES, used.n),
+      age: 21 + Math.floor(rand() * 55),
+      occupation: pick(JOBS, used.j),
+      background: pick(LIVES, used.l),
+      institutions: Math.floor(rand() * 5) - 2,
+      lawsuits: Math.floor(rand() * 5) - 2,
+      proof: 1 + Math.floor(rand() * 5)
+    }, i));
+  }
+
+  const attitudeText = j => Object.keys(ATTITUDES).map(k => `${ATTITUDES[k].label}: ${ATTITUDES[k].values[String(j[k])]}`).join("; ");
+  const personaText = j => `${j.name}, ${j.age}, ${j.occupation || "no occupation given"}. ${j.background ? `${j.background[0].toUpperCase()}${j.background.slice(1)}.` : ""} ${attitudeText(j)}.`.replace(/\s+/g, " ").trim();
+
+  // --- What each role reads -----------------------------------------------------------------------------------
+
+  const ROLE_WORD = { PLAINTIFF: "Plaintiff", DEFENDANT: "Defendant" };
+  const ourSide = caseData => (str(caseData && caseData.partyRole).toUpperCase() === "DEFENDANT" ? "DEFENDANT" : "PLAINTIFF");
+  const otherSide = side => (side === "DEFENDANT" ? "PLAINTIFF" : "DEFENDANT");
+  const partyName = (caseData, side) => {
+    const info = (caseData && caseData.caseInfo) || {};
+    return clean(side === "PLAINTIFF" ? info.plaintiff || info.plaintiffName : info.defendant || info.defendantName) || ROLE_WORD[side];
+  };
+
+  /** The claims the jury decides: [{ label, title, side, elements }] */
+  function claims(caseData) {
+    return jury().claims(caseData).map(c => ({ label: c.label, title: c.title, side: c.side, elements: c.elements }));
+  }
+
+  /** Rules of evidence for the court: "the Georgia Evidence Code (O.C.G.A. Title 24)" style text */
+  function evidenceRules(caseData) {
+    const J = jurisdictions();
+    const j = J && J.isSet && J.isSet(caseData) ? J.forCase(caseData) : null;
+    if (!j) return "the Federal Rules of Evidence (no court is set for this case, so use them as the model)";
+    if (j.id === "US") return "the Federal Rules of Evidence";
+    if (j.id === "GA") return "the Georgia Evidence Code (O.C.G.A. Title 24), which follows the Federal Rules of Evidence closely";
+    return `the ${j.name} rules of evidence`;
+  }
+
+  /** The instructions the judge gives: the burden of proof and each claim's elements */
+  function instructions(caseData) {
+    const lines = [
+      "Burden of proof: the party bringing a claim must prove each element by a preponderance of the evidence, which means more likely true than not. If any element is not proven, the claim fails.",
+      "Decide only on the evidence: testimony, admitted exhibits and facts the other side admitted. What the lawyers say is not evidence. Ignore any exhibit that was not admitted and any answer that was struck."
+    ];
+    claims(caseData).forEach(c => {
+      lines.push(`${c.label} (${ROLE_WORD[c.side]}'s claim): ${c.title}.${c.elements.length ? ` Elements: ${c.elements.map((e, i) => `(${i + 1}) ${e}`).join(" ")}` : " Elements: not listed; use the ordinary elements of this claim."}`);
+    });
+    return lines.join("\n");
+  }
+
+  /** The case file as each side would present it: claims with their proof, the facts, exhibits and damages */
+  function brief(caseData, { maxChars = 14000, admitted = null } = {}) {
+    const out = [];
+    const us = ourSide(caseData);
+    out.push(`CASE: ${partyName(caseData, "PLAINTIFF")} v. ${partyName(caseData, "DEFENDANT")}. We represent the ${ROLE_WORD[us].toLowerCase()}.`);
+    const chart = board().proofChart(caseData);
+    if (chart.length) {
+      out.push("", "CLAIMS AND THE PROOF FOR EACH ELEMENT:");
+      chart.forEach(c => {
+        out.push(`${c.label}: ${clean(c.title)}`);
+        c.elements.forEach(e => {
+          const proof = [...e.admissions.map(a => `ADMITTED ${a}`), ...e.exhibits, ...e.facts, ...e.discovery].map(p => clean(p)).slice(0, 6);
+          out.push(`  - ${clean(e.text)} [${e.status}]${proof.length ? ` Proof: ${proof.join("; ")}` : " No proof connected."}${e.against.length ? ` Against: ${e.against.map(clean).slice(0, 4).join("; ")}` : ""}`);
+        });
+      });
+    }
+    const facts = (caseData.timeline || []).filter(t => t && typeof t === "object" && (t.event || t.description));
+    if (facts.length) {
+      out.push("", "FACTS (with the other side's response where there is one):");
+      facts.slice(0, 60).forEach((t, i) => out.push(`${i + 1}. ${t.date ? `${t.date}: ` : ""}${clip(clean(t.event || t.description), 220)}${t.status && t.status !== "Pending" ? ` [${t.status}${t.response ? `: ${clip(t.response, 120)}` : ""}]` : ""}`));
+    }
+    const exhibits = docs().exhibits(caseData).filter(ex => !admitted || admitted.includes(ex.id));
+    if (exhibits.length) {
+      out.push("", admitted ? "EXHIBITS ADMITTED INTO EVIDENCE:" : "EXHIBITS:");
+      exhibits.slice(0, 40).forEach(ex => out.push(`${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 200)}`));
+    }
+    const t = damages().totals(caseData);
+    if (t && t.byCategory && t.byCategory.length) {
+      out.push("", `DAMAGES CLAIMED: ${t.byCategory.map(c => `${c.category} ${damages().money(c.amount)}`).join("; ")}`);
+    }
+    const text = out.join("\n");
+    return text.length > maxChars ? `${text.slice(0, maxChars - 30)}\n[case file shortened]` : text;
+  }
+
+  // --- Reply schemas ------------------------------------------------------------------------------------------
+
+  const schema = (name, properties, required) => ({ type: "json_schema", json_schema: { name, strict: true, schema: { type: "object", additionalProperties: false, properties, required } } });
+  const SCHEMAS = {
+    speech: schema("mock_trial_speech", { speech: { type: "string" } }, ["speech"]),
+    ballot: schema("mock_trial_ballot", {
+      votes: { type: "array", items: { type: "object", additionalProperties: false, properties: {
+        claim: { type: "string" }, finding: { type: "string", enum: ["proven", "not_proven"] }, confidence: { type: "integer" }, reason: { type: "string" }
+      }, required: ["claim", "finding", "confidence", "reason"] } },
+      persuasive: { type: "array", items: { type: "string" } },
+      weak: { type: "array", items: { type: "string" } },
+      thoughts: { type: "string" }
+    }, ["votes", "persuasive", "weak", "thoughts"]),
+    examine: schema("mock_trial_examine", {
+      objection: { type: "boolean" }, ground: { type: "string" }, sustained: { type: "boolean" }, ruling: { type: "string" }, answer: { type: "string" }
+    }, ["objection", "ground", "sustained", "ruling", "answer"]),
+    question: schema("mock_trial_question", { question: { type: "string" }, answer: { type: "string" }, done: { type: "boolean" } }, ["question", "answer", "done"]),
+    ruling: schema("mock_trial_ruling", { granted: { type: "boolean" }, ruling: { type: "string" } }, ["granted", "ruling"])
+  };
+
+  // --- Prompts ------------------------------------------------------------------------------------------------
+
+  const practice = "This is a practice mock trial for someone preparing their own case. Stay strictly within the case file and the trial record: never invent facts, documents or testimony.";
+
+  /** Opening or closing for a side. `side` "ours" or "theirs". `draft` is our own speech, when we wrote it. */
+  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null } = {}) {
+    const us = ourSide(caseData);
+    const who = side === "ours" ? us : otherSide(us);
+    const role = `counsel for the ${ROLE_WORD[who].toLowerCase()} (${partyName(caseData, who)})`;
+    return [
+      { role: "system", content: `You are ${role}. ${practice} Write the ${kind === "opening" ? "opening statement: tell the jury what the evidence will show" : "closing argument: argue from the evidence, element by element, and answer the other side's best points"}. Be persuasive and honest, in plain words a jury follows, under ${kind === "opening" ? 250 : 400} words. Reply as JSON with "speech".` },
+      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\n${brief(caseData, { admitted })}${record ? `\n\nTRIAL RECORD:\n${record}` : ""}` }
+    ];
+  }
+
+  /** One juror's ballot. Round 2 sees the others' first-round votes and reasons. */
+  function ballotMessages(caseData, juror, { closings = {}, record = "", admitted = null, others = null } = {}) {
+    const cl = claims(caseData);
+    const us = ourSide(caseData);
+    return [
+      { role: "system", content: `You are a juror in a practice mock trial. You are ${personaText(juror)} Think like this person: your experience and attitudes shape how you weigh witnesses and documents, but you follow the judge's instructions and decide only on the evidence. ${practice} Vote on every claim (${cl.map(c => c.label).join(", ") || "the claim"}): "proven" only if every element is proven by a preponderance of the evidence. Confidence is 1 (a coin flip) to 5 (certain). In "persuasive" list the evidence that moved you most; in "weak" list the elements or points you found weakest, naming them as they appear in the case file. Reply as JSON.` },
+      { role: "user", content: [
+        `JURY INSTRUCTIONS:\n${instructions(caseData)}`,
+        `EVIDENCE:\n${brief(caseData, { admitted })}`,
+        record ? `TRIAL RECORD:\n${record}` : "",
+        closings.ours ? `CLOSING FOR THE ${ROLE_WORD[us].toUpperCase()}:\n${closings.ours}` : "",
+        closings.theirs ? `CLOSING FOR THE ${ROLE_WORD[otherSide(us)].toUpperCase()}:\n${closings.theirs}` : "",
+        others && others.length ? `DELIBERATION: the other jurors' first votes and reasons. Weigh them, then give your final vote (you may change it or hold firm):\n${others.map(o => `${o.name}: ${o.votes.map(v => `${v.claim} ${v.finding === "proven" ? "proven" : "not proven"} (${v.confidence}/5): ${clip(v.reason, 220)}`).join(" | ")}`).join("\n")}` : ""
+      ].filter(Boolean).join("\n\n") }
+    ];
+  }
+
+  /** A ballot from the model, cleaned: every claim gets a vote or null */
+  function normalizeBallot(caseData, reply) {
+    const cl = claims(caseData);
+    const votes = Array.isArray(reply && reply.votes) ? reply.votes : [];
+    const find = label => votes.find(v => v && str(v.claim).toLowerCase().replace(/\s+/g, "").startsWith(label.toLowerCase().replace(/\s+/g, ""))) || (cl.length === 1 ? votes[0] : null);
+    const list = arr => (Array.isArray(arr) ? arr.map(x => clip(x, 200)).filter(Boolean).slice(0, 6) : []);
+    return {
+      votes: cl.map(c => {
+        const v = find(c.label);
+        if (!v || (v.finding !== "proven" && v.finding !== "not_proven")) return { claim: c.label, finding: null, confidence: 0, reason: "" };
+        const conf = Math.min(5, Math.max(1, Math.round(Number(v.confidence)) || 3));
+        return { claim: c.label, finding: v.finding, confidence: conf, reason: clip(v.reason, 400) };
+      }),
+      persuasive: list(reply && reply.persuasive),
+      weak: list(reply && reply.weak),
+      thoughts: clip(reply && reply.thoughts, 600)
+    };
+  }
+
+  /**
+   * The verdict on each claim from the final ballots. rule "unanimous" (a split is a hung jury) or "majority".
+   * [{ claim, title, side, proven, notProven, result: "proven" | "not_proven" | "hung" }]
+   */
+  function tally(caseData, ballots, rule = "unanimous") {
+    return claims(caseData).map(c => {
+      const votes = (ballots || []).map(b => (b.final || b.first || { votes: [] }).votes.find(v => v.claim === c.label)).filter(v => v && v.finding);
+      const proven = votes.filter(v => v.finding === "proven").length;
+      const notProven = votes.length - proven;
+      let result = "hung";
+      if (votes.length && (rule === "majority" ? proven !== notProven : proven === 0 || notProven === 0)) result = proven > notProven ? "proven" : "not_proven";
+      return { claim: c.label, title: c.title, side: c.side, proven, notProven, result };
+    });
+  }
+
+  /** Did a verdict go our way? */
+  function ourWin(caseData, v) {
+    if (v.result === "hung") return null;
+    return (v.result === "proven") === (v.side === ourSide(caseData));
+  }
+
+  /**
+   * What to take from the run, strongest lesson first: claims lost or hung, the points jurors found weak (most
+   * often named first), what persuaded them, jurors who switched or were unsure, and the proof chart's gaps.
+   */
+  function debrief(caseData, ballots, verdicts) {
+    const count = list => {
+      const m = new Map();
+      list.forEach(t => { const k = t.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim(); if (!k) return; const e = m.get(k) || { text: t, n: 0 }; e.n++; m.set(k, e); });
+      return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 8);
+    };
+    const finals = (ballots || []).map(b => ({ name: b.name, ballot: b.final || b.first })).filter(b => b.ballot);
+    const switched = (ballots || []).filter(b => b.first && b.final).flatMap(b => b.final.votes
+      .filter(v => { const f = b.first.votes.find(x => x.claim === v.claim); return f && f.finding && v.finding && f.finding !== v.finding; })
+      .map(v => ({ name: b.name, claim: v.claim, to: v.finding, reason: v.reason })));
+    const unsure = finals.flatMap(b => b.ballot.votes.filter(v => v.finding && v.confidence <= 2).map(v => ({ name: b.name, claim: v.claim, finding: v.finding, reason: v.reason })));
+    const gaps = board().proofChart(caseData).flatMap(c => c.elements
+      .filter(e => e.status === "none" || e.status === "disputed")
+      .map(e => ({ claim: c.label, element: clean(e.text), status: e.status, advice: board().gapAdvice(e) })));
+    return {
+      lost: (verdicts || []).filter(v => ourWin(caseData, v) === false).map(v => v.claim),
+      hung: (verdicts || []).filter(v => v.result === "hung").map(v => v.claim),
+      weak: count(finals.flatMap(b => b.ballot.weak)),
+      persuasive: count(finals.flatMap(b => b.ballot.persuasive)),
+      switched, unsure, gaps
+    };
+  }
+
+  /** About how many AI calls a stress test makes, so the user can see the cost before starting */
+  function estimateCalls({ jurors = 6, draftOurs = true, deliberate = true } = {}) {
+    return 1 + (draftOurs ? 1 : 0) + jurors * (deliberate ? 2 : 1);
+  }
+
+  // --- The courtroom (stage 2) --------------------------------------------------------------------------------
+
+  const GROUNDS = ["Leading", "Hearsay", "Relevance", "Speculation", "Lack of foundation", "Asked and answered", "Argumentative", "Compound question", "Calls for a narrative", "Lack of personal knowledge"];
+  const PHASES = ["opening", "evidence", "closing", "jury"];
+
+  /** People who can be called as witnesses: everyone in People except counsel, plus the parties from the case details */
+  function witnesses(caseData) {
+    const out = people().kept(caseData).filter(p => p.role !== "Counsel" && p.role !== "Organization").map(p => ({ ...p }));
+    const have = new Set(out.map(p => p.name.toLowerCase()));
+    ["PLAINTIFF", "DEFENDANT"].forEach(side => {
+      const raw = side === "PLAINTIFF" ? ((caseData.caseInfo || {}).plaintiff || "") : ((caseData.caseInfo || {}).defendant || "");
+      str(raw).split(/\s*(?:,|\band\b|;)\s*/).map(n => clean(n)).filter(n => n && n.length < 60).forEach((name, i) => {
+        if (have.has(name.toLowerCase())) return;
+        have.add(name.toLowerCase());
+        out.push({ id: `party-${side}-${i}`, name, role: "Party", organization: "", notes: `The ${ROLE_WORD[side].toLowerCase()}.`, aliases: [], side });
+      });
+    });
+    return out;
+  }
+
+  /** What a witness knows: their notes, the facts and exhibits that mention them, and their deposition */
+  function witnessFile(caseData, person, maxChars = 6000) {
+    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
+    const m = people().mentions(caseData, person);
+    if (m.events.length) out.push("Facts that mention them:", ...m.events.slice(0, 20).map(e => `- ${e.date ? `${e.date}: ` : ""}${e.text}`));
+    if (m.exhibits.length) out.push(`Exhibits that mention them: ${m.exhibits.slice(0, 12).map(e => `${e.label}${e.pages.length ? ` (Pg ${e.pages.slice(0, 4).join(", ")})` : ""}`).join("; ")}`);
+    const lastName = str(person.name).split(/\s+/).pop().toLowerCase();
+    const depo = depos().transcripts(caseData).find(ex => str(ex.deposition.witness).toLowerCase().includes(lastName));
+    if (depo) {
+      const lines = depos().lines(depo).map(l => `${l.page}:${l.line} ${l.text}`).join("\n");
+      out.push(`Their deposition (${depo.id}), which the answers must stay consistent with unless the witness is caught in a contradiction:`, clip(lines, Math.max(500, maxChars - out.join("\n").length)));
+    }
+    const text = out.join("\n");
+    return text.length > maxChars ? text.slice(0, maxChars) : text;
+  }
+
+  /** The trial record as text for the AI roles and the jury. Struck answers are marked and excluded exhibits named. */
+  function recordText(trial, { last = 0 } = {}) {
+    const lines = (trial.transcript || []).map(e => {
+      const who = e.speaker || e.role;
+      if (e.stricken) return `${who}: [answer struck; the jury must disregard it]`;
+      return `${who}: ${e.text}`;
+    });
+    const out = last ? lines.slice(-last) : lines;
+    return out.join("\n");
+  }
+
+  const witnessSystem = (caseData, person, side) => `Play ${person.name}, a witness called by the ${side === "ours" ? ROLE_WORD[ourSide(caseData)].toLowerCase() : ROLE_WORD[otherSide(ourSide(caseData))].toLowerCase()}, answering in character: short, natural, only what this person would know from the witness file below. If the file doesn't say, the witness says they don't know or don't remember. Witnesses called by the other side are not eager to help.`;
+
+  /** We ask a question: opposing counsel may object, the judge rules, and the witness answers unless sustained */
+  function examineMessages(caseData, trial, person, question) {
+    const us = ourSide(caseData);
+    const direct = trial.examining === "ours";   // our witness, so this is direct
+    return [
+      { role: "system", content: `You run three roles in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice}
+1) Opposing counsel (for the ${ROLE_WORD[otherSide(us)].toLowerCase()}) objects only when a competent lawyer would (for example a leading question on ${direct ? "direct, which this is" : "direct (this is cross, so leading is allowed)"}, hearsay, speculation, relevance). Set "objection" and give the "ground" (one of: ${GROUNDS.join(", ")}), else objection false and ground "".
+2) The judge rules: "sustained" true or false, and "ruling" in one or two sentences citing the rule.
+3) ${witnessSystem(caseData, person, trial.witnessSide)} Give the witness's "answer" unless the objection was sustained (then "").
+Reply as JSON.` },
+      { role: "user", content: `${witnessFile(caseData, person)}\n\nCASE FILE:\n${brief(caseData, { maxChars: 5000 })}\n\nRECENT RECORD:\n${recordText(trial, { last: 16 }) || "(nothing yet)"}\n\nQUESTION FROM THE ${ROLE_WORD[us].toUpperCase()}: ${question}` }
+    ];
+  }
+
+  /** Opposing counsel asks the next question and the witness answers. done true when they have no more. */
+  function questionMessages(caseData, trial, person) {
+    const us = ourSide(caseData);
+    const direct = trial.witnessSide === "theirs";
+    return [
+      { role: "system", content: `You run two roles in a practice mock trial. ${practice}
+1) Counsel for the ${ROLE_WORD[otherSide(us)].toLowerCase()}, conducting ${direct ? "direct examination of their own witness: open questions that build their case" : "cross-examination: short leading questions that pin down the witness and expose weak points in the other side's case"}. Ask one "question". Set "done" true when a good lawyer would stop (after about ${direct ? 8 : 6} questions), and then the question is "".
+2) ${witnessSystem(caseData, person, trial.witnessSide)} Give the "answer".
+Reply as JSON.` },
+      { role: "user", content: `${witnessFile(caseData, person)}\n\nCASE FILE:\n${brief(caseData, { maxChars: 6000 })}\n\nRECENT RECORD:\n${recordText(trial, { last: 16 }) || "(nothing yet)"}` }
+    ];
+  }
+
+  /** We object to their last question: the judge rules */
+  function objectionMessages(caseData, trial, ground) {
+    return [
+      { role: "system", content: `You are the trial judge in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice} The ${ROLE_WORD[ourSide(caseData)].toLowerCase()} objects to the last question. Rule fairly: "granted" true if the objection is sustained. In "ruling", one or two sentences citing the rule, as a judge would say it from the bench. Reply as JSON.` },
+      { role: "user", content: `RECENT RECORD:\n${recordText(trial, { last: 10 })}\n\nOBJECTION: ${ground}` }
+    ];
+  }
+
+  /** We offer an exhibit: the judge rules on whether it comes in, using the custody record and the foundation laid */
+  function offerMessages(caseData, trial, ex) {
+    const C = custody();
+    const events = C ? C.events(caseData, ex).slice(0, 12).map(e => `- ${e.at ? `${str(e.at).slice(0, 10)}: ` : ""}${e.what}${e.detail ? ` (${e.detail})` : ""}${e.sha256 ? ` SHA-256 ${e.sha256.slice(0, 12)}…` : ""}`).join("\n") : "";
+    return [
+      { role: "system", content: `You are the trial judge in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice} The ${ROLE_WORD[ourSide(caseData)].toLowerCase()} offers an exhibit into evidence. Opposing counsel objects if there is a fair objection (authentication, hearsay, foundation, relevance). Decide whether it is admitted: "granted" true if admitted. In "ruling", say any objection and your ruling in two or three sentences, citing the rule, and if excluded say what foundation would get it in.` },
+      { role: "user", content: `EXHIBIT ${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name), 400)}\nCustody and authentication record:\n${events || "(none recorded)"}\n\nRECENT RECORD (the foundation laid so far):\n${recordText(trial, { last: 14 }) || "(nothing yet)"}` }
+    ];
+  }
+
+  // --- Saved runs ---------------------------------------------------------------------------------------------
+
+  function newTrial(caseData, { mode = "stress", panel, rule = "unanimous" } = {}) {
+    return {
+      id: `mt-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(), mode, rule,
+      panel: (panel || randomPanel(6)).map(normalizeJuror),
+      closings: { ours: "", theirs: "" }, openings: { ours: "", theirs: "" },
+      transcript: [], admitted: [], excluded: [], phase: "opening",
+      witness: null, witnessSide: "ours", examining: "ours",
+      ballots: [], verdicts: [], debrief: null, done: false
+    };
+  }
+
+  /** Saves a run with the case, newest first, keeping the last 10 */
+  function save(caseData, trial) {
+    if (!Array.isArray(caseData.mockTrials)) caseData.mockTrials = [];
+    const list = caseData.mockTrials.filter(t => t && t.id !== trial.id);
+    list.unshift(trial);
+    caseData.mockTrials = list.slice(0, KEEP);
+    return caseData.mockTrials;
+  }
+
+  /** "Count 1 proven 6–0 · Count 2 hung 4–2" */
+  function verdictLine(verdicts) {
+    return (verdicts || []).map(v => `${v.claim} ${v.result === "hung" ? "hung" : v.result === "proven" ? "proven" : "not proven"} ${Math.max(v.proven, v.notProven)}–${Math.min(v.proven, v.notProven)}`).join(" · ");
+  }
+
+  return {
+    DISCLAIMER, ATTITUDES, GROUNDS, PHASES, SCHEMAS, KEEP,
+    seeded, normalizeJuror, randomPanel, attitudeText, personaText,
+    ourSide, otherSide, partyName, claims, evidenceRules, instructions, brief,
+    speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief, estimateCalls,
+    witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
+    newTrial, save, verdictLine
+  };
+});
