@@ -512,7 +512,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       if (!found) return fail(`Document "${args.document}" not found. Call read_document without a document to list them.`);
       const blocked = ChatAgent.claimEdit(run);
       if (blocked) return fail(blocked);
-      const out = DiscoveryAudit.addRequest(caseData, found.doc, args, { newId: newDiscoveryId });
+      const out = DiscoveryAudit.addRequest(caseData, found.doc, args, { newId: newDiscoveryId, label: found.label });
       if (out.error) {
         run.edits -= 1; // nothing changed, so it doesn't count
         return fail(out.error);
