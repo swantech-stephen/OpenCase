@@ -97,6 +97,7 @@ test("Suggest evidence on one of their RFPs asks the agent about that request, f
       { id: newDiscoveryId(), text: "Our own request.", response: "", servedBy: "PLAINTIFF", status: "Pending" },
       their("Produce all medical records."), their("Produce your tax returns.", 4)
     ];
+    setListOrder("documentRequests", "oldest"); // written for the stored order
     renderAll();
   });
   const prompts = [];
@@ -155,6 +156,7 @@ test("Link evidence on one of their RFPs picks its exhibits and pages, and revie
     ];
     const [m, n] = CaseDocs.exhibits(caseData).map(ex => ProductionExport.keyOf(ex));
     ProductionExport.suggestExhibits(caseData, 2, [{ key: n, reason: "The notes asked for" }, { key: m, reason: "Mentions notes" }]);
+    setListOrder("documentRequests", "oldest"); // written for the stored order
     renderAll();
   });
   const rows = page.locator(".timeline-item").filter({ has: page.locator(".btn-link-evidence") });

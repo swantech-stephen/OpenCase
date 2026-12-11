@@ -41,10 +41,29 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
       </span>
     </div>
     ${problemText ? `<p class="discovery-numbering-warning" role="status">${icon("info")} ${esc(problemText)} Edit an item to set the number it was served with${kind === "documentRequests" || kind === "interrogatories" ? ", or ask the agent to check the discovery document for missed requests" : ""}.</p>` : ""}
-    ${items.length ? sideFilterBar(kind, items) : ""}
+  `;
+  html += `
+    <div class="timeline-add-box discovery-add-box">
+      ${sideSelect(`new-dsc-side-${kind}`, PartySide.defaultSide(kind, role, "manual"), "Served by")}
+      <div class="field discovery-field">
+        <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
+        <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
+      </div>
+      ${servedOnField(`new-dsc-served-${kind}`, "")}
+      <div class="exhibit-toolbar">
+        <button type="button" class="btn btn-primary" onclick="addDiscoveryItem('${kind}')">${icon("plus")} Add ${esc(set.noun)}</button>
+      </div>
+    </div>
   `;
 
-  const shown = items.map((item, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+  html += items.length ? `<div class="list-controls">${sideFilterBar(kind, items)}${listOrderSelect(kind)}</div>` : "";
+
+  const order = listOrderOf(kind);
+  const filtered = items.map((item, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+  const shown = ListOrder.sort(filtered, order, idx => numbers[idx]);
+  // Newest first shows the stored list reversed, so "up" on screen is later in the list
+  const canMove = ListOrder.manual(order);
+  const upDir = order === "newest" ? 1 : -1;
   if (items.length && shown.length === 0) {
     html += `<p class="muted" style="text-align: center; padding: 10px;">No ${esc(set.plural)} on this side.</p>`;
   }
@@ -55,8 +74,8 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
     const number = `${set.itemLabel} No. ${numbers[idx]}`;
     const theirs = PartySide.isTheirs(item, role);
     const status = PartySide.normalizeDiscoveryStatus(kind, item.status, item.response);
-    const up = visibleNeighbor(kind, items, idx, -1);
-    const down = visibleNeighbor(kind, items, idx, 1);
+    const up = visibleNeighbor(kind, items, idx, upDir);
+    const down = visibleNeighbor(kind, items, idx, -upDir);
 
     if (isEditing) {
       return `
@@ -112,8 +131,8 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
           </div>
           <span class="row-actions">
             <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('${kind}', ${idx})" title="${item.filed ? `Unlock filed ${number}` : `Mark ${number} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>
-            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
-            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>
+            ${canMove ? `<button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, ${upDir})" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${number} up`)}</button>
+            <button type="button" class="btn-action btn-icon" onclick="moveDiscoveryItem('${kind}', ${idx}, ${-upDir})" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${number} down`)}</button>` : ""}
             ${commentButtonHtml(kind, idx, number)}
             ${findResponseButtonHtml(kind, idx, item)}
             <button type="button" class="btn-action btn-icon" onclick="editItem('${kind}', ${idx})" title="Edit">${icon("edit", `Edit ${number}`)}</button>
@@ -123,20 +142,6 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
       </div>
     `;
   }).join("");
-
-  html += `
-    <div class="timeline-add-box discovery-add-box">
-      ${sideSelect(`new-dsc-side-${kind}`, PartySide.defaultSide(kind, role, "manual"), "Served by")}
-      <div class="field discovery-field">
-        <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
-        <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
-      </div>
-      ${servedOnField(`new-dsc-served-${kind}`, "")}
-      <div class="exhibit-toolbar">
-        <button type="button" class="btn btn-primary" onclick="addDiscoveryItem('${kind}')">${icon("plus")} Add ${esc(set.noun)}</button>
-      </div>
-    </div>
-  `;
 
   container.innerHTML = html;
 }
