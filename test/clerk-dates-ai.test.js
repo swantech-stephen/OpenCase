@@ -203,3 +203,17 @@ test("pages with no text but an image are the scanned ones", () => {
   assert.deepEqual(C.scannedPages(scanned), [2]);
   assert.deepEqual(C.docPages(scanned).map(p => p.page), [1, 2, 3]);
 });
+
+test("a selected event the review marked as already on the calendar updates it instead of being skipped", () => {
+  const caseData = {};
+  const clerkDoc = doc();
+  const first = { title: "Hearing on motion", date: "2026-10-20", time: "", type: "Hearing", page: 1, quote: "q" };
+  assert.equal(C.applyEvents(caseData, [first], clerkDoc), 1);
+  const [again] = C.toProposals([{ ...first, time: "09:30", location: "Courtroom 4B" }], caseData.clerkCalendarEvents);
+  assert.equal(again.selected, false);
+  assert.equal(C.applyEvents(caseData, [again], clerkDoc), 1);
+  assert.equal(caseData.clerkCalendarEvents.length, 1);
+  assert.deepEqual([caseData.clerkCalendarEvents[0].time, caseData.clerkCalendarEvents[0].location], ["09:30", "Courtroom 4B"]);
+  // Selecting it again with nothing new changes nothing
+  assert.equal(C.applyEvents(caseData, [again], clerkDoc), 0);
+});

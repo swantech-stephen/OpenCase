@@ -294,7 +294,11 @@
     return event;
   }
 
-  /** Adds the accepted proposals to the calendar. Returns how many were added; a repeat of an event already there is skipped. */
+  /**
+   * Adds the accepted proposals to the calendar. Returns how many were added or updated. A proposal the review
+   * marked as already on the calendar (`duplicateOf`) and the user selected anyway updates that event in place
+   * rather than being skipped or added twice; any other repeat of an event already there is skipped.
+   */
   function applyEvents(caseData, proposals, doc) {
     const D = dates();
     if (!Array.isArray(caseData.clerkCalendarEvents)) caseData.clerkCalendarEvents = [];
@@ -302,6 +306,16 @@
     proposals.forEach(proposal => {
       if (!proposal || !D.isIsoDate(proposal.date) || !str(proposal.title) || !D.TYPES.includes(proposal.type)) return;
       const event = toCalendarEvent(proposal, doc);
+      if (proposal.duplicateOf) {
+        const have = caseData.clerkCalendarEvents.find(e => e && (str(e.title) || "Untitled event") === proposal.duplicateOf && D.isDuplicateEvent(e, event));
+        if (have) {
+          const keys = ["title", "date", "type", "notes", "time", "location", "sourceDocId", "sourceDocName", "sourcePage", "sourceQuote"];
+          if (keys.every(k => (event[k] === undefined || event[k] === have[k]))) return;
+          keys.forEach(k => { if (event[k] !== undefined && event[k] !== "") have[k] = event[k]; });
+          added += 1;
+          return;
+        }
+      }
       if (caseData.clerkCalendarEvents.some(have => D.isDuplicateEvent(have, event) && have.sourceDocId === event.sourceDocId && have.sourcePage === event.sourcePage)) return;
       caseData.clerkCalendarEvents.push(event);
       added += 1;

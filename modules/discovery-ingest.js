@@ -44,6 +44,23 @@
     return list.some(other => similarity(text, other) >= DUPLICATE_SIMILARITY);
   }
 
+  /**
+   * On upload: a request the case already has is not added again, but when the document answers it and the
+   * case's copy has no response yet, the response is filled in rather than dropped. Returns true when handled.
+   */
+  function fillDuplicate(list, textOf, promptText, responseText, kind) {
+    const index = list.findIndex(other => similarity(promptText, textOf(other)) >= DUPLICATE_SIMILARITY);
+    if (index < 0) return false;
+    const have = list[index];
+    const response = clip(responseText, MAX_TEXT_CHARS);
+    if (response && have && typeof have === "object" && !str(have.response).trim()) {
+      have.response = response;
+      have.status = responseStatusFor(kind, responseText);
+      return "filled";
+    }
+    return true;
+  }
+
   // --- Token-Safe Document Chunking -----------------------------------------------------------
 
   /** Splits large document text into strict micro-chunks on item boundary regexes. */
@@ -186,7 +203,7 @@
    * Directly writes ingested items into caseData arrays (timeline, interrogatories, documentRequests).
    */
   function commitToCase(caseData, extractedItems, servedBy, newId) {
-    const summary = { timeline: 0, interrogatories: 0, documentRequests: 0, skipped: 0 };
+    const summary = { timeline: 0, interrogatories: 0, documentRequests: 0, updated: 0, skipped: 0 };
     const partyRole = caseData.partyRole || "PLAINTIFF";
     const sideResolver = side();
     const sideTag = servedBy || (sideResolver ? sideResolver.theirSide(partyRole) : "theirs");
@@ -200,8 +217,8 @@
       if (!promptText) return;
 
       if (item.kind === "admission") {
-        const existingTexts = caseData.timeline.map(t => typeof t === "object" ? t.event || t.description : t);
-        if (isDuplicate(promptText, existingTexts)) { summary.skipped++; return; }
+        const dup = fillDuplicate(caseData.timeline, t => (t && typeof t === "object" ? t.event || t.description : t), promptText, item.responseText, "admissions");
+        if (dup) { if (dup === "filled") summary.updated++; else summary.skipped++; return; }
 
         caseData.timeline.push({
           id: newId(),
@@ -215,8 +232,8 @@
         summary.timeline++;
 
       } else if (item.kind === "interrogatory") {
-        const existingTexts = caseData.interrogatories.map(i => i.text);
-        if (isDuplicate(promptText, existingTexts)) { summary.skipped++; return; }
+        const dup = fillDuplicate(caseData.interrogatories, t => t && t.text, promptText, item.responseText, "interrogatories");
+        if (dup) { if (dup === "filled") summary.updated++; else summary.skipped++; return; }
 
         caseData.interrogatories.push({
           id: newId(),
@@ -228,8 +245,8 @@
         summary.interrogatories++;
 
       } else if (item.kind === "rfp") {
-        const existingTexts = caseData.documentRequests.map(r => r.text);
-        if (isDuplicate(promptText, existingTexts)) { summary.skipped++; return; }
+        const dup = fillDuplicate(caseData.documentRequests, t => t && t.text, promptText, item.responseText, "documentRequests");
+        if (dup) { if (dup === "filled") summary.updated++; else summary.skipped++; return; }
 
         caseData.documentRequests.push({
           id: newId(),
