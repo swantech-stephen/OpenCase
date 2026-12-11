@@ -424,3 +424,23 @@ test("the sample answer PDF is a two-page text PDF containing the answer wording
   assert.ok(pdf.includes("RESPONSE TO COUNT I \\(BREACH OF CONTRACT, UNPAID INVOICES\\)"), "parentheses are escaped");
   assert.match(pdf, /%%EOF\n$/);
 });
+
+test("normalizeResult drops placeholder entries: N/A counts and timeline answers with no quote", () => {
+  const caseData = sampleCase();
+  const refs = { tRefs: AI.timelineRefs(caseData.timeline), cRefs: AI.countRefs(caseData.counts) };
+  const result = AI.normalizeResult({
+    timeline: [
+      { number: 1, status: "Admitted", quote: "Defendant admits the allegations of Paragraph 4.", page: 4 },
+      { number: 2, status: "Denied", quote: "", page: 2 },
+      { number: 4, status: "Denied", quote: "N/A", page: 0 }
+    ],
+    counts: [
+      { number: 1, response: "N/A", defenses: [], quote: "", page: 0 },
+      { number: 2, response: "Not addressed.", defenses: ["None"], quote: "", page: 0 }
+    ],
+    generalDefenses: ["N/A"]
+  }, refs);
+  assert.deepEqual(result.timeline.map(t => t.number), [1]);
+  assert.deepEqual(result.counts, []);
+  assert.deepEqual(result.generalDefenses, []);
+});
