@@ -304,6 +304,11 @@ Tick **Also ask the Internet Archive to save a copy** for an independent record;
 
 The dialog also has a **Capture in OpenCase** bookmarklet: drag it to your bookmarks bar, and clicking it on a page opens this dialog with that page's address. The server can only fetch public pages: for a page you need to be signed in to see, save it as a PDF from your browser and upload it. Addresses on the server's own machine or a private network are refused.
 
+**Evidence → Custody and authentication** shows an exhibit's chain of custody, built from what OpenCase records: when each original file came in and its SHA-256 checksum, the web capture or message import it came from, forensic checks, and each production with its Bates range.
+- **Check checksums** downloads each stored file again and recomputes its checksum. Each check goes in the log, and a file that changed is flagged.
+- **Custody report** (one exhibit or all) drafts a captioned report with a table of that history.
+- **Draft declaration** drafts a declaration to authenticate the exhibit, filled in from its records: a records custodian declaration for business records, a certification of electronic records (web pages, files and device data, identified by checksum), or a personal-knowledge declaration for photos and messages you took or received. The rules cited follow the case's court; complete the bracketed parts and check them before signing.
+
 ## Citation check
 
 **Check citations** in the document editor checks every case citation against CourtListener's database of published opinions:
