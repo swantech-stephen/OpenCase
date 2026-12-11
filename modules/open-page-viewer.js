@@ -122,6 +122,8 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       download.removeAttribute("href");
     }
 
+    // Photo forensics (issue #216): exhibit photos, not scanned documents or recordings
+    buttons.forensics.hidden = !(kind === "exhibit" && !page.media && page.imageBase64 && (/\.(jpe?g|png|heic|heif|webp|tiff?)$/i.test(page.sourceFile || page.original?.name || "") || /^image\//.test(page.original?.type || "")));
     stage.replaceChildren();
     annotator.setPage(page, kind === "exhibit" && !page.media && !!page.imageBase64);
     if (page.media) {
@@ -195,6 +197,24 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       player.dataset.seekTo = String(at);
     }
     panel.append(player);
+    // A still from a video, as a citable page of the exhibit (issue #216)
+    if (kind === "exhibit" && page.media.kind === "video" && !window.isSharedReadOnly) {
+      const grab = document.createElement("button");
+      grab.type = "button";
+      grab.className = "btn-action pv-capture";
+      grab.textContent = "Capture frame";
+      grab.title = "Add the frame showing now as a new page of this exhibit";
+      const said = document.createElement("span");
+      said.className = "pv-capture-note";
+      said.setAttribute("role", "status");
+      grab.addEventListener("click", () => {
+        const added = captureVideoFrame(src.item, player, page);
+        if (!added) { said.textContent = "Play or seek the video first."; return; }
+        framesAdded = true;
+        said.textContent = `Added as Pg ${src.pages.length}: ${added.rawText}.`;
+      });
+      panel.append(grab, said);
+    }
     if (url) player.src = url;
     else queueMicrotask(fallback);
 
@@ -230,6 +250,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     return panel;
   }
   let transcriptChanged = false;
+  let framesAdded = false;
 
   function textPanel(text, isEmpty) {
     const panel = document.createElement("div");
@@ -255,6 +276,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
   press(buttons.zoomIn, () => zoomTo(ZoomMath.stepZoom(view.zoom, 1), 0, 0, true));
   press(buttons.fit, fitToWindow);
   press(buttons.rotate, rotate);
+  press(buttons.forensics, () => openPhotoForensics(src.item, view.index, src.title));
   buttons.close.addEventListener("click", () => closeViewer());
 
   attachPageViewerGestures(stage, {
@@ -327,7 +349,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     if (dialog.open) dialog.close();
     dialog.remove();
     // A transcript typed in the viewer shows up in the page cards and case context
-    if (transcriptChanged || annotationsChanged || stage.querySelector(".pv-transcript")) { saveCaseState(); renderAll(); }
+    if (transcriptChanged || annotationsChanged || framesAdded || stage.querySelector(".pv-transcript")) { saveCaseState(); renderAll(); }
     const back = origin?.isConnected ? origin : (buttonFor(pageIdx) || buttonFor(view.index));
     back?.focus();
   }

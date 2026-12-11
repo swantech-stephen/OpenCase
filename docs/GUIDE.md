@@ -315,6 +315,19 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
 
+## Checking photos and videos
+
+Open a photo exhibit in the page viewer and press the magnifier (**Check photo**). OpenCase reads the photo's full metadata from the original file (or what was read when it was uploaded, if the original wasn't kept) and lists:
+
+- **Warnings:** the date taken and the date last saved disagree; the file was saved by editing software such as Photoshop, Lightroom or Snapseed; or the camera and date were stripped, as messaging and social media apps do.
+- **Error level analysis:** the photo re-saved as a JPEG and compared with itself. Areas edited after the last save often show brighter. It's a screening aid, not proof: edges, text and photos saved many times also show bright.
+- **Reverse image search** links to Google Lens, Bing, TinEye and Yandex. Nothing is uploaded unless you add the image on those sites yourself.
+- **All metadata** as a table, and the file's SHA-256 checksum.
+
+**Save findings to the exhibit** keeps the warnings, the analysis and the tool versions on the exhibit, so you can show what was checked and when.
+
+For a video exhibit, play or seek to a moment and press **Capture frame**: the still is added as a new page of the exhibit, captioned "Frame at 1:05 of clip.mp4", so you can cite it like any other page.
+
 ## Map
 
 **Case → Map** shows the chronology facts that have a place and the photos and videos with GPS in their metadata on an OpenStreetMap map, numbered in date order and joined by a dotted line. A fact's place is its own **Location** (coordinates or a pasted Google Maps link, set when editing it) or, failing that, the GPS of the photo it cites. Nothing is looked up online except the map tiles; addresses aren't turned into places.
