@@ -667,6 +667,23 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       return { result: { ok: true, applied, offered: built.items.length, skipped: built.problems }, step: { text } };
     }
 
+    case "record_contradictions": {
+      const blocked = ChatAgent.claimEdit(run);
+      if (blocked) return fail(blocked);
+      const findings = Array.isArray(args.findings) ? args.findings : [];
+      const out = Contradictions.accept(caseData, { findings });
+      out.added.forEach(f => {
+        const asked = findings.find(x => x && x.on_board && x.a && String(x.a.cite).toLowerCase() === f.a.cite.toLowerCase() && x.b && String(x.b.cite).toLowerCase() === f.b.cite.toLowerCase());
+        if (asked) Contradictions.toBoard(caseData, f);
+      });
+      if (!out.added.length) { run.edits -= 1; return fail(out.dropped.join(" ") || "No findings to record."); }
+      saveCaseState();
+      renderAll();
+      const text = `Recorded ${out.added.length} ${out.added.length === 1 ? "contradiction" : "contradictions"}: ${out.added.map(f => `${f.a.cite} vs ${f.b.cite}`).join(", ")}${out.dropped.length ? ` (${out.dropped.length} left out)` : ""}`;
+      logAI("Agent: Contradictions", text);
+      return { result: { ok: true, recorded: out.added.length, left_out: out.dropped }, step: { text } };
+    }
+
     default:
       return fail(`Unknown action: ${name}`);
   }

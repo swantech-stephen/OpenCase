@@ -76,7 +76,7 @@ test("The chat lists the agent's skills: chips run one, and a fill-in skill puts
 
   // In Agent mode the chips run a skill straight away
   await page.fill("#chatInput", "");
-  await expect(page.locator("#agentSkillChips .chat-chip")).toHaveText(["Analyze case", "Check the chronology", "Find missed discovery requests", "Match evidence to their RFPs", "Build the case board", "All skills…"]);
+  await expect(page.locator("#agentSkillChips .chat-chip")).toHaveText(["Analyze case", "Check the chronology", "Find missed discovery requests", "Match evidence to their RFPs", "Find contradictions", "Build the case board", "All skills…"]);
   model.script = () => sse.text("Nothing to analyze yet.");
   await page.locator("#agentSkillChips").getByRole("button", { name: "Match evidence to their RFPs" }).click();
   await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 15_000 });

@@ -315,6 +315,16 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
 
+## Find contradictions
+
+**Evidence → Find contradictions** sets their statements against each other and against the evidence, for impeachment. Their statements are their answers to your discovery, the facts they denied or admitted, their answer, and deposition transcripts; the evidence is every exhibit page and the rest of the chronology. The AI compares them in batches (so a big case still compares every page with everything they said), and a finding is kept only if both citations exist in the case and both quotes appear there word for word; the dialog says how many it left out. Each finding shows both statements side by side with their citations (click an exhibit citation to go to it) and why they conflict:
+
+- **Put on case board** adds both as cards linked **contradicts**, with the reason and the cited page (a request for admission or a page of their answer goes on as a note with its quote).
+- **Add to deposition outline** picks a person; **Draft outline** under Depositions then asks about it: "You said … (Our Interrogatory 4). Exhibit 1, Pg 1 says …. Which is true?"
+- **Dismiss** drops one that isn't a real conflict.
+
+The agent can do the same (**Find contradictions** under its skills), using a subagent per witness or topic on a big case, and its findings go through the same word-for-word check.
+
 ## Privilege check
 
 **Evidence → Privilege check** flags exhibits that may be privileged or work product: privilege wording in the text ("attorney-client", "privileged", "work product", "legal advice", "in anticipation of litigation"), and anyone listed as **Counsel** under People, in the text or as an email's sender or recipient. "Draft" and "do not forward" count only alongside another reason. For each flag, **Withhold** it (slip sheet and privilege log), **Redact** the part that's privileged in the page viewer, or mark it **Not privileged**. A cleared flag comes back if new reasons turn up.
