@@ -18,8 +18,8 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
   const isDefense = caseData.partyRole === "DEFENDANT";
   // The answer responds to what our side asserted, never to the other side's own events or counts
   const ours = (item) => PartySide.isOurs(item, caseData.partyRole);
-  const tRefs = DocIngest.timelineRefs(caseData.timeline, ours);
-  const cRefs = isDefense ? [] : DocIngest.countRefs(caseData.counts, ours);
+  const tRefs = AnswerIngest.timelineRefs(caseData.timeline, ours);
+  const cRefs = isDefense ? [] : AnswerIngest.countRefs(caseData.counts, ours);
   if (tRefs.length === 0 && cRefs.length === 0) {
     if (!auto) notify("Add timeline events or counts first, so there is something to match the answer to.", "error");
     return;
@@ -30,14 +30,14 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
   try {
     logAI("Reading the Answer", `${answer.pages.length} page${answer.pages.length === 1 ? "" : "s"}…`);
     const unreadable = await fillMissingAnswerText(answer);
-    const pages = DocIngest.answerPages(answer);
+    const pages = AnswerIngest.answerPages(answer);
     if (!pages.some(p => p.text)) {
       throw new Error(unreadable.reason
         ? `The answer has no readable text. ${unreadable.reason}`
         : "The answer has no readable text.");
     }
 
-    const result = await DocIngest.readAnswer({
+    const result = await AnswerIngest.readAnswer({
       jurisdiction: caseData.caseInfo && caseData.caseInfo.jurisdiction,
       pages,
       timeline: caseData.timeline,
@@ -59,7 +59,7 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
       throw result.failures[0].error;
     }
 
-    const changes = DocIngest.proposeChanges(caseData, result.merged, { tRefs: result.tRefs, cRefs: result.cRefs, includeCounts: !isDefense });
+    const changes = AnswerIngest.proposeChanges(caseData, result.merged, { tRefs: result.tRefs, cRefs: result.cRefs, includeCounts: !isDefense });
     const warnings = answerReadWarnings(result, unreadable, isDefense);
 
     if (changes.length === 0) {

@@ -5,14 +5,11 @@
 // to existing timeline events/counts, verifies the request text against the source pages, and produces
 // reviewable changes for `applyChanges()`.
 //
-// Dual-format, no DOM code: require()d in tests, imported as a module in the browser (sets window.DocIngest & window.AnswerIngest).
+// Dual-format, no DOM code: require()d in tests, imported as a module in the browser (sets window.DocIngest).
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else {
-    root.DocIngest = api;
-    root.AnswerIngest = api; // backward-compatible alias
-  }
+  else root.DocIngest = api; // the answer itself is read by answer-ingest.js (window.AnswerIngest)
 })(typeof self !== "undefined" ? self : this, function () {
   const RESPONSE_STATUSES = ["Admitted", "Denied", "Objection"];
   const DISCOVERY_KINDS = ["rog", "rfp", "rfa"]; // Interrogatory, Request for Production, Request for Admission

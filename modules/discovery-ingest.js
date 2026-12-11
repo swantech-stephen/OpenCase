@@ -11,10 +11,12 @@
   const side = () => (typeof module === "object" && module.exports ? require("./party-side") : self.PartySide);
 
   const MAX_INGEST_CHUNK_CHARS = 8000; // Limits prompt chunk to ~2,000 tokens max
-  const MAX_TEXT_CHARS = 500;
   const DUPLICATE_SIMILARITY = 0.7;
 
   const str = (val) => String(val ?? "").trim();
+
+  /** Copied text as it is kept: whole, with its whitespace tidied and nothing cut. */
+  const verbatim = (text) => str(text).replace(/\s+/g, " ").trim();
 
   function clip(text, max) {
     const clean = str(text).replace(/\s+/g, " ");
@@ -53,7 +55,7 @@
     const index = list.findIndex(other => sameSide(other) && similarity(promptText, textOf(other)) >= DUPLICATE_SIMILARITY);
     if (index < 0) return false;
     const have = list[index];
-    const response = clip(responseText, MAX_TEXT_CHARS);
+    const response = verbatim(responseText);
     if (response && have && typeof have === "object" && !str(have.response).trim()) {
       have.response = response;
       have.status = responseStatusFor(kind, responseText);
@@ -228,10 +230,10 @@
 
         caseData.timeline.push({
           id: newId(),
-          event: clip(promptText, MAX_TEXT_CHARS),
+          event: verbatim(promptText),
           // From the response's own words: the model's label can say "Objected", which isn't a status
           status: responseStatusFor("admissions", item.responseText),
-          response: clip(item.responseText, MAX_TEXT_CHARS),
+          response: verbatim(item.responseText),
           date: "",
           servedBy: sideTag
         });
@@ -243,8 +245,8 @@
 
         caseData.interrogatories.push({
           id: newId(),
-          text: clip(promptText, MAX_TEXT_CHARS),
-          response: clip(item.responseText, MAX_TEXT_CHARS),
+          text: verbatim(promptText),
+          response: verbatim(item.responseText),
           servedBy: sideTag,
           status: responseStatusFor("interrogatories", item.responseText)
         });
@@ -256,8 +258,8 @@
 
         caseData.documentRequests.push({
           id: newId(),
-          text: clip(promptText, MAX_TEXT_CHARS),
-          response: clip(item.responseText, MAX_TEXT_CHARS),
+          text: verbatim(promptText),
+          response: verbatim(item.responseText),
           servedBy: sideTag,
           status: responseStatusFor("documentRequests", item.responseText)
         });
@@ -298,7 +300,7 @@
   };
   const KIND_NAMES = Object.keys(KINDS);
 
-  const MAX_REQUEST_CHARS = 3000;       // one request, with its subparts
+  const MAX_REQUEST_CHARS = 20000;      // one request or response, in full: only a guard against a runaway split
   const MAX_ITEMS = 150;             // per document; more than this is a sign something is being split wrongly
   const SAME_REQUEST = 0.9;          // word overlap at which a request counts as one the case already has
   const SUPPORTED = 0.85;            // share of an AI request's words that must be in the document
@@ -619,7 +621,7 @@
                   kind: { type: "string", enum: KIND_NAMES.map(k => KINDS[k].aiName), description: "interrogatory: a question to answer in writing. production: a request to produce documents or things. admission: a statement to admit or deny." },
                   number: { type: "integer", description: "The number the document gives the request." },
                   text: { type: "string", description: "The request, copied word for word, without its heading or number." },
-                  response: { type: "string", description: "The answer, response or objection the document gives to this request, copied word for word. An empty string when it gives none." },
+                  response: { type: "string", description: "The whole answer, response or objection the document gives to this request, copied word for word and in full. An empty string when it gives none." },
                   page: { type: "integer", description: "The page the request starts on." }
                 },
                 required: ["kind", "number", "text", "response", "page"],
@@ -642,9 +644,9 @@
       "Rules:",
       "- There are three kinds. interrogatory: a question the other party must answer in writing. production: a request to produce documents or things. admission: a statement the other party is asked to admit or deny.",
       "- List only the numbered requests. Leave out the caption, the introduction, the definitions, the instructions, the signature block, the verification and the certificate of service.",
-      "- text is the request copied word for word from the document, without its heading or number (leave out \"INTERROGATORY NO. 3:\"). Keep lettered subparts inside the request they belong to.",
+      "- text is the whole request copied word for word from the document, never shortened or reworded, without its heading or number (leave out \"INTERROGATORY NO. 3:\"). Keep lettered subparts inside the request they belong to.",
       "- number is the number the document gives the request.",
-      "- When the document also gives the answer, response or objection to a request, copy it word for word into response. Otherwise response is an empty string. Never write a response of your own.",
+      "- When the document also gives the answer, response or objection to a request, copy all of it into response (copied word for word, in full: every sentence, objection and subpart. Never shorten, summarize or paraphrase it). Otherwise response is an empty string. Never write a response of your own.",
       "- page is the number in the --- PAGE n --- line above the start of the request.",
       "- servedBy is the party that wrote the requests. In a set of answers or responses that is the party being answered. Use UNKNOWN when the text does not say.",
       "- A request that is cut off where this part starts or ends is still listed, with the words that are there.",
@@ -761,7 +763,7 @@
           return;
         }
         if (item.text.length > have.text.length) { have.text = item.text; have.textFound = item.textFound; }
-        if (!have.response && item.response) { have.response = item.response; have.responseStatus = item.responseStatus; }
+        if (item.response && (!have.response || fuller(item.response, have.response))) { have.response = item.response; have.responseStatus = item.responseStatus; }
       });
     });
     return { servedBy, items, unsupported };
@@ -770,6 +772,12 @@
   // --- Putting the rules and the AI together -----------------------------------------------------
 
   const wordOverlap = (a, b) => drafts().similarity(a, b);
+
+  /** True when `longer` is a fuller copy of `shorter`: it starts the same way and goes on further. */
+  function fuller(longer, shorter) {
+    const a = squash(longer).replace(/…$/, ""), b = squash(shorter).replace(/…$/, "");
+    return a.length > b.length && a.includes(b.slice(0, Math.min(b.length, 200)));
+  }
 
   function sameText(a, b) {
     const left = squash(a).replace(/…$/, "");
@@ -805,7 +813,7 @@
       const ai = aiItems[index];
       const merged = { ...rule, source: "both", textFound: true };
       if (!rule.kindCertain && ai.kind !== rule.kind) merged.kind = ai.kind;
-      if (!rule.response && ai.response) merged.response = ai.response;
+      if (ai.response && (!rule.response || fuller(ai.response, rule.response))) merged.response = ai.response;
       if (rule.responseOnly && ai.text) { merged.text = ai.text; delete merged.responseOnly; }
       merged.responseStatus = responseStatusFor(merged.kind, merged.response);
       return merged;
