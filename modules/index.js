@@ -30,6 +30,8 @@ import "./prepare-filing.js";
 import "./presentation.js";
 import "./present-render.js";
 import "./open-presenter.js";
+import "./pro-se-guide.js";
+import "./next-steps.js";
 import "./extract-first-jsonobject.js";
 import "./fetch-cloud-case-payload.js";
 import "./filed-badge.js";

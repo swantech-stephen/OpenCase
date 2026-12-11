@@ -8,6 +8,7 @@ window.renderAllNow = function renderAllNow() {
   renderDocumentList(); // exhibits, the answer and discovery documents (issue #82)
   renderClerkDocs();
   renderClerkCalendar();
+  renderNextSteps();
   renderActionItems();
   renderCaseInfo();
   renderTimeline();
