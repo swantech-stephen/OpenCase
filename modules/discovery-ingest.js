@@ -902,15 +902,24 @@
         item = { ...item, text: match.text };
       } else {
         match = findExisting(caseData, item.kind, item.text);
+        // A request whose copy in the case was garbled by an earlier read doesn't match by wording, so fall back
+        // to the same number from the same side. It is shown with the case's text and left for the user to pick.
+        const n = Number(item.number);
+        if (!match && Number.isInteger(n) && n > 0) {
+          const byNumber = findByNumber(caseData, item.kind, n, servedBy);
+          if (byNumber) match = { ...byNumber, byNumber: true };
+        }
       }
       const filed = str(item.response).trim();
-      const respond = Boolean(match && filed && !match.response);
-      const replace = Boolean(match && filed && match.response && squash(match.response) !== squash(filed));
+      const loose = Boolean(match && match.byNumber);
+      const respond = Boolean(match && !loose && filed && !match.response);
+      const replace = Boolean(match && !loose && filed && match.response && squash(match.response) !== squash(filed));
       return {
         ...item,
         id: `ing-${i + 1}`,
         action: respond ? "respond" : replace ? "replace" : "add",
         selected: !match || respond || replace,
+        sameNumber: loose,
         duplicateOf: match ? match.text : "",
         duplicateIndex: match ? match.index : -1,
         currentResponse: match ? match.response : ""
@@ -964,6 +973,21 @@
         } else {
           result.skipped++;
         }
+        return;
+      }
+
+      // A request the case already has, selected anyway: the case's copy (often garbled by an earlier read) is
+      // replaced with this one, text and response, in place, so it keeps its links and position.
+      const same = list[proposal.duplicateIndex];
+      if (proposal.duplicateOf && same && typeof same === "object" && existingText(kind, same) === proposal.duplicateOf) {
+        const unchanged = existingText(kind, same) === text && (!response || str(same.response).trim() === response);
+        if (unchanged) { result.skipped++; return; }
+        if (kind === "admissions") { same.event = text; if (same.description) delete same.description; }
+        else same.text = text;
+        if (response) { same.response = response; same.status = status; }
+        const num = Number(proposal.number);
+        if (Number.isInteger(num) && num > 0 && !(Number(same.number) > 0)) same.number = num;
+        result.updated++;
         return;
       }
 
