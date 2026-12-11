@@ -1,0 +1,25 @@
+/* Next steps (issue #221): the guided path for people representing themselves */
+#nextStepsSection .next-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#nextStepsSection.is-self { border-left: 3px solid var(--accent); padding-left: 12px; }
+#nextStepsSection.is-hidden .section-help { display: none; }
+#nextStepsSection .next-steps-stage { margin: 4px 0 10px; color: var(--text-muted); }
+#nextStepsSection .next-steps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#nextStepsSection .next-step { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+#nextStepsSection .next-step.is-urgent { border-color: var(--danger); }
+#nextStepsSection .next-step-text { display: grid; gap: 2px; }
+#nextStepsSection .next-step-text span { color: var(--text-muted); font-size: 0.92em; }
+#nextStepsSection .next-step .btn { flex: none; }
+#nextStepsSection .next-steps-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.next-steps-disclaimer { margin-top: 10px; font-size: 0.85em; color: var(--text-muted); }
+abbr.legal-term { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.section-help-btn { margin-left: 6px; width: 1.4em; height: 1.4em; border-radius: 50%; border: 1px solid var(--border-strong); background: transparent; color: var(--text-muted); font-size: 0.75em; line-height: 1; cursor: pointer; vertical-align: middle; }
+.section-help-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.section-help { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2, var(--surface)); color: var(--text-muted); font-size: 0.92em; }
+.pro-se-checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pro-se-checklist li { display: grid; gap: 4px; justify-items: start; }
+.pro-se-checklist label { display: flex; gap: 8px; align-items: flex-start; }
+.pro-se-checklist label input { margin-top: 3px; flex: none; }
+.pro-se-help li span { color: var(--text-muted); font-size: 0.92em; }
+@media (max-width: 640px), (pointer: coarse) {
+  .section-help-btn { width: 32px; height: 32px; font-size: 0.85em; }
+}
