@@ -129,6 +129,7 @@ window.renderTimeline = function renderTimeline() {
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, 1)" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>
               ${commentButtonHtml("timeline", idx, `Fact${dateVal ? `, ${dateVal}` : ""}`)}
+              ${findResponseButtonHtml("timeline", idx, t)}
               <button type="button" class="btn-action btn-icon" onclick="editItem('timeline', ${idx})" title="Edit">${icon("edit", "Edit event")}</button>
               <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveTimelineItem(${idx})" title="Delete">${icon("trash", "Delete event")}</button>
             </span>
@@ -136,6 +137,7 @@ window.renderTimeline = function renderTimeline() {
           ${typeof t === 'object' && t.location ? timelineLocationHtml(t.location) : ''}
           ${responseVal ? `<div class="timeline-response"><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
           ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
+          ${findResponseHtml("timeline", idx, t)}
         </div>
       `;
     }).join("");

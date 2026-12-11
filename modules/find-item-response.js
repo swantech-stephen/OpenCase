@@ -1,0 +1,135 @@
+// Function Module: find-item-response
+// The Find response button on each request for admission (chronology), interrogatory and request for
+// production: searches the case's documents for that request's response with the AI and suggests it as an edit
+// to accept or dismiss. Several can be started at once; they run as subagents, as many at a time as
+// AI settings → Subagents running at once allows, and the rest wait their turn.
+
+const RF_KIND_OF = { timeline: "admissions", interrogatories: "interrogatories", documentRequests: "documentRequests" };
+const rfKind = (category) => RF_KIND_OF[category] || category;
+const rfList = (kind) => caseData[ResponseFinder.kindInfo(kind).listKey] || [];
+
+function rfRerender(kind) {
+  if (kind === "admissions") renderTimeline();
+  else renderDiscoverySet(kind);
+}
+
+function rfLimit() {
+  const limits = typeof agentLimits === "function" ? agentLimits() : { parallel: 3 };
+  return limits.parallel > 0 ? limits.parallel : Infinity;
+}
+
+/** Starts (or queues) the search for one request's response. */
+window.findItemResponse = function findItemResponse(category, idx) {
+  const kind = rfKind(category);
+  const item = rfList(kind)[idx];
+  if (!item || typeof item !== "object") return;
+  const job = responseFinderJobs.get(item);
+  if (job && (job.state === "queued" || job.state === "running")) return;
+  responseFinderJobs.set(item, { kind, state: "queued", queuedAt: Date.now() });
+  rfRerender(kind);
+  rfPump();
+};
+
+function rfPump() {
+  const jobs = [...responseFinderJobs.entries()];
+  let running = jobs.filter(([, j]) => j.state === "running").length;
+  const waiting = jobs.filter(([, j]) => j.state === "queued").sort((a, b) => a[1].queuedAt - b[1].queuedAt);
+  for (const [item, job] of waiting) {
+    if (running >= rfLimit()) break;
+    running++;
+    rfRun(item, job);
+  }
+}
+
+async function rfRun(item, job) {
+  const { kind } = job;
+  job.state = "running";
+  job.agent = (window.responseFinderCount = (window.responseFinderCount || 0) + 1);
+  rfRerender(kind);
+  const finish = (patch) => {
+    if (responseFinderJobs.get(item) !== job) return; // dismissed while it ran
+    Object.assign(job, patch);
+    rfRerender(kind);
+  };
+  try {
+    const idx = rfList(kind).indexOf(item);
+    if (idx < 0) { responseFinderJobs.delete(item); return; }
+    const pages = ResponseFinder.candidatePages(caseData, kind, idx);
+    if (!pages.length) { finish({ state: "none", reason: "No page in the case's documents mentions this request. Upload the filed responses first." }); return; }
+    await checkAiAvailability();
+    if (!aiAvailable) { finish({ state: "error", reason: "No AI model is connected (AI settings)." }); return; }
+    const number = ResponseFinder.numberOf(caseData, kind, idx);
+    const reply = await streamFetchJSON({
+      model: MODEL_NAME,
+      messages: ResponseFinder.buildMessages(caseData, kind, idx, pages),
+      temperature: 0.1,
+      response_format: ResponseFinder.buildSchema(kind)
+    }, `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request"}${number ? ` No. ${number}` : ""}`);
+    const found = ResponseFinder.normalizeReply(reply, kind, pages);
+    finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
+  } catch (err) {
+    finish({ state: "error", reason: err && err.message ? err.message : "AI error" });
+  } finally {
+    rfPump();
+  }
+}
+
+/** Writes the suggestion to the request. */
+window.acceptFoundResponse = function acceptFoundResponse(category, idx) {
+  const kind = rfKind(category);
+  const item = rfList(kind)[idx];
+  const job = item && responseFinderJobs.get(item);
+  if (!job || job.state !== "found") return;
+  if (item.filed) { notify("This one is marked as filed. Unlock it first to change its response.", "error"); return; }
+  ResponseFinder.apply(caseData, kind, idx, job.suggestion);
+  responseFinderJobs.delete(item);
+  saveCaseState();
+  renderAll();
+  notify("Response filled in.");
+};
+
+window.dismissFoundResponse = function dismissFoundResponse(category, idx) {
+  const kind = rfKind(category);
+  const item = rfList(kind)[idx];
+  if (!item) return;
+  responseFinderJobs.delete(item);
+  rfRerender(kind);
+};
+
+/** The magnifier button in an item's row actions. */
+window.findResponseButtonHtml = function findResponseButtonHtml(category, idx, item) {
+  const job = item && typeof item === "object" ? responseFinderJobs.get(item) : null;
+  const busy = job && (job.state === "queued" || job.state === "running");
+  const what = category === "timeline" ? "this request for admission" : "this request";
+  return `<button type="button" class="btn-action btn-icon find-response-btn ${busy ? "is-busy" : ""}" onclick="findItemResponse('${category}', ${idx})" ${busy ? "disabled" : ""} title="Find the response to ${what} in the case's documents">${icon("search", "Find response")}</button>`;
+};
+
+/** The search's progress or its suggestion, under the item. */
+window.findResponseHtml = function findResponseHtml(category, idx, item) {
+  const job = item && typeof item === "object" ? responseFinderJobs.get(item) : null;
+  if (!job) return "";
+  const close = `<button type="button" class="btn-action btn-icon" onclick="dismissFoundResponse('${category}', ${idx})" title="Dismiss">✕</button>`;
+  if (job.state === "queued") return `<div class="find-response is-waiting" role="status"><span class="find-response-dot"></span> Waiting for a free subagent…</div>`;
+  if (job.state === "running") return `<div class="find-response is-running" role="status"><span class="find-response-dot"></span> Subagent ${job.agent} · searching the case's documents…</div>`;
+  if (job.state === "none" || job.state === "error") {
+    return `<div class="find-response ${job.state === "error" ? "is-error" : "is-none"}" role="status">
+      <span>${job.state === "error" ? "Couldn't search" : "No response found"}: ${esc(job.reason || "")}${job.searched ? ` <span class="find-response-muted">(read ${job.searched.map(esc).join(", ")})</span>` : ""}</span>${close}</div>`;
+  }
+  const s = job.suggestion;
+  const current = String(item.response || "").trim();
+  return `
+    <div class="find-response is-found" role="status">
+      <div class="find-response-head">
+        <strong>Suggested response</strong>
+        <span class="badge">${esc(category === "timeline" ? (TIMELINE_STATUS_LABELS[s.status] || s.status) : s.status)}</span>
+        ${s.page ? `<span class="find-response-muted">from</span> ${exhibitTagHtml(s.page)}` : ""}
+      </div>
+      <div class="find-response-text">${esc(s.response)}</div>
+      ${s.reason ? `<div class="find-response-muted">${esc(s.reason)}</div>` : ""}
+      ${current && current !== s.response ? `<div class="find-response-muted">Replaces: ${esc(current.length > 200 ? current.slice(0, 200) + "…" : current)}</div>` : ""}
+      <div class="find-response-actions">
+        <button type="button" class="btn btn-primary" onclick="acceptFoundResponse('${category}', ${idx})">${icon("check")} Accept</button>
+        <button type="button" class="btn" onclick="dismissFoundResponse('${category}', ${idx})">Dismiss</button>
+      </div>
+    </div>`;
+};

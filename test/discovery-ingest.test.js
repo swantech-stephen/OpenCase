@@ -423,3 +423,14 @@ test("reading a discovery document on upload fills in a missing response on a re
   assert.deepEqual([c.timeline[0].response, c.timeline[0].status], ["Admitted.", "Admitted"]);
   assert.deepEqual([stats.updated, stats.skipped, stats.timeline], [1, 1, 0]);
 });
+
+test("re-ingesting our response to their interrogatory updates theirs, not our identical one", () => {
+  const c = { partyRole: "PLAINTIFF", timeline: [], documentRequests: [], interrogatories: [
+    { id: "ours1", number: 1, servedBy: "PLAINTIFF", text: "State your full name and address.", response: "" },
+    { id: "theirs1", number: 1, servedBy: "DEFENDANT", text: "State your full name and address.", response: "Jhn Smth" },
+  ] };
+  const p = D.toProposals([{ kind: "interrogatories", number: 1, text: "State your full name and address.", response: "John Smith, 1 Main St." }], c, "DEFENDANT");
+  D.applyItems(c, p.map(x => ({ ...x, selected: true })), { servedBy: "DEFENDANT", newId });
+  assert.equal(c.interrogatories.length, 2);
+  assert.deepEqual(c.interrogatories.map(i => i.response), ["", "John Smith, 1 Main St."]);
+});
