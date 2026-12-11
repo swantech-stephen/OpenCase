@@ -21,7 +21,7 @@ window.openPeople = async function openPeople() {
       <input class="field-input" data-field="organization" value="${esc(p.organization)}" placeholder="Organization" aria-label="Organization">
       <input class="field-input" data-field="contact" value="${esc(p.contact)}" placeholder="Contact" aria-label="Contact">
       <input class="field-input" data-field="aliases" value="${esc((p.aliases || []).join("; "))}" placeholder="Also called (; between)" aria-label="Also called">
-      <span class="people-buttons">${p.proposed ? `<button type="button" class="btn-action" data-keep="${esc(p.id)}">Keep</button>` : ""}<button type="button" class="btn-action" data-drop="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></span>
+      <span class="people-buttons">${p.proposed ? `<button type="button" class="btn-action" data-keep="${esc(p.id)}">Keep</button>` : `<button type="button" class="btn-action" data-research="${esc(p.id)}" title="Look up court cases, business filings and other public records">Research${(p.records || []).length ? ` (${p.records.length})` : ""}</button>`}<button type="button" class="btn-action" data-drop="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></span>
       <input class="field-input people-notes" data-field="notes" value="${esc(p.notes)}" placeholder="What they know (used in the witness list)" aria-label="What they know">
       <span class="people-where muted">${esc(where(p))}</span>
     </div>`;
@@ -51,6 +51,7 @@ window.openPeople = async function openPeople() {
   wrap.addEventListener("click", ev => {
     const btn = ev.target.closest("button");
     if (!btn) return;
+    if (btn.dataset.research) { openPublicRecords(btn.dataset.research).then(draw); return; }
     if (btn.dataset.keep) { const p = People.list(caseData).find(x => x.id === btn.dataset.keep); if (p) p.proposed = false; }
     else if (btn.dataset.drop) caseData.people = People.list(caseData).filter(x => x.id !== btn.dataset.drop);
     else if (btn.hasAttribute("data-add")) caseData.people.push({ id: `per-${Date.now().toString(36)}`, name: "", role: "Witness", organization: "", contact: "", aliases: [], notes: "", proposed: false });
