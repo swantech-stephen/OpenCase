@@ -17,6 +17,8 @@
   const ingest = () => (isNode ? require("./discovery-ingest") : self.DiscoveryIngest);
   const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const complaints = () => (isNode ? require("./complaint-ingest") : self.ComplaintIngest);
+  const answers = () => (isNode ? require("./answer-ingest") : self.AnswerIngest);
 
   const MAX_PAGES = 4;            // pages sent per request
   const MAX_PAGE_CHARS = 8000;   // a whole page, so a long response isn't cut off before the model sees its end
@@ -75,6 +77,47 @@
     return best ? { side: best.side, kind: best.kind } : { side: null, kind: null };
   }
 
+  /**
+   * The complaint paragraph a chronology fact is, when known: its own mark (set by complaint ingest), or a clear
+   * wording match against the complaint in the case. 0 when unknown. Answers often respond only by paragraph
+   * number ("Defendant admits Paragraph 38"), so this is how such a response is found.
+   */
+  function complaintParagraphOf(caseData, kind, index) {
+    if (kind !== "admissions") return 0;
+    const item = (caseData.timeline || [])[index];
+    const own = Number(item && item.complaintParagraph);
+    if (Number.isInteger(own) && own > 0) return own;
+    const C = complaints();
+    const doc = C && caseDocs().complaint && caseDocs().complaint(caseData);
+    if (!doc) return 0;
+    return C.paragraphFor(item, C.paragraphs(C.docPages(doc))) || 0;
+  }
+
+  /** The complaint paragraph's own text, to show the AI what the fact was alleged as. */
+  function complaintParagraphText(caseData, n) {
+    const C = complaints();
+    const doc = n && C && caseDocs().complaint && caseDocs().complaint(caseData);
+    if (!doc) return "";
+    const p = C.paragraphs(C.docPages(doc)).find(x => x.number === n);
+    return p ? p.text : "";
+  }
+
+  /**
+   * The answer's response to the fact's complaint paragraph, read by rules when the answer names it
+   * ("Defendant denies the allegations contained in Paragraph 38"). A suggestion like normalizeReply()'s, or null.
+   */
+  function byParagraph(caseData, kind, index) {
+    const n = complaintParagraphOf(caseData, kind, index);
+    const answer = n && caseDocs().answer(caseData);
+    if (!answer) return null;
+    const A = answers();
+    const hit = A.paragraphResponses(A.answerPages(answer)).find(r => r.paragraph === n);
+    if (!hit || !str(hit.quote)) return null;
+    const statuses = kindInfo(kind).statuses;
+    const status = statuses.includes(hit.status) ? hit.status : (statuses.includes(ingest().responseStatusFor(kind, hit.quote)) ? ingest().responseStatusFor(kind, hit.quote) : statuses[0]);
+    return { found: true, response: hit.quote, status, page: hit.page ? `Answer, Pg ${hit.page}` : "Answer", reason: `The answer responds to Complaint ¶${n} by number.` };
+  }
+
   /** Every page of every document, with the label a citation uses ("Discovery 2, Pg 3") and who it is from. */
   function allPages(caseData) {
     const store = caseDocs();
@@ -94,8 +137,10 @@
   }
 
   /** How likely a page is to hold this request's response: its number next to the kind's name, then its wording. */
-  function scorePage(page, kind, number, terms, servedBy) {
+  function scorePage(page, kind, number, terms, servedBy, paragraph) {
     const text = page.text;
+    // The answer page that names this fact's complaint paragraph is the place to look, whatever its wording
+    if (paragraph && page.source === "answer" && answers().paragraphRefs(text).includes(paragraph)) return 20;
     if (servedBy && page.from && page.from.side === servedBy && page.from.kind === "responses") return -Infinity; // our own answers to their requests
     // Relevance first: the request's number next to the kind's name, and its wording
     let relevance = 0;
@@ -130,7 +175,8 @@
     const terms = [...new Set(words(kindInfo(kind).textOf(item)))];
     const number = numberOf(caseData, kind, index);
     const servedBy = side().sideOf(item, caseData.partyRole);
-    const scored = pages.map(p => ({ p, s: scorePage(p, kind, number, terms, servedBy) })).filter(x => x.s >= 2).sort((a, b) => b.s - a.s || a.p.order - b.p.order);
+    const paragraph = complaintParagraphOf(caseData, kind, index);
+    const scored = pages.map(p => ({ p, s: scorePage(p, kind, number, terms, servedBy, paragraph) })).filter(x => x.s >= 2).sort((a, b) => b.s - a.s || a.p.order - b.p.order);
     const chosen = [];
     for (const { p } of scored) {
       if (chosen.length >= max) break;
@@ -183,11 +229,14 @@
     const servedBy = P.sideOf(item, caseData.partyRole);
     const responder = P.oppositeSide(servedBy);
     const fact = kind === "admissions" && !number;
+    const paragraph = complaintParagraphOf(caseData, kind, index);
+    const alleged = paragraph ? complaintParagraphText(caseData, paragraph) : "";
     const system = [
       fact
         ? "You find the other side's response to one fact from a lawsuit's chronology, in pages from the case's documents. The fact may have been alleged in the complaint, so the response is often in the answer to the complaint (\"Defendant admits that … as alleged in Paragraph 4\", \"Denied.\"), or it may have been served as a request for admission."
         : `You find the written response to one ${NAMES[kind]} in pages from a lawsuit's documents.`,
-      ...(fact ? ["Match by what the fact says, not by any number. A response to a complaint paragraph counts only when it restates or clearly covers this fact; quote that paragraph's response."] : []),
+      ...(fact && paragraph ? [`This fact is Paragraph ${paragraph} of the complaint. A response to Paragraph ${paragraph} (\"Defendant denies the allegations contained in Paragraph ${paragraph}\", or a numbered answer \"${paragraph}. Denied.\") is its response, even when it doesn't restate the fact. A response to any other paragraph number is not.`] : []),
+      ...(fact && !paragraph ? ["Match by what the fact says, not by any number. A response to a complaint paragraph counts only when it restates or clearly covers this fact; quote that paragraph's response."] : []),
       "The response is the text that answers this request: an answer, a production statement, \"Admitted\", \"Denied\", or objections followed by an answer.",
       `This request was served by ${partyName(caseData, servedBy)}, so its response was written by ${partyName(caseData, responder)}. Only use a response written by ${partyName(caseData, responder)}.`,
       `${P.possessive(servedBy)} own responses in these pages answer requests the other side served, often with the same numbers and wording. Never use them, even when the request text matches. Pages are marked with who the document is from when its title says so.`,
@@ -202,6 +251,7 @@
         ? `Fact from ${P.possessive(servedBy).replace("'s", "")}'s chronology (find ${P.possessive(responder).replace("'s", "")}'s response):`
         : `${NAMES[kind][0].toUpperCase() + NAMES[kind].slice(1)}${number ? ` No. ${number}` : ""}, served by ${partyName(caseData, servedBy)} (find ${P.possessive(responder).replace("'s", "")}'s response):`,
       kindInfo(kind).textOf(item),
+      ...(paragraph ? [`(Complaint ¶${paragraph}${alleged ? `: "${alleged}"` : ""})`] : []),
       "",
       ...pages.map(p => `=== ${p.label} ===${p.from ? ` (from: ${p.from})` : ""}\n${p.text}`)
     ].join("\n");
@@ -232,8 +282,52 @@
     item.response = suggestion.response;
     item.status = suggestion.status;
     if (suggestion.page) item.responseSource = suggestion.page;
+    linkReferences(caseData, kind, item, suggestion);
     return true;
   }
 
-  return { MAX_PAGES, kindInfo, numberOf, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, apply };
+  /**
+   * The documents a found response points at, as tags: the page it was found on, #[…] tags in it, and Bates
+   * numbers it cites that are on a page in the case ("DEF-000123"). Only ones that resolve to a case document.
+   */
+  function referencesOf(caseData, suggestion) {
+    const R = refs();
+    const out = [];
+    const add = tag => { const t = str(tag); if (t && R.resolve(caseData, t) && !out.includes(t)) out.push(t); };
+    add(suggestion.page);
+    const text = str(suggestion.response);
+    (text.match(/#\[([^\]]+)\]/g) || []).forEach(m => add(m.slice(2, -1)));
+    const bates = new Set((text.match(/\b[A-Z]{2,8}[-_ ]?\d{3,8}\b/g) || []).map(b => b.replace(/[-_ ]/g, "").toUpperCase()));
+    if (bates.size) {
+      caseDocs().exhibits(caseData).forEach(ex => (ex.pages || []).forEach((pg, i) => {
+        const b = str(pg && pg.batesNumber).replace(/[-_ ]/g, "").toUpperCase();
+        if (b && bates.has(b)) add(str(pg.pageLabel) || `${ex.id}, Pg ${i + 1}`);
+      }));
+    }
+    return out;
+  }
+
+  /**
+   * Links the documents a found response points at to the item, the way facts cite evidence: a #[…] tag added to
+   * its text. A tag is skipped when the item already cites that page, or the whole of that document.
+   * Returns the tags added.
+   */
+  function linkReferences(caseData, kind, item, suggestion) {
+    const R = refs();
+    const field = kind === "admissions" ? "event" : "text";
+    const cited = (`${str(item[field])} ${str(item.response)}`.match(/#\[([^\]]+)\]/g) || [])
+      .map(m => R.resolve(caseData, m.slice(2, -1))).filter(Boolean);
+    const added = [];
+    referencesOf(caseData, suggestion).forEach(tag => {
+      const t = R.resolve(caseData, tag);
+      const have = cited.some(c => c.kind === t.kind && c.index === t.index && (c.page == null || c.page === t.page));
+      if (have) return;
+      cited.push(t);
+      added.push(tag);
+    });
+    if (added.length) item[field] = `${str(item[field])} ${added.map(t => `#[${t}]`).join(" ")}`.trim();
+    return added;
+  }
+
+  return { MAX_PAGES, kindInfo, numberOf, complaintParagraphOf, byParagraph, referencesOf, linkReferences, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, apply };
 });

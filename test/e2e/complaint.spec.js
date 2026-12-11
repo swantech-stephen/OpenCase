@@ -73,4 +73,18 @@ test("upload the complaint, ingest it, then read an answer that responds by para
   await page.waitForTimeout(500);
   const answered = await page.evaluate(() => caseData.timeline.map(t => [t.complaintParagraph, t.status, t.responseSource]));
   expect(answered).toEqual([[3, "Admitted", "Answer, Pg 1"], [4, "Denied", "Answer, Pg 1"], [5, "Denied", "Answer, Pg 1"]]);
+
+  // Find response on a fact the answer only responds to by number: read from the answer directly, no AI call
+  await page.evaluate(() => { caseData.timeline[2].response = ""; caseData.timeline[2].status = "Pending"; delete caseData.timeline[2].responseSource; renderAll(); });
+  await page.waitForTimeout(300);
+  model.requests.length = 0;
+  await page.locator(".find-response-btn").first().click(); // newest first: the last fact is at the top
+  const found = page.locator(".find-response.is-found");
+  await expect(found).toContainText("Defendant denies the allegations contained in Paragraph 5 of the Complaint.");
+  await expect(found).toContainText("Answer, Pg 1");
+  expect(model.requests.length, "no AI call needed").toBe(0);
+  // Accepting links the answer page to the fact
+  await found.getByRole("button", { name: "Accept" }).click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => caseData.timeline[2].event)).toBe("On April 2, 2026, rain came through the new roof and damaged the kitchen ceiling. #[Answer, Pg 1]");
 });

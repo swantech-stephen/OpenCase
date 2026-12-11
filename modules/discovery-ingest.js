@@ -868,7 +868,9 @@
   }
 
   /** Requests for admission are compared without the "Admit that" some are written with and others not. */
-  const core = (kind, text) => (kind === "admissions" ? str(text).replace(/^(?:please\s+)?admit\s+that\s+/i, "") : str(text));
+  // Evidence tags added to an item (#[Answer, Pg 8]) aren't part of the request's wording
+  const untagged = (text) => str(text).replace(/\s*#\[[^\]]*\]/g, "").trim();
+  const core = (kind, text) => (kind === "admissions" ? untagged(text).replace(/^(?:please\s+)?admit\s+that\s+/i, "") : untagged(text));
 
   /**
    * The item in the case that is this same request, as { index, text, awaiting, response }, or null. Only requests

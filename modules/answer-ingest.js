@@ -155,6 +155,23 @@
       full += text;
     });
     const pageAt = (i) => { let pg = starts.length ? starts[0].page : null; for (const s of starts) { if (s.at <= i) pg = s.page; else break; } return pg; };
+    // The text with whitespace runs as single spaces, and where each of its characters is in `full`, so a
+    // sentence's page can be found (an answer without numbered paragraphs is one long unit)
+    let flat = "";
+    const flatAt = [];
+    for (let i = 0; i < full.length; i++) {
+      const ch = /\s/.test(full[i]) ? " " : full[i];
+      if (ch === " " && flat.endsWith(" ")) continue;
+      flat += ch; flatAt.push(i);
+    }
+    let searchFrom = 0;
+    const pageOf = (sentence, fallback) => {
+      const needle = verbatim(sentence).slice(0, 60);
+      const at = needle ? flat.indexOf(needle, searchFrom) : -1;
+      if (at === -1) return pageAt(fallback);
+      searchFrom = at + 1;
+      return pageAt(flatAt[at]);
+    };
 
     // Units: numbered answer paragraphs ("12. Denied."), or for an answer without them, its sentences
     const marks = [];
@@ -176,16 +193,16 @@
       const groups = [];
       sentences.forEach(sentence => {
         const refs = paragraphRefs(sentence);
-        if (refs.length) groups.push({ refs, text: [sentence] });
+        if (refs.length) groups.push({ refs, text: [sentence], page: pageOf(sentence, unit.start) });
         else if (groups.length) groups[groups.length - 1].text.push(sentence);
-        else if (unit.number !== null) groups.push({ refs: [unit.number], text: [sentence] });
+        else if (unit.number !== null) groups.push({ refs: [unit.number], text: [sentence], page: pageAt(unit.start) });
       });
       groups.forEach(group => {
         const quote = verbatim(groups.length === 1 ? body : group.text.join(" "));
         const status = classifyResponse(group.text.join(" "));
         if (!status) return;
         group.refs.forEach(n => {
-          if (!found.has(n)) found.set(n, { paragraph: n, status, quote, page: pageAt(unit.start) });
+          if (!found.has(n)) found.set(n, { paragraph: n, status, quote, page: group.page || pageAt(unit.start) });
         });
       });
     });

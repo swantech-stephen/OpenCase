@@ -108,3 +108,41 @@ test("a chronology fact without a served number is searched by its wording, with
   assert.match(user.content, /^Fact from Plaintiff's chronology \(find Defendant's response\):/);
   assert.doesNotMatch(user.content, /No\. 1/);
 });
+
+test("a fact that is a complaint paragraph gets the answer's response to that paragraph by number, without the AI", () => {
+  const CaseDocs = require("../modules/case-documents");
+  const caseData = CaseDocs.migrate({ partyRole: "PLAINTIFF", timeline: [
+    { date: "2026-03-08", event: "Plaintiff sowed agricultural seedings based on prior agreement with Defendant.", status: "Pending", servedBy: "PLAINTIFF" }
+  ] });
+  CaseDocs.add(caseData, { pages: [{ rawText: "COMPLAINT\nFACTS\n" + Array.from({ length: 36 }, (_, i) => `${i + 1}. Background allegation number ${i + 1} about the parties.`).join("\n") + "\n37. Plaintiff moved to the farm in 2025.\n38. Plaintiff sowed agricultural seedings based on prior agreement with Defendant.\n39. Defendant later sold the land." }] }, "complaint");
+  CaseDocs.add(caseData, { pages: [{ rawText: "ANSWER" }, { rawText: "Defendant admits the allegations contained in Paragraph 38 of the Complaint, but denies that this admission establishes the claimed detrimental reliance or damages. Defendant denies Paragraph 39." }] }, "answer");
+  CaseDocs.reindex(caseData);
+  assert.strictEqual(RF.complaintParagraphOf(caseData, "admissions", 0), 38);
+  const found = RF.byParagraph(caseData, "admissions", 0);
+  assert.strictEqual(found.page, "Answer, Pg 2");
+  assert.match(found.response, /Paragraph 38/);
+  assert.doesNotMatch(found.response, /Paragraph 39/);
+  // The AI path also puts that answer page first and names the paragraph
+  const pages = RF.candidatePages(caseData, "admissions", 0);
+  assert.strictEqual(pages[0].label, "Answer, Pg 2");
+  assert.match(RF.buildMessages(caseData, "admissions", 0, pages)[0].content, /Paragraph 38 of the complaint/);
+});
+
+test("accepting a found response links the page it came from and Bates pages it cites, unless already cited", () => {
+  const CaseDocs = require("../modules/case-documents");
+  const caseData = CaseDocs.migrate({ partyRole: "PLAINTIFF", timeline: [
+    { event: "Defendant received the invoice. #[Exhibit 1]", status: "Pending", servedBy: "PLAINTIFF" },
+    { event: "Defendant was paid.", status: "Pending", servedBy: "PLAINTIFF" }
+  ] });
+  CaseDocs.add(caseData, { pages: [{ rawText: "invoice" }, { rawText: "receipt", batesNumber: "PLTF-000002" }] }, "exhibit");
+  CaseDocs.add(caseData, { pages: [{ rawText: "a" }, { rawText: "b" }, { rawText: "c" }] }, "answer");
+  CaseDocs.reindex(caseData);
+  RF.apply(caseData, "admissions", 1, { found: true, response: "Admitted. See PLTF-000002.", status: "Admitted", page: "Answer, Pg 3" });
+  assert.equal(caseData.timeline[1].event, "Defendant was paid. #[Answer, Pg 3] #[Exhibit 1, Pg 2]");
+  // Exhibit 1 is already cited as a whole, so only the answer page is added
+  RF.apply(caseData, "admissions", 0, { found: true, response: "Admitted, see PLTF-000002.", status: "Admitted", page: "Answer, Pg 3" });
+  assert.equal(caseData.timeline[0].event, "Defendant received the invoice. #[Exhibit 1] #[Answer, Pg 3]");
+  // Finding it again adds nothing
+  RF.apply(caseData, "admissions", 0, { found: true, response: "Admitted.", status: "Admitted", page: "Answer, Pg 3" });
+  assert.equal(caseData.timeline[0].event, "Defendant received the invoice. #[Exhibit 1] #[Answer, Pg 3]");
+});
