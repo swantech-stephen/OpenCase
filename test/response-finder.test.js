@@ -66,7 +66,7 @@ test("our own responses with the same wording are ranked out, and the prompt say
   const c = {
     partyRole: "PLAINTIFF",
     caseInfo: { plaintiff: "Jane Roe", defendant: "Acme Roofing, LLC" },
-    timeline: [{ event: "Admit that the roof leaked in April.", servedBy: "PLAINTIFF", status: "Pending", response: "" }],
+    timeline: [{ event: "Admit that the roof leaked in April.", number: 1, servedBy: "PLAINTIFF", status: "Pending", response: "" }],
     interrogatories: [], documentRequests: [],
     documents: [
       { id: "Our responses", tags: ["discovery"], pages: [{ rawText: "PLAINTIFF'S RESPONSES TO DEFENDANT'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that the roof leaked in April.\nRESPONSE: Admitted." }] },
@@ -80,4 +80,31 @@ test("our own responses with the same wording are ranked out, and the prompt say
   assert.match(system.content, /served by the Plaintiff \(Jane Roe\), so its response was written by the Defendant \(Acme Roofing, LLC\)/);
   assert.match(user.content, /served by the Plaintiff \(Jane Roe\)/);
   assert.match(user.content, /=== Their responses, Pg 1 === \(from: Defendant's responses\)/);
+});
+
+test("a chronology fact without a served number is searched by its wording, with the answer to the complaint first", () => {
+  const c = {
+    partyRole: "PLAINTIFF",
+    caseInfo: { plaintiff: "Jane Roe", defendant: "Ann Smith" },
+    timeline: [
+      { event: "Defendant gave Plaintiff written permission to sow seeds on the property.", servedBy: "PLAINTIFF", status: "Pending", response: "" },
+      { event: "Plaintiff moved belongings into the bedroom.", servedBy: "PLAINTIFF", status: "Pending", response: "" }
+    ],
+    interrogatories: [], documentRequests: [],
+    documents: [
+      { id: "Answer", tags: ["answer"], pages: [
+        { rawText: "DEFENDANT'S ANSWER TO THE COMPLAINT" },
+        { rawText: "4. Defendant admits that she gave Plaintiff permission to sow seeds as alleged in Paragraph 4 of the Complaint." }
+      ] },
+      { id: "Discovery 4", tags: ["discovery"], pages: [{ rawText: "DEFENDANT'S RESPONSES TO PLAINTIFF'S INTERROGATORIES\nINTERROGATORY NO. 2: State your address.\nANSWER: 12 Elm St." }] }
+    ]
+  };
+  assert.equal(RF.numberOf(c, "admissions", 1), 0);
+  const pages = RF.candidatePages(c, "admissions", 0);
+  assert.ok(pages.some(p => p.label === "Answer, Pg 2"));
+  assert.ok(!pages.some(p => p.label.startsWith("Discovery 4")));
+  const [system, user] = RF.buildMessages(c, "admissions", 0, pages);
+  assert.match(system.content, /answer to the complaint/);
+  assert.match(user.content, /^Fact from Plaintiff's chronology \(find Defendant's response\):/);
+  assert.doesNotMatch(user.content, /No\. 1/);
 });

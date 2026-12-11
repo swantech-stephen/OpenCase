@@ -41,6 +41,9 @@
   /** The number the item goes by, counted per side the way it was served. */
   function numberOf(caseData, kind, index) {
     const list = caseData[kindInfo(kind).listKey] || [];
+    // A chronology fact only has a request number when it was served (or ingested) with one; its place in the
+    // chronology means nothing to the other side's documents
+    if (kind === "admissions") return responses().storedNumber(list[index]);
     return responses().servedNumbers(list, caseData.partyRole)[index] || 0;
   }
 
@@ -94,29 +97,34 @@
   /** How likely a page is to hold this request's response: its number next to the kind's name, then its wording. */
   function scorePage(page, kind, number, terms, servedBy) {
     const text = page.text;
-    let score = 0;
-    // The response is written by the side the request was served on, never the side that served it
-    if (servedBy && page.from && page.from.side) {
-      if (page.from.side !== servedBy && page.from.kind === "responses") score += 3;
-      else if (page.from.side === servedBy && page.from.kind === "responses") return -Infinity; // our own answers to their requests
-      else if (page.from.side === servedBy && page.from.kind === "requests") score -= 2;
-    }
+    if (servedBy && page.from && page.from.side === servedBy && page.from.kind === "responses") return -Infinity; // our own answers to their requests
+    // Relevance first: the request's number next to the kind's name, and its wording
+    let relevance = 0;
     if (number) {
       const near = new RegExp(`(?:\\bno\\.?|\\bnumber|#)\\s*${number}\\b|\\b(?:interrogatory|request|rfa|rfp)\\s*${number}\\b`, "i");
-      if (near.test(text)) score += KIND_WORDS[kind].test(text) ? 6 : 3;
+      if (near.test(text)) relevance += KIND_WORDS[kind].test(text) ? 6 : 3;
     }
-    if (/\b(?:response|answer)\s*(?:to\s+[a-z ]*)?(?:no\.?|#)?\s*\d*\s*:/i.test(text)) score += 1;
     if (terms.length) {
       const lower = text.toLowerCase();
       const hits = terms.filter(t => lower.includes(t)).length;
-      score += 5 * hits / terms.length;
+      relevance += 5 * hits / terms.length;
     }
+    if (relevance < 1.5) return 0; // nothing of this request on the page: who wrote it doesn't matter
+    let score = relevance;
+    // The response is written by the side the request was served on
+    if (servedBy && page.from && page.from.side) {
+      if (page.from.side !== servedBy && page.from.kind === "responses") score += 3;
+      else if (page.from.side === servedBy && page.from.kind === "requests") score -= 2;
+    }
+    if (/\b(?:response|answer)\s*(?:to\s+[a-z ]*)?(?:no\.?|#)?\s*\d*\s*:/i.test(text)) score += 1;
     if (page.source !== "exhibit") score += 0.5; // filed discovery and the answer before ordinary exhibits
+    // A chronology fact is usually also alleged in the complaint, so the answer admits or denies it there
+    if (kind === "admissions" && page.source === "answer") score += number ? 1 : 2.5;
     return score;
   }
 
   /** The pages to send: the best scoring, each followed by the next page (a response often runs over). */
-  function candidatePages(caseData, kind, index, { max = MAX_PAGES } = {}) {
+  function candidatePages(caseData, kind, index, { max = kind === "admissions" ? MAX_PAGES + 2 : MAX_PAGES } = {}) {
     const item = (caseData[kindInfo(kind).listKey] || [])[index];
     if (!item) return [];
     const pages = allPages(caseData);
@@ -175,8 +183,12 @@
     const P = side();
     const servedBy = P.sideOf(item, caseData.partyRole);
     const responder = P.oppositeSide(servedBy);
+    const fact = kind === "admissions" && !number;
     const system = [
-      `You find the written response to one ${NAMES[kind]} in pages from a lawsuit's documents.`,
+      fact
+        ? "You find the other side's response to one fact from a lawsuit's chronology, in pages from the case's documents. The fact may have been alleged in the complaint, so the response is often in the answer to the complaint (\"Defendant admits that … as alleged in Paragraph 4\", \"Denied.\"), or it may have been served as a request for admission."
+        : `You find the written response to one ${NAMES[kind]} in pages from a lawsuit's documents.`,
+      ...(fact ? ["Match by what the fact says, not by any number. A response to a complaint paragraph counts only when it restates or clearly covers this fact; quote that paragraph's response."] : []),
       "The response is the text that answers this request: an answer, a production statement, \"Admitted\", \"Denied\", or objections followed by an answer.",
       `This request was served by ${partyName(caseData, servedBy)}, so its response was written by ${partyName(caseData, responder)}. Only use a response written by ${partyName(caseData, responder)}.`,
       `${P.possessive(servedBy)} own responses in these pages answer requests the other side served, often with the same numbers and wording. Never use them, even when the request text matches. Pages are marked with who the document is from when its title says so.`,
@@ -187,7 +199,9 @@
       "Reply with JSON only."
     ].join("\n");
     const user = [
-      `${NAMES[kind][0].toUpperCase() + NAMES[kind].slice(1)}${number ? ` No. ${number}` : ""}, served by ${partyName(caseData, servedBy)} (find ${P.possessive(responder).replace("'s", "")}'s response):`,
+      fact
+        ? `Fact from ${P.possessive(servedBy).replace("'s", "")}'s chronology (find ${P.possessive(responder).replace("'s", "")}'s response):`
+        : `${NAMES[kind][0].toUpperCase() + NAMES[kind].slice(1)}${number ? ` No. ${number}` : ""}, served by ${partyName(caseData, servedBy)} (find ${P.possessive(responder).replace("'s", "")}'s response):`,
       kindInfo(kind).textOf(item),
       "",
       ...pages.map(p => `=== ${p.label} ===${p.from ? ` (from: ${p.from})` : ""}\n${p.text}`)

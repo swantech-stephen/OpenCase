@@ -64,7 +64,9 @@ async function rfRun(item, job) {
       messages: ResponseFinder.buildMessages(caseData, kind, idx, pages),
       temperature: 0.1,
       response_format: ResponseFinder.buildSchema(kind)
-    }, `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request"}${number ? ` No. ${number}` : ""}`);
+    }, number
+      ? `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}`
+      : `Finding the response to "${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 50)}${ResponseFinder.kindInfo(kind).textOf(item).length > 50 ? "…" : ""}"`);
     const found = ResponseFinder.normalizeReply(reply, kind, pages);
     finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
   } catch (err) {
