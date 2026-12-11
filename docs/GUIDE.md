@@ -310,6 +310,8 @@ The dialog also has a **Capture in OpenCase** bookmarklet: drag it to your bookm
 - **Check the name or year:** the citation is real but points to a different case, or the year in the draft is wrong.
 - **Statutes:** O.C.G.A. sections are checked against the title list and named when they're in the law library; U.S.C. sections get a link to read the text.
 
+**Prepare for filing**, next to Print / Save PDF in the document editor, turns a draft into a filing. It checks for the caption with the case number, a signature block, a certificate of service and, for a motion, a proposed order. It ticks the exhibits the document cites (you can add others), then builds one PDF: the document, a cover sheet before each exhibit, a bookmark for each part, page numbers on every page, and PDF/A metadata. Exhibits use their original PDF or picture, with any OCR text kept searchable. If the file would be over the size limit (10 MB by default, saved per case), it's split at exhibit boundaries into a zip of parts. A checklist lists what only you can confirm: the caption against the docket, the deadline, the filing fee and your court's e-filing rules. It needs Chromium on the server (see docs/DEVELOPMENT.md). The PDF/A output hasn't been checked with a PDF/A validator, so if your court rejects it, untick PDF/A.
+
 **Print / Save PDF** checks first and asks before exporting a document with a citation that wasn't found or doesn't match. In Agent mode, the agent checks the citations in anything it writes. The server needs `COURTLISTENER_TOKEN` (see docs/DEVELOPMENT.md); without it, case citations are listed as not checked.
 
 ## Free Law Project tools
