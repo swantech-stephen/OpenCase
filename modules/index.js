@@ -34,6 +34,8 @@ import "./pro-se-guide.js";
 import "./next-steps.js";
 import "./custody.js";
 import "./open-custody.js";
+import "./mock-trial.js";
+import "./open-mock-trial.js";
 import "./extract-first-jsonobject.js";
 import "./fetch-cloud-case-payload.js";
 import "./filed-badge.js";
