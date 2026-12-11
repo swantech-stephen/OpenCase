@@ -357,6 +357,17 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
 - **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
 
+## Your judge
+
+**Motions & trial → Your judge** helps you learn how the judge on your case works.
+
+- **How this judge has ruled:** pick a kind of motion (summary judgment, motion to compel, dismissal, sanctions and more) and search the judge's published opinions on CourtListener. Each shows whether the motion was granted, denied or granted in part, read from the opinion's text, with a count at the top. Open the opinion to confirm. Many state trial-court orders are never published, so few results doesn't mean the judge hasn't ruled.
+- **Save** the useful ones to the case with their citation; **Copy citation** puts it on the clipboard.
+- **Standing orders and courtroom rules:** searches for the judge's standing orders and courtroom procedures, and a place to keep them (a link, an uploaded copy, and what each requires), plus your own notes on the courtroom.
+- **Summarize with AI** explains how the judge has ruled, citing only the rulings you saved, and points out what the standing orders require.
+
+Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
+
 ## Find contradictions
 
 **Evidence → Find contradictions** sets their statements against each other and against the evidence, for impeachment. Their statements are their answers to your discovery, the facts they denied or admitted, their answer, and deposition transcripts; the evidence is every exhibit page and the rest of the chronology. The AI compares them in batches (so a big case still compares every page with everything they said), and a finding is kept only if both citations exist in the case and both quotes appear there word for word; the dialog says how many it left out. Each finding shows both statements side by side with their citations (click an exhibit citation to go to it) and why they conflict:

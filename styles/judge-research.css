@@ -1,0 +1,13 @@
+/* Judge research (issue #224) */
+.judge-dialog { display: grid; gap: 10px; max-width: 760px; }
+.judge-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.judge-row .field-input { flex: 1 1 180px; }
+.judge-outcome { display: inline-block; font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); }
+.judge-outcome.is-granted { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+.judge-outcome.is-denied { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+.judge-outcome.is-mixed { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+.judge-tally { margin: 6px 0 0; }
+.judge-snippet { font-size: 0.9em; color: var(--text-muted); font-family: var(--font-doc); }
+.judge-notes { display: grid; gap: 4px; margin-top: 8px; }
+.judge-summary { border-left: 3px solid var(--accent); padding: 4px 10px; margin: 8px 0; background: var(--surface); }
+.judge-summary ul { margin: 4px 0; padding-left: 18px; }

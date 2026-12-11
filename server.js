@@ -1840,6 +1840,18 @@ app.get('/api/records/companies', requireAuth, async (req, res) => {
     res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
   }
 });
+// Judge research (issue #224): the judge's opinions on a kind of motion, from CourtListener
+const JudgeResearch = require('./modules/judge-research');
+app.get('/api/judge/opinions', requireAuth, async (req, res) => {
+  const built = JudgeResearch.searchRequest({ judge: req.query.judge, motion: req.query.motion, court: req.query.court, words: req.query.q });
+  if (!built.ok) return res.status(400).json({ error: built.error });
+  const url = built.url.replace('https://www.courtlistener.com', COURTLISTENER_URL);
+  try {
+    res.json(await cachedRecords('j' + url, async () => JudgeResearch.normalizeResults(await fetchCourtListener(url), String(req.query.motion || 'any'))));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || 'Search failed.' });
+  }
+});
 app.get('/api/records/config', requireAuth, (req, res) => res.json({ companies: Boolean(process.env.OPENCORPORATES_API_TOKEN) }));
 
 // Docket watch (issue #218): reads a CourtListener docket's entries or a court's RSS feed, and fetches free RECAP

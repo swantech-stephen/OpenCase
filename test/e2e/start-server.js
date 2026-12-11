@@ -78,6 +78,11 @@ http.createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   if (req.method === "GET" && req.url.startsWith("/api/rest/v4/search/")) {
     const q = new URL(req.url, "http://x").searchParams.get("q") || "";
+    // Judge research (#224): opinions by Judge Hale on motions to compel
+    if (new URL(req.url, "http://x").searchParams.get("judge") === "Maria Hale") return res.end(JSON.stringify(/compel/.test(q) ? { count: 2, results: [
+      { caseName: "Smith v. Lowe Builders", court: "N.D. Ga.", dateFiled: "2025-04-10", citation: [], docketNumber: "1:24-cv-0042", cluster_id: 901, absolute_url: "/opinion/901/smith-v-lowe/", opinions: [{ snippet: "Plaintiff's <mark>motion to compel</mark> is GRANTED. Defendant shall respond within 14 days." }] },
+      { caseName: "Park v. Delta Storage", court: "N.D. Ga.", dateFiled: "2024-09-02", citation: [], docketNumber: "1:23-cv-0777", cluster_id: 902, absolute_url: "/opinion/902/park-v-delta/", opinions: [{ snippet: "The <mark>motion to compel</mark> is denied because Plaintiff did not confer in good faith first." }] }
+    ] } : { count: 0, results: [] }));
     return res.end(JSON.stringify(/Acme/.test(q) ? { count: 3, results: [
       { caseName: "Doe v. Acme Rentals LLC", court: "N.D. Ga.", docketNumber: "1:24-cv-00123", dateFiled: "2024-03-01", dateTerminated: "2025-01-15", party: ["Jane Doe", "Acme Rentals LLC"], docket_absolute_url: "/docket/111/doe-v-acme-rentals-llc/" },
       { caseName: "Roe v. Acme Rentals LLC", court: "M.D. Ga.", docketNumber: "5:25-cv-00456", dateFiled: "2025-06-02", party: ["Richard Roe", "Acme Rentals LLC"], docket_absolute_url: "/docket/222/roe-v-acme-rentals-llc/" }
