@@ -48,8 +48,9 @@
    * On upload: a request the case already has is not added again, but when the document answers it and the
    * case's copy has no response yet, the response is filled in rather than dropped. Returns true when handled.
    */
-  function fillDuplicate(list, textOf, promptText, responseText, kind) {
-    const index = list.findIndex(other => similarity(promptText, textOf(other)) >= DUPLICATE_SIMILARITY);
+  function fillDuplicate(list, textOf, promptText, responseText, kind, sameSide = () => true) {
+    // Only the serving side's requests: the other side may have served the same standard ones
+    const index = list.findIndex(other => sameSide(other) && similarity(promptText, textOf(other)) >= DUPLICATE_SIMILARITY);
     if (index < 0) return false;
     const have = list[index];
     const response = clip(responseText, MAX_TEXT_CHARS);
@@ -207,6 +208,11 @@
     const partyRole = caseData.partyRole || "PLAINTIFF";
     const sideResolver = side();
     const sideTag = servedBy || (sideResolver ? sideResolver.theirSide(partyRole) : "theirs");
+    const tag = sideResolver ? sideResolver.normalizeSide(sideTag, null) : null;
+    const sameSide = other => {
+      const explicit = sideResolver && other && typeof other === "object" ? sideResolver.normalizeSide(other.servedBy, null) : null;
+      return !tag || !explicit || explicit === tag; // no recorded side: may be either
+    };
 
     if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
     if (!Array.isArray(caseData.interrogatories)) caseData.interrogatories = [];
@@ -217,7 +223,7 @@
       if (!promptText) return;
 
       if (item.kind === "admission") {
-        const dup = fillDuplicate(caseData.timeline, t => (t && typeof t === "object" ? t.event || t.description : t), promptText, item.responseText, "admissions");
+        const dup = fillDuplicate(caseData.timeline, t => (t && typeof t === "object" ? t.event || t.description : t), promptText, item.responseText, "admissions", sameSide);
         if (dup) { if (dup === "filled") summary.updated++; else summary.skipped++; return; }
 
         caseData.timeline.push({
@@ -232,7 +238,7 @@
         summary.timeline++;
 
       } else if (item.kind === "interrogatory") {
-        const dup = fillDuplicate(caseData.interrogatories, t => t && t.text, promptText, item.responseText, "interrogatories");
+        const dup = fillDuplicate(caseData.interrogatories, t => t && t.text, promptText, item.responseText, "interrogatories", sameSide);
         if (dup) { if (dup === "filled") summary.updated++; else summary.skipped++; return; }
 
         caseData.interrogatories.push({
@@ -245,7 +251,7 @@
         summary.interrogatories++;
 
       } else if (item.kind === "rfp") {
-        const dup = fillDuplicate(caseData.documentRequests, t => t && t.text, promptText, item.responseText, "documentRequests");
+        const dup = fillDuplicate(caseData.documentRequests, t => t && t.text, promptText, item.responseText, "documentRequests", sameSide);
         if (dup) { if (dup === "filled") summary.updated++; else summary.skipped++; return; }
 
         caseData.documentRequests.push({
@@ -856,20 +862,54 @@
   /** Requests for admission are compared without the "Admit that" some are written with and others not. */
   const core = (kind, text) => (kind === "admissions" ? str(text).replace(/^(?:please\s+)?admit\s+that\s+/i, "") : str(text));
 
-  /** The item in the case that is this same request, as { index, text, awaiting }, or null. */
-  function findExisting(caseData, kind, text) {
+  /**
+   * The item in the case that is this same request, as { index, text, awaiting, response }, or null. Only requests
+   * served by `servedBy` count when it's given: both sides often serve the same standard interrogatories, and
+   * a response to theirs must not land on ours. The closest wording wins, and the same `number` breaks a tie.
+   */
+  function findExisting(caseData, kind, text, { servedBy = "", number = 0 } = {}) {
     const list = caseData && Array.isArray(caseData[KINDS[kind].listKey]) ? caseData[KINDS[kind].listKey] : [];
+    const role = caseData && caseData.partyRole;
+    const by = servedBy ? side().normalizeSide(servedBy, null) : null;
     const wanted = core(kind, text);
-    for (let index = 0; index < list.length; index++) {
-      const have = existingText(kind, list[index]);
-      if (!have) continue;
-      if (squash(core(kind, have)) === squash(wanted) || wordOverlap(core(kind, have), wanted) >= SAME_REQUEST) {
-        const response = str(list[index].response).trim();
-        const awaiting = !response && side().awaitingResponse(kind === "admissions" ? "timeline" : kind, list[index]);
-        return { index, text: have, awaiting, response };
-      }
-    }
-    return null;
+    let best = null;
+    numbered(caseData, kind, by).forEach(({ index, n }) => {
+      const item = list[index];
+      // Items saved before sides were recorded have no servedBy and may be either side's
+      const explicit = side().normalizeSide(item.servedBy, null);
+      if (by && explicit && explicit !== by) return;
+      const have = existingText(kind, item);
+      if (!have) return;
+      const exact = squash(core(kind, have)) === squash(wanted);
+      const overlap = exact ? 1 : wordOverlap(core(kind, have), wanted);
+      if (overlap < SAME_REQUEST) return;
+      const score = overlap + (exact ? 1 : 0) + (number && n === Number(number) ? 0.5 : 0) + (by && explicit === by ? 0.25 : 0);
+      if (best && best.score >= score) return;
+      const response = str(item.response).trim();
+      const awaiting = !response && side().awaitingResponse(kind === "admissions" ? "timeline" : kind, item);
+      best = { index, text: have, awaiting, response, score };
+    });
+    if (!best) return null;
+    delete best.score;
+    return best;
+  }
+
+  /** Each request of a kind with the number the discovery lists show it under (stored, else counted per side). */
+  function numbered(caseData, kind, by) {
+    const P = side();
+    const role = caseData && caseData.partyRole;
+    const list = caseData && Array.isArray(caseData[KINDS[kind].listKey]) ? caseData[KINDS[kind].listKey] : [];
+    const last = {};
+    const out = [];
+    list.forEach((item, index) => {
+      if (!item || typeof item !== "object" || !existingText(kind, item)) return;
+      const s = P.sideOf(item, role);
+      const stored = Number(item.number);
+      const n = Number.isInteger(stored) && stored > 0 ? stored : (last[s] || 0) + 1;
+      last[s] = n;
+      out.push({ index, n, side: s });
+    });
+    return out;
   }
 
   /**
@@ -918,7 +958,7 @@
         }
         item = { ...item, text: match.text };
       } else {
-        match = findExisting(caseData, item.kind, item.text);
+        match = findExisting(caseData, item.kind, item.text, { servedBy, number: item.number });
         // A request whose copy in the case was garbled by an earlier read doesn't match by wording, so fall back
         // to the same number from the same side. It is shown with the case's text and left for the user to pick.
         const n = Number(item.number);
@@ -1008,7 +1048,7 @@
         return;
       }
 
-      if (list.some(item => squash(core(kind, existingText(kind, item))) === squash(core(kind, text)))) { result.skipped++; return; }
+      if (list.some(item => (P.normalizeSide(item && item.servedBy, by) === by) && squash(core(kind, existingText(kind, item))) === squash(core(kind, text)))) { result.skipped++; return; }
       // The number it was served with, so later additions or deletions don't renumber it (#112)
       const n = Number(proposal.number);
       const number = Number.isInteger(n) && n > 0 ? { number: n } : {};

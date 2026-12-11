@@ -93,6 +93,9 @@ var activeDraftId = null;
 var presenterState = { blank: false, split: false, active: 0, tool: "zoom", panes: [null, null] };
 var presenterChannel = null;
 
+// Find response (per-request search of the documents): one job per request object, while it runs and until dismissed
+var responseFinderJobs = new Map();
+
 var DISCOVERY_SETS = {
   interrogatories: {
     containerId: "interrogatoriesList",
@@ -157,6 +160,7 @@ if (typeof TIMELINE_STATUS_BADGES !== 'undefined') window.TIMELINE_STATUS_BADGES
 if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;
 if (typeof presenterState !== 'undefined') window.presenterState = presenterState;
 if (typeof presenterChannel !== 'undefined') window.presenterChannel = presenterChannel;
+if (typeof responseFinderJobs !== 'undefined') window.responseFinderJobs = responseFinderJobs;
 if (typeof DISCOVERY_SETS !== 'undefined') window.DISCOVERY_SETS = DISCOVERY_SETS;
 
 
