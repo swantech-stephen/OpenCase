@@ -9,7 +9,7 @@ window.ingestedRequestCardHtml = function ingestedRequestCardHtml(proposal, idx,
   const flags = [];
   if (proposal.action === "respond") flags.push("The case already has this request with no response. Selecting it fills in the response from this document, without adding a second copy.");
   else if (proposal.action === "replace") flags.push(`The case already has this request with a different response: "${clipText(proposal.currentResponse, 140)}". Selecting it replaces that with the response from this document.`);
-  else if (proposal.duplicateOf) flags.push("The case already has this request. Left unchecked.");
+  else if (proposal.duplicateOf) flags.push(`The case already has ${proposal.sameNumber ? "a request with this number" : "this request"}: "${clipText(proposal.duplicateOf, 140)}". Left unchecked. Select it to replace the case's copy with this one${String(proposal.response || "").trim() ? ", response included" : ""}.`);
   if (proposal.unmatched) flags.push(`This document gives only the response to No. ${proposal.number}, and the case has no request with that number from that side to fill in. Ingest the requests first, or type the request's text here and select it to add both.`);
   if (proposal.textFound === false) flags.push("This wording isn't in the document word for word. Check it against the page before adding.");
 

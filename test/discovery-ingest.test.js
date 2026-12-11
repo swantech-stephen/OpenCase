@@ -398,3 +398,17 @@ Respectfully submitted,`;
   assert.equal(caseData.timeline[1].status, "Denied");
   assert.equal(caseData.timeline[0].response, undefined);
 });
+
+test("a selected request the case already has replaces the case's garbled copy instead of being ignored", () => {
+  const caseData = emptyCase("PLAINTIFF");
+  caseData.timeline.push({ date: "", event: "Admit that you recieved Invoice #1042 on Ma rch 3", status: "Pending", response: "", servedBy: "DEFENDANT", servedOn: "2026-10-12" });
+  const proposals = D.toProposals([{ kind: "admissions", number: 1, text: "Admit that you received Invoice #1042 on March 3.", response: "" }], caseData);
+  assert.equal(proposals[0].action, "add");
+  assert.ok(proposals[0].duplicateOf && !proposals[0].selected);
+  const outcome = D.applyItems(caseData, [{ ...proposals[0], selected: true }], { servedBy: "DEFENDANT", newId });
+  assert.deepEqual(outcome, { added: 0, updated: 1, skipped: 0 });
+  assert.equal(caseData.timeline.length, 1);
+  assert.equal(caseData.timeline[0].event, "Admit that you received Invoice #1042 on March 3.");
+  assert.equal(caseData.timeline[0].number, 1);
+  assert.equal(caseData.timeline[0].servedOn, "2026-10-12");
+});
