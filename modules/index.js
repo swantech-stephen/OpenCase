@@ -353,6 +353,8 @@ import "./stream-fetch-json.js";
 import "./submit-exhibit-action.js";
 import "./suggest-discovery-responses.js";
 import "./find-item-response.js";
+import "./list-order.js";
+import "./list-order-select.js";
 import "./suggest-responses-fallback.js";
 import "./sync-role-ui.js";
 import "./timeline-status-options.js";
