@@ -96,6 +96,11 @@ var presenterChannel = null;
 // Find response (per-request search of the documents): one job per request object, while it runs and until dismissed
 var responseFinderJobs = new Map();
 
+// The order each list is shown in (list-order.js), kept in this browser
+var LIST_ORDER_KEY = "opencase-list-order";
+var listOrders = {};
+try { listOrders = JSON.parse(localStorage.getItem(LIST_ORDER_KEY) || "{}") || {}; } catch (e) { listOrders = {}; }
+
 var DISCOVERY_SETS = {
   interrogatories: {
     containerId: "interrogatoriesList",
@@ -161,6 +166,8 @@ if (typeof activeDraftId !== 'undefined') window.activeDraftId = activeDraftId;
 if (typeof presenterState !== 'undefined') window.presenterState = presenterState;
 if (typeof presenterChannel !== 'undefined') window.presenterChannel = presenterChannel;
 if (typeof responseFinderJobs !== 'undefined') window.responseFinderJobs = responseFinderJobs;
+if (typeof LIST_ORDER_KEY !== 'undefined') window.LIST_ORDER_KEY = LIST_ORDER_KEY;
+if (typeof listOrders !== 'undefined') window.listOrders = listOrders;
 if (typeof DISCOVERY_SETS !== 'undefined') window.DISCOVERY_SETS = DISCOVERY_SETS;
 
 

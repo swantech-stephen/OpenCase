@@ -1,0 +1,5 @@
+/* Sort menu above the chronology and the discovery lists */
+.list-order { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9em; }
+.list-order .list-order-select { width: auto; padding: 4px 8px; }
+.list-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.list-controls .side-filter { margin: 0; }

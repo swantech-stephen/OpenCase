@@ -48,17 +48,22 @@ window.renderTimeline = function renderTimeline() {
           <button type="button" class="btn" onclick="draftDiscoveryResponses('admissions')" title="Create our responses to their requests for admission">${icon("file")} Draft our responses</button>
         </span>` : ""}
       </div>
-      ${sideFilterBar("timeline", items)}
+      <div class="list-controls">${sideFilterBar("timeline", items)}${listOrderSelect("timeline")}</div>
     `;
-    const shown = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+    const order = listOrderOf("timeline");
+    const filtered = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+    const shown = ListOrder.sort(filtered, order, idx => items[idx] && items[idx].date);
+    // Newest first shows the stored list reversed, so "up" on screen is later in the list
+    const canMove = ListOrder.manual(order);
+    const upDir = order === "newest" ? 1 : -1;
     if (shown.length === 0) html += `<p class="muted" style="text-align: center; padding: 10px;">No events on this side.</p>`;
 
     // 2. Existing events
     html += shown.map(idx => {
       const t = items[idx];
       const isEditing = editingState?.category === 'timeline' && editingState?.index === idx;
-      const isFirst = visibleNeighbor("timeline", items, idx, -1) < 0;
-      const isLast = visibleNeighbor("timeline", items, idx, 1) < 0;
+      const isFirst = visibleNeighbor("timeline", items, idx, upDir) < 0;
+      const isLast = visibleNeighbor("timeline", items, idx, -upDir) < 0;
       const theirs = PartySide.isTheirs(t, role);
 
       const dateVal = typeof t === 'object' ? (t.date || '') : '';
@@ -126,8 +131,8 @@ window.renderTimeline = function renderTimeline() {
             </div>
             <span class="row-actions">
               <button type="button" class="btn-action btn-icon ${t.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('timeline', ${idx})" title="${t.filed ? "Unlock filed event" : "Mark as filed (locks against accidental edits)"}">${icon(t.filed ? "lock" : "unlock", t.filed ? "Unlock" : "Lock")}</button>
-              <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, -1)" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
-              <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, 1)" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>
+              ${canMove ? `<button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, ${upDir})" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
+              <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, ${-upDir})" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>` : ""}
               ${commentButtonHtml("timeline", idx, `Fact${dateVal ? `, ${dateVal}` : ""}`)}
               ${findResponseButtonHtml("timeline", idx, t)}
               <button type="button" class="btn-action btn-icon" onclick="editItem('timeline', ${idx})" title="Edit">${icon("edit", "Edit event")}</button>
