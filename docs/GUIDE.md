@@ -367,6 +367,7 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Summarize with AI** explains how the judge has ruled, citing only the rulings you saved, and points out what the standing orders require.
 
 Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
+
 ## Mock trial
 
 **Motions & trial → Mock trial** lets you practise trying the case against an AI jury, an AI judge and AI opposing counsel, all working only from the case file. It's practice, not a prediction: the results show what to strengthen, not how a real jury will decide.
