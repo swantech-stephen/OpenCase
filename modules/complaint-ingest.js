@@ -252,7 +252,8 @@
     return wa.filter(w => wb.has(w)).length / wa.length;
   }
 
-  const factText = (item) => (item && typeof item === "object" ? str(item.event || item.description) : str(item));
+  // A fact's wording, without the evidence tags it cites (#[Exhibit 2, Pg 1])
+  const factText = (item) => (item && typeof item === "object" ? str(item.event || item.description) : str(item)).replace(/\s*#\[[^\]]*\]/g, "").trim();
 
   /**
    * The complaint paragraph a fact states: its own complaintParagraph when it has one, otherwise the paragraph

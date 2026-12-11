@@ -469,3 +469,10 @@ test("ingested requests and responses are marked with the page they came from", 
   assert.equal(caseData.interrogatories[0].responseSource, "Discovery 4, Pg 5");
   assert.equal(caseData.interrogatories[0].requestSource, "Discovery 2, Pg 2");
 });
+
+test("an item that cites evidence (#[…] tags) still matches its request when ingested again", () => {
+  const caseData = emptyCase("PLAINTIFF");
+  caseData.timeline.push({ date: "", event: "Admit that you received Invoice #1042. #[Answer, Pg 3]", status: "Pending", response: "", servedBy: "DEFENDANT" });
+  const out = D.applyItems(caseData, [{ kind: "admissions", text: "Admit that you received Invoice #1042.", response: "", action: "add" }], { servedBy: "DEFENDANT", newId });
+  assert.deepEqual(out, { added: 0, updated: 0, skipped: 1 });
+});

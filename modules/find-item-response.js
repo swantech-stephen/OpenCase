@@ -54,6 +54,9 @@ async function rfRun(item, job) {
   try {
     const idx = rfList(kind).indexOf(item);
     if (idx < 0) { responseFinderJobs.delete(item); return; }
+    // The answer's response by complaint paragraph number is read directly, without the AI
+    const direct = ResponseFinder.byParagraph(caseData, kind, idx);
+    if (direct) { finish({ state: "found", suggestion: direct }); return; }
     const pages = ResponseFinder.candidatePages(caseData, kind, idx);
     if (!pages.length) { finish({ state: "none", reason: "No page in the case's documents mentions this request. Upload the filed responses first." }); return; }
     await checkAiAvailability();
