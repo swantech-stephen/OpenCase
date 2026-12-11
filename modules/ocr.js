@@ -89,7 +89,7 @@ window.ocrScannedPages = async function ocrScannedPages({ doc = null, quiet = fa
 
 /** The button on a document: read its scanned pages */
 window.ocrDocumentAt = function ocrDocumentAt(kind, index) {
-  const doc = kind === "exhibit" ? CaseDocs.exhibits(caseData)[index] : kind === "discovery" ? CaseDocs.discovery(caseData)[index] : CaseDocs.answer(caseData);
+  const doc = kind === "exhibit" ? CaseDocs.exhibits(caseData)[index] : kind === "discovery" ? CaseDocs.discovery(caseData)[index] : kind === "complaint" ? CaseDocs.complaint(caseData) : CaseDocs.answer(caseData);
   if (doc) return ocrScannedPages({ doc });
 };
 

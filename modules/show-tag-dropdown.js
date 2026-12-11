@@ -28,6 +28,17 @@ window.showTagDropdown = function showTagDropdown(input, query) {
     });
   }
 
+  // 2b. The complaint and its pages
+  const complaintDoc = CaseDocs.complaint(caseData);
+  if (complaintDoc) {
+    const cPages = complaintDoc.pages || [];
+    options.push({ tag: "Complaint", label: "Complaint", info: `${cPages.length} pages` });
+    cPages.forEach((pg, pIdx) => {
+      const pageLabel = pg.pageLabel || `Complaint, Pg ${pIdx + 1}`;
+      options.push({ tag: pageLabel, label: pageLabel, info: pg.sourceFile || '' });
+    });
+  }
+
   // 3. Add Discovery Documents + Individual Discovery Pages
   (CaseDocs.discovery(caseData) || []).forEach((doc, docIdx) => {
     const docLabel = doc.id && !doc.id.startsWith("Exhibit") ? doc.id : `Discovery ${docIdx + 1}`;

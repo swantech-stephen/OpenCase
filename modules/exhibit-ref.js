@@ -45,6 +45,12 @@
       answerPages.forEach((pg, page) => addPage([pg && pg.pageLabel, `Answer, Pg ${page + 1}`], { kind: "answer", index: 0, page }));
     }
 
+    const complaintDoc = store.complaint ? store.complaint(data) : null;
+    if (complaintDoc && Array.isArray(complaintDoc.pages)) {
+      addDoc(["Complaint"], { kind: "complaint", index: 0, page: null });
+      complaintDoc.pages.forEach((pg, page) => addPage([pg && pg.pageLabel, `Complaint, Pg ${page + 1}`], { kind: "complaint", index: 0, page }));
+    }
+
     store.discovery(data).forEach((doc, index) => {
       if (!doc) return;
       const label = discoveryLabel(doc, index);

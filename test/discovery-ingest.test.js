@@ -451,3 +451,21 @@ test("the AI's fuller copy of a response replaces a shorter one", () => {
   const out = D.refine([rule], [ai]);
   assert.equal(out[0].response, ai.response);
 });
+
+test("ingested requests and responses are marked with the page they came from", () => {
+  const caseData = emptyCase("PLAINTIFF");
+  D.applyItems(caseData, [
+    { kind: "interrogatories", text: "State your full name.", response: "", action: "add", page: 2 },
+    { kind: "admissions", text: "Admit that you received Invoice #1042.", response: "Admitted.", action: "add", page: 3 }
+  ], { servedBy: "DEFENDANT", newId, docLabel: "Discovery 2" });
+  assert.equal(caseData.interrogatories[0].requestSource, "Discovery 2, Pg 2");
+  assert.equal(caseData.interrogatories[0].responseSource, undefined);
+  assert.equal(caseData.timeline[0].responseSource, "Discovery 2, Pg 3");
+
+  // A response filled in later is marked with its own document
+  const filled = D.applyItems(caseData, [{ kind: "interrogatories", text: "State your full name.", response: "Jane Roe.", action: "respond", duplicateIndex: 0, duplicateOf: "State your full name.", page: 5 }],
+    { servedBy: "DEFENDANT", newId, docLabel: "Discovery 4" });
+  assert.equal(filled.updated, 1);
+  assert.equal(caseData.interrogatories[0].responseSource, "Discovery 4, Pg 5");
+  assert.equal(caseData.interrogatories[0].requestSource, "Discovery 2, Pg 2");
+});

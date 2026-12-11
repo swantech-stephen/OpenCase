@@ -8,13 +8,15 @@
 window.changeDocumentCategory = async function changeDocumentCategory(kind, index) {
   const doc = CaseDocs.ofKind(caseData, kind)[index];
   if (!doc) return;
-  const oldLabel = kind === "answer" ? "the answer" : String(doc.id || "this document");
+  const single = k => k === "answer" || k === "complaint";
+  const oldLabel = single(kind) ? `the ${kind}` : String(doc.id || "this document");
 
   const hasAnswer = Boolean(CaseDocs.answer(caseData)?.pages?.length);
   const options = DocumentList.CATEGORIES.filter(c => c.kind !== kind).map(c => ({
     value: c.kind,
     label: c.kind === "exhibit" ? "Evidence (a new exhibit)"
       : c.kind === "answer" ? (hasAnswer ? "The other side's answer (add its pages to the answer)" : "The other side's answer")
+      : c.kind === "complaint" ? (CaseDocs.complaint(caseData)?.pages?.length ? "The complaint (add its pages to the complaint)" : "The complaint")
       : "Discovery"
   }));
   const target = await chooseDialog({
@@ -27,16 +29,16 @@ window.changeDocumentCategory = async function changeDocumentCategory(kind, inde
   if (!target || target === kind) return;
 
   editingState = null;
-  checkpointCase(`moving ${doc.id || "a document"} to ${target === "answer" ? "the answer" : target}`);
+  checkpointCase(`moving ${doc.id || "a document"} to ${single(target) ? `the ${target}` : target}`);
   const holder = CaseDocs.setKind(caseData, doc, target);
-  const newLabel = target === "answer" ? "Answer" : holder.id;
+  const newLabel = holder.id;
 
   // Make sure the list shows it, then take the user to it
   if (documentView.filter !== "all" && !DocumentList.matches({ kind: target, tags: CaseDocs.customTags(holder) }, documentView.filter)) {
     documentView.filter = "all";
   }
   renderAllNow();
-  notify(`Moved ${oldLabel} to ${target === "answer" ? "the answer" : newLabel}.`, "success");
+  notify(`Moved ${oldLabel} to ${single(target) ? `the ${target}` : newLabel}.`, "success");
   goToExhibitRef(newLabel);
 
   // An uploaded answer is read straight away (handle-files.js); do the same for one made here

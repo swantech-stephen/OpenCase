@@ -141,6 +141,7 @@ window.renderTimeline = function renderTimeline() {
           </div>
           ${typeof t === 'object' && t.location ? timelineLocationHtml(t.location) : ''}
           ${responseVal ? `<div class="timeline-response"><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
+          ${sourceTagsHtml(t)}
           ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
           ${findResponseHtml("timeline", idx, t)}
         </div>

@@ -1,0 +1,10 @@
+/* Where an item's text and response came from (source-tags-html.js) */
+.item-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

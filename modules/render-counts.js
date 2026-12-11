@@ -83,6 +83,7 @@ window.renderCounts = function renderCounts() {
             </div>
             <div class="discovery-text">${description}</div>
             ${item.answer.trim() ? `<div class="discovery-response"><strong>${theirs ? "Your answer" : "Their answer"}:</strong> ${esc(item.answer)}</div>` : ""}
+            ${sourceTagsHtml(item)}
           </div>
           <span class="row-actions">
             <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('counts', ${idx})" title="${item.filed ? `Unlock filed ${label}` : `Mark ${label} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>

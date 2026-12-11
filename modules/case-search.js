@@ -21,6 +21,7 @@
   const AREAS = [
     { id: "exhibits", label: "Evidence", scope: "Sidebar" },
     { id: "answer", label: "The other side's answer", scope: "Sidebar" },
+    { id: "complaint", label: "The complaint", scope: "Sidebar" },
     { id: "discoveryFiles", label: "Discovery documents", scope: "Sidebar" },
     { id: "clerkCalendar", label: "Clerk calendar", scope: "Workspace" },
     { id: "clerkDocs", label: "Court filings", scope: "Workspace" },
@@ -100,6 +101,8 @@
     docs.exhibits(c).forEach((ex, i) => addDocument("exhibits", ex, i, str(ex.id) || `Exhibit ${i + 1}`));
     const answerDoc = docs.answer(c);
     if (answerDoc) addDocument("answer", answerDoc, 0, "Answer");
+    const complaintDoc = docs.complaint ? docs.complaint(c) : null;
+    if (complaintDoc) addDocument("complaint", complaintDoc, 0, "Complaint");
     docs.discovery(c).forEach((d, i) => addDocument("discoveryFiles", d, i, str(d.id) || `Discovery ${i + 1}`));
 
     (c.clerkCalendarEvents || []).forEach((evt, i) => {

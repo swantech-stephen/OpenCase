@@ -17,7 +17,7 @@ window.clerkCaseChangeCardHtml = function clerkCaseChangeCardHtml(change, idx) {
         <span class="ingest-row"><span class="ingest-field">Case now</span>
           <span class="ingest-values">${change.from ? `<span class="ingest-was">${multiline(change.from)}</span>` : `<span class="muted">(empty)</span>`}</span>
         </span>
-        <span class="ingest-row"><span class="ingest-field">Clerk filing</span>
+        <span class="ingest-row"><span class="ingest-field">${change.docName === "Complaint" ? "Complaint" : "Clerk filing"}</span>
           <span class="ingest-values"><span class="ingest-now">${multiline(change.to)}</span></span>
         </span>
         <span class="muted">From ${esc(change.docName || "a clerk document")}${change.page ? `, Pg ${change.page}` : ""}${sourceLabel ? ` · ${esc(sourceLabel)}` : ""}</span>
