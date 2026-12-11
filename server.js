@@ -1884,7 +1884,15 @@ app.get('/api/docket/document', requireAuth, async (req, res) => {
 
 // Filing package (issue #219): the document rendered by the server's Chromium (searchable text, its headings as
 // bookmarks), a cover sheet and the pages of each exhibit, page numbers, PDF/A-2b metadata, split under the size limit.
-const FilingPdf = require('./modules/filing-pdf');
+// Loaded on first use, so the server still starts when pdf-lib isn't installed yet (only Prepare for filing needs it)
+let filingPdfModule = null;
+function filingPdf() {
+  if (!filingPdfModule) {
+    try { filingPdfModule = require('./modules/filing-pdf'); }
+    catch (err) { if (err.code === 'MODULE_NOT_FOUND') return null; throw err; }
+  }
+  return filingPdfModule;
+}
 const filingJson = express.json({ limit: '150mb' });
 const filingEsc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 async function filingRender(browser, html, opts = {}) {
@@ -1899,6 +1907,8 @@ app.post('/api/filing/package', requireAuth, caseTarget, filingJson, async (req,
   const body = req.body || {};
   const title = String(body.title || 'Filing').slice(0, 200);
   const limitMB = Math.min(500, Math.max(1, Number(body.maxMB) || 10));
+  const FilingPdf = filingPdf();
+  if (!FilingPdf) return res.status(503).json({ error: "Prepare for filing needs the pdf-lib package. Run npm install on the server, then restart it." });
   const chromium = captureChromium();
   if (!chromium || !String(body.html || '').trim()) {
     return res.status(chromium ? 400 : 501).json({ error: chromium ? 'The document is empty.' : "Preparing a filing needs Chromium on the server (Playwright's, or set CAPTURE_CHROMIUM_PATH). Use Print / Save PDF instead." });
