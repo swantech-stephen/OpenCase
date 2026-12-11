@@ -638,7 +638,7 @@ window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
       }
       const parts = [];
       if (out.added) parts.push(`added ${out.added} ${out.added === 1 ? "request" : "requests"}`);
-      if (out.updated) parts.push(`filled in ${out.updated} ${out.updated === 1 ? "response" : "responses"}`);
+      if (out.updated) parts.push(`updated ${out.updated} already in the case`);
       const text = `Ingested ${found.label}: ${parts.join(", ")}`;
       logAI("Agent: Ingest", text);
       return { result: { ok: true, document: found.label, ...out }, step: { text, ref: found.label } };

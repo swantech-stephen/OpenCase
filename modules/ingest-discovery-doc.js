@@ -86,7 +86,7 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
 
     const parts = [];
     if (outcome.added) parts.push(`added ${outcome.added} ${outcome.added === 1 ? "request" : "requests"}`);
-    if (outcome.updated) parts.push(`filled in ${outcome.updated} ${outcome.updated === 1 ? "response" : "responses"}`);
+    if (outcome.updated) parts.push(`updated ${outcome.updated} already in the case`);
     if (outcome.skipped) parts.push(`skipped ${outcome.skipped} already in the case`);
     const text = parts.length ? `${name}: ${parts.join(", ")}.` : `Nothing was added from ${name}.`;
     logAI("Ingesting Discovery", text);

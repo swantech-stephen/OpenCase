@@ -2,7 +2,7 @@
 /** One proposed calendar event in the review: a checkbox, editable fields, how it was found, and the quote it came from. */
 window.clerkDateCardHtml = function clerkDateCardHtml(proposal, idx) {
   const flags = [];
-  if (proposal.duplicateOf) flags.push(`Already on the calendar as “${proposal.duplicateOf}”. Left unchecked.`);
+  if (proposal.duplicateOf) flags.push(`Already on the calendar as “${proposal.duplicateOf}”. Left unchecked. Select it to update that event with these details.`);
   if (proposal.quote && proposal.quoteFound === false) flags.push("This quote wasn't found in the document's text. Check it before adding.");
   const sourceLabel = { rules: "Found by date rules", both: "Found by date rules, confirmed by AI", ai: "Found by AI" }[proposal.source] || "";
   const id = (name) => `clerkDate-${idx}-${name}`;

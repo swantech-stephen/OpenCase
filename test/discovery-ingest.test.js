@@ -412,3 +412,14 @@ test("a selected request the case already has replaces the case's garbled copy i
   assert.equal(caseData.timeline[0].number, 1);
   assert.equal(caseData.timeline[0].servedOn, "2026-10-12");
 });
+
+test("reading a discovery document on upload fills in a missing response on a request already in the case", () => {
+  const c = { partyRole: "PLAINTIFF", timeline: [{ event: "Admit that you blew the house down.", response: "", status: "Pending" }], interrogatories: [], documentRequests: [] };
+  const stats = D.commitToCase(c, [
+    { kind: "admission", promptText: "Admit that you blew the house down.", responseText: "Admitted." },
+    { kind: "admission", promptText: "Admit that you blew the house down.", responseText: "Denied." }
+  ], "DEFENDANT", () => "id");
+  assert.equal(c.timeline.length, 1);
+  assert.deepEqual([c.timeline[0].response, c.timeline[0].status], ["Admitted.", "Admitted"]);
+  assert.deepEqual([stats.updated, stats.skipped, stats.timeline], [1, 1, 0]);
+});

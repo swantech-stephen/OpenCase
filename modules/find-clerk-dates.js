@@ -79,8 +79,8 @@ window.findClerkDates = async function findClerkDates(index, { auto = false } = 
     const added = ClerkDatesAI.applyEvents(caseData, accepted, doc);
     window.clerkCalendarShift = 0;   // the calendar goes back to the month of the earliest event
     renderAll();
-    logAI("Finding Dates", `Added ${added} of ${proposals.length} proposed event${proposals.length === 1 ? "" : "s"} to the calendar.`);
-    notify(added ? `Added ${added} ${added === 1 ? "event" : "events"} to the calendar.` : "No events were added.", added ? "success" : "info");
+    logAI("Finding Dates", `Added or updated ${added} of ${proposals.length} proposed event${proposals.length === 1 ? "" : "s"} on the calendar.`);
+    notify(added ? `Added or updated ${added} ${added === 1 ? "event" : "events"} on the calendar.` : "No events were added.", added ? "success" : "info");
   } catch (err) {
     logAI("Error", `Couldn't find dates in ${name}: ${err.message}`);
     notify(`Couldn't find dates in ${name}: ${err.message}`, "error");

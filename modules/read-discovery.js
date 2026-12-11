@@ -71,13 +71,14 @@ window.readDiscovery = async function readDiscovery({ auto = false, discoveryDoc
     renderAll();
 
     const totalAdded = stats.timeline + stats.interrogatories + stats.documentRequests;
-    logAI("Reading Discovery", `Ingested ${totalAdded} item${totalAdded === 1 ? "" : "s"} (${stats.skipped} skipped as duplicates).`);
-    
+    const filled = stats.updated || 0;
+    logAI("Reading Discovery", `Ingested ${totalAdded} item${totalAdded === 1 ? "" : "s"}, filled in ${filled} missing response${filled === 1 ? "" : "s"} (${stats.skipped} skipped as duplicates).`);
+    const filledNote = filled ? ` Filled in ${filled} missing ${filled === 1 ? "response" : "responses"} on requests already in the case.` : "";
     notify(
-      totalAdded 
-        ? `Added ${stats.timeline} facts, ${stats.interrogatories} interrogatories, and ${stats.documentRequests} RFPs.` 
-        : "All items in this discovery document were already in the case.",
-      totalAdded ? "success" : "info"
+      totalAdded
+        ? `Added ${stats.timeline} facts, ${stats.interrogatories} interrogatories, and ${stats.documentRequests} RFPs.${filledNote}`
+        : filled ? filledNote.trim() : "All items in this discovery document were already in the case.",
+      totalAdded || filled ? "success" : "info"
     );
 
   } catch (err) {
