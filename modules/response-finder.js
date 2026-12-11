@@ -16,6 +16,7 @@
   const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
   const ingest = () => (isNode ? require("./discovery-ingest") : self.DiscoveryIngest);
   const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
+  const side = () => (isNode ? require("./party-side") : self.PartySide);
 
   const MAX_PAGES = 4;            // pages sent per request
   const MAX_PAGE_CHARS = 3500;
@@ -43,14 +44,46 @@
     return responses().servedNumbers(list, caseData.partyRole)[index] || 0;
   }
 
-  /** Every page of every document, with the label a citation uses ("Discovery 2, Pg 3"). */
+  const pageText = (pg) => str(pg && (pg.rawText || pg.textExtract || pg.extractedText || pg.text));
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  /**
+   * Who a document is from, read from its name and the top of its first page: { side, kind }, where side is
+   * "PLAINTIFF" or "DEFENDANT" and kind is "responses" ("Defendant's Responses to …", "Answers of Plaintiff …")
+   * or "requests" ("Plaintiff's First Interrogatories to Defendant"). Party names from the case count too.
+   * { side: null } when the title doesn't say.
+   */
+  function docSide(doc, caseData) {
+    const head = [doc && doc.id, doc && doc.userDesc, doc && doc.description, doc && doc.fileName,
+      pageText(doc && Array.isArray(doc.pages) ? doc.pages[0] : null).slice(0, 1500)].map(str).join("\n");
+    const info = (caseData && caseData.caseInfo) || {};
+    const who = [["PLAINTIFF", "plaintiffs?"], ["DEFENDANT", "defendants?"]].map(([sd, word]) => {
+      const names = str(info[sd.toLowerCase()]).split(/\s*(?:,|;|\band\b|&)\s*/).map(n => n.trim()).filter(n => n.length > 2).map(esc);
+      return [sd, `(?:${[word, ...names].join("|")})`];
+    });
+    const RESP = "(?:responses?|answers?|objections?|supplemental\\s+responses?)";
+    const REQ = "(?:interrogator(?:y|ies)|requests?\\s+(?:for|to)\\s+(?:production|produce|admissions?|admit))";
+    let best = null;
+    const consider = (sd, kind, m) => { if (m && (!best || m.index < best.at)) best = { side: sd, kind, at: m.index }; };
+    for (const [sd, name] of who) {
+      consider(sd, "responses", new RegExp(`\\b${name}(?:'s|’s|s'|’)?\\s+(?:[\\w-]+\\s+){0,5}?${RESP}\\b`, "i").exec(head));
+      consider(sd, "responses", new RegExp(`\\b${RESP}\\s+(?:and\\s+objections\\s+)?(?:of|by)\\s+(?:the\\s+)?${name}\\b`, "i").exec(head));
+      consider(sd, "requests", new RegExp(`\\b${name}(?:'s|’s|s'|’)?\\s+(?:[\\w-]+\\s+){0,4}?${REQ}`, "i").exec(head));
+    }
+    return best ? { side: best.side, kind: best.kind } : { side: null, kind: null };
+  }
+
+  /** Every page of every document, with the label a citation uses ("Discovery 2, Pg 3") and who it is from. */
   function allPages(caseData) {
     const store = caseDocs();
     const out = [];
-    const add = (doc, label, source) => (doc && Array.isArray(doc.pages) ? doc.pages : []).forEach((pg, i) => {
-      const text = str(pg && (pg.rawText || pg.textExtract || pg.extractedText || pg.text));
-      if (text) out.push({ label: `${label}, Pg ${i + 1}`, text, source, order: out.length });
-    });
+    const add = (doc, label, source) => {
+      const from = docSide(doc, caseData);
+      (doc && Array.isArray(doc.pages) ? doc.pages : []).forEach((pg, i) => {
+        const text = pageText(pg);
+        if (text) out.push({ label: `${label}, Pg ${i + 1}`, text, source, from, order: out.length });
+      });
+    };
     store.discovery(caseData).forEach((doc, i) => add(doc, refs().discoveryLabel(doc, i), "discovery"));
     const answer = store.answer(caseData);
     if (answer) add(answer, "Answer", "answer");
@@ -59,9 +92,15 @@
   }
 
   /** How likely a page is to hold this request's response: its number next to the kind's name, then its wording. */
-  function scorePage(page, kind, number, terms) {
+  function scorePage(page, kind, number, terms, servedBy) {
     const text = page.text;
     let score = 0;
+    // The response is written by the side the request was served on, never the side that served it
+    if (servedBy && page.from && page.from.side) {
+      if (page.from.side !== servedBy && page.from.kind === "responses") score += 3;
+      else if (page.from.side === servedBy && page.from.kind === "responses") return -Infinity; // our own answers to their requests
+      else if (page.from.side === servedBy && page.from.kind === "requests") score -= 2;
+    }
     if (number) {
       const near = new RegExp(`(?:\\bno\\.?|\\bnumber|#)\\s*${number}\\b|\\b(?:interrogatory|request|rfa|rfp)\\s*${number}\\b`, "i");
       if (near.test(text)) score += KIND_WORDS[kind].test(text) ? 6 : 3;
@@ -83,7 +122,8 @@
     const pages = allPages(caseData);
     const terms = [...new Set(words(kindInfo(kind).textOf(item)))];
     const number = numberOf(caseData, kind, index);
-    const scored = pages.map(p => ({ p, s: scorePage(p, kind, number, terms) })).filter(x => x.s >= 2).sort((a, b) => b.s - a.s || a.p.order - b.p.order);
+    const servedBy = side().sideOf(item, caseData.partyRole);
+    const scored = pages.map(p => ({ p, s: scorePage(p, kind, number, terms, servedBy) })).filter(x => x.s >= 2).sort((a, b) => b.s - a.s || a.p.order - b.p.order);
     const chosen = [];
     for (const { p } of scored) {
       if (chosen.length >= max) break;
@@ -91,7 +131,18 @@
       const next = pages[p.order + 1];
       if (next && chosen.length < max && !chosen.includes(next) && next.label.split(",")[0] === p.label.split(",")[0]) chosen.push(next);
     }
-    return chosen.sort((a, b) => a.order - b.order).map(p => ({ label: p.label, text: p.text.length > MAX_PAGE_CHARS ? p.text.slice(0, MAX_PAGE_CHARS) + " …" : p.text }));
+    return chosen.sort((a, b) => a.order - b.order).map(p => ({ label: p.label, from: fromText(p.from), text: p.text.length > MAX_PAGE_CHARS ? p.text.slice(0, MAX_PAGE_CHARS) + " …" : p.text }));
+  }
+
+  function fromText(from) {
+    if (!from || !from.side) return "";
+    return `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}`;
+  }
+
+  /** "the Defendant (Acme Corp.)": a side named, with its name from the case when there is one. */
+  function partyName(caseData, sd) {
+    const name = str(((caseData && caseData.caseInfo) || {})[sd.toLowerCase()]);
+    return `the ${sd === "DEFENDANT" ? "Defendant" : "Plaintiff"}${name ? ` (${name})` : ""}`;
   }
 
   function buildSchema(kind) {
@@ -121,9 +172,14 @@
   function buildMessages(caseData, kind, index, pages) {
     const item = caseData[kindInfo(kind).listKey][index];
     const number = numberOf(caseData, kind, index);
+    const P = side();
+    const servedBy = P.sideOf(item, caseData.partyRole);
+    const responder = P.oppositeSide(servedBy);
     const system = [
       `You find the written response to one ${NAMES[kind]} in pages from a lawsuit's documents.`,
       "The response is the text that answers this request: an answer, a production statement, \"Admitted\", \"Denied\", or objections followed by an answer.",
+      `This request was served by ${partyName(caseData, servedBy)}, so its response was written by ${partyName(caseData, responder)}. Only use a response written by ${partyName(caseData, responder)}.`,
+      `${P.possessive(servedBy)} own responses in these pages answer requests the other side served, often with the same numbers and wording. Never use them, even when the request text matches. Pages are marked with who the document is from when its title says so.`,
       "Copy the response word for word from the page, including any objections. Do not copy the request itself, and do not copy the response to a different request.",
       `If no page contains the response to this request, set found to false and response to "".`,
       `status is ${kindInfo(kind).statuses.map(s => `"${s}"`).join(", ")}, or "Pending" when not found.`,
@@ -131,10 +187,10 @@
       "Reply with JSON only."
     ].join("\n");
     const user = [
-      `${NAMES[kind][0].toUpperCase() + NAMES[kind].slice(1)}${number ? ` No. ${number}` : ""}:`,
+      `${NAMES[kind][0].toUpperCase() + NAMES[kind].slice(1)}${number ? ` No. ${number}` : ""}, served by ${partyName(caseData, servedBy)} (find ${P.possessive(responder).replace("'s", "")}'s response):`,
       kindInfo(kind).textOf(item),
       "",
-      ...pages.map(p => `=== ${p.label} ===\n${p.text}`)
+      ...pages.map(p => `=== ${p.label} ===${p.from ? ` (from: ${p.from})` : ""}\n${p.text}`)
     ].join("\n");
     return [{ role: "system", content: system }, { role: "user", content: user }];
   }
@@ -166,5 +222,5 @@
     return true;
   }
 
-  return { MAX_PAGES, kindInfo, numberOf, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, apply };
+  return { MAX_PAGES, kindInfo, numberOf, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, apply };
 });
