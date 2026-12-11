@@ -1881,6 +1881,67 @@ app.get('/api/docket/document', requireAuth, async (req, res) => {
   } finally { clearTimeout(timer); }
 });
 
+// Filing package (issue #219): the document rendered by the server's Chromium (searchable text, its headings as
+// bookmarks), a cover sheet and the pages of each exhibit, page numbers, PDF/A-2b metadata, split under the size limit.
+const FilingPdf = require('./modules/filing-pdf');
+const filingJson = express.json({ limit: '150mb' });
+const filingEsc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+async function filingRender(browser, html, opts = {}) {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/*', route => (/^(data|about):/.test(route.request().url()) ? route.continue() : route.abort()));
+    await page.setContent(html, { waitUntil: 'load' });
+    return await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true, tagged: true, outline: true, ...opts });
+  } finally { await page.close().catch(() => {}); }
+}
+app.post('/api/filing/package', requireAuth, caseTarget, filingJson, async (req, res) => {
+  const body = req.body || {};
+  const title = String(body.title || 'Filing').slice(0, 200);
+  const limitMB = Math.min(500, Math.max(1, Number(body.maxMB) || 10));
+  const chromium = captureChromium();
+  if (!chromium || !String(body.html || '').trim()) {
+    return res.status(chromium ? 400 : 501).json({ error: chromium ? 'The document is empty.' : "Preparing a filing needs Chromium on the server (Playwright's, or set CAPTURE_CHROMIUM_PATH). Use Print / Save PDF instead." });
+  }
+  let browser;
+  try {
+    const exhibits = [];
+    for (const ex of (Array.isArray(body.exhibits) ? body.exhibits : []).slice(0, 200)) {
+      const label = String(ex.label || 'Exhibit').slice(0, 60), exTitle = String(ex.title || '').slice(0, 200);
+      let item = null;
+      const paths = ex.originalId ? originalPaths(req.caseOwnerId, String(ex.originalId)) : null;
+      if (paths) {
+        try {
+          const meta = JSON.parse(await fs.promises.readFile(paths.meta, 'utf8'));
+          if (/pdf/i.test(meta.type) || /^image\/(jpeg|png)$/i.test(meta.type)) {
+            item = { label, title: exTitle, kind: /pdf/i.test(meta.type) ? 'pdf' : 'image', type: meta.type, bytes: await fs.promises.readFile(paths.data), text: String(ex.text || '') };
+          }
+        } catch {}
+      }
+      if (!item) {
+        const pages = (Array.isArray(ex.pages) ? ex.pages : []).map(p => {
+          const m = /^data:(image\/(?:jpeg|png));base64,(.+)$/.exec(String(p.image || ''));
+          return m ? { type: m[1], bytes: Buffer.from(m[2], 'base64'), text: String(p.text || '').slice(0, 100000) } : null;
+        }).filter(Boolean);
+        if (!pages.length) return res.status(400).json({ error: `${label} has no PDF, picture or page image to include.` });
+        item = { label, title: exTitle, kind: 'pages', pages };
+      }
+      exhibits.push(item);
+    }
+    browser = await chromium.launch(process.env.CAPTURE_CHROMIUM_PATH ? { executablePath: process.env.CAPTURE_CHROMIUM_PATH } : {});
+    const mainPdf = await filingRender(browser, String(body.html));
+    const caption = String(body.caption || '').slice(0, 300);
+    const covers = [];
+    for (const ex of exhibits) {
+      covers.push(await filingRender(browser, `<!doctype html><html><head><title>${filingEsc(ex.label)}</title><style>@page{size:letter;margin:1in}body{font-family:'Times New Roman',Times,serif;margin:0;height:9in;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}h1{font-size:40pt;letter-spacing:2pt;margin:0 0 18pt}p{font-size:14pt;margin:4pt 0}</style></head><body><h1>${filingEsc(ex.label.toUpperCase())}</h1>${ex.title ? `<p>${filingEsc(ex.title)}</p>` : ''}${caption ? `<p style="margin-top:36pt;font-size:11pt">${filingEsc(caption)}</p>` : ''}</body></html>`, { outline: false }));
+    }
+    const renderNumbers = body.pageNumbers === false ? null : n => filingRender(browser, `<!doctype html><html><head><style>@page{size:letter;margin:0}body{margin:0;font-family:'Times New Roman',Times,serif}div{height:11in;position:relative;page-break-after:always}div:last-child{page-break-after:auto}span{position:absolute;bottom:0.35in;left:0;right:0;text-align:center;font-size:10pt}</style></head><body>${Array.from({ length: n }, (_, i) => `<div><span>Page ${i + 1} of ${n}</span></div>`).join('')}</body></html>`, { outline: false, tagged: false });
+    const parts = await FilingPdf.build({ mainPdf, covers: body.coverSheets === false ? [] : covers, exhibits, title, pdfa: body.pdfa !== false, renderNumbers }, limitMB * 1024 * 1024);
+    res.json({ parts: parts.map(p => ({ pages: p.pages, size: p.bytes.length, exhibits: p.exhibits, pdf: Buffer.from(p.bytes).toString('base64') })), limitMB });
+  } catch (err) {
+    res.status(500).json({ error: /encrypt/i.test(err.message) ? 'An exhibit PDF is password-protected, so it can\'t be combined. Remove the password and attach it again.' : `Couldn't build the filing: ${err.message.split('\n')[0]}` });
+  } finally { if (browser) await browser.close().catch(() => {}); }
+});
+
 // --- Deadline reminder emails (issue #180) ---
 // Sent through the SMTP server in SMTP_URL (for example smtps://user:pass@smtp.example.com:465), from SMTP_FROM.
 // Each account chooses whether to get a daily digest; it goes out once a day at or after REMINDER_HOUR (server time).

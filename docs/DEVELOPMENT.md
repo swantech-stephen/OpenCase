@@ -41,7 +41,7 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `SMTP_FROM` | `OpenCase <no-reply@localhost>` | The From address on reminder emails. |
 | `REMINDER_HOUR` | `7` | Hour of the day (server time, 0–23) after which each day's reminder emails go out. |
 | `PUBLIC_URL` | none | The address people open OpenCase at; reminder emails link to it. |
-| `CAPTURE_CHROMIUM_PATH` | none | Chromium for web captures' screenshot and PDF, when Playwright's own browser isn't installed. Without either, captures save the HTML, WARC and record only. |
+| `CAPTURE_CHROMIUM_PATH` | none | Chromium for web captures' screenshot and PDF and for **Prepare for filing**, when Playwright's own browser isn't installed. Without either, captures save the HTML, WARC and record only, and Prepare for filing says to use Print / Save PDF. |
 | `COURTLISTENER_TOKEN` | none | Free CourtListener API token (courtlistener.com, profile, API). Needed for **Check citations**, precedent search and federal case lookups in People → Research. |
 | `OPENCORPORATES_API_TOKEN` | none | OpenCorporates API token. Lets People → Research list company registrations and registered agents in place; without it, Research links to opencorporates.com. |
 | `COURTLISTENER_URL` | `https://www.courtlistener.com` | Only for tests or a mirror. |
