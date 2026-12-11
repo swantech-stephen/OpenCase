@@ -1,0 +1,7 @@
+/* Docket watch (issue #218): the dialog and the new-entries card in Actions required */
+.docket-dialog { display: grid; gap: 6px; max-width: 680px; }
+.docket-dialog .docket-days { max-width: 8em; }
+.docket-dialog .docket-hint { margin: 0 0 6px; font-size: 0.9em; }
+.docket-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.docket-recent li { border-top: 1px solid var(--border); padding-top: 4px; }
+#actionItemsList .docket-actions { border-left: 3px solid var(--accent); }

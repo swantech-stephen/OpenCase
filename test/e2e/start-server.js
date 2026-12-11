@@ -72,6 +72,7 @@ http.createServer(async (req, res) => {
   res.end(JSON.stringify({ citations }));
 }).listen(CITATIONS_PORT, "127.0.0.1");
 // Stand-in for CourtListener's citation-lookup API: "Ga. App." citations with volume 999 don't exist.
+let docketChecks = 0;
 // It also answers docket searches (issue #217) and, on /v0.4/, stands in for OpenCorporates' company search.
 http.createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
@@ -81,6 +82,19 @@ http.createServer(async (req, res) => {
       { caseName: "Doe v. Acme Rentals LLC", court: "N.D. Ga.", docketNumber: "1:24-cv-00123", dateFiled: "2024-03-01", dateTerminated: "2025-01-15", party: ["Jane Doe", "Acme Rentals LLC"], docket_absolute_url: "/docket/111/doe-v-acme-rentals-llc/" },
       { caseName: "Roe v. Acme Rentals LLC", court: "M.D. Ga.", docketNumber: "5:25-cv-00456", dateFiled: "2025-06-02", party: ["Richard Roe", "Acme Rentals LLC"], docket_absolute_url: "/docket/222/roe-v-acme-rentals-llc/" }
     ] } : { count: 0, results: [] }));
+  }
+  // Docket watch (#218): the docket grows from one entry to three after the first check
+  if (req.method === "GET" && req.url.startsWith("/api/rest/v4/docket-entries/")) {
+    docketChecks += 1;
+    const entries = [{ id: 1, entry_number: 1, date_filed: "2026-11-02", description: "COMPLAINT against Acme Rentals LLC", recap_documents: [] }];
+    if (docketChecks > 1) entries.unshift(
+      { id: 3, entry_number: 13, date_filed: "2026-12-09", description: "ORDER setting hearing. Responses due by January 15, 2027.", recap_documents: [] },
+      { id: 2, entry_number: 12, date_filed: "2026-12-09", description: "MOTION to Dismiss by Acme Rentals LLC", recap_documents: [{ description: "Motion to Dismiss", is_available: true, filepath_local: "recap/gov.uscourts.gand.1/gov.uscourts.gand.1.12.0.pdf", page_count: 1 }] });
+    return res.end(JSON.stringify({ count: entries.length, results: entries }));
+  }
+  if (req.method === "GET" && req.url.startsWith("/storage/")) {
+    res.setHeader("Content-Type", "application/pdf");
+    return res.end(require("fs").readFileSync(require("path").join(__dirname, "..", "fixtures", "info-sample.pdf")));
   }
   if (req.method === "GET" && req.url.startsWith("/v0.4/companies/search")) {
     return res.end(JSON.stringify({ results: { total_count: 1, companies: [{ company: {
@@ -98,6 +112,7 @@ http.createServer(async (req, res) => {
   res.end(JSON.stringify(results));
 }).listen(COURTLISTENER_PORT, "127.0.0.1");
 process.env.COURTLISTENER_URL = `http://127.0.0.1:${COURTLISTENER_PORT}`;
+process.env.COURTLISTENER_STORAGE_URL = `http://127.0.0.1:${COURTLISTENER_PORT}/storage/`;
 process.env.OPENCORPORATES_URL = `http://127.0.0.1:${COURTLISTENER_PORT}`;
 process.env.OPENCORPORATES_API_TOKEN = "test-token";
 // A web site to capture (issue #210): /old redirects to /post; /save/... stands in for the Internet Archive

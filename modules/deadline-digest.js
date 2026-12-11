@@ -49,8 +49,11 @@
     const mentions = me ? comments().mentionsFor(caseData, me).map(({ thread, message }) => ({
       date: str(message.at).slice(0, 10), title: `${message.author || "Someone"} on ${comments().placeOf(thread)}: ${message.text.length > 160 ? `${message.text.slice(0, 159)}…` : message.text}`,
     })) : [];
-    const out = { today, until, overdue: notRfa(overdue), upcoming: notRfa(upcoming), admissions, mentions };
-    out.total = out.overdue.length + out.upcoming.length + out.admissions.length + out.mentions.length;
+    // New docket entries not reviewed yet (#218)
+    const docket = (caseData?.docketWatch?.entries || []).filter(e => e && !e.reviewed)
+      .map(e => ({ date: str(e.date), title: `${e.number ? `No. ${e.number}: ` : ""}${str(e.text).slice(0, 200)}${e.deadline ? ` (response due ${e.deadline.date})` : ""}` }));
+    const out = { today, until, overdue: notRfa(overdue), upcoming: notRfa(upcoming), admissions, mentions, docket };
+    out.total = out.overdue.length + out.upcoming.length + out.admissions.length + out.mentions.length + out.docket.length;
     return out;
   }
 
@@ -63,12 +66,14 @@
     const total = withItems.reduce((n, c) => n + c.digest.total, 0);
     const overdue = withItems.reduce((n, c) => n + c.digest.overdue.length, 0);
     const mentions = withItems.reduce((n, c) => n + (c.digest.mentions || []).length, 0);
-    const due = total - mentions;
-    const subject = `OpenCase: ${[due ? `${due} deadline${due === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}` : "", mentions ? `${mentions} mention${mentions === 1 ? "" : "s"} of you` : ""].filter(Boolean).join("; ")}`;
+    const docket = withItems.reduce((n, c) => n + (c.digest.docket || []).length, 0);
+    const due = total - mentions - docket;
+    const subject = `OpenCase: ${[due ? `${due} deadline${due === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}` : "", docket ? `${docket} new docket entr${docket === 1 ? "y" : "ies"}` : "", mentions ? `${mentions} mention${mentions === 1 ? "" : "s"} of you` : ""].filter(Boolean).join("; ")}`;
     const sections = c => [
       ["Requests for admission: answer or they may be deemed admitted", c.digest.admissions],
       ["Overdue", c.digest.overdue],
       [`Due in the next ${days} day${days === 1 ? "" : "s"}`, c.digest.upcoming],
+      ["New on the docket", c.digest.docket || []],
       ["Mentions of you", c.digest.mentions || []]
     ].filter(([, list]) => list.length);
     const text = withItems.map(c => [
