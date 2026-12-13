@@ -1,0 +1,23 @@
+.jury-selection { display: grid; gap: 12px; max-width: 980px; }
+.jury-selection .js-intro { margin: 0; color: var(--text-muted); }
+.jury-selection .js-settings { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.jury-selection .js-settings input { width: 4.5em; }
+.jury-selection .js-used { color: var(--text-muted); font-size: 0.9em; }
+.jury-selection .js-warnings { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.jury-selection .js-error { color: var(--danger); font-weight: 600; }
+.jury-selection .js-warn { color: var(--warning); }
+.jury-selection .js-info { color: var(--text-muted); }
+.jury-selection h3 { margin: 0 0 6px; font-size: 1em; }
+.jury-selection .js-questions ol { margin: 0 0 8px; padding-left: 1.4em; display: grid; gap: 4px; }
+.jury-selection .js-questions small { display: block; color: var(--text-muted); }
+.jury-selection .js-questions .btn-link { margin-left: 6px; font-size: 0.85em; }
+.jury-selection .js-add-q { display: flex; flex-wrap: wrap; gap: 6px; }
+.jury-selection .js-add-q input { flex: 1 1 240px; }
+.jury-selection .js-note { margin: 6px 0 0; color: var(--text-muted); }
+.jury-selection .js-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.jury-selection .js-seat { align-content: start; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px; display: grid; gap: 6px; background: var(--surface); }
+.jury-selection .js-seat-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.jury-selection .js-seat input, .jury-selection .js-seat textarea { width: 100%; box-sizing: border-box; }
+.jury-selection .js-seat details label { display: grid; grid-template-columns: 2.5em 1fr; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.9em; }
+.jury-selection .js-struck { opacity: 0.8; border-style: dashed; }
+.jury-selection .js-struck-us { border-color: var(--accent); }

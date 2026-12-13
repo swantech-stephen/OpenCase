@@ -374,7 +374,16 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
 - **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
 
-## Your judge
+## Jury selection
+
+**Motions & trial → Jury selection** is a seat chart for voir dire.
+
+- **Questions:** add your own, the standard set, or **Add from mock trial**, which turns what the AI jurors found weak and the gaps in your proof chart into questions.
+- **Each seat** has a name, notes, an answer to each question, and a strike: yours, theirs or for cause, with the reason.
+- **Warnings:** too many strikes, a strike with no reason, a vague reason such as "gut feeling", and any reason that mentions race, sex, religion or national origin. Striking a juror for those is unlawful (*Batson v. Kentucky*), and you may challenge the other side's strikes if they seem to follow them.
+- **Download sheet** saves the chart as a spreadsheet (CSV).
+- Set **Strikes each side** to the number your court allows (3 in federal civil cases).
+
 
 **Motions & trial → Your judge** helps you learn how the judge on your case works.
 
