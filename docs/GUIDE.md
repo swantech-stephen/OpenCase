@@ -66,7 +66,7 @@ Under a protective order, open **Confidentiality** in the same dialog and design
 
 ### Case board and proof chart
 
-**Evidence → Case board** is a canvas for pinning down proof before trial. Put each claim on it with the elements you must prove (**Add every claim with its usual elements** starts you off, and you can edit them), then add facts, exhibits and discovery from **Add to board**. Drag from a card's ● handle onto another card to connect them, and say how: *proves*, *supports*, *contradicts*, *authenticates*, *witness to* or *related*. Drag cards to arrange them, drag the background to pan and use the wheel to zoom, or use **Arrange**:
+The **Case board** button on the toolbar opens a canvas for pinning down proof before trial. Put each claim on it with the elements you must prove (**Add every claim with its usual elements** starts you off, and you can edit them), then add facts, exhibits and discovery from **Add to board**. Drag from a card's ● handle onto another card to connect them, and say how: *proves*, *supports*, *contradicts*, *authenticates*, *witness to* or *related*. Drag cards to arrange them, drag the background to pan and use the wheel to zoom, or use **Arrange**:
 
 - **Fewest crossings** tries the arrangements below, untangles each, and keeps the one whose lines cross least (it says which, and how many lines still cross or run behind a card).
 - **By claim**: each claim with its elements down the side and their evidence beside them.
@@ -348,7 +348,7 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 ## Add photos from a phone
 
-**Evidence → Add photos from phone** shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
+The **Phone upload** button on the toolbar (when signed in) shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
 
 Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
 
@@ -387,7 +387,7 @@ Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
 
 ## Mock trial
 
-**Motions & trial → Mock trial** lets you practise trying the case against an AI jury, an AI judge and AI opposing counsel, all working only from the case file. It's practice, not a prediction: the results show what to strengthen, not how a real jury will decide.
+The **Mock trial** button on the toolbar lets you practise trying the case against an AI jury, an AI judge and AI opposing counsel, all working only from the case file. It's practice, not a prediction: the results show what to strengthen, not how a real jury will decide.
 
 - **Jury box.** 6, 8 or 12 jurors, each with an age, an occupation, some life experience and three attitudes: trust in companies and institutions, their view of lawsuits, and how much proof they need. Click a juror to edit them, or **New panel** for a fresh mix. There are deliberately no fields for race, religion or other protected traits. Choose a unanimous or majority verdict.
 - **Jury stress test.** Write your closing argument (or **Draft it for me**). The AI opposing counsel gives the other side's closing, then each juror votes on every claim and deliberates once after hearing the others. Each seat shows the juror's vote as it comes in. The result gives the verdict on each claim, each juror's reasons, and a debrief: weak points jurors named, gaps in the proof chart, what persuaded them, and the jurors who changed their mind or were unsure. The number of AI calls is shown before you start, and jurors run as many at once as **AI settings → Agent limits** allows.
