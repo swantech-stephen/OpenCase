@@ -651,7 +651,8 @@
                 type: "object",
                 properties: {
                   title: { type: "string", description: "A few words naming the task, shown to the user, e.g. 'Match evidence to RFP 3'." },
-                  instructions: { type: "string", description: "Everything the subagent needs, standing alone: the item (by its number or name), what to do, which tools to use, and what to report back. It sees the case but not this conversation." }
+                  instructions: { type: "string", description: "Everything the subagent needs, standing alone: the item (by its number or name), what to do, which tools to use, and what to report back. It sees the case but not this conversation." },
+                  tools: { type: "array", items: { type: "string" }, description: "Optional: the only action tools this subagent may use (it can always read the case). A short list keeps a subagent on its task; leave it out to give it every tool." }
                 },
                 required: ["title", "instructions"]
               }
@@ -668,11 +669,21 @@
   const isActionTool = name => ACTION_NAMES.includes(name);
 
   // The tools offered to the model: always the read-only ones, plus actions in Agent mode
-  /** The tools for a run. A subagent gets the agent's tools except run_subagents, so it can't hand work on. */
-  function toolsFor(mode, readOnlyTools, { subagent = false } = {}) {
+  /**
+   * The tools for a run: the read-only ones, plus the actions in Agent mode. `extraActions` are action tools other
+   * modules registered (agent-tool-registry.js). A subagent gets them all except run_subagents, so it can't hand
+   * work on; `only` (a subagent task's tools) narrows the actions to those names.
+   */
+  function toolsFor(mode, readOnlyTools, { subagent = false, extraActions = [], only = null } = {}) {
     const base = Array.isArray(readOnlyTools) ? readOnlyTools : [];
     if (normalizeMode(mode) !== "agent") return base;
-    return [...base, ...(subagent ? ACTION_TOOLS.filter(t => t.function.name !== SUBAGENT_TOOL) : ACTION_TOOLS)];
+    let actions = [...ACTION_TOOLS, ...(Array.isArray(extraActions) ? extraActions : [])];
+    if (subagent) actions = actions.filter(t => t.function.name !== SUBAGENT_TOOL);
+    if (Array.isArray(only) && only.length) {
+      const keep = new Set(only);
+      actions = actions.filter(t => keep.has(t.function.name));
+    }
+    return [...base, ...actions];
   }
 
   /** The tasks of a run_subagents call, cleaned: [{ title, instructions }], or { error }. */
@@ -681,7 +692,12 @@
     const raw = Array.isArray(args && args.tasks) ? args.tasks : [];
     const tasks = raw
       .filter(t => t && typeof t === "object" && String(t.instructions || "").trim())
-      .map((t, i) => ({ title: String(t.title || "").trim().slice(0, 80) || `Task ${i + 1}`, instructions: String(t.instructions).trim() }));
+      .map((t, i) => {
+        const task = { title: String(t.title || "").trim().slice(0, 80) || `Task ${i + 1}`, instructions: String(t.instructions).trim() };
+        const tools = Array.isArray(t.tools) ? [...new Set(t.tools.map(x => String(x || "").trim()).filter(Boolean))].slice(0, 40) : [];
+        if (tools.length) task.tools = tools;
+        return task;
+      });
     if (!tasks.length) return { error: "Give tasks: [{ title, instructions }], each with instructions." };
     if (tasks.length > max) return { error: `At most ${max} tasks per call (set in AI settings). Split them into several calls.` };
     return { tasks };
@@ -693,6 +709,7 @@
       "",
       `You are subagent ${index + 1} of ${total}, started by the OpenCase agent to do one task with your full attention: "${task.title}".`,
       "Do only this task, carefully and completely, reading whatever it needs. Don't do other work you notice; mention it in your summary instead.",
+      ...(task.tools && task.tools.length ? [`You were given these action tools for it: ${task.tools.join(", ")}. You can read anything in the case.`] : []),
       "When you finish, reply with a short summary for the agent that started you: what you found, what you changed (with numbers and exhibits), and anything left or uncertain. No preamble."
     ].join("\n");
   }
@@ -857,14 +874,15 @@
   ];
 
   /** The agent's instructions, with the limits the user set in AI settings. */
-  function systemAddendum(limits) {
+  function systemAddendum(limits, extraLines = []) {
     const l = normalizeLimits(limits);
     const reanalyze = l.reanalyses === Infinity ? "re-analyze as often as you need" : `re-analyze at most ${l.reanalyses} times`;
     const edits = l.edits === Infinity ? "make as many other changes as the task needs" : `make at most ${l.edits} other changes`;
     const line = `6. Per message you may ${reanalyze} (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and ${edits}.`;
     const most = l.subagents === Infinity ? "any number per call" : `at most ${l.subagents} per call; split more into several calls`;
-    const sub = `6a. When several independent items each need careful reading (ten exhibits to describe, every request for production to match, each discovery document to check), use ${SUBAGENT_TOOL} with one task per item (${most}), each written so it stands alone, then combine their summaries for the user. Do small or connected work yourself.`;
-    return addendumLines.map(x => (x === "LIMITS" ? line : x === "SUBAGENTS" ? sub : x)).join("\n");
+    const sub = `6a. When several independent items each need careful reading (ten exhibits to describe, every request for production to match, each discovery document to check), use ${SUBAGENT_TOOL} with one task per item (${most}), each written so it stands alone, and give each the action tools it needs (tools) so it stays on its task. Then combine their summaries for the user. Do small or connected work yourself.`;
+    const extra = Array.isArray(extraLines) && extraLines.length ? ["More tools:", ...extraLines] : [];
+    return addendumLines.flatMap(x => (x === "LIMITS" ? [...extra, line] : x === "SUBAGENTS" ? [sub] : [x])).join("\n");
   }
   const SYSTEM_ADDENDUM = systemAddendum(DEFAULT_LIMITS);
 

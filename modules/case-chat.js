@@ -271,6 +271,7 @@ async function streamChatCompletion(messages, tools, onToken) {
 window.stopCaseChat = function stopCaseChat() {
   if (!caseChatRun) return;
   caseChatRun.stopped = true;
+  agentPool.stopGroup("chat");
   const statusText = document.getElementById("chatStatusText");
   if (statusText) statusText.textContent = "Stopping after this step…";
   const stopBtn = document.getElementById("chatStopBtn");
@@ -301,8 +302,9 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
   const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
   // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
   const setStatus = text => { if (!statusText) return; statusText.textContent = subagent?.progress ? subagent.progress() : text; };
+  const stopped = () => run.stopped || !!(subagent && subagent.stopped && subagent.stopped());
   for (let turn = 0; turn < maxTurns; turn++) {
-    if (run.stopped) return "";
+    if (stopped()) return "";
     {
       setStatus(who + (turn === 0
         ? (subagent ? "starting…" : "Waiting for AI model to analyze your question…")
@@ -340,7 +342,23 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
       }
 
       let result;
-      if (toolName === ChatAgent.SUBAGENT_TOOL && !subagent && run.mode === "agent") {
+      if (stopped()) {
+        result = { error: "Stopped by the user." };
+      } else if (AgentTools.has(toolName)) {
+        // A tool another module registered: it calls the same function as the feature's own button
+        const action = await AgentTools.call(toolName, call.function?.arguments, {
+          run, caseData, subagent, inPool: !!subagent,
+          claimEdit: () => ChatAgent.claimEdit(run),
+          fail: error => ({ result: { error } })
+        });
+        result = action.result;
+        if (action.step) {
+          const step = subagent ? { ...action.step, text: `${subagent.label}: ${action.step.text}` } : action.step;
+          caseData.chatMessages.push({ role: "assistant", kind: "step", ...step, timestamp: new Date().toISOString() });
+          if (subagent && subagent.changes) subagent.changes.push(action.step.text);
+          renderCaseChat();
+        }
+      } else if (toolName === ChatAgent.SUBAGENT_TOOL && !subagent && run.mode === "agent") {
         result = await runSubagents(ChatAgent.parseArgs(call.function?.arguments), { run, statusText, systemPrompt });
       } else if (ChatAgent.isActionTool(toolName) && !(subagent && toolName === ChatAgent.SUBAGENT_TOOL)) {
         const action = await runAgentAction(toolName, call.function?.arguments, run);
@@ -348,6 +366,7 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
         if (action.step) {
           const step = subagent ? { ...action.step, text: `${subagent.label}: ${action.step.text}` } : action.step;
           caseData.chatMessages.push({ role: "assistant", kind: "step", ...step, timestamp: new Date().toISOString() });
+          if (subagent && subagent.changes) subagent.changes.push(action.step.text);
           renderCaseChat();
         }
       } else if (ChatAgent.isActionTool(toolName)) {
@@ -370,9 +389,11 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
 
 /**
  * run_subagents: each task gets its own conversation (the case, the agent's instructions and its one task), so
- * the model's whole attention goes to it. Up to the "at the same time" limit in AI settings run at once; all
- * share the run: the same limits on changes, the same Stop button, and one Undo for everything. Returns the
- * summaries for the agent, in task order.
+ * the model's whole attention goes to it. They run in the shared subagent pool (agent-pool.js), so AI settings →
+ * "at the same time" holds across the chat, Find response and the case board together, and each shows in the
+ * Subagents panel, where it can be stopped on its own. All share the run: the same limits on changes, the same
+ * Stop button, and one Undo for everything. A task that fails (a dropped connection, a busy model) is tried once
+ * more. Returns, in task order, each one's status, summary and the changes it made.
  */
 async function runSubagents(args, { run, statusText, systemPrompt }) {
   const parsed = ChatAgent.subagentTasks(args, run.limits);
@@ -382,45 +403,50 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     caseData.chatMessages.push({ role: "assistant", kind: "step", text, ...(failed ? { failed: true } : {}), timestamp: new Date().toISOString() });
     renderCaseChat();
   };
-  const atOnce = Math.min(tasks.length, run.limits?.parallel || 1);
+  const atOnce = Math.min(tasks.length, run.limits?.parallel > 0 ? run.limits.parallel : tasks.length);
   step(`Started ${tasks.length} subagent${tasks.length === 1 ? "" : "s"}${atOnce > 1 ? `, ${atOnce} at a time` : ""}: ${tasks.map(t => t.title).join(", ")}`);
-  const tools = ChatAgent.toolsFor("agent", window.CHAT_TOOLS, { subagent: true });
-  const results = new Array(tasks.length);
-  let next = 0, running = 0, finishedCount = 0;
-  const progress = atOnce > 1
-    ? () => `Subagents: ${running} running, ${finishedCount} of ${tasks.length} done…`
-    : null;
+  const registered = AgentTools.schemas("agent", { subagent: true });
+  const known = new Set([...ChatAgent.ACTION_TOOLS, ...registered.actions].map(t => t.function.name));
+  let finishedCount = 0, running = 0;
+  const progress = tasks.length > 1 ? () => `Subagents: ${running} running, ${finishedCount} of ${tasks.length} done…` : null;
 
-  const runOne = async i => {
+  const runOne = async (i, job) => {
     const task = tasks[i];
     const label = `Subagent ${i + 1}/${tasks.length} · ${task.title}`;
-    if (run.stopped) {
-      results[i] = { title: task.title, status: "not started: the user pressed Stop" };
-      return;
-    }
+    const only = (task.tools || []).filter(n => known.has(n));
+    const unknown = (task.tools || []).filter(n => !known.has(n));
+    const tools = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length ? only : null });
+    const sub = { index: i, total: tasks.length, title: task.title, label, progress, changes: [], stopped: job.stopped };
     logAI("Agent", `${label}: started`);
-    const thread = [
-      { role: "system", content: systemPrompt + "\n" + ChatAgent.subagentAddendum(task, i, tasks.length) },
-      { role: "user", content: task.instructions }
-    ];
     running += 1;
     try {
-      const summary = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, subagent: { index: i, total: tasks.length, title: task.title, label, progress } });
-      const status = summary ? "done" : run.stopped ? "stopped" : "ran out of steps";
-      results[i] = { title: task.title, status, summary: summary || "" };
-      step(`${label}: ${status}`, !summary);
+      for (let attempt = 1; ; attempt++) {
+        const thread = [
+          { role: "system", content: systemPrompt + "\n" + ChatAgent.subagentAddendum({ ...task, tools: only }, i, tasks.length) },
+          { role: "user", content: task.instructions }
+        ];
+        try {
+          const summary = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, subagent: sub });
+          const status = summary ? "done" : (run.stopped || job.stopped()) ? "stopped" : "ran out of steps";
+          step(`${label}: ${status}`, !summary);
+          return { title: task.title, status, summary: summary || "", changes: sub.changes, ...(unknown.length ? { unknownTools: unknown } : {}) };
+        } catch (err) {
+          if (attempt >= 2 || run.stopped || job.stopped()) throw err;
+          step(`${label}: ${err.message || "AI error"}; trying once more`, true);
+        }
+      }
     } catch (err) {
-      results[i] = { title: task.title, status: "failed", error: err.message };
       step(`${label}: failed (${err.message})`, true);
+      return { title: task.title, status: "failed", error: err.message, changes: sub.changes };
     } finally {
       running -= 1;
       finishedCount += 1;
       if (progress && statusText) statusText.textContent = progress();
     }
   };
-  // A small pool: each worker takes the next task until none are left
-  const worker = async () => { while (next < tasks.length) await runOne(next++); };
-  await Promise.all(Array.from({ length: atOnce }, worker));
+
+  const results = await Promise.all(tasks.map((task, i) => agentPool.run(job => runOne(i, job), { label: `Chat · ${task.title}`, group: "chat" })
+    .then(r => r || { title: task.title, status: "not started: stopped before its turn", changes: [] })));
   return { subagents: results };
 }
 
@@ -464,7 +490,7 @@ Instructions:
 2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
 3. Use your read-only tools (get_exhibit, get_discovery_item, get_answer, get_timeline, get_case_overview, search_case) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
 4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits) : ""}`;
+5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent")) : ""}`;
 
     // Agent steps are shown to the user only; the model gets the tool results within its own run
     const recentHistory = caseData.chatMessages.slice(0, -1).filter(m => !m.kind) /* steps and undo offers are not conversation */.slice(-7).map(m => ({
@@ -478,7 +504,8 @@ Instructions:
       { role: "user", content: text }
     ];
 
-    const tools = ChatAgent.toolsFor(run.mode, window.CHAT_TOOLS);
+    const registered = AgentTools.schemas(run.mode);
+    const tools = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
     let reply = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, stream: true });
     if (run.stopped && !reply) reply = "Stopped. Send another message to pick up where I left off.";
 

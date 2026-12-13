@@ -48,6 +48,11 @@ test("find response: several searches run at once and an accepted suggestion rep
   // Two run at once (AI settings: 2 at a time), the third waits its turn
   await expect(page.locator(".find-response.is-running")).toHaveCount(2);
   await expect(page.locator(".find-response.is-waiting")).toHaveCount(1);
+  // The Subagents panel shows the same, and lists each search
+  await expect(page.locator("#subagentPanel .subagent-summary")).toHaveText("2 running · 1 waiting");
+  await page.click("#subagentPanel .subagent-pill");
+  await expect(page.locator("#subagentPanel .subagent-list li")).toHaveCount(3);
+  await expect(page.locator("#subagentPanel .subagent-list li.is-waiting")).toContainText("Find response · Interrogatory No. 1");
 
   await expect(rfa2.locator(".find-response.is-found")).toContainText("Subject to the objection, denied.", { timeout: 10_000 });
   await expect(rfa2.locator(".find-response.is-found")).toContainText("Replaces: Dnied (garbled)");
@@ -61,4 +66,27 @@ test("find response: several searches run at once and an accepted suggestion rep
   const saved = await page.evaluate(() => [caseData.timeline[1].response, caseData.timeline[1].status, caseData.timeline[1].responseSource, caseData.interrogatories[0].response, caseData.interrogatories[0].status]);
   expect(saved).toEqual(["Defendant objects as vague. Subject to the objection, denied.", "Denied", "Defendant's Responses, Pg 2", "John Roofer and Amy Adjuster.", "Answered"]);
   await expect(page.locator(".find-response.is-found")).toHaveCount(0);
+});
+
+test("find response: a search waiting its turn can be stopped from the Subagents panel", async ({ page }) => {
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    await new Promise(r => setTimeout(r, 1500));
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify({ found: false, response: "", status: "Pending", page: "", reason: "Not here." }) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(setUp);
+  await page.evaluate(() => setAgentLimits({ ...agentLimits(), parallel: 1 }));
+  const rfa1 = page.locator("#timelineList .timeline-item", { hasText: "Invoice #1042" });
+  const rfa2 = page.locator("#timelineList .timeline-item", { hasText: "roof leaked" });
+  await rfa1.getByRole("button", { name: "Find response" }).click();
+  await rfa2.getByRole("button", { name: "Find response" }).click();
+  await expect(page.locator("#subagentPanel .subagent-summary")).toHaveText("1 running · 1 waiting");
+  await page.click("#subagentPanel .subagent-pill");
+  await page.locator("#subagentPanel .subagent-list li.is-waiting").getByRole("button", { name: /^Stop/ }).click();
+  // The stopped one is forgotten and its button works again; the running one finishes, then the panel goes away
+  await expect(rfa2.locator(".find-response")).toHaveCount(0);
+  await expect(rfa2.getByRole("button", { name: "Find response" })).toBeEnabled();
+  await expect(rfa1.locator(".find-response.is-none")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("#subagentPanel")).toHaveCount(0);
 });

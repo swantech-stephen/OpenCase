@@ -1,0 +1,56 @@
+/* The Subagents panel: what the shared subagent pool is running and waiting on, bottom left of the page */
+#subagentPanel {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 900;
+  max-width: min(420px, calc(100vw - 32px));
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+#subagentPanel .subagent-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+#subagentPanel .subagent-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: subagent-pulse 1.2s ease-in-out infinite;
+}
+@keyframes subagent-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { #subagentPanel .subagent-dot { animation: none; } }
+#subagentPanel .subagent-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  max-height: 40vh;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+}
+#subagentPanel .subagent-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+}
+#subagentPanel .subagent-list li.is-waiting .subagent-label { color: var(--text-muted); }
+#subagentPanel .subagent-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#subagentPanel .subagent-foot { padding: 6px 12px 8px; border-top: 1px solid var(--border); text-align: right; }
+@media print { #subagentPanel { display: none; } }

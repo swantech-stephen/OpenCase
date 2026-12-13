@@ -1,0 +1,92 @@
+// The agent tool registry: how a feature makes itself available to the chat agent without growing chat-agent.js
+// and run-agent-action.js. A feature's agent tool lives in its own module (agent-tool-<feature>.js) and registers
+// a definition that calls the same function the feature's button calls, so whatever a person can do from the page
+// the agent can do too, and the other way round:
+//
+//   AgentTools.register({
+//     name: "find_responses",
+//     description: "…",                 // what the model reads
+//     parameters: { type: "object", properties: { … } },
+//     edits: true,                        // changes the case: Agent mode only, and it counts against the run's limit
+//     guide: "To fill in missing responses, …", // one line added to the agent's instructions
+//     run: async (args, ctx) => ({ result, step })   // ctx: { run, caseData, subagent, inPool, claimEdit, fail }
+//   });
+//
+// Read-only tools (edits: false) are offered in Chat mode too. Dual-format, no DOM code (sets window.AgentTools).
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.AgentTools = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const NAME = /^[a-z][a-z0-9_]{1,63}$/;
+
+  function create() {
+    const tools = new Map();
+
+    /** Adds (or replaces) a tool. Returns the definition, or throws on a bad one so a mistake shows at once. */
+    function register(def) {
+      if (!def || !NAME.test(String(def.name || ""))) throw new Error(`Agent tool needs a snake_case name (got "${def && def.name}").`);
+      if (typeof def.run !== "function") throw new Error(`Agent tool ${def.name} needs run(args, ctx).`);
+      if (!String(def.description || "").trim()) throw new Error(`Agent tool ${def.name} needs a description.`);
+      const clean = {
+        name: def.name,
+        description: String(def.description).trim(),
+        parameters: def.parameters && typeof def.parameters === "object" ? def.parameters : { type: "object", properties: {} },
+        edits: def.edits !== false,
+        subagents: def.subagents !== false,   // false: not offered to subagents (for work that should be done once)
+        guide: String(def.guide || "").trim(),
+        run: def.run
+      };
+      tools.set(clean.name, clean);
+      return clean;
+    }
+
+    const get = name => tools.get(String(name || "")) || null;
+    const has = name => tools.has(String(name || ""));
+    const all = () => [...tools.values()];
+
+    const schema = t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } });
+
+    /**
+     * The registered tools' schemas for a run: { read, actions }. Chat mode gets only the read-only ones; a
+     * subagent doesn't get tools marked subagents: false.
+     */
+    function schemas(mode, { subagent = false } = {}) {
+      const offered = all().filter(t => !(subagent && !t.subagents));
+      return {
+        read: offered.filter(t => !t.edits).map(schema),
+        actions: mode === "agent" ? offered.filter(t => t.edits).map(schema) : []
+      };
+    }
+
+    /** The registered tools' lines for the agent's instructions. */
+    function guideLines(mode = "agent") {
+      return all().filter(t => t.guide && (mode === "agent" || !t.edits)).map(t => `- ${t.name}: ${t.guide}`);
+    }
+
+    /**
+     * Runs a registered tool. Edit tools refuse outside Agent mode; a tool's own error comes back as { error } for
+     * the model rather than ending the run. Returns { result, step? }.
+     */
+    async function call(name, rawArgs, ctx = {}) {
+      const tool = get(name);
+      if (!tool) return { result: { error: `Unknown tool ${name}.` } };
+      if (tool.edits && ctx.run && ctx.run.mode !== "agent") {
+        return { result: { error: "Actions are only available in Agent mode. Ask the user to switch the chat to Agent." } };
+      }
+      let args = rawArgs;
+      if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { return { result: { error: "The arguments weren't valid JSON." } }; } }
+      try {
+        const out = await tool.run(args && typeof args === "object" ? args : {}, ctx);
+        if (!out || typeof out !== "object") return { result: { ok: true } };
+        return "result" in out || "step" in out ? out : { result: out };
+      } catch (err) {
+        return { result: { error: err && err.message ? err.message : String(err) } };
+      }
+    }
+
+    return { register, get, has, all, schemas, guideLines, call };
+  }
+
+  const shared = create();
+  return { create, register: shared.register, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call };
+});

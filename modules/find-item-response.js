@@ -1,8 +1,9 @@
 // Function Module: find-item-response
 // The Find response button on each request for admission (chronology), interrogatory and request for
 // production: searches the case's documents for that request's response with the AI and suggests it as an edit
-// to accept or dismiss. Several can be started at once; they run as subagents, as many at a time as
-// AI settings → Subagents running at once allows, and the rest wait their turn.
+// to accept or dismiss. Several can be started at once; they run as subagents in the shared pool (agent-pool.js),
+// as many at a time as AI settings → Subagents running at once allows across every feature, and the rest wait.
+// The agent's find_responses tool (agent-tool-find-responses.js) starts the same searches.
 
 const RF_KIND_OF = { timeline: "admissions", interrogatories: "interrogatories", documentRequests: "documentRequests" };
 const rfKind = (category) => RF_KIND_OF[category] || category;
@@ -13,36 +14,34 @@ function rfRerender(kind) {
   else renderDiscoverySet(kind);
 }
 
-function rfLimit() {
-  const limits = typeof agentLimits === "function" ? agentLimits() : { parallel: 3 };
-  return limits.parallel > 0 ? limits.parallel : Infinity;
-}
-
-/** Starts (or queues) the search for one request's response. */
-window.findItemResponse = function findItemResponse(category, idx) {
+/**
+ * Starts (or queues) the search for one request's response. Resolves with the finished job ({ state: "found" |
+ * "none" | "error", suggestion?, reason? }) when it's done, or null when there is nothing to search. `outside`
+ * runs it without a pool slot, for a caller that already holds one (a chat subagent).
+ */
+window.findItemResponse = function findItemResponse(category, idx, { outside = false } = {}) {
   const kind = rfKind(category);
   const item = rfList(kind)[idx];
-  if (!item || typeof item !== "object") return;
-  const job = responseFinderJobs.get(item);
-  if (job && (job.state === "queued" || job.state === "running")) return;
-  responseFinderJobs.set(item, { kind, state: "queued", queuedAt: Date.now() });
+  if (!item || typeof item !== "object") return Promise.resolve(null);
+  const have = responseFinderJobs.get(item);
+  if (have && (have.state === "queued" || have.state === "running")) return have.promise;
+  const job = { kind, state: "queued", queuedAt: Date.now() };
+  responseFinderJobs.set(item, job);
   rfRerender(kind);
-  rfPump();
+  const number = ResponseFinder.numberOf(caseData, kind, idx);
+  const what = number ? `${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}` : `"${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 40)}…"`;
+  job.promise = agentPool.run(() => rfRun(item, job), { label: `Find response · ${what}`, group: "find-response", outside, onStop: () => { job.stopped = true; } })
+    .then(() => {
+      // Stopped before its turn: forget it, so the button works again
+      if (responseFinderJobs.get(item) === job && job.state === "queued") { responseFinderJobs.delete(item); rfRerender(kind); return null; }
+      return job;
+    });
+  return job.promise;
 };
-
-function rfPump() {
-  const jobs = [...responseFinderJobs.entries()];
-  let running = jobs.filter(([, j]) => j.state === "running").length;
-  const waiting = jobs.filter(([, j]) => j.state === "queued").sort((a, b) => a[1].queuedAt - b[1].queuedAt);
-  for (const [item, job] of waiting) {
-    if (running >= rfLimit()) break;
-    running++;
-    rfRun(item, job);
-  }
-}
 
 async function rfRun(item, job) {
   const { kind } = job;
+  if (responseFinderJobs.get(item) !== job) return; // dismissed while it waited
   job.state = "running";
   job.agent = (window.responseFinderCount = (window.responseFinderCount || 0) + 1);
   rfRerender(kind);
@@ -73,9 +72,7 @@ async function rfRun(item, job) {
     const found = ResponseFinder.normalizeReply(reply, kind, pages);
     finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
   } catch (err) {
-    finish({ state: "error", reason: err && err.message ? err.message : "AI error" });
-  } finally {
-    rfPump();
+    finish({ state: job.stopped ? "none" : "error", reason: job.stopped ? "Stopped." : (err && err.message ? err.message : "AI error") });
   }
 }
 

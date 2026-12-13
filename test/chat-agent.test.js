@@ -177,3 +177,20 @@ test("run_subagents tasks are cleaned and capped, and each subagent is told its 
   assert.match(text, /"Match RFP 3"/);
   assert.match(ChatAgent.SYSTEM_ADDENDUM, /run_subagents with one task per item/);
 });
+
+test("registered tools join the agent's tools, and a subagent task can be narrowed to the tools it needs", () => {
+  const A = require("../modules/chat-agent");
+  const extra = [{ type: "function", function: { name: "find_responses", description: "x", parameters: {} } }];
+  const read = [{ type: "function", function: { name: "get_timeline", description: "x", parameters: {} } }];
+  const names = tools => tools.map(t => t.function.name);
+  assert.ok(names(A.toolsFor("agent", read, { extraActions: extra })).includes("find_responses"));
+  assert.deepEqual(names(A.toolsFor("chat", read, { extraActions: extra })), ["get_timeline"]);
+  assert.deepEqual(names(A.toolsFor("agent", read, { subagent: true, extraActions: extra, only: ["find_responses", "add_timeline_event"] })), ["get_timeline", "add_timeline_event", "find_responses"]);
+  assert.ok(!names(A.toolsFor("agent", read, { subagent: true })).includes(A.SUBAGENT_TOOL));
+
+  const { tasks } = A.subagentTasks({ tasks: [{ title: "RFA 3", instructions: "Find it.", tools: ["find_responses", "find_responses", ""] }, { title: "Other", instructions: "Read." }] });
+  assert.deepEqual(tasks[0].tools, ["find_responses"]);
+  assert.equal(tasks[1].tools, undefined);
+  assert.match(A.subagentAddendum(tasks[0], 0, 2), /action tools for it: find_responses/);
+  assert.match(A.systemAddendum(A.DEFAULT_LIMITS, ["- find_responses: Use it."]), /More tools:\n- find_responses: Use it\./);
+});

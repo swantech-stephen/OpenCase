@@ -1,6 +1,7 @@
 // Function Module: caseBoardSuggestConnections — the "Suggest connections" button on each case board card.
 // First the card's #[…] tags are linked (and any card whose tags cite it), then the AI is asked about every other
-// card on the board in batches, one subagent per batch, running side by side up to the limits in AI settings.
+// card on the board in batches, one subagent per batch, in the shared subagent pool (agent-pool.js), so AI
+// settings' limit holds across every feature. The agent's suggest_board_connections tool runs the same thing.
 // What each subagent is doing shows as a small bubble over the card it is working on.
 var caseBoardSuggestRuns = {};
 
@@ -49,22 +50,29 @@ window.caseBoardPlaceBubbles = function caseBoardPlaceBubbles() {
   });
 };
 
-window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(cardId) {
-  if (caseBoardSuggestRuns[cardId]) return;
+/**
+ * Resolves with { tagLinks, suggested, declined, unanswered, stopped } (or null when it was already running).
+ * `outside` runs the batches without pool slots, for a caller that already holds one (a chat subagent).
+ */
+window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(cardId, { outside = false } = {}) {
+  if (caseBoardSuggestRuns[cardId]) return null;
   const run = { stopped: false };
+  const totals = { tagLinks: 0, added: 0, declined: 0, unanswered: [] };
+  const summary = (note = "") => ({ tagLinks: totals.tagLinks, suggested: totals.added, declined: totals.declined, unanswered: totals.unanswered, stopped: run.stopped, ...(totals.error ? { error: totals.error } : {}), ...(note ? { note } : {}) });
   caseBoardSuggestRuns[cardId] = run;
   const say = (text, opts = {}) => caseBoardBubble(cardId, text, { main: true, ...opts });
   try {
     say("Linking #[…] tags…", { replace: true });
     const tagged = BoardSuggest.connectTags(caseData, cardId);
     const tagNew = tagged.filter(r => r.status !== "unchanged");
+    totals.tagLinks = tagNew.length;
     if (tagNew.length) { saveCaseState(); renderCaseBoard(); }
     say(tagged.length ? `Linked ${tagNew.length} from #tags (${tagged.length} cited)` : "No #[…] tags to link");
 
     const all = BoardSuggest.candidates(caseData, cardId);
-    if (!all.length) { say("No other unconnected cards on the board.", { state: "done" }); return; }
+    if (!all.length) { say("No other unconnected cards on the board.", { state: "done" }); return summary("No other unconnected cards on the board."); }
     await checkAiAvailability();
-    if (!aiAvailable) { say("No AI model is connected (AI settings), so only the #tags were linked.", { state: "done" }); return; }
+    if (!aiAvailable) { say("No AI model is connected (AI settings), so only the #tags were linked.", { state: "done" }); return summary("No AI model is connected, so only the #tags were linked."); }
 
     // One subagent per batch; fewer, bigger batches when AI settings caps the subagents
     const limits = typeof agentLimits === "function" ? agentLimits() : { subagents: 10, parallel: 3 };
@@ -74,7 +82,6 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
     const atOnce = limits.parallel > 0 ? Math.min(limits.parallel, batches.length) : batches.length;
     say(`Asking about ${all.length} card${all.length === 1 ? "" : "s"}: ${batches.length} subagent${batches.length === 1 ? "" : "s"}${batches.length > 1 ? `, ${atOnce} at a time` : ""}`);
 
-    const totals = { added: 0, declined: 0, unanswered: [] };
     const ask = async (list, n) => {
       const reply = await streamFetchJSON({
         model: MODEL_NAME,
@@ -113,22 +120,26 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
       if (out.added.length) { saveCaseState(); renderCaseBoard(); }
       say(`Subagent ${n} done: ${out.added.length} suggested`);
     };
-    let next = 0;
-    await Promise.all(Array.from({ length: atOnce }, async () => {
-      while (next < batches.length && !run.stopped) { const i = next++; await work(batches[i], i); }
-    }));
+    const group = `board:${cardId}`;
+    await Promise.all(batches.map((batch, i) => agentPool.run(() => work(batch, i), {
+      label: `Board · ${BoardSuggest.refOf(caseData, CaseBoard.boardOf(caseData).cards.find(x => x.id === cardId)) || "card"} (${i + 1}/${batches.length})`,
+      group, outside, onStop: () => { run.stopped = true; }
+    })));
     const end = run.stopped ? "Stopped. " : "Done. ";
     say(`${end}${tagNew.length} tag link${tagNew.length === 1 ? "" : "s"}, ${totals.added} suggestion${totals.added === 1 ? "" : "s"} (dashed: ✓ to accept)${totals.unanswered.length ? `; no answer for ${totals.unanswered.join(", ")}` : ""}.`, { state: "done" });
   } catch (err) {
     say(`Stopped: ${err.message || err}`, { state: "error" });
+    totals.error = err.message || String(err);
   } finally {
     delete caseBoardSuggestRuns[cardId];
     // The tag step may have re-rendered while a subagent was mid-bubble: keep the main bubble showing
     caseBoardRedrawBubble(cardId);
   }
+  return summary();
 };
 
 window.caseBoardStopSuggesting = function caseBoardStopSuggesting(cardId) {
   if (caseBoardSuggestRuns[cardId]) caseBoardSuggestRuns[cardId].stopped = true;
+  agentPool.stopGroup(`board:${cardId}`);
   caseBoardBubble(cardId, "Stopping after the subagents running now…", { main: true });
 };
