@@ -105,7 +105,10 @@
       prompt: "Search the deposition transcripts for testimony about [topic] and add the key lines to the chronology, word for word with their citations." },
     { id: "damages", group: "People, depositions and damages", label: "Find damages", tools: ["propose_damages"],
       description: "Reads invoices, bills and records for damages amounts, each tied to its exhibit page, for you to keep.",
-      prompt: "Read the exhibits that show amounts (invoices, bills, pay records) and propose damages lines with the page for each." }
+      prompt: "Read the exhibits that show amounts (invoices, bills, pay records) and propose damages lines with the page for each." },
+    { id: "payments", group: "People, depositions and damages", label: "Trace the payments", tools: ["find_payments", "list_payments", "add_payments_to_damages"],
+      description: "Reads bank statements, invoices and receipts into a payment trail, flags gaps and double payments, and adds proven costs to Damages.",
+      prompt: "Trace the payments: find the payments, invoices and receipts in the exhibits, tell me the flags (unpaid invoices, double payments, missing statements), and add the payments that are our damages to Damages with their exhibit pages." }
   ];
 
   const list = () => SKILLS.slice();
