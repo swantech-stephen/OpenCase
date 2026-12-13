@@ -81,6 +81,9 @@
     { id: "contradictions", group: "Review the case", label: "Find contradictions", chip: true, tools: ["record_contradictions"],
       description: "Compares their discovery answers, denials, answer and testimony with each other and with the evidence, and records each contradiction with both quotes.",
       prompt: "Find contradictions for impeachment: compare their discovery answers, denials, answer and deposition testimony with each other and with the exhibits and chronology (use a subagent per witness or topic if there's a lot). Record each one with exact quotes, put the strongest on the case board, then list them briefly." },
+    { id: "visual-exhibit", group: "Review the case", label: "Make a visual exhibit", tools: ["make_visual_exhibit"],
+      description: "Turns the key chronology events and their evidence into timeline slides, with pages side by side, as a PDF or a video.",
+      prompt: "Make a visual exhibit: pick the key events from the chronology that tell our story (get_timeline), and any two pages worth showing side by side, then make_visual_exhibit as a PDF. Say which events you picked." },
 
     // Case board
     { id: "board", group: "Case board", label: "Build the case board", chip: true, tools: ["add_claim_elements", "link_board_items", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board"],

@@ -365,6 +365,12 @@ Open a photo exhibit in the page viewer and press the magnifier (**Check photo**
 
 For a video exhibit, play or seek to a moment and press **Capture frame**: the still is added as a new page of the exhibit, captioned "Frame at 1:05 of clip.mp4", so you can cite it like any other page.
 
+## Visual exhibits
+
+**Case → Visual exhibits** turns your chronology into demonstrative slides. Tick the events to show: each becomes a slide with its date, what happened and the page it cites, with a timeline across the top marking where it falls. **Add a comparison** puts two cited pages side by side. Step through the preview or press **Play**, then **Download PDF** (one landscape page per slide, to file or hand up) or **Download video** (each slide animates in for about 3 seconds, to play at a hearing). The agent can make one too: ask it to "make a visual exhibit".
+
+A demonstrative only illustrates evidence already in the record; the court decides whether you may show it.
+
 ## Map
 
 **Case → Map** shows the chronology facts that have a place and the photos and videos with GPS in their metadata on an OpenStreetMap map, numbered in date order and joined by a dotted line. A fact's place is its own **Location** (coordinates or a pasted Google Maps link, set when editing it) or, failing that, the GPS of the photo it cites. Nothing is looked up online except the map tiles; addresses aren't turned into places.
