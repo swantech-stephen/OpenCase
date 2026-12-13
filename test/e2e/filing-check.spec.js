@@ -89,3 +89,37 @@ test("the agent runs check_filings, passes on the question, and leaves the fixes
   await expect(page.locator("#chatMessages .chat-step")).toContainText([/Checked 2 items against the filings: 3 fixes, 1 question/]);
   expect(await page.evaluate(() => caseData.timeline[0].status)).toBe("Denied");
 });
+
+test("check against filings: each subagent looks through the filings itself (list, skim, read) and its quotes are checked against the pages it read", async ({ page }) => {
+  await fakeModel(page);
+  const toolsSeen = [];
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    if (!body.tools) return route.fallback();
+    toolsSeen.push(body.tools.map(t => t.function.name));
+    const one = /Item: Request for admission No\. 1/.test(body.messages[1].content);
+    const done = body.messages.filter(m => m.role === "tool").length;
+    const call = (name, args) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${done}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }] });
+    const steps = [
+      call("list_documents", {}),
+      call("outline_document", { document: "Defendant's Responses" }),
+      call("read_pages", { document: "Defendant's Responses", pages: [one ? 1 : 2] }),
+      call("report_check", one
+        ? { request: { found: true, filed: "Admit that you received Invoice #1042 on March 3.", page: "Defendant's Responses, Pg 1" }, response: { found: true, filed: "Admitted.", page: "Defendant's Responses, Pg 1" }, problem: "" }
+        // Quotes from a page it never read are dropped
+        : { request: { found: false, filed: "", page: "" }, response: { found: true, filed: "Admitted.", page: "Defendant's Responses, Pg 1" }, problem: "" })
+    ];
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(steps[Math.min(done, 3)]) });
+  });
+  await openApp(page);
+  await page.evaluate(setUp);
+
+  await page.locator("summary", { hasText: "Case" }).click();
+  await page.getByRole("button", { name: /Check against filings/ }).click();
+  const dlg = page.locator("dialog .filing-check");
+  await expect(dlg.locator(".filing-check-progress")).toHaveText(/^Checked 2 items\./, { timeout: 15_000 });
+  expect(toolsSeen[0]).toEqual(["list_documents", "outline_document", "read_pages", "find_in_documents", "report_check"]);
+  // Item 1: the wording fix and the status rule; item 2: nothing, since its quote was from a page it didn't read
+  await expect(dlg).toContainText("Admit that you received Invoice #1042 on March 3.");
+  await expect(dlg.locator(".filing-check-item", { hasText: "Admit that the roof leaked" })).toHaveCount(0);
+});
