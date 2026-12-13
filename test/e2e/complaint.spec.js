@@ -74,15 +74,30 @@ test("upload the complaint, ingest it, then read an answer that responds by para
   const answered = await page.evaluate(() => caseData.timeline.map(t => [t.complaintParagraph, t.status, t.responseSource]));
   expect(answered).toEqual([[3, "Admitted", "Answer, Pg 1"], [4, "Denied", "Answer, Pg 1"], [5, "Denied", "Answer, Pg 1"]]);
 
-  // Find response on a fact the answer only responds to by number: read from the answer directly, no AI call
+  // Find response on a fact the answer only responds to by number: a subagent looks, with the answer's line for
+  // that paragraph as a lead it must confirm
   await page.evaluate(() => { caseData.timeline[2].response = ""; caseData.timeline[2].status = "Pending"; delete caseData.timeline[2].responseSource; renderAll(); });
   await page.waitForTimeout(300);
-  model.requests.length = 0;
+  const asked = [];
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    if (!body.tools) return route.fallback();
+    asked.push(body.messages[1].content);
+    const done = body.messages.filter(m => m.role === "tool").length;
+    const call = (name, args) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${done}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }] });
+    const steps = [
+      call("read_pages", { document: "Answer", pages: [1] }),
+      call("give_response", { found: true, response: "Defendant denies the allegations contained in Paragraph 5 of the Complaint.", status: "Denied", page: "Answer, Pg 1", reason: "Paragraph 5 is this fact." })
+    ];
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(steps[Math.min(done, 1)]) });
+  });
   await page.locator(".find-response-btn").first().click(); // newest first: the last fact is at the top
   const found = page.locator(".find-response.is-found");
-  await expect(found).toContainText("Defendant denies the allegations contained in Paragraph 5 of the Complaint.");
+  await expect(found).toContainText("Defendant denies the allegations contained in Paragraph 5 of the Complaint.", { timeout: 15_000 });
   await expect(found).toContainText("Answer, Pg 1");
-  expect(model.requests.length, "no AI call needed").toBe(0);
+  expect(asked.length, "a subagent looked").toBeGreaterThan(0);
+  expect(asked[0]).toContain("A lead, not an answer");
+  expect(asked[0]).toContain("Complaint ¶5");
   // Accepting links the answer page to the fact
   await found.getByRole("button", { name: "Accept" }).click();
   await page.waitForTimeout(300);
