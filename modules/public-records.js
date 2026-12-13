@@ -37,7 +37,16 @@
       { id: "property", group: "Property", label: `Property and tax records${inWhere} (web search)`, url: web(`${q}${where} county property tax assessor records`) },
       { id: "license", group: "Licenses", label: `Professional licenses${inWhere} (web search)`, url: web(`${q}${where} professional license lookup`) }
     );
+    // Social accounts and public posts (issue #279): plain site searches the user opens; nothing is scraped
+    [["facebook.com", "Facebook"], ["instagram.com", "Instagram"], ["x.com", "X (Twitter)"], ["linkedin.com", "LinkedIn"],
+      ["tiktok.com", "TikTok"], ["youtube.com", "YouTube"], ["reddit.com", "Reddit"]].forEach(([site, label]) =>
+      out.push({ id: `social-${site.split(".")[0]}`, group: "Social", label, url: web(`site:${site} ${q}`) }));
     return out;
+  }
+
+  /** The Internet Archive's list of saved copies of a page (archived pages, including ones since deleted) */
+  function archiveUrl(url) {
+    return /^https?:\/\//.test(str(url)) ? `https://web.archive.org/web/*/${str(url)}` : "";
   }
 
   /** CourtListener's v4 search for dockets naming a party */
@@ -120,5 +129,5 @@
     return `${n} federal case${n === 1 ? "" : "s"} on CourtListener name "${name}"${n > dockets.results.length ? ` (the ${dockets.results.length} most recent below)` : ""}:\n${list}\nA name match isn't proof it's the same person or company: check the parties and addresses.`;
   }
 
-  return { isOrganization, sources, docketSearchPath, normalizeDockets, normalizeCompanies, docketTitle, docketSummary, companyTitle, companySummary, addFinding, removeFinding, otherCasesText };
+  return { isOrganization, sources, docketSearchPath, normalizeDockets, normalizeCompanies, docketTitle, docketSummary, companyTitle, companySummary, addFinding, removeFinding, otherCasesText, archiveUrl };
 });

@@ -30,9 +30,21 @@ window.openPublicRecords = async function openPublicRecords(personId) {
     if (!list.length) return `<p class="muted">Nothing saved yet. Save what you find: each finding keeps its source and the date you found it.</p>`;
     return `<ul class="records-saved">${list.map(r => `<li data-rec="${esc(r.id)}">
       <strong>${esc(r.title)}</strong>${r.summary ? ` <span class="muted">${esc(r.summary)}</span>` : ""}
-      <span class="records-meta">${esc(r.source)} · found ${esc(String(r.at).slice(0, 10))}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">source</a>` : ""}${r.exhibit ? ` · captured as ${esc(r.exhibit)}` : ""}</span>
+      <span class="records-meta">${esc(r.source)} · found ${esc(String(r.at).slice(0, 10))}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">source</a>` : ""}${r.url ? ` · <a href="${esc(PublicRecords.archiveUrl(r.url))}" target="_blank" rel="noopener">archived copies</a>` : ""}${r.exhibit ? ` · captured as ${esc(r.exhibit)}` : ""}</span>
       ${readOnly ? "" : `<span class="records-row-buttons">${r.url && !r.exhibit ? `<button type="button" class="btn-action" data-capture="${esc(r.id)}" title="Save the source page as a dated exhibit">Capture page</button>` : ""}<button type="button" class="btn-action" data-unsave="${esc(r.id)}" aria-label="Remove this finding">✕</button></span>`}
     </li>`).join("")}</ul>`;
+  };
+  let checkNote = "";
+  const conflictsHtml = () => {
+    const list = person.recordConflicts || [];
+    const byId = id => (person.records || []).find(r => r.id === id);
+    return `<p class="muted">Sets the findings above against what ${esc(person.name)} said in their deposition${PublicRecords.isOrganization(person) || person.role === "Party" ? " and answers" : ""}. Only conflicts quoted word for word are kept.</p>
+      ${readOnly ? "" : `<button type="button" class="btn" data-check-testimony>Check against their testimony</button>`}
+      <span class="records-check-note" role="status">${esc(checkNote)}</span>
+      ${list.length ? `<ul class="records-conflicts">${list.map(c => `<li data-conflict="${esc(c.id)}">
+        <div><span class="muted">${esc(c.who || "They said")} (${esc(c.statement)}):</span> “${esc(c.statementQuote)}”</div>
+        <div><span class="muted">But ${esc((byId(c.findingId) || {}).source || "the record")} shows:</span> “${esc(c.findingQuote)}”</div>
+        <div class="records-why">${esc(c.why)}</div></li>`).join("")}</ul>` : ""}`;
   };
   const isSaved = url => (person.records || []).some(r => r.url && r.url === url);
   const resultRow = (key, title, summary, url) => {
@@ -72,7 +84,9 @@ window.openPublicRecords = async function openPublicRecords(personId) {
         <input class="field-input" data-manual="source" placeholder="Source, e.g. Georgia Secretary of State" aria-label="Source">
         <button type="button" class="btn" data-manual-save>Save finding</button></details>`}
       <h3 class="people-heading">Saved for ${esc(person.name)}</h3>
-      <div data-saved>${savedHtml()}</div>`;
+      <div data-saved>${savedHtml()}</div>
+      <h3 class="people-heading">Against their testimony</h3>
+      ${conflictsHtml()}`;
   };
   const run = async kind => {
     results[kind] = { loading: true };
@@ -100,6 +114,17 @@ window.openPublicRecords = async function openPublicRecords(personId) {
     if (btn.dataset.save) {
       const r = shown[btn.dataset.save];
       if (r) save({ kind: btn.dataset.save[0] === "d" ? "case" : "company", source: btn.dataset.save[0] === "d" ? "CourtListener" : "OpenCorporates", ...r });
+      return;
+    }
+    if (btn.hasAttribute("data-check-testimony")) {
+      btn.disabled = true;
+      checkNote = "Checking…";
+      draw();
+      try {
+        const out = await checkPersonRecords(person.id);
+        checkNote = `${out.added.length} conflict${out.added.length === 1 ? "" : "s"} found${out.dropped.length ? `; ${out.dropped.length} the AI suggested couldn't be checked word for word and ${out.dropped.length === 1 ? "was" : "were"} left out` : ""}.`;
+      } catch (err) { checkNote = err.message; }
+      draw();
       return;
     }
     if (btn.dataset.unsave) { PublicRecords.removeFinding(person, btn.dataset.unsave); saveCaseState(); draw(); return; }
