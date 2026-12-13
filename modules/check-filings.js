@@ -22,11 +22,21 @@ function fcIndexOf(f) {
  * waiting for a pool slot (for a tool called from inside a subagent).
  */
 window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KINDS, outside = false } = {}) {
-  if (filingCheckState && filingCheckState.running) return { findings: filingCheckFindings, checked: 0, unread: 0, stopped: false, note: "A check is already running." };
+  // One check at a time: a second one (another subagent, say) waits for the first, then checks its own lists
+  while (window.filingCheckRun) await window.filingCheckRun.catch(() => {});
+  const run = fcRun(kinds, outside);
+  window.filingCheckRun = run;
+  try { return await run; } finally { if (window.filingCheckRun === run) window.filingCheckRun = null; }
+};
+
+async function fcRun(kinds, outside) {
   const items = FilingCheck.items(caseData, kinds);
   const listOf = kind => caseData[DiscoveryResponse.KINDS[kind].listKey];
   const tag = f => ({ ...f, item: listOf(f.kind)[f.index], label: FilingCheck.itemLabel(caseData, f.kind, f.index) });
   const findings = FilingCheck.ruleChecks(caseData, kinds).map(tag);
+  // Findings on lists this run doesn't check stay waiting for review
+  const kept = filingCheckFindings.filter(f => !kinds.includes(f.kind));
+  findings.unshift(...kept);
   window.filingCheckFindings = findings;
   const state = window.filingCheckState = { total: items.length, done: 0, running: true, stopped: false, unread: 0 };
   fcNotify();
@@ -85,8 +95,9 @@ window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KIND
   const order = k => FilingCheck.KINDS.indexOf(k);
   findings.sort((a, b) => order(a.kind) - order(b.kind) || fcIndexOf(a) - fcIndexOf(b) || (a.question ? 1 : 0) - (b.question ? 1 : 0));
   fcNotify();
-  return { findings, checked: items.length, unread: state.unread, stopped: state.stopped, note };
-};
+  const own = findings.filter(f => kinds.includes(f.kind));
+  return { findings: own, checked: items.length, unread: state.unread, stopped: state.stopped, note };
+}
 
 /**
  * One item checked by browsing (DocBrowser, browse-documents.js): the model lists the documents, skims and reads
@@ -124,8 +135,12 @@ window.acceptFilingFinding = function acceptFilingFinding(f, { quiet = false } =
   return ok;
 };
 
-/** The review: live while a run goes, then each finding with Accept / Dismiss. `rerun: false` shows the last findings. */
-window.openFilingCheck = async function openFilingCheck({ rerun = true, kinds } = {}) {
+/**
+ * The review: live while a run goes, then each finding with Accept / Dismiss. `rerun: false` shows the last
+ * findings; left out, it shows them when some still wait (from the agent, say) and runs a new check otherwise.
+ */
+window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
+  if (rerun === undefined) rerun = !filingCheckFindings.length && !(filingCheckState && filingCheckState.running);
   const box = document.createElement("div");
   box.className = "filing-check";
   const fieldName = { text: "Wording", response: "Response", status: "Status", duplicate: "Listed twice", check: "Check", };
@@ -172,9 +187,14 @@ window.openFilingCheck = async function openFilingCheck({ rerun = true, kinds } 
   const choice = await openDialog({
     title: "Check against filings",
     content: box,
-    actions: [{ label: "Accept all fixes", value: "all" }, { label: "Done", value: "done", variant: "primary" }]
+    actions: [
+      ...(rerun ? [] : [{ label: "Check again", value: "again" }]),
+      { label: "Accept all fixes", value: "all" },
+      { label: "Done", value: "done", variant: "primary" }
+    ]
   });
   fcListeners.delete(render);
+  if (choice === "again") return openFilingCheck({ rerun: true, kinds });
   if (choice === "all") {
     const fixes = filingCheckFindings.filter(f => !f.question);
     const n = fixes.filter(f => acceptFilingFinding(f, { quiet: true })).length;

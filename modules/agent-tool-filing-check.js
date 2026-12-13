@@ -28,6 +28,7 @@
         if (applied) { saveCaseState(); renderAll(); }
       }
       const left = filingCheckFindings.filter(f => !f.question).length;
+      const waiting = filingCheckFindings.length;
       const questions = out.findings.filter(f => f.question);
       return {
         result: {
@@ -35,9 +36,12 @@
           notInAnyFiling: out.unread,
           fixes: fixes.slice(0, 60).map(f => ({ item: f.label, field: f.field, now: f.current, filed: f.proposed, status: f.status, page: f.page, why: f.reason, applied: !!args.accept_fixes && !filingCheckFindings.includes(f) })),
           questions: questions.slice(0, 40).map(f => ({ item: f.label, question: f.reason })),
-          note: out.note || (left ? `${left} fix${left === 1 ? "" : "es"} wait for the user in Case → Check against filings.` : "")
+          note: out.note || (left ? `${left} fix${left === 1 ? "" : "es"} wait for the user: the Review button on this step opens them with Accept and Dismiss.` : "")
         },
-        step: { text: `Checked ${out.checked} item${out.checked === 1 ? "" : "s"} against the filings: ${fixes.length} fix${fixes.length === 1 ? "" : "es"}${args.accept_fixes ? ` (${applied} made)` : ""}, ${questions.length} question${questions.length === 1 ? "" : "s"}` }
+        step: {
+          text: `Checked ${out.checked} item${out.checked === 1 ? "" : "s"} against the filings: ${fixes.length} fix${fixes.length === 1 ? "" : "es"}${args.accept_fixes ? ` (${applied} made)` : ""}, ${questions.length} question${questions.length === 1 ? "" : "s"}`,
+          ...(waiting ? { open: "filing-check" } : {})
+        }
       };
     }
   });
