@@ -117,6 +117,10 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 
 ![The workspace in the dark theme](screenshots/workspace-dark.png)
 
+## Explain this
+
+Select any legal text in OpenCase, such as an order on an exhibit page, a rule, their motion or a draft, and press the **Explain** button that appears beside it. You get what the text says in plain words, what it means for your side, what you must do, its legal terms, and the deadline it sets. The AI only reads the deadline's rule out of the text ("within 14 days after service"); OpenCase counts the date, moving it off weekends and court holidays. When the text counts from a date it doesn't state, enter that date. **Add to calendar** puts the deadline on the court calendar with the words that set it. In the chat, the agent's **Explain this** skill does the same. It's general information, not legal advice: check the rule or order itself.
+
 ## Undo and history
 
 **Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **File → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.

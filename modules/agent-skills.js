@@ -8,6 +8,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const SKILLS = [
     // Review the case
+    { id: "explain", group: "Review the case", label: "Explain this", tools: ["explain_legal_text", "add_court_deadline"],
+      description: "Explains an order, a rule or their motion in plain words, with what you must do and the deadline it sets, which it can put on the calendar.",
+      prompt: "Explain this in plain words, tell me what I must do and by when, and add the deadline to the calendar: [paste the text, or name the document and page]" },
     { id: "analyze", group: "Review the case", label: "Analyze case", chip: true, tools: ["reanalyze_exhibit"],
       description: "Reviews every exhibit, re-analyzes thin or unclear ones, and sums up what the evidence shows and what's missing.",
       prompt: "Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing." },
