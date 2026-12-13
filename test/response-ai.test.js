@@ -203,3 +203,13 @@ test("the agent's suggestions go to open requests on the side it names, and say 
   assert.equal(applied, 1);
   assert.match(data.interrogatories[0].response, /2,232/);
 });
+
+test("a response quoted from their answers keeps where it came from; a drafted one doesn't", () => {
+  const data = sampleCase();
+  data.documents = [{ id: "Discovery 2", tags: ["discovery"], pages: [{}, {}, {}, {}] }];
+  assert.equal(A.sourceRef(data, "Discovery 2, page 4"), "Discovery 2, Pg 4");
+  assert.equal(A.sourceRef(data, "Exhibit 3 and the timeline"), "");
+  const request = data.interrogatories[1].text;
+  A.applySuggestions(data, "interrogatories", [{ index: 1, request, status: "Answered", response: "Nobody.", source: "Discovery 2, Pg 4" }]);
+  assert.equal(data.interrogatories[1].responseSource, "Discovery 2, Pg 4");
+});

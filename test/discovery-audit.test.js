@@ -62,3 +62,12 @@ test("readPages stops at the character cap and says where to continue", () => {
   assert.match(out.more, /from page 2/);
   assert.match(A.readPages(doc, { from: 3 }).text, /no text on this page/);
 });
+
+test("addRequest records the document and page a request (and its response) came from", () => {
+  const data = caseWith([]);
+  const doc = A.findDocument(data, "Discovery 1").doc;
+  const text = "Identify each invoice you dispute and why.";
+  A.addRequest(data, doc, { kind: "interrogatories", number: 3, text }, { newId: () => "x", label: "Discovery 1" });
+  assert.equal(data.interrogatories[0].requestSource, "Discovery 1, Pg 2");
+  assert.equal(data.interrogatories[0].responseSource, undefined);
+});

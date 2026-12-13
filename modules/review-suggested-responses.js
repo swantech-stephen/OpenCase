@@ -60,7 +60,7 @@ window.reviewSuggestedResponses = async function reviewSuggestedResponses(kind, 
   if (choice !== "add") return null;
 
   const picks = result.items
-    .map((item, idx) => ({ index: item.index, request: item.request, status: statuses[idx].value, response: texts[idx].value.trim(), keep: boxes[idx].checked }))
+    .map((item, idx) => ({ index: item.index, request: item.request, status: statuses[idx].value, response: texts[idx].value.trim(), source: item.sourceRef || "", keep: boxes[idx].checked }))
     .filter(pick => pick.keep);
   const { applied, skipped } = ResponseAI.applySuggestions(caseData, kind, picks);
   if (skipped) notify(`${skipped} selected ${skipped === 1 ? "response was" : "responses were"} skipped because ${skipped === 1 ? "it was" : "they were"} empty or the item has changed.`, "info");

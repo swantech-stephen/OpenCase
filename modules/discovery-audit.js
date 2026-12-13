@@ -163,7 +163,7 @@
    * The text (and any response) must be in the document, so a request can't be made up. Returns
    * { action: "added" | "responded", kind, number, page, index } or { error }.
    */
-  function addRequest(caseData, doc, { kind, number, text, response } = {}, { newId } = {}) {
+  function addRequest(caseData, doc, { kind, number, text, response } = {}, { newId, label = "" } = {}) {
     const { I, pages, full, extracted, described } = readDoc(doc);
     if (!I.KINDS[kind]) return { error: `Unknown kind "${kind}". Use interrogatories, documentRequests or admissions.` };
     const clean = I.cleanText(text).trim();
@@ -181,6 +181,8 @@
 
     const n = parseInt(number, 10) > 0 ? parseInt(number, 10) : null;
     const page = I.locatePage(clean, pages);
+    const at = pg => (label ? (pg ? `${label}, Pg ${pg}` : label) : "");
+    const answerSource = answer ? at(I.locatePage(answer, pages) || page) : "";
     const status = I.responseStatusFor(kind, answer);
     const key = I.KINDS[kind].listKey;
     if (!Array.isArray(caseData[key])) caseData[key] = [];
@@ -192,6 +194,7 @@
         const item = list[match.index];
         item.response = answer;
         item.status = status;
+        if (answerSource) item.responseSource = answerSource;
         return { action: "responded", kind, number: n, page, index: match.index };
       }
       return { error: `The case already has this request${match.awaiting || !answer ? "" : " with a response"}: "${clip(match.text, 120)}". Nothing to add.` };
@@ -204,6 +207,8 @@
       ? { date: "", event: clean, status, response: answer, servedBy, servedOn }
       : { id: typeof newId === "function" ? newId() : `disc-${Date.now()}`, text: clean, response: answer, servedBy, status, servedOn };
     if (n) item.number = n;
+    if (at(page)) item.requestSource = at(page);
+    if (answerSource) item.responseSource = answerSource;
     const index = n ? insertIndex(caseData, kind, n, extracted) : list.length;
     list.splice(index, 0, item);
     return { action: "added", kind, number: n, page, index };

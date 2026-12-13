@@ -18,6 +18,18 @@
   const side = () => (isNode ? require("./party-side") : self.PartySide);
   const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
   const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
+  const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
+
+  /**
+   * The agent's "where it came from" ("Discovery 2, page 4") as a page reference the case can open
+   * ("Discovery 2, Pg 4"), or "" when it doesn't point at one document.
+   */
+  function sourceRef(caseData, text) {
+    const t = str(text).replace(/#\[|\]/g, "").trim();
+    if (!t || t.length > 80) return "";
+    const tag = t.replace(/[,\s]+(?:pages?|pgs?\.?|p\.)\s*(\d+).*$/i, ", Pg $1").trim();
+    return refs() && refs().resolve(caseData, tag) ? tag : "";
+  }
 
   const MAX_ITEM_CHARS = 400;      // counts, facts and exhibit descriptions are shortened in the prompt
   const MAX_REQUESTS = 25;         // requests asked about in one reply, small enough for a local model
@@ -248,6 +260,7 @@
       if (!open || !allowed.includes(pick.status) || (!response && !standsAlone)) { skipped++; return; }
       item.status = pick.status;
       item.response = response;
+      if (pick.source) item.responseSource = pick.source;
       applied++;
     });
     return { applied, skipped };
@@ -285,6 +298,7 @@
         id: `suggestion-${whose}-${number}`, kind, number, index,
         request: responses().requestText(kind, item), status, response,
         reason: "", source: clip(s.source, MAX_REASON_CHARS),
+        sourceRef: whose === "ours" ? sourceRef(caseData, s.source) : "",
         unknownExhibits: whose === "theirs" ? unknownExhibits(response, ctx) : []
       });
     });
@@ -310,6 +324,6 @@
   return {
     MAX_REQUESTS,
     buildContext, isEmptyContext, buildSchema, buildMessages,
-    unknownExhibits, normalizeReply, applySuggestions, suggestionsFrom, draftResponses
+    unknownExhibits, normalizeReply, applySuggestions, sourceRef, suggestionsFrom, draftResponses
   };
 });
