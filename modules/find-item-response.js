@@ -53,15 +53,21 @@ async function rfRun(item, job) {
   try {
     const idx = rfList(kind).indexOf(item);
     if (idx < 0) { responseFinderJobs.delete(item); return; }
-    // The answer's response by complaint paragraph number is read directly, without the AI
-    const direct = ResponseFinder.byParagraph(caseData, kind, idx);
-    if (direct) { finish({ state: "found", suggestion: direct }); return; }
+    // The answer's response to the fact's complaint paragraph, read by rules, is only a lead for the subagent:
+    // the paragraph may have been matched to the fact by wording, and wrongly
+    const lead = ResponseFinder.byParagraph(caseData, kind, idx);
+    const known = kind === "admissions" && Number.isInteger(Number(item.complaintParagraph)) && Number(item.complaintParagraph) > 0;
     const pages = ResponseFinder.candidatePages(caseData, kind, idx);
     if (!DocBrowser.documents(caseData).length) { finish({ state: "none", reason: "The case has no documents to search. Upload the filed responses first." }); return; }
     await checkAiAvailability();
-    if (!aiAvailable) { finish({ state: "error", reason: "No AI model is connected (AI settings)." }); return; }
-    // First the AI looks through the documents itself: lists them, skims and reads the ones it picks
-    const browsed = await rfBrowse(kind, idx, job, pages).catch(err => ({ error: err }));
+    if (!aiAvailable) {
+      // Without the AI, the rules' reading is offered only when complaint ingest tied the fact to its paragraph
+      if (lead && known) finish({ state: "found", suggestion: lead });
+      else finish({ state: "error", reason: "No AI model is connected (AI settings)." });
+      return;
+    }
+    // The AI looks through the documents itself: lists them, skims and reads the ones it picks
+    const browsed = await rfBrowse(kind, idx, job, pages, lead).catch(err => ({ error: err }));
     if (job.stopped) { finish({ state: "none", reason: "Stopped." }); return; }
     if (browsed.found) { finish({ state: "found", suggestion: browsed.found }); return; }
     if (browsed.none) { finish({ state: "none", reason: browsed.none, searched: browsed.searched }); return; }
@@ -88,13 +94,16 @@ async function rfRun(item, job) {
  * The AI browses the case's documents for the response (DocBrowser, browse-documents.js). Resolves with
  * { found: suggestion } or { none: reason, searched } when it answered, or {} when it never did.
  */
-async function rfBrowse(kind, idx, job, likely) {
+async function rfBrowse(kind, idx, job, likely, lead) {
   const [system, user] = ResponseFinder.buildMessages(caseData, kind, idx, []);
+  const hint = lead
+    ? `\n\nA lead, not an answer: ${lead.page} appears to respond to Complaint ¶${(lead.reason.match(/¶(\d+)/) || [])[1] || "?"}: "${lead.response.slice(0, 400)}". That paragraph was matched to this fact automatically and may be the wrong one. Read the complaint's paragraph and the answer yourself, and use it only if that paragraph really is this fact.`
+    : "";
   const schema = ResponseFinder.buildSchema(kind).json_schema.schema;
   const out = await browseDocuments({
     system: system.content.replace(/\nReply with JSON only\.$/, ""),
-    user: user.content.trim(),
-    seed: likely.map(p => p.label),
+    user: user.content.trim() + hint,
+    seed: [...new Set([...(lead && lead.page !== "Answer" ? [lead.page] : []), ...likely.map(p => p.label)])],
     answer: { name: "give_response", description: "Gives the response you found, copied word for word, or found: false when no document has it.", schema },
     stopped: () => !!job.stopped,
     onStep: (text) => { job.activity = text; rfRerender(kind); }

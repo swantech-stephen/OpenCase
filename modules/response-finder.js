@@ -112,7 +112,10 @@
     if (!answer) return null;
     const A = answers();
     const hit = A.paragraphResponses(A.answerPages(answer)).find(r => r.paragraph === n);
-    if (!hit || !str(hit.quote)) return null;
+    // A numbered answer's next paragraph number can trail the quote ("…those claims. 4.")
+    const quote = str(hit.quote).replace(/\s+\d{1,3}\.\s*$/, "").trim();
+    if (!quote) return null;
+    hit.quote = quote;
     const statuses = kindInfo(kind).statuses;
     const status = statuses.includes(hit.status) ? hit.status : (statuses.includes(ingest().responseStatusFor(kind, hit.quote)) ? ingest().responseStatusFor(kind, hit.quote) : statuses[0]);
     return { found: true, response: hit.quote, status, page: hit.page ? `Answer, Pg ${hit.page}` : "Answer", reason: `The answer responds to Complaint ¶${n} by number.` };
