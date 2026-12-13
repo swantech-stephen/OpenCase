@@ -34,7 +34,7 @@
     { id: "missed", group: "Discovery", label: "Find missed discovery requests", tools: ["add_discovery_request"],
       description: "Checks each discovery document for numbered requests Ingest missed and adds them in their numbered place.",
       prompt: "Check every discovery document for interrogatories, requests for production and requests for admission that weren't ingested, and add the missing ones word for word in their numbered place." },
-    { id: "their-responses", group: "Discovery", label: "Find their responses", tools: ["suggest_responses"],
+    { id: "their-responses", group: "Discovery", label: "Find their responses", tools: ["suggest_responses", "propose_responses"],
       description: "Finds the other side's responses to our requests in their answers, quoted word for word, for you to review.",
       prompt: "Find the other side's responses to our requests for admission, interrogatories and requests for production in their discovery answers, and suggest them for review, quoted word for word." },
     { id: "our-responses", group: "Discovery", label: "Draft our responses", tools: ["suggest_responses"],
