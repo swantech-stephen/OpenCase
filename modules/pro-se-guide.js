@@ -6,7 +6,8 @@
 //   ProSeGuide.annotate(text)               ->  escaped HTML with the legal terms wrapped in <abbr title="…">
 //   ProSeGuide.SECTIONS                     ->  { headingId: short explainer } for the workspace sections
 //   ProSeGuide.stage(caseData, opts)        ->  { id, label, about } where the case is
-//   ProSeGuide.nextSteps(caseData, opts)    ->  [{ id, title, detail, due, urgent, action: { label, fn, arg } }]
+//   ProSeGuide.nextSteps(caseData, opts)    ->  [{ id, title, detail, due, urgent, action: { label, fn, arg } }], most
+//                                               pressing first; opts.limit (default 6, 0 for all)
 //   ProSeGuide.CHECKLISTS / checklist(id, caseData)
 //   ProSeGuide.resources(caseData)          ->  [{ title, url, about }]
 (function (root, factory) {
@@ -21,6 +22,10 @@
   const theirProduction = () => need("TheirProduction", "./their-production");
   const partySide = () => need("PartySide", "./party-side");
   const jurisdictions = () => need("Jurisdictions", "./jurisdictions");
+  const correspondence = () => need("Correspondence", "./correspondence");
+  const caseBoard = () => need("CaseBoard", "./case-board");
+  // Modules that may not be in every build: null when missing
+  const optional = (name, file) => { try { return need(name, file) || null; } catch { return null; } };
   const str = v => (v == null ? "" : String(v));
   const esc = v => str(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const DISCLAIMER = "This is general information to help you find your way, not legal advice about your case. Court rules and deadlines differ by court; check them, and talk to a lawyer if you can.";
@@ -139,6 +144,7 @@
     const info = c.caseInfo || {};
     const steps = [];
     const today = new Date(now).toISOString().slice(0, 10);
+    const st0 = stage(c, { now });
 
     if (!str(info.caseNumber).trim() || !str(info.plaintiff).trim() || !str(info.defendant).trim()) {
       steps.push({ id: "details", title: "Fill in the case details", detail: "Add the court, the case number and the parties' names exactly as they appear on the papers. They go on the caption of everything you file.", action: { label: "Case details", fn: "setWorkspaceTab", arg: "overview" } });
@@ -185,6 +191,44 @@
       steps.push({ id: `event-${e.uid || e.date}`, due: e.date, urgent: true, title: `${e.title}: ${fmt(e.date)}${e.time ? ` at ${e.time}` : ""}`, detail: hearing ? "Plan to arrive early, with copies of everything you'll refer to." : "Put it on your calendar and leave time to finish before the day.", action: hearing ? { label: "Hearing checklist", fn: "openProSeChecklist", arg: "hearing" } : null });
     });
 
+    // New docket entries nobody has reviewed (#218); urgent when one sets a response date
+    const docket = ((c.docketWatch || {}).entries || []).filter(e => e && !e.reviewed);
+    if (docket.length) {
+      const due = docket.map(e => str(e.deadline && e.deadline.date)).filter(Boolean).sort()[0] || "";
+      steps.push({ id: "docket", due, urgent: !!due, title: `Review ${docket.length} new docket entr${docket.length === 1 ? "y" : "ies"}${due ? `: a response is due ${fmt(due)}` : ""}`, detail: "The court's docket has new filings or orders. Read each one: an order can set a deadline, and a motion from the other side usually needs a response.", action: { label: "Docket", fn: "openDocketWatch" } });
+    }
+
+    // Letters and calls with a follow-up date that has come (#174)
+    let followUps = [];
+    try { followUps = correspondence().followUpsDue(c, today); } catch {}
+    followUps.forEach(e => steps.push({
+      id: `follow-up-${e.id}`, due: e.followUp, urgent: false,
+      title: `Follow up with ${e.with || "the other side"}${e.topic ? ` about ${e.topic.replace(/[.\s]+$/, "")}` : ""}`,
+      detail: `You set ${fmt(e.followUp)} to follow up. If they haven't answered, write again and keep a record: the court expects you to have tried to sort it out before you ask it to step in.`,
+      action: { label: "Correspondence", fn: "openCorrespondence" }
+    }));
+
+    // Their deficient answers to your discovery (#274), when the tracker is present
+    const tracker = optional("Deficiencies", "./deficiencies");
+    if (tracker && typeof tracker.deficient === "function") {
+      let bad = [];
+      try { bad = tracker.deficient(c, { today }); } catch {}
+      if (bad.length && !gaps.length) steps.push({ id: "deficient", title: `${bad.length} of their discovery answers ${bad.length === 1 ? "is" : "are"} incomplete or evasive`, detail: "Write to them listing what's missing. If they still don't fix it, OpenCase drafts a motion to compel with each request and answer quoted.", action: { label: "Discovery deficiencies", fn: "openDeficiencies" } });
+    }
+
+    // Elements of your claims that nothing proves yet, or that are in dispute (the proof chart)
+    let chart = [];
+    // Only when the case has a board: proofChart() would add an empty one
+    if (c.board && Array.isArray(c.board.elements) && c.board.elements.length) { try { chart = caseBoard().proofChart(c); } catch {} }
+    const open = chart.flatMap(count => count.elements.filter(e => e.status === "none").map(e => ({ count, e })));
+    const disputed = chart.flatMap(count => count.elements.filter(e => e.status === "disputed").map(e => ({ count, e })));
+    if (open.length) {
+      const first = open[0];
+      steps.push({ id: "proof-gaps", urgent: st0.id === "trial", title: `${open.length} element${open.length === 1 ? "" : "s"} of your claims ${open.length === 1 ? "has" : "have"} no proof yet`, detail: `For example ${first.count.label}: "${first.e.text}". Connect the evidence or facts that show it on the case board, or ask the other side to admit it.`, action: { label: "Case board", fn: "openCaseBoard" } });
+    } else if (disputed.length) {
+      steps.push({ id: "proof-disputed", title: `${disputed.length} element${disputed.length === 1 ? " is" : "s are"} in dispute`, detail: "Something cuts against these, or the fact proving them was denied. Find more evidence, or plan to test it in a deposition.", action: { label: "Case board", fn: "openCaseBoard" } });
+    }
+
     const exhibits = docs().exhibits(c) || [];
     if (!exhibits.length) steps.push({ id: "evidence", title: "Add your evidence", detail: "Upload the documents, photos, texts and emails that support your side. Each becomes a numbered exhibit you can cite.", action: { label: "Add files", fn: "openDocumentPicker" } });
     if (!(c.timeline || []).length) steps.push({ id: "chronology", title: "Write down what happened, in order", detail: "Add each event to the chronology with its date, and cite the exhibit that shows it by typing #.", action: { label: "Open the chronology", fn: "setWorkspaceTab", arg: "chronology" } });
@@ -199,7 +243,7 @@
     const rank = s => (s.urgent ? 0 : 1);
     return steps.map((s, i) => ({ due: "", urgent: false, ...s, i }))
       .sort((a, b) => rank(a) - rank(b) || (a.due && b.due ? a.due.localeCompare(b.due) : a.due ? -1 : b.due ? 1 : a.i - b.i))
-      .slice(0, limit).map(({ i, ...s }) => s);
+      .slice(0, limit > 0 ? limit : undefined).map(({ i, ...s }) => s);
   }
 
   /** The case's jurisdiction, or null when the case doesn't name one */

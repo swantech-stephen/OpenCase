@@ -8,6 +8,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const SKILLS = [
     // Review the case
+    { id: "whats-next", group: "Review the case", label: "What's next?", tools: ["whats_next"],
+      description: "Says what to do now and why, most pressing first: deadlines, discovery, the docket, follow-ups and gaps in the proof.",
+      prompt: "What should I do next in this case? List the most pressing steps first, say why each matters, and which button does it." },
     { id: "analyze", group: "Review the case", label: "Analyze case", chip: true, tools: ["reanalyze_exhibit"],
       description: "Reviews every exhibit, re-analyzes thin or unclear ones, and sums up what the evidence shows and what's missing.",
       prompt: "Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing." },
