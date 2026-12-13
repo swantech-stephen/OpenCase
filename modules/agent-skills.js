@@ -93,6 +93,11 @@
       description: "Presses ⇄ on a card: links its #tags, then asks about every other card, one subagent per batch.",
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
+    // At trial
+    { id: "live-trial", group: "At trial", label: "Log what happened in court", tools: ["log_trial_event", "trial_day_report"],
+      description: "Records testimony notes, objections with their rulings and exhibits admitted, and reads back a trial day.",
+      prompt: "Log this from court: [Smith testified she never saw the invoice; our hearsay objection was sustained; P-3 admitted]." },
+
     // People, depositions, damages
     { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
       description: "Finds the witnesses, counsel and others the documents name, with what they know, for you to keep.",
