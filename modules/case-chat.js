@@ -186,7 +186,7 @@ async function streamChatCompletion(messages, tools, onToken) {
     stream: true
   };
 
-  const res = await fetch(window.LM_STUDIO_URL || "http://localhost:1234/v1/chat/completions", {
+  const res = await lmStudioFetch("/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)

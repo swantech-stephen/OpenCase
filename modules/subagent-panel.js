@@ -6,7 +6,14 @@
 window.agentPool = AgentPool.create({
   limit: () => {
     const l = typeof agentLimits === "function" ? agentLimits() : { parallel: 3 };
-    return l.parallel > 0 && l.parallel !== Infinity ? l.parallel : 0;
+    const own = l.parallel > 0 && l.parallel !== Infinity ? l.parallel : 0;
+    // Several LM Studio servers: as many at once as they take together (those answering); each server's own
+    // "at once" in AI settings sets its share
+    if (typeof aiSettings !== "undefined" && aiSettings.provider === "lmstudio" && typeof lmStudioServers === "function") {
+      const { list, state } = lmStudioServers();
+      if (list.length > 1) return Math.max(1, LmStudioPool.capacity(list, { state }));
+    }
+    return own;
   }
 });
 

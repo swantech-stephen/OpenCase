@@ -83,7 +83,7 @@
 
     function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-    return { run, stop, stopGroup, list, subscribe, counts: () => ({ running: jobs.filter(j => j.state === "running").length, waiting: jobs.filter(j => j.state === "waiting").length }) };
+    return { run, limit: cap, stop, stopGroup, list, subscribe, counts: () => ({ running: jobs.filter(j => j.state === "running").length, waiting: jobs.filter(j => j.state === "waiting").length }) };
   }
 
   return { STATES, create };

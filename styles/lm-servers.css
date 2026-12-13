@@ -1,0 +1,10 @@
+/* AI settings: more LM Studio servers, each with how many requests it takes at once */
+.app-dialog .lm-servers { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px 10px; margin: 12px 0; }
+.app-dialog .lm-servers legend { font-weight: 600; font-size: 0.9rem; padding: 0 4px; color: var(--text); }
+.app-dialog .lm-servers .panel-hint { margin: 0 0 8px; }
+.app-dialog .lm-server-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; margin: 6px 0; }
+.app-dialog .lm-server-row .field-input { padding: 4px 6px; }
+.app-dialog .lm-server-address { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.app-dialog .lm-server-at-once { display: flex; gap: 6px; align-items: center; font-size: 0.85rem; white-space: nowrap; }
+.app-dialog .lm-server-at-once .field-input { width: 4.5rem; }
+.app-dialog #lmMainAtOnceRow { grid-template-columns: 1fr auto; }
