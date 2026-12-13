@@ -385,6 +385,15 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 
 Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
 
+## Break down their brief
+
+**Motions & trial → Break down their brief** reads the other side's motion or brief (upload it as a document first) and lists every claim it makes:
+- **Claims of fact** are each checked against your record by a subagent, which looks through the exhibits, discovery, the complaint and the answer. Each shows **Supported**, **Contradicted by the record** or **Not in the record**, with the page it was checked against and that page's words. A quote that isn't word for word on a page the subagent read is never used.
+- **Claims of law** go through the citation check: **Citation problem** (a case not found, or the name or year doesn't match), **No authority cited**, or **Citations check out** (still read them: a real case can be cited for something it doesn't say).
+- **Copy response outline** gives you a starting outline: their facts the record contradicts, their facts with no support, their law with problems, and what to concede or distinguish.
+
+Breakdowns are saved with the case. In Agent mode, **Break down their brief** does the same and gives you the outline in the chat.
+
 ## Mock trial
 
 The **Mock trial** button on the toolbar lets you practise trying the case against an AI jury, an AI judge and AI opposing counsel, all working only from the case file. It's practice, not a prediction: the results show what to strengthen, not how a real jury will decide.

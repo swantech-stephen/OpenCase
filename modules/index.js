@@ -456,3 +456,7 @@ import "./agent-tool-read-filings.js";
 import './filing-check.js';
 import './check-filings.js';
 import './agent-tool-filing-check.js';
+import './brief-breakdown.js';
+import './run-brief-breakdown.js';
+import './open-brief-breakdown.js';
+import './agent-tool-brief-breakdown.js';
