@@ -33,3 +33,37 @@ test("the chat and document AI calls use the model picked in AI settings", async
   await page.waitForFunction(() => window.aiSettings && window.activeAiModel);
   await expect.poll(() => page.evaluate(() => activeAiModel())).toBe("qwen/qwen3-14b");
 });
+
+test("LM Studio on another machine: the address in AI settings is where every AI call goes, after a reload too", async ({ page }) => {
+  await fakeModel(page); // still answers localhost, which must no longer be called
+  const remote = [];
+  await page.route(/http:\/\/192\.168\.1\.20:1234\//, async route => {
+    const url = route.request().url();
+    if (url.endsWith("/v1/models")) return route.fulfill({ status: 200, contentType: "application/json", body: '{"data":[{"id":"qwen/qwen3-14b"}]}' });
+    remote.push(url);
+    return route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.text("Hello from the other machine.") });
+  });
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+
+  await page.evaluate(() => { openAiSettings(); });
+  await expect(page.locator("#aiUrlField .field-label")).toHaveText("LM Studio address");
+  await page.fill("#aiBaseUrl", "192.168.1.20:1234");
+  await page.fill("#aiModel", "qwen/qwen3-14b");
+  await page.click("#aiTest");
+  await expect(page.locator("#aiTestResult")).toHaveText("Connected. 1 models available.");
+  await page.locator("#aiSettingsForm").getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => page.evaluate(() => LM_STUDIO_URL)).toBe("http://192.168.1.20:1234/v1/chat/completions");
+
+  await page.click("#chatLauncher");
+  await page.fill("#chatInput", "Hi");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+  expect(remote).toEqual(["http://192.168.1.20:1234/v1/chat/completions"]);
+  await expect(page.locator("#chatMessages")).toContainText("Hello from the other machine.");
+
+  await page.reload();
+  await page.waitForFunction(() => window.aiSettings && window.LM_STUDIO_URL);
+  await expect.poll(() => page.evaluate(() => LM_STUDIO_URL)).toBe("http://192.168.1.20:1234/v1/chat/completions");
+  await expect(page.locator("#aiStatus")).toHaveText("AI: connected");
+});

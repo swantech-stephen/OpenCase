@@ -30,7 +30,8 @@ window.openAiSettings = async function openAiSettings() {
       <p id="aiProviderHint" class="panel-hint"></p>
       <label class="field" id="aiUrlField">
         <span class="field-label">Endpoint address</span>
-        <input id="aiBaseUrl" class="field-input" type="url" placeholder="https://example.com/v1" autocomplete="off" spellcheck="false">
+        <input id="aiBaseUrl" class="field-input" type="text" inputmode="url" placeholder="https://example.com/v1" autocomplete="off" spellcheck="false">
+        <span id="aiUrlHint" class="panel-hint"></span>
       </label>
       <label class="field">
         <span class="field-label">Model</span>
@@ -105,7 +106,7 @@ window.openAiSettings = async function openAiSettings() {
     const p = providerEl.dataset.shown;
     if (!p) return;
     draft.config[p] = { ...(draft.config[p] || {}), model: modelEl.value.trim() };
-    if (p === "custom") draft.config.custom.baseUrl = urlEl.value.trim();
+    if (p === "custom" || p === "lmstudio") draft.config[p].baseUrl = urlEl.value.trim();
     if (keyEl.value.trim()) { draft.keys[p] = keyEl.value.trim(); delete draft.removeKey[p]; }
   };
 
@@ -117,11 +118,16 @@ window.openAiSettings = async function openAiSettings() {
     const savedKey = !!aiSettings.hasKey[p] && !draft.removeKey[p];
 
     $("aiProviderHint").textContent = AI_PROVIDER_HINTS[p];
-    $("aiUrlField").style.display = p === "custom" ? "" : "none";
+    $("aiUrlField").style.display = p === "custom" || p === "lmstudio" ? "" : "none";
+    $("aiUrlField").querySelector(".field-label").textContent = p === "lmstudio" ? "LM Studio address" : "Endpoint address";
+    urlEl.placeholder = p === "lmstudio" ? "http://localhost:1234/v1 (this computer)" : "https://example.com/v1";
+    $("aiUrlHint").textContent = p === "lmstudio"
+      ? `Leave blank for this computer. For another machine, enter its address and port, such as 192.168.1.20:1234.${location.protocol === "https:" ? " OpenCase is open over https, so the browser may block a plain http:// address; use an https address for LM Studio, or open OpenCase over http on your network." : ""}`
+      : "";
     $("aiKeyField").style.display = needsKey ? "" : "none";
     $("aiKeyActions").style.display = needsKey && savedKey ? "" : "none";
 
-    urlEl.value = (draft.config.custom && draft.config.custom.baseUrl) || "";
+    urlEl.value = (draft.config[p] && draft.config[p].baseUrl) || "";
     modelEl.value = (draft.config[p] && draft.config[p].model) || meta.defaultModel;
     modelEl.placeholder = p === "custom" ? "Model name your server expects" : meta.defaultModel;
 
@@ -159,7 +165,8 @@ window.openAiSettings = async function openAiSettings() {
     try {
       let models, modelFound = true;
       if (p === "lmstudio") {
-        const res = await fetch(LM_STUDIO_URL.replace(/\/chat\/completions$/, "/models"), { signal: AbortSignal.timeout(4000) });
+        const base = AIProviders.lmStudioBase(urlEl.value);
+        const res = await fetch(base + "/models", { signal: AbortSignal.timeout(4000) });
         if (!res.ok) throw new Error(`LM Studio answered with HTTP ${res.status}.`);
         models = AIProviders.parseModels("lmstudio", await res.json());
         modelFound = !model || !models.length || models.includes(model);
@@ -187,7 +194,9 @@ window.openAiSettings = async function openAiSettings() {
     } catch (err) {
       if (providerEl.value !== p) return;
       const unreachable = err instanceof TypeError || err.name === "TimeoutError" || err.name === "AbortError";
-      setResult(p === "lmstudio" && unreachable ? "Couldn't reach LM Studio. Start its local server and load a model." : err.message, false);
+      setResult(p === "lmstudio" && unreachable
+        ? `Couldn't reach LM Studio at ${AIProviders.lmStudioBase(urlEl.value)}. Start its server and load a model${urlEl.value.trim() ? "; on another machine, turn on Serve on Local Network and Enable CORS in LM Studio" : ""}.`
+        : err.message, false);
     } finally {
       testBtn.disabled = false;
     }

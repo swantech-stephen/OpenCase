@@ -203,7 +203,7 @@ Exhibit analysis, claim and relief drafting and the chat all go through one AI p
 
 | Provider | Where the call is made | Needs |
 | --- | --- | --- |
-| LM Studio (default) | From the browser to `http://localhost:1234`, default model `google/gemma-4-e4b` | LM Studio running with its local server on and a model loaded |
+| LM Studio (default) | From the browser to `http://localhost:1234`, or the **LM Studio address** you set, default model `google/gemma-4-e4b` | LM Studio running with its server on and a model loaded |
 | OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
 | Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
 | Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
@@ -212,6 +212,8 @@ Exhibit analysis, claim and relief drafting and the chat all go through one AI p
 In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
 
 The AI doesn't read new uploads on its own: each document has its own button for that (**Analyze** on an exhibit, **Read the answer**, **Find dates** on a clerk document, **Ingest** on a discovery document). To have every upload read straight away, as before, tick **Run AI on new uploads automatically** in AI settings.
+
+**LM Studio on another machine.** If LM Studio runs on a different computer (say, one with a better graphics card), open **AI settings**, keep LM Studio as the provider and enter that computer's address and port under **LM Studio address**, such as `192.168.1.20:1234`; `http://` and `/v1` are added for you. On that computer, turn on **Serve on Local Network** and **Enable CORS** in LM Studio's server settings, then press **Test connection**. The browser calls LM Studio directly, so it's the computer you're using OpenCase on that must reach it, not the OpenCase server. If you open OpenCase over `https://`, the browser blocks a plain `http://` address; open OpenCase over http on your network, or put LM Studio behind https.
 
 With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
 

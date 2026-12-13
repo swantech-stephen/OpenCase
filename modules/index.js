@@ -193,6 +193,7 @@ import "./trial-exhibits.js";
 import "./open-trial-exhibits.js";
 import "./export-printable-binder.js";
 import "./fetch-ai-settings.js";
+import "./apply-lm-studio-url.js";
 import "./fill-missing-answer-text.js";
 import "./fill-missing-doc-text.js";
 import "./find-clerk-dates.js";

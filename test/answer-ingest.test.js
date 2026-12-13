@@ -502,3 +502,13 @@ test("readAnswer reports paragraph responses with no matching fact", async () =>
   });
   assert.deepStrictEqual(result.paragraphs.unmatched, [12]);
 });
+
+test("lmStudioBase fills in http:// and /v1, and blank means this computer", () => {
+  const { lmStudioBase } = require("../modules/ai-providers");
+  assert.equal(lmStudioBase(""), "http://localhost:1234/v1");
+  assert.equal(lmStudioBase("192.168.1.20:1234"), "http://192.168.1.20:1234/v1");
+  assert.equal(lmStudioBase("http://gpu-box.local:1234/"), "http://gpu-box.local:1234/v1");
+  assert.equal(lmStudioBase("https://lm.example.com/v1/"), "https://lm.example.com/v1");
+  assert.equal(lmStudioBase("http://10.0.0.5:1234/v1/chat/completions"), "http://10.0.0.5:1234/v1");
+  assert.equal(lmStudioBase("http://10.0.0.5:1234/api/v1"), "http://10.0.0.5:1234/api/v1");
+});
