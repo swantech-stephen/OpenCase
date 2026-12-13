@@ -447,3 +447,6 @@ import "./agent-tool-find-responses.js";
 import "./agent-tool-board-suggest.js";
 import "./agent-tool-privilege-check.js";
 import "./agent-tool-read-filings.js";
+import './filing-check.js';
+import './check-filings.js';
+import './agent-tool-filing-check.js';

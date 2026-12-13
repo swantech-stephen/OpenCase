@@ -1,0 +1,69 @@
+// "Check against the filings": the no-AI checks, page picking, and that the AI's quotes only count when they are
+// really on the page. No network.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const FC = require("../modules/filing-check");
+
+const base = () => ({
+  partyRole: "PLAINTIFF",
+  caseInfo: { plaintiff: "Jane Roe", defendant: "Acme Roofing, LLC" },
+  timeline: [
+    { date: "", event: "Admit that you recieved Invoice #1042 on Mrch 3.", status: "Denied", response: "Admitted.", servedBy: "PLAINTIFF", number: 1, requestSource: "Discovery 1, Pg 1" },
+    { date: "", event: "Admit that the roof leaked in April.", status: "Pending", response: "", servedBy: "PLAINTIFF", number: 2 },
+    { date: "2026-01-02", event: "I called the office.", status: "Pending", response: "" }
+  ],
+  interrogatories: [
+    { text: "Identify every person who inspected the roof.", servedBy: "PLAINTIFF", response: "Identify every person who inspected the roof.", status: "Answered" },
+    { text: "Identify every person who inspected the roof.", servedBy: "PLAINTIFF", response: "", status: "" }
+  ],
+  documentRequests: [],
+  documents: [{ id: "Defendant's Responses", tags: ["discovery"], pages: [
+    { rawText: "DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that you received Invoice #1042 on March 3.\nRESPONSE: Admitted." },
+    { rawText: "REQUEST NO. 2: Admit that the roof leaked in April.\nRESPONSE: Defendant objects as vague. Subject to the\nobjection, denied." }
+  ] }]
+});
+
+test("only items that came from filings are checked: a fact the user typed is left alone", () => {
+  assert.deepEqual(FC.items(base()).map(i => `${i.kind}:${i.index}`), ["admissions:0", "admissions:1", "interrogatories:0", "interrogatories:1"]);
+});
+
+test("ruleChecks: status the response contradicts, a response that is the request, and a request listed twice", () => {
+  const out = FC.ruleChecks(base());
+  const by = (kind, index, field) => out.find(f => f.kind === kind && f.index === index && f.field === field);
+  assert.deepEqual([by("admissions", 0, "status").current, by("admissions", 0, "status").proposed], ["Denied", "Admitted"]);
+  assert.ok(by("interrogatories", 0, "response").question);
+  assert.ok(by("interrogatories", 1, "duplicate").question);
+  assert.equal(by("admissions", 1, "status"), undefined);
+});
+
+test("the AI's quotes become fixes only when they are on the page it names", () => {
+  const c = base();
+  const pages = FC.pagesFor(c, "admissions", 0);
+  assert.equal(pages[0].label, "Defendant's Responses, Pg 1");
+  const out = FC.findingsFromReply(c, "admissions", 0, {
+    request: { found: true, filed: "Admit that you received Invoice #1042 on March 3.", page: "Defendant's Responses, Pg 1" },
+    response: { found: true, filed: "Admitted.", page: "Defendant's Responses, Pg 1" },
+    problem: ""
+  }, pages);
+  assert.deepEqual(out.map(f => [f.field, f.proposed]), [["text", "Admit that you received Invoice #1042 on March 3."]]);
+
+  // A made-up quote is dropped; a response split over lines still counts
+  const c2 = base();
+  const p2 = FC.pagesFor(c2, "admissions", 1);
+  const out2 = FC.findingsFromReply(c2, "admissions", 1, {
+    request: { found: true, filed: "Admit that the roof leaked badly in April.", page: "Defendant's Responses, Pg 2" },
+    response: { found: true, filed: "RESPONSE: Defendant objects as vague. Subject to the objection, denied.", page: "Defendant's Responses, Pg 2" },
+    problem: "None."
+  }, p2);
+  assert.deepEqual(out2.map(f => [f.field, f.proposed, f.status]), [["response", "Defendant objects as vague. Subject to the objection, denied.", "Denied"]]);
+
+  assert.ok(FC.apply(c2, out2[0]));
+  assert.deepEqual([c2.timeline[1].response, c2.timeline[1].status, c2.timeline[1].responseSource], ["Defendant objects as vague. Subject to the objection, denied.", "Denied", "Defendant's Responses, Pg 2"]);
+  assert.equal(FC.apply(c2, { question: true, kind: "admissions", index: 1 }), false);
+});
+
+test("a problem the AI notices becomes a question, not a change", () => {
+  const c = base();
+  const out = FC.findingsFromReply(c, "admissions", 1, { request: { found: false, filed: "", page: "" }, response: { found: false, filed: "", page: "" }, problem: "The filing numbers this request 3, not 2." }, FC.pagesFor(c, "admissions", 1));
+  assert.deepEqual(out.map(f => [f.field, !!f.question, f.reason]), [["check", true, "The filing numbers this request 3, not 2."]]);
+});

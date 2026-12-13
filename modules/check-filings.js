@@ -1,0 +1,157 @@
+// Function Module: runFilingCheck, openFilingCheck, acceptFilingFinding
+// Discovery → Check against filings, and the agent's check_filings tool. Every request, response and complaint
+// fact that came from a filing is checked against the filed documents (filing-check.js): first the checks that
+// need no AI, then one AI read per item, run through the shared subagent pool so several go at once. The
+// findings wait in a review list; a fix is only written when accepted.
+
+window.filingCheckFindings = [];   // the last run's findings, still to review
+window.filingCheckState = null;    // { total, done, running, stopped } while a run is going
+
+const fcListeners = new Set();
+const fcNotify = () => fcListeners.forEach(fn => { try { fn(); } catch { /* a closed dialog */ } });
+
+/** Where a finding's item is now (the list may have changed since), or -1. */
+function fcIndexOf(f) {
+  const list = caseData[DiscoveryResponse.KINDS[f.kind].listKey] || [];
+  if (f.item && list[f.index] === f.item) return f.index;
+  return f.item ? list.indexOf(f.item) : f.index;
+}
+
+/**
+ * Runs the check. Resolves { findings, checked, unread, stopped, note }. `outside` runs the AI reads without
+ * waiting for a pool slot (for a tool called from inside a subagent).
+ */
+window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KINDS, outside = false } = {}) {
+  if (filingCheckState && filingCheckState.running) return { findings: filingCheckFindings, checked: 0, unread: 0, stopped: false, note: "A check is already running." };
+  const items = FilingCheck.items(caseData, kinds);
+  const listOf = kind => caseData[DiscoveryResponse.KINDS[kind].listKey];
+  const tag = f => ({ ...f, item: listOf(f.kind)[f.index], label: FilingCheck.itemLabel(caseData, f.kind, f.index) });
+  const findings = FilingCheck.ruleChecks(caseData, kinds).map(tag);
+  window.filingCheckFindings = findings;
+  const state = window.filingCheckState = { total: items.length, done: 0, running: true, stopped: false, unread: 0 };
+  fcNotify();
+
+  await checkAiAvailability();
+  let note = "";
+  if (!aiAvailable) {
+    note = "No AI model is connected, so only the checks that need no AI ran. Connect one in AI settings to compare every item with the filings.";
+    state.done = state.total;
+  } else if (!FilingCheck.filedPages(caseData).length) {
+    note = "There are no filed documents with text to compare against. Upload the complaint, the answer and the discovery documents first.";
+    state.done = state.total;
+  } else {
+    await Promise.all(items.map(({ kind, index }) => {
+      const item = listOf(kind)[index];
+      const label = FilingCheck.itemLabel(caseData, kind, index);
+      return agentPool.run(async job => {
+        try {
+          const idx = listOf(kind).indexOf(item);
+          if (idx < 0 || job.stopped()) return;
+          const pages = FilingCheck.pagesFor(caseData, kind, idx);
+          if (!pages.length) { state.unread++; return; }
+          const reply = await streamFetchJSON({
+            model: MODEL_NAME,
+            messages: FilingCheck.buildMessages(caseData, kind, idx, pages),
+            temperature: 0,
+            response_format: FilingCheck.buildSchema()
+          }, `Checking ${label} against the filings`);
+          if (job.stopped()) return;
+          FilingCheck.findingsFromReply(caseData, kind, idx, reply, pages)
+            // The rules already said it: don't say it twice
+            .filter(f => !findings.some(g => g.item === item && g.field === f.field && g.proposed === f.proposed))
+            .forEach(f => findings.push(tag(f)));
+        } catch (err) {
+          if (!job.stopped()) findings.push(tag({ kind, index: listOf(kind).indexOf(item), field: "check", question: true, reason: `Couldn't check it: ${err && err.message ? err.message : "AI error"}` }));
+        } finally {
+          state.done++;
+          fcNotify();
+        }
+      }, { label: `Check · ${label}`, group: "filing-check", outside, onStop: () => { state.stopped = true; } });
+    }));
+  }
+  state.running = false;
+  state.note = note;
+  // Order: by list, then by item, fixes before questions
+  const order = k => FilingCheck.KINDS.indexOf(k);
+  findings.sort((a, b) => order(a.kind) - order(b.kind) || fcIndexOf(a) - fcIndexOf(b) || (a.question ? 1 : 0) - (b.question ? 1 : 0));
+  fcNotify();
+  return { findings, checked: items.length, unread: state.unread, stopped: state.stopped, note };
+};
+
+window.stopFilingCheck = function stopFilingCheck() {
+  if (filingCheckState) filingCheckState.stopped = true;
+  agentPool.stopGroup("filing-check");
+  fcNotify();
+};
+
+/** Writes one fix. Returns false, with a message, when it can't be. */
+window.acceptFilingFinding = function acceptFilingFinding(f, { quiet = false } = {}) {
+  const index = fcIndexOf(f);
+  if (index < 0) { if (!quiet) notify("That item is no longer in the case.", "error"); return false; }
+  const item = caseData[DiscoveryResponse.KINDS[f.kind].listKey][index];
+  if (item && item.filed) { if (!quiet) notify("That item is marked as filed. Unlock it first to change it.", "error"); return false; }
+  const ok = FilingCheck.apply(caseData, { ...f, index });
+  if (ok) window.filingCheckFindings = filingCheckFindings.filter(g => g !== f && !(g.item === f.item && g.field === f.field));
+  return ok;
+};
+
+/** The review: live while a run goes, then each finding with Accept / Dismiss. `rerun: false` shows the last findings. */
+window.openFilingCheck = async function openFilingCheck({ rerun = true, kinds } = {}) {
+  const box = document.createElement("div");
+  box.className = "filing-check";
+  const fieldName = { text: "Wording", response: "Response", status: "Status", duplicate: "Listed twice", check: "Check", };
+  const render = () => {
+    const s = filingCheckState;
+    const fixes = filingCheckFindings.filter(f => !f.question);
+    const progress = s && s.running
+      ? `<div class="filing-check-progress" role="status">Checking ${s.done} of ${s.total} against the filings… <button type="button" class="btn btn-small" data-act="stop">Stop</button></div>`
+      : `<div class="filing-check-progress" role="status">${s ? `Checked ${s.total} item${s.total === 1 ? "" : "s"}${s.stopped ? " (stopped)" : ""}. ` : ""}${filingCheckFindings.length ? `${fixes.length} fix${fixes.length === 1 ? "" : "es"} and ${filingCheckFindings.length - fixes.length} question${filingCheckFindings.length - fixes.length === 1 ? "" : "s"} to review.` : s && !s.running ? "Everything matches the filings." : ""}${s && s.unread ? ` ${s.unread} couldn't be found in any filing.` : ""}</div>${s && s.note ? `<p class="panel-hint">${esc(s.note)}</p>` : ""}`;
+    box.innerHTML = `
+      <p class="panel-hint">Each request, response and complaint fact is compared with the filed documents. A fix is only offered when the filing's exact words were found on the page named; nothing changes until you accept it.</p>
+      ${progress}
+      <ul class="filing-check-list">
+        ${filingCheckFindings.map((f, i) => `<li class="filing-check-item${f.question ? " is-question" : ""}" data-i="${i}">
+          <div class="filing-check-head"><strong>${esc(f.label || "")}</strong> <span class="filing-check-field">${esc(f.question ? "Question" : fieldName[f.field] || f.field)}</span></div>
+          <div class="filing-check-why">${esc(f.reason || "")}</div>
+          ${!f.question && f.current !== undefined ? `<div class="filing-check-diff"><div class="filing-check-old"><span>Now</span> ${esc(f.current || "(empty)")}</div><div class="filing-check-new"><span>Filed</span> ${esc(f.proposed)}${f.status && f.field === "response" ? ` <em>(${esc(f.status)})</em>` : ""}</div></div>` : ""}
+          <div class="filing-check-actions">
+            ${f.page ? `<button type="button" class="btn btn-small" data-act="page" title="Open the filed page">${esc(f.page)}</button>` : ""}
+            ${f.question ? "" : `<button type="button" class="btn btn-small btn-primary" data-act="accept">Accept</button>`}
+            <button type="button" class="btn btn-small" data-act="dismiss">Dismiss</button>
+          </div>
+        </li>`).join("")}
+      </ul>`;
+  };
+  fcListeners.add(render);
+  render();
+  box.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-act]");
+    if (!b) return;
+    if (b.dataset.act === "stop") { stopFilingCheck(); return; }
+    const f = filingCheckFindings[Number(b.closest("[data-i]").dataset.i)];
+    if (!f) return;
+    if (b.dataset.act === "page") { goToExhibitRef(f.page); return; }
+    if (b.dataset.act === "accept") {
+      if (!acceptFilingFinding(f)) return;
+      saveCaseState();
+      renderAll();
+    }
+    if (b.dataset.act === "dismiss") window.filingCheckFindings = filingCheckFindings.filter(g => g !== f);
+    render();
+  });
+  const run = rerun ? runFilingCheck(kinds ? { kinds } : {}) : null;
+  const choice = await openDialog({
+    title: "Check against filings",
+    content: box,
+    actions: [{ label: "Accept all fixes", value: "all" }, { label: "Done", value: "done", variant: "primary" }]
+  });
+  fcListeners.delete(render);
+  if (choice === "all") {
+    const fixes = filingCheckFindings.filter(f => !f.question);
+    const n = fixes.filter(f => acceptFilingFinding(f, { quiet: true })).length;
+    if (n) { saveCaseState(); renderAll(); }
+    notify(n ? `${n} fix${n === 1 ? "" : "es"} accepted.` : "No fixes to accept.");
+  }
+  if (run && filingCheckState && filingCheckState.running) notify("The check keeps running; open Check against filings again to see what it finds.");
+  return run;
+};

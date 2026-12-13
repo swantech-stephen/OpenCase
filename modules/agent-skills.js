@@ -28,7 +28,7 @@
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
       prompt: "Ingest [Discovery 1]." },
-    { id: "missed", group: "Discovery", label: "Find missed discovery requests", chip: true, tools: ["add_discovery_request"],
+    { id: "missed", group: "Discovery", label: "Find missed discovery requests", tools: ["add_discovery_request"],
       description: "Checks each discovery document for numbered requests Ingest missed and adds them in their numbered place.",
       prompt: "Check every discovery document for interrogatories, requests for production and requests for admission that weren't ingested, and add the missing ones word for word in their numbered place." },
     { id: "their-responses", group: "Discovery", label: "Find their responses", tools: ["suggest_responses"],
@@ -43,6 +43,10 @@
     { id: "read-filings", group: "Discovery", label: "Read the complaint and answer", tools: ["ingest_complaint", "read_answer"],
       description: "Ingests the complaint into facts and counts, then reads the answer against them; you review each step.",
       prompt: "Ingest the complaint, then read the answer, and tell me which facts were admitted, which were denied and which are still pending." },
+
+    { id: "check-filings", group: "Discovery", label: "Check against the filings", chip: true, tools: ["check_filings"],
+      description: "Compares every request, response and complaint fact with the filed documents and asks you about anything that doesn't match or make sense.",
+      prompt: "Check the case against the filed documents. Tell me what doesn't match, ask me about anything that doesn't make sense, and don't change anything until I say so." },
 
     // Producing documents
     { id: "privilege-check", group: "Producing documents", label: "Privilege check", tools: ["check_privilege"],

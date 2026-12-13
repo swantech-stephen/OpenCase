@@ -1,0 +1,15 @@
+/* Case → Check against filings (check-filings.js) */
+.filing-check { max-width: 760px; }
+.filing-check-progress { margin: 8px 0; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filing-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
+.filing-check-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.filing-check-item.is-question { border-style: dashed; }
+.filing-check-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.filing-check-field { font-size: 0.8em; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.filing-check-why { margin-top: 4px; color: var(--text-muted); }
+.filing-check-diff { margin-top: 6px; display: grid; gap: 4px; }
+.filing-check-diff span { display: inline-block; min-width: 3.5em; font-size: 0.8em; font-weight: 600; color: var(--text-muted); }
+.filing-check-old { text-decoration: line-through; text-decoration-color: var(--danger); color: var(--text-muted); }
+.filing-check-old span, .filing-check-new span { text-decoration: none; }
+.filing-check-new { color: var(--text); }
+.filing-check-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
