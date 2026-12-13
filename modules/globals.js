@@ -204,7 +204,7 @@ window.THEME_LABELS = { system: "System", light: "Light", dark: "Dark" };
 
 // AI provider settings. API keys live on the server; the browser only learns whether one is saved.
 window.AI_PROVIDER_HINTS = {
-  lmstudio: "Runs on this computer. Start the local server in LM Studio and load a model. Nothing leaves this computer.",
+  lmstudio: "Runs on this computer, or another one on your network. Start the server in LM Studio and load a model. For another machine, turn on Serve on Local Network and Enable CORS in LM Studio's server settings and enter its address below. Nothing leaves your network.",
   openai: "Get a key from platform.openai.com. Your case text and exhibit images are sent to OpenAI.",
   anthropic: "Get a key from console.anthropic.com. Your case text and exhibit images are sent to Anthropic.",
   gemini: "Get a key from aistudio.google.com. Your case text and exhibit images are sent to Google.",

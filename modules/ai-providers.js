@@ -425,8 +425,24 @@
     return parseModels(provider, json);
   }
 
+  /**
+   * LM Studio's API base from what the user typed: "192.168.1.20:1234", "http://pc.local:1234" or a full
+   * ".../v1" address. Adds http:// and /v1 when they're missing; blank means this computer.
+   */
+  function lmStudioBase(input) {
+    let url = String(input || "").trim();
+    if (!url) return PROVIDERS.lmstudio.defaultBaseUrl;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = "http://" + url;
+    url = trimSlash(url).replace(/\/(chat\/completions|models)$/, "");
+    try {
+      const u = new URL(url);
+      if (u.pathname === "/" || u.pathname === "") url = trimSlash(url) + "/v1";
+    } catch { /* left as typed; the connection test reports it */ }
+    return trimSlash(url);
+  }
+
   return {
-    PROVIDERS, CLOUD_PROVIDERS, AIError,
+    PROVIDERS, CLOUD_PROVIDERS, AIError, lmStudioBase,
     cleanSchema, toGeminiSchema,
     buildRequest, buildModelsRequest, parseResponse, parseModels,
     errorFromResponse, callProvider, testConnection

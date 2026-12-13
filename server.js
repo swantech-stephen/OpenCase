@@ -1618,7 +1618,7 @@ function cleanAiConfig(input) {
     const src = (input && input[id]) || {};
     const entry = {};
     if (typeof src.model === 'string') entry.model = src.model.trim().slice(0, 200);
-    if (id === 'custom' && typeof src.baseUrl === 'string') entry.baseUrl = src.baseUrl.trim().slice(0, 500);
+    if ((id === 'custom' || id === 'lmstudio') && typeof src.baseUrl === 'string') entry.baseUrl = src.baseUrl.trim().slice(0, 500);
     out[id] = entry;
   }
   return out;
@@ -1658,6 +1658,10 @@ app.put('/api/ai/settings', requireAuth, async (req, res) => {
     if (nextConfig.custom.baseUrl) {
       const problem = checkEndpointUrl(nextConfig.custom.baseUrl);
       if (problem) return res.status(400).json({ error: problem });
+    }
+    if (nextConfig.lmstudio.baseUrl) {
+      const problem = checkEndpointUrl(AIProviders.lmStudioBase(nextConfig.lmstudio.baseUrl));
+      if (problem) return res.status(400).json({ error: problem.replace('The endpoint', 'The LM Studio address').replace('the endpoint', 'the LM Studio address') });
     }
     if (provider === 'custom' && !nextConfig.custom.baseUrl) return res.status(400).json({ error: 'Enter the endpoint address for the custom provider.' });
 

@@ -14,7 +14,7 @@ window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle) {
       body: JSON.stringify(payload)
     });
   } catch (err) {
-    throw new Error("Couldn't reach LM Studio. Start its local server and load a model, or pick another provider in AI settings.");
+    throw new Error(`Couldn't reach LM Studio at ${LM_STUDIO_URL.replace(/\/chat\/completions$/, "")}. Start its server and load a model, or change the address or provider in AI settings.`);
   }
 
   if (!res.ok) {

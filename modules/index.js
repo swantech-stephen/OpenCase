@@ -439,3 +439,4 @@ import "./create-page-annotator.js";
 import "./binder-annotations.js";
 import "./judge-research.js";
 import "./open-judge-research.js";
+import './apply-lm-studio-url.js';

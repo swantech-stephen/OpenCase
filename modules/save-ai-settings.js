@@ -1,5 +1,10 @@
 // Function Module: saveAiSettings
 window.saveAiSettings = async function saveAiSettings(draft) {
+  if (IS_DEMO) { // no account: only LM Studio, kept in this browser
+    window.aiSettings = { ...aiSettings, provider: "lmstudio", config: draft.config };
+    applyLmStudioUrl();
+    return;
+  }
   const keys = { ...draft.keys };
   Object.keys(draft.removeKey).forEach(p => { if (draft.removeKey[p]) keys[p] = ""; });
 
@@ -16,4 +21,5 @@ window.saveAiSettings = async function saveAiSettings(draft) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Couldn't save the settings (HTTP ${res.status}).`);
   window.aiSettings = data;
+  applyLmStudioUrl();
 }
