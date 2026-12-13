@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>OpenCase: set up the AI</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 28px 32px; color: #1f2937; background: #f9fafb; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 6px 0 14px; color: #4b5563; }
+  .choice { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px 14px; margin: 10px 0; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .choice strong { display: block; }
+  .choice span { color: #6b7280; font-size: 13px; }
+  button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; white-space: nowrap; }
+  button.primary { background: #1e3a5f; color: #fff; border-color: #1e3a5f; }
+  button:disabled { opacity: .5; cursor: default; }
+  progress { width: 100%; height: 14px; }
+  #status { min-height: 1.4em; color: #374151; }
+</style>
+</head>
+<body>
+  <h1>Set up the AI</h1>
+  <p>OpenCase's AI runs on this computer, so nothing about your case leaves it. Pick a model to download once, or use one you already have.</p>
+  <div id="models"></div>
+  <div class="choice"><div><strong>A model file I already have</strong><span>Any GGUF chat model (.gguf).</span></div><button id="choose">Choose file…</button></div>
+  <div class="choice"><div><strong>I use LM Studio or another server</strong><span>Start it before OpenCase; set its address in AI settings. You can also skip the AI for now.</span></div><button id="external">Continue without downloading</button></div>
+  <progress id="bar" max="1" value="0" hidden></progress>
+  <p id="status" role="status"></p>
+<script>
+  const status = document.getElementById("status"), bar = document.getElementById("bar");
+  const buttons = () => document.querySelectorAll("button");
+  const busy = on => buttons().forEach(b => { b.disabled = on; });
+  const mb = n => (n / 1048576).toFixed(0);
+  window.desktop.onProgress(p => {
+    bar.hidden = false;
+    bar.value = p.total ? p.received / p.total : 0;
+    status.textContent = p.total ? `Downloading… ${mb(p.received)} of ${mb(p.total)} MB` : `Downloading… ${mb(p.received)} MB`;
+  });
+  async function run(promise) {
+    busy(true);
+    try { await promise; status.textContent = "Starting OpenCase…"; }
+    catch (err) { status.textContent = err.message || String(err); busy(false); }
+  }
+  window.desktop.info().then(info => {
+    document.getElementById("models").innerHTML = info.models.map(m => `
+      <div class="choice"><div><strong>${m.name}</strong><span>${m.detail}</span></div><button class="primary" data-id="${m.id}">Download</button></div>`).join("");
+    document.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => run(window.desktop.download(b.dataset.id))));
+    if (!info.runner) status.textContent = "This build has no model runner, so a downloaded model can't run here. Use LM Studio instead.";
+  });
+  document.getElementById("choose").addEventListener("click", () => run(window.desktop.chooseFile()));
+  document.getElementById("external").addEventListener("click", () => run(window.desktop.useExternal()));
+</script>
+</body>
+</html>
