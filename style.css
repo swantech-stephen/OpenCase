@@ -291,6 +291,7 @@
 @import "./styles/case-access.css";
 @import "./styles/comments.css";
 @import "./styles/toolbar-groups.css";
+@import "./styles/toolbar-featured.css";
 @import "./styles/duplicate-files.css";
 @import "./styles/ai-auto-run.css";
 @import "./styles/agent-limits.css";

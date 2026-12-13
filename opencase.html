@@ -71,7 +71,6 @@
             <summary class="btn">Evidence</summary>
             <div class="menu-list align-left">
               <div class="menu-heading">Organize</div>
-              <button type="button" class="menu-item" onclick="openCaseBoard()"><span class="menu-item-title">Case board</span><span class="menu-item-desc">Connect evidence to claims; proof chart</span></button>
               <button type="button" class="menu-item" onclick="openCaseMap()"><span class="menu-item-title">Map</span><span class="menu-item-desc">Facts and geotagged photos, in order</span></button>
               <button type="button" class="menu-item" onclick="openDepositions()"><span class="menu-item-title">Depositions</span><span class="menu-item-desc">Transcripts, quotes and outlines</span></button>
               <button type="button" class="menu-item" onclick="ocrScannedPages()"><span class="menu-item-title">Read scanned pages (OCR)</span><span class="menu-item-desc">Make scans searchable</span></button>
@@ -81,7 +80,6 @@
               <button type="button" class="menu-item" onclick="openPrivilegeLog()"><span class="menu-item-title">Privilege log</span><span class="menu-item-desc">Withhold or redact documents</span></button>
               <button type="button" class="menu-item" onclick="openMessageImportPicker()"><span class="menu-item-title">Import messages</span><span class="menu-item-desc">WhatsApp, text messages, Facebook, Instagram or CSV exports</span></button>
               <button type="button" class="menu-item account-only" onclick="openWebCapture()"><span class="menu-item-title">Capture a web page</span><span class="menu-item-desc">Save a page with its hashes and a web archive file</span></button>
-              <button type="button" class="menu-item account-only" onclick="openPhoneUpload()"><span class="menu-item-title">Add photos from phone</span><span class="menu-item-desc">Scan a QR code and send photos</span></button>
               <button type="button" class="menu-item" onclick="openContradictions()"><span class="menu-item-title">Find contradictions</span><span class="menu-item-desc">Their answers and testimony against the evidence</span></button>
               <button type="button" class="menu-item" onclick="openPrivilegeScreen()"><span class="menu-item-title">Privilege check</span><span class="menu-item-desc">Flag documents that may be privileged</span></button>
               <button type="button" class="menu-item" onclick="openTheirProduction()"><span class="menu-item-title">Their production</span><span class="menu-item-desc">What they produced for our requests; deficiency letter</span></button>
@@ -109,12 +107,16 @@
               <button type="button" class="menu-item" onclick="openSummaryJudgment()"><span class="menu-item-title">Summary judgment</span><span class="menu-item-desc">Undisputed facts from the proof chart</span></button>
               <button type="button" class="menu-item" onclick="openJudgeResearch()"><span class="menu-item-title">Your judge</span><span class="menu-item-desc">Past rulings, standing orders and courtroom rules</span></button>
               <button type="button" class="menu-item" onclick="openTrialExhibits()"><span class="menu-item-title">Trial exhibits</span><span class="menu-item-desc">P-1, P-2 numbering and the exhibit list</span></button>
-              <button type="button" class="menu-item" onclick="openMockTrial()"><span class="menu-item-title">Mock trial</span><span class="menu-item-desc">Practice against an AI jury, judge and opposing counsel</span></button>
               <button type="button" class="menu-item" onclick="openPresenter()"><span class="menu-item-title">Present</span><span class="menu-item-desc">Exhibits on a second screen, with zoom and highlights</span></button>
               <button type="button" class="menu-item" onclick="makeJuryInstructions()"><span class="menu-item-title">Jury instructions</span><span class="menu-item-desc">Drafted element by element</span></button>
               <button type="button" class="menu-item" onclick="makeVerdictForm()"><span class="menu-item-title">Verdict form</span><span class="menu-item-desc">A question for each claim</span></button>
             </div>
           </details>
+          </div>
+          <div class="toolbar-group toolbar-featured" role="group" aria-label="Featured tools">
+          <button type="button" class="btn btn-featured" id="caseBoardBtn" onclick="openCaseBoard()" title="Connect evidence to claims; proof chart"><span class="btn-featured-icon" aria-hidden="true">◈</span>Case board</button>
+          <button type="button" class="btn btn-featured" id="mockTrialBtn" onclick="openMockTrial()" title="Practice against an AI jury, judge and opposing counsel"><span class="btn-featured-icon" aria-hidden="true">⚖</span>Mock trial</button>
+          <button type="button" class="btn btn-featured account-only" id="phoneUploadBtn" onclick="openPhoneUpload()" title="Scan a QR code and send photos from your phone"><span class="btn-featured-icon" aria-hidden="true">▣</span>Phone upload</button>
           </div>
           <div class="toolbar-group" role="group" aria-label="Save and share">
           <button type="button" class="btn" id="undoBtn" onclick="undoCaseChange()" disabled title="Nothing to undo">Undo</button>

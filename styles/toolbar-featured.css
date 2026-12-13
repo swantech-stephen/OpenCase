@@ -1,0 +1,5 @@
+/* The workspace toolbar's featured tools (case board, mock trial, phone upload): their own group, set apart
+   from the menus with an accent outline and an icon */
+.header-actions .btn-featured { display: inline-flex; align-items: center; gap: 6px; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.header-actions .btn-featured:hover { background: var(--accent-soft, var(--surface-2, var(--surface))); }
+.header-actions .btn-featured-icon { font-size: 1.05em; line-height: 1; }

@@ -1,4 +1,4 @@
-// Function Module: openPhoneUpload — Evidence → Add photos from phone (issue #204). Opens a 30-minute upload link
+// Function Module: openPhoneUpload — the toolbar's Phone upload button (issue #204). Opens a 30-minute upload link
 // on the server, shows it as a QR code to scan with the phone's camera, and while the dialog is open adds each
 // file the phone sends as evidence (handleFiles, like a file dropped on the page). Closing the dialog ends the link.
 const QR_LIB_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
