@@ -90,3 +90,43 @@ test("find response: a search waiting its turn can be stopped from the Subagents
   await expect(rfa1.locator(".find-response.is-none")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("#subagentPanel")).toHaveCount(0);
 });
+
+test("find response: the AI looks through the documents itself (list, skim, read), and its quote must be on a page it read", async ({ page }) => {
+  await fakeModel(page);
+  const toolsSeen = [];
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    if (!body.tools) return route.fallback();
+    const asked = body.messages[1].content;
+    const done = body.messages.filter(m => m.role === "tool").length;
+    toolsSeen.push(body.tools.map(t => t.function.name));
+    const call = (name, args) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${done}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }] });
+    const roof = /roof leaked/.test(asked);
+    const steps = [
+      call("list_documents", {}),
+      call("outline_document", { document: "Discovery 1" }),
+      call("read_pages", { document: "Discovery 1", pages: [2] }),
+      call("give_response", roof
+        ? { found: true, response: "Defendant objects as vague. Subject to the objection, denied.", status: "Denied", page: "Discovery 1, Pg 2", reason: "It follows Request No. 2." }
+        // A quote that isn't on the page it read is not used
+        : { found: true, response: "Defendant admits receiving everything.", status: "Admitted", page: "Discovery 1, Pg 2", reason: "Made up." })
+    ];
+    await new Promise(r => setTimeout(r, 300));
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(steps[Math.min(done, 3)]) });
+  });
+  await openApp(page);
+  await page.evaluate(setUp);
+  await page.evaluate(() => { caseData.documents[0].id = "Discovery 1"; normalizeCaseData(); saveCaseState(); renderAll(); });
+
+  const rfa2 = page.locator("#timelineList .timeline-item", { hasText: "roof leaked" });
+  const rfa1 = page.locator("#timelineList .timeline-item", { hasText: "Invoice #1042" });
+  await rfa2.getByRole("button", { name: "Find response" }).click();
+  // Its progress says what it is looking at
+  await expect(rfa2.locator(".find-response.is-running")).toContainText(/listing the documents|skimming Discovery 1|reading Discovery 1, Pg 2/);
+  await expect(rfa2.locator(".find-response.is-found")).toContainText("Subject to the objection, denied.", { timeout: 10_000 });
+  await expect(rfa2.locator(".find-response.is-found")).toContainText("Discovery 1, Pg 2");
+  expect(toolsSeen[0]).toEqual(["list_documents", "outline_document", "read_pages", "find_in_documents", "give_response"]);
+
+  await rfa1.getByRole("button", { name: "Find response" }).click();
+  await expect(rfa1.locator(".find-response.is-none")).toContainText("isn't word for word on any page it read", { timeout: 10_000 });
+});

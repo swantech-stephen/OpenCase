@@ -1,0 +1,301 @@
+// Shared module: DocBrowser
+// Lets the AI look through the case's documents the way a person does at a file cabinet, whatever their format:
+// list the documents by title (like `ls`), outline one (its headings and numbered items, page by page), read the
+// pages it picks, and search all of them for exact words (like `grep`). browse() runs that as a small tool loop
+// until the model calls its answer tool, and keeps every page it read, so what it quotes can be checked against
+// those pages. Used by Find response (find-item-response.js) and the chat agent's tools
+// (agent-tool-doc-browser.js). Pure logic (no DOM): the browser reaches it as window.DocBrowser, tests via require().
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.DocBrowser = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const isNode = typeof module === "object" && module.exports;
+  const store = () => (isNode ? require("./case-documents") : self.CaseDocs);
+  const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
+  const finder = () => (isNode ? require("./response-finder") : self.ResponseFinder);
+  const side = () => (isNode ? require("./party-side") : self.PartySide);
+
+  const MAX_READ_CHARS = 12000;   // page text returned in one read
+  const MAX_OUTLINE_PAGES = 40;   // pages outlined in one call
+  const MAX_HEADS = 8;            // headings listed per page
+  const MAX_HITS = 30;            // search hits returned
+  const MAX_STEPS = 10;           // tool calls before the model must answer
+
+  const str = v => (v == null ? "" : String(v));
+  const clip = (text, max) => { const t = str(text).replace(/\s+/g, " ").trim(); return t.length > max ? `${t.slice(0, max - 1)}…` : t; };
+  const pageText = pg => str(pg && (pg.rawText || pg.textExtract || pg.extractedText || pg.text));
+  const lines = text => str(text).split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+
+  // --- Documents ---------------------------------------------------------------------------------
+
+  /** Every document with pages, in the order a person would look: complaint, answer, discovery, exhibits. */
+  function documents(caseData) {
+    const S = store();
+    const out = [];
+    const add = (doc, ref, kind) => { if (doc && Array.isArray(doc.pages) && doc.pages.length) out.push({ ref, kind, doc }); };
+    add(S.complaint ? S.complaint(caseData) : null, "Complaint", "complaint");
+    add(S.answer(caseData), "Answer", "answer");
+    S.discovery(caseData).forEach((doc, i) => add(doc, refs().discoveryLabel(doc, i), "discovery"));
+    S.exhibits(caseData).forEach((doc, i) => add(doc, str(doc.id) || `Exhibit ${i + 1}`, "exhibit"));
+    return out;
+  }
+
+  const CAPTION = /^(?:in the\b|state of\b|county of\b|commonwealth\b|united states\b|civil action|case no|case number|file no|index no|docket|(?:plaintiffs?|defendants?|petitioners?|respondents?)[,.:;]?$|vs?\.?$|v\.$|[)(:§]+$|comes now|now comes)/i;
+  const TITLE_WORDS = /\b(?:responses?|answers?|interrogator|requests?|complaint|petition|motion|affidavit|notice|order|objections?|admissions?|production|deposition|subpoena|letter|declaration|brief|memorandum|summons|judgment|transcript|invoice|contract|agreement|report)\b/i;
+
+  /** A document's title as its first page states it ("DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST INTERROGATORIES"). */
+  function titleOf(doc) {
+    const top = lines(pageText(doc && doc.pages && doc.pages[0])).slice(0, 45);
+    const caps = l => /[A-Z]/.test(l) && l === l.toUpperCase() && /[A-Z]{3}/.test(l);
+    const ok = l => l.length >= 8 && l.length <= 160 && !CAPTION.test(l);
+    const title = top.find(l => ok(l) && caps(l) && TITLE_WORDS.test(l))
+      || top.find(l => ok(l) && TITLE_WORDS.test(l) && l.length <= 100)
+      || top.find(l => ok(l) && caps(l));
+    return clip(title || doc.userDesc || doc.description || "", 140);
+  }
+
+  /** The documents, like `ls`: [{ ref, kind, title, file, from, pages, opening }]. `kind` narrows the list. */
+  function list(caseData, { kind } = {}) {
+    const F = finder();
+    return documents(caseData).filter(d => !kind || d.kind === kind).map(d => {
+      const from = F.docSide(d.doc, caseData);
+      return {
+        ref: d.ref,
+        kind: d.kind,
+        title: titleOf(d.doc),
+        file: str(d.doc.sourceFile || d.doc.fileName || d.doc.name),
+        ...(d.doc.userDesc || d.doc.description ? { description: clip(d.doc.userDesc || d.doc.description, 160) } : {}),
+        ...(from.side ? { from: `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}` } : {}),
+        pages: d.doc.pages.length,
+        opening: clip(pageText(d.doc.pages[0]), 140)
+      };
+    });
+  }
+
+  /** The document a tool call names: its ref ("Discovery 2", "Answer", "Exhibit 3", "3"), id or file name. */
+  function find(caseData, wanted) {
+    const needle = str(wanted).trim().replace(/,?\s*(?:pg|page)\.?\s*\d+.*$/i, "").toLowerCase();
+    if (!needle) return null;
+    const all = documents(caseData);
+    const file = d => str(d.doc.sourceFile || d.doc.fileName || d.doc.name).toLowerCase();
+    return all.find(d => d.ref.toLowerCase() === needle || str(d.doc.id).toLowerCase() === needle)
+      || all.find(d => file(d) && file(d) === needle)
+      || all.find(d => /^\d+$/.test(needle) && d.kind === "exhibit" && d.ref.toLowerCase() === `exhibit ${needle}`)
+      || all.find(d => needle.length >= 3 && (file(d).includes(needle) || titleOf(d.doc).toLowerCase().includes(needle)))
+      || null;
+  }
+
+  const notFound = (caseData, wanted) => ({ error: `No document "${str(wanted)}". Documents: ${documents(caseData).map(d => d.ref).join(", ") || "none"}.` });
+
+  // --- Outline -----------------------------------------------------------------------------------
+
+  const HEADS = [
+    /^(?:(?:first|second|third|fourth|fifth|supplemental|amended)\s+)?(?:request(?:s)?(?:\s+for\s+(?:production|admission))?|interrogator(?:y|ies)|response|answer|objection|supplemental response)s?\b[^.]{0,40}?(?:no\.?|number|#)\s*\d+/i,
+    /^(?:count|claim|defen[cs]e|affirmative defen[cs]e)\s+[\divxlc]+\b/i,
+    /^\(?\d{1,3}[.)]\s+\S/,
+    /^(?:admitted|denied|objection)\b/i
+  ];
+  const isHead = l => l.length <= 160 && (HEADS.some(re => re.test(l)) || (l.length >= 8 && l.length <= 90 && l === l.toUpperCase() && /[A-Z]{4}/.test(l) && !CAPTION.test(l)));
+
+  /** What is on each page: its headings and numbered items, and how it starts. Like skimming a table of contents. */
+  function outline(caseData, wanted, { from, to } = {}) {
+    const d = find(caseData, wanted);
+    if (!d) return notFound(caseData, wanted);
+    const total = d.doc.pages.length;
+    const first = Math.max(1, parseInt(from, 10) || 1);
+    const last = Math.min(total, parseInt(to, 10) || total, first + MAX_OUTLINE_PAGES - 1);
+    const pages = [];
+    for (let n = first; n <= last; n++) {
+      const ls = lines(pageText(d.doc.pages[n - 1]));
+      const heads = ls.filter(isHead).slice(0, MAX_HEADS).map(l => clip(l, 90));
+      pages.push({ page: n, ...(heads.length ? { headings: heads } : {}), starts: ls.length ? clip(ls.join(" "), 120) : "(no text: a scan not read yet)" });
+    }
+    const out = { ref: d.ref, title: titleOf(d.doc), pageCount: total, pages };
+    if (last < total) out.more = `Outlined pages ${first}–${last}. Outline again from page ${last + 1} for the rest.`;
+    return out;
+  }
+
+  // --- Reading -----------------------------------------------------------------------------------
+
+  /** Page numbers from a list ([3, 4]), a string ("3-5, 8") or a from/to range. */
+  function pageNumbers({ pages, from, to }, total) {
+    const out = [];
+    const add = n => { if (n >= 1 && n <= total && !out.includes(n)) out.push(n); };
+    const parts = Array.isArray(pages) ? pages : str(pages).split(/\s*,\s*/).filter(Boolean);
+    parts.forEach(p => {
+      const m = str(p).match(/^(\d+)\s*(?:-|–|to)\s*(\d+)$/);
+      if (m) for (let n = +m[1]; n <= Math.min(+m[2], +m[1] + 60); n++) add(n);
+      else add(parseInt(p, 10));
+    });
+    if (!out.length) {
+      const a = Math.max(1, parseInt(from, 10) || 1);
+      const b = Math.min(total, parseInt(to, 10) || a);
+      for (let n = a; n <= b; n++) add(n);
+    }
+    return out;
+  }
+
+  /**
+   * The text of the pages asked for, each headed with the label a citation uses ("Discovery 2, Pg 3"). `read`
+   * lists those pages as { label, text, from } so the caller can check a quote against what was actually read.
+   */
+  function read(caseData, wanted, args = {}) {
+    const d = find(caseData, wanted);
+    if (!d) return { ...notFound(caseData, wanted), read: [] };
+    const from = finder().docSide(d.doc, caseData);
+    const fromText = from.side ? `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}` : "";
+    const nums = pageNumbers(args, d.doc.pages.length);
+    let text = "";
+    const got = [];
+    for (const n of nums) {
+      const body = pageText(d.doc.pages[n - 1]).trim();
+      const label = `${d.ref}, Pg ${n}`;
+      const block = `=== ${label} ===${fromText ? ` (from: ${fromText})` : ""}\n${body || "(no text on this page: a scan not read yet)"}\n\n`;
+      if (text && text.length + block.length > MAX_READ_CHARS) break;
+      text += block.length > MAX_READ_CHARS ? `${block.slice(0, MAX_READ_CHARS)}…\n` : block;
+      got.push({ label, text: body, from: fromText });
+    }
+    const out = { ref: d.ref, pageCount: d.doc.pages.length, text: text.trim(), read: got };
+    if (got.length < nums.length) out.more = `Stopped after ${got.length} page${got.length === 1 ? "" : "s"} to keep this short. Read page ${nums[got.length]} next.`;
+    if (!nums.length) out.error = `No such page. ${d.ref} has ${d.doc.pages.length} page${d.doc.pages.length === 1 ? "" : "s"}.`;
+    return out;
+  }
+
+  // --- Searching ---------------------------------------------------------------------------------
+
+  /** Lines that contain the words asked for, across every document (or one), with the page each is on. */
+  function search(caseData, query, { ref, max = MAX_HITS } = {}) {
+    const q = str(query).toLowerCase().replace(/[“”"]/g, "").trim();
+    if (!q) return { error: "Give the words to look for." };
+    const terms = q.split(/\s+/).filter(t => t.length > 1);
+    let docs = documents(caseData);
+    if (ref) { const d = find(caseData, ref); if (!d) return notFound(caseData, ref); docs = [d]; }
+    const hits = [];
+    let total = 0;
+    for (const d of docs) {
+      d.doc.pages.forEach((pg, i) => {
+        lines(pageText(pg)).forEach(l => {
+          const low = l.toLowerCase();
+          if (!(low.includes(q) || (terms.length > 1 && terms.every(t => low.includes(t))))) return;
+          total++;
+          if (hits.length < max) hits.push({ page: `${d.ref}, Pg ${i + 1}`, line: clip(l, 200) });
+        });
+      });
+    }
+    return { query: str(query), hits, total, ...(total > hits.length ? { more: `${total - hits.length} more lines match. Search for more exact words, or in one document.` } : {}) };
+  }
+
+  // --- Tools and the browsing loop ---------------------------------------------------------------
+
+  const fn = (name, description, properties, required = []) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
+  const TOOLS = [
+    fn("list_documents", "Lists the case's documents, like `ls`: each one's ref, title from its first page, who it is from when its title says so, page count and opening words. Start here.",
+      { kind: { type: "string", enum: ["complaint", "answer", "discovery", "exhibit"], description: "Only this kind of document." } }),
+    fn("outline_document", "Skims one document: for each page, its headings and numbered items (\"REQUEST NO. 3\", \"12. Denied.\") and how it starts. Use it to find the pages worth reading.",
+      { document: { type: "string", description: "The document's ref from list_documents, e.g. \"Discovery 2\" or \"Answer\"." }, fromPage: { type: "integer" }, toPage: { type: "integer" } }, ["document"]),
+    fn("read_pages", "Reads the full text of pages of one document, each headed with its citation label (\"Discovery 2, Pg 3\").",
+      { document: { type: "string" }, pages: { type: "array", items: { type: "integer" }, description: "Page numbers, e.g. [3, 4]." } }, ["document", "pages"]),
+    fn("find_in_documents", "Searches every document (or one) for exact words, like `grep`: the lines that contain them and the page each is on.",
+      { query: { type: "string", description: "Words that would appear on the page, e.g. \"REQUEST FOR ADMISSION NO. 4\" or a phrase from the request." }, document: { type: "string", description: "Only this document." } }, ["query"])
+  ];
+
+  const GUIDE = [
+    "You can look through the case's documents like files on a disk. Documents come in many formats, so don't guess where things are: look.",
+    "1. list_documents to see what there is. 2. outline_document on the likely ones to see what is on each page. 3. read_pages on the pages that look right, and the next page when a passage runs on. find_in_documents finds exact words in every document at once.",
+    "Read the page before you quote it. Only quote words from pages you have read."
+  ].join("\n");
+
+  /** Runs one browse tool. `seen` collects every page read, keyed by label. */
+  function runTool(caseData, name, args, seen) {
+    const a = args || {};
+    if (name === "list_documents") return { documents: list(caseData, { kind: a.kind }) };
+    if (name === "outline_document") return outline(caseData, a.document, { from: a.fromPage, to: a.toPage });
+    if (name === "find_in_documents") return search(caseData, a.query, { ref: a.document });
+    if (name === "read_pages") {
+      const r = read(caseData, a.document, { pages: a.pages, from: a.fromPage, to: a.toPage });
+      (r.read || []).forEach(p => seen && seen.set(p.label, p));
+      const { read: _pages, ...rest } = r;
+      return rest;
+    }
+    return { error: `Unknown tool ${name}.` };
+  }
+
+  /** A short line for what a tool call is doing, for progress messages. */
+  function describe(name, a = {}) {
+    if (name === "list_documents") return "listing the documents";
+    if (name === "outline_document") return `skimming ${str(a.document)}`;
+    if (name === "read_pages") return `reading ${str(a.document)}, Pg ${(Array.isArray(a.pages) ? a.pages : [a.pages]).filter(x => x != null).join(", ")}`;
+    if (name === "find_in_documents") return `searching for “${clip(a.query, 40)}”`;
+    return name;
+  }
+
+  /** JSON in a text reply ("```json {…} ```" or bare), or null. */
+  function jsonIn(text) {
+    const t = str(text).replace(/```(?:json)?/gi, "").trim();
+    const start = t.indexOf("{");
+    const end = t.lastIndexOf("}");
+    if (start < 0 || end <= start) return null;
+    try { return JSON.parse(t.slice(start, end + 1)); } catch { return null; }
+  }
+
+  const parseArgs = raw => { if (raw && typeof raw === "object") return raw; try { return JSON.parse(str(raw) || "{}"); } catch { return {}; } };
+
+  /**
+   * Lets the model browse until it calls the answer tool. `call(messages, tools)` sends one chat request and
+   * resolves with the assistant message ({ content, tool_calls }). Resolves with { answer, read, steps }: answer is
+   * the answer tool's arguments (null when the model never gave one), read the pages it read ({ label, text, from }).
+   * `seed` names likely pages so a weak model has somewhere to start; `stopped()` ends it early. With
+   * `nativeTools: false` (a provider that can't take tools) the tools are described in the prompt and the model
+   * replies with one JSON object per step, {"tool": …, "args": {…}}, instead of tool calls.
+   */
+  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true }) {
+    const seen = new Map();
+    const answerTool = fn(answer.name, answer.description, answer.schema.properties, answer.schema.required || Object.keys(answer.schema.properties));
+    const tools = [...TOOLS, answerTool];
+    const opening = [user, "", "Documents in the case:", JSON.stringify(list(caseData))];
+    if (seed && seed.length) opening.push("", `Pages that mention it most (a start, not the only place to look): ${seed.join(", ")}`);
+    const asJson = nativeTools ? "" : [
+      "",
+      "Each turn, reply with exactly one JSON object and nothing else: {\"tool\": \"<name>\", \"args\": {…}}. The tools:",
+      ...tools.map(t => `- ${t.function.name}(${Object.keys(t.function.parameters.properties).join(", ")}): ${t.function.description}`),
+      `The result of each comes back as the next message. Finish with {"tool": "${answer.name}", "args": {${Object.keys(answer.schema.properties).map(k => `"${k}": …`).join(", ")}}}.`
+    ].join("\n");
+    const messages = [
+      { role: "system", content: `${system}\n\n${GUIDE}\nWhen you are sure, call ${answer.name} with the result. If you have looked and it isn't there, call ${answer.name} saying so.${asJson}` },
+      { role: "user", content: opening.join("\n") }
+    ];
+    let steps = 0;
+    let nudged = false;
+    for (let turn = 0; turn < maxSteps + 2; turn++) {
+      if (stopped && stopped()) break;
+      if (steps >= maxSteps) messages.push({ role: "user", content: `That's enough looking. Call ${answer.name} now with what you found.` });
+      const msg = await call(messages, nativeTools ? (steps >= maxSteps ? [answerTool] : tools) : undefined);
+      let calls = (msg && Array.isArray(msg.tool_calls)) ? msg.tool_calls : [];
+      const json = calls.length ? null : jsonIn(msg && msg.content);
+      if (json && typeof json.tool === "string") calls = [{ id: `json_${turn}`, function: { name: json.tool, arguments: json.args || {} }, viaText: true }];
+      messages.push({ role: "assistant", content: (msg && msg.content) || null, ...(calls.length && !calls[0].viaText ? { tool_calls: calls } : {}) });
+      if (!calls.length) {
+        if (json) return { answer: json, read: [...seen.values()], steps };
+        if (nudged) break;
+        nudged = true;
+        messages.push({ role: "user", content: nativeTools ? `Use the tools: list_documents, outline_document, read_pages, find_in_documents, then ${answer.name}.` : `Reply with one JSON object: {"tool": "list_documents", "args": {}} or another tool.` });
+        continue;
+      }
+      for (const c of calls) {
+        const name = c.function && c.function.name;
+        const args = parseArgs(c.function && c.function.arguments);
+        if (name === answer.name) return { answer: args, read: [...seen.values()], steps };
+        steps++;
+        if (onStep) onStep(describe(name, args), name, args);
+        const result = runTool(caseData, name, args, seen);
+        if (c.viaText) messages.push({ role: "user", content: `Result of ${name}:\n${JSON.stringify(result)}` });
+        else messages.push({ role: "tool", tool_call_id: c.id || `call_${steps}`, content: JSON.stringify(result) });
+      }
+    }
+    return { answer: null, read: [...seen.values()], steps };
+  }
+
+  return { MAX_READ_CHARS, MAX_STEPS, TOOLS, GUIDE, documents, titleOf, list, find, outline, read, search, runTool, describe, browse, jsonIn };
+});

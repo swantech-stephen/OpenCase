@@ -146,3 +146,9 @@ test("accepting a found response links the page it came from and Bates pages it 
   RF.apply(caseData, "admissions", 0, { found: true, response: "Admitted.", status: "Admitted", page: "Answer, Pg 3" });
   assert.equal(caseData.timeline[0].event, "Defendant received the invoice. #[Exhibit 1] #[Answer, Pg 3]");
 });
+
+test("locateQuote finds the page a quote is on word for word, and nothing for a reworded one", () => {
+  const pages = [{ label: "A, Pg 1", text: "RESPONSE: Admitted." }, { label: "A, Pg 2", text: "RESPONSE: Defendant objects as\nvague. Subject to the objection, “denied.”" }];
+  assert.equal(RF.locateQuote(pages, "Defendant objects as vague. Subject to the objection, \"denied.\""), "A, Pg 2");
+  assert.equal(RF.locateQuote(pages, "Defendant denies it."), "");
+});

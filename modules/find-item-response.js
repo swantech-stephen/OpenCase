@@ -57,9 +57,17 @@ async function rfRun(item, job) {
     const direct = ResponseFinder.byParagraph(caseData, kind, idx);
     if (direct) { finish({ state: "found", suggestion: direct }); return; }
     const pages = ResponseFinder.candidatePages(caseData, kind, idx);
-    if (!pages.length) { finish({ state: "none", reason: "No page in the case's documents mentions this request. Upload the filed responses first." }); return; }
+    if (!DocBrowser.documents(caseData).length) { finish({ state: "none", reason: "The case has no documents to search. Upload the filed responses first." }); return; }
     await checkAiAvailability();
     if (!aiAvailable) { finish({ state: "error", reason: "No AI model is connected (AI settings)." }); return; }
+    // First the AI looks through the documents itself: lists them, skims and reads the ones it picks
+    const browsed = await rfBrowse(kind, idx, job, pages).catch(err => ({ error: err }));
+    if (job.stopped) { finish({ state: "none", reason: "Stopped." }); return; }
+    if (browsed.found) { finish({ state: "found", suggestion: browsed.found }); return; }
+    if (browsed.none) { finish({ state: "none", reason: browsed.none, searched: browsed.searched }); return; }
+    // The model couldn't browse (no tool use, or an error): send it the likeliest pages instead
+    job.activity = "";
+    if (!pages.length) { finish({ state: "none", reason: "No page in the case's documents mentions this request. Upload the filed responses first." }); return; }
     const number = ResponseFinder.numberOf(caseData, kind, idx);
     const reply = await streamFetchJSON({
       model: MODEL_NAME,
@@ -74,6 +82,31 @@ async function rfRun(item, job) {
   } catch (err) {
     finish({ state: job.stopped ? "none" : "error", reason: job.stopped ? "Stopped." : (err && err.message ? err.message : "AI error") });
   }
+}
+
+/**
+ * The AI browses the case's documents for the response (DocBrowser, browse-documents.js). Resolves with
+ * { found: suggestion } or { none: reason, searched } when it answered, or {} when it never did.
+ */
+async function rfBrowse(kind, idx, job, likely) {
+  const [system, user] = ResponseFinder.buildMessages(caseData, kind, idx, []);
+  const schema = ResponseFinder.buildSchema(kind).json_schema.schema;
+  const out = await browseDocuments({
+    system: system.content.replace(/\nReply with JSON only\.$/, ""),
+    user: user.content.trim(),
+    seed: likely.map(p => p.label),
+    answer: { name: "give_response", description: "Gives the response you found, copied word for word, or found: false when no document has it.", schema },
+    stopped: () => !!job.stopped,
+    onStep: (text) => { job.activity = text; rfRerender(kind); }
+  });
+  if (!out.answer) return {};
+  const searched = out.read.map(p => p.label);
+  // Only pages it actually read count; the quote must be on one of them, word for word
+  const reply = ResponseFinder.normalizeReply(out.answer, kind, out.read);
+  if (!reply.found) return { none: reply.reason, searched };
+  const page = ResponseFinder.locateQuote(out.read, reply.response, reply.page);
+  if (!page) return out.read.length ? { none: "The AI's quote isn't word for word on any page it read, so it wasn't used.", searched } : {};
+  return { found: { ...reply, page } };
 }
 
 /** Writes the suggestion to the request. */
@@ -112,7 +145,7 @@ window.findResponseHtml = function findResponseHtml(category, idx, item) {
   if (!job) return "";
   const close = `<button type="button" class="btn-action btn-icon" onclick="dismissFoundResponse('${category}', ${idx})" title="Dismiss">✕</button>`;
   if (job.state === "queued") return `<div class="find-response is-waiting" role="status"><span class="find-response-dot"></span> Waiting for a free subagent…</div>`;
-  if (job.state === "running") return `<div class="find-response is-running" role="status"><span class="find-response-dot"></span> Subagent ${job.agent} · searching the case's documents…</div>`;
+  if (job.state === "running") return `<div class="find-response is-running" role="status"><span class="find-response-dot"></span> Subagent ${job.agent} · ${job.activity ? esc(job.activity) : "searching the case's documents"}…</div>`;
   if (job.state === "none" || job.state === "error") {
     return `<div class="find-response ${job.state === "error" ? "is-error" : "is-none"}" role="status">
       <span>${job.state === "error" ? "Couldn't search" : "No response found"}: ${esc(job.reason || "")}${job.searched ? ` <span class="find-response-muted">(read ${job.searched.map(esc).join(", ")})</span>` : ""}</span>${close}</div>`;
