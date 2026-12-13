@@ -456,3 +456,8 @@ import "./agent-tool-read-filings.js";
 import './filing-check.js';
 import './check-filings.js';
 import './agent-tool-filing-check.js';
+import './deadline-rules.js';
+import './set-deadline-service.js';
+import './render-deadlines.js';
+import './open-deadlines.js';
+import './agent-tool-deadlines.js';

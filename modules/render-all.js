@@ -10,6 +10,7 @@ window.renderAllNow = function renderAllNow() {
   renderClerkCalendar();
   renderNextSteps();
   renderActionItems();
+  renderDeadlines();
   renderCaseInfo();
   renderTimeline();
   renderCounts();
