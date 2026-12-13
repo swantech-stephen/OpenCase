@@ -7,6 +7,7 @@ const cookieParser = require('cookie-parser');
 const fs = require('fs');
 const crypto = require('crypto');
 const AIProviders = require('./modules/ai-providers');
+const LmStudioPool = require('./modules/lm-studio-pool');
 const FreeLaw = require('./modules/freelaw');
 const CaseMembers = require('./modules/case-members');
 const DemoCases = require('./modules/demo-cases');
@@ -1619,6 +1620,12 @@ function cleanAiConfig(input) {
     const entry = {};
     if (typeof src.model === 'string') entry.model = src.model.trim().slice(0, 200);
     if ((id === 'custom' || id === 'lmstudio') && typeof src.baseUrl === 'string') entry.baseUrl = src.baseUrl.trim().slice(0, 500);
+    if (id === 'lmstudio') {
+      // More LM Studio servers, each with how many requests it takes at once
+      const pool = LmStudioPool.clean(src);
+      if (pool.parallel !== undefined) entry.parallel = pool.parallel;
+      entry.servers = pool.servers;
+    }
     out[id] = entry;
   }
   return out;
@@ -1662,6 +1669,10 @@ app.put('/api/ai/settings', requireAuth, async (req, res) => {
     if (nextConfig.lmstudio.baseUrl) {
       const problem = checkEndpointUrl(AIProviders.lmStudioBase(nextConfig.lmstudio.baseUrl));
       if (problem) return res.status(400).json({ error: problem.replace('The endpoint', 'The LM Studio address').replace('the endpoint', 'the LM Studio address') });
+    }
+    for (const srv of nextConfig.lmstudio.servers || []) {
+      const problem = checkEndpointUrl(AIProviders.lmStudioBase(srv.baseUrl));
+      if (problem) return res.status(400).json({ error: `${srv.baseUrl}: ${problem.replace('The endpoint', 'the LM Studio address').replace('the endpoint', 'the LM Studio address')}` });
     }
     if (provider === 'custom' && !nextConfig.custom.baseUrl) return res.status(400).json({ error: 'Enter the endpoint address for the custom provider.' });
 

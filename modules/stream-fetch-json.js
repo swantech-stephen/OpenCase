@@ -8,7 +8,7 @@ window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle) {
 
   let res;
   try {
-    res = await fetch(LM_STUDIO_URL, {
+    res = await lmStudioFetch("/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)

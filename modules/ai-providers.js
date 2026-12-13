@@ -432,7 +432,8 @@
   function lmStudioBase(input) {
     let url = String(input || "").trim();
     if (!url) return PROVIDERS.lmstudio.defaultBaseUrl;
-    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = "http://" + url;
+    // A bare address ("192.168.1.20") is LM Studio's usual http on port 1234
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = "http://" + (/^(?:\[[^\]]+\]|[^/:]+)(?:\/|$)/.test(url) ? url.replace(/^(\[[^\]]+\]|[^/:]+)/, "$1:1234") : url);
     url = trimSlash(url).replace(/\/(chat\/completions|models)$/, "");
     try {
       const u = new URL(url);

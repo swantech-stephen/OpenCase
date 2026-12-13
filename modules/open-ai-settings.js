@@ -33,6 +33,16 @@ window.openAiSettings = async function openAiSettings() {
         <input id="aiBaseUrl" class="field-input" type="text" inputmode="url" placeholder="https://example.com/v1" autocomplete="off" spellcheck="false">
         <span id="aiUrlHint" class="panel-hint"></span>
       </label>
+      <fieldset id="lmServers" class="lm-servers">
+        <legend>More LM Studio servers</legend>
+        <p class="panel-hint">Other computers running LM Studio, used together with the one above. Each AI request goes to the least busy server with room, and one that stops answering is skipped. Subagents then run as many at once as the servers take together, in place of the limit below. Load the same model on each, and turn on Serve on Local Network and Enable CORS in LM Studio.</p>
+        <div id="lmMainAtOnceRow" class="lm-server-row">
+          <span class="lm-server-address">The address above</span>
+          <label class="lm-server-at-once">At once <input id="lmMainAtOnce" class="field-input" type="number" min="1" max="${LmStudioPool.MAX_AT_ONCE}" step="1" inputmode="numeric"></label>
+        </div>
+        <div id="lmServerRows"></div>
+        <button type="button" id="lmAddServer" class="btn">+ Add a server</button>
+      </fieldset>
       <label class="field">
         <span class="field-label">Model</span>
         <input id="aiModel" class="field-input" type="text" list="aiModelList" autocomplete="off" spellcheck="false">
@@ -78,6 +88,39 @@ window.openAiSettings = async function openAiSettings() {
   const $ = (id) => dialog.querySelector("#" + id);
   const providerEl = $("aiProvider"), modelEl = $("aiModel"), keyEl = $("aiKey"), urlEl = $("aiBaseUrl");
   const resultEl = $("aiTestResult");
+
+  // Extra LM Studio servers: one row each (address, how many requests at once)
+  const serverRowHtml = (srv = {}) => `
+    <div class="lm-server-row">
+      <input class="field-input lm-server-url" type="text" inputmode="url" placeholder="192.168.1.21:1234" autocomplete="off" spellcheck="false" aria-label="Server address" value="${esc(srv.baseUrl || "")}">
+      <label class="lm-server-at-once">At once <input class="field-input lm-server-parallel" type="number" min="1" max="${LmStudioPool.MAX_AT_ONCE}" step="1" inputmode="numeric" value="${esc(String(srv.parallel || LmStudioPool.DEFAULT_AT_ONCE))}"></label>
+      <button type="button" class="btn lm-server-remove" title="Remove this server" aria-label="Remove this server">✕</button>
+    </div>`;
+  const syncServerRows = () => {
+    const rows = $("lmServerRows").children.length;
+    $("lmMainAtOnceRow").style.display = rows ? "" : "none";
+    $("lmAddServer").disabled = rows >= LmStudioPool.MAX_SERVERS;
+  };
+  const fillServers = (cfg = {}) => {
+    $("lmServerRows").innerHTML = (cfg.servers || []).map(serverRowHtml).join("");
+    $("lmMainAtOnce").value = cfg.parallel || LmStudioPool.DEFAULT_AT_ONCE;
+    syncServerRows();
+  };
+  const readServers = () => [...$("lmServerRows").children].map(row => ({
+    baseUrl: row.querySelector(".lm-server-url").value.trim(),
+    parallel: parseInt(row.querySelector(".lm-server-parallel").value, 10) || LmStudioPool.DEFAULT_AT_ONCE
+  })).filter(srv => srv.baseUrl);
+  $("lmAddServer").addEventListener("click", () => {
+    $("lmServerRows").insertAdjacentHTML("beforeend", serverRowHtml());
+    syncServerRows();
+    $("lmServerRows").lastElementChild.querySelector("input").focus();
+  });
+  $("lmServerRows").addEventListener("click", e => {
+    const btn = e.target.closest(".lm-server-remove");
+    if (!btn) return;
+    btn.closest(".lm-server-row").remove();
+    syncServerRows();
+  });
   $("aiAutoRun").checked = aiAutoRunEnabled();
   $("ocrAuto").checked = ocrAutoEnabled();
   const limits = agentLimits();
@@ -107,6 +150,10 @@ window.openAiSettings = async function openAiSettings() {
     if (!p) return;
     draft.config[p] = { ...(draft.config[p] || {}), model: modelEl.value.trim() };
     if (p === "custom" || p === "lmstudio") draft.config[p].baseUrl = urlEl.value.trim();
+    if (p === "lmstudio") {
+      draft.config[p].servers = readServers();
+      draft.config[p].parallel = parseInt($("lmMainAtOnce").value, 10) || LmStudioPool.DEFAULT_AT_ONCE;
+    }
     if (keyEl.value.trim()) { draft.keys[p] = keyEl.value.trim(); delete draft.removeKey[p]; }
   };
 
@@ -128,6 +175,8 @@ window.openAiSettings = async function openAiSettings() {
     $("aiKeyActions").style.display = needsKey && savedKey ? "" : "none";
 
     urlEl.value = (draft.config[p] && draft.config[p].baseUrl) || "";
+    $("lmServers").style.display = p === "lmstudio" ? "" : "none";
+    if (p === "lmstudio") fillServers(draft.config[p] || {});
     modelEl.value = (draft.config[p] && draft.config[p].model) || meta.defaultModel;
     modelEl.placeholder = p === "custom" ? "Model name your server expects" : meta.defaultModel;
 
@@ -170,6 +219,26 @@ window.openAiSettings = async function openAiSettings() {
         if (!res.ok) throw new Error(`LM Studio answered with HTTP ${res.status}.`);
         models = AIProviders.parseModels("lmstudio", await res.json());
         modelFound = !model || !models.length || models.includes(model);
+        // Each extra server must answer and have the model too
+        const extra = LmStudioPool.servers(draft.config.lmstudio).slice(1);
+        if (extra.length) {
+          const checks = await Promise.all(extra.map(async srv => {
+            try {
+              const r = await fetch(srv.base + "/models", { signal: AbortSignal.timeout(4000) });
+              if (!r.ok) return `${srv.base}: HTTP ${r.status}`;
+              const list = AIProviders.parseModels("lmstudio", await r.json());
+              return model && list.length && !list.includes(model) ? `${srv.base}: "${model}" isn't loaded` : "";
+            } catch { return `${srv.base}: not reachable`; }
+          }));
+          const bad = checks.filter(Boolean);
+          if (providerEl.value !== p) return;
+          $("aiModelList").innerHTML = models.map(m => `<option value="${esc(m)}"></option>`).join("");
+          if (!modelFound) setResult(`Connected, but "${model}" isn't in the list of models. Pick one from the Model field.`, false);
+          else if (bad.length) setResult(`The main server works, but ${bad.length} of ${extra.length} more ${extra.length === 1 ? "server doesn't" : "servers don't"}: ${bad.join("; ")}.`, false);
+          else setResult(`Connected to all ${extra.length + 1} servers. They take ${LmStudioPool.capacity(LmStudioPool.servers(draft.config.lmstudio))} requests at once.`, true);
+          modelSuggestions[p] = models;
+          return;
+        }
       } else {
         const res = await fetch("/api/ai/test", {
           method: "POST",

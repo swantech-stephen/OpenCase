@@ -3,15 +3,7 @@ window.checkAiAvailability = async function checkAiAvailability() {
   await fetchAiSettings();
   const usingLocal = aiSettings.provider === "lmstudio";
   if (usingLocal) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2000);
-      const res = await fetch(LM_STUDIO_URL.replace(/\/chat\/completions$/, "/models"), { signal: controller.signal });
-      clearTimeout(timer);
-      aiAvailable = res.ok;
-    } catch {
-      aiAvailable = false;
-    }
+    aiAvailable = await lmStudioReachable();
   } else {
     // Cloud providers are not pinged on every load; "Test connection" in AI settings checks the key
     aiAvailable = cloudProviderConfigured();
