@@ -37,8 +37,17 @@
     { id: "our-responses", group: "Discovery", label: "Draft our responses", tools: ["suggest_responses"],
       description: "Drafts our responses to their requests from the case; you keep the ones you want.",
       prompt: "Draft our responses to their [interrogatories] from the case's counts, chronology and exhibits, and suggest them for review." },
+    { id: "find-responses", group: "Discovery", label: "Find missing responses", tools: ["find_responses"],
+      description: "Presses Find response on every request still without one, as subagents; the suggestions show under each request for you to accept.",
+      prompt: "Find the responses to every request for admission, interrogatory and request for production that still has none, using find_responses, and tell me what was found and what is still missing." },
+    { id: "read-filings", group: "Discovery", label: "Read the complaint and answer", tools: ["ingest_complaint", "read_answer"],
+      description: "Ingests the complaint into facts and counts, then reads the answer against them; you review each step.",
+      prompt: "Ingest the complaint, then read the answer, and tell me which facts were admitted, which were denied and which are still pending." },
 
     // Producing documents
+    { id: "privilege-check", group: "Producing documents", label: "Privilege check", tools: ["check_privilege"],
+      description: "Lists the exhibits that may be privileged and why, so you can decide before producing.",
+      prompt: "Run the privilege check and tell me which exhibits may be privileged, why, and which still need a decision." },
     { id: "match-rfps", group: "Producing documents", label: "Match evidence to their RFPs", chip: true, tools: ["suggest_exhibits_for_request"],
       description: "Reads their requests for production and suggests the exhibits that answer each, with a reason. You accept or reject them in Produce evidence.",
       prompt: "Read their requests for production and the evidence, and suggest the exhibits that answer each request, with a reason for each. Don't explain your choices in the chat (the reasons show with each suggestion): when you've made the suggestions, reply only \"Done.\" and, if any, which requests have nothing responsive." },
@@ -73,6 +82,9 @@
     { id: "board-review", group: "Case board", label: "Accept board suggestions", tools: ["review_board_suggestions", "remove_board_link"],
       description: "Accepts or rejects the agent's dashed suggestions on the case board.",
       prompt: "Accept your suggested connections on the case board for [Count 1]." },
+    { id: "board-suggest", group: "Case board", label: "Suggest connections for a card", tools: ["suggest_board_connections"],
+      description: "Presses ⇄ on a card: links its #tags, then asks about every other card, one subagent per batch.",
+      prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // People, depositions, damages
     { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],

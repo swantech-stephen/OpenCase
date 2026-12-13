@@ -4,8 +4,15 @@ const assert = require("node:assert/strict");
 const S = require("../modules/agent-skills");
 const ChatAgent = require("../modules/chat-agent");
 
+// Tools other modules register (agent-tool-*.js) are browser code, so their names are read from the files
+const fs = require("node:fs");
+const path = require("node:path");
+const dir = path.join(__dirname, "..", "modules");
+const registered = fs.readdirSync(dir).filter(f => /^agent-tool-(?!registry).*\.js$/.test(f))
+  .flatMap(f => [...fs.readFileSync(path.join(dir, f), "utf8").matchAll(/\bname: "([a-z_]+)"/g)].map(m => m[1]));
+
 test("every agent action tool has a skill, and every skill names real tools", () => {
-  const actions = ChatAgent.ACTION_TOOLS.map(t => t.function.name);
+  const actions = [...ChatAgent.ACTION_TOOLS.map(t => t.function.name), ...registered];
   const used = new Set(S.list().flatMap(s => s.tools));
   assert.deepEqual(actions.filter(a => !used.has(a)), [], "action tools without a skill");
   assert.deepEqual([...used].filter(t => !actions.includes(t)), [], "skills naming tools that don't exist");
