@@ -47,15 +47,25 @@ window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KIND
         try {
           const idx = listOf(kind).indexOf(item);
           if (idx < 0 || job.stopped()) return;
-          const pages = FilingCheck.pagesFor(caseData, kind, idx);
-          if (!pages.length) { state.unread++; return; }
-          const reply = await streamFetchJSON({
-            model: MODEL_NAME,
-            messages: FilingCheck.buildMessages(caseData, kind, idx, pages),
-            temperature: 0,
-            response_format: FilingCheck.buildSchema()
-          }, `Checking ${label} against the filings`);
+          const likely = FilingCheck.pagesFor(caseData, kind, idx);
+          // The subagent looks through the filings itself: lists them, skims the likely ones, reads what it picks
+          const browsed = await fcBrowse(kind, idx, likely, job).catch(() => null);
           if (job.stopped()) return;
+          let reply, pages;
+          if (browsed) ({ reply, pages } = browsed);
+          else {
+            // The model couldn't browse: send it the likeliest pages instead
+            if (!likely.length) { state.unread++; return; }
+            pages = likely;
+            reply = await streamFetchJSON({
+              model: MODEL_NAME,
+              messages: FilingCheck.buildMessages(caseData, kind, idx, pages),
+              temperature: 0,
+              response_format: FilingCheck.buildSchema()
+            }, `Checking ${label} against the filings`);
+            if (job.stopped()) return;
+          }
+          if (!pages.length) { state.unread++; return; }
           FilingCheck.findingsFromReply(caseData, kind, idx, reply, pages)
             // The rules already said it: don't say it twice
             .filter(f => !findings.some(g => g.item === item && g.field === f.field && g.proposed === f.proposed))
@@ -77,6 +87,25 @@ window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KIND
   fcNotify();
   return { findings, checked: items.length, unread: state.unread, stopped: state.stopped, note };
 };
+
+/**
+ * One item checked by browsing (DocBrowser, browse-documents.js): the model lists the documents, skims and reads
+ * the filings it picks, then reports. Resolves with { reply, pages } (pages: the filed pages it read, the only
+ * ones its quotes are checked against), or null when it never reported.
+ */
+async function fcBrowse(kind, idx, likely, job) {
+  const [system, user] = FilingCheck.buildMessages(caseData, kind, idx, []);
+  const out = await browseDocuments({
+    system: system.content.replace("From the pages below:", "Look through the filings for it. Only the complaint, the answer and the discovery documents are filings; exhibits are not. Then report:"),
+    user: user.content.trim(),
+    seed: likely.map(p => p.label),
+    answer: { name: "report_check", description: "Reports what the filings say about this item.", schema: FilingCheck.buildSchema().json_schema.schema },
+    stopped: () => job.stopped()
+  });
+  if (!out.answer) return null;
+  const filed = new Set(FilingCheck.filedPages(caseData).map(p => p.label.toLowerCase()));
+  return { reply: out.answer, pages: out.read.filter(p => filed.has(p.label.toLowerCase())) };
+}
 
 window.stopFilingCheck = function stopFilingCheck() {
   if (filingCheckState) filingCheckState.stopped = true;
