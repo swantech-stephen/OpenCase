@@ -446,6 +446,7 @@ import "./agent-pool.js";
 import "./agent-tool-registry.js";
 import "./subagent-panel.js";
 import "./agent-tool-find-responses.js";
+import "./agent-tool-propose-responses.js";
 import "./agent-tool-doc-browser.js";
 import "./agent-tool-board-suggest.js";
 import "./agent-tool-privilege-check.js";

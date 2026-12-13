@@ -93,3 +93,31 @@ test("a subagent given only find_responses uses it from inside the pool, and acc
   expect(await page.evaluate(() => [caseData.timeline[1].response, caseData.timeline[1].status, caseData.timeline[1].responseSource])).toEqual(["Denied.", "Denied", "Defendant's Responses, Pg 2"]);
   await expect(page.locator("#subagentPanel")).toHaveCount(0);
 });
+
+test("responses the agent finds while reading wait under their requests; one not word for word is sent back", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(setUp);
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  let toolResult = null;
+  model.script = (toolResults, body) => {
+    if (toolResults === 0) return sse.toolCalls([["propose_responses", { kind: "admissions", responses: [
+      { number: 2, response: "Denied.", status: "Denied", page: "Defendant's Responses, Pg 2", reason: "Follows Request No. 2." },
+      { number: 1, response: "Defendant admits everything.", status: "Admitted", page: "Defendant's Responses, Pg 1" }
+    ] }]]);
+    toolResult = JSON.parse(body.messages[body.messages.length - 1].content);
+    return sse.text("One response is waiting for you.");
+  };
+  await page.fill("#chatInput", "Find their responses to our requests for admission");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+
+  expect(toolResult.suggested).toBe(1);
+  expect(toolResult.rejected.map(r => r.number)).toEqual([1]);
+  await expect(page.locator("#chatMessages .chat-step")).toContainText([/Suggested 1 response to facts: review each under its request \(1 not word for word, sent back\)/]);
+  const rfa2 = page.locator("#timelineList .timeline-item", { hasText: "roof leaked" });
+  await expect(rfa2.locator(".find-response.is-found")).toContainText("Denied.");
+  await rfa2.getByRole("button", { name: "Accept" }).click();
+  expect(await page.evaluate(() => [caseData.timeline[1].response, caseData.timeline[1].responseSource])).toEqual(["Denied.", "Defendant's Responses, Pg 2"]);
+});
