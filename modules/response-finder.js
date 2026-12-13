@@ -275,6 +275,24 @@
     return { found: true, response, status, page: label, reason };
   }
 
+  /**
+   * The label of the page a quote is on, word for word (spacing, line breaks and curly quotes aside): the page
+   * named first, then the others. "" when no page has it, so a quote the AI reworded isn't taken for the filing's.
+   */
+  function locateQuote(pages, quote, prefer) {
+    const flat = t => str(t).replace(/[“”]/g, "\"").replace(/[‘’]/g, "'").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
+    const q = flat(quote);
+    if (!q) return "";
+    const probe = q.length > 80 ? q.slice(0, 80) : q;
+    const ordered = [...(pages || [])].sort((a, b) => (b.label === prefer) - (a.label === prefer));
+    const hit = ordered.find(p => flat(p.text).includes(probe));
+    if (hit) return hit.label;
+    // A quote that runs onto the next page: its start is on one page
+    const start = q.slice(0, Math.min(40, q.length));
+    const run = q.length > 40 && ordered.find(p => flat(p.text).includes(start));
+    return run ? run.label : "";
+  }
+
   /** Writes an accepted suggestion to the request, replacing what was there. Returns false if it is gone. */
   function apply(caseData, kind, index, suggestion) {
     const item = (caseData[kindInfo(kind).listKey] || [])[index];
@@ -329,5 +347,5 @@
     return added;
   }
 
-  return { MAX_PAGES, kindInfo, numberOf, complaintParagraphOf, byParagraph, referencesOf, linkReferences, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, apply };
+  return { MAX_PAGES, kindInfo, numberOf, complaintParagraphOf, byParagraph, referencesOf, linkReferences, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, locateQuote, apply };
 });
