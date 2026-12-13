@@ -88,6 +88,40 @@ test("the agent runs check_filings, passes on the question, and leaves the fixes
   expect(toolResult.questions).toEqual([{ item: "Request for admission No. 2", question: "The case file calls this request 2; check it wasn't served as request 3." }]);
   await expect(page.locator("#chatMessages .chat-step")).toContainText([/Checked 2 items against the filings: 3 fixes, 1 question/]);
   expect(await page.evaluate(() => caseData.timeline[0].status)).toBe("Denied");
+
+  // The step's Review button opens what the agent found, without checking again
+  const before = seen.length;
+  await page.locator("#chatMessages .chat-step").getByRole("button", { name: "Review" }).click();
+  const dlg = page.locator("dialog .filing-check");
+  await expect(dlg.locator(".filing-check-item")).toHaveCount(4);
+  await dlg.locator(".filing-check-item").nth(0).getByRole("button", { name: "Accept" }).click();
+  expect(await page.evaluate(() => caseData.timeline[0].status)).toBe("Admitted");
+  await expect(dlg.locator(".filing-check-item")).toHaveCount(3);
+  await page.getByRole("button", { name: "Done" }).click();
+  // So does Case → Check against filings while findings still wait; Check again runs a new check
+  await page.locator("summary", { hasText: "Case" }).click();
+  await page.getByRole("button", { name: /Check against filings/ }).click();
+  await expect(dlg.locator(".filing-check-item")).toHaveCount(3);
+  expect(seen.length).toBe(before);
+  await page.locator("dialog[open]").getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("dialog .filing-check .filing-check-progress")).toContainText("Checked 2 items", { timeout: 15_000 });
+  expect(seen.length).toBe(before + 2);
+});
+
+test("check against filings from two subagents at once: the second waits for the first, and neither loses the other's findings", async ({ page }) => {
+  await fakeModel(page);
+  const seen = [];
+  await routeChecker(page, seen);
+  await openApp(page);
+  await page.evaluate(setUp);
+  await page.evaluate(() => { caseData.interrogatories = [{ text: "State yur name.", response: "", servedBy: "PLAINTIFF", number: 1 }, { text: "State yur name.", response: "", servedBy: "PLAINTIFF", number: 2 }]; saveCaseState(); });
+  const [a, b] = await page.evaluate(() => Promise.all([runFilingCheck({ kinds: ["admissions"] }), runFilingCheck({ kinds: ["interrogatories"] })])
+    .then(rs => rs.map(r => r.findings.map(f => f.kind))));
+  expect(a.length).toBeGreaterThan(0);
+  expect(a.every(k => k === "admissions")).toBe(true);
+  expect(b.every(k => k === "interrogatories")).toBe(true);
+  const kinds = await page.evaluate(() => [...new Set(filingCheckFindings.map(f => f.kind))].sort());
+  expect(kinds).toContain("admissions");
 });
 
 test("check against filings: each subagent looks through the filings itself (list, skim, read) and its quotes are checked against the pages it read", async ({ page }) => {
