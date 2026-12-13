@@ -374,6 +374,10 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
 - **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
 
+## Motion builder
+
+**Motions & trial → Motion builder** drafts a motion to compel, to dismiss, in limine, or for summary judgment from your case. Every fact in it cites a page in the case (citations that point at nothing are left out), and it may only cite the rules and statutes in your law library for that motion; any other law the AI writes is listed for you to check. The citation check runs on the draft, which opens in the editor. The agent can do the same with `draft_motion`. Always read and fix the draft before you file it.
+
 ## Your judge
 
 **Motions & trial → Your judge** helps you learn how the judge on your case works.

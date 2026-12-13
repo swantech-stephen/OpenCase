@@ -456,3 +456,6 @@ import "./agent-tool-read-filings.js";
 import './filing-check.js';
 import './check-filings.js';
 import './agent-tool-filing-check.js';
+import './motion-builder.js';
+import './open-motion-builder.js';
+import './agent-tool-motion-builder.js';

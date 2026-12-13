@@ -27,6 +27,10 @@
       description: "Runs OCR on scanned pages that have no text yet, so search and the agent can read them.",
       prompt: "Read the scanned pages in the case that don't have text yet (OCR), then tell me which documents had scans and anything hard to read." },
 
+    { id: "motion-builder", group: "Review the case", label: "Draft a motion", tools: ["draft_motion"],
+      description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
+      prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
+
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
