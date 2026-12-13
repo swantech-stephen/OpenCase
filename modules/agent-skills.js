@@ -27,6 +27,10 @@
       description: "Runs OCR on scanned pages that have no text yet, so search and the agent can read them.",
       prompt: "Read the scanned pages in the case that don't have text yet (OCR), then tell me which documents had scans and anything hard to read." },
 
+    { id: "clip-recording", group: "Review the case", label: "Clip a recording", tools: ["clip_recording"],
+      description: "Clips part of an audio or video exhibit, with captions from its transcript, as a new exhibit with a certificate.",
+      prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
+
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",

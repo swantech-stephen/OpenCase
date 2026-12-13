@@ -224,6 +224,8 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     panel.append(info);
 
     const readOnly = !!window.isSharedReadOnly;
+    // Clip part of it, with captions, as a new exhibit with a certificate (issue #277)
+    if (kind === "exhibit" && !readOnly && url) panel.append(clipControls({ page, player, exhibit: src.item }));
     const fieldId = `pvTranscript${Date.now()}`;
     const label = document.createElement("label");
     label.className = "field-label";
