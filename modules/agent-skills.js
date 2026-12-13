@@ -50,6 +50,9 @@
     { id: "check-filings", group: "Discovery", label: "Check against the filings", chip: true, tools: ["check_filings"],
       description: "Compares every request, response and complaint fact with the filed documents and asks you about anything that doesn't match or make sense.",
       prompt: "Check the case against the filed documents. Tell me what doesn't match, ask me about anything that doesn't make sense, and don't change anything until I say so." },
+    { id: "filings", group: "Discovery", label: "What's been filed", tools: ["get_filings"],
+      description: "Lists the documents recorded as filed (from the file-stamped copies attached in E-file), what isn't filed yet, and the court's e-filing sites.",
+      prompt: "What have we filed so far, what drafts haven't been filed yet, and where do I e-file in this court?" },
 
     // Producing documents
     { id: "privilege-check", group: "Producing documents", label: "Privilege check", tools: ["check_privilege"],
