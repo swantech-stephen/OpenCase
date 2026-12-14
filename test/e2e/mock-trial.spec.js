@@ -173,3 +173,91 @@ test("full trial: pause after each stage and continue", async ({ page }) => {
   await expect(ui.getByRole("button", { name: /Continue: opening statements/i })).toBeVisible({ timeout: 30000 });
   await expect(ui.locator(".mt-transcript")).toContainText("The court calls");
 });
+
+test("full trial, you argue your side: strikes, opening, questions, an exhibit, an objection, closing, verdict", async ({ page }) => {
+  const asked = [];
+  let theirQuestions = 0;
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    asked.push(name);
+    let out;
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "The defense will show the wolf was never there." };
+    else if (name === "mock_trial_examine") out = { objection: true, ground: "Leading", sustained: false, ruling: "Overruled. It's a fair question.", answer: "I saw the wolf huff and puff." };
+    else if (name === "mock_trial_ruling") out = { granted: true, ruling: "Sustained. The jury will disregard the answer." };
+    else if (name === "mock_trial_question") out = theirQuestions++ === 0 ? { question: "Isn't it true you were asleep?", answer: "No.", done: false } : { question: "", answer: "", done: true };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    else if (name === "mock_trial_ballot") out = { votes: ["Count 1", "Count 2", "Count 3", "Count 4"].map(c => ({ claim: c, finding: "proven", confidence: 4, reason: "ok" })), persuasive: [], weak: [], thoughts: "" };
+    else out = {};
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await ui.getByLabel("Number of jurors").selectOption("6");
+  // One witness a side keeps the test short
+  for (const name of ["Percival Porcino", "Pip Porcino"]) await ui.getByLabel(`Who calls ${name}`).selectOption("");
+  await ui.getByRole("radio", { name: /You: practice being the attorney/ }).check();
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+
+  // Jury selection: strike one juror
+  const turn = ui.locator(".mt-turn");
+  await expect(turn).toContainText("Your turn: jury selection");
+  const first = ui.locator("input[name=mtStrike]").first();
+  const struckId = await first.getAttribute("value");
+  await first.check();
+  await ui.locator(`#mtStrikeWhy-${struckId}`).fill("Sued a neighbor once and lost.");
+  await ui.getByRole("button", { name: "Make my strikes" }).click();
+
+  // Opening: ours first (the pigs are the plaintiff)
+  await expect(turn).toContainText("Your turn: opening statement");
+  await ui.locator("#mtYouSpeech").fill("The pigs built three houses. The wolf blew down two.");
+  await ui.getByRole("button", { name: "Give opening" }).click();
+
+  // Direct of our witness: a question, an exhibit, then pass
+  await expect(turn).toContainText("Your turn: direct-examination of Penelope Porcino");
+  await ui.locator("#mtYouQuestion").fill("What did you see that night?");
+  await ui.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(ui.locator(".mt-transcript")).toContainText("I saw the wolf huff and puff.");
+  await ui.getByRole("button", { name: "Offer into evidence" }).click();
+  await expect(ui.locator(".mt-transcript")).toContainText("is admitted");
+  await ui.getByRole("button", { name: "Pass the witness" }).click();
+
+  // Their cross: one question, which we object to, then they finish
+  await expect(turn).toContainText("cross-examination of Penelope Porcino");
+  await ui.getByRole("button", { name: "Next question" }).click();
+  await expect(ui.locator(".mt-transcript")).toContainText("Isn't it true you were asleep?");
+  await ui.getByRole("button", { name: "Object", exact: true }).click();
+  await expect(ui.locator(".mt-transcript .is-stricken")).toHaveCount(1);
+  await ui.getByRole("button", { name: "Next question" }).click();
+
+  // The defense case: their direct of the wolf (they finish at once), then our cross
+  await expect(turn).toContainText("direct-examination of Ulric Wolfe");
+  await ui.getByRole("button", { name: "Next question" }).click();
+  await expect(turn).toContainText("Your turn: cross-examination of Ulric Wolfe");
+  await ui.getByRole("button", { name: "Nothing further" }).click();
+
+  // Closing, then the jury
+  await expect(turn).toContainText("Your turn: closing argument");
+  await ui.locator("#mtYouSpeech").fill("Exhibit 1 shows it. Find for the pigs.");
+  await ui.getByRole("button", { name: "Give closing" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 30000 });
+
+  const tr = ui.locator(".mt-transcript");
+  await expect(tr).toContainText("Sued a neighbor once and lost.");
+  await expect(tr).toContainText("The pigs built three houses.");
+  await expect(tr).toContainText("Find for the pigs.");
+  // The AI argued only the other side: one opening and one closing
+  expect(asked.filter(n => n === "mock_trial_speech")).toHaveLength(2);
+  expect(asked.filter(n => n === "mock_trial_strikes")).toHaveLength(1);
+  expect(asked).not.toContain("mock_trial_examination");
+  // The struck juror isn't on the jury
+  const seated = await page.evaluate(() => mockTrialUI.trial.panel.map(j => j.name));
+  const struck = await page.evaluate(() => mockTrialUI.trial.full.struck.map(s => s.name));
+  expect(struck).toHaveLength(1);
+  expect(seated).not.toContain(struck[0]);
+});

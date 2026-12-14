@@ -328,7 +328,7 @@
   /** We ask a question: opposing counsel may object, the judge rules, and the witness answers unless sustained */
   function examineMessages(caseData, trial, person, question) {
     const us = ourSide(caseData);
-    const direct = trial.examining === "ours";   // our witness, so this is direct
+    const direct = trial.witnessSide === "ours";   // we question our own witness: direct; theirs: cross
     return [
       { role: "system", content: `You run three roles in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice}
 1) Opposing counsel (for the ${ROLE_WORD[otherSide(us)].toLowerCase()}) objects only when a competent lawyer would (for example a leading question on ${direct ? "direct, which this is" : "direct (this is cross, so leading is allowed)"}, hearsay, speculation, relevance). Set "objection" and give the "ground" (one of: ${GROUNDS.join(", ")}), else objection false and ground "".
@@ -506,7 +506,7 @@ Reply as JSON.` },
   /** A new full trial, with an empty plan for each stage */
   function newFullTrial(caseData, { size = 6, rule = "unanimous", plan, rand } = {}) {
     const t = newTrial(caseData, { mode: "full", panel: [], rule });
-    t.full = { stage: 0, size, venire: venire(size, rand), struck: [], plan: plan || defaultWitnessPlan(caseData), called: 0, rulings: [], dismissed: [], ours: { opening: "", closing: "" } };
+    t.full = { stage: 0, size, venire: venire(size, rand), struck: [], plan: plan || defaultWitnessPlan(caseData), called: 0, rulings: [], dismissed: [], ours: { opening: "", closing: "" }, you: false, turn: null, picks: {}, doneSteps: [] };
     return t;
   }
 

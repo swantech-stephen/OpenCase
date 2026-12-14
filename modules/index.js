@@ -41,6 +41,7 @@ import "./open-custody.js";
 import "./mock-trial.js";
 import "./open-mock-trial.js";
 import "./open-mock-trial-full.js";
+import "./open-mock-trial-you.js";
 import "./jury-selection.js";
 import "./open-jury-selection.js";
 import "./extract-first-jsonobject.js";
