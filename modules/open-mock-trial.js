@@ -6,8 +6,10 @@ window.MT_MODE_NAMES = { stress: "Stress test", trial: "Courtroom", full: "Full 
 window.mtEsc = v => esc(v == null ? "" : String(v));
 window.mtSide = () => MockTrial.ourSide(caseData);
 window.mtWord = side => (side === "DEFENDANT" ? "Defendant" : "Plaintiff");
-window.mtUs = () => `Counsel for the ${mtWord(mtSide())} (you)`;
-window.mtThem = () => `Counsel for the ${mtWord(MockTrial.otherSide(mtSide()))}`;
+// A full trial names who argues each side (a made-up lawyer, or our party pro se); older runs say "Counsel for the …"
+const mtNamed = () => { const t = mockTrialUI.trial; return t && t.full ? t : null; };
+window.mtUs = () => (mtNamed() ? `${MockTrial.advocate(caseData, mtNamed(), mtSide()).label} (you)` : `Counsel for the ${mtWord(mtSide())} (you)`);
+window.mtThem = () => (mtNamed() ? MockTrial.advocate(caseData, mtNamed(), MockTrial.otherSide(mtSide())).label : `Counsel for the ${mtWord(MockTrial.otherSide(mtSide()))}`);
 
 /** One AI call with a mock-trial reply schema */
 window.mtCallsText = function mtCallsText(t) {

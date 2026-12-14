@@ -44,7 +44,7 @@ test("prompts carry the persona, the closings and the other jurors in deliberati
   assert.doesNotMatch(first[1].content, /DELIBERATION/);
   const second = M.ballotMessages(c, j, { others: [{ name: "Sam", votes: [{ claim: "Count 1", finding: "not_proven", confidence: 2, reason: "No photo of the wolf" }] }] });
   assert.match(second[1].content, /DELIBERATION[\s\S]*Sam: Count 1 not proven \(2\/5\): No photo of the wolf/);
-  assert.match(M.speechMessages(c, { side: "theirs" })[0].content, /counsel for the defendant \(Ulric Wolfe\)/);
+  assert.match(M.speechMessages(c, { side: "theirs" })[0].content, /counsel for the defendant \(who represents Ulric Wolfe\)/);
 });
 
 test("ballots are cleaned so every claim has a vote or none", () => {
@@ -247,7 +247,7 @@ test("every role is told who is who: a civil case, the parties by name, and the 
   const t = M.newFullTrial(c, { size: 6 });
   // The defense cross-examines the plaintiff
   const [sys, user] = M.examinationMessages(c, t, ann, { by: "DEFENDANT", calledBy: "PLAINTIFF", stage: "cross", thorough: true });
-  assert.match(sys.content, /Counsel for the defendant \(who represents Bob Ray\) questions Ann Lee, the plaintiff/);
+  assert.match(sys.content, /counsel for the defendant \(who represents Bob Ray\) questions Ann Lee, the plaintiff/);
   assert.match(sys.content, /there is no prosecutor/);
   assert.match(sys.content, /Ann Lee is the plaintiff in this case\. They answer only as themselves/);
   assert.match(sys.content, /what the case file says the defendant \(Bob Ray\) did was done by the defendant, not by Ann Lee/);
@@ -256,4 +256,38 @@ test("every role is told who is who: a civil case, the parties by name, and the 
   assert.match(user.content, /This witness is the plaintiff\./);
   assert.doesNotMatch(user.content + sys.content, /We represent/);
   assert.match(M.examinationMessages(c, t, bob, { by: "PLAINTIFF", calledBy: "DEFENDANT", stage: "cross" })[0].content, /Bob Ray is the defendant in this case/);
+});
+
+test("each side is argued by a made-up lawyer, or our party pro se when chosen", () => {
+  const cd = demo();
+  const t = M.newFullTrial(cd, {});
+  const us = M.ourSide(cd), them = M.otherSide(us);
+  const names = M.counselNames(cd);
+  assert.notStrictEqual(names.PLAINTIFF, names.DEFENDANT);
+  assert.deepStrictEqual(M.counselNames(cd), names, "same names every time for a case");
+  assert.strictEqual(t.full.proSe, false);
+  assert.match(M.advocate(cd, t, us).label, new RegExp(`^${names[us]}, counsel for the`));
+  const speech = M.speechMessages(cd, { side: "ours", kind: "opening", trial: t })[0].content;
+  assert.match(speech, new RegExp(`You are ${names[us]}, counsel for the`));
+
+  t.full.proSe = true;
+  const party = M.partyName(cd, us);
+  const ours = M.advocate(cd, t, us);
+  assert.ok(ours.proSe);
+  assert.strictEqual(ours.label, `${party} (pro se)`);
+  assert.strictEqual(M.advocate(cd, t, them).name, names[them], "the other side keeps its lawyer");
+  const pro = M.speechMessages(cd, { side: "ours", kind: "closing", trial: t })[0].content;
+  assert.match(pro, /represents themselves \(pro se\)/);
+  assert.match(pro, /first person/);
+  assert.match(M.strikeMessages(cd, us, [], 6, t)[0].content, /least fair to you,/);
+
+  // Their lawyer cross-examines our pro se party: the prompt names both
+  const me = { name: party, side: us };
+  const cross = M.examinationMessages(cd, t, me, { by: them, calledBy: us, stage: "cross" })[0].content;
+  assert.match(cross, new RegExp(`${names[them]}, counsel for the`));
+  assert.match(cross, new RegExp(`${party} represents themselves \\(pro se\\)`));
+  // Our party on their own direct testifies in narrative form
+  const direct = M.examinationMessages(cd, t, me, { by: us, calledBy: us, stage: "direct" })[0].content;
+  assert.match(direct, /takes the stand in their own case/);
+  assert.match(direct, /narrative form/);
 });
