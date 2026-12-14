@@ -73,6 +73,10 @@ window.openAiSettings = async function openAiSettings() {
           <label class="agent-limit-unlimited"><input id="agentLimitOff-${k}" type="checkbox"> Unlimited</label>
         </div>`).join("")}
       </fieldset>
+      <details id="aiBench" class="ai-bench">
+        <summary>Tested models</summary>
+        <div id="aiBenchBody" class="ai-bench-body"><p class="panel-hint">Loading…</p></div>
+      </details>
       <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center;">
         <button type="button" id="aiTest" class="btn">Test connection</button>
         <span id="aiTestResult" class="panel-hint" role="status" style="margin: 0;"></span>
@@ -88,6 +92,11 @@ window.openAiSettings = async function openAiSettings() {
   const $ = (id) => dialog.querySelector("#" + id);
   const providerEl = $("aiProvider"), modelEl = $("aiModel"), keyEl = $("aiKey"), urlEl = $("aiBaseUrl");
   const resultEl = $("aiTestResult");
+  renderAiBenchSuggestions($("aiBenchBody"), ({ provider, model }) => {
+    if (providerEl.querySelector(`option[value="${provider}"]`)) { providerEl.value = provider; providerEl.dispatchEvent(new Event("change")); }
+    modelEl.value = model;
+    modelEl.focus();
+  });
 
   // Extra LM Studio servers: one row each (address, how many requests at once)
   const serverRowHtml = (srv = {}) => `

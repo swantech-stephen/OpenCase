@@ -273,6 +273,8 @@ import "./move-page-to-another-exhibit.js";
 import "./move-page.js";
 import "./move-timeline-item.js";
 import "./normalize-case-data.js";
+import "./ai-bench.js";
+import "./ai-bench-view.js";
 import "./open-ai-settings.js";
 import "./open-draft.js";
 import "./open-page-viewer.js";

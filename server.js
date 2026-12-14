@@ -1646,6 +1646,15 @@ function sendAiError(res, err) {
   res.status(err.status).json({ error: err.message, code: err.code });
 }
 
+// The AI test bench's results on this computer (npm run eval writes eval-results/results.json): the best tested
+// model for each AI feature, shown in AI settings
+const AIBench = require('./modules/ai-bench');
+app.get('/api/ai/bench', requireAuth, (req, res) => {
+  let results = [];
+  try { results = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval-results', 'results.json'), 'utf8')); } catch {}
+  res.json(AIBench.suggest(results));
+});
+
 app.get('/api/ai/settings', requireAuth, async (req, res) => {
   try {
     res.json(aiSettingsView(await loadAiSettings(req.user.id)));
