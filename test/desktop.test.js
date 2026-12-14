@@ -62,3 +62,42 @@ test("the desktop app's dependencies cover the server's, and every copied file e
   for (const f of Prepare.FILES) assert.ok(fs.existsSync(path.join(root, f)), f);
   for (const d of Prepare.DIRS) assert.ok(fs.existsSync(path.join(root, d)), d);
 });
+
+const Updates = require("../desktop/updates");
+
+test("updates: release notes become plain text, trimmed when long", () => {
+  assert.strictEqual(Updates.notesText({ releaseNotes: "<h2>New</h2><ul><li>Faster board</li><li>Fix &amp; tidy</li></ul>" }), "New\n• Faster board\n• Fix & tidy");
+  assert.match(Updates.notesText({ releaseNotes: [{ version: "1.2.0", note: "<p>One</p>" }] }), /^1\.2\.0\nOne/);
+  assert.match(Updates.notesText({}), /No release notes/);
+  assert.match(Updates.notesText({ releaseNotes: "x".repeat(2000) }), /full notes on the release page/);
+});
+
+test("updates: offered unless turned off or skipped, and a manual check always shows it", () => {
+  const info = { version: "1.3.0" };
+  assert.strictEqual(Updates.shouldOffer(info, {}), true);
+  assert.strictEqual(Updates.shouldOffer(info, { skipVersion: "1.3.0" }), false);
+  assert.strictEqual(Updates.shouldOffer({ version: "1.4.0" }, { skipVersion: "1.3.0" }), true);
+  assert.strictEqual(Updates.shouldOffer(info, { updates: "off" }), false);
+  assert.strictEqual(Updates.shouldOffer(info, { updates: "off", skipVersion: "1.3.0" }, { manual: true }), true);
+  assert.strictEqual(Updates.shouldOffer(null, {}), false);
+});
+
+test("updates: checked at most once a day on its own", () => {
+  const now = 10 * 86400000;
+  assert.strictEqual(Updates.dueForCheck({}, now), true);
+  assert.strictEqual(Updates.dueForCheck({ lastUpdateCheck: now - 3600000 }, now), false);
+  assert.strictEqual(Updates.dueForCheck({ lastUpdateCheck: now - 86400000 }, now), true);
+  assert.strictEqual(Updates.dueForCheck({ updates: "off" }, now), false);
+  const offer = Updates.offerMessage({ version: "1.3.0", releaseNotes: "Notes" }, "1.2.0");
+  assert.match(offer.message, /1\.3\.0 is available\. You have 1\.2\.0/);
+  assert.deepStrictEqual(offer.buttons, ["Download and install", "Later", "Skip this version"]);
+});
+
+test("desktop build publishes to GitHub Releases with the files auto-update needs", () => {
+  const pkg = require("../desktop/package.json");
+  assert.ok(pkg.dependencies["electron-updater"]);
+  assert.ok(pkg.build.files.includes("updates.js"));
+  assert.strictEqual(pkg.build.publish[0].provider, "github");
+  assert.ok(pkg.build.mac.target.includes("zip"), "macOS auto-update needs the zip");
+  assert.match(pkg.scripts.dist, /--publish never/);
+});

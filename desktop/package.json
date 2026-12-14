@@ -10,13 +10,15 @@
     "prepare-app": "node prepare.js",
     "runner": "node fetch-runner.js",
     "start": "npm run prepare-app && electron .",
-    "dist": "npm run prepare-app && electron-builder --publish never"
+    "dist": "npm run prepare-app && electron-builder --publish never",
+    "release": "npm run prepare-app && electron-builder --publish always"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "acorn": "^8.19.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
+    "electron-updater": "^6.8.11",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^7.0.13",
@@ -33,11 +35,13 @@
     "productName": "OpenCase",
     "asar": false,
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "app": "."
     },
     "files": [
       "main.js",
       "preload.js",
+      "updates.js",
       "runner.js",
       "setup.html",
       "models.json",
@@ -65,15 +69,25 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        "dmg",
+        "zip"
       ],
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Office"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "swantech-stephen",
+        "repo": "OpenCase",
+        "releaseType": "draft"
+      }
+    ]
   }
 }
