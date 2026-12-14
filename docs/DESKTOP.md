@@ -15,6 +15,19 @@ The first time it opens, OpenCase asks how to run the AI:
 You can change this later under **File → AI model…**. **File → Open data folder** shows where your cases are kept
 (the app-data folder for OpenCase on your system). Back them up like any other files.
 
+## Download
+
+Get the installer for your system from the [latest release](https://github.com/swantech-stephen/OpenCase/releases/latest):
+`.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux.
+
+## Updates
+
+Once a day, OpenCase checks GitHub Releases for a newer version. If there is one, it shows the release notes and
+asks: **Download and install**, **Later** or **Skip this version**. Nothing downloads until you choose, and it asks
+again before restarting. Your cases stay where they are. **File → Check for updates…** checks now; untick
+**File → Check for updates automatically** to stop the daily check. On macOS, updates install only on a signed
+build (an Apple rule); an unsigned build shows the update and you download it from the release page.
+
 ## Building the installers
 
 The **Desktop app** workflow (Actions tab, or a `v*` tag) builds a Windows installer, a macOS disk image and a
@@ -30,8 +43,26 @@ npm run dist
 `fetch-runner.js` downloads the latest llama.cpp release for your system into `desktop/runner`. Without it the
 app still builds, and the setup screen offers only LM Studio. `npm start` runs the app without packaging it.
 
-The installers aren't code-signed, so Windows SmartScreen and macOS Gatekeeper warn on first open (on macOS,
-right-click the app and choose **Open**). Signing needs a certificate from Microsoft or Apple.
+## Releasing
+
+1. Push a tag such as `v1.2.0`. The workflow sets that version, builds all three systems and uploads the
+   installers, plus the `latest*.yml` files updates read, to a **draft** release.
+2. Open the draft under Releases, write the notes (people see them before updating) and publish it.
+
+## Signing
+
+Unsigned installers work, but Windows SmartScreen and macOS Gatekeeper warn on first open (on macOS, right-click
+the app and choose **Open**). To sign, add these in the repository's **Settings → Secrets and variables →
+Actions**; the workflow uses whichever are set:
+
+| Secret | What |
+|---|---|
+| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Windows code-signing certificate (`.pfx`, base64) and its password |
+| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD` | Apple "Developer ID Application" certificate (`.p12`, base64) and its password |
+| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | For notarization: your Apple ID, an app-specific password and your team ID |
+
+A Windows certificate comes from a certificate authority (or Azure Trusted Signing); the Apple ones need an Apple
+Developer membership.
 
 ## How it fits together
 

@@ -6,6 +6,8 @@ Evidence, chronology, discovery, deadlines, motions, investigation and trial pre
 
 ![The OpenCase workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
+**[Download the desktop app](https://github.com/swantech-stephen/OpenCase/releases/latest)** for Windows, macOS or Linux: one install with a local AI model, and it updates itself.
+
 [Try the demo](#try-it) · [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md)
 
 | | Case management software | E-discovery platforms | AI legal research | **OpenCase** |

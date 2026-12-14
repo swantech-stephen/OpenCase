@@ -10,6 +10,7 @@ const http = require("http");
 const net = require("net");
 const path = require("path");
 const Runner = require("./runner");
+const Updates = require("./updates");
 
 const DATA = app.getPath("userData");
 const SETTINGS = path.join(DATA, "desktop.json");
@@ -135,6 +136,49 @@ ipcMain.handle("setup:download", async (event, id) => {
   await useModel(dest);
 });
 
+// Updates (issue #321): from GitHub Releases, in the packaged app only. The person sees the release notes and
+// chooses; nothing downloads until they do. Turned off with File → Check for updates automatically.
+let updater = null;
+function getUpdater() {
+  if (updater || !app.isPackaged) return updater;
+  try { ({ autoUpdater: updater } = require("electron-updater")); } catch { return null; }
+  updater.autoDownload = false;
+  updater.autoInstallOnAppQuit = true;
+  updater.on("update-downloaded", async info => {
+    const out = await dialog.showMessageBox(mainWindow || undefined, { type: "info", title: "OpenCase update",
+      message: `OpenCase ${info.version} is ready to install.`, detail: "Restart now to finish, or it installs the next time you quit.",
+      buttons: ["Restart now", "Later"], defaultId: 0, cancelId: 1 });
+    if (out.response === 0) { stopRunner(); updater.quitAndInstall(); }
+  });
+  return updater;
+}
+
+async function checkForUpdates(manual = false) {
+  const u = getUpdater();
+  if (!u) {
+    if (manual) dialog.showMessageBox({ type: "info", title: "OpenCase", message: "Updates are checked only in the installed app." });
+    return;
+  }
+  const settings = Runner.readSettings(SETTINGS);
+  if (!manual && !Updates.dueForCheck(settings)) return;
+  Runner.writeSettings(SETTINGS, { ...settings, lastUpdateCheck: Date.now() });
+  let info, available;
+  try { const r = await u.checkForUpdates(); info = r?.updateInfo; available = r?.isUpdateAvailable ?? (info?.version !== app.getVersion()); }
+  catch (err) {
+    if (manual) dialog.showMessageBox({ type: "warning", title: "OpenCase", message: "Couldn't check for updates.", detail: err.message });
+    return;
+  }
+  const newer = Boolean(info && info.version && available);
+  if (!newer || !Updates.shouldOffer(info, settings, { manual })) {
+    if (manual) dialog.showMessageBox({ type: "info", title: "OpenCase", message: `You have the latest version (${app.getVersion()}).` });
+    return;
+  }
+  const offer = Updates.offerMessage(info, app.getVersion());
+  const out = await dialog.showMessageBox(mainWindow || undefined, { type: "info", title: "OpenCase update", ...offer, defaultId: 0, cancelId: 1 });
+  if (out.response === 0) u.downloadUpdate().catch(err => dialog.showErrorBox("OpenCase", `The update didn't download: ${err.message}`));
+  if (out.response === 2) Runner.writeSettings(SETTINGS, { ...Runner.readSettings(SETTINGS), skipVersion: info.version });
+}
+
 function buildMenu() {
   const isMac = process.platform === "darwin";
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -142,6 +186,9 @@ function buildMenu() {
     { label: "File", submenu: [
       { label: "AI model…", click: () => openSetup() },
       { label: "Open data folder", click: () => shell.openPath(DATA) },
+      { label: "Check for updates…", click: () => checkForUpdates(true) },
+      { label: "Check for updates automatically", type: "checkbox", checked: Runner.readSettings(SETTINGS).updates !== "off",
+        click: item => Runner.writeSettings(SETTINGS, { ...Runner.readSettings(SETTINGS), updates: item.checked ? "on" : "off" }) },
       { type: "separator" },
       isMac ? { role: "close" } : { role: "quit" }
     ] },
@@ -160,6 +207,7 @@ app.whenReady().then(async () => {
   const plan = Runner.plan({ externalUp, settings, serverPath: Runner.findServer(RUNNER_DIR) });
   if (plan === "bundled") startRunner(settings.model);
   if (plan === "setup") openSetup(); else openApp();
+  setTimeout(() => checkForUpdates(false), 10000);
 });
 
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
