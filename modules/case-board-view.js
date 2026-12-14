@@ -300,12 +300,18 @@ window.caseBoardDrawLinks = function caseBoardDrawLinks() {
   const svg = root && root.querySelector(".board-links");
   if (!svg) return;
   const board = CaseBoard.boardOf(caseData);
-  const box = id => {
-    const in3d = caseBoard3DBox(root, id);
-    if (in3d) return in3d;
-    const el = root.querySelector(`.board-card[data-card="${id}"]`);
-    return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
-  };
+  // Every card's box and every label is read once, before anything is written, so a board with hundreds of
+  // links doesn't make the browser lay the page out again for each one
+  const boxes = new Map();
+  let maxX = 0, maxY = 0;
+  root.querySelectorAll(".board-card").forEach(el => {
+    const b = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    boxes.set(el.dataset.card, b);
+    maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+  });
+  const labels = new Map();
+  root.querySelectorAll(".board-link-label").forEach(el => labels.set(el.dataset.link, el));
+  const box = id => caseBoard3DBox(root, id) || boxes.get(id) || null;
   // The point where the line from the centre of `a` towards `p` leaves `a`'s box
   const edge = (a, p) => {
     const cx = a.x + a.w / 2, cy = a.y + a.h / 2;
@@ -314,17 +320,14 @@ window.caseBoardDrawLinks = function caseBoardDrawLinks() {
     const s = Math.min(Math.abs((a.w / 2) / (dx || 1e-9)), Math.abs((a.h / 2) / (dy || 1e-9)));
     return { x: cx + dx * s, y: cy + dy * s };
   };
-  let maxX = 0, maxY = 0;
-  root.querySelectorAll(".board-card").forEach(el => { maxX = Math.max(maxX, el.offsetLeft + el.offsetWidth); maxY = Math.max(maxY, el.offsetTop + el.offsetHeight); });
-  svg.setAttribute("width", maxX + 400);
-  svg.setAttribute("height", maxY + 400);
   const placed = [];
+  const moves = [];
   const paths = board.links.map(l => {
     const a = box(l.from), b = box(l.to);
     if (!a || !b) return "";
     const p1 = edge(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
     const p2 = edge(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 });
-    const label = root.querySelector(`.board-link-label[data-link="${l.id}"]`);
+    const label = labels.get(l.id);
     // The label sits a little way from the card the link points at, in the gap between cards, rather than at the
     // middle of the line, where a longer link would put it on top of a card in between
     if (label) {
@@ -334,11 +337,13 @@ window.caseBoardDrawLinks = function caseBoardDrawLinks() {
       // Labels of links into the same side of a card would sit on top of each other: step each one down
       while (placed.some(q => Math.abs(q.x - at.x) < 90 && Math.abs(q.y - at.y) < 20)) at.y += 22;
       placed.push(at);
-      label.style.left = `${at.x}px`;
-      label.style.top = `${at.y}px`;
+      moves.push([label, at]);
     }
     return `<path class="board-link link-${l.type}${l.proposed ? " is-proposed" : ""}" d="M${p1.x},${p1.y} L${p2.x},${p2.y}" marker-end="url(#arrow-${l.type})"/>`;
   }).join("");
+  svg.setAttribute("width", maxX + 400);
+  svg.setAttribute("height", maxY + 400);
+  moves.forEach(([label, at]) => { label.style.left = `${at.x}px`; label.style.top = `${at.y}px`; });
   svg.querySelectorAll("path.board-link, line.board-temp").forEach(p => p.remove());
   svg.insertAdjacentHTML("beforeend", paths);
 };

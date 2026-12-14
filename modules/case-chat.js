@@ -91,29 +91,8 @@ window.clearCaseChat = async function clearCaseChat() {
 window.buildCaseChatContext = function buildCaseChatContext() {
   const info = caseData.caseInfo || {};
   const role = caseData.partyRole || "PLAINTIFF";
-  const counts = (caseData.counts || []).map((c, i) =>
-    `Count ${i + 1}: ${c.title || 'Untitled'} - ${c.description || ''} (Answer/Defense: ${c.answer || 'None'})`
-  ).join("\n");
-
-  const timeline = (caseData.timeline || []).map(t =>
-    `- ${t.date || 'Undated'}: ${typeof t === 'object' ? (t.event || '') : t} [Status: ${t.status || 'Pending'}] [Filed: ${t.filed ? 'Yes' : 'No'}]`
-  ).join("\n");
-
-  const exhibits = (CaseDocs.exhibits(caseData) || []).map((ex, i) =>
-    `- Exhibit ${i + 1} (${ex.id}): ${ex.userDescription || ex.description || 'No description'} [Bates: ${ex.batesStart || 'N/A'} - ${ex.batesEnd || 'N/A'}]${CaseDocs.customTags(ex).length ? ` [Tags: ${CaseDocs.customTags(ex).join(', ')}]` : ''}`
-  ).join("\n");
-
-  const interrogatories = (caseData.interrogatories || []).map((it, i) => {
-    const q = typeof it === "string" ? it : (it.text || "");
-    const ans = typeof it === "object" && it.response ? ` [Response: ${it.response}]` : " [Needs answer]";
-    return `- Interrogatory No. ${i + 1}: ${q}${ans}`;
-  }).join("\n");
-
-  const docRequests = (caseData.documentRequests || []).map((it, i) => {
-    const q = typeof it === "string" ? it : (it.text || "");
-    const ans = typeof it === "object" && it.response ? ` [Response: ${it.response}]` : " [Needs response]";
-    return `- Document Request No. ${i + 1}: ${q}${ans}`;
-  }).join("\n");
+  // Each list is cut to its share of a model-sized budget on a very large case (CaseContext); the agent reads the rest
+  const { text: lists } = CaseContext.sectionsText(caseData, { exhibits: CaseDocs.exhibits(caseData) || [], tagsOf: ex => CaseDocs.customTags(ex) });
 
   // Answers given to the old "Analyze case" orchestrator's questions, kept in older cases
   const earlierAnswers = (Array.isArray(caseData.arguments) ? caseData.arguments : [])
@@ -128,12 +107,12 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     `Court: ${info.courtType || Jurisdictions.forInfo(info).defaultCourtType} of ${info.county || '[' + Jurisdictions.forInfo(info).locationLabel + ']'}`,
     `Parties: ${info.plaintiff || '[Plaintiff]'} vs. ${info.defendant || '[Defendant]'}`,
     `Case Number: ${info.caseNumber || 'Not assigned'}`,
-    caseData.claimSummary ? `\nSTATEMENT OF CLAIM / SUMMARY:\n${caseData.claimSummary}` : "",
-    `\nCOUNTS / CLAIMS:\n${counts || 'None yet'}`,
-    `\nCHRONOLOGY / TIMELINE:\n${timeline || 'None yet'}`,
-    `\nEXHIBITS / EVIDENCE:\n${exhibits || 'None yet'}`,
-    `\nINTERROGATORIES (${(caseData.interrogatories || []).length}):\n${interrogatories || 'None yet'}`,
-    `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${docRequests || 'None yet'}`,
+    caseData.claimSummary ? `\nSTATEMENT OF CLAIM / SUMMARY:\n${String(caseData.claimSummary).slice(0, 6000)}` : "",
+    `\nCOUNTS / CLAIMS:\n${lists.counts}`,
+    `\nCHRONOLOGY / TIMELINE:\n${lists.timeline}`,
+    `\nEXHIBITS / EVIDENCE:\n${lists.exhibits}`,
+    `\nINTERROGATORIES (${(caseData.interrogatories || []).length}):\n${lists.interrogatories}`,
+    `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${lists.documentRequests}`,
     earlierAnswers ? `\nEARLIER ANSWERS FROM THE USER:\n${earlierAnswers}` : ""
   ].filter(Boolean).join("\n");
 };
