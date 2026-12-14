@@ -1,12 +1,23 @@
 # OpenCase
 
-**Your whole lawsuit in one place: evidence, chronology, discovery, deadlines and trial prep, with an AI agent that does the grunt work.**
+**The litigation battlestation. Your whole lawsuit in one place, from the first exhibit to the jury's verdict, with an AI agent that does the grunt work.**
 
-Built for civil cases from magistrate court to superior and federal court, for lawyers and for people representing themselves. Open source, self-hosted, and the AI is optional: bring a local model or your own key.
+Evidence, chronology, discovery, deadlines, motions, investigation and trial prep, all wired together so every fact points to the page that proves it. Built for civil cases from magistrate court to superior and federal court, for lawyers and for people representing themselves. Open source, runs on your own computer, and the AI is optional: use a free local model or your own key.
 
 ![The OpenCase workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
 [Try the demo](#try-it) · [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md)
+
+| | Case management software | E-discovery platforms | AI legal research | **OpenCase** |
+|---|:---:|:---:|:---:|:---:|
+| Exhibits, Bates numbers and production | some | ✓ | | **✓** |
+| Every fact cited to its page | | some | | **✓** |
+| Rules-aware deadlines | ✓ | | | **✓** |
+| Case board and proof chart | | | | **✓** |
+| AI agent that edits the case, with undo | | some | | **✓** |
+| Mock trial with an AI jury | | | | **✓** |
+| Runs fully offline with a local model | | | | **✓** |
+| Free and open source | | | | **✓** |
 
 ---
 
@@ -55,6 +66,42 @@ The **proof chart** turns it into a checklist for trial: every element of every 
 
 ![The proof chart listing each element's status and evidence](docs/screenshots/proof-chart.png)
 
+## Deadlines that can't slip
+
+Every due date counted from your court's rules: answers, discovery responses, extensions, the extra days for how something was served, weekends and court holidays. Each one shows the rule it comes from, and requests for admission warn you before they're deemed admitted. **What's next** turns it all into a to-do list for the week.
+
+<img src="docs/screenshots/deadlines.png" alt="Deadlines counted from the court's rules, each with the statute it comes from" width="420">
+
+## Win the discovery fight
+
+Rate each of their responses as complete, evasive or missing, then draft the good-faith letter and the **motion to compel** from what's missing. **Break down their brief** checks every claim of fact against your record and every case they cite, and hands you a response outline.
+
+![Their response to each request, rated, with the letter and motion to compel one click away](docs/screenshots/deficiencies.png)
+
+The **motion builder** drafts motions to compel, dismiss, in limine or for summary judgment straight from the case: every fact cites a page, and law comes only from your law library.
+
+<img src="docs/screenshots/motion-builder.png" alt="The motion builder" width="420">
+
+## Evidence that holds up
+
+Each exhibit keeps its **chain of custody**: the original file, its checksum, where it came from and everything done to it since, with a custody report and a draft authentication declaration. **Photo and video forensics** flag edited or stripped metadata, and the **clipper** cuts a recording to the part that matters, captioned, with a certificate.
+
+<img src="docs/screenshots/custody.png" alt="Chain of custody and authentication for an exhibit" width="420">
+
+## Investigate like a pro
+
+**People research** gathers public records, court dockets, business filings and archived pages for each person in the case, captured with a timestamp and checksum, and checks it against what they said under oath. **Contradictions** finds where a witness's story changes. The **money trail** reads bank statements and invoices into a dated, cited ledger. Import texts, emails and social media threads as citable evidence.
+
+## Rehearse the trial before it happens
+
+**Mock trial** puts your case in front of a panel of AI jurors, each with a background and their own view of lawsuits and proof. Run a quick **jury stress test**, or step into the **courtroom**: examine witnesses, face objections from AI opposing counsel and rulings from an AI judge, then read the deliberations and a debrief of what to strengthen.
+
+![Mock trial: a jury box of AI jurors with their attitudes, ready for a stress test](docs/screenshots/mock-trial.png)
+
+On the day, **live trial** mode runs on a laptop or tablet in the courtroom: witness outlines, exhibits admitted so far, an objection cheat sheet with the rule for each, and notes of what each witness actually said. **Jury selection** and **hearing prep** cards get you ready for the rest.
+
+![Live trial mode: witnesses, exhibits and the objections cheat sheet](docs/screenshots/live-trial.png)
+
 ## An agent that works the case with you
 
 Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events, finds missed discovery requests, matches evidence to their RFPs, drafts responses and builds the case board, showing each step, splitting big jobs across subagents, and undoable in one click. It suggests; you decide.
@@ -66,7 +113,7 @@ Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events
 
 ## Court-ready output
 
-Draft pleadings and discovery from the case, total damages with each amount tied to an exhibit page, and export a captioned binder with exhibit index, trial exhibit list and witness list.
+Draft pleadings and discovery from the case, total damages with each amount tied to an exhibit page, and export a captioned binder with exhibit index, trial exhibit list and witness list. **Prepare for filing** builds one bookmarked, page-numbered PDF, and **E-file** walks you through your court's e-filing site and records the file-stamped copy.
 
 <p>
 <img src="docs/screenshots/binder.png" alt="The case binder preview" width="49%">
@@ -75,12 +122,16 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 
 ## And more
 
-- **Ctrl+K** to run any command or search the whole case
+- **Ctrl+K**, or the search box on the toolbar, to find any tool by what it does or search the whole case
+- **Explain this**: select any legal text and get what it means for you, in plain words
+- **Ingest the complaint** to start a case from it, then read their answer paragraph by paragraph
 - **Full-size page viewer** with zoom, annotations and the original file
 - **Depositions**: search transcripts, quote with page:line cites, draft outlines
 - **People** in the case, linked to every page that mentions them
 - **Undo and history**, plus cloud saves with version history
 - **Share links**, calendar export, the chronology as a story on a globe
+- **Phone upload**: scan a QR code and photos from your phone become evidence
+- **Work together** with co-counsel or a helper, with comments and a record of who changed what
 - **Light and dark** themes, works on a phone
 
 ![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
