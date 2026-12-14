@@ -75,3 +75,12 @@ test("next steps include new docket entries, follow-ups due and unproven claim e
   assert.equal(ids.indexOf("docket"), 0, "the urgent docket deadline comes first");
   assert.ok(G.nextSteps(c, { now: NOW2 }).length <= 6);
 });
+
+test("working out the next steps never changes the case (a loaded cloud copy must stay in sync)", () => {
+  const G = require("../modules/pro-se-guide");
+  const c = { caseInfo: {}, timeline: [{ date: "2026-03-01", event: "x", status: "Undisputed", servedBy: "PLAINTIFF" }] };
+  const before = JSON.stringify(c);
+  G.nextSteps(c, { limit: 0 });
+  G.stage(c);
+  assert.strictEqual(JSON.stringify(c), before);
+});
