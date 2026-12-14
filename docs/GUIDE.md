@@ -390,6 +390,11 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 ## Clip a recording
 
 Open an audio or video exhibit in the page viewer and use the **Clip** row under the player: type the start and end (or press **Here** at the moment the player is on), keep **Captions** ticked to draw the transcript's lines over it, and press **Make clip**. The recording plays through once, silently, while the clip is recorded. The clip is added as a new exhibit, with the captions as its transcript and a **certificate of excerpt** saved on it naming the source file, both checksums and the start and end times; download the clip, the certificate and the captions (.srt) from the same row. The clip shows the source exhibit and its running time in the corner, so it can be checked against the original, which is kept unchanged. The agent can do the same with `clip_recording`.
+## Visual exhibits
+
+**Case → Visual exhibits** turns your chronology into demonstrative slides. Tick the events to show: each becomes a slide with its date, what happened and the page it cites, with a timeline across the top marking where it falls. **Add a comparison** puts two cited pages side by side. Step through the preview or press **Play**, then **Download PDF** (one landscape page per slide, to file or hand up) or **Download video** (each slide animates in for about 3 seconds, to play at a hearing). The agent can make one too: ask it to "make a visual exhibit".
+
+A demonstrative only illustrates evidence already in the record; the court decides whether you may show it.
 
 ## Map
 
