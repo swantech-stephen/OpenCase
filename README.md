@@ -94,7 +94,7 @@ Each exhibit keeps its **chain of custody**: the original file, its checksum, wh
 
 ## Rehearse the trial before it happens
 
-**Mock trial** puts your case in front of a panel of AI jurors, each with a background and their own view of lawsuits and proof. Run a quick **jury stress test**, or step into the **courtroom**: examine witnesses, face objections from AI opposing counsel and rulings from an AI judge, then read the deliberations and a debrief of what to strengthen.
+**Mock trial** puts your case in front of a panel of AI jurors, each with a background and their own view of lawsuits and proof. Run a quick **jury stress test**, step into the **courtroom** yourself, or watch a **full trial** from start to finish: jury selection with strikes, openings, every witness on direct and cross with objections, rulings and exhibits, the motion for directed verdict, closings, the judge's charge and deliberations. Then read a debrief of what to strengthen.
 
 ![Mock trial: a jury box of AI jurors with their attitudes, ready for a stress test](docs/screenshots/mock-trial.png)
 
