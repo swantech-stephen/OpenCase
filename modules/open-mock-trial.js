@@ -2,20 +2,21 @@
 // left, and on the right the jury stress test, the interactive courtroom, or past runs. The prompts, schemas,
 // tally and debrief are in mock-trial.js; this file runs the AI calls and draws the room.
 
-const mtEsc = v => esc(v == null ? "" : String(v));
-const mtSide = () => MockTrial.ourSide(caseData);
-const mtWord = side => (side === "DEFENDANT" ? "Defendant" : "Plaintiff");
-const mtUs = () => `Counsel for the ${mtWord(mtSide())} (you)`;
-const mtThem = () => `Counsel for the ${mtWord(MockTrial.otherSide(mtSide()))}`;
+window.MT_MODE_NAMES = { stress: "Stress test", trial: "Courtroom", full: "Full trial" };
+window.mtEsc = v => esc(v == null ? "" : String(v));
+window.mtSide = () => MockTrial.ourSide(caseData);
+window.mtWord = side => (side === "DEFENDANT" ? "Defendant" : "Plaintiff");
+window.mtUs = () => `Counsel for the ${mtWord(mtSide())} (you)`;
+window.mtThem = () => `Counsel for the ${mtWord(MockTrial.otherSide(mtSide()))}`;
 
 /** One AI call with a mock-trial reply schema */
-async function mtAsk(messages, format, title) {
+window.mtAsk = async function mtAsk(messages, format, title) {
   if (mockTrialUI.stop) throw new Error("Stopped.");
   return streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, title);
 }
 
 /** Runs `fn` over `items`, as many at once as AI settings allows subagents to run */
-async function mtPool(items, fn) {
+window.mtPool = async function mtPool(items, fn) {
   const limits = typeof agentLimits === "function" ? agentLimits() : { parallel: 3 };
   const atOnce = limits.parallel > 0 ? Math.min(limits.parallel, items.length) : items.length;
   let next = 0;
@@ -24,7 +25,7 @@ async function mtPool(items, fn) {
   }));
 }
 
-function mtTrial() {
+window.mtTrial = function mtTrial() {
   if (!mockTrialUI.trial) {
     const last = (caseData.mockTrials || [])[0];
     mockTrialUI.trial = MockTrial.newTrial(caseData, { panel: last ? last.panel : MockTrial.randomPanel(6), rule: last ? last.rule : "unanimous" });
@@ -33,11 +34,12 @@ function mtTrial() {
 }
 
 /** The run for a mode: a finished run, or one of the other mode with work in it, starts a fresh run with the same panel */
-function mtTrialFor(mode) {
+window.mtTrialFor = function mtTrialFor(mode) {
   let t = mtTrial();
-  if (t.done || (t.mode !== mode && (t.transcript.length || t.ballots.length))) {
+  if (t.done || t.mode === "full" || (t.mode !== mode && (t.transcript.length || t.ballots.length))) {
     const was = t;
-    t = mockTrialUI.trial = MockTrial.newTrial(caseData, { panel: was.panel, rule: was.rule });
+    const panel = was.mode === "full" && was.full ? (was.full.stage > 0 ? was.panel : MockTrial.randomPanel(was.full.size)) : was.panel;
+    t = mockTrialUI.trial = MockTrial.newTrial(caseData, { panel, rule: was.rule });
     if (mode === "stress" && was.mode === "stress") t.closings.ours = was.closings.ours;
     mockTrialUI.status = {};
   }
@@ -45,7 +47,7 @@ function mtTrialFor(mode) {
   return t;
 }
 
-function mtSave() {
+window.mtSave = function mtSave() {
   const t = mockTrialUI.trial;
   if (t && (t.transcript.length || t.ballots.length)) { MockTrial.save(caseData, t); saveCaseState(); }
 }
@@ -87,7 +89,7 @@ window.mockTrialSetTab = function mockTrialSetTab(tab) {
 
 // --- The jury box ---------------------------------------------------------------------------------------------
 
-function mtSeatHtml(j) {
+window.mtSeatHtml = function mtSeatHtml(j) {
   const st = mockTrialUI.status[j.id] || {};
   const lean = st.lean === "proven" ? "is-proven" : st.lean === "not_proven" ? "is-not-proven" : "";
   return `<button type="button" class="mt-seat ${lean} ${st.busy ? "is-busy" : ""}" data-juror="${mtEsc(j.id)}" onclick="mockTrialEditJuror('${mtEsc(j.id)}')" title="${mtEsc(MockTrial.personaText(j))}" ${mockTrialUI.running ? "disabled" : ""}>
@@ -102,14 +104,18 @@ function mtSeatHtml(j) {
   </button>`;
 }
 
-function mtJuryBoxHtml(t) {
-  const busy = mockTrialUI.running ? "disabled" : "";
+window.mtJuryBoxHtml = function mtJuryBoxHtml(t) {
+  // A full trial starts from a larger pool; jury selection seats the jury from it
+  const pool = t.mode === "full" && t.full && t.full.stage === 0;
+  const busy = mockTrialUI.running || (t.mode === "full" && t.full && t.full.stage > 0) ? "disabled" : "";
+  const seats = t.mode === "full" && t.full ? t.full.size : t.panel.length;
   return `<aside class="mt-jury" aria-label="Jury box">
     <div class="mt-jury-head">
-      <h3>Jury box</h3>
-      <label>Jurors <select onchange="mockTrialSetSize(this.value)" ${busy} aria-label="Number of jurors">${[6, 8, 12].map(n => `<option ${t.panel.length === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <h3>${pool ? "Jury pool" : "Jury box"}</h3>
+      <label>Jurors <select onchange="mockTrialSetSize(this.value)" ${busy} aria-label="Number of jurors">${[6, 8, 12].map(n => `<option ${seats === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label>Verdict <select onchange="mockTrialUI.trial.rule = this.value" ${busy} aria-label="Verdict rule"><option value="unanimous" ${t.rule === "unanimous" ? "selected" : ""}>Unanimous</option><option value="majority" ${t.rule === "majority" ? "selected" : ""}>Majority</option></select></label>
     </div>
+    ${pool ? `<p class="muted mt-pool-note">${t.panel.length} people are called; each side strikes up to ${MockTrial.STRIKES}, and the first ${seats} left are seated.</p>` : ""}
     <div class="mt-seats">${t.panel.map(mtSeatHtml).join("")}</div>
     <div class="mt-jury-actions">
       <button type="button" class="btn-action" onclick="mockTrialNewPanel()" ${busy}>New panel</button>
@@ -120,14 +126,15 @@ function mtJuryBoxHtml(t) {
 
 window.mockTrialNewPanel = function mockTrialNewPanel() {
   const t = mtTrial();
-  t.panel = MockTrial.randomPanel(t.panel.length);
+  t.panel = MockTrial.randomPanel(t.panel.length).map((j, i) => MockTrial.normalizeJuror({ ...j, id: `j${i + 1}` }, i));
   mockTrialUI.status = {};
   renderMockTrial();
 };
 
 window.mockTrialSetSize = function mockTrialSetSize(n) {
   const t = mtTrial();
-  const size = Number(n) || 6;
+  let size = Number(n) || 6;
+  if (t.mode === "full" && t.full) { t.full.size = size; size += MockTrial.STRIKES * 2; }
   const extra = MockTrial.randomPanel(12).filter(j => !t.panel.some(p => p.name === j.name));
   t.panel = [...t.panel, ...extra].slice(0, size).map((j, i) => MockTrial.normalizeJuror({ ...j, id: `j${i + 1}` }, i));
   renderMockTrial();
@@ -157,14 +164,14 @@ window.mockTrialEditJuror = async function mockTrialEditJuror(id) {
 
 // --- The jury deliberates -------------------------------------------------------------------------------------
 
-function mtStatus(id, text, lean) {
+window.mtStatus = function mtStatus(id, text, lean) {
   mockTrialUI.status[id] = { text, lean: lean === undefined ? (mockTrialUI.status[id] || {}).lean : lean, busy: /…$/.test(text) };
   const seat = document.querySelector(`#mockTrial .mt-seat[data-juror="${CSS.escape(id)}"]`);
   const j = mtTrial().panel.find(x => x.id === id);
   if (seat && j) seat.outerHTML = mtSeatHtml(j);
 }
 
-const mtLean = ballot => {
+window.mtLean = ballot => {
   const votes = ballot.votes.filter(v => v.finding);
   if (!votes.length) return null;
   const proven = votes.filter(v => v.finding === "proven").length;
@@ -175,7 +182,7 @@ const mtLean = ballot => {
  * The jury: the other side's closing (and ours, drafted if we left it empty), then each juror votes, then one round
  * of deliberation where each sees the others' first votes. Saves the run with its verdicts and debrief.
  */
-async function mtDeliberate(t, { record = "", admitted = null } = {}) {
+window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = null, dismissed = null } = {}) {
   mockTrialUI.running = true;
   mockTrialUI.stop = false;
   mockTrialUI.status = {};
@@ -201,8 +208,8 @@ async function mtDeliberate(t, { record = "", admitted = null } = {}) {
     await mtPool(t.panel, async (j, i) => {
       mtStatus(j.id, "Reading the evidence…");
       try {
-        const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted }), "ballot", `Mock trial: ${j.name} votes`);
-        t.ballots[i].first = MockTrial.normalizeBallot(caseData, r);
+        const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, dismissed }), "ballot", `Mock trial: ${j.name} votes`);
+        t.ballots[i].first = MockTrial.normalizeBallot(caseData, r, dismissed);
         mtStatus(j.id, `First vote: ${t.ballots[i].first.votes.map(v => `${v.claim.replace("Count ", "C")} ${v.finding === "proven" ? "✓" : v.finding ? "✗" : "?"}`).join(" ")}`, mtLean(t.ballots[i].first));
       } catch (err) {
         mtStatus(j.id, `No vote (${err.message || "AI error"})`, null);
@@ -218,8 +225,8 @@ async function mtDeliberate(t, { record = "", admitted = null } = {}) {
         mtStatus(j.id, "Deliberating…");
         const others = t.ballots.filter(o => o.first && o.id !== j.id).map(o => ({ name: o.name, votes: o.first.votes }));
         try {
-          const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, others }), "ballot", `Mock trial: ${j.name} deliberates`);
-          b.final = MockTrial.normalizeBallot(caseData, r);
+          const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, others, dismissed }), "ballot", `Mock trial: ${j.name} deliberates`);
+          b.final = MockTrial.normalizeBallot(caseData, r, dismissed);
         } catch (err) {
           b.final = b.first;
         }
@@ -227,7 +234,7 @@ async function mtDeliberate(t, { record = "", admitted = null } = {}) {
         mtStatus(j.id, `${changed ? "Changed vote: " : "Final: "}${b.final.votes.map(v => `${v.claim.replace("Count ", "C")} ${v.finding === "proven" ? "✓" : v.finding ? "✗" : "?"}`).join(" ")}`, mtLean(b.final));
       });
     }
-    t.verdicts = MockTrial.tally(caseData, t.ballots, t.rule);
+    t.verdicts = MockTrial.tally(caseData, t.ballots, t.rule, dismissed);
     t.debrief = MockTrial.debrief(caseData, t.ballots, t.verdicts);
     t.done = true;
     MockTrial.save(caseData, t);
@@ -279,15 +286,15 @@ window.mockTrialDraftClosing = async function mockTrialDraftClosing() {
 
 // --- Results --------------------------------------------------------------------------------------------------
 
-function mtResultsHtml(t) {
+window.mtResultsHtml = function mtResultsHtml(t) {
   if (!t || !t.done) return "";
   const us = mtSide();
   const v = t.verdicts.map(x => {
     const win = MockTrial.ourWin(caseData, x);
-    const word = x.result === "hung" ? "Hung jury" : x.result === "proven" ? "Proven" : "Not proven";
+    const word = x.directed ? "Directed verdict" : x.result === "hung" ? "Hung jury" : x.result === "proven" ? "Proven" : "Not proven";
     return `<div class="mt-verdict ${win === true ? "is-win" : win === false ? "is-loss" : "is-hung"}">
       <strong>${mtEsc(x.claim)}</strong> <span>${mtEsc(x.title)}${x.side !== us ? " (their claim)" : ""}</span>
-      <span class="mt-verdict-result">${word} · ${x.proven} proven, ${x.notProven} not</span>
+      <span class="mt-verdict-result">${word}${x.directed ? " for the defendant, before the jury" : ` · ${x.proven} proven, ${x.notProven} not`}</span>
     </div>`;
   }).join("");
   const d = t.debrief || {};
@@ -321,7 +328,7 @@ function mtResultsHtml(t) {
 
 // --- The tabs -------------------------------------------------------------------------------------------------
 
-function mtStressHtml(t) {
+window.mtStressHtml = function mtStressHtml(t) {
   const busy = mockTrialUI.running ? "disabled" : "";
   const calls = MockTrial.estimateCalls({ jurors: t.panel.length, draftOurs: !t.closings.ours });
   const claims = MockTrial.claims(caseData);
@@ -337,7 +344,7 @@ function mtStressHtml(t) {
   </div>`;
 }
 
-function mtCourtHtml(t) {
+window.mtCourtHtml = function mtCourtHtml(t) {
   const busy = mockTrialUI.running ? "disabled" : "";
   const steps = [["opening", "Openings"], ["evidence", "Evidence"], ["closing", "Closings"], ["jury", "Jury"]];
   const at = MockTrial.PHASES.indexOf(t.phase);
@@ -411,26 +418,28 @@ function mtCourtHtml(t) {
   </div>`;
 }
 
-function mtPastHtml() {
+window.mtPastHtml = function mtPastHtml() {
   const runs = caseData.mockTrials || [];
   if (mockTrialUI.viewing) {
     const t = runs.find(r => r.id === mockTrialUI.viewing);
     if (t) return `<div class="mt-past"><button type="button" class="btn-action" onclick="mockTrialUI.viewing = null; renderMockTrial()">← All runs</button>
-      <p class="muted">${t.mode === "trial" ? "Courtroom" : "Stress test"} · ${mtEsc(new Date(t.at).toLocaleString())} · ${t.panel.length} jurors, ${t.rule}</p>
+      <p class="muted">${MT_MODE_NAMES[t.mode] || "Stress test"} · ${mtEsc(new Date(t.at).toLocaleString())} · ${t.panel.length} jurors, ${t.rule}</p>
       ${t.transcript.length ? `<details><summary>Transcript (${t.transcript.length} lines)</summary><pre class="mt-pre">${mtEsc(MockTrial.recordText(t))}</pre></details>` : ""}
       ${mtResultsHtml(t)}</div>`;
   }
   if (!runs.length) return `<p class="muted">No runs yet. The last ${MockTrial.KEEP} are kept with the case.</p>`;
   return `<ul class="mt-runs">${runs.map(t => `<li><button type="button" class="btn-link" onclick="mockTrialUI.viewing = '${mtEsc(t.id)}'; renderMockTrial()">${mtEsc(new Date(t.at).toLocaleString())}</button>
-    ${t.mode === "trial" ? "Courtroom" : "Stress test"} · ${t.panel.length} jurors · ${t.done ? mtEsc(MockTrial.verdictLine(t.verdicts)) : "not finished"}</li>`).join("")}</ul>`;
+    ${MT_MODE_NAMES[t.mode] || "Stress test"} · ${t.panel.length} jurors · ${t.done ? mtEsc(MockTrial.verdictLine(t.verdicts)) : "not finished"}</li>`).join("")}</ul>`;
 }
 
 window.renderMockTrial = function renderMockTrial() {
   const root = document.getElementById("mockTrial");
   if (!root || root.hidden) return;
-  const t = mtTrial();
-  const tabs = [["stress", "Jury stress test"], ["court", "Courtroom"], ["past", `Past runs${(caseData.mockTrials || []).length ? ` (${caseData.mockTrials.length})` : ""}`]];
-  const body = mockTrialUI.tab === "court" ? mtCourtHtml(t) : mockTrialUI.tab === "past" ? mtPastHtml() : `${mtStressHtml(t)}${t.mode === "stress" ? mtResultsHtml(t) : ""}`;
+  let t = mtTrial();
+  if (mockTrialUI.tab === "full") t = mtFullTrial();
+  else if (t.mode === "full" && mockTrialUI.tab !== "past") t = mtTrialFor(mockTrialUI.tab === "court" ? "trial" : "stress");
+  const tabs = [["stress", "Jury stress test"], ["full", "Full trial"], ["court", "Courtroom"], ["past", `Past runs${(caseData.mockTrials || []).length ? ` (${caseData.mockTrials.length})` : ""}`]];
+  const body = mockTrialUI.tab === "full" ? mtFullHtml(t) : mockTrialUI.tab === "court" ? mtCourtHtml(t) : mockTrialUI.tab === "past" ? mtPastHtml() : `${mtStressHtml(t)}${t.mode === "stress" ? mtResultsHtml(t) : ""}`;
   const speech = document.getElementById("mtSpeech");
   const keep = speech ? speech.value : "";
   root.innerHTML = `<div class="mt-shell">
@@ -454,12 +463,12 @@ window.renderMockTrial = function renderMockTrial() {
 
 // --- The courtroom --------------------------------------------------------------------------------------------
 
-function mtSay(role, speaker, text, extra = {}) {
+window.mtSay = function mtSay(role, speaker, text, extra = {}) {
   const t = mtTrial();
   t.transcript.push({ role, speaker, text: String(text || "").trim(), ...extra });
 }
 
-async function mtCourtStep(fn) {
+window.mtCourtStep = async function mtCourtStep(fn) {
   if (mockTrialUI.running) return;
   await checkAiAvailability();
   if (!aiAvailable) { notify("No AI model is connected. Choose a provider in AI settings first.", "error"); return; }

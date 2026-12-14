@@ -1,0 +1,298 @@
+// Function Module: the mock trial's Full trial tab. Runs a whole trial in order, the AI playing both sides:
+// jury selection, preliminary instructions, openings, the plaintiff's case (direct and cross of each witness, exhibits
+// offered through them), the motion for directed verdict, the defendant's case, closings, the charge, deliberation
+// and the verdict. You can write your own side's opening and closing, and pause after each stage.
+// The prompts and schemas are in mock-trial.js; the jury box, deliberation and results are in open-mock-trial.js.
+
+/** The current run as a full trial: a new one (same verdict rule, same number of seats) if the current run is another kind */
+window.mtFullTrial = function mtFullTrial() {
+  const t = mockTrialUI.trial;
+  if (t && t.mode === "full" && t.full) return t;
+  const seats = t && t.panel && t.panel.length ? Math.min(12, t.panel.length) : 6;
+  const next = MockTrial.newFullTrial(caseData, { size: [6, 8, 12].includes(seats) ? seats : 6, rule: t ? t.rule : "unanimous" });
+  next.panel = next.full.venire.map((j, i) => MockTrial.normalizeJuror({ ...j, id: `j${i + 1}` }, i));
+  mockTrialUI.trial = next;
+  mockTrialUI.status = {};
+  return next;
+}
+
+const mtSideWord = side => (side === "DEFENDANT" ? "Defendant" : "Plaintiff");
+const mtCounsel = side => `Counsel for the ${mtSideWord(side)}${side === mtSide() ? " (you)" : ""}`;
+const mtRoleOf = side => (side === mtSide() ? "us" : "them");
+const mtSpeechSide = side => (side === mtSide() ? "ours" : "theirs");
+
+window.mtFullProgress = function mtFullProgress(text) {
+  const el = document.querySelector("#mockTrial .mt-progress");
+  if (el) el.textContent = text;
+}
+
+// --- The stages -------------------------------------------------------------------------------------------------
+
+window.mtFullVoirDire = async function mtFullVoirDire(t) {
+  const f = t.full;
+  mtSay("judge", "The Court", `The court calls ${t.panel.length} prospective jurors. Each side may strike up to ${MockTrial.STRIKES}.`);
+  mtFullProgress("Jury selection: each side picks its strikes…");
+  const pool = t.panel.slice();
+  const picks = {};
+  await Promise.all(["PLAINTIFF", "DEFENDANT"].map(async side => {
+    try {
+      const r = await mtAsk(MockTrial.strikeMessages(caseData, side, pool, f.size), "strikes", `Mock trial: ${mtSideWord(side).toLowerCase()}'s strikes`);
+      picks[side] = (r && r.strikes) || [];
+    } catch (err) {
+      if (mockTrialUI.stop) throw err;
+      picks[side] = [];
+    }
+  }));
+  const { panel, struck } = MockTrial.applyStrikes(pool, picks, f.size);
+  f.struck = struck;
+  ["PLAINTIFF", "DEFENDANT"].forEach(side => {
+    const mine = struck.filter(s => s.side === side);
+    mtSay(mtRoleOf(side), mtCounsel(side), mine.length ? mine.map(s => `We strike ${s.name}: ${s.reason}`).join(" ") : "No strikes, Your Honor.");
+  });
+  t.panel = panel.map((j, i) => MockTrial.normalizeJuror({ ...j, id: `j${i + 1}` }, i));
+  mockTrialUI.status = {};
+  mtSay("judge", "The Court", `The jury is seated: ${t.panel.map(j => j.name).join(", ")}. Please rise and be sworn.`);
+}
+
+window.mtFullPreliminary = function mtFullPreliminary(t) {
+  mtSay("judge", "The Court", `Members of the jury, you will hear opening statements, then the evidence: testimony and the exhibits I admit. What the lawyers say is not evidence. ${MockTrial.instructions(caseData).split("\n")[0]} At the end I will instruct you on the law, and you will decide ${MockTrial.claims(caseData).map(c => c.label).join(", ")}.`);
+}
+
+window.mtFullSpeech = async function mtFullSpeech(t, kind) {
+  for (const side of ["PLAINTIFF", "DEFENDANT"]) {
+    if (mockTrialUI.stop) throw new Error("Stopped.");
+    const own = side === mtSide() ? String(t.full.ours[kind] || "").trim() : "";
+    let text = own;
+    if (!text) {
+      mtFullProgress(`${mtCounsel(side)}: ${kind === "opening" ? "opening statement" : "closing argument"}…`);
+      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: mtSpeechSide(side), kind, record: kind === "closing" ? MockTrial.recordText(t) : "", admitted: kind === "closing" ? t.admitted : null }), "speech", `Mock trial: ${mtSideWord(side).toLowerCase()}'s ${kind}`);
+      text = String((r && r.speech) || "").trim();
+    }
+    mtSay(mtRoleOf(side), mtCounsel(side), text, own ? {} : { drafted: side === mtSide() });
+    if (kind === "closing") {
+      t.closings[mtSpeechSide(side)] = text;
+      if (side === mtSide()) t.oursDrafted = !own;
+    } else t.openings[mtSpeechSide(side)] = text;
+    renderMockTrial();
+  }
+}
+
+window.mtFullExamine = async function mtFullExamine(t, person, by, calledBy) {
+  const direct = by === calledBy;
+  const other = by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF";
+  mtFullProgress(`${person.name}: ${direct ? "direct" : "cross"}-examination by the ${mtSideWord(by).toLowerCase()}…`);
+  const exhibits = CaseDocs.exhibits(caseData).filter(ex => !t.admitted.includes(ex.id) && !t.excluded.includes(ex.id));
+  t.witness = person;
+  t.witnessSide = mtSpeechSide(calledBy);
+  const r = await mtAsk(MockTrial.examinationMessages(caseData, t, person, { by, calledBy, exhibits }), "examination", `Mock trial: ${direct ? "direct" : "cross"} of ${person.name}`);
+  const ex = MockTrial.normalizeExamination(r, exhibits.map(e => e.id));
+  if (!direct) mtSay("judge", "The Court", "Cross-examination.");
+  ex.exchanges.forEach(e => {
+    mtSay(mtRoleOf(by), mtCounsel(by), e.question);
+    if (e.objection) {
+      mtSay(mtRoleOf(other), mtCounsel(other), `Objection: ${e.objection}.`);
+      const said = /^\s*(sustained|overruled)\b/i.test(e.ruling) ? "" : `${e.sustained ? "Sustained." : "Overruled."} `;
+      mtSay("judge", "The Court", `${said}${e.ruling}`.trim() || (e.sustained ? "Sustained." : "Overruled."));
+    }
+    if (!e.sustained) mtSay("witness", person.name, e.answer || "I don't know.");
+  });
+  ex.offers.forEach(o => {
+    mtSay(mtRoleOf(by), mtCounsel(by), `We offer ${o.exhibit} into evidence.`);
+    mtSay("judge", "The Court", `${o.admitted ? `${o.exhibit} is admitted.` : `${o.exhibit} is not admitted.`} ${o.ruling}`.trim());
+    if (o.admitted) t.admitted.push(o.exhibit); else t.excluded.push(o.exhibit);
+  });
+  mtSay(mtRoleOf(by), mtCounsel(by), direct ? "Pass the witness." : "Nothing further.");
+  renderMockTrial();
+}
+
+/** One side's case: each witness it calls, direct then cross. Resumes after the last examination finished. */
+window.mtFullCase = async function mtFullCase(t, side) {
+  const all = MockTrial.witnesses(caseData);
+  const called = t.full.plan.filter(p => p.side === side).map(p => all.find(w => w.id === p.id)).filter(Boolean);
+  const key = `${side}:start`;
+  if (!t.full.doneSteps) t.full.doneSteps = [];
+  if (!t.full.doneSteps.includes(key)) {
+    mtSay("judge", "The Court", called.length ? `The ${mtSideWord(side).toLowerCase()} may call their first witness.` : `Does the ${mtSideWord(side).toLowerCase()} have any witnesses?`);
+    t.full.doneSteps.push(key);
+  }
+  for (const person of called) {
+    for (const [by, step] of [[side, "direct"], [side === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF", "cross"]]) {
+      const k = `${side}:${person.id}:${step}`;
+      if (t.full.doneSteps.includes(k)) continue;
+      if (mockTrialUI.stop) throw new Error("Stopped.");
+      if (step === "direct") mtSay("judge", "The Court", `The ${mtSideWord(side).toLowerCase()} calls ${person.name}. The witness is sworn.`);
+      await mtFullExamine(t, person, by, side);
+      t.full.doneSteps.push(k);
+      mtSave();
+    }
+    mtSay("judge", "The Court", `${person.name} is excused.`);
+  }
+  t.witness = null;
+  mtSay(mtRoleOf(side), mtCounsel(side), `The ${mtSideWord(side).toLowerCase()} rests.`);
+}
+
+window.mtFullDirected = async function mtFullDirected(t) {
+  const theirs = MockTrial.claims(caseData).filter(c => c.side === "PLAINTIFF");
+  if (!theirs.length) return;
+  mtSay(mtRoleOf("DEFENDANT"), mtCounsel("DEFENDANT"), `The defense moves for a directed verdict on ${theirs.map(c => c.label).join(", ")}: the plaintiff has not offered evidence on every element.`);
+  mtFullProgress("The judge rules on the motion for directed verdict…");
+  const r = await mtAsk(MockTrial.directedMessages(caseData, t), "directed", "Mock trial: directed verdict");
+  const { rulings, dismissed } = MockTrial.directedClaims(caseData, r);
+  t.full.rulings = rulings;
+  t.full.dismissed = dismissed;
+  theirs.forEach(c => {
+    const rr = rulings.find(x => x.claim === c.label);
+    mtSay("judge", "The Court", `${c.label}: ${rr && rr.granted ? "the motion is granted. That claim will not go to the jury." : "the motion is denied."} ${rr ? rr.reason : ""}`.trim());
+  });
+}
+
+window.mtFullCharge = function mtFullCharge(t) {
+  mtSay("judge", "The Court", `Members of the jury, here is the law you must follow.\n${MockTrial.instructions(caseData, t.full.dismissed)}`);
+}
+
+window.mtFullDeliberate = async function mtFullDeliberate(t) {
+  const dismissed = t.full.dismissed || [];
+  if (!MockTrial.claims(caseData, dismissed).length) {
+    // The judge took every claim from the jury
+    t.verdicts = MockTrial.tally(caseData, [], t.rule, dismissed);
+    t.debrief = MockTrial.debrief(caseData, [], t.verdicts);
+    t.done = true;
+    mtSay("judge", "The Court", "No claim remains for the jury. The jury is discharged.");
+    return;
+  }
+  mtSay("judge", "The Court", "The jury will now retire to deliberate.");
+  await mtDeliberate(t, { record: MockTrial.recordText(t), admitted: t.admitted, dismissed });
+  if (!t.done) throw new Error(mockTrialUI.stop ? "Stopped." : "The jury couldn't reach a verdict.");
+  mockTrialUI.running = true;
+  mtSay("judge", "The Court", `The jury has returned its verdict: ${MockTrial.verdictLine(t.verdicts)}.`);
+}
+
+const MT_FULL_RUN = {
+  voir_dire: mtFullVoirDire,
+  preliminary: mtFullPreliminary,
+  openings: t => mtFullSpeech(t, "opening"),
+  plaintiff_case: t => mtFullCase(t, "PLAINTIFF"),
+  directed: mtFullDirected,
+  defense_case: t => mtFullCase(t, "DEFENDANT"),
+  closings: t => mtFullSpeech(t, "closing"),
+  charge: mtFullCharge,
+  deliberation: mtFullDeliberate
+};
+
+/** Runs stages from where the trial is, until the end, a pause (if asked for) or Stop */
+window.mockTrialFullRun = async function mockTrialFullRun() {
+  if (mockTrialUI.running) return;
+  await checkAiAvailability();
+  if (!aiAvailable) { notify("No AI model is connected. Choose a provider in AI settings first.", "error"); return; }
+  if (!MockTrial.claims(caseData).length) { notify("Add at least one claim (count) first, so the jury has something to decide.", "error"); return; }
+  const t = mtFullTrial();
+  const opening = document.getElementById("mtFullOpening");
+  const closing = document.getElementById("mtFullClosing");
+  if (opening) t.full.ours.opening = opening.value;
+  if (closing) t.full.ours.closing = closing.value;
+  mockTrialUI.running = true;
+  mockTrialUI.stop = false;
+  renderMockTrial();
+  const stages = MockTrial.FULL_STAGES;
+  try {
+    while (t.full.stage < stages.length && !t.done) {
+      if (mockTrialUI.stop) throw new Error("Stopped.");
+      const stage = stages[t.full.stage];
+      mtFullProgress(`${stage.label}…`);
+      await MT_FULL_RUN[stage.id](t);
+      t.full.stage++;
+      mtSave();
+      renderMockTrial();
+      if (t.full.pause && t.full.stage < stages.length && !t.done) break;
+    }
+    if (t.done) {
+      t.full.stage = stages.length;
+      MockTrial.save(caseData, t);
+      saveCaseState();
+      logAI("Mock trial", `Full trial verdict: ${MockTrial.verdictLine(t.verdicts)}`);
+    }
+  } catch (err) {
+    notify(`The trial stopped: ${err.message || err}. Press Resume to carry on from ${stages[t.full.stage] ? stages[t.full.stage].label.toLowerCase() : "here"}.`, mockTrialUI.stop ? "info" : "error");
+  } finally {
+    mockTrialUI.running = false;
+    mtSave();
+    renderMockTrial();
+  }
+};
+
+window.mockTrialFullPlan = function mockTrialFullPlan(id, side) {
+  const t = mtFullTrial();
+  t.full.plan = t.full.plan.filter(p => p.id !== id);
+  if (side === "PLAINTIFF" || side === "DEFENDANT") t.full.plan.push({ id, side });
+  renderMockTrial();
+};
+
+window.mockTrialFullNew = function mockTrialFullNew() {
+  const t = mtFullTrial();
+  const ours = t.full.ours;
+  mockTrialUI.trial = null;
+  const next = MockTrial.newFullTrial(caseData, { size: t.full.size, rule: t.rule, plan: t.full.plan });
+  next.panel = next.full.venire.map((j, i) => MockTrial.normalizeJuror({ ...j, id: `j${i + 1}` }, i));
+  next.full.ours = { ...ours };
+  next.full.pause = t.full.pause;
+  mockTrialUI.trial = next;
+  mockTrialUI.status = {};
+  renderMockTrial();
+};
+
+// --- The tab ----------------------------------------------------------------------------------------------------
+
+window.mtFullHtml = function mtFullHtml(t) {
+  const f = t.full;
+  const busy = mockTrialUI.running ? "disabled" : "";
+  const stages = MockTrial.FULL_STAGES;
+  const started = f.stage > 0 || t.transcript.length > 0;
+  const stageBar = `<ol class="mt-phases mt-full-stages">${stages.map((s, i) => `<li class="${t.done || i < f.stage ? "is-done" : i === f.stage && started ? "is-current" : ""}">${mtEsc(s.label)}</li>`).join("")}</ol>`;
+  const claims = MockTrial.claims(caseData);
+  if (!started) {
+    const people = MockTrial.witnesses(caseData);
+    const planOf = id => (f.plan.find(p => p.id === id) || {}).side || "";
+    const rows = people.map(p => `<tr><td>${mtEsc(p.name)} <span class="muted">${mtEsc(p.role || "")}</span></td><td>
+      <select class="field-input" aria-label="Who calls ${mtEsc(p.name)}" onchange="mockTrialFullPlan('${mtEsc(p.id)}', this.value)" ${busy}>
+        <option value="" ${!planOf(p.id) ? "selected" : ""}>Not called</option>
+        <option value="PLAINTIFF" ${planOf(p.id) === "PLAINTIFF" ? "selected" : ""}>Plaintiff calls</option>
+        <option value="DEFENDANT" ${planOf(p.id) === "DEFENDANT" ? "selected" : ""}>Defendant calls</option>
+      </select></td></tr>`).join("");
+    const nWitnesses = f.plan.length;
+    const written = (f.ours.opening.trim() ? 1 : 0) + (f.ours.closing.trim() ? 1 : 0);
+    return `<div class="mt-full">
+      ${stageBar}
+      <p>The whole trial, start to finish: jury selection, openings, each side's witnesses on direct and cross with objections and exhibits, the motion for directed verdict, closings, the judge's charge and deliberation. The AI plays the judge, both lawyers and the witnesses. ${claims.length ? `The jury decides ${claims.map(c => mtEsc(c.label)).join(", ")}.` : `<strong>Add a claim (count) first.</strong>`}</p>
+      <h3>Witnesses</h3>
+      ${people.length ? `<table class="mt-plan"><tbody>${rows}</tbody></table>` : `<p class="muted">No witnesses yet. Add people under People, or the parties in the case details.</p>`}
+      <h3>Your side (optional)</h3>
+      <label class="mt-label" for="mtFullOpening">Your opening statement <span class="muted">(leave empty and the AI gives it)</span></label>
+      <textarea id="mtFullOpening" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.opening = this.value" ${busy}>${mtEsc(f.ours.opening)}</textarea>
+      <label class="mt-label" for="mtFullClosing">Your closing argument <span class="muted">(leave empty and the AI argues it from the trial record)</span></label>
+      <textarea id="mtFullClosing" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.closing = this.value" ${busy}>${mtEsc(f.ours.closing)}</textarea>
+      <label class="mt-check"><input type="checkbox" ${f.pause ? "checked" : ""} onchange="mockTrialUI.trial.full.pause = this.checked" ${busy}> Pause after each stage</label>
+      <div class="mt-actions">
+        <button type="button" class="btn btn-primary" onclick="mockTrialFullRun()" ${busy || !claims.length ? "disabled" : ""}>Start the trial</button>
+        <span class="muted">About ${MockTrial.estimateFullCalls({ jurors: f.size, witnesses: nWitnesses, oursWritten: written })} AI calls.</span>
+      </div>
+    </div>`;
+  }
+  const log = t.transcript.map((e, i) => `<div class="mt-line mt-line-${mtEsc(e.role)} ${e.stricken ? "is-stricken" : ""}" data-line="${i}">
+      <span class="mt-speaker">${mtEsc(e.speaker)}</span>
+      <span class="mt-text">${mtEsc(e.text)}</span>
+    </div>`).join("");
+  const next = stages[f.stage];
+  let controls = "";
+  if (t.done) controls = `<button type="button" class="btn-action" onclick="mockTrialFullNew()" ${busy}>New trial</button>`;
+  else if (!mockTrialUI.running && next) controls = `<button type="button" class="btn btn-primary" onclick="mockTrialFullRun()">${f.pause ? "Continue" : "Resume"}: ${mtEsc(next.label.toLowerCase())}</button>
+    <label class="mt-check"><input type="checkbox" ${f.pause ? "checked" : ""} onchange="mockTrialUI.trial.full.pause = this.checked; renderMockTrial()"> Pause after each stage</label>
+    <button type="button" class="btn-action" onclick="mockTrialFullNew()">Start over</button>`;
+  return `<div class="mt-full mt-court">
+    ${stageBar}
+    <div class="mt-transcript" aria-live="polite">${log}</div>
+    <div class="mt-controls"><div class="mt-actions">${controls}</div>
+      <p class="muted">Admitted: ${t.admitted.length ? mtEsc(t.admitted.join(", ")) : "none yet"}${t.excluded.length ? ` · Excluded: ${mtEsc(t.excluded.join(", "))}` : ""}${f.struck.length ? ` · Struck from the jury: ${mtEsc(f.struck.map(s => s.name).join(", "))}` : ""}</p>
+    </div>
+    ${mtResultsHtml(t)}
+  </div>`;
+}
