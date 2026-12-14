@@ -19,6 +19,7 @@ window.writeCaseToBrowser = function writeCaseToBrowser() {
     }
     await idbKeyval.set(caseStorageKey, { caseData: record, cloudSyncHash, cloudSyncedAt, cloudVersion, format: CaseImageStore.FORMAT });
     await recordCaseHistory(record, hash);
+    if (window.announceCaseSaved) announceCaseSaved(hash); // other windows of this case reload it (case-windows.js)
     // Only after the record no longer refers to them; images an earlier version in History uses are kept
     const kept = caseHistory ? CaseHistory.refs(caseHistory, CaseImageStore.refsIn) : new Set();
     const unused = [...storedCaseImageRefs].filter(ref => !images.has(ref) && !kept.has(ref));

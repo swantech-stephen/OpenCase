@@ -1,0 +1,5 @@
+/* Pop-out windows (case-windows.js): the mock trial or the case board alone in its own browser window */
+body.popout-window { overflow: hidden; }
+body.popout-window #mockTrial,
+body.popout-window #caseBoard { z-index: 2000; }
+.popout-btn { white-space: nowrap; }

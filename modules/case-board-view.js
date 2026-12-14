@@ -23,7 +23,7 @@ window.openCaseBoard = function openCaseBoard(tab) {
     document.body.appendChild(root);
     // Escape closes the board (the focused element may have been redrawn away, so listen on the document)
     document.addEventListener("keydown", ev => {
-      if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented) return;
+      if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented || CASE_WINDOW) return;
       if (document.querySelector(".board-link-menu, dialog[open]")) return;   // a dialog over the board (the page viewer too) takes Esc first
       if (ev.target.closest && ev.target.closest(".chat-widget-panel")) return;   // Esc in the chat is the chat's
       closeCaseBoard();
@@ -36,6 +36,7 @@ window.openCaseBoard = function openCaseBoard(tab) {
 };
 
 window.closeCaseBoard = function closeCaseBoard() {
+  if (window.closeCaseWindow && closeCaseWindow()) return;
   const root = document.getElementById("caseBoard");
   if (root) root.hidden = true;
   document.body.classList.remove("case-board-open");
@@ -83,6 +84,7 @@ window.renderCaseBoard = function renderCaseBoard() {
           <button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
         <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>
         <button type="button" class="btn" onclick="closeCaseBoard(); openSummaryJudgment()" title="Draft a statement of undisputed material facts and an argument outline from this chart">Summary judgment…</button>`}
+      ${popOutButtonHtml("case-board")}
       <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
     </div>
     ${ui.tab === "board" ? `
@@ -766,11 +768,12 @@ window.caseBoardGoToCard = function caseBoardGoToCard(cardId) {
 window.caseBoardOpenItem = function caseBoardOpenItem(card) {
   if (card.type === "event") {
     const i = (caseData.timeline || []).findIndex(e => e && e.uid === card.key);
-    if (i >= 0) { closeCaseBoard(); goToTimelineEvent(i); }
+    if (i >= 0) { if (CASE_WINDOW) return caseWindowGoTo({ kind: "event", index: i }); closeCaseBoard(); goToTimelineEvent(i); }
   } else if (card.type === "exhibit") {
     const ex = CaseDocs.exhibits(caseData).find(x => x.uid === card.key);
-    if (ex) { closeCaseBoard(); goToExhibitRef(ex.id); }
+    if (ex) { if (CASE_WINDOW) return caseWindowGoTo({ kind: "exhibit", id: ex.id }); closeCaseBoard(); goToExhibitRef(ex.id); }
   } else if (card.type === "person") {
+    if (CASE_WINDOW) return caseWindowGoTo({ kind: "person" });
     closeCaseBoard();
     openPeople();
   }
