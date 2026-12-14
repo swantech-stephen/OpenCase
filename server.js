@@ -1417,24 +1417,36 @@ setInterval(() => { for (const [t, s] of phoneUploads) if (s.expires < Date.now(
 // Phone access on the local network: a server started on loopback only (the default) can also listen on this
 // computer's network address, so a phone on the same Wi-Fi reaches it, without a restart. Turned on with the
 // button in the phone upload window (only from this computer), remembered in app_settings, and turned off again there.
-let lanServer = null;
+// It listens on every network address (a phone may be on any of them), and the QR code uses the best one.
+let lanServers = [];
 let lanHost = '';
+let preferredIp = '';
+const refreshPreferredIp = () => PhoneLink.routeAddress().then(ip => { preferredIp = ip; return ip; });
+refreshPreferredIp();
+setInterval(refreshPreferredIp, 5 * 60 * 1000).unref();
 const loopbackListen = () => /^(localhost|127\.|::1$)/i.test(HOST);
 const fromThisComputer = req => PhoneLink.isLoopback(String(req.socket.remoteAddress || '').replace(/^::ffff:/, ''));
-function startLanListener() {
-  return new Promise((resolve, reject) => {
-    if (!loopbackListen()) return resolve(HOST);
-    if (lanServer) return resolve(lanHost);
-    const ip = PhoneLink.lanAddress();
-    if (!ip) return reject(new Error('This computer isn\'t connected to a network. Connect to Wi-Fi and try again.'));
-    const srv = require('http').createServer(app);
-    srv.once('error', err => reject(new Error(err.code === 'EADDRINUSE' ? `Another program is using ${ip}:${PORT}.` : err.code === 'EACCES' ? `This computer didn't allow listening on ${ip}:${PORT}.` : err.message)));
-    srv.listen(PORT, ip, () => { lanServer = srv; lanHost = ip; console.log(`OpenCase also reachable on your network at http://${ip}:${PORT}`); resolve(ip); });
-  });
+const listenOn = ip => new Promise(resolve => {
+  const srv = require('http').createServer(app);
+  srv.once('error', err => resolve({ ip, error: err.code === 'EADDRINUSE' ? `another program is using ${ip}:${PORT}` : err.code === 'EACCES' ? `this computer didn't allow listening on ${ip}:${PORT}` : err.message }));
+  srv.listen(PORT, ip, () => resolve({ ip, srv }));
+});
+async function startLanListener() {
+  if (!loopbackListen()) return HOST;
+  await refreshPreferredIp();
+  const ips = PhoneLink.lanAddresses(undefined, preferredIp);
+  if (!ips.length) throw new Error('This computer isn\'t connected to a network. Connect to Wi-Fi and try again.');
+  const have = new Set(lanServers.map(s => s.ip));
+  const results = await Promise.all(ips.filter(ip => !have.has(ip)).map(listenOn));
+  for (const r of results) if (r.srv) lanServers.push(r);
+  if (!lanServers.length) throw new Error(results.map(r => r.error).join('; '));
+  lanHost = ips.find(ip => lanServers.some(s => s.ip === ip)) || lanServers[0].ip;
+  console.log(`OpenCase also reachable on your network at ${lanServers.map(s => `http://${s.ip}:${PORT}`).join(', ')}`);
+  return lanHost;
 }
 function stopLanListener() {
-  if (lanServer) { lanServer.close(); lanServer.closeAllConnections?.(); }
-  lanServer = null; lanHost = '';
+  for (const { srv } of lanServers) { srv.close(); srv.closeAllConnections?.(); }
+  lanServers = []; lanHost = '';
 }
 const setPhoneNetwork = on => dbRun(`INSERT INTO app_settings (key, value) VALUES ('phone_network', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [on ? '1' : '0']);
 
@@ -1457,8 +1469,12 @@ app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
   const token = crypto.randomBytes(16).toString('hex');
   phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], total: 0 });
-  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST });
-  res.json({ token, url: `${link.base}/phone/${token}`, reachable: link.reachable, loopbackOnly: !!link.loopbackOnly, canOpen: !!link.loopbackOnly && fromThisComputer(req), networkOn: !!lanHost, noNetwork: !!link.noNetwork, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
+  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
+  // Other addresses this computer listens on, to try when the first doesn't work (a phone on another card's network)
+  const others = PhoneLink.isLoopback((req.get('host') || '').split(':')[0]) && !process.env.PUBLIC_URL
+    ? PhoneLink.lanAddresses(undefined, preferredIp).filter(ip => !link.base.includes(`//${ip}:`) && (!lanServers.length || lanServers.some(s => s.ip === ip))).map(ip => `${req.protocol}://${ip}:${PORT}/phone/${token}`)
+    : [];
+  res.json({ token, url: `${link.base}/phone/${token}`, others, reachable: link.reachable, loopbackOnly: !!link.loopbackOnly, canOpen: !!link.loopbackOnly && fromThisComputer(req), networkOn: !!lanHost, noNetwork: !!link.noNetwork, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
 });
 
 // The workspace that opened the link: what has arrived since `after`, one file's bytes, and closing the link
