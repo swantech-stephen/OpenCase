@@ -14,7 +14,7 @@ window.renderDrafts = function renderDrafts() {
     <li class="draft-row">
       <div>
         <div class="draft-title">${icon("file")} ${esc(d.title)}</div>
-        <div class="draft-meta">Last edited ${esc(formatDateTime(d.updatedAt))}</div>
+        <div class="draft-meta">Last edited ${esc(formatDateTime(d.updatedAt))}${d.filed ? ` · <span class="draft-filed">Filed${d.filed.at ? ` ${esc(d.filed.at)}` : ""}</span>` : ""}</div>
       </div>
       <span class="row-actions">
         <button type="button" class="btn" data-open-draft="${esc(d.id)}">Open</button>
