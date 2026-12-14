@@ -1,0 +1,157 @@
+// Service of process and papers (issue #312): who was served with each paper, how, by whom, when and where, with the
+// return of service or affidavit attached as an exhibit. Flags parties never served with the complaint and
+// discovery with no recorded service; fills a proof of service from the record; and service on us feeds the
+// deadline engine (DeadlineRules), since that date starts the clock.
+//
+//   caseData.service = [{ id, paper, kind, party, direction: "by-us" | "on-us", method, on, by, where, proof (exhibit uid), note }]
+//
+// Pure logic with no DOM code, shared by the browser (window.ServiceLog) and the tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ServiceLog = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const isNode = typeof module === "object" && module.exports;
+  const mockTrial = () => (isNode ? require("./mock-trial") : self.MockTrial);
+  const partySide = () => (isNode ? require("./party-side") : self.PartySide);
+  const str = v => (v == null ? "" : String(v));
+  const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /** Ways a paper is served; "deadline" is the matching DeadlineRules method, for papers served on us */
+  const METHODS = [
+    { id: "personal", label: "Personal delivery", text: "by handing a copy to the person", deadline: "hand" },
+    { id: "substitute", label: "Left at their home with a resident", text: "by leaving a copy at their dwelling with a person of suitable age who lives there", deadline: "hand" },
+    { id: "agent", label: "Their registered agent or attorney", text: "by delivering a copy to their registered agent or attorney", deadline: "hand" },
+    { id: "mail", label: "First-class mail", text: "by first-class U.S. mail, postage prepaid", deadline: "mail" },
+    { id: "certified", label: "Certified mail", text: "by certified U.S. mail, return receipt requested", deadline: "mail" },
+    { id: "electronic", label: "E-filing system or email", text: "electronically, through the court's e-filing system or by email as agreed", deadline: "electronic" },
+    { id: "publication", label: "Publication (court order)", text: "by publication as the court ordered", deadline: "" },
+    { id: "waiver", label: "Waiver of service signed", text: "by their signed waiver of service", deadline: "" },
+    { id: "clerk", label: "Left with the clerk", text: "by leaving a copy with the clerk of court", deadline: "clerk" }
+  ];
+  const methodOf = id => METHODS.find(m => m.id === id) || null;
+
+  /** The kinds of paper: the complaint and summons start the case; the rest match the discovery lists */
+  const KINDS = [
+    { id: "complaint", label: "Complaint and summons" },
+    { id: "interrogatories", label: "Interrogatories" },
+    { id: "documentRequests", label: "Requests for production" },
+    { id: "timeline", label: "Requests for admission" },
+    { id: "motion", label: "Motion or brief" },
+    { id: "subpoena", label: "Subpoena" },
+    { id: "other", label: "Other paper" }
+  ];
+  const kindOf = id => KINDS.find(k => k.id === id) || KINDS[KINDS.length - 1];
+
+  const list = caseData => (Array.isArray(caseData.service) ? caseData.service : (caseData.service = []));
+  const isoOf = v => { const s = str(v).trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ""; };
+
+  function clean(fields) {
+    const kind = kindOf(fields.kind).id;
+    return {
+      paper: str(fields.paper).trim().slice(0, 300) || kindOf(kind).label,
+      kind,
+      party: str(fields.party).trim().slice(0, 200),
+      direction: fields.direction === "on-us" ? "on-us" : "by-us",
+      method: methodOf(fields.method) ? fields.method : "",
+      on: isoOf(fields.on),
+      by: str(fields.by).trim().slice(0, 200),
+      where: str(fields.where).trim().slice(0, 300),
+      proof: str(fields.proof || ""),
+      note: str(fields.note).trim().slice(0, 2000)
+    };
+  }
+
+  function add(caseData, fields) {
+    const c = clean(fields);
+    if (!c.party) return { error: "Name who was served." };
+    const n = list(caseData).reduce((m, e) => Math.max(m, Number(str(e.id).replace(/\D/g, "")) || 0), 0) + 1;
+    const entry = { id: `S${n}`, ...c };
+    list(caseData).push(entry);
+    return { entry };
+  }
+  function edit(caseData, id, fields) {
+    const entry = list(caseData).find(e => e.id === id);
+    if (!entry) return { error: `No service record ${id}.` };
+    const c = clean({ ...entry, ...fields });
+    if (!c.party) return { error: "Name who was served." };
+    Object.assign(entry, c);
+    return { entry };
+  }
+  function remove(caseData, id) {
+    const i = list(caseData).findIndex(e => e.id === id);
+    if (i < 0) return false;
+    list(caseData).splice(i, 1);
+    return true;
+  }
+
+  const weArePlaintiff = caseData => partySide().ourSide(caseData.partyRole) === partySide().PLAINTIFF;
+  /** The parties on the other side, from the caption (a/k/a names kept as one party) */
+  function otherParties(caseData) {
+    const info = caseData.caseInfo || {};
+    const raw = weArePlaintiff(caseData) ? info.defendant : info.plaintiff;
+    return mockTrial().parseParties(raw || "").map(p => p.name);
+  }
+  const sameParty = (a, b) => { const x = str(a).toLowerCase().replace(/[^a-z0-9]/g, ""), y = str(b).toLowerCase().replace(/[^a-z0-9]/g, ""); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+
+  /** What's missing: parties we sued with no recorded service of the complaint; their papers and ours with no service date */
+  function gaps(caseData) {
+    const out = [];
+    const entries = list(caseData);
+    if (weArePlaintiff(caseData)) {
+      for (const party of otherParties(caseData)) {
+        const served = entries.some(e => e.direction === "by-us" && e.kind === "complaint" && sameParty(e.party, party));
+        if (!served) out.push({ type: "unserved-party", party, text: `${party}: no service of the complaint and summons recorded.` });
+      }
+    }
+    for (const kind of ["interrogatories", "documentRequests", "timeline"]) {
+      const items = Array.isArray(caseData[kind]) ? caseData[kind] : [];
+      const label = kindOf(kind).label.toLowerCase();
+      const theirs = items.filter(i => i && partySide().isTheirs(i, caseData.partyRole) && !isoOf(i.servedOn) && (kind !== "timeline" || i.number || i.requestSource || i.servedBy));
+      const ours = items.filter(i => i && kind !== "timeline" && partySide().isOurs(i, caseData.partyRole) && !isoOf(i.servedOn));
+      if (theirs.length) out.push({ type: "their-unrecorded", kind, count: theirs.length, text: `${theirs.length} of their ${label} have no service date, so no response deadline can be counted.` });
+      if (ours.length) out.push({ type: "our-unrecorded", kind, count: ours.length, text: `${ours.length} of our ${label} have no recorded service, so their response deadline is unknown.` });
+    }
+    entries.forEach(e => {
+      if (!e.on) out.push({ type: "no-date", id: e.id, text: `${e.id} (${e.paper} on ${e.party}) has no date of service.` });
+      else if (e.direction === "by-us" && e.kind === "complaint" && !e.proof) out.push({ type: "no-proof", id: e.id, text: `${e.id}: no return of service or affidavit attached for ${e.party}.` });
+    });
+    return out;
+  }
+
+  /**
+   * What recording this service changes elsewhere: service on us of the complaint sets when our answer is due;
+   * service of discovery (either way) dates the items of that kind that have no service date yet.
+   * Returns { complaintServedOn?, items: [{ kind, indexes, servedOn, method }] }
+   */
+  function deadlineUpdates(caseData, entry) {
+    const out = { items: [] };
+    if (!entry.on) return out;
+    const m = methodOf(entry.method);
+    if (entry.direction === "on-us" && entry.kind === "complaint") out.complaintServedOn = entry.on;
+    if (["interrogatories", "documentRequests", "timeline"].includes(entry.kind)) {
+      const items = Array.isArray(caseData[entry.kind]) ? caseData[entry.kind] : [];
+      const mine = i => entry.direction === "on-us" ? partySide().isTheirs(i, caseData.partyRole) : partySide().isOurs(i, caseData.partyRole);
+      const indexes = items.map((i, idx) => (i && mine(i) && !isoOf(i.servedOn) ? idx : -1)).filter(i => i >= 0);
+      if (indexes.length) out.items.push({ kind: entry.kind, indexes, servedOn: entry.on, method: m && m.deadline ? m.deadline : undefined });
+    }
+    return out;
+  }
+
+  /** A proof (certificate) of service filled from one record, for the user to check against their court's form */
+  function proofHtml(caseData, entry, { signer = "", labelOf = () => "" } = {}) {
+    const info = caseData.caseInfo || {};
+    const m = methodOf(entry.method);
+    const when = entry.on ? new Date(`${entry.on}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "____________";
+    const proof = entry.proof ? labelOf(entry.proof) : "";
+    return `<h1>Proof of service</h1>
+      <p class="ps-caption">${esc(info.court || "")}<br>${esc(info.plaintiff || "")} v. ${esc(info.defendant || "")}${info.caseNumber ? `<br>Case No. ${esc(info.caseNumber)}` : ""}</p>
+      <p>I, ${esc(entry.by || signer || "____________________")}, certify that on ${esc(when)} I served a copy of the <strong>${esc(entry.paper)}</strong> on <strong>${esc(entry.party)}</strong> ${esc(m ? m.text : "by ____________________")}${entry.where ? `, at ${esc(entry.where)}` : ""}.</p>
+      ${proof ? `<p>The return of service is attached as ${esc(proof)}.</p>` : ""}
+      ${entry.note ? `<p>${esc(entry.note)}</p>` : ""}
+      <p>I declare under penalty of perjury that the foregoing is true and correct.</p>
+      <p class="ps-sign">Date: ____________<br><br>______________________________<br>${esc(entry.by || signer || "Signature")}</p>
+      <p class="ps-note">Filled in from your service record. Many courts require their own proof of service form, and who may serve papers depends on the court's rules: check before you file.</p>`;
+  }
+
+  return { METHODS, KINDS, methodOf, kindOf, list, add, edit, remove, otherParties, gaps, deadlineUpdates, proofHtml, sameParty };
+});
