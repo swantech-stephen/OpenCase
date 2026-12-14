@@ -33,7 +33,8 @@
     { selector: "#toolbarSearchBtn", title: "Find anything", text: "Search for any tool or any part of your case. Ctrl K (⌘K on a Mac) opens it from anywhere." },
     { selector: "#deadlinesSection", title: "Dates you entered", text: "Due dates are counted from the dates you enter, with the rule shown so you can check the count against your court's rules." },
     { selector: ".toolbar-featured", title: "Case board and practice", text: "Lay out how facts, evidence and claims connect on the case board. Mock trial lets you practice presenting your case." },
-    { selector: "#sidebar-right", title: "Chat", text: "Ask about what's in your case file, or have the AI help with tasks like organizing papers. You review every change it suggests." }
+    { selector: "#sidebar-right", title: "Chat", text: "Ask about what's in your case file, or have the AI help with tasks like organizing papers. You review every change it suggests." },
+    { selector: "#tourBtn", title: "Take the tour again", text: "Press Tour any time to see this again. It's also under Case → Tour of the screen." }
   ];
 
   const str = v => (v == null ? "" : String(v)).trim();
