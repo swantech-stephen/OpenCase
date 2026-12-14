@@ -274,3 +274,78 @@ test("full trial, you argue your side: strikes, opening, questions, an exhibit, 
   expect(struck).toHaveLength(1);
   expect(seated).not.toContain(struck[0]);
 });
+
+test("full trial, thorough: each examination runs in rounds until the lawyer is done, with redirect, and the AI calls are counted", async ({ page }) => {
+  const asked = [];
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    const system = body.messages[0].content, user = body.messages[body.messages.length - 1].content;
+    asked.push({ name, user, system });
+    let out = {};
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "Members of the jury." };
+    else if (name === "mock_trial_examination") {
+      const round = (system.match(/This is round (\d+)/) || [0, "1"])[1];
+      const stage = (system.match(/conducts the (\w+)/) || [0, "?"])[1];
+      // Direct takes three rounds; the rest are done in one, and recross has nothing to ask
+      out = stage === "recross" ? { exchanges: [], offers: [], done: true, remaining: [] } : {
+        exchanges: [{ question: `${stage} question, round ${round}?`, objection: "", sustained: false, ruling: "", answer: `Answer ${round}.` }],
+        offers: [], done: stage !== "direct" || round === "3", remaining: round === "3" ? [] : ["the March texts"]
+      };
+    } else if (name === "mock_trial_ballot") out = { votes: ["Count 1", "Count 2", "Count 3", "Count 4"].map(c => ({ claim: c, finding: "proven", confidence: 4, reason: "ok" })), persuasive: [], weak: [], thoughts: "" };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await expect(ui.locator("#mtFullThorough")).toBeChecked();
+  await expect(ui).toContainText(/At least \d+ AI calls; as many more as the examinations need/);
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 60000 });
+
+  const tr = ui.locator(".mt-transcript");
+  await expect(tr).toContainText("direct question, round 3?");
+  await expect(tr).toContainText("Any redirect?");
+  await expect(tr).toContainText("redirect question, round 1?");
+  await expect(tr).toContainText("Nothing further, Your Honor.");   // recross had nothing
+  // Round 2 saw round 1's testimony and the full case file
+  const r2 = asked.find(a => a.name === "mock_trial_examination" && /This is round 2/.test(a.system));
+  expect(r2.user).toContain("THIS WITNESS'S TESTIMONY SO FAR:");
+  expect(r2.user).toContain("direct question, round 1?");
+  expect(asked.filter(a => a.name === "mock_trial_examination" && /This is round 4/.test(a.system))).toHaveLength(0);
+  const total = asked.length;
+  await expect(ui.locator(".mt-calls-total")).toHaveText(`${total} AI calls in this trial.`);
+});
+
+test("full trial, quick: one call per examination and no redirect", async ({ page }) => {
+  const asked = [];
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    asked.push({ name, system: body.messages[0].content });
+    let out = {};
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "Members of the jury." };
+    else if (name === "mock_trial_examination") out = { exchanges: [{ question: "Q?", objection: "", sustained: false, ruling: "", answer: "A." }], offers: [], done: false, remaining: ["more"] };
+    else if (name === "mock_trial_ballot") out = { votes: ["Count 1", "Count 2", "Count 3", "Count 4"].map(c => ({ claim: c, finding: "proven", confidence: 4, reason: "ok" })), persuasive: [], weak: [], thoughts: "" };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await ui.locator("#mtFullThorough").uncheck();
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 60000 });
+  const witnesses = await page.evaluate(() => mockTrialUI.trial.full.plan.length);
+  expect(asked.filter(a => a.name === "mock_trial_examination")).toHaveLength(witnesses * 2);
+  await expect(ui.locator(".mt-transcript")).not.toContainText("Any redirect?");
+});

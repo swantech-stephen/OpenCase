@@ -10,10 +10,21 @@ window.mtUs = () => `Counsel for the ${mtWord(mtSide())} (you)`;
 window.mtThem = () => `Counsel for the ${mtWord(MockTrial.otherSide(mtSide()))}`;
 
 /** One AI call with a mock-trial reply schema */
+window.mtCallsText = function mtCallsText(t) {
+  return t && t.calls ? `${t.calls} AI call${t.calls === 1 ? "" : "s"} so far` : "";
+}
+
 window.mtAsk = async function mtAsk(messages, format, title) {
   if (mockTrialUI.stop) throw new Error("Stopped.");
   // One signal for the run's AI calls: Stop cuts off the ones in progress (a fresh one after each stop)
   if (!mockTrialUI.abort || mockTrialUI.abort.signal.aborted) mockTrialUI.abort = new AbortController();
+  // Every AI call the trial makes is counted and shown, in place of a limit
+  const t = mockTrialUI.trial;
+  if (t) {
+    t.calls = (t.calls || 0) + 1;
+    const el = document.querySelector("#mockTrial .mt-calls");
+    if (el) el.textContent = mtCallsText(t);
+  }
   try {
     return await streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, title, { signal: mockTrialUI.abort.signal });
   } catch (err) {
@@ -467,7 +478,7 @@ window.renderMockTrial = function renderMockTrial() {
       <button type="button" class="btn" onclick="closeMockTrial()" aria-label="Close mock trial">Close</button>
     </header>
     <p class="mt-disclaimer">${mtEsc(MockTrial.DISCLAIMER)}</p>
-    ${mockTrialUI.running ? `<div class="mt-running"><span class="mt-progress" role="status">Working…</span><button type="button" class="btn-action" onclick="mockTrialStop()">Stop</button></div>` : ""}
+    ${mockTrialUI.running ? `<div class="mt-running"><span class="mt-progress" role="status">Working…</span><span class="mt-calls muted">${mtCallsText(mockTrialUI.trial)}</span><button type="button" class="btn-action" onclick="mockTrialStop()">Stop</button></div>` : ""}
     <div class="mt-body">
       ${mtJuryBoxHtml(t)}
       <main class="mt-main">${body}</main>
