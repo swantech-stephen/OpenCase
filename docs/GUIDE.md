@@ -376,7 +376,7 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 The **Phone upload** button on the toolbar (when signed in) shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
 
-Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
+The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices: start it with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use. The dialog tells you if the phone can't reach it yet.
 
 ## Checking photos and videos
 
@@ -457,6 +457,16 @@ The **Mock trial** button on the toolbar lets you practise trying the case again
 
 - **Jury box.** 6, 8 or 12 jurors, each with an age, an occupation, some life experience and three attitudes: trust in companies and institutions, their view of lawsuits, and how much proof they need. Click a juror to edit them, or **New panel** for a fresh mix. There are deliberately no fields for race, religion or other protected traits. Choose a unanimous or majority verdict.
 - **Jury stress test.** Write your closing argument (or **Draft it for me**). The AI opposing counsel gives the other side's closing, then each juror votes on every claim and deliberates once after hearing the others. Each seat shows the juror's vote as it comes in. The result gives the verdict on each claim, each juror's reasons, and a debrief: weak points jurors named, gaps in the proof chart, what persuaded them, and the jurors who changed their mind or were unsure. The number of AI calls is shown before you start, and jurors run as many at once as **AI settings → Agent limits** allows.
+- **Full trial.** The whole trial in order, with the AI as the judge, both lawyers and the witnesses:
+  1. **Jury selection:** a larger pool is called; each side strikes up to two jurors with a reason (never race, sex, religion or national origin), and the first ones left are seated.
+  2. **Preliminary instructions** from the judge.
+  3. **Opening statements**, plaintiff first.
+  4. **The plaintiff's case:** each witness they call, on direct and then cross, with objections, rulings, and exhibits offered through the witness. The judge admits or excludes each one, using its custody record and the foundation laid.
+  5. **Motion for directed verdict:** a claim with no evidence on an element is taken from the jury and fails.
+  6. **The defendant's case**, the same way.
+  7. **Closing arguments**, then the **charge** to the jury, then **deliberation and the verdict**, with the same debrief as the stress test.
+
+  Before you start, choose who each side calls (the parties are called by their own side by default), and write your own opening and closing if you like; left empty, the AI gives them. Tick **Pause after each stage** to read along and press **Continue** at each step. **Stop** halts it, and **Resume** carries on from the stage it stopped in. The number of AI calls is shown before you start.
 - **Courtroom.** Give your opening, then call witnesses from People (the parties are included). On your own witness you ask the questions: the AI opposing counsel may object, the AI judge rules and cites the rule of evidence, and the witness answers in character from the facts, exhibits and deposition that mention them. Pass the witness for their cross, and object to their questions (a sustained objection strikes the answer). **Offer** an exhibit and the judge rules on it, using its custody and authentication record and the foundation you laid; the jury only weighs exhibits that were admitted. After closings, **Send it to the jury**.
 - **Past runs.** The last 10 runs are kept with the case, with their transcripts, verdicts and debriefs, so you can compare them as the case improves.
 

@@ -73,12 +73,13 @@
   }
 
   // A key that lasts for a request: discovery items have ids; requests for admission (chronology items) get a uid
-  function keyOf(kind, item) {
+  // With `readOnly`, an item without one gets a key for this call only (`fallback`) and the case is left unchanged
+  function keyOf(kind, item, readOnly = false, fallback = "") {
     if (kind === "admissions") {
-      if (!item.uid) item.uid = newId("ev");
+      if (!item.uid) { if (readOnly) return `admissions:~${fallback}`; item.uid = newId("ev"); }
       return `admissions:${item.uid}`;
     }
-    if (!item.id) item.id = newId("disc");
+    if (!item.id) { if (readOnly) return `${kind}:~${fallback}`; item.id = newId("disc"); }
     return `${kind}:${item.id}`;
   }
 
@@ -86,7 +87,7 @@
    * Every discovery request either side served, with a lasting key and a label like "Their RFP 3" or "Our Interrog. 2".
    * Requests for admission are chronology items served as requests (they have a servedBy and request text).
    */
-  function requests(caseData) {
+  function requests(caseData, { readOnly = false } = {}) {
     const role = caseData.partyRole;
     const out = [];
     KINDS.forEach(k => {
@@ -96,7 +97,7 @@
       usable.forEach((item, i) => {
         const ours = sides().isOurs(item, role);
         out.push({
-          key: keyOf(k.kind, item), kind: k.kind, item, number: numbers[i], ours,
+          key: keyOf(k.kind, item, readOnly, i), kind: k.kind, item, number: numbers[i], ours,
           label: `${ours ? "Our" : "Their"} ${k.short} ${numbers[i]}`,
           text: str(k.kind === "admissions" ? item.event : item.text)
         });
@@ -125,7 +126,10 @@
 
   /** Follow-ups due on or before `today` ("YYYY-MM-DD"), oldest first. */
   function followUpsDue(caseData, today) {
-    return list(caseData).filter(e => iso(e.followUp) && e.followUp <= today).sort((a, b) => a.followUp.localeCompare(b.followUp));
+    // Read-only: list() would add an empty `correspondence` to a case that has none, which makes a freshly loaded
+    // cloud copy look edited (and then merges it with itself)
+    const entries = Array.isArray(caseData && caseData.correspondence) ? caseData.correspondence.filter(e => e && typeof e === "object") : [];
+    return entries.filter(e => iso(e.followUp) && e.followUp <= today).sort((a, b) => a.followUp.localeCompare(b.followUp));
   }
 
   /**

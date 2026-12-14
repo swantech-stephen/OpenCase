@@ -85,3 +85,13 @@ body.mock-trial-open .chat-launcher, body.mock-trial-open .chat-widget-panel { z
   #mockTrial .mt-header { flex-wrap: wrap; }
   #mockTrial .mt-line { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Full trial: nine stages, the witness plan, and the judge's charge kept on separate lines */
+#mockTrial .mt-full-stages { flex-wrap: wrap; }
+#mockTrial .mt-full-stages li { flex: 1 1 100px; font-size: 12px; }
+#mockTrial .mt-full .mt-text { white-space: pre-line; }
+#mockTrial .mt-plan { border-collapse: collapse; margin: 4px 0 12px; }
+#mockTrial .mt-plan td { padding: 4px 12px 4px 0; border-bottom: 1px solid var(--border); }
+#mockTrial .mt-check { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#mockTrial .mt-pool-note { font-size: 12px; margin: 0 0 8px; }
+#mockTrial .mt-full h3 { margin: 12px 0 4px; font-size: 15px; }
