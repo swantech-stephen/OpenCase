@@ -27,6 +27,7 @@ Every fact in the chronology can cite exhibit pages: type `#` to pick one, and t
 - **Case law** searches court opinions through CourtListener (Free Law Project).
 - The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
 - Response due dates that land on a weekend or a court holiday move to the next court day, as O.C.G.A. § 1-3-1(d)(3) and Fed. R. Civ. P. 6(a) provide, and the due date says so ("moved from Jul 4, 2026, a Saturday"). Holidays are the U.S. federal holidays; check your court's own closures.
+- **Deadlines** (on the overview tab, and **Case → Deadlines**) lists every due date with the rule behind it and how it was counted: our answer to the complaint (enter the date the complaint was served on you), our responses to their discovery (from the date served under each request), and deadlines on the clerk calendar. Choose how each batch was served: where the court's rule adds days for service by mail (Fed. R. Civ. P. 6(d), O.C.G.A. § 9-11-6(e), Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)), they're added and cited; elsewhere you're told to check. A banner on every tab warns two weeks ahead, then louder at 7, 3 and 1 days and once overdue. In Agent mode, **Check deadlines** lists them and records service from the certificates of service.
 - **Case → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to OpenCase. Importing a newer export updates those entries instead of adding copies.
 
 ### Every page, full size
@@ -49,6 +50,8 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 **Redaction:** in the page viewer, Annotate → **Redact** (the black bar) marks what to black out. When evidence is produced, an exhibit with redactions goes out as a Bates-stamped PDF with the boxes burned in solid black and labelled "REDACTED - <privilege>", never as its original and never with the text of those pages. The privilege log has a section for each redacted exhibit (the privilege and what is redacted) and lists the redacted pages by Bates number, and the filled-in response says the exhibit is produced with redactions. On screen the box stays see-through, so you can check what it covers.
 **Evidence → Depositions** marks an uploaded transcript with the witness and date, and reads its page:line numbering. Search finds lines across the transcripts, each with its citation ("Hedgehog Dep. 42:2"); pick lines from:to and **Add to chronology** quotes them word for word with the citation and a link to the transcript page. **Draft outline** builds an outline for deposing someone under People: the chronology facts that mention them (denied ones first, to pin down), the exhibits to mark, their discovery answers and earlier testimony. In Agent mode the agent can search and quote transcripts, mark one, and draft an outline with further topics and questions.
 **Motions & trial → Trial exhibits** picks the exhibits for trial (the first time, the ones the chronology and counts cite are ticked) and numbers them P-1, P-2 … (D-1 … for the defense), apart from the working exhibit numbers. Once numbered, an exhibit keeps its number; ones added later go at the end. **Make exhibit list** drafts a captioned trial exhibit list with number, exhibit, description and Bates range, and Offered, Objection and Admitted columns, filled in from the exhibit log in Present (blank until then). **Download zip** gives the exhibits named by trial number ("P-1 - … .pdf"). The binder and the exhibit cards show each one's trial number.
+
+**Motions & trial → Live trial** runs a trial day from one screen, sized for a tablet. On the left, pick the witness on the stand: their outline (facts to pin down, exhibits, discovery answers, earlier testimony) is a checklist, and under it you type what they actually said (Ctrl+Enter adds the note, with the time). In the middle, each trial exhibit shows where it stands, with **Offer**, **Admit** and **Exclude**. On the right are the common objections with their rule (Federal Rules of Evidence numbering, which most states' codes follow); tap one, then the judge's ruling, and it's logged under the witness. Choose **Ours** or **Theirs** for whose objection it was. Everything is saved with the case as you go and feeds the trial exhibit list. **Day report** downloads the day's exhibits, objections and notes as text; the day selector shows earlier days. The chat agent can log the same things for you ("log that P-3 was admitted") and read a day back.
 
 **Motions & trial → Present** is for hearings and trial. **Open audience screen** opens a second window: drag it to the projector or courtroom display and press F for full screen. It shows whatever the presenter panel sends, and everything stays on your computer, so it keeps working without internet once loaded. Type an exhibit and page, such as "P-14, page 3", "P-14 3" or "Exhibit 5, p. 2", and press Enter to put it on screen. Drag on the preview to **Zoom** to a region, **Highlight** a passage, or **Call out** a passage (it's enlarged over the dimmed page); **Clear** undoes them. **Side by side** puts a second document beside the first, for impeachment; click a side to choose which one the tools and log act on. **Blank screen** hides everything. The **exhibit log** records each exhibit offered, objected to, admitted, excluded or withdrawn, with the time, and fills in the trial exhibit list. Under **Witness**, pick a person to get a checklist of the facts to pin down, exhibits, discovery answers and earlier testimony about them; ticks are saved with the case.
 
@@ -304,6 +307,14 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
+## Discovery deficiencies
+
+**Case → Discovery deficiencies** lists the other side's response to each of your interrogatories, requests for production and requests for admission, rated **Complete**, **Incomplete**, **Evasive**, **Objections only** or **No response**:
+- The rating starts from the response's wording: only objections, a promise to supplement, "lacks knowledge" on an admission without saying a reasonable inquiry was made, or no response past the due date. Requests not yet due aren't flagged.
+- **Suggest ratings with AI** asks the AI to rate each one you haven't rated (one subagent per response, in the shared pool). Its ratings wait for you to **Accept** or **Dismiss**. You can always change a rating and add a note on what's missing.
+- **Draft letter** writes a meet-and-confer letter quoting each deficient request and response and saying what's wrong, and logs it in **Correspondence and conferences**.
+- **Draft motion to compel** writes the motion: the deficiencies by request, your logged conferences, and Exhibit A quoting each request and response word for word. Federal and Georgia cases cite the rule that an evasive or incomplete answer counts as no answer.
+
 ## Import messages
 
 **Evidence → Import messages** (or drop the file on the documents) reads the exports phones and social media give you:
@@ -388,6 +399,15 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Summarize with AI** explains how the judge has ruled, citing only the rulings you saved, and points out what the standing orders require.
 
 Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
+
+## Break down their brief
+
+**Motions & trial → Break down their brief** reads the other side's motion or brief (upload it as a document first) and lists every claim it makes:
+- **Claims of fact** are each checked against your record by a subagent, which looks through the exhibits, discovery, the complaint and the answer. Each shows **Supported**, **Contradicted by the record** or **Not in the record**, with the page it was checked against and that page's words. A quote that isn't word for word on a page the subagent read is never used.
+- **Claims of law** go through the citation check: **Citation problem** (a case not found, or the name or year doesn't match), **No authority cited**, or **Citations check out** (still read them: a real case can be cited for something it doesn't say).
+- **Copy response outline** gives you a starting outline: their facts the record contradicts, their facts with no support, their law with problems, and what to concede or distinguish.
+
+Breakdowns are saved with the case. In Agent mode, **Break down their brief** does the same and gives you the outline in the chat.
 
 ## Mock trial
 

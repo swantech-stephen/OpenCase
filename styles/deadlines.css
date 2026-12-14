@@ -1,0 +1,44 @@
+/* Deadlines (issue #273): the overview list, the banner on every tab and the Deadlines dialog */
+#workspace .deadline-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+}
+#workspace .deadline-banner.hidden { display: none; }
+#workspace .deadline-banner > span:nth-child(2) { flex: 1; }
+#workspace .deadline-banner.is-soon { border-left-color: #c77d00; background: color-mix(in srgb, #c77d00 10%, var(--surface)); }
+#workspace .deadline-banner.is-urgent { border-left-color: #c0392b; background: color-mix(in srgb, #c0392b 12%, var(--surface)); }
+
+#workspace .deadlines-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#workspace .deadline-row {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+}
+#workspace .deadline-row .deadline-rule { grid-column: 2 / -1; font-size: 0.85em; }
+#workspace .deadline-row.is-ahead { border-left-color: var(--accent); }
+#workspace .deadline-row.is-soon { border-left-color: #c77d00; }
+#workspace .deadline-row.is-urgent { border-left-color: #c0392b; }
+#workspace .deadline-row.is-urgent .deadline-left { color: #c0392b; font-weight: 600; }
+.deadline-when { font-weight: 600; }
+.deadline-left { color: var(--text-muted); white-space: nowrap; }
+
+.deadlines-dialog { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+.deadlines-dialog fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.deadlines-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.deadlines-dialog .deadlines-check { flex-direction: row; align-items: center; }
+.deadlines-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; background: var(--surface-2); }
+.deadlines-item.is-done { opacity: 0.6; }
+.deadlines-item-head { display: flex; justify-content: space-between; gap: 8px; }
+.deadlines-steps { margin: 6px 0; padding-left: 20px; font-size: 0.9em; }
+.deadlines-warning { margin: 4px 0; color: #c0392b; font-size: 0.9em; }
