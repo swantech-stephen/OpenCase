@@ -8,8 +8,15 @@ test("a phone sends a photo through the QR link and it becomes evidence", async 
   await page.evaluate(() => { openPhoneUpload(); });
   const dialog = page.locator("dialog[open]");
   await expect(dialog.locator(".phone-qr-code svg")).toBeVisible();
-  const url = (await dialog.locator(".phone-qr-url").textContent()).trim();
-  expect(url).toMatch(/\/phone\/[0-9a-f]{32}$/);
+  const shown = (await dialog.locator(".phone-qr-url").textContent()).trim();
+  expect(shown).toMatch(/\/phone\/[0-9a-f]{32}$/);
+  // Opened at 127.0.0.1, the QR code points at this computer's network address instead (when it has one),
+  // and since the test server only listens on 127.0.0.1 the dialog says how to let the phone in
+  if (!/\/\/127\.0\.0\.1:/.test(shown)) {
+    expect(shown).not.toMatch(/\/\/(localhost|127\.)/);
+    await expect(dialog.locator(".phone-qr-hint")).toContainText("HOST=0.0.0.0");
+  }
+  const url = new URL(new URL(shown).pathname, page.url()).href; // the test's phone reaches the server on 127.0.0.1
 
   // The phone: no account, just the link
   const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 800 } });

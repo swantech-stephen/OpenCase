@@ -29,14 +29,19 @@ window.openPhoneUpload = async function openPhoneUpload() {
   const qr = qrcode(0, "M");
   qr.addData(link.url);
   qr.make();
-  const local = /^https?:\/\/(localhost|127\.|\[::1\])/i.test(link.url);
+  // The server swaps localhost for this computer's network address; say so when the phone still can't reach it.
+  const hint = link.loopbackOnly
+    ? "Your phone can't reach OpenCase yet: the server only accepts connections from this computer. Restart it with HOST=0.0.0.0 (or set PUBLIC_URL), and make sure your phone is on the same Wi-Fi."
+    : link.noNetwork || link.reachable === false
+      ? "This address only works on this computer. Connect to Wi-Fi, or set PUBLIC_URL on the server, so your phone can reach it."
+      : "";
   const box = document.createElement("div");
   box.className = "phone-qr";
   box.innerHTML = `
     <p>Scan this with your phone's camera, then take or pick photos. They're added here as evidence.</p>
     <div class="phone-qr-code" aria-label="QR code for the upload link">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>
     <div class="phone-qr-url">${esc(link.url)}</div>
-    ${local ? `<p class="field-hint">This address only works on this computer. Open OpenCase by its network address (or set PUBLIC_URL on the server) so your phone can reach it.</p>` : ""}
+    ${hint ? `<p class="field-hint phone-qr-hint">${esc(hint)}</p>` : ""}
     <p class="phone-qr-status" aria-live="polite">Waiting for your phone…</p>
     <small class="field-hint">The link lasts 30 minutes and ends when you close this window.</small>`;
   const status = box.querySelector(".phone-qr-status");

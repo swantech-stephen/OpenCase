@@ -370,7 +370,7 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 The **Phone upload** button on the toolbar (when signed in) shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
 
-Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
+The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices: start it with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use. The dialog tells you if the phone can't reach it yet.
 
 ## Checking photos and videos
 

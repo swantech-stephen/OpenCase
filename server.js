@@ -22,6 +22,7 @@ const app = express();
 const PORT = process.env.PORT || 13641;
 // Local runs stay on loopback; Docker sets HOST=0.0.0.0 so the port mapping can reach the app.
 const HOST = process.env.HOST || '127.0.0.1';
+const PhoneLink = require('./modules/phone-link');
 // A known secret lets anyone forge a login token (including admin), so never fall back to one.
 const JWT_SECRET_PLACEHOLDER = 'YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE';
 let JWT_SECRET = process.env.JWT_SECRET;
@@ -1417,8 +1418,8 @@ app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
   const token = crypto.randomBytes(16).toString('hex');
   phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], total: 0 });
-  const base = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-  res.json({ token, url: `${base}/phone/${token}`, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
+  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: HOST });
+  res.json({ token, url: `${link.base}/phone/${token}`, reachable: link.reachable, loopbackOnly: !!link.loopbackOnly, noNetwork: !!link.noNetwork, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
 });
 
 // The workspace that opened the link: what has arrived since `after`, one file's bytes, and closing the link
