@@ -399,6 +399,20 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - **Filter and print:** filter by dates or a person and press **Print the log** for a printable table with each entry's fingerprint and edits.
 - The chat agent can read the journal, add an entry you describe, and add entries to the chronology.
 
+## Search a phone
+
+**Evidence → Search a phone** reads a phone on the computer OpenCase runs on and finds the texts and photos about your case. Nothing on the phone is changed, and nothing is added to the case until you tick it.
+
+- **iPhone:** back the phone up to this computer first (the **Apple Devices** app on Windows, **Finder** on a Mac), with **Encrypt local backup** unticked. OpenCase reads the backup: texts and iMessages with their attachments, contact names, and the camera roll. Encrypted backups can't be read yet.
+- **Android:** turn on **USB debugging** (Settings → About phone → tap Build number seven times, then Developer options), install Google's free **SDK Platform-Tools** for `adb`, plug the phone in and tap **Allow**. OpenCase reads photos, screenshots, videos and downloads. If Android won't let it read the texts, export them with **SMS Backup & Restore** and use **Import messages**.
+
+Then:
+1. **What to search:** the dates start from your chronology (45 days either side). Conversations with the case's people (their names, a/k/a names and phone numbers) or that mention the case are ticked; tick **Show every conversation** to add others. Add your own search words if you like.
+2. **Subagents search** in the shared pool (the **Subagents** panel shows them): one for each batch of 60 messages, and one for every 4 photos. Photos need an AI model that can see images; they're shrunk on your computer first. Videos, recordings and PDFs in the date range are listed for you to open yourself.
+3. **Tick what to keep.** Each suggestion says why it matters. Strong ones start ticked. **Add** makes each message run an exhibit (one page per day, every message numbered) and each photo its own exhibit. The original file and its SHA-256 are kept, and the custody report says which phone and file it came from.
+
+The chat agent can open it too ("Search my phone"), and with your say-so add the suggestions marked strong.
+
 ## Checking photos and videos
 
 Open a photo exhibit in the page viewer and press the magnifier (**Check photo**). OpenCase reads the photo's full metadata from the original file (or what was read when it was uploaded, if the original wasn't kept) and lists:

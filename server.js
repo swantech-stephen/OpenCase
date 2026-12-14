@@ -1448,6 +1448,73 @@ function stopLanListener() {
   for (const { srv } of lanServers) { srv.close(); srv.closeAllConnections?.(); }
   lanServers = []; lanHost = '';
 }
+// --- Search a phone: read an iPhone backup or a USB-connected Android phone on this computer (read-only) ---
+const PhoneBackup = require('./modules/phone-backup');
+const AndroidAdb = require('./modules/android-adb');
+const phoneScans = new Map(); // scanId -> { user, source, media: Map(id -> item), at }
+const PHONE_SCAN_MS = 6 * 60 * 60 * 1000;
+const phoneOnly = (req, res) => {
+  if (fromThisComputer(req)) return true;
+  res.status(403).json({ error: 'Search a phone only works on the computer OpenCase runs on, where the phone or its backup is.' });
+  return false;
+};
+app.get('/api/phone/sources', requireAuth, async (req, res) => {
+  if (!phoneOnly(req, res)) return;
+  const iphone = PhoneBackup.listBackups().map(({ path: _p, ...b }) => b);
+  const { adb, devices } = await AndroidAdb.listDevices();
+  res.json({ iphone, android: { adb: Boolean(adb), devices } });
+});
+app.post('/api/phone/scan', requireAuth, express.json(), async (req, res) => {
+  if (!phoneOnly(req, res)) return;
+  const { kind, id, me } = req.body || {};
+  try {
+    let source, data;
+    if (kind === 'iphone') {
+      const b = PhoneBackup.listBackups().find(x => x.id === id);
+      if (!b) return res.status(404).json({ error: 'That backup is no longer on this computer.' });
+      source = { kind, id, name: b.name, date: b.date, model: b.model };
+      data = await PhoneBackup.readBackup(b.path, { me: me || 'Me' });
+    } else if (kind === 'android') {
+      const { devices } = await AndroidAdb.listDevices();
+      const d = devices.find(x => x.serial === id);
+      if (!d) return res.status(404).json({ error: 'That phone is not connected. Plug it in and allow USB debugging.' });
+      if (d.state !== 'device') return res.status(409).json({ error: d.state === 'unauthorized' ? 'Unlock the phone and tap "Allow" on the USB debugging prompt, then try again.' : `The phone is ${d.state}. Reconnect it and try again.` });
+      source = { kind, id, serial: d.serial, name: d.model || d.serial };
+      data = await AndroidAdb.readDevice(d.serial, { me: me || 'Me' });
+    } else return res.status(400).json({ error: 'Choose an iPhone backup or an Android phone.' });
+    for (const [k, v] of phoneScans) if (Date.now() - v.at > PHONE_SCAN_MS || v.user === req.user.id) phoneScans.delete(k);
+    const scanId = crypto.randomBytes(12).toString('hex');
+    phoneScans.set(scanId, { user: req.user.id, source, media: new Map(data.media.map(m => [m.id, m])), at: Date.now() });
+    res.json({ scanId, source, note: data.note || '', conversations: data.conversations, media: data.media.map(({ file: _f, ...m }) => m) });
+  } catch (e) {
+    console.error('Phone scan failed:', e.message);
+    res.status(500).json({ error: e.message || 'Could not read the phone.' });
+  }
+});
+app.get('/api/phone/scan/:scan/media/:id', requireAuth, async (req, res) => {
+  if (!phoneOnly(req, res)) return;
+  const scan = phoneScans.get(req.params.scan);
+  const item = scan && scan.user === req.user.id ? scan.media.get(req.params.id) : null;
+  if (!item) return res.status(404).json({ error: 'Search the phone again.' });
+  try {
+    const heic = /^image\/hei[cf]$/.test(item.type);
+    if (req.query.preview === '1' && heic) {
+      let convert;
+      try { convert = require('heic-convert'); } catch { return res.status(415).json({ error: 'Run "npm install" to preview iPhone HEIC photos.' }); }
+      const input = scan.source.kind === 'iphone' ? fs.readFileSync(item.file) : await streamToBuffer(await AndroidAdb.pullFile(scan.source.serial, item.path));
+      const jpeg = await convert({ buffer: input, format: 'JPEG', quality: 0.8 });
+      res.type('image/jpeg'); return res.end(Buffer.from(jpeg));
+    }
+    res.type(item.type || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${String(item.name).replace(/[^\w.() -]/g, '_')}"`);
+    if (scan.source.kind === 'iphone') return fs.createReadStream(item.file).on('error', () => res.end()).pipe(res);
+    (await AndroidAdb.pullFile(scan.source.serial, item.path)).on('error', () => res.end()).pipe(res);
+  } catch (e) {
+    if (!res.headersSent) res.status(500).json({ error: e.message || 'Could not read that file.' });
+  }
+});
+const streamToBuffer = stream => new Promise((resolve, reject) => { const parts = []; stream.on('data', d => parts.push(d)); stream.on('end', () => resolve(Buffer.concat(parts))); stream.on('error', reject); });
+
 const setPhoneNetwork = on => dbRun(`INSERT INTO app_settings (key, value) VALUES ('phone_network', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [on ? '1' : '0']);
 
 app.post('/api/phone-network', requireAuth, async (req, res) => {
