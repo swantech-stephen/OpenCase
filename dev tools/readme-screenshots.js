@@ -15,7 +15,7 @@ const os = require("os");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
-const OUT = path.join(ROOT, "docs", "screenshots");
+const OUT = process.env.SCREENSHOT_DIR || path.join(ROOT, "docs", "screenshots");
 const DEMO_CASE = "jack"; // Jack and the Beanstalk: plaintiff side, exhibits, chronology, discovery
 const WIDTH = 1440;
 const HEIGHT = 900;
@@ -324,7 +324,38 @@ async function main() {
     await shot("damages", { clip: await dialogClip() });
     await closeDialogs();
 
-    // 13. Dark theme
+    // 13. The newer tools: each opens a dialog straight from the case file
+    const tools = [
+      ["deadlines", "openDeadlines()"],
+      ["motion-builder", "openMotionBuilder()"],
+      ["deficiencies", "openDeficiencies()"],
+      ["custody", "openCustody()"]
+    ];
+    for (const [name, call] of tools) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").includes(name)) continue;
+      try {
+        await page.evaluate(c => { aiAvailable = true; (0, eval)(c); }, call);
+        await page.waitForSelector("dialog[open]", { timeout: 5000 });
+        await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("dialog[open], dialog[open] *").forEach(el => { el.scrollTop = 0; }); });
+        await page.waitForTimeout(600);
+        await shot(name, { clip: await dialogClip() });
+      } catch (err) { problems.push(`${name}: ${err.message}`); }
+      await closeDialogs();
+    }
+    // Mock trial and live trial take over the whole window
+    for (const [name, call, close, height] of [["mock-trial", "openMockTrial()", "#mockTrial", 470], ["live-trial", "openLiveTrial()", "#liveTrial", 640]]) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").includes(name)) continue;
+      try {
+        await page.evaluate(c => { aiAvailable = true; (0, eval)(c); }, call);
+        await page.waitForSelector(close, { timeout: 5000 });
+        await page.waitForTimeout(600);
+        await shot(name, { clip: { x: 0, y: 0, width: WIDTH, height } });
+      } catch (err) { problems.push(`${name}: ${err.message}`); }
+      await page.evaluate(sel => document.querySelector(sel)?.remove(), close);
+    }
+    await page.evaluate(() => { aiAvailable = false; });
+
+    // 14. Dark theme
     await page.evaluate(() => applyTheme("dark"));
     await resetScroll();
     await page.waitForTimeout(800);
