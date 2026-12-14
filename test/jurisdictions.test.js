@@ -9,7 +9,7 @@ const DocIngest = require("../modules/doc-ingest");
 const AnswerIngest = require("../modules/answer-ingest");
 const ActionItems = require("../modules/get-action-items");
 
-const IDS = ["GA", "FL", "AL", "SC", "TN", "US"];
+const IDS = ["GA", "FL", "AL", "SC", "TN", "CA", "NC", "TX", "VA", "US"];
 
 // --- The registry ---------------------------------------------------------------------------------
 
@@ -195,4 +195,18 @@ test("the response deadline defaults come from the jurisdiction, and a case sett
   assert.equal(DocInstructions.responseDays({ info: {} }), 30);
   assert.equal(ActionItems.responseDays({ caseInfo: { jurisdiction: "TN" } }), 30);
   assert.equal(ActionItems.responseDays({ caseInfo: { responseDays: 40 } }), 40);
+});
+
+test("values entered from memory are marked, and coverage lists checked, unchecked and missing values", () => {
+  assert.equal(J.isChecked(J.get("US"), "answer"), true);
+  assert.equal(J.isChecked(J.get("CA"), "answer"), false);
+  assert.equal(J.isChecked(J.get("GA"), "mail"), false);
+  assert.match(J.ruleSource(J.get("CA"), "answer"), /^https:\/\//);
+  const sc = Object.fromEntries(J.coverage(J.get("SC")).map(c => [c.key, c]));
+  assert.equal(sc.answer.status, "checked");
+  assert.equal(sc.interrogatories.status, "missing"); // left null on purpose
+  assert.equal(sc.rfp.status, "unchecked");
+  assert.ok(J.coverage(null).every(c => c.status === "missing"));
+  assert.equal(J.ALL_STATES.length, 52);
+  for (const id of J.list().map(j => j.id)) assert.ok(J.ALL_STATES.some(s => s.id === id), id);
 });

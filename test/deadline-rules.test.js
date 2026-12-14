@@ -73,3 +73,33 @@ test("action items count the same extra days", () => {
   const g = A.build(c, { now: new Date("2026-03-03T12:00:00") }).find(x => x.kind === "interrogatories");
   assert.equal(g.items[0].dueOn, "2026-04-06"); // 33 days = Apr 4 (Sat) → Apr 6
 });
+
+test("Texas: the answer is due the Monday after 20 days, and unchecked rules say to check them", () => {
+  const c = { partyRole: "DEFENDANT", caseInfo: { jurisdiction: "TX", complaintServedOn: "2027-03-01" }, interrogatories: [], documentRequests: [], timeline: [] };
+  const d = D.list(c, { now: "2027-03-02" }).find(x => x.id === "answer");
+  // Mar 1 + 20 days = Sunday Mar 21; the Monday next after is Mar 22
+  assert.equal(d.due, "2027-03-22");
+  assert.ok(d.steps.some(s => /next Monday, by 10:00 a\.m\./.test(s)));
+  assert.ok(d.steps.some(s => /entered from memory/.test(s)));
+  // Day 20 on a Monday: the Monday next after it is a week later
+  const c2 = { ...c, caseInfo: { jurisdiction: "TX", complaintServedOn: "2027-03-02" } };
+  assert.equal(D.list(c2, { now: "2027-03-02" }).find(x => x.id === "answer").due, "2027-03-29");
+});
+
+test("California: electronic service adds two court days", () => {
+  const c = { partyRole: "DEFENDANT", caseInfo: { jurisdiction: "CA" }, documentRequests: [], timeline: [],
+    interrogatories: [{ text: "Q", servedBy: "PLAINTIFF", servedOn: "2027-06-01", serviceMethod: "electronic", response: "" }] };
+  const d = D.list(c, { now: "2027-06-02" }).find(x => x.kind === "interrogatories");
+  // Jun 1 + 30 = Jul 1 (Thu); two court days: Jul 2 (Fri), then Jul 5 is a holiday (Independence Day observed), so Jul 6
+  assert.equal(d.due, "2027-07-06");
+  assert.ok(d.steps.some(s => /2 court days because it was served electronically/.test(s)));
+});
+
+test("a case with no court picked says the usual period was counted", () => {
+  const c = { partyRole: "DEFENDANT", caseInfo: {}, documentRequests: [], timeline: [],
+    interrogatories: [{ text: "Q", servedBy: "PLAINTIFF", servedOn: "2027-06-01", serviceMethod: "hand", response: "" }] };
+  const d = D.list(c, { now: "2027-06-02" }).find(x => x.kind === "interrogatories");
+  assert.ok(d.steps.some(s => /No court is picked/.test(s)));
+  c.caseInfo.responseDays = 30;
+  assert.ok(!D.list(c, { now: "2027-06-02" }).find(x => x.kind === "interrogatories").steps.some(s => /No court is picked/.test(s)));
+});

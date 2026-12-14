@@ -29,6 +29,7 @@ window.renderCaseInfo = function renderCaseInfo() {
       ${caseField("caseNumber", "Case / docket number", { placeholder: "Leave blank until filed" })}
       ${caseField("judge", "Presiding judge", { placeholder: "e.g. Hon. Alex Smith" })}
     </div>
+    ${rulesNoteHtml(jurisdiction)}
     <div class="field-grid">
       ${caseField("plaintiff", "Plaintiff(s)", { placeholder: "Full legal name" })}
       ${caseField("defendant", "Defendant(s)", { placeholder: "Full legal name" })}

@@ -5,7 +5,10 @@
 // change in this file.
 //
 // ACCURACY RULE: a rule number, day count or limit is only filled in when it is known to be right. Anything
-// not confirmed is null. Callers never guess for a null: they use a neutral placeholder
+// not confirmed is null. A value entered from memory and not yet checked against the rule text carries
+// `checked: false`: the app shows it with a note to check the rule (deadlines say so in their steps), and
+// docs/RULES-COVERAGE.md (npm run rules-coverage) lists it. Each entry may name its own `source` URL; otherwise
+// the jurisdiction's first source is shown. Callers never guess for a null: they use a neutral placeholder
 // ("the applicable rules of civil procedure", no cap shown, and so on). Every jurisdiction lists `sources`
 // (the official rules) so a person can check. This is a drafting aid, not legal advice.
 //
@@ -22,6 +25,10 @@
 //   Jurisdictions.citeOr(j, "interrogatories")    -> the citation, or "the applicable rules of civil procedure"
 //   Jurisdictions.limit(j, "interrogatories")     -> a number, or null when no cap is known
 //   Jurisdictions.responseDays(j)                 -> days to respond to discovery (30 when the rule is unknown)
+//   Jurisdictions.isChecked(j, "answer")          -> false for a value entered from memory, not yet checked
+//   Jurisdictions.ruleSource(j, "answer")         -> the URL to check the rule at
+//   Jurisdictions.coverage(j)                     -> [{ key, label, status: "checked" | "unchecked" | "missing", value, cite }]
+//   Jurisdictions.ALL_STATES                      -> every state, DC and federal: [{ id, name }]
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -70,7 +77,7 @@
         rfaDeemed:      { cite: "O.C.G.A. § 9-11-36(a)(2)" },
         discoveryResponse: { days: 30, defendantAfterServiceDays: 45 },
         // Extra days when a paper is served by mail (O.C.G.A. § 9-11-6(e), from memory); e-service is not covered here
-        serviceExtra: { mail: { days: 3, cite: "O.C.G.A. § 9-11-6(e)" } }
+        serviceExtra: { mail: { days: 3, cite: "O.C.G.A. § 9-11-6(e)", checked: false } }
       },
       // Statutes the pleading and AI drafts cite by name. Null means "say nothing specific".
       pleading: {
@@ -117,12 +124,12 @@
         name: "Florida Rules of Civil Procedure",
         answer:         { cite: "Fla. R. Civ. P. 1.140(a)", days: 20 },
         interrogatories: { cite: "Fla. R. Civ. P. 1.340", limit: 30 },   // 30 including all subparts
-        rfp:            { cite: "Fla. R. Civ. P. 1.350", limit: null },
-        rfa:            { cite: "Fla. R. Civ. P. 1.370", limit: null },
-        rfaDeemed:      { cite: "Fla. R. Civ. P. 1.370(a)" },
+        rfp:            { cite: "Fla. R. Civ. P. 1.350", limit: null, checked: false },
+        rfa:            { cite: "Fla. R. Civ. P. 1.370", limit: null, checked: false },
+        rfaDeemed:      { cite: "Fla. R. Civ. P. 1.370(a)", checked: false },
         discoveryResponse: { days: 30, defendantAfterServiceDays: 45 },
         // Extra days when a paper is served by mail (Fla. R. Gen. Prac. & Jud. Admin. 2.514(b), from memory)
-        serviceExtra: { mail: { days: 5, cite: "Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)" } }
+        serviceExtra: { mail: { days: 5, cite: "Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)", checked: false } }
       },
       pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
       conferral: null,
@@ -152,11 +159,11 @@
       statutePrefix: "Ala. Code §",
       rules: {
         name: "Alabama Rules of Civil Procedure",
-        answer:         { cite: "Ala. R. Civ. P. 12(a)", days: 30 },
+        answer:         { cite: "Ala. R. Civ. P. 12(a)", days: 30, checked: false },
         interrogatories: { cite: "Ala. R. Civ. P. 33", limit: 40 },   // 40 without leave of court
-        rfp:            { cite: "Ala. R. Civ. P. 34", limit: null },
-        rfa:            { cite: "Ala. R. Civ. P. 36", limit: null },
-        rfaDeemed:      { cite: "Ala. R. Civ. P. 36(a)" },
+        rfp:            { cite: "Ala. R. Civ. P. 34", limit: null, checked: false },
+        rfa:            { cite: "Ala. R. Civ. P. 36", limit: null, checked: false },
+        rfaDeemed:      { cite: "Ala. R. Civ. P. 36(a)", checked: false },
         discoveryResponse: { days: 30, defendantAfterServiceDays: 45 }
       },
       pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
@@ -196,9 +203,9 @@
         answer:         { cite: "Rule 12(a), SCRCP", days: 30 },
         // SCRCP 33(b) sets a cap that depends on the amount in controversy; not confirmed here, so no cap is shown
         interrogatories: { cite: "Rule 33, SCRCP", limit: null },
-        rfp:            { cite: "Rule 34, SCRCP", limit: null },
-        rfa:            { cite: "Rule 36, SCRCP", limit: null },
-        rfaDeemed:      { cite: "Rule 36(a), SCRCP" },
+        rfp:            { cite: "Rule 34, SCRCP", limit: null, checked: false },
+        rfa:            { cite: "Rule 36, SCRCP", limit: null, checked: false },
+        rfaDeemed:      { cite: "Rule 36(a), SCRCP", checked: false },
         discoveryResponse: { days: 30, defendantAfterServiceDays: 45 }
       },
       pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
@@ -231,9 +238,9 @@
         name: "Tennessee Rules of Civil Procedure",
         answer:         { cite: "Tenn. R. Civ. P. 12.01", days: 30 },
         interrogatories: { cite: "Tenn. R. Civ. P. 33.01", limit: null },   // no cap found in the rule text
-        rfp:            { cite: "Tenn. R. Civ. P. 34.02", limit: null },
-        rfa:            { cite: "Tenn. R. Civ. P. 36.01", limit: null },
-        rfaDeemed:      { cite: "Tenn. R. Civ. P. 36.01" },
+        rfp:            { cite: "Tenn. R. Civ. P. 34.02", limit: null, checked: false },
+        rfa:            { cite: "Tenn. R. Civ. P. 36.01", limit: null, checked: false },
+        rfaDeemed:      { cite: "Tenn. R. Civ. P. 36.01", checked: false },
         discoveryResponse: { days: 30, defendantAfterServiceDays: 45 }
       },
       pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
@@ -242,6 +249,162 @@
         "https://www.tncourts.gov/rules/rules-civil-procedure"
       ],
       verification: "Verified against rule text: Rule 12.01 30 days; Rule 33.01 30 days, 45 for a defendant after service of the summons and complaint, and no numeric cap in the text. Rules 34.02 and 36.01, court names and caption wording are from memory. General Sessions Court is not offered."
+    },
+
+    // --- Added for issue #315 from memory: every value is checked: false until someone checks it against the
+    // rule text (the official sites weren't reachable when they were entered). The app says so wherever one is used.
+
+    CA: {
+      id: "CA",
+      name: "California",
+      adjective: "California",
+      lawName: "California law",
+      kind: "state",
+      locationLabel: "County",
+      locationPlaceholder: "e.g. Los Angeles",
+      locationSuffix: " County",
+      districtLabel: null,
+      courtTypes: [
+        court("Superior Court", ["SUPERIOR COURT OF THE STATE OF CALIFORNIA", "COUNTY OF {COUNTY}"])
+      ],
+      defaultCourtType: "Superior Court",
+      caption: { fileNoLabel: "CASE NO.:" },
+      barLabel: "State Bar No.",
+      statutePrefix: "Cal. Civ. Proc. Code §",
+      rules: {
+        name: "California Code of Civil Procedure",
+        answer:         { cite: "Cal. Civ. Proc. Code § 412.20(a)(3)", days: 30, checked: false },
+        // Specially prepared interrogatories; form interrogatories don't count toward the 35
+        interrogatories: { cite: "Cal. Civ. Proc. Code § 2030.030", limit: 35, checked: false },
+        rfp:            { cite: "Cal. Civ. Proc. Code § 2031.010", limit: null, checked: false },
+        // 35, not counting requests about the genuineness of documents
+        rfa:            { cite: "Cal. Civ. Proc. Code § 2033.030", limit: 35, checked: false },
+        rfaDeemed:      { cite: "Cal. Civ. Proc. Code § 2033.280", checked: false },
+        discoveryResponse: { days: 30, defendantAfterServiceDays: null, cite: "Cal. Civ. Proc. Code §§ 2030.260, 2031.260, 2033.250", checked: false },
+        serviceExtra: {
+          mail: { days: 5, cite: "Cal. Civ. Proc. Code § 1013(a)", checked: false, note: "5 days for an address in California; more for addresses outside it" },
+          electronic: { days: 2, courtDays: true, cite: "Cal. Civ. Proc. Code § 1010.6", checked: false }
+        }
+      },
+      pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
+      conferral: null,
+      sources: [
+        "https://leginfo.legislature.ca.gov/faces/codes_displayexpandedbranch.xhtml?tocCode=CCP",
+        "https://courts.ca.gov/rules-forms/rules-court"
+      ],
+      verification: "Entered from memory for issue #315; not yet checked against the rule text."
+    },
+
+    NC: {
+      id: "NC",
+      name: "North Carolina",
+      adjective: "North Carolina",
+      lawName: "North Carolina law",
+      kind: "state",
+      locationLabel: "County",
+      locationPlaceholder: "e.g. Wake",
+      locationSuffix: " County",
+      districtLabel: null,
+      courtTypes: [
+        court("Superior Court Division", ["STATE OF NORTH CAROLINA", "COUNTY OF {COUNTY}", "IN THE GENERAL COURT OF JUSTICE", "{COURT}"]),
+        court("District Court Division", ["STATE OF NORTH CAROLINA", "COUNTY OF {COUNTY}", "IN THE GENERAL COURT OF JUSTICE", "{COURT}"])
+      ],
+      defaultCourtType: "Superior Court Division",
+      caption: { fileNoLabel: "FILE NO.:" },
+      barLabel: "N.C. State Bar No.",
+      statutePrefix: "N.C. Gen. Stat. §",
+      rules: {
+        name: "North Carolina Rules of Civil Procedure (N.C. Gen. Stat. § 1A-1)",
+        answer:         { cite: "N.C. R. Civ. P. 12(a)(1)", days: 30, checked: false },
+        interrogatories: { cite: "N.C. R. Civ. P. 33", limit: 50, checked: false },
+        rfp:            { cite: "N.C. R. Civ. P. 34", limit: null, checked: false },
+        rfa:            { cite: "N.C. R. Civ. P. 36", limit: null, checked: false },
+        rfaDeemed:      { cite: "N.C. R. Civ. P. 36(a)", checked: false },
+        discoveryResponse: { days: 30, defendantAfterServiceDays: 45, checked: false },
+        serviceExtra: { mail: { days: 3, cite: "N.C. R. Civ. P. 6(e)", checked: false } }
+      },
+      pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
+      conferral: null,
+      sources: [
+        "https://www.ncleg.gov/Laws/GeneralStatuteSections/Chapter1A",
+        "https://www.nccourts.gov/"
+      ],
+      verification: "Entered from memory for issue #315; not yet checked against the rule text."
+    },
+
+    VA: {
+      id: "VA",
+      name: "Virginia",
+      adjective: "Virginia",
+      lawName: "Virginia law",
+      kind: "state",
+      locationLabel: "County or city",
+      locationPlaceholder: "e.g. County of Fairfax, or City of Richmond",
+      locationSuffix: "",
+      districtLabel: null,
+      // General District Court has its own procedure and is not offered
+      courtTypes: [
+        court("Circuit Court", ["VIRGINIA:", "IN THE CIRCUIT COURT OF THE {COUNTY}"])
+      ],
+      defaultCourtType: "Circuit Court",
+      caption: { fileNoLabel: "CASE NO.:" },
+      barLabel: "VSB No.",
+      statutePrefix: "Va. Code Ann. §",
+      rules: {
+        name: "Rules of the Supreme Court of Virginia, Part Three and Part Four",
+        answer:         { cite: "Va. Sup. Ct. R. 3:8(a)", days: 21, checked: false },
+        interrogatories: { cite: "Va. Sup. Ct. R. 4:8", limit: 30, checked: false },
+        rfp:            { cite: "Va. Sup. Ct. R. 4:9", limit: null, checked: false },
+        // 30, not counting requests about the genuineness of documents
+        rfa:            { cite: "Va. Sup. Ct. R. 4:11", limit: 30, checked: false },
+        rfaDeemed:      { cite: "Va. Sup. Ct. R. 4:11(a)", checked: false },
+        discoveryResponse: { days: 21, defendantAfterServiceDays: 28, cite: "Va. Sup. Ct. R. 4:8(d), 4:9(b), 4:11(a)", checked: false },
+        serviceExtra: { mail: { days: 3, cite: "Va. Sup. Ct. R. 1:7", checked: false } }
+      },
+      pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
+      conferral: null,
+      sources: [
+        "https://www.vacourts.gov/courts/scv/rules.html"
+      ],
+      verification: "Entered from memory for issue #315; not yet checked against the rule text."
+    },
+
+    TX: {
+      id: "TX",
+      name: "Texas",
+      adjective: "Texas",
+      lawName: "Texas law",
+      kind: "state",
+      locationLabel: "County",
+      locationPlaceholder: "e.g. Harris",
+      locationSuffix: " County",
+      districtLabel: "Judicial district",
+      districtPlaceholder: "e.g. 189th (optional)",
+      courtTypes: [
+        court("District Court", ["IN THE DISTRICT COURT OF {COUNTY} COUNTY, TEXAS", { text: "{DISTRICT} JUDICIAL DISTRICT", optional: true }])
+      ],
+      defaultCourtType: "District Court",
+      caption: { fileNoLabel: "CAUSE NO.:" },
+      barLabel: "State Bar No.",
+      statutePrefix: "Tex. Civ. Prac. & Rem. Code §",
+      rules: {
+        name: "Texas Rules of Civil Procedure",
+        // By 10:00 a.m. on the Monday next after 20 days from service
+        answer:         { cite: "Tex. R. Civ. P. 99(b)", days: 20, then: "monday", checked: false },
+        // 25 under a Level 2 discovery control plan (Rule 190.3); Level 1 and Level 3 cases differ
+        interrogatories: { cite: "Tex. R. Civ. P. 197", limit: 25, checked: false },
+        rfp:            { cite: "Tex. R. Civ. P. 196", limit: null, checked: false },
+        rfa:            { cite: "Tex. R. Civ. P. 198", limit: null, checked: false },
+        rfaDeemed:      { cite: "Tex. R. Civ. P. 198.2(c)", checked: false },
+        discoveryResponse: { days: 30, defendantAfterServiceDays: null, cite: "Tex. R. Civ. P. 196.2, 197.2, 198.2", checked: false },
+        serviceExtra: { mail: { days: 3, cite: "Tex. R. Civ. P. 21a(c)", checked: false } }
+      },
+      pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
+      conferral: null,
+      sources: [
+        "https://www.txcourts.gov/rules-forms/rules-standards/"
+      ],
+      verification: "Entered from memory for issue #315; not yet checked against the rule text."
     },
 
     US: {
@@ -282,7 +445,21 @@
     }
   };
 
-  const ORDER = ["GA", "FL", "AL", "SC", "TN", "US"];
+  const ORDER = ["GA", "FL", "AL", "SC", "TN", "CA", "NC", "TX", "VA", "US"];
+
+  // Every state, DC and the federal courts, for the coverage report: the ones not in JURISDICTIONS yet are missing
+  const ALL_STATES = [
+    ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"], ["CO", "Colorado"],
+    ["CT", "Connecticut"], ["DE", "Delaware"], ["DC", "District of Columbia"], ["FL", "Florida"], ["GA", "Georgia"],
+    ["HI", "Hawaii"], ["ID", "Idaho"], ["IL", "Illinois"], ["IN", "Indiana"], ["IA", "Iowa"], ["KS", "Kansas"],
+    ["KY", "Kentucky"], ["LA", "Louisiana"], ["ME", "Maine"], ["MD", "Maryland"], ["MA", "Massachusetts"],
+    ["MI", "Michigan"], ["MN", "Minnesota"], ["MS", "Mississippi"], ["MO", "Missouri"], ["MT", "Montana"],
+    ["NE", "Nebraska"], ["NV", "Nevada"], ["NH", "New Hampshire"], ["NJ", "New Jersey"], ["NM", "New Mexico"],
+    ["NY", "New York"], ["NC", "North Carolina"], ["ND", "North Dakota"], ["OH", "Ohio"], ["OK", "Oklahoma"],
+    ["OR", "Oregon"], ["PA", "Pennsylvania"], ["RI", "Rhode Island"], ["SC", "South Carolina"], ["SD", "South Dakota"],
+    ["TN", "Tennessee"], ["TX", "Texas"], ["UT", "Utah"], ["VT", "Vermont"], ["VA", "Virginia"], ["WA", "Washington"],
+    ["WV", "West Virginia"], ["WI", "Wisconsin"], ["WY", "Wyoming"], ["US", "Federal (U.S. District Court)"]
+  ].map(([id, name]) => ({ id, name }));
 
   const str = (value) => String(value == null ? "" : value);
 
@@ -400,13 +577,46 @@
    */
   function serviceExtra(j, method) {
     const rule = j.rules.serviceExtra && j.rules.serviceExtra[method];
-    return rule && Number.isInteger(rule.days) && rule.days > 0 ? { days: rule.days, cite: rule.cite } : null;
+    if (!(rule && Number.isInteger(rule.days) && rule.days > 0)) return null;
+    return { days: rule.days, cite: rule.cite, ...(rule.courtDays ? { courtDays: true } : {}), ...(rule.checked === false ? { unchecked: true } : {}), ...(rule.note ? { note: rule.note } : {}) };
   }
 
   /** Days to respond to discovery; 30 when the rule is not known */
   function responseDays(j) {
     const days = j.rules.discoveryResponse && j.rules.discoveryResponse.days;
     return Number.isInteger(days) && days > 0 ? days : DEFAULT_RESPONSE_DAYS;
+  }
+
+  /** False when the value was entered from memory and hasn't been checked against the rule text */
+  function isChecked(j, kind) {
+    const entry = kind === "mail" || kind === "electronic" || kind === "clerk" || kind === "consented"
+      ? j.rules.serviceExtra && j.rules.serviceExtra[kind]
+      : j.rules[kind];
+    return !(entry && entry.checked === false);
+  }
+
+  /** Where to check a rule: the entry's own source, or the jurisdiction's first */
+  function ruleSource(j, kind) {
+    const entry = j.rules[kind] || (j.rules.serviceExtra && j.rules.serviceExtra[kind]);
+    return (entry && entry.source) || (j.sources && j.sources[0]) || "";
+  }
+
+  const COVERAGE_KEYS = [
+    ["answer", "Answer period", j => answerDays(j) != null ? `${j.rules.answer.days} days${j.rules.answer.then === "monday" ? ", then the next Monday" : ""}` : null, j => cite(j, "answer")],
+    ["discoveryResponse", "Discovery response period", j => { const d = j.rules.discoveryResponse && j.rules.discoveryResponse.days; return Number.isInteger(d) ? `${d} days` : null; }, j => (j.rules.discoveryResponse && j.rules.discoveryResponse.cite) || cite(j, "interrogatories")],
+    ["mail", "Extra days for mail service", j => { const m = serviceExtra(j, "mail"); return m ? `${m.days} days` : null; }, j => (serviceExtra(j, "mail") || {}).cite || null],
+    ["interrogatories", "Interrogatory limit", j => (limit(j, "interrogatories") ? String(limit(j, "interrogatories")) : null), j => cite(j, "interrogatories")],
+    ["rfa", "Requests for admission rule", j => cite(j, "rfa"), j => cite(j, "rfa")],
+    ["rfp", "Requests for production rule", j => cite(j, "rfp"), j => cite(j, "rfp")],
+    ["rfaDeemed", "Deemed-admitted rule", j => cite(j, "rfaDeemed"), j => cite(j, "rfaDeemed")]
+  ];
+
+  /** What a jurisdiction has on record: each value checked against the rule text, entered from memory, or missing */
+  function coverage(j) {
+    return COVERAGE_KEYS.map(([key, label, value, citeOf]) => {
+      const v = j ? value(j) : null;
+      return { key, label, value: v, cite: j && v != null ? citeOf(j) : null, status: v == null ? "missing" : isChecked(j, key) ? "checked" : "unchecked" };
+    });
   }
 
   /** A statute-style citation: the prefix and the section, "O.C.G.A. § 9-15-14" */
@@ -424,7 +634,8 @@
   const aCase = (j) => `${/^[aeiou]/i.test(j.adjective) ? "an" : "a"} ${caseDescription(j)}`;
 
   return {
-    DEFAULT_ID, NEUTRAL_RULES, DEFAULT_RESPONSE_DAYS, JURISDICTIONS,
+    DEFAULT_ID, NEUTRAL_RULES, DEFAULT_RESPONSE_DAYS, JURISDICTIONS, ALL_STATES,
+    isChecked, ruleSource, coverage,
     find, get, forInfo, forCase, isSet, list,
     courtTypes, courtFor, validCourtType, allowsJury, courtCaps, headerLines, usesDistrict, fileNoLabel,
     cite, citeOr, limit, answerDays, responseDays, serviceExtra, statute, pleadingCite, caseDescription, aCase

@@ -70,11 +70,12 @@
    */
   function extraFor(caseData, method) {
     const m = methodId(method);
-    if (!m || m === "hand" || m === "electronic") return { days: 0 };
+    if (!m || m === "hand") return { days: 0 };
     const J = jurisdictions();
     const j = J.forCase(caseData);
     const rule = J.serviceExtra(j, m);
     if (rule) return rule;
+    if (m === "electronic") return { days: 0 }; // only where the court's rule adds days (California's two court days)
     const known = J.isSet(caseData) && j.rules.serviceExtra;
     return known ? { days: 0 } : { days: 0, unknown: true };
   }
@@ -85,29 +86,49 @@
     const j = J.forCase(caseData);
     if (kind === "answer") {
       const days = J.answerDays(j);
-      return { days, cite: (j.rules.answer && j.rules.answer.cite) || "" };
+      return { days, cite: (j.rules.answer && j.rules.answer.cite) || "", then: (j.rules.answer && j.rules.answer.then) || "", unchecked: !J.isChecked(j, "answer") };
     }
     const spec = KINDS[kind];
-    return { days: actionItems().responseDays(caseData), cite: (spec && j.rules[spec.rule] && j.rules[spec.rule].cite) || "" };
+    // The case's own response days (case settings) win over the court's rule
+    const own = [caseData && caseData.settings, caseData && caseData.caseInfo, caseData].some(place => place && typeof place === "object" &&
+      ["responseDeadlineDays", "responseDays"].some(key => Number(place[key]) > 0));
+    const ruled = Number.isInteger(j.rules.discoveryResponse && j.rules.discoveryResponse.days);
+    return {
+      days: actionItems().responseDays(caseData),
+      cite: (spec && j.rules[spec.rule] && j.rules[spec.rule].cite) || "",
+      unchecked: !own && J.isSet(caseData) && !J.isChecked(j, "discoveryResponse"),
+      // No court picked, or none on record: the app counts 30 days, and says so
+      assumed: own ? "" : !J.isSet(caseData) ? "unset" : ruled ? "" : "unknown"
+    };
   }
 
   /**
    * Counts a deadline: { due, counted, rolled, reason, days, extra, steps } or null without a valid served date
    * or period. `steps` explains the count in plain words with each rule cited.
    */
-  function compute({ servedOn, days, cite = "", extra = { days: 0 }, method = "", extendedTo = "" }) {
+  function compute({ servedOn, days, cite = "", extra = { days: 0 }, method = "", extendedTo = "", then = "", unchecked = false, assumed = false }) {
     const served = isoOf(servedOn);
     if (!served || !Number.isInteger(days) || days <= 0) return null;
     const extraDays = extra && extra.days > 0 ? extra.days : 0;
     const extended = isoOf(extendedTo);
-    const counted = extended || addDays(served, days + extraDays);
+    let counted = extended;
+    if (!counted) {
+      counted = addDays(served, days + (extra && extra.courtDays ? 0 : extraDays));
+      if (extraDays && extra.courtDays) counted = clerkDates().addCourtDays(counted, extraDays);
+      // Texas: "on or before 10:00 a.m. on the Monday next after the expiration of twenty days"
+      if (then === "monday") { do { counted = addDays(counted, 1); } while (clerkDates().weekday(counted) !== 1); }
+    }
     const roll = clerkDates().rollToCourtDay(counted);
     const steps = [`Served ${pretty(served)}${method ? ` (${methodLabel(method).toLowerCase()})` : ""}.`];
     if (extended) steps.push(`Extended to ${pretty(extended)}.`);
     else {
       steps.push(`${plural(days, "day")} to respond${cite ? ` (${cite})` : ""}.`);
-      if (extraDays) steps.push(`Plus ${plural(extraDays, "day")} because it was served ${method === "mail" ? "by mail" : "that way"}${extra.cite ? ` (${extra.cite})` : ""}.`);
+      if (assumed === "unset") steps.push("No court is picked for this case, so the usual period is counted; pick the court in the case details to use its rules.");
+      else if (assumed) steps.push("This court's response period isn't on record here, so 30 days is counted; check the rules or set the case's response days.");
+      if (extraDays) steps.push(`Plus ${plural(extraDays, extra.courtDays ? "court day" : "day")} because it was served ${method === "mail" ? "by mail" : method === "electronic" ? "electronically" : "that way"}${extra.cite ? ` (${extra.cite})` : ""}${extra.note ? `: ${extra.note}` : ""}.`);
       else if (extra && extra.unknown) steps.push("Some courts add days for this way of service; this court's rule isn't on record here, so check it.");
+      if (then === "monday") steps.push("Then the next Monday, by 10:00 a.m.");
+      if (unchecked || (extraDays && extra.unchecked)) steps.push("These day counts were entered from memory and haven't been checked against the rule text yet; check the rule before relying on this date.");
     }
     if (roll.rolled) steps.push(`${pretty(counted)} is ${roll.reason}, so it moves to the next court day.`);
     steps.push(`Due ${pretty(roll.date)}.`);
@@ -150,7 +171,7 @@
     const info = caseData.caseInfo || {};
     if (weDefend(caseData) && isoOf(info.complaintServedOn)) {
       const period = periodFor(caseData, "answer");
-      const result = period.days ? compute({ servedOn: info.complaintServedOn, days: period.days, cite: period.cite, extendedTo: info.answerExtendedTo }) : null;
+      const result = period.days ? compute({ servedOn: info.complaintServedOn, days: period.days, cite: period.cite, extendedTo: info.answerExtendedTo, then: period.then, unchecked: period.unchecked }) : null;
       if (result) {
         push({
           id: "answer", type: "answer", kind: "answer", title: "Our answer to the complaint",
@@ -181,7 +202,7 @@
       for (const g of groups.values()) {
         const period = periodFor(caseData, kind);
         const extra = extraFor(caseData, g.method);
-        const result = compute({ servedOn: g.servedOn, days: period.days, cite: period.cite, extra, method: g.method, extendedTo: g.extendedTo });
+        const result = compute({ servedOn: g.servedOn, days: period.days, cite: period.cite, extra, method: g.method, extendedTo: g.extendedTo, unchecked: period.unchecked, assumed: period.assumed });
         if (!result) continue;
         const n = g.indexes.length;
         const noun = KINDS[kind].noun;
