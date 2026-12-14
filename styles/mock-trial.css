@@ -104,3 +104,4 @@ body.mock-trial-open .chat-launcher, body.mock-trial-open .chat-widget-panel { z
 #mockTrial .mt-strikes { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 #mockTrial .mt-strike-row { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 8px; align-items: center; }
 @media (max-width: 700px) { #mockTrial .mt-strike-row { grid-template-columns: 1fr; } }
+#mockTrial .mt-row input.mt-pages { flex: 0 0 auto; width: 110px; min-width: 0; }

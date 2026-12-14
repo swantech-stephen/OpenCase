@@ -122,7 +122,7 @@ test("full trial: the pool, strikes, examinations and directed verdicts are clea
   assert.strictEqual(ex.exchanges.length, 2);
   assert.strictEqual(ex.exchanges[1].objection, "Leading");
   assert.strictEqual(ex.exchanges[1].answer, "");
-  assert.deepStrictEqual(ex.offers, [{ exhibit: "Exhibit 1", admitted: true, ruling: "Admitted." }]);
+  assert.deepStrictEqual(ex.offers, [{ exhibit: "Exhibit 1", pages: [], admitted: true, ruling: "Admitted." }]);
   const person = M.witnesses(c)[0];
   const direct = M.examinationMessages(c, t, person, { by: "PLAINTIFF", calledBy: "PLAINTIFF", exhibits: [{ id: "Exhibit 1", description: "Photo" }] });
   assert.match(direct[0].content, /direct examination/);
@@ -144,4 +144,48 @@ test("full trial: the pool, strikes, examinations and directed verdicts are clea
   assert.deepStrictEqual(v.find(x => x.claim === pClaims[0]), { claim: pClaims[0], title: v.find(x => x.claim === pClaims[0]).title, side: "PLAINTIFF", proven: 0, notProven: 0, result: "not_proven", directed: true });
   assert.match(M.verdictLine(v), new RegExp(`${pClaims[0]} directed verdict`));
   assert.ok(M.estimateFullCalls({ jurors: 6, witnesses: 4 }) > M.estimateCalls({ jurors: 6 }));
+});
+
+test("objection grounds: a bare 'Objection' never becomes the ground; wording and rule numbers map to the ground", () => {
+  assert.strictEqual(M.groundOf("Objection"), "");
+  assert.strictEqual(M.groundOf("objection", "Sustained. That calls for hearsay under Rule 802."), "Hearsay");
+  assert.strictEqual(M.groundOf("Leading question"), "Leading");
+  assert.strictEqual(M.groundOf("801(c)"), "Hearsay");
+  assert.strictEqual(M.groundOf("Objection: outside the scope of direct"), "Beyond the scope");
+  assert.strictEqual(M.groundOf("Cumulative"), "Cumulative");
+  const ex = M.normalizeExamination({ exchanges: [
+    { question: "Q1?", objection: "Objection", sustained: true, ruling: "Sustained.", answer: "x" },
+    { question: "Q2?", objection: "", sustained: false, ruling: "", answer: "A2" }
+  ], offers: [] });
+  assert.deepStrictEqual([ex.exchanges[0].objected, ex.exchanges[0].objection, ex.exchanges[0].answer], [true, "", ""]);
+  assert.strictEqual(ex.exchanges[1].objected, false);
+});
+
+test("exhibits come in page by page: some pages admitted, others excluded, labels and offerable", () => {
+  const t = { admitted: [], excluded: [] };
+  assert.deepStrictEqual(M.parsePages("3-5, 9", 24), [3, 4, 5, 9]);
+  assert.deepStrictEqual(M.parsePages([1, 2], 2), []);  // every page = the whole exhibit
+  assert.strictEqual(M.recordOffer(t, { exhibit: "EX10", pages: [3, 4, 5, 9], admitted: true }, 24), "EX10, pages 3–5, 9,");
+  M.recordOffer(t, { exhibit: "EX10", pages: [6], admitted: false }, 24);
+  assert.strictEqual(M.admittedLabel(t), "EX10 (pages 3–5, 9)");
+  assert.strictEqual(M.excludedLabel(t), "EX10 (page 6)");
+  const ex = { id: "EX10", pages: Array.from({ length: 24 }, (_, i) => ({ rawText: `Text message ${i + 1}` })) };
+  assert.strictEqual(M.offerable(t, ex), true);
+  const b = M.brief({ timeline: [], exhibits: [ex] }, { admitted: t.admitted, admittedPages: t.admittedPages });
+  assert.match(b, /EX10 \(only pages 3–5, 9 admitted; the rest is not evidence\)/);
+  assert.match(b, /p9: Text message 9/);
+  assert.doesNotMatch(b, /p6: /);
+  M.recordOffer(t, { exhibit: "EX10", pages: [], admitted: true }, 24);
+  assert.strictEqual(M.admittedLabel(t), "EX10");
+  assert.strictEqual(M.offerable(t, ex), false);
+});
+
+test("an examination's offers keep their pages, and the same exhibit can be offered twice with different pages", () => {
+  const r = M.normalizeExamination({ exchanges: [{ question: "Q?", objection: "", sustained: false, ruling: "", answer: "A" }], offers: [
+    { exhibit: "ex10", pages: [1, 2, 3], admitted: true, ruling: "Admitted." },
+    { exhibit: "EX10", pages: [7], admitted: false, ruling: "Hearsay within hearsay." },
+    { exhibit: "EX10", pages: [1, 2, 3], admitted: true, ruling: "dup" },
+    { exhibit: "EX99", pages: [], admitted: true, ruling: "not real" }
+  ] }, ["EX10"], { EX10: 24 });
+  assert.deepStrictEqual(r.offers.map(o => [o.exhibit, o.pages, o.admitted]), [["EX10", [1, 2, 3], true], ["EX10", [7], false]]);
 });
