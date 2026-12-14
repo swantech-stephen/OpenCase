@@ -111,9 +111,12 @@ test("full trial: jury selection, both cases with objections and exhibits, direc
     else if (name === "mock_trial_examination") out = {
       exchanges: [
         { question: "Where were you that night?", objection: "", sustained: false, ruling: "", answer: "At the straw house." },
-        { question: "And you saw him blow it down, didn't you?", objection: "leading", sustained: true, ruling: "Sustained: leading.", answer: "Yes." }
+        { question: "And you saw him blow it down, didn't you?", objection: "leading", sustained: true, ruling: "Sustained: leading.", answer: "Yes." },
+        { question: "What did your neighbor tell you?", objection: "Objection", sustained: true, ruling: "Sustained. That's hearsay.", answer: "He said..." }
       ],
-      offers: [{ exhibit: "Exhibit 1", admitted: true, ruling: "Admitted." }]
+      offers: [{ exhibit: "Exhibit 1", pages: [], admitted: true, ruling: "Admitted." },
+        { exhibit: "Exhibit 2", pages: [2, 3], admitted: true, ruling: "The witness sent and received those messages." },
+        { exhibit: "Exhibit 2", pages: [4], admitted: false, ruling: "Hearsay within hearsay." }]
     };
     else if (name === "mock_trial_directed") out = { rulings: [{ claim: "Count 3", granted: true, reason: "No evidence of the amount of damages." }] };
     else if (name === "mock_trial_ballot") out = { votes: ["Count 1", "Count 2", "Count 4"].map(c => ({ claim: c, finding: c === "Count 4" ? "not_proven" : "proven", confidence: 4, reason: "ok" })), persuasive: ["Exhibit 1"], weak: [], thoughts: "" };
@@ -125,6 +128,7 @@ test("full trial: jury selection, both cases with objections and exhibits, direc
   await page.evaluate(() => openMockTrial("full"));
   const ui = page.locator("#mockTrial");
   await ui.getByRole("tab", { name: "Full trial" }).click();
+  await page.evaluate(() => { CaseDocs.exhibits(caseData)[1].pages = [1, 2, 3, 4, 5].map(n => ({ rawText: `Text message ${n}: see you at the brick house` })); });
   await ui.getByLabel("Number of jurors").selectOption("6");
   await expect(ui.locator(".mt-plan select")).not.toHaveCount(0);
   await ui.locator("#mtFullOpening").fill("The pigs built, the wolf blew, and the photos prove it.");
@@ -151,6 +155,15 @@ test("full trial: jury selection, both cases with objections and exhibits, direc
   await expect(tr).toContainText("Distrusts lawsuits.");
   await expect(tr).toContainText("Sustained: leading.");
   await expect(tr).not.toContainText("Sustained. Sustained");
+  // A bare "Objection" from the model is named from the ruling, never "Objection: Objection."
+  await expect(tr).toContainText("Objection: Hearsay.");
+  await expect(tr).not.toContainText("Objection: Objection");
+  // Exhibit 2 came in page by page, and the lawyers saw each page's opening words
+  await expect(tr).toContainText("Exhibit 2, pages 2–3, is admitted.");
+  await expect(tr).toContainText("Exhibit 2, page 4, is not admitted.");
+  await expect(ui).toContainText(/Admitted: .*Exhibit 2 \(pages 2–3\)/);
+  expect(asked.find(a => a.name === "mock_trial_examination").user).toMatch(/p3: Text message 3/);
+  expect(ballot.user).toMatch(/only pages 2–3 admitted/);
   await expect(tr).toContainText("No evidence of the amount of damages.");
   await expect(ui).toContainText(/Admitted: .*Exhibit 1/);
   await expect(ui.locator(".mt-verdict", { hasText: "Count 3" })).toContainText(/directed verdict/i);

@@ -83,7 +83,7 @@ window.mtFullSpeech = async function mtFullSpeech(t, kind) {
     let text = own;
     if (!text) {
       mtFullProgress(`${mtCounsel(side)}: ${kind === "opening" ? "opening statement" : "closing argument"}…`);
-      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: mtSpeechSide(side), kind, record: kind === "closing" ? MockTrial.recordText(t) : "", admitted: kind === "closing" ? t.admitted : null }), "speech", `Mock trial: ${mtSideWord(side).toLowerCase()}'s ${kind}`);
+      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: mtSpeechSide(side), kind, record: kind === "closing" ? MockTrial.recordText(t) : "", admitted: kind === "closing" ? t.admitted : null, admittedPages: t.admittedPages }), "speech", `Mock trial: ${mtSideWord(side).toLowerCase()}'s ${kind}`);
       text = String((r && r.speech) || "").trim();
     }
     mtSay(mtRoleOf(side), mtCounsel(side), text, own ? {} : { drafted: side === mtSide() });
@@ -101,25 +101,27 @@ window.mtFullExamine = async function mtFullExamine(t, person, by, calledBy) {
   const direct = by === calledBy;
   const other = by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF";
   mtFullProgress(`${person.name}: ${direct ? "direct" : "cross"}-examination by the ${mtSideWord(by).toLowerCase()}…`);
-  const exhibits = CaseDocs.exhibits(caseData).filter(ex => !t.admitted.includes(ex.id) && !t.excluded.includes(ex.id));
+  const exhibits = CaseDocs.exhibits(caseData).filter(ex => MockTrial.offerable(t, ex));
   t.witness = person;
   t.witnessSide = mtSpeechSide(calledBy);
   const r = await mtAsk(MockTrial.examinationMessages(caseData, t, person, { by, calledBy, exhibits }), "examination", `Mock trial: ${direct ? "direct" : "cross"} of ${person.name}`);
-  const ex = MockTrial.normalizeExamination(r, exhibits.map(e => e.id));
+  const counts = Object.fromEntries(exhibits.map(e => [e.id, (e.pages || []).length]));
+  const ex = MockTrial.normalizeExamination(r, exhibits.map(e => e.id), counts);
   if (!direct) mtSay("judge", "The Court", "Cross-examination.");
   ex.exchanges.forEach(e => {
     mtSay(mtRoleOf(by), mtCounsel(by), e.question);
-    if (e.objection) {
-      mtSay(mtRoleOf(other), mtCounsel(other), `Objection: ${e.objection}.`);
+    if (e.objected) {
+      mtSay(mtRoleOf(other), mtCounsel(other), `Objection${e.objection ? `: ${e.objection}` : ""}.`);
       const said = /^\s*(sustained|overruled)\b/i.test(e.ruling) ? "" : `${e.sustained ? "Sustained." : "Overruled."} `;
       mtSay("judge", "The Court", `${said}${e.ruling}`.trim() || (e.sustained ? "Sustained." : "Overruled."));
     }
     if (!e.sustained) mtSay("witness", person.name, e.answer || "I don't know.");
   });
   ex.offers.forEach(o => {
-    mtSay(mtRoleOf(by), mtCounsel(by), `We offer ${o.exhibit} into evidence.`);
-    mtSay("judge", "The Court", `${o.admitted ? `${o.exhibit} is admitted.` : `${o.exhibit} is not admitted.`} ${o.ruling}`.trim());
-    if (o.admitted) t.admitted.push(o.exhibit); else t.excluded.push(o.exhibit);
+    const pages = o.pages.length ? ` page${o.pages.length === 1 ? "" : "s"} ${MockTrial.pagesLabel(o.pages)} of` : "";
+    mtSay(mtRoleOf(by), mtCounsel(by), `We offer${pages} ${o.exhibit} into evidence.`);
+    const named = MockTrial.recordOffer(t, o, counts[o.exhibit] || 0);
+    mtSay("judge", "The Court", `${named} ${o.admitted ? "is admitted" : "is not admitted"}. ${o.ruling}`.trim());
   });
   mtSay(mtRoleOf(by), mtCounsel(by), direct ? "Pass the witness." : "Nothing further.");
   renderMockTrial();
@@ -339,7 +341,7 @@ window.mtFullHtml = function mtFullHtml(t) {
     ${stageBar}
     <div class="mt-transcript" aria-live="polite">${log}</div>
     <div class="mt-controls"><div class="mt-actions">${controls}</div>
-      <p class="muted">Admitted: ${t.admitted.length ? mtEsc(t.admitted.join(", ")) : "none yet"}${t.excluded.length ? ` · Excluded: ${mtEsc(t.excluded.join(", "))}` : ""}${f.struck.length ? ` · Struck from the jury: ${mtEsc(f.struck.map(s => s.name).join(", "))}` : ""}</p>
+      <p class="muted">Admitted: ${t.admitted.length ? mtEsc(MockTrial.admittedLabel(t)) : "none yet"}${MockTrial.excludedLabel(t) ? ` · Excluded: ${mtEsc(MockTrial.excludedLabel(t))}` : ""}${f.struck.length ? ` · Struck from the jury: ${mtEsc(f.struck.map(s => s.name).join(", "))}` : ""}</p>
     </div>
     ${mtResultsHtml(t)}
   </div>`;

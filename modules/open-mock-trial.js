@@ -197,6 +197,7 @@ window.mtLean = ballot => {
  * of deliberation where each sees the others' first votes. Saves the run with its verdicts and debrief.
  */
 window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = null, dismissed = null } = {}) {
+  const admittedPages = t.admittedPages || null;
   mockTrialUI.running = true;
   mockTrialUI.stop = false;
   mockTrialUI.status = {};
@@ -207,12 +208,12 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
   try {
     if (!t.closings.theirs) {
       progress(`${mtThem()} gives their closing…`);
-      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: "theirs", kind: "closing", record, admitted }), "speech", "Mock trial: their closing");
+      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: "theirs", kind: "closing", record, admitted, admittedPages }), "speech", "Mock trial: their closing");
       t.closings.theirs = String((r && r.speech) || "").trim();
     }
     if (!t.closings.ours) {
       progress("Drafting our closing…");
-      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: "ours", kind: "closing", record, admitted }), "speech", "Mock trial: our closing");
+      const r = await mtAsk(MockTrial.speechMessages(caseData, { side: "ours", kind: "closing", record, admitted, admittedPages }), "speech", "Mock trial: our closing");
       t.closings.ours = String((r && r.speech) || "").trim();
       t.oursDrafted = true;
     }
@@ -222,7 +223,7 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
     await mtPool(t.panel, async (j, i) => {
       mtStatus(j.id, "Reading the evidence…");
       try {
-        const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, dismissed }), "ballot", `Mock trial: ${j.name} votes`);
+        const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, admittedPages, dismissed }), "ballot", `Mock trial: ${j.name} votes`);
         t.ballots[i].first = MockTrial.normalizeBallot(caseData, r, dismissed);
         mtStatus(j.id, `First vote: ${t.ballots[i].first.votes.map(v => `${v.claim.replace("Count ", "C")} ${v.finding === "proven" ? "✓" : v.finding ? "✗" : "?"}`).join(" ")}`, mtLean(t.ballots[i].first));
       } catch (err) {
@@ -239,7 +240,7 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
         mtStatus(j.id, "Deliberating…");
         const others = t.ballots.filter(o => o.first && o.id !== j.id).map(o => ({ name: o.name, votes: o.first.votes }));
         try {
-          const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, others, dismissed }), "ballot", `Mock trial: ${j.name} deliberates`);
+          const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, admittedPages, others, dismissed }), "ballot", `Mock trial: ${j.name} deliberates`);
           b.final = MockTrial.normalizeBallot(caseData, r, dismissed);
         } catch (err) {
           b.final = b.first;
@@ -379,7 +380,7 @@ window.mtCourtHtml = function mtCourtHtml(t) {
       </div>`;
   } else if (t.phase === "evidence") {
     const people = MockTrial.witnesses(caseData);
-    const exhibits = CaseDocs.exhibits(caseData).filter(ex => !t.admitted.includes(ex.id));
+    const exhibits = CaseDocs.exhibits(caseData).filter(ex => MockTrial.offerable(t, ex));
     if (!t.witness) {
       controls = `<div class="mt-row">
           <label>Call <select id="mtWitness" class="field-input" ${busy}>${people.map(p => `<option value="${mtEsc(p.id)}">${mtEsc(p.name)} (${mtEsc(p.role)})</option>`).join("") || `<option value="">Add people in People first</option>`}</select></label>
@@ -411,10 +412,11 @@ window.mtCourtHtml = function mtCourtHtml(t) {
         </div>`;
     }
     controls += exhibits.length ? `<div class="mt-row mt-offer">
-        <label>Offer <select id="mtExhibit" class="field-input" ${busy}>${exhibits.map(ex => `<option value="${mtEsc(ex.id)}">${mtEsc(ex.id)}: ${mtEsc(String(ex.userDescription || ex.description || ex.name || "").slice(0, 60))}</option>`).join("")}</select></label>
+        <label>Offer <select id="mtExhibit" class="field-input" ${busy}>${exhibits.map(ex => `<option value="${mtEsc(ex.id)}">${mtEsc(ex.id)}: ${mtEsc(String(ex.userDescription || ex.description || ex.name || "").slice(0, 60))}${(ex.pages || []).length > 1 ? ` (${ex.pages.length} pages)` : ""}</option>`).join("")}</select></label>
+        <label>Pages <input id="mtExhibitPages" class="field-input mt-pages" placeholder="all" aria-label="Pages to offer, for example 3-7, 9 (blank for the whole exhibit)" title="For example 3-7, 9. Leave blank to offer the whole exhibit." ${busy}></label>
         <button type="button" class="btn-action" onclick="mockTrialOffer()" ${busy}>Offer into evidence</button>
       </div>` : "";
-    controls += `<p class="muted">Admitted: ${t.admitted.length ? mtEsc(t.admitted.join(", ")) : "none yet"}${t.excluded.length ? ` · Excluded: ${mtEsc(t.excluded.join(", "))}` : ""}</p>`;
+    controls += `<p class="muted">Admitted: ${t.admitted.length ? mtEsc(MockTrial.admittedLabel(t)) : "none yet"}${MockTrial.excludedLabel(t) ? ` · Excluded: ${mtEsc(MockTrial.excludedLabel(t))}` : ""}</p>`;
   } else if (t.phase === "closing") {
     controls = `<label class="mt-label" for="mtSpeech">Your closing argument</label>
       <textarea id="mtSpeech" class="field-input" rows="5" ${busy}></textarea>
@@ -520,7 +522,7 @@ window.mockTrialSpeech = function mockTrialSpeech(kind) {
     mtSay("us", mtUs(), text);
     if (kind === "closing") t.closings.ours = text.trim(); else t.openings.ours = text.trim();
     renderMockTrial();
-    const r = await mtAsk(MockTrial.speechMessages(caseData, { side: "theirs", kind, record: kind === "closing" ? MockTrial.recordText(t) : "", admitted: kind === "closing" ? t.admitted : null }), "speech", `Mock trial: their ${kind}`);
+    const r = await mtAsk(MockTrial.speechMessages(caseData, { side: "theirs", kind, record: kind === "closing" ? MockTrial.recordText(t) : "", admitted: kind === "closing" ? t.admitted : null, admittedPages: t.admittedPages }), "speech", `Mock trial: their ${kind}`);
     const speech = String((r && r.speech) || "").trim();
     mtSay("them", mtThem(), speech);
     if (kind === "closing") t.closings.theirs = speech;
@@ -551,6 +553,7 @@ window.mockTrialAsk = function mockTrialAsk() {
     renderMockTrial();
     const r = await mtAsk(MockTrial.examineMessages(caseData, t, t.witness, q), "examine", "Mock trial: question");
     if (r && r.objection) {
+      r.ground = MockTrial.groundOf(r.ground, r.ruling);
       mtSay("them", mtThem(), `Objection${r.ground ? `: ${r.ground}` : ""}.`);
       mtSay("judge", "The Court", `${r.sustained ? "Sustained." : "Overruled."} ${String(r.ruling || "").trim()}`.trim());
     }
@@ -593,15 +596,19 @@ window.mockTrialOffer = function mockTrialOffer() {
   const id = (document.getElementById("mtExhibit") || {}).value;
   const ex = CaseDocs.exhibits(caseData).find(x => x.id === id);
   if (!ex) return;
-  return mtCourtStep(async t => {
-    mtSay("us", mtUs(), `We offer ${ex.id} into evidence.`);
-    renderMockTrial();
-    const r = await mtAsk(MockTrial.offerMessages(caseData, t, ex), "ruling", "Mock trial: offer exhibit");
-    const granted = Boolean(r && r.granted);
-    mtSay("judge", "The Court", `${granted ? `${ex.id} is admitted.` : `${ex.id} is not admitted.`} ${String((r && r.ruling) || "").trim()}`.trim());
-    t.excluded = t.excluded.filter(x => x !== ex.id);
-    if (granted) t.admitted.push(ex.id); else t.excluded.push(ex.id);
-  });
+  const pages = MockTrial.parsePages((document.getElementById("mtExhibitPages") || {}).value, (ex.pages || []).length);
+  return mtCourtStep(async t => mtOfferExhibit(t, ex, pages, "us", mtUs(), "Mock trial: offer exhibit"));
+};
+
+/** Offers an exhibit, or some of its pages, and records the judge's ruling (shared by every mode where you offer) */
+window.mtOfferExhibit = async function mtOfferExhibit(t, ex, pages, role, speaker, label) {
+  const name = pages.length ? `${ex.id}, page${pages.length === 1 ? "" : "s"} ${MockTrial.pagesLabel(pages)},` : ex.id;
+  mtSay(role, speaker, `We offer ${name} into evidence.`);
+  renderMockTrial();
+  const r = await mtAsk(MockTrial.offerMessages(caseData, t, ex, pages), "ruling", label);
+  const granted = Boolean(r && r.granted);
+  const named = MockTrial.recordOffer(t, { exhibit: ex.id, pages, admitted: granted }, (ex.pages || []).length);
+  mtSay("judge", "The Court", `${named} ${granted ? "is admitted" : "is not admitted"}. ${String((r && r.ruling) || "").trim()}`.trim());
 };
 
 window.mockTrialPass = function mockTrialPass() {

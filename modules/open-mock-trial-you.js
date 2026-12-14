@@ -66,6 +66,7 @@ window.mockTrialYouAsk = function mockTrialYouAsk() {
     renderMockTrial();
     const r = await mtAsk(MockTrial.examineMessages(caseData, t, t.witness, q), "examine", "Mock trial: your question");
     if (r && r.objection) {
+      r.ground = MockTrial.groundOf(r.ground, r.ruling);
       mtSay("them", mtThem(), `Objection${r.ground ? `: ${r.ground}` : ""}.`);
       const ruling = String(r.ruling || "").trim();
       mtSay("judge", "The Court", /^(sustained|overruled)\b/i.test(ruling) ? ruling : `${r.sustained ? "Sustained." : "Overruled."} ${ruling}`.trim());
@@ -79,15 +80,8 @@ window.mockTrialYouOffer = function mockTrialYouOffer() {
   const id = (document.getElementById("mtYouExhibit") || {}).value;
   const ex = CaseDocs.exhibits(caseData).find(x => x.id === id);
   if (!ex) return;
-  return mtYouStep(async t => {
-    mtSay("us", mtUs(), `We offer ${ex.id} into evidence.`);
-    renderMockTrial();
-    const r = await mtAsk(MockTrial.offerMessages(caseData, t, ex), "ruling", "Mock trial: offer exhibit");
-    const granted = Boolean(r && r.granted);
-    mtSay("judge", "The Court", `${granted ? `${ex.id} is admitted.` : `${ex.id} is not admitted.`} ${String((r && r.ruling) || "").trim()}`.trim());
-    t.excluded = t.excluded.filter(x => x !== ex.id);
-    if (granted) t.admitted.push(ex.id); else t.excluded.push(ex.id);
-  });
+  const pages = MockTrial.parsePages((document.getElementById("mtYouExhibitPages") || {}).value, (ex.pages || []).length);
+  return mtYouStep(async t => mtOfferExhibit(t, ex, pages, "us", mtUs(), "Mock trial: offer exhibit"));
 };
 
 /** You're done questioning this witness */
@@ -170,7 +164,7 @@ window.mtYouTurnHtml = function mtYouTurnHtml(t) {
       <div class="mt-actions"><button type="button" class="btn btn-primary" onclick="mockTrialYouSpeech()" ${busy}>${opening ? "Give opening" : "Give closing"}</button></div></div>`;
   }
   if (turn.kind === "ask") {
-    const exhibits = CaseDocs.exhibits(caseData).filter(ex => !t.admitted.includes(ex.id));
+    const exhibits = CaseDocs.exhibits(caseData).filter(ex => MockTrial.offerable(t, ex));
     return `<div class="mt-turn"><h3>Your turn: ${turn.direct ? "direct" : "cross"}-examination of ${mtEsc(t.witness ? t.witness.name : "the witness")}</h3>
       <p class="muted">${turn.direct ? "Your witness: open questions (who, what, when, why), no leading. Lay the foundation before you offer an exhibit." : "Their witness: short leading questions, one fact each. Don't ask a question you don't know the answer to."}</p>
       <div class="mt-row">
@@ -178,7 +172,8 @@ window.mtYouTurnHtml = function mtYouTurnHtml(t) {
         <button type="button" class="btn btn-primary" onclick="mockTrialYouAsk()" ${busy}>Ask</button>
       </div>
       ${exhibits.length ? `<div class="mt-row mt-offer">
-        <label>Offer <select id="mtYouExhibit" class="field-input" ${busy}>${exhibits.map(ex => `<option value="${mtEsc(ex.id)}">${mtEsc(ex.id)}: ${mtEsc(String(ex.userDescription || ex.description || ex.name || "").slice(0, 60))}</option>`).join("")}</select></label>
+        <label>Offer <select id="mtYouExhibit" class="field-input" ${busy}>${exhibits.map(ex => `<option value="${mtEsc(ex.id)}">${mtEsc(ex.id)}: ${mtEsc(String(ex.userDescription || ex.description || ex.name || "").slice(0, 60))}${(ex.pages || []).length > 1 ? ` (${ex.pages.length} pages)` : ""}</option>`).join("")}</select></label>
+        <label>Pages <input id="mtYouExhibitPages" class="field-input mt-pages" placeholder="all" aria-label="Pages to offer, for example 3-7, 9 (blank for the whole exhibit)" title="For example 3-7, 9. Leave blank to offer the whole exhibit." ${busy}></label>
         <button type="button" class="btn-action" onclick="mockTrialYouOffer()" ${busy}>Offer into evidence</button>
       </div>` : ""}
       <div class="mt-actions"><button type="button" class="btn-action" onclick="mockTrialYouDone()" ${busy}>${turn.direct ? "Pass the witness" : "Nothing further"}</button></div></div>`;

@@ -117,7 +117,7 @@
   }
 
   /** The case file as each side would present it: claims with their proof, the facts, exhibits and damages */
-  function brief(caseData, { maxChars = 14000, admitted = null } = {}) {
+  function brief(caseData, { maxChars = 14000, admitted = null, admittedPages = null } = {}) {
     const out = [];
     const us = ourSide(caseData);
     out.push(`CASE: ${partyName(caseData, "PLAINTIFF")} v. ${partyName(caseData, "DEFENDANT")}. We represent the ${ROLE_WORD[us].toLowerCase()}.`);
@@ -140,7 +140,11 @@
     const exhibits = docs().exhibits(caseData).filter(ex => !admitted || admitted.includes(ex.id));
     if (exhibits.length) {
       out.push("", admitted ? "EXHIBITS ADMITTED INTO EVIDENCE:" : "EXHIBITS:");
-      exhibits.slice(0, 40).forEach(ex => out.push(`${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 200)}`));
+      exhibits.slice(0, 40).forEach(ex => {
+        const part = admitted && admittedPages && Array.isArray(admittedPages[ex.id]) && admittedPages[ex.id].length ? admittedPages[ex.id] : null;
+        out.push(`${ex.id}${part ? ` (only page${part.length === 1 ? "" : "s"} ${pagesLabel(part)} admitted; the rest is not evidence)` : ""}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 200)}`);
+        if (part) out.push(exhibitPagesText(ex, { only: part, maxPages: 12, words: 220 }));
+      });
     }
     const t = damages().totals(caseData);
     if (t && t.byCategory && t.byCategory.length) {
@@ -175,25 +179,25 @@
   const practice = "This is a practice mock trial for someone preparing their own case. Stay strictly within the case file and the trial record: never invent facts, documents or testimony.";
 
   /** Opening or closing for a side. `side` "ours" or "theirs". `draft` is our own speech, when we wrote it. */
-  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null } = {}) {
+  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null, admittedPages = null } = {}) {
     const us = ourSide(caseData);
     const who = side === "ours" ? us : otherSide(us);
     const role = `counsel for the ${ROLE_WORD[who].toLowerCase()} (${partyName(caseData, who)})`;
     return [
       { role: "system", content: `You are ${role}. ${practice} Write the ${kind === "opening" ? "opening statement: tell the jury what the evidence will show" : "closing argument: argue from the evidence, element by element, and answer the other side's best points"}. Be persuasive and honest, in plain words a jury follows, under ${kind === "opening" ? 250 : 400} words. Reply as JSON with "speech".` },
-      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\n${brief(caseData, { admitted })}${record ? `\n\nTRIAL RECORD:\n${record}` : ""}` }
+      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\n${brief(caseData, { admitted, admittedPages })}${record ? `\n\nTRIAL RECORD:\n${record}` : ""}` }
     ];
   }
 
   /** One juror's ballot. Round 2 sees the others' first-round votes and reasons. */
-  function ballotMessages(caseData, juror, { closings = {}, record = "", admitted = null, others = null, dismissed = null } = {}) {
+  function ballotMessages(caseData, juror, { closings = {}, record = "", admitted = null, admittedPages = null, others = null, dismissed = null } = {}) {
     const cl = claims(caseData, dismissed);
     const us = ourSide(caseData);
     return [
       { role: "system", content: `You are a juror in a practice mock trial. You are ${personaText(juror)} Think like this person: your experience and attitudes shape how you weigh witnesses and documents, but you follow the judge's instructions and decide only on the evidence. ${practice} Vote on every claim (${cl.map(c => c.label).join(", ") || "the claim"}): "proven" only if every element is proven by a preponderance of the evidence. Confidence is 1 (a coin flip) to 5 (certain). In "persuasive" list the evidence that moved you most; in "weak" list the elements or points you found weakest, naming them as they appear in the case file. Reply as JSON.` },
       { role: "user", content: [
         `JURY INSTRUCTIONS:\n${instructions(caseData, dismissed)}`,
-        `EVIDENCE:\n${brief(caseData, { admitted })}`,
+        `EVIDENCE:\n${brief(caseData, { admitted, admittedPages })}`,
         record ? `TRIAL RECORD:\n${record}` : "",
         closings.ours ? `CLOSING FOR THE ${ROLE_WORD[us].toUpperCase()}:\n${closings.ours}` : "",
         closings.theirs ? `CLOSING FOR THE ${ROLE_WORD[otherSide(us)].toUpperCase()}:\n${closings.theirs}` : "",
@@ -278,19 +282,177 @@
 
   // --- The courtroom (stage 2) --------------------------------------------------------------------------------
 
-  const GROUNDS = ["Leading", "Hearsay", "Relevance", "Speculation", "Lack of foundation", "Asked and answered", "Argumentative", "Compound question", "Calls for a narrative", "Lack of personal knowledge"];
+  const GROUNDS = ["Leading", "Hearsay", "Relevance", "Speculation", "Lack of foundation", "Asked and answered", "Argumentative", "Compound question", "Calls for a narrative", "Lack of personal knowledge",
+    "Beyond the scope", "Assumes facts not in evidence", "Misstates the evidence", "Best evidence", "Privilege", "Improper character evidence", "Vague", "Nonresponsive"];
+  // How a model may word each ground, and the rule numbers it may give instead
+  const GROUND_WORDS = [
+    [/\blead/i, "Leading"], [/hearsay|\b80[1-7]\b/i, "Hearsay"], [/relevan|\b40[1-3]\b|prejudic/i, "Relevance"], [/specula|guess/i, "Speculation"],
+    [/foundation|authentic|\b90[1-2]\b/i, "Lack of foundation"], [/asked and answered|already answered/i, "Asked and answered"], [/argument|badger/i, "Argumentative"],
+    [/compound/i, "Compound question"], [/narrative/i, "Calls for a narrative"], [/personal knowledge|\b602\b/i, "Lack of personal knowledge"],
+    [/scope/i, "Beyond the scope"], [/assumes? facts/i, "Assumes facts not in evidence"], [/misstat|mischaracteri/i, "Misstates the evidence"],
+    [/best evidence|original writing|\b100[1-4]\b/i, "Best evidence"], [/privilege/i, "Privilege"], [/character|\b404\b/i, "Improper character evidence"],
+    [/vague|ambiguous/i, "Vague"], [/non-?responsive/i, "Nonresponsive"]
+  ];
+
+  /**
+   * The ground of an objection as a lawyer would state it, from whatever the model wrote ("hearsay, 801(c)", "leading
+   * question"), else from the judge's ruling. "" when neither names one, so the record never says "Objection: Objection."
+   */
+  function groundOf(text, ruling = "") {
+    const t = str(text).trim();
+    const exact = GROUNDS.find(g => g.toLowerCase() === t.toLowerCase());
+    if (exact) return exact;
+    for (const src of [t, str(ruling)]) {
+      const hit = GROUND_WORDS.find(([re]) => re.test(src));
+      if (hit) return hit[1];
+    }
+    const words = t.replace(/^objection[\s:,.-]*/i, "").replace(/[.!]+$/, "").trim();
+    if (words.length < 3 || words.length > 60 || /^(true|false|yes|no|none|n\/a|objection|sustained|overruled)$/i.test(words)) return "";
+    return words[0].toUpperCase() + words.slice(1);
+  }
+
+  // --- Exhibits offered page by page ---------------------------------------------------------------------------
+  // A long exhibit (24 text messages) can come in only in part. trial.admitted lists exhibits at least partly in
+  // evidence; trial.admittedPages[id] lists the pages, when only some came in (no entry = the whole exhibit).
+  // trial.excluded lists exhibits kept out entirely; trial.excludedPages[id] the pages kept out of a partly admitted one.
+
+  const pageText = pg => str(pg && (pg.rawText || pg.textExtract || pg.extractedText || pg.text)).replace(/\s+/g, " ").trim();
+  const pageCountOf = ex => (ex && Array.isArray(ex.pages) ? ex.pages.length : 0);
+
+  /** "2–5, 9" */
+  function pagesLabel(pages) {
+    const p = [...new Set(pages || [])].sort((a, b) => a - b);
+    const out = [];
+    for (let i = 0; i < p.length; i++) {
+      let j = i;
+      while (j + 1 < p.length && p[j + 1] === p[j] + 1) j++;
+      out.push(j > i ? `${p[i]}–${p[j]}` : String(p[i]));
+      i = j;
+    }
+    return out.join(", ");
+  }
+
+  /** Pages from a model or a person ("3-5, 9" or [3, 4]): real page numbers, sorted; [] means the whole exhibit */
+  function parsePages(value, count) {
+    const nums = [];
+    const add = n => { n = Math.trunc(Number(n)); if (n >= 1 && (!count || n <= count) && !nums.includes(n)) nums.push(n); };
+    if (Array.isArray(value)) value.forEach(add);
+    else str(value).split(/[,;\s]+/).forEach(part => {
+      const m = part.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (m) { for (let n = Number(m[1]); n <= Math.min(Number(m[2]), Number(m[1]) + 500); n++) add(n); } else if (part) add(part);
+    });
+    nums.sort((a, b) => a - b);
+    return count && nums.length >= count ? [] : nums;
+  }
+
+  /** The pages of `id` in evidence: null when the whole exhibit is, [] when none */
+  function admittedPagesOf(trial, id) {
+    if (!(trial.admitted || []).includes(id)) return [];
+    const p = trial.admittedPages && trial.admittedPages[id];
+    return Array.isArray(p) && p.length ? p : null;
+  }
+
+  /** Whether any of `id` is still left to offer */
+  function offerable(trial, ex) {
+    if ((trial.excluded || []).includes(ex.id)) return false;
+    const inEv = admittedPagesOf(trial, ex.id);
+    if (inEv === null) return false;
+    const out = (trial.excludedPages && trial.excludedPages[ex.id]) || [];
+    const n = pageCountOf(ex);
+    return !n || inEv.length + out.length < n;
+  }
+
+  /** Records a ruling on an offer of `id` (`pages` [] = the whole exhibit). Returns how the court names it. */
+  function recordOffer(trial, { exhibit: id, pages = [], admitted }, count = 0) {
+    trial.admitted = trial.admitted || []; trial.excluded = trial.excluded || [];
+    trial.admittedPages = trial.admittedPages || {}; trial.excludedPages = trial.excludedPages || {};
+    const whole = !pages.length || (count && pages.length >= count);
+    const union = (a, b) => [...new Set([...(a || []), ...b])].sort((x, y) => x - y);
+    if (admitted) {
+      trial.excluded = trial.excluded.filter(x => x !== id);
+      const had = admittedPagesOf(trial, id);
+      if (whole || had === null) { if (!trial.admitted.includes(id)) trial.admitted.push(id); if (whole) { delete trial.admittedPages[id]; delete trial.excludedPages[id]; } }
+      else {
+        const now = union(had, pages);
+        if (!trial.admitted.includes(id)) trial.admitted.push(id);
+        if (count && now.length >= count) delete trial.admittedPages[id]; else trial.admittedPages[id] = now;
+        if (trial.excludedPages[id]) trial.excludedPages[id] = trial.excludedPages[id].filter(n => !pages.includes(n));
+      }
+    } else if (whole) {
+      if (!trial.admitted.includes(id) && !trial.excluded.includes(id)) trial.excluded.push(id);
+    } else {
+      const had = admittedPagesOf(trial, id);
+      if (had !== null) trial.excludedPages[id] = union(trial.excludedPages[id], pages.filter(n => !had.includes(n)));
+    }
+    return whole ? id : `${id}, page${pages.length === 1 ? "" : "s"} ${pagesLabel(pages)},`;
+  }
+
+  /** "EX3, EX10 (pages 2–5, 9)" */
+  function admittedLabel(trial) {
+    return (trial.admitted || []).map(id => { const p = admittedPagesOf(trial, id); return p ? `${id} (page${p.length === 1 ? "" : "s"} ${pagesLabel(p)})` : id; }).join(", ");
+  }
+  function excludedLabel(trial) {
+    const whole = [...(trial.excluded || [])];
+    Object.entries(trial.excludedPages || {}).forEach(([id, p]) => { if (p && p.length) whole.push(`${id} (page${p.length === 1 ? "" : "s"} ${pagesLabel(p)})`); });
+    return whole.join(", ");
+  }
+
+  /** An exhibit for an offer list: its description, and for a long one the opening words of each page */
+  function exhibitPagesText(ex, { maxPages = 30, words = 90, only = null } = {}) {
+    const n = pageCountOf(ex);
+    if (n < 2) return "";
+    const list = (only || Array.from({ length: n }, (_, i) => i + 1)).slice(0, maxPages);
+    const rows = list.map(k => { const t = pageText(ex.pages[k - 1]); return `   p${k}: ${t ? clip(t, words) : "(no text)"}`; });
+    return rows.join("\n") + (list.length < (only || []).length || (!only && n > maxPages) ? `\n   … ${n} pages in all` : "");
+  }
   const PHASES = ["opening", "evidence", "closing", "jury"];
 
   /** People who can be called as witnesses: everyone in People except counsel, plus the parties from the case details */
+  const ALIAS = /^(?:a\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|fka|formerly known as|d\.?\s*\/?\s*b\.?\s*\/?\s*a\.?|dba|doing business as|n\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|nka|now known as)\b\.?[\s:]*/i;
+  const SUFFIX = /^(?:jr|sr|ii|iii|iv|v|esq|inc|llc|l\.l\.c|llp|lp|l\.p|ltd|co|corp|corporation|company|pc|p\.c|pllc|n\.a|md|m\.d|phd)\.?$/i;
+
+  /**
+   * The parties named in a caption field, each once with their other names: "John Smith, AKA Moniker 1, Moniker 2"
+   * is one person with two aliases, not three people. "Acme, LLC" and "Smith, Jr." stay whole. Parties are separated
+   * by ";", or by "," / "and" before any a/k/a; once an a/k/a starts, the names after it are aliases until a ";".
+   */
+  function parseParties(raw) {
+    const parties = [];
+    str(raw).split(/\s*;\s*/).forEach(group => {
+      let current = null, aliasing = false;
+      group.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).map(t => clean(t).replace(/\.$/, (m, i, w) => SUFFIX.test(w) ? m : "")).filter(Boolean).forEach(tok => {
+        // "John Smith a/k/a Moniker" with no comma: split it
+        const inline = tok.match(/^(.*?)\s+((?:a\.?\s*\/?\s*k\.?\s*\/?\s*a|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a|fka|d\.?\s*\/?\s*b\.?\s*\/?\s*a|dba|n\.?\s*\/?\s*k\.?\s*\/?\s*a|nka)\b\.?.*)$/i);
+        if (inline && inline[1]) { handle(inline[1]); handle(inline[2]); } else handle(tok);
+      });
+      function handle(tok) {
+        if (ALIAS.test(tok)) {
+          aliasing = true;
+          const name = tok.replace(ALIAS, "").replace(/^["'“”]+|["'“”]+$/g, "").trim();
+          if (name && current) current.aliases.push(name);
+          return;
+        }
+        if (current && SUFFIX.test(tok)) { current.name += `, ${tok}`; return; }
+        const name = tok.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+        if (aliasing && current) { current.aliases.push(name); return; }
+        current = { name, aliases: [] };
+        parties.push(current);
+      }
+    });
+    return parties.filter(p => p.name && p.name.length < 80);
+  }
+
   function witnesses(caseData) {
     const out = people().kept(caseData).filter(p => p.role !== "Counsel" && p.role !== "Organization").map(p => ({ ...p }));
-    const have = new Set(out.map(p => p.name.toLowerCase()));
+    const names = p => [p.name, ...(p.aliases || [])].map(n => str(n).toLowerCase().trim()).filter(Boolean);
     ["PLAINTIFF", "DEFENDANT"].forEach(side => {
       const raw = side === "PLAINTIFF" ? ((caseData.caseInfo || {}).plaintiff || "") : ((caseData.caseInfo || {}).defendant || "");
-      str(raw).split(/\s*(?:,|\band\b|;)\s*/).map(n => clean(n)).filter(n => n && n.length < 60).forEach((name, i) => {
-        if (have.has(name.toLowerCase())) return;
-        have.add(name.toLowerCase());
-        out.push({ id: `party-${side}-${i}`, name, role: "Party", organization: "", notes: `The ${ROLE_WORD[side].toLowerCase()}.`, aliases: [], side });
+      parseParties(raw).forEach((party, i) => {
+        // Already in People under this name or any alias: that person is the party
+        const known = out.find(p => names(p).some(n => names(party).includes(n)));
+        if (known) { if (!known.side) known.side = side; return; }
+        const aka = party.aliases.length ? ` Also known as ${party.aliases.join(", ")}.` : "";
+        out.push({ id: `party-${side}-${i}`, name: party.name, role: "Party", organization: "", notes: `The ${ROLE_WORD[side].toLowerCase()}.${aka}`, aliases: party.aliases, side });
       });
     });
     return out;
@@ -298,7 +460,8 @@
 
   /** What a witness knows: their notes, the facts and exhibits that mention them, and their deposition */
   function witnessFile(caseData, person, maxChars = 6000) {
-    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
+    const aka = (person.aliases || []).length && !/also known as/i.test(person.notes || "") ? ` Also known as ${person.aliases.join(", ")}: these are all the same person.` : "";
+    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${aka}${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
     const m = people().mentions(caseData, person);
     if (m.events.length) out.push("Facts that mention them:", ...m.events.slice(0, 20).map(e => `- ${e.date ? `${e.date}: ` : ""}${e.text}`));
     if (m.exhibits.length) out.push(`Exhibits that mention them: ${m.exhibits.slice(0, 12).map(e => `${e.label}${e.pages.length ? ` (Pg ${e.pages.slice(0, 4).join(", ")})` : ""}`).join("; ")}`);
@@ -361,12 +524,12 @@ Reply as JSON.` },
   }
 
   /** We offer an exhibit: the judge rules on whether it comes in, using the custody record and the foundation laid */
-  function offerMessages(caseData, trial, ex) {
+  function offerMessages(caseData, trial, ex, pages = []) {
     const C = custody();
     const events = C ? C.events(caseData, ex).slice(0, 12).map(e => `- ${e.at ? `${str(e.at).slice(0, 10)}: ` : ""}${e.what}${e.detail ? ` (${e.detail})` : ""}${e.sha256 ? ` SHA-256 ${e.sha256.slice(0, 12)}…` : ""}`).join("\n") : "";
     return [
-      { role: "system", content: `You are the trial judge in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice} The ${ROLE_WORD[ourSide(caseData)].toLowerCase()} offers an exhibit into evidence. Opposing counsel objects if there is a fair objection (authentication, hearsay, foundation, relevance). Decide whether it is admitted: "granted" true if admitted. In "ruling", say any objection and your ruling in two or three sentences, citing the rule, and if excluded say what foundation would get it in.` },
-      { role: "user", content: `EXHIBIT ${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name), 400)}\nCustody and authentication record:\n${events || "(none recorded)"}\n\nRECENT RECORD (the foundation laid so far):\n${recordText(trial, { last: 14 }) || "(nothing yet)"}` }
+      { role: "system", content: `You are the trial judge in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice} The ${ROLE_WORD[ourSide(caseData)].toLowerCase()} offers ${pages.length ? "part of an exhibit (the pages listed)" : "an exhibit"} into evidence. Opposing counsel objects if there is a fair objection (authentication, hearsay, foundation, relevance). Decide whether ${pages.length ? "those pages are" : "it is"} admitted: "granted" true if admitted. In "ruling", say any objection and your ruling in two or three sentences, citing the rule, and if excluded say what foundation would get it in.` },
+      { role: "user", content: `EXHIBIT ${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name), 400)}${pages.length ? `\nOFFERED: page${pages.length === 1 ? "" : "s"} ${pagesLabel(pages)} of ${pageCountOf(ex)}\n${exhibitPagesText(ex, { only: pages, maxPages: 15, words: 300 })}` : pageCountOf(ex) > 1 ? `\nOFFERED: the whole exhibit (${pageCountOf(ex)} pages)\n${exhibitPagesText(ex)}` : ""}\nCustody and authentication record:\n${events || "(none recorded)"}\n\nRECENT RECORD (the foundation laid so far):\n${recordText(trial, { last: 14 }) || "(nothing yet)"}` }
     ];
   }
 
@@ -394,8 +557,8 @@ Reply as JSON.` },
       question: { type: "string" }, objection: { type: "string" }, sustained: { type: "boolean" }, ruling: { type: "string" }, answer: { type: "string" }
     }, required: ["question", "objection", "sustained", "ruling", "answer"] } },
     offers: { type: "array", items: { type: "object", additionalProperties: false, properties: {
-      exhibit: { type: "string" }, admitted: { type: "boolean" }, ruling: { type: "string" }
-    }, required: ["exhibit", "admitted", "ruling"] } }
+      exhibit: { type: "string" }, pages: { type: "array", items: { type: "integer" } }, admitted: { type: "boolean" }, ruling: { type: "string" }
+    }, required: ["exhibit", "pages", "admitted", "ruling"] } }
   }, ["exchanges", "offers"]);
   SCHEMAS.directed = schema("mock_trial_directed", {
     rulings: { type: "array", items: { type: "object", additionalProperties: false, properties: { claim: { type: "string" }, granted: { type: "boolean" }, reason: { type: "string" } }, required: ["claim", "granted", "reason"] } }
@@ -445,9 +608,17 @@ Reply as JSON.` },
   function examinationMessages(caseData, trial, person, { by, calledBy, exhibits = [] } = {}) {
     const direct = by === calledBy;
     const C = custody();
+    let budget = 7000;
     const offerable = exhibits.slice(0, 25).map(ex => {
       const n = C ? C.events(caseData, ex).length : 0;
-      return `${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 140)}${n ? ` (custody record: ${n} entries)` : " (no custody record)"}`;
+      const pc = pageCountOf(ex);
+      const inEv = admittedPagesOf(trial, ex.id) || [];
+      const out = (trial.excludedPages && trial.excludedPages[ex.id]) || [];
+      const left = pc > 1 ? Array.from({ length: pc }, (_, i) => i + 1).filter(k => !inEv.includes(k) && !out.includes(k)) : null;
+      let line = `${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 140)}${pc > 1 ? ` (${pc} pages${inEv.length ? `; pages ${pagesLabel(inEv)} already admitted` : ""}${out.length ? `; pages ${pagesLabel(out)} excluded` : ""})` : ""}${n ? ` (custody record: ${n} entries)` : " (no custody record)"}`;
+      const pagesText = left && budget > 0 ? exhibitPagesText(ex, { only: left, words: 80 }) : "";
+      if (pagesText) { line += `\n${pagesText}`; budget -= pagesText.length; }
+      return line;
     });
     const sideWord = s => ROLE_WORD[s].toLowerCase();
     return [
@@ -455,27 +626,32 @@ Reply as JSON.` },
 Counsel for the ${sideWord(by)} conducts the ${direct ? "direct examination of their own witness: open, non-leading questions that build their case" : "cross-examination: short leading questions that pin the witness down and expose weak points"}, about ${direct ? 6 : 5} questions.
 For each question: counsel for the ${sideWord(by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF")} objects only when a competent lawyer would ("objection" is the ground, one of: ${GROUNDS.join(", ")}; or ""). The judge rules ("sustained", and "ruling" in a sentence citing the rule; "" when there is no objection). The witness answers in "answer" unless the objection is sustained (then "").
 ${witnessSystem(caseData, person, calledBy === ourSide(caseData) ? "ours" : "theirs")}
-${offerable.length && direct ? `The examining lawyer may offer exhibits from the list below through this witness, after laying a foundation in the questions. In "offers" give each exhibit id, whether the judge admits it, and the ruling (any objection, the ruling, and what foundation was missing if excluded).` : `"offers" is an empty list.`}
+${offerable.length && direct ? `The examining lawyer may offer exhibits from the list below through this witness, after laying a foundation in the questions. A long exhibit (a thread of text messages, a stack of emails) need not come in whole: offer only the pages this witness can authenticate and that matter, and the judge rules page by page where it makes a difference (for example admitting the messages the witness sent or received but excluding hearsay within others). In "offers" give each exhibit id, "pages" (the page numbers offered; [] for the whole exhibit), whether the judge admits them, and the ruling (any objection, the ruling, and what foundation was missing if excluded). The same exhibit may appear in more than one offer with different pages and rulings.` : `"offers" is an empty list.`}
 Reply as JSON.` },
       { role: "user", content: `${witnessFile(caseData, person)}\n\nCASE FILE:\n${brief(caseData, { maxChars: 5000 })}${offerable.length && direct ? `\n\nEXHIBITS NOT YET IN EVIDENCE:\n${offerable.join("\n")}` : ""}\n\nRECENT RECORD:\n${recordText(trial, { last: 12 }) || "(nothing yet)"}` }
     ];
   }
 
   /** An examination from the model, cleaned: questions with text, objections only from the list, offers only of real exhibits */
-  function normalizeExamination(reply, exhibitIds = []) {
+  function normalizeExamination(reply, exhibitIds = [], pageCounts = {}) {
     const ex = Array.isArray(reply && reply.exchanges) ? reply.exchanges : [];
     const exchanges = ex.map(e => {
-      const ground = GROUNDS.find(g => g.toLowerCase() === str(e && e.objection).trim().toLowerCase()) || (str(e && e.objection).trim() ? "Objection" : "");
-      const sustained = Boolean(ground && e.sustained);
-      return { question: clip(e && e.question, 400), objection: ground, sustained, ruling: ground ? clip(e.ruling, 300) : "", answer: sustained ? "" : clip(e && e.answer, 600) };
+      const raw = str(e && e.objection).trim();
+      const objected = Boolean(raw) && !/^(false|no|none|n\/a)$/i.test(raw);
+      const ground = objected ? groundOf(raw, e.ruling) : "";
+      const sustained = Boolean(objected && e.sustained);
+      return { question: clip(e && e.question, 400), objected, objection: ground, sustained, ruling: objected ? clip(e.ruling, 300) : "", answer: sustained ? "" : clip(e && e.answer, 600) };
     }).filter(e => e.question).slice(0, 12);
     const seen = new Set();
     const offers = (Array.isArray(reply && reply.offers) ? reply.offers : []).map(o => {
       const id = exhibitIds.find(x => x.toLowerCase() === str(o && o.exhibit).trim().toLowerCase());
-      if (!id || seen.has(id)) return null;
-      seen.add(id);
-      return { exhibit: id, admitted: Boolean(o.admitted), ruling: clip(o.ruling, 300) };
-    }).filter(Boolean).slice(0, 6);
+      if (!id) return null;
+      const pages = parsePages(o.pages, pageCounts[id] || 0);
+      const key = `${id}|${pages.join(",")}`;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return { exhibit: id, pages, admitted: Boolean(o.admitted), ruling: clip(o.ruling, 300) };
+    }).filter(Boolean).slice(0, 8);
     return { exchanges, offers };
   }
 
@@ -484,7 +660,7 @@ Reply as JSON.` },
     const theirs = claims(caseData).filter(c => c.side === "PLAINTIFF");
     return [
       { role: "system", content: `You are the trial judge in a practice mock trial. ${practice} The plaintiff has rested and the defendant moves for a directed verdict. For each of the plaintiff's claims (${theirs.map(c => c.label).join(", ")}), grant it only if, viewing the evidence most favorably to the plaintiff, no reasonable jury could find every element proven: a missing element with no evidence at all. Otherwise deny it so the jury decides. Give "claim" exactly as labeled, "granted", and a one- or two-sentence "reason" as you would say it from the bench. Reply as JSON.` },
-      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\nEVIDENCE ADMITTED:\n${brief(caseData, { admitted: trial.admitted, maxChars: 8000 })}\n\nTRIAL RECORD:\n${recordText(trial, { last: 60 })}` }
+      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\nEVIDENCE ADMITTED:\n${brief(caseData, { admitted: trial.admitted, admittedPages: trial.admittedPages, maxChars: 8000 })}\n\nTRIAL RECORD:\n${recordText(trial, { last: 60 })}` }
     ];
   }
 
@@ -518,7 +694,7 @@ Reply as JSON.` },
       at: new Date().toISOString(), mode, rule,
       panel: (panel || randomPanel(6)).map(normalizeJuror),
       closings: { ours: "", theirs: "" }, openings: { ours: "", theirs: "" },
-      transcript: [], admitted: [], excluded: [], phase: "opening",
+      transcript: [], admitted: [], excluded: [], admittedPages: {}, excludedPages: {}, phase: "opening",
       witness: null, witnessSide: "ours", examining: "ours",
       ballots: [], verdicts: [], debrief: null, done: false
     };
@@ -540,6 +716,7 @@ Reply as JSON.` },
 
   return {
     DISCLAIMER, ATTITUDES, GROUNDS, PHASES, SCHEMAS, KEEP,
+    parseParties, groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
     seeded, normalizeJuror, randomPanel, attitudeText, personaText,
     ourSide, otherSide, partyName, claims, evidenceRules, instructions, brief,
     speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief, estimateCalls,
