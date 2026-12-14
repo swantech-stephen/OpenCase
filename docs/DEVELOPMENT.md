@@ -73,6 +73,23 @@ docker compose --profile freelaw up -d --build
 
 The app finds them at `DOCTOR_URL` (`http://doctor:5050`) and `CITATIONS_URL` (`http://citations:8000`). Outside Docker, run them yourself and set those two variables. Both are optional: without them the menu items say the tool isn't set up, and uploads read files as before. Doctor's image is large (a few GB, with OCR).
 
+## Desktop app
+
+`desktop/` packages OpenCase with Electron and a bundled llama.cpp server; see [DESKTOP.md](DESKTOP.md). Its dependencies must include the root `package.json`'s (`node desktop/prepare.js` checks, and so does `test/desktop.test.js`).
+## E-filing providers
+
+E-file (`modules/open-efiling.js`) offers the court's own site (the "guided" provider) everywhere. Courts' electronic filing interfaces, such as Tyler Odyssey's EFM and federal CM/ECF, only accept filings from certified filing service providers, so OpenCase can't file directly. A provider that holds that certification can be added from its own module:
+
+```js
+Efiling.register({
+  id: "my-efsp", name: "My filing service", kind: "api",
+  submit: async ({ caseData, draft }) => "Sent: envelope 12345",   // returns a status line for the dialog
+  status: async ref => ({ accepted: true, stampedCopyUrl: "…" })
+});
+```
+
+Registered providers appear in E-file's second step next to the court's site. Keep credentials on the server (a route in `server.js`), not in the browser. Known portal addresses per state are in `Efiling.PORTALS` (`modules/efiling.js`).
+
 ## MCP server
 
 `mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as OpenCase and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](../mcp/README.md).

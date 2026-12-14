@@ -1,0 +1,12 @@
+/* E-file (issue #282) */
+.app-dialog:has(.efiling) { width: min(680px, calc(100vw - 32px)); }
+.efiling .ef-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.efiling .ef-steps > li > div { margin-top: 6px; }
+.efiling .ef-portals { margin: 6px 0; padding-left: 18px; }
+.efiling .ef-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.efiling .ef-row input[type="url"], .efiling .ef-row input[type="text"] { flex: 1; min-width: 200px; }
+.efiling .ef-muted { color: var(--text-muted); font-size: 0.9em; }
+.efiling .ef-read { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; margin-top: 8px; background: var(--surface); }
+.efiling .ef-filings { padding-left: 18px; margin: 4px 0; }
+.efiling .ef-status { color: var(--text-muted); min-height: 1.2em; }
+#draftsList .draft-filed { color: var(--text); font-weight: 600; }

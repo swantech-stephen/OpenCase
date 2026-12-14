@@ -49,6 +49,10 @@
       description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
       prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
 
+    { id: "clip-recording", group: "Review the case", label: "Clip a recording", tools: ["clip_recording"],
+      description: "Clips part of an audio or video exhibit, with captions from its transcript, as a new exhibit with a certificate.",
+      prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
+
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
@@ -72,6 +76,9 @@
     { id: "check-filings", group: "Discovery", label: "Check against the filings", chip: true, tools: ["check_filings"],
       description: "Compares every request, response and complaint fact with the filed documents and asks you about anything that doesn't match or make sense.",
       prompt: "Check the case against the filed documents. Tell me what doesn't match, ask me about anything that doesn't make sense, and don't change anything until I say so." },
+    { id: "filings", group: "Discovery", label: "What's been filed", tools: ["get_filings"],
+      description: "Lists the documents recorded as filed (from the file-stamped copies attached in E-file), what isn't filed yet, and the court's e-filing sites.",
+      prompt: "What have we filed so far, what drafts haven't been filed yet, and where do I e-file in this court?" },
 
     { id: "deficiencies", group: "Discovery", label: "Find deficient responses", tools: ["list_deficiencies", "rate_deficiency", "draft_deficiency_documents"],
       description: "Rates their responses to your requests (incomplete, evasive, objections only, no response) and drafts the letter and motion to compel.",
@@ -107,6 +114,9 @@
     { id: "contradictions", group: "Review the case", label: "Find contradictions", chip: true, tools: ["record_contradictions"],
       description: "Compares their discovery answers, denials, answer and testimony with each other and with the evidence, and records each contradiction with both quotes.",
       prompt: "Find contradictions for impeachment: compare their discovery answers, denials, answer and deposition testimony with each other and with the exhibits and chronology (use a subagent per witness or topic if there's a lot). Record each one with exact quotes, put the strongest on the case board, then list them briefly." },
+    { id: "visual-exhibit", group: "Review the case", label: "Make a visual exhibit", tools: ["make_visual_exhibit"],
+      description: "Turns the key chronology events and their evidence into timeline slides, with pages side by side, as a PDF or a video.",
+      prompt: "Make a visual exhibit: pick the key events from the chronology that tell our story (get_timeline), and any two pages worth showing side by side, then make_visual_exhibit as a PDF. Say which events you picked." },
 
     // Case board
     { id: "board", group: "Case board", label: "Build the case board", chip: true, tools: ["add_claim_elements", "link_board_items", "add_to_board", "add_board_note", "edit_claim_element", "arrange_board"],
@@ -128,6 +138,9 @@
     { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
       description: "Finds the witnesses, counsel and others the documents name, with what they know, for you to keep.",
       prompt: "Find the people and organizations the case documents name, with their role and what they know, and propose them for the People list." },
+    { id: "records-vs-testimony", group: "People, depositions and damages", label: "Check records against testimony", tools: ["check_person_records"],
+      description: "Sets a person's saved public records and social posts against what they said under oath, quoting both word for word.",
+      prompt: "Check [person]'s saved records against what they said under oath, and list each conflict with both citations." },
     { id: "outline", group: "People, depositions and damages", label: "Draft a deposition outline", tools: ["draft_deposition_outline"],
       description: "Drafts an outline for deposing someone, with inconsistencies first, exhibits to mark and earlier testimony.",
       prompt: "Draft a deposition outline for [name], starting with inconsistencies in what they've said." },

@@ -98,6 +98,8 @@ npm run start
 
 Open http://localhost:13641. The first account you register becomes the admin.
 
+Prefer a single install? The [desktop app](docs/DESKTOP.md) bundles the server and a local AI model for Windows, macOS and Linux.
+
 With Docker, put `JWT_SECRET=<long random value>` in a `.env` file and run `docker compose up -d --build`. Configuration, the MCP server and tests are in [DEVELOPMENT.md](docs/DEVELOPMENT.md); every feature is explained in the [guide](docs/GUIDE.md).
 
 ## License

@@ -1,0 +1,14 @@
+/* Visual exhibits (issue #276) */
+.app-dialog:has(.visual-exhibits) { width: min(840px, calc(100vw - 32px)); }
+.visual-exhibits { display: flex; flex-direction: column; gap: 12px; }
+.visual-exhibits .ve-intro { margin: 0; color: var(--text-muted); }
+.visual-exhibits .ve-title input { width: 100%; }
+.visual-exhibits .ve-facts { max-height: 200px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); }
+.visual-exhibits .ve-fact { display: block; padding: 3px 0; color: var(--text); }
+.visual-exhibits .ve-date { font-weight: 600; }
+.visual-exhibits .ve-compare { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.visual-exhibits .ve-pair { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.visual-exhibits .ve-pair select { max-width: 260px; }
+.visual-exhibits .ve-preview canvas { width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: var(--radius); background: #fff; }
+.visual-exhibits .ve-nav, .visual-exhibits .ve-actions { display: flex; gap: 8px; align-items: center; }
+.visual-exhibits .ve-status { color: var(--text-muted); min-height: 1.2em; }
