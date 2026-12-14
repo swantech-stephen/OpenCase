@@ -1,6 +1,12 @@
 // Function Module: Next steps (issue #221) — the guided path for people representing themselves: what to do next,
 // checklists for common situations, where to get help, and plain-language explanations on each section's heading.
 const NEXT_STEPS_HIDDEN_KEY = "opencase.nextSteps.hidden";
+var nextStepsShowAll = false;   // "Show all" in the panel; back to the first six on reload
+
+window.toggleNextStepsAll = function toggleNextStepsAll() {
+  nextStepsShowAll = !nextStepsShowAll;
+  renderNextSteps();
+};
 
 window.nextStepsHidden = function nextStepsHidden() {
   try { return localStorage.getItem(NEXT_STEPS_HIDDEN_KEY) === "1"; } catch { return false; }
@@ -37,14 +43,16 @@ window.renderNextSteps = function renderNextSteps() {
   if (hidden) { list.innerHTML = ""; return; }
 
   const stage = ProSeGuide.stage(caseData);
-  const steps = ProSeGuide.nextSteps(caseData);
+  const all = ProSeGuide.nextSteps(caseData, { limit: 0 });
+  const steps = nextStepsShowAll ? all : all.slice(0, 6);
   list.innerHTML = `
     <p class="next-steps-stage"><strong>Where you are: ${esc(stage.label)}.</strong> ${ProSeGuide.annotate(stage.about)}</p>
     ${steps.length ? `<ol class="next-steps-list">${steps.map(s => `
       <li class="next-step${s.urgent ? " is-urgent" : ""}" data-step="${esc(s.id)}">
         <div class="next-step-text"><strong>${ProSeGuide.annotate(s.title)}</strong><span>${ProSeGuide.annotate(s.detail)}</span></div>
         ${guideActionHtml(s.action)}
-      </li>`).join("")}</ol>` : `<p class="notice-success">Nothing urgent right now. Keep adding facts and evidence as they come in.</p>`}
+      </li>`).join("")}</ol>
+    ${all.length > 6 ? `<button type="button" class="btn btn-small btn-ghost next-steps-all" onclick="toggleNextStepsAll()">${nextStepsShowAll ? "Show fewer" : `Show all ${all.length}`}</button>` : ""}` : `<p class="notice-success">Nothing urgent right now. Keep adding facts and evidence as they come in.</p>`}
     <div class="next-steps-more">
       <span>Checklists:</span>
       ${Object.keys(ProSeGuide.CHECKLISTS).map(id => `<button type="button" class="btn btn-small btn-ghost" data-guide-fn="openProSeChecklist" data-guide-arg="${id}">${esc(ProSeGuide.CHECKLISTS[id].title)}</button>`).join("")}
