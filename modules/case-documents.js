@@ -40,22 +40,32 @@
   // --- Tag names ---------------------------------------------------------------------------------
 
   /** A tag as stored: trimmed, single spaces, no # or brackets, at most 40 characters. "" if nothing is left. */
+  // Tag names repeat across every document and every render, so each distinct name is cleaned once
+  const cleanCache = new Map();
   function cleanTag(name) {
-    return String(name ?? "")
-      .replace(/[#\[\]]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, MAX_TAG_LENGTH)
-      .trim();
+    const raw = String(name ?? "");
+    let clean = cleanCache.get(raw);
+    if (clean === undefined) {
+      clean = raw.replace(/[#\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, MAX_TAG_LENGTH).trim();
+      if (cleanCache.size > 5000) cleanCache.clear();
+      cleanCache.set(raw, clean);
+    }
+    return clean;
   }
   const tagKey = name => cleanTag(name).toLowerCase();
 
   /** The standard tag ("evidence", "answer", "discovery") this name means, or "". Also takes "exhibit" and labels. */
+  const standardCache = new Map();
   function standardTag(name) {
-    const key = tagKey(name);
-    if (KIND_OF_TAG[key]) return key;
-    if (key === "exhibit" || key === "exhibits") return "evidence";
-    return "";
+    const raw = String(name ?? "");
+    let std = standardCache.get(raw);
+    if (std === undefined) {
+      const key = tagKey(raw);
+      std = KIND_OF_TAG[key] ? key : (key === "exhibit" || key === "exhibits") ? "evidence" : "";
+      if (standardCache.size > 5000) standardCache.clear();
+      standardCache.set(raw, std);
+    }
+    return std;
   }
   const isStandardTag = name => Boolean(standardTag(name));
 

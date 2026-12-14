@@ -1,0 +1,40 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const CaseContext = require("../modules/case-context");
+
+const big = n => ({
+  counts: [{ title: "Breach", description: "d" }],
+  timeline: Array.from({ length: n }, (_, i) => ({ date: "2024-01-01", event: `Fact number ${i + 1} about the roof ${"x".repeat(200)}` })),
+  interrogatories: [{ text: "State your name.", response: "Jo" }],
+  documentRequests: []
+});
+
+test("a small case keeps every item and adds no note", () => {
+  const { text, cut } = CaseContext.sectionsText(big(5));
+  assert.equal(cut, false);
+  assert.equal(text.timeline.split("\n").length, 5);
+  assert.match(text.interrogatories, /\[Response: Jo\]/);
+  assert.equal(text.documentRequests, "None yet");
+});
+
+test("a huge case stays inside the budget, keeps small lists whole and says how many facts it left out", () => {
+  const { text, cut, fitted } = CaseContext.sectionsText(big(3000));
+  const total = Object.values(text).reduce((n, t) => n + t.length, 0);
+  assert.equal(cut, true);
+  assert.ok(total < CaseContext.BUDGET + 2000, `context is ${total} characters`);
+  assert.equal(fitted.counts.shown, 1);
+  assert.ok(fitted.timeline.shown > 50 && fitted.timeline.shown < 3000);
+  assert.match(text.timeline, new RegExp(`${3000 - fitted.timeline.shown} more facts not shown .*read_case_items \\(section "timeline", from ${fitted.timeline.shown + 1}\\)`));
+});
+
+test("read pages through a section and searches by words", () => {
+  const c = big(300);
+  const page = CaseContext.read(c, "timeline", { from: 101, limit: 10 });
+  assert.equal(page.shown, 10);
+  assert.match(page.items[0], /^- \[101\] .*Fact number 101 /);
+  assert.match(page.more, /from 111/);
+  const hit = CaseContext.read(c, "timeline", { query: "number 250 roof" });
+  assert.equal(hit.matched, 1);
+  assert.match(hit.items[0], /\[250\]/);
+  assert.match(CaseContext.read(c, "nope").error, /Unknown section/);
+});

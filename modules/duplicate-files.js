@@ -36,10 +36,19 @@
   }
 
   /** A document's text with spacing, case and punctuation flattened, so a re-scan of the same pages compares equal */
+  // Flattening every page of every document is the slow part on a big case, so each document's key is kept
+  // until its pages change (a different array, page count or text length)
+  const keyCache = new WeakMap();
   function textKey(doc) {
-    const text = (doc.pages || []).map(p => str(p && (p.rawText || p.text))).join(" ")
-      .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    return text.length >= MIN_TEXT ? text : "";
+    const pages = doc.pages || [];
+    const texts = pages.map(p => str(p && (p.rawText || p.text)));
+    const sig = pages.length + ":" + texts.reduce((n, t) => n + t.length, 0);
+    const hit = typeof pages === "object" && keyCache.get(pages);
+    if (hit && hit.sig === sig && hit.first === texts[0]) return hit.key;
+    const text = texts.join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const key = text.length >= MIN_TEXT ? text : "";
+    if (typeof pages === "object") keyCache.set(pages, { sig, first: texts[0], key });
+    return key;
   }
 
   /**
