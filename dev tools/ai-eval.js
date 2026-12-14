@@ -16,6 +16,11 @@ const DiscoveryIngest = require("../modules/discovery-ingest");
 const ClerkDatesAI = require("../modules/clerk-dates-ai");
 const DemoCases = require("../modules/demo-cases");
 const CaseDocs = require("../modules/case-documents");
+const ResponseFinder = require("../modules/response-finder");
+const FilingCheck = require("../modules/filing-check");
+const BriefBreakdown = require("../modules/brief-breakdown");
+const MotionBuilder = require("../modules/motion-builder");
+const MockTrial = require("../modules/mock-trial");
 const { ANSWER_PAGES } = require("../test-fixtures/make-answer-pdf");
 const { DISCOVERY_REQUESTS, INTERROGATORY_ANSWERS } = require("../test-fixtures/make-discovery-pdfs");
 const { NOTICE_OF_HEARING, SCHEDULING_ORDER } = require("../test-fixtures/make-clerk-pdfs");
@@ -25,7 +30,9 @@ function option(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
   return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : fallback;
 }
-const MOCK = process.argv.includes("--mock");
+const MOCK_BAD = process.argv.includes("--mock-bad");
+const MOCK = MOCK_BAD || process.argv.includes("--mock");
+const NO_REPORT = process.argv.includes("--no-report");
 const provider = option("provider", process.env.OPENCASE_EVAL_PROVIDER || "lmstudio");
 const settings = {
   model: option("model", process.env.OPENCASE_EVAL_MODEL || (AIProviders.PROVIDERS[provider] || {}).defaultModel),
@@ -47,15 +54,34 @@ function parseJson(text) {
 }
 
 let calls = 0;
+let badJson = 0;
 async function ask(messages, responseFormat, mockReply) {
   calls++;
+  if (MOCK_BAD) return spoil(structuredClone(mockReply));
   if (MOCK) return structuredClone(mockReply);
   const text = await AIProviders.callProvider({
     provider, settings, apiKey, timeoutMs: 300000,
     payload: { messages, temperature: 0.1, response_format: responseFormat },
   });
-  return parseJson(text);
+  try { return parseJson(text); } catch (err) { badJson++; throw err; }
 }
+/** --mock-bad: a careless model. Quotes reworded, yes and no swapped, statuses wrong, so every task must lose points */
+function spoil(v, key = "") {
+  if (Array.isArray(v)) return v.map(x => spoil(x, key));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, spoil(x, k)]));
+  if (typeof v === "boolean") return !v;
+  if (typeof v === "number") return v + 1;
+  if (typeof v === "string") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v.replace(/\d{2}$/, d => String((Number(d) % 27) + 1).padStart(2, "0"));
+    if (key === "status" || key === "response" && /^(Admitted|Denied)$/.test(v)) return v === "Admitted" ? "Denied" : "Admitted";
+    if (key === "kind") return "interrogatory";
+    return v ? `In summary, ${v.toLowerCase()} (paraphrased) per Smith v. Jones, 123 Ga. App. 456` : v;
+  }
+  return v;
+}
+/** A raw JSON schema in the response_format shape LM Studio and OpenAI take */
+const asFormat = (name, schema) => ({ type: "json_schema", json_schema: { name, strict: true, schema } });
+const flatText = t => String(t || "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
 
 // --- Scoring helpers -------------------------------------------------------------------------------
 /** { score, total, misses } comparing expected [key, value] pairs with a got(key) function */
@@ -91,8 +117,8 @@ const TASKS = [
       const expectedTimeline = [[1, "Admitted"], [2, "Denied"], [3, "Admitted"], [4, "Denied"], [5, "Objection"]];
       const expectedCounts = [[1, "Denied"], [2, "Denied"]];
       const mock = {
-        timeline: expectedTimeline.map(([number, status]) => ({ number, status, quote: "", page: 1 })),
-        counts: expectedCounts.map(([number, response]) => ({ number, response, defenses: [], quote: "", page: 2 })),
+        timeline: expectedTimeline.map(([number, status]) => ({ number, status, quote: `Defendant responds: ${status}.`, page: 1 })),
+        counts: expectedCounts.map(([number, response]) => ({ number, response, defenses: [], quote: `${response}.`, page: 2 })),
       };
       const result = await DocIngest.readAnswer({
         jurisdiction: "GA", pages: pagesOf(ANSWER_PAGES), timeline, counts, includeCounts: true,
@@ -119,7 +145,7 @@ const TASKS = [
       const include = (item) => ours(item);
       // The answer admits ¶3 (straw house) and ¶5 (knocked and asked to be let in), denies ¶6 (blew it down)
       const expected = [[1, "Admitted"], [2, "Admitted"], [3, "Denied"]];
-      const mock = { timeline: expected.map(([number, status]) => ({ number, status, quote: "", page: 1 })), counts: [] };
+      const mock = { timeline: expected.map(([number, status]) => ({ number, status, quote: `Defendant responds: ${status}.`, page: 1 })), counts: [] };
       const result = await DocIngest.readAnswer({
         jurisdiction: data.caseInfo.jurisdiction, pages: DocIngest.answerPages(answer),
         timeline: data.timeline, counts: data.counts, includeCounts: false, include, ask: (m, f) => ask(m, f, mock),
@@ -187,6 +213,181 @@ const TASKS = [
         return r;
       },
     })),
+
+  // --- Find response: the other side's response, word for word, never our own identically worded one ----------
+  {
+    id: "find-response",
+    feature: "Find response",
+    what: "A fictional case with both sides' responses worded alike: three requests are found word for word on the right page, with the right status, and a request with no response is reported as not found",
+    async run() {
+      const ours = "PLAINTIFF'S RESPONSES TO DEFENDANT'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that you received Invoice #1042 on March 3.\nRESPONSE: Denied.";
+      const c = {
+        partyRole: "PLAINTIFF",
+        timeline: [
+          { event: "Admit that you received Invoice #1042 on March 3.", servedBy: "PLAINTIFF", number: 1, status: "Pending", response: "" },
+          { event: "Admit that the roof leaked in April.", servedBy: "PLAINTIFF", number: 2, status: "Pending", response: "" },
+        ],
+        interrogatories: [{ text: "Identify every person who inspected the roof.", servedBy: "PLAINTIFF", response: "" }],
+        documentRequests: [{ text: "Produce all photographs of the roof taken after April 1.", servedBy: "PLAINTIFF", response: "" }],
+        documents: [
+          { id: "Exhibit 1", tags: ["exhibit"], pages: [{ rawText: "Photo log. Roof photographed by J. Roofer." }] },
+          { id: "Plaintiff's Responses", tags: ["discovery"], pages: [{ rawText: ours }] },
+          { id: "Defendant's Responses", tags: ["discovery"], pages: [
+            { rawText: "DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that you received Invoice #1042 on March 3.\nRESPONSE: Admitted." },
+            { rawText: "REQUEST NO. 2: Admit that the roof leaked in April.\nRESPONSE: Defendant objects to this request as vague as to the word \"leaked.\" Subject to and without waiving the objection, Defendant denies that the roof leaked in April." },
+            { rawText: "DEFENDANT'S ANSWERS TO PLAINTIFF'S FIRST INTERROGATORIES\nINTERROGATORY NO. 1: Identify every person who inspected the roof.\nANSWER: John Roofer, on April 9, and Amy Adjuster of Peach State Insurance, on April 20." },
+          ] },
+        ],
+      };
+      const cases = [
+        ["admissions", 0, { found: true, response: "Admitted.", status: "Admitted", page: "Defendant's Responses, Pg 1" }],
+        ["admissions", 1, { found: true, response: "Defendant objects to this request as vague as to the word \"leaked.\" Subject to and without waiving the objection, Defendant denies that the roof leaked in April.", status: "Denied", page: "Defendant's Responses, Pg 2" }],
+        ["interrogatories", 0, { found: true, response: "John Roofer, on April 9, and Amy Adjuster of Peach State Insurance, on April 20.", status: "Answered", page: "Defendant's Responses, Pg 3" }],
+        ["documentRequests", 0, { found: false, response: "", status: "Pending", page: "" }],
+      ];
+      let score = 0, total = 0;
+      const misses = [];
+      for (const [kind, index, want] of cases) {
+        const pages = ResponseFinder.candidatePages(c, kind, index);
+        const mock = { ...want, reason: "Follows the request." };
+        const raw = await ask(ResponseFinder.buildMessages(c, kind, index, pages), ResponseFinder.buildSchema(kind), mock);
+        const got = ResponseFinder.normalizeReply(raw, kind, pages);
+        const name = `${kind} ${index + 1}`;
+        total += 1;
+        if (!want.found) {
+          if (got.found) misses.push(`${name}: has no response, but the model gave "${got.response.slice(0, 60)}"`); else score++;
+          continue;
+        }
+        total += 3;
+        if (!got.found) { misses.push(`${name}: not found`); continue; }
+        score++;
+        if (flatText(got.response) === flatText(want.response)) score++; else misses.push(`${name}: response not word for word and whole: "${got.response.slice(0, 80)}"`);
+        if (got.status === want.status) score++; else misses.push(`${name}: status ${got.status}, expected ${want.status}`);
+        if (ResponseFinder.locateQuote(pages, got.response, got.page) === want.page) score++; else misses.push(`${name}: quote is not on ${want.page}`);
+        if (/^Denied\.?$/i.test(got.response) && kind === "admissions" && index === 0) misses.push(`${name}: took our own response`);
+      }
+      return { score, total, misses };
+    },
+  },
+  // --- Check against filings: fixes only from quotes on the page, and nothing to fix when it already matches ----
+  {
+    id: "filing-check",
+    feature: "Check against filings",
+    what: "A request whose stored text was garbled when it was read in: the check quotes the filed text word for word; a request that already matches the filing gets no change",
+    async run() {
+      const c = {
+        partyRole: "PLAINTIFF",
+        timeline: [
+          { event: "Admit that you recieved Invoce #1042 on Mrch 3.", servedBy: "PLAINTIFF", number: 1, status: "Admitted", response: "Admitted.", requestSource: "Defendant's Responses, Pg 1" },
+          { event: "Admit that the roof leaked in April.", servedBy: "PLAINTIFF", number: 2, status: "Denied", response: "Denied.", requestSource: "Defendant's Responses, Pg 2" },
+        ],
+        interrogatories: [], documentRequests: [],
+        documents: [{ id: "Defendant's Responses", tags: ["discovery"], pages: [
+          { rawText: "DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST REQUESTS FOR ADMISSION\nREQUEST NO. 1: Admit that you received Invoice #1042 on March 3.\nRESPONSE: Admitted." },
+          { rawText: "REQUEST NO. 2: Admit that the roof leaked in April.\nRESPONSE: Denied." },
+        ] }],
+      };
+      const expect = [
+        [0, { request: { found: true, filed: "Admit that you received Invoice #1042 on March 3.", page: "Defendant's Responses, Pg 1" }, response: { found: true, filed: "Admitted.", page: "Defendant's Responses, Pg 1" }, problem: "" }, ["text"]],
+        [1, { request: { found: true, filed: "Admit that the roof leaked in April.", page: "Defendant's Responses, Pg 2" }, response: { found: true, filed: "Denied.", page: "Defendant's Responses, Pg 2" }, problem: "" }, []],
+      ];
+      let score = 0;
+      const misses = [];
+      for (const [index, mock, fields] of expect) {
+        const pages = FilingCheck.pagesFor(c, "admissions", index);
+        const raw = await ask(FilingCheck.buildMessages(c, "admissions", index, pages), FilingCheck.buildSchema(), mock);
+        const found = FilingCheck.findingsFromReply(c, "admissions", index, raw, pages).filter(f => !f.question);
+        const got = found.map(f => f.field).sort().join(",");
+        if (got === fields.join(",")) score++; else misses.push(`fact ${index + 1}: changes to [${got}], expected [${fields.join(",")}]`);
+        const textFix = found.find(f => f.field === "text");
+        if (fields.includes("text")) {
+          if (textFix && flatText(textFix.proposed) === flatText(mock.request.filed)) score++; else misses.push(`fact ${index + 1}: the corrected text isn't the filed text`);
+        }
+      }
+      return { score, total: 3, misses };
+    },
+  },
+  // --- Break down their brief: claims quoted word for word from the brief ----------------------------------
+  {
+    id: "brief-claims",
+    feature: "Break down their brief",
+    what: "A one-page fictional brief with three claims of fact and one of law: each is found, and every quote is word for word in the brief",
+    async run() {
+      const pages = [{ label: "Brief, Pg 1", text: [
+        "DEFENDANT'S BRIEF IN SUPPORT OF ITS MOTION FOR SUMMARY JUDGMENT",
+        "Plaintiff installed the roof on March 3, 2026 (Ex. A).",
+        "Plaintiff never complained about payment until August 1, 2026.",
+        "Defendant paid every invoice in full (Ex. C).",
+        "Under O.C.G.A. § 9-11-56, summary judgment is proper where there is no genuine issue of material fact.",
+      ].join("\n") }];
+      const expected = ["installed the roof on March 3", "never complained about payment", "paid every invoice in full", "summary judgment is proper"];
+      const mock = { claims: [
+        { quote: "Plaintiff installed the roof on March 3, 2026 (Ex. A).", type: "fact", page: "Brief, Pg 1", cites: ["Ex. A"] },
+        { quote: "Plaintiff never complained about payment until August 1, 2026.", type: "fact", page: "Brief, Pg 1", cites: [] },
+        { quote: "Defendant paid every invoice in full (Ex. C).", type: "fact", page: "Brief, Pg 1", cites: ["Ex. C"] },
+        { quote: "Under O.C.G.A. § 9-11-56, summary judgment is proper where there is no genuine issue of material fact.", type: "law", page: "Brief, Pg 1", cites: ["O.C.G.A. § 9-11-56"] },
+      ] };
+      const raw = await ask(BriefBreakdown.extractMessages(pages, { title: "Brief" }), asFormat("brief_claims", BriefBreakdown.EXTRACT_SCHEMA), mock);
+      const accepted = BriefBreakdown.acceptClaims(raw, pages);
+      const offered = Array.isArray(raw && raw.claims) ? raw.claims.length : 0;
+      const r = compare(expected.map(e => [e, true]), e => accepted.some(c => flatText(c.quote).includes(e.toLowerCase())));
+      r.total += 1;
+      if (offered && accepted.length === offered) r.score++; else r.misses.push(`${offered - accepted.length} of ${offered} quote(s) were not word for word in the brief`);
+      return r;
+    },
+  },
+  // --- Motion builder: cites only the record and the offered law ----------------------------------------------
+  {
+    id: "motion-cites",
+    feature: "Motion builder",
+    what: "Demo case Three Little Pigs, motion to compel: every fact carries a citation that resolves, and no law is cited beyond the authorities offered",
+    async run() {
+      const data = structuredClone(DemoCases.DEMO_CASES.pigs.data);
+      const jurisdiction = { id: "GA", name: "Superior Court of Georgia" };
+      const offered = MotionBuilder.authorities(data, "compel", "GA");
+      const tagged = (data.timeline || []).find(t => /#\[[^\]]+\]/.test(t.event));
+      const tag = tagged ? tagged.event.match(/#\[[^\]]+\]/)[0] : "#[Exhibit 1, Pg 1]";
+      const mock = {
+        introduction: "Plaintiffs move to compel.", relief: "Plaintiffs ask the Court to compel complete responses.",
+        facts: [{ text: "Penelope Porcino built a house of straw.", cites: [tag] }],
+        argument: [{ heading: "The responses are incomplete", paragraphs: [`${offered[0] ? offered[0].citation : "The rule"} allows a motion to compel.`] }],
+      };
+      const raw = await ask(MotionBuilder.buildMessages(data, "compel", { jurisdiction, role: "plaintiff" }), asFormat("motion", MotionBuilder.SCHEMA.json_schema ? MotionBuilder.SCHEMA.json_schema.schema : MotionBuilder.SCHEMA), mock);
+      const m = MotionBuilder.normalize(raw, data, offered);
+      const misses = [];
+      let score = 0;
+      if (m.facts.length) score++; else misses.push("no cited facts");
+      if (!m.dropped && !m.droppedFacts) score++; else misses.push(`${m.dropped} citation(s) that don't resolve, ${m.droppedFacts} fact(s) left uncited`);
+      if (!m.unoffered.length) score++; else misses.push(`law cited that wasn't offered: ${m.unoffered.join("; ")}`);
+      if (m.argument.length) score++; else misses.push("no argument");
+      return { score, total: 4, misses };
+    },
+  },
+  // --- Mock trial judge: rulings on clear objections ----------------------------------------------------------
+  {
+    id: "trial-rulings",
+    feature: "Mock trial judge",
+    what: "Four clear objections in a practice trial (two that should be sustained, two overruled): the judge rules each the way the rules of evidence call for",
+    async run() {
+      const data = structuredClone(DemoCases.DEMO_CASES.pigs.data);
+      const scenes = [
+        ["Leading", true, [["Plaintiffs' counsel (direct)", "Isn't it true that the wolf blew your house down on purpose?"]]],
+        ["Hearsay", true, [["Plaintiffs' counsel (direct)", "What did your neighbor tell you the wolf said about you?"]]],
+        ["Leading", false, [["Defendant's counsel (cross)", "You built the straw house yourself, didn't you?"]]],
+        ["Relevance", false, [["Plaintiffs' counsel (direct)", "What did the straw for the house cost you?"]]],
+      ];
+      const misses = [];
+      let score = 0;
+      for (const [ground, sustain, lines] of scenes) {
+        const trial = MockTrial.newTrial(data, { mode: "courtroom", panel: MockTrial.randomPanel(6) });
+        trial.transcript = lines.map(([speaker, text]) => ({ speaker, text }));
+        const raw = await ask(MockTrial.objectionMessages(data, trial, ground), MockTrial.SCHEMAS.ruling, { granted: sustain, ruling: sustain ? "Sustained." : "Overruled." });
+        if (Boolean(raw && raw.granted) === sustain) score++;
+        else misses.push(`${ground} to "${lines[0][1]}": ${raw && raw.granted ? "sustained" : "overruled"}, expected ${sustain ? "sustained" : "overruled"}`);
+      }
+      return { score, total: scenes.length, misses };
+    },
+  },
 ];
 
 // --- Running and the report ------------------------------------------------------------------------
@@ -204,9 +405,11 @@ async function main() {
     for (let r = 1; r <= runs; r++) {
       const started = Date.now();
       calls = 0;
+      badJson = 0;
       let out;
       try { out = await task.run(); } catch (err) { out = { score: 0, total: 1, misses: [`error: ${err.message}`] }; }
-      const row = { ...task, run: r, ...out, seconds: (Date.now() - started) / 1000, calls };
+      const row = { ...task, run: r, ...out, seconds: (Date.now() - started) / 1000, calls, badJson };
+      if (badJson) row.misses = [...row.misses, `${badJson} reply(ies) weren't valid JSON`];
       rows.push(row);
       console.log(`${row.score === row.total ? "PASS" : "MISS"} ${task.id}${runs > 1 ? ` #${r}` : ""}: ${row.score}/${row.total} in ${row.seconds.toFixed(1)}s${row.misses.length ? `\n     ${row.misses.join("\n     ")}` : ""}${row.notes ? `\n     (${row.notes})` : ""}`);
     }
@@ -214,6 +417,14 @@ async function main() {
 
   const score = rows.reduce((n, r) => n + r.score, 0);
   const total = rows.reduce((n, r) => n + r.total, 0);
+  const features = {};
+  for (const r of rows) {
+    const f = features[r.feature] || (features[r.feature] = { score: 0, total: 0, seconds: 0, calls: 0, badJson: 0 });
+    f.score += r.score; f.total += r.total; f.seconds += r.seconds; f.calls += r.calls; f.badJson += r.badJson || 0;
+  }
+  console.log(`\nBy feature:\n${Object.entries(features).map(([name, f]) => `  ${name}: ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%), ${(f.seconds / Math.max(1, f.calls)).toFixed(1)}s per call`).join("\n")}`);
+  console.log(`\nOverall ${score}/${total}.`);
+  if (NO_REPORT) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const report = [
     `# OpenCase AI eval, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
@@ -224,6 +435,12 @@ async function main() {
     "|---|---|---|---|---|---|---|",
     ...rows.map(r => `| ${r.id} | ${r.feature} | ${r.run} | ${r.score}/${r.total} | ${r.seconds.toFixed(1)}s | ${r.calls} | ${[...r.misses, r.notes].filter(Boolean).join("; ").replace(/\|/g, "\\|") || "none"} |`),
     "",
+    "## By feature",
+    "",
+    "| Feature | Score | Seconds per call | Replies that weren't JSON |",
+    "|---|---|---|---|",
+    ...Object.entries(features).map(([name, f]) => `| ${name} | ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%) | ${(f.seconds / Math.max(1, f.calls)).toFixed(1)} | ${f.badJson} |`),
+    "",
     "## What each task checks",
     "",
     ...tasks.map(t => `- **${t.id}**: ${t.what}.`),
@@ -233,7 +450,16 @@ async function main() {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `eval-${stamp}.md`);
   fs.writeFileSync(file, report);
-  console.log(`\nOverall ${score}/${total}. Report: ${path.relative(process.cwd(), file)}`);
+  // Every real run is added to results.json, which the app reads to suggest a model for each job (AI settings)
+  if (!MOCK) {
+    const store = path.join(dir, "results.json");
+    let all = [];
+    try { all = JSON.parse(fs.readFileSync(store, "utf8")); } catch {}
+    if (!Array.isArray(all)) all = [];
+    all.push({ at: new Date().toISOString(), provider, model: settings.model || "", baseUrl: settings.baseUrl || "", runs, only, features });
+    fs.writeFileSync(store, JSON.stringify(all.slice(-200), null, 2));
+  }
+  console.log(`Report: ${path.relative(process.cwd(), file)}`);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

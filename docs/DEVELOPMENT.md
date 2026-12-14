@@ -115,15 +115,34 @@ The browser tests in `test/e2e/` drive the real app in Chromium with Playwright 
 
 GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). When a browser test fails, the run keeps its Playwright report and traces as an artifact.
 
-### AI eval
+### AI test bench
 
 ```bash
 npm run eval                                   # LM Studio at localhost:1234 with its loaded model
+npm run eval -- --model qwen3-14b              # one model; run once per model you want to compare
+npm run eval -- --base-url http://192.168.1.20:1234/v1 --model gemma-3-12b
 OPENCASE_EVAL_API_KEY=... npm run eval -- --provider openai --model gpt-4o
-npm run eval -- --runs 3 --only answer         # repeat, or run one feature's tasks
+npm run eval -- --runs 3 --only find           # repeat, or run one feature's tasks (by id or feature name)
+npm run eval -- --mock                         # no model: the expected answers, to check the scoring
+npm run eval -- --mock-bad                     # no model: a careless one, to check that mistakes lose points
 ```
 
-The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. `npm run eval` runs the real pipelines for reading the answer, ingesting discovery and finding clerk dates on fictional fixtures with known right answers (the sample PDFs in `test-fixtures/` and the Three Little Pigs demo), scores the replies and writes a Markdown report to `eval-results/`. It only runs when you run it, never in CI. `--mock` replies with the expected answers, to check the scoring without a model.
+The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. The test bench runs each AI feature's real pipeline (the same module code the app uses) on fictional cases with known right answers, and scores what comes back:
+
+| Feature | What is checked |
+|---|---|
+| Read the answer | Each fact's admitted or denied, each count's response |
+| Ingest discovery | How many requests of each kind; responses found; no responses invented |
+| Find clerk dates | Every date in a notice and a scheduling order, with its type |
+| Find response | The other side's response word for word and whole, on the right page, with the right status; never our own identically worded response; "not found" when there is none |
+| Check against filings | A garbled request corrected to the filed text word for word; nothing changed when it already matches |
+| Break down their brief | Every claim found, every quote word for word in the brief |
+| Motion builder | Every fact cites the record; no law beyond the authorities offered |
+| Mock trial judge | Clear objections sustained or overruled as the rules of evidence call for |
+
+It also counts replies that weren't valid JSON and the seconds per call. Each run writes a Markdown report to `eval-results/` (git-ignored), and real runs are added to `eval-results/results.json`. **AI settings → Tested models** reads that file and shows the best tested model for each feature, with a **Use** button that fills in the model field.
+
+Run it before shipping a prompt change. `test/ai-eval.test.js` runs `--mock` and `--mock-bad` with the unit tests, so a task that drifts from the app's code fails there.
 
 ### Screenshots
 

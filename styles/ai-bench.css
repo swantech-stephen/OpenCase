@@ -1,0 +1,7 @@
+/* AI settings → Tested models (ai-bench-view.js) */
+.ai-bench { margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
+.ai-bench > summary { cursor: pointer; font-weight: 600; }
+.ai-bench-body { margin-top: 8px; overflow-x: auto; }
+.ai-bench-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.ai-bench-table th, .ai-bench-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+.ai-bench-table thead th { border-top: none; color: var(--text-muted); font-weight: 600; }
