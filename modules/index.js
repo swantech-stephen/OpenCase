@@ -461,3 +461,7 @@ import './set-deadline-service.js';
 import './render-deadlines.js';
 import './open-deadlines.js';
 import './agent-tool-deadlines.js';
+import './brief-breakdown.js';
+import './run-brief-breakdown.js';
+import './open-brief-breakdown.js';
+import './agent-tool-brief-breakdown.js';
