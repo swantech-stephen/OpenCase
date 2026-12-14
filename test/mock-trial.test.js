@@ -203,3 +203,35 @@ test("a party with a/k/a names is one witness, not one per name", () => {
   const c2 = { ...c, people: [{ id: "p1", name: "Moniker 2", role: "Witness", aliases: [] }] };
   assert.deepStrictEqual(M.witnesses(c2).map(p => p.name).filter(n => /Smith|Moniker/.test(n)), ["Moniker 2"]);
 });
+
+test("thorough examinations: rounds see the testimony so far, the whole case file, and stop on done or repeats", () => {
+  const c = { plaintiff: "Ann Lee", defendant: "Bob Ray", partySide: "PLAINTIFF", timeline: Array.from({ length: 90 }, (_, i) => ({ event: `Fact number ${i + 1}` })), counts: [], exhibits: [] };
+  const t = M.newFullTrial(c, { size: 6 });
+  assert.equal(t.full.thorough, true);
+  t.transcript.push({ role: "judge", speaker: "The Court", text: "Earlier line" }, { role: "plaintiff", speaker: "Counsel", text: "Where were you on March 1?" });
+  const person = { id: "p1", name: "Ann Lee", role: "Plaintiff" };
+  const m = M.examinationMessages(c, t, person, { by: "PLAINTIFF", calledBy: "PLAINTIFF", thorough: true, round: 2, from: 1 });
+  assert.match(m[0].content, /round 2/);
+  assert.match(m[0].content, /"done" true only when nothing that matters is left/);
+  assert.match(m[1].content, /THIS WITNESS'S TESTIMONY SO FAR:\nCounsel: Where were you on March 1\?/);
+  assert.doesNotMatch(m[1].content, /Earlier line/);
+  assert.match(m[1].content, /Fact number 90/);   // every fact, not the first 60
+  const quick = M.examinationMessages(c, t, person, { by: "PLAINTIFF", calledBy: "PLAINTIFF" });
+  assert.doesNotMatch(quick[1].content, /Fact number 90/);
+  const redirect = M.examinationMessages(c, t, person, { by: "PLAINTIFF", calledBy: "PLAINTIFF", stage: "redirect", thorough: true });
+  assert.match(redirect[0].content, /redirect examination/);
+  assert.equal(M.normalizeExamination({ exchanges: [], offers: [] }).done, true);   // left out: done
+  const more = M.normalizeExamination({ exchanges: [{ question: "Q1", objection: "", sustained: false, ruling: "", answer: "A" }], offers: [], done: false, remaining: ["the March 8 texts"] });
+  assert.equal(more.done, false);
+  assert.deepEqual(more.remaining, ["the March 8 texts"]);
+  assert.equal(M.repeatsOnly(more.exchanges, ["Q2"]), false);
+  assert.equal(M.repeatsOnly(more.exchanges, ["q1?"]), true);   // punctuation and case ignored
+  assert.equal(M.repeatsOnly(more.exchanges, ["Q1"]), true);
+  assert.ok(M.estimateFullCalls({ witnesses: 2, thorough: true }) > M.estimateFullCalls({ witnesses: 2 }));
+});
+
+test("thorough speeches cover everything instead of a short word limit", () => {
+  const c = { plaintiff: "Ann Lee", defendant: "Bob Ray", partySide: "PLAINTIFF", timeline: [], counts: [], exhibits: [] };
+  assert.match(M.speechMessages(c, { side: "ours", kind: "closing", thorough: true })[0].content, /2,500 words/);
+  assert.match(M.speechMessages(c, { side: "ours", kind: "closing" })[0].content, /under 400 words/);
+});

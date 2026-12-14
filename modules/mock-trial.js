@@ -117,7 +117,7 @@
   }
 
   /** The case file as each side would present it: claims with their proof, the facts, exhibits and damages */
-  function brief(caseData, { maxChars = 14000, admitted = null, admittedPages = null } = {}) {
+  function brief(caseData, { maxChars = 14000, admitted = null, admittedPages = null, full = false } = {}) {
     const out = [];
     const us = ourSide(caseData);
     out.push(`CASE: ${partyName(caseData, "PLAINTIFF")} v. ${partyName(caseData, "DEFENDANT")}. We represent the ${ROLE_WORD[us].toLowerCase()}.`);
@@ -127,7 +127,7 @@
       chart.forEach(c => {
         out.push(`${c.label}: ${clean(c.title)}`);
         c.elements.forEach(e => {
-          const proof = [...e.admissions.map(a => `ADMITTED ${a}`), ...e.exhibits, ...e.facts, ...e.discovery].map(p => clean(p)).slice(0, 6);
+          const proof = [...e.admissions.map(a => `ADMITTED ${a}`), ...e.exhibits, ...e.facts, ...e.discovery].map(p => clean(p)).slice(0, full ? 50 : 6);
           out.push(`  - ${clean(e.text)} [${e.status}]${proof.length ? ` Proof: ${proof.join("; ")}` : " No proof connected."}${e.against.length ? ` Against: ${e.against.map(clean).slice(0, 4).join("; ")}` : ""}`);
         });
       });
@@ -135,12 +135,12 @@
     const facts = (caseData.timeline || []).filter(t => t && typeof t === "object" && (t.event || t.description));
     if (facts.length) {
       out.push("", "FACTS (with the other side's response where there is one):");
-      facts.slice(0, 60).forEach((t, i) => out.push(`${i + 1}. ${t.date ? `${t.date}: ` : ""}${clip(clean(t.event || t.description), 220)}${t.status && t.status !== "Pending" ? ` [${t.status}${t.response ? `: ${clip(t.response, 120)}` : ""}]` : ""}`));
+      facts.slice(0, full ? facts.length : 60).forEach((t, i) => out.push(`${i + 1}. ${t.date ? `${t.date}: ` : ""}${clip(clean(t.event || t.description), full ? 1000 : 220)}${t.status && t.status !== "Pending" ? ` [${t.status}${t.response ? `: ${clip(t.response, full ? 600 : 120)}` : ""}]` : ""}`));
     }
     const exhibits = docs().exhibits(caseData).filter(ex => !admitted || admitted.includes(ex.id));
     if (exhibits.length) {
       out.push("", admitted ? "EXHIBITS ADMITTED INTO EVIDENCE:" : "EXHIBITS:");
-      exhibits.slice(0, 40).forEach(ex => {
+      exhibits.slice(0, full ? exhibits.length : 40).forEach(ex => {
         const part = admitted && admittedPages && Array.isArray(admittedPages[ex.id]) && admittedPages[ex.id].length ? admittedPages[ex.id] : null;
         out.push(`${ex.id}${part ? ` (only page${part.length === 1 ? "" : "s"} ${pagesLabel(part)} admitted; the rest is not evidence)` : ""}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 200)}`);
         if (part) out.push(exhibitPagesText(ex, { only: part, maxPages: 12, words: 220 }));
@@ -179,13 +179,13 @@
   const practice = "This is a practice mock trial for someone preparing their own case. Stay strictly within the case file and the trial record: never invent facts, documents or testimony.";
 
   /** Opening or closing for a side. `side` "ours" or "theirs". `draft` is our own speech, when we wrote it. */
-  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null, admittedPages = null } = {}) {
+  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null, admittedPages = null, thorough = false } = {}) {
     const us = ourSide(caseData);
     const who = side === "ours" ? us : otherSide(us);
     const role = `counsel for the ${ROLE_WORD[who].toLowerCase()} (${partyName(caseData, who)})`;
     return [
-      { role: "system", content: `You are ${role}. ${practice} Write the ${kind === "opening" ? "opening statement: tell the jury what the evidence will show" : "closing argument: argue from the evidence, element by element, and answer the other side's best points"}. Be persuasive and honest, in plain words a jury follows, under ${kind === "opening" ? 250 : 400} words. Reply as JSON with "speech".` },
-      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\n${brief(caseData, { admitted, admittedPages })}${record ? `\n\nTRIAL RECORD:\n${record}` : ""}` }
+      { role: "system", content: `You are ${role}. ${practice} Write the ${kind === "opening" ? "opening statement: tell the jury what the evidence will show" : "closing argument: argue from the evidence, element by element, and answer the other side's best points"}. Be persuasive and honest, in plain words a jury follows, ${thorough ? `covering every claim, element and piece of evidence that matters, however long that takes (${kind === "opening" ? "up to about 1,200" : "up to about 2,500"} words)` : `under ${kind === "opening" ? 250 : 400} words`}. Reply as JSON with "speech".` },
+      { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\n${brief(caseData, thorough ? { admitted, admittedPages, full: true, maxChars: 60000 } : { admitted, admittedPages })}${record ? `\n\nTRIAL RECORD:\n${record}` : ""}` }
     ];
   }
 
@@ -476,13 +476,13 @@
   }
 
   /** The trial record as text for the AI roles and the jury. Struck answers are marked and excluded exhibits named. */
-  function recordText(trial, { last = 0 } = {}) {
+  function recordText(trial, { last = 0, from = -1 } = {}) {
     const lines = (trial.transcript || []).map(e => {
       const who = e.speaker || e.role;
       if (e.stricken) return `${who}: [answer struck; the jury must disregard it]`;
       return `${who}: ${e.text}`;
     });
-    const out = last ? lines.slice(-last) : lines;
+    const out = from >= 0 ? lines.slice(Math.max(0, from)) : last ? lines.slice(-last) : lines;
     return out.join("\n");
   }
 
@@ -558,8 +558,9 @@ Reply as JSON.` },
     }, required: ["question", "objection", "sustained", "ruling", "answer"] } },
     offers: { type: "array", items: { type: "object", additionalProperties: false, properties: {
       exhibit: { type: "string" }, pages: { type: "array", items: { type: "integer" } }, admitted: { type: "boolean" }, ruling: { type: "string" }
-    }, required: ["exhibit", "pages", "admitted", "ruling"] } }
-  }, ["exchanges", "offers"]);
+    }, required: ["exhibit", "pages", "admitted", "ruling"] } },
+    done: { type: "boolean" }, remaining: { type: "array", items: { type: "string" } }
+  }, ["exchanges", "offers", "done", "remaining"]);
   SCHEMAS.directed = schema("mock_trial_directed", {
     rulings: { type: "array", items: { type: "object", additionalProperties: false, properties: { claim: { type: "string" }, granted: { type: "boolean" }, reason: { type: "string" } }, required: ["claim", "granted", "reason"] } }
   }, ["rulings"]);
@@ -605,30 +606,44 @@ Reply as JSON.` },
    * Direct when they are the same side, cross otherwise. The other side objects where a lawyer would, the judge rules,
    * and the examining side may offer exhibits through the witness.
    */
-  function examinationMessages(caseData, trial, person, { by, calledBy, exhibits = [] } = {}) {
-    const direct = by === calledBy;
+  const EXAM_STAGES = {
+    direct: "direct examination of their own witness: open, non-leading questions that build their case",
+    cross: "cross-examination: short leading questions that pin the witness down and expose weak points",
+    redirect: "redirect examination of their own witness: non-leading questions that repair what the cross-examination damaged, limited to subjects raised on cross",
+    recross: "recross-examination: short leading questions limited to subjects raised on redirect"
+  };
+
+  /**
+   * One examination, or in thorough mode one round of it. `stage` direct, cross, redirect or recross.
+   * Thorough: the lawyer asks in batches until they say "done", seeing the whole examination so far (`from`, its
+   * first line in the transcript), with the full case file and every exhibit.
+   */
+  function examinationMessages(caseData, trial, person, { by, calledBy, exhibits = [], stage = "", thorough = false, round = 1, from = -1 } = {}) {
+    const step = EXAM_STAGES[stage] ? stage : by === calledBy ? "direct" : "cross";
+    const direct = step === "direct";
+    const own = step === "direct" || step === "redirect";
     const C = custody();
-    let budget = 7000;
-    const offerable = exhibits.slice(0, 25).map(ex => {
+    let budget = thorough ? 40000 : 7000;
+    const offerable = exhibits.slice(0, thorough ? exhibits.length : 25).map(ex => {
       const n = C ? C.events(caseData, ex).length : 0;
       const pc = pageCountOf(ex);
       const inEv = admittedPagesOf(trial, ex.id) || [];
       const out = (trial.excludedPages && trial.excludedPages[ex.id]) || [];
       const left = pc > 1 ? Array.from({ length: pc }, (_, i) => i + 1).filter(k => !inEv.includes(k) && !out.includes(k)) : null;
       let line = `${ex.id}: ${clip(clean(ex.userDescription || ex.description || ex.name || ""), 140)}${pc > 1 ? ` (${pc} pages${inEv.length ? `; pages ${pagesLabel(inEv)} already admitted` : ""}${out.length ? `; pages ${pagesLabel(out)} excluded` : ""})` : ""}${n ? ` (custody record: ${n} entries)` : " (no custody record)"}`;
-      const pagesText = left && budget > 0 ? exhibitPagesText(ex, { only: left, words: 80 }) : "";
+      const pagesText = left && budget > 0 ? exhibitPagesText(ex, { only: left, words: thorough ? 160 : 80, maxPages: thorough ? 200 : 30 }) : "";
       if (pagesText) { line += `\n${pagesText}`; budget -= pagesText.length; }
       return line;
     });
     const sideWord = s => ROLE_WORD[s].toLowerCase();
     return [
       { role: "system", content: `You run a practice mock trial, applying ${evidenceRules(caseData)}. ${practice}
-Counsel for the ${sideWord(by)} conducts the ${direct ? "direct examination of their own witness: open, non-leading questions that build their case" : "cross-examination: short leading questions that pin the witness down and expose weak points"}, about ${direct ? 6 : 5} questions.
+Counsel for the ${sideWord(by)} conducts the ${EXAM_STAGES[step]}, ${thorough ? `asking every question it takes to get out everything this witness can say that matters${own ? "" : " for their side"}: go topic by topic through the claims, the facts and the exhibits this witness knows about${direct ? ", and lay the foundation for and offer every exhibit they can authenticate" : ""}. Ask up to 10 questions in this reply. ${round > 1 ? `This is round ${round}: the questions already asked are in the record below, so do not repeat them; carry on where it left off. ` : ""}Set "done" true only when nothing that matters is left to ask (a lawyer who has nothing for ${step === "redirect" || step === "recross" ? "this stage" : "this witness"} asks no questions and says done); list in "remaining" the topics still to cover` : `about ${direct ? 6 : own ? 3 : 5} questions. Set "done" true and "remaining" to []`}.
 For each question: counsel for the ${sideWord(by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF")} objects only when a competent lawyer would ("objection" is the ground, one of: ${GROUNDS.join(", ")}; or ""). The judge rules ("sustained", and "ruling" in a sentence citing the rule; "" when there is no objection). The witness answers in "answer" unless the objection is sustained (then "").
 ${witnessSystem(caseData, person, calledBy === ourSide(caseData) ? "ours" : "theirs")}
 ${offerable.length && direct ? `The examining lawyer may offer exhibits from the list below through this witness, after laying a foundation in the questions. A long exhibit (a thread of text messages, a stack of emails) need not come in whole: offer only the pages this witness can authenticate and that matter, and the judge rules page by page where it makes a difference (for example admitting the messages the witness sent or received but excluding hearsay within others). In "offers" give each exhibit id, "pages" (the page numbers offered; [] for the whole exhibit), whether the judge admits them, and the ruling (any objection, the ruling, and what foundation was missing if excluded). The same exhibit may appear in more than one offer with different pages and rulings.` : `"offers" is an empty list.`}
 Reply as JSON.` },
-      { role: "user", content: `${witnessFile(caseData, person)}\n\nCASE FILE:\n${brief(caseData, { maxChars: 5000 })}${offerable.length && direct ? `\n\nEXHIBITS NOT YET IN EVIDENCE:\n${offerable.join("\n")}` : ""}\n\nRECENT RECORD:\n${recordText(trial, { last: 12 }) || "(nothing yet)"}` }
+      { role: "user", content: `${witnessFile(caseData, person, thorough ? 20000 : 6000)}\n\nCASE FILE:\n${brief(caseData, thorough ? { maxChars: 60000, full: true } : { maxChars: 5000 })}${offerable.length && direct ? `\n\nEXHIBITS NOT YET IN EVIDENCE:\n${offerable.join("\n")}` : ""}\n\n${thorough && from >= 0 ? `THIS WITNESS'S TESTIMONY SO FAR:\n${recordText(trial, { from }) || "(nothing yet)"}` : `RECENT RECORD:\n${recordText(trial, { last: 12 }) || "(nothing yet)"}`}` }
     ];
   }
 
@@ -641,7 +656,7 @@ Reply as JSON.` },
       const ground = objected ? groundOf(raw, e.ruling) : "";
       const sustained = Boolean(objected && e.sustained);
       return { question: clip(e && e.question, 400), objected, objection: ground, sustained, ruling: objected ? clip(e.ruling, 300) : "", answer: sustained ? "" : clip(e && e.answer, 600) };
-    }).filter(e => e.question).slice(0, 12);
+    }).filter(e => e.question).slice(0, 15);
     const seen = new Set();
     const offers = (Array.isArray(reply && reply.offers) ? reply.offers : []).map(o => {
       const id = exhibitIds.find(x => x.toLowerCase() === str(o && o.exhibit).trim().toLowerCase());
@@ -652,7 +667,10 @@ Reply as JSON.` },
       seen.add(key);
       return { exhibit: id, pages, admitted: Boolean(o.admitted), ruling: clip(o.ruling, 300) };
     }).filter(Boolean).slice(0, 8);
-    return { exchanges, offers };
+    // A model that leaves "done" out is taken to be done, so a round can't loop forever on it
+    const done = !(reply && reply.done === false);
+    const remaining = (Array.isArray(reply && reply.remaining) ? reply.remaining : []).map(x => clip(str(x).trim(), 160)).filter(Boolean).slice(0, 20);
+    return { exchanges, offers, done, remaining };
   }
 
   /** After the plaintiff rests, the defense moves for a directed verdict on each of the plaintiff's claims */
@@ -674,15 +692,25 @@ Reply as JSON.` },
     return { rulings, dismissed: rulings.filter(r => r.granted).map(r => r.claim) };
   }
 
-  /** About how many AI calls a full trial makes */
-  function estimateFullCalls({ jurors = 6, witnesses: w = 2, oursWritten = 0 } = {}) {
-    return 2 + (2 - Math.min(2, oursWritten)) + 2 + w * 2 + 1 + jurors * 2;
+  /** About how many AI calls a full trial makes. Thorough: the fewest it can take (each examination may run many rounds). */
+  function estimateFullCalls({ jurors = 6, witnesses: w = 2, oursWritten = 0, thorough = false } = {}) {
+    return 2 + (2 - Math.min(2, oursWritten)) + 2 + w * (thorough ? 4 : 2) + 1 + jurors * 2;
+  }
+
+  /** The most rounds one thorough examination runs: a guard against a model that never says done, not a budget */
+  const MAX_ROUNDS = 40;
+
+  /** True when a round only repeated questions already asked in this examination: the lawyer has run dry */
+  function repeatsOnly(exchanges, asked) {
+    const key = q => str(q).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const seen = new Set((asked || []).map(key));
+    return exchanges.length > 0 && exchanges.every(e => seen.has(key(e.question)));
   }
 
   /** A new full trial, with an empty plan for each stage */
   function newFullTrial(caseData, { size = 6, rule = "unanimous", plan, rand } = {}) {
     const t = newTrial(caseData, { mode: "full", panel: [], rule });
-    t.full = { stage: 0, size, venire: venire(size, rand), struck: [], plan: plan || defaultWitnessPlan(caseData), called: 0, rulings: [], dismissed: [], ours: { opening: "", closing: "" }, you: false, turn: null, picks: {}, doneSteps: [] };
+    t.full = { stage: 0, size, venire: venire(size, rand), struck: [], plan: plan || defaultWitnessPlan(caseData), called: 0, rulings: [], dismissed: [], ours: { opening: "", closing: "" }, you: false, turn: null, picks: {}, doneSteps: [], thorough: true };
     return t;
   }
 
@@ -722,7 +750,7 @@ Reply as JSON.` },
     speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief, estimateCalls,
     witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
     FULL_STAGES, STRIKES, defaultWitnessPlan, venire, strikeMessages, applyStrikes, examinationMessages, normalizeExamination,
-    directedMessages, directedClaims, estimateFullCalls, newFullTrial,
+    directedMessages, directedClaims, estimateFullCalls, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,
     newTrial, save, verdictLine
   };
 });
