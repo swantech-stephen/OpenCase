@@ -320,6 +320,7 @@ import "./render-scheduler.js";
 import "./render-all.js";
 import "./render-answer.js";
 import "./render-complaint.js";
+import "./rules-note-html.js";
 import "./render-case-info.js";
 import "./render-clerk-calendar.js";
 import "./render-clerk-docs.js";
