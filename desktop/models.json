@@ -1,0 +1,19 @@
+{
+  "note": "Starter models offered on first run. Any GGUF chat model works; the user can also pick a file they already have.",
+  "models": [
+    {
+      "id": "qwen2.5-7b",
+      "name": "Qwen2.5 7B Instruct (recommended)",
+      "detail": "About 4.7 GB to download. Needs 8 GB of memory or more.",
+      "file": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+      "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf"
+    },
+    {
+      "id": "qwen2.5-3b",
+      "name": "Qwen2.5 3B Instruct (smaller computers)",
+      "detail": "About 1.9 GB to download. Runs on 4–8 GB of memory, with weaker answers.",
+      "file": "Qwen2.5-3B-Instruct-Q4_K_M.gguf",
+      "url": "https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf"
+    }
+  ]
+}

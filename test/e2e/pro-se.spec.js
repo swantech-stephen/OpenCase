@@ -54,3 +54,40 @@ test("Next steps, term explanations, section help and checklists", async ({ page
   await panel.getByRole("button", { name: "I was served with a lawsuit" }).click();
   await expect(page.locator(".app-dialog", { hasText: "I was served with a lawsuit" }).locator("input[data-i='0']")).toBeChecked();
 });
+
+test("What's next (#275): the docket, follow-ups and proof gaps, Show all, and the agent's whats_next", async ({ page }) => {
+  await openApp(page);
+  const panel = page.locator("#nextStepsSection");
+  await page.evaluate(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const inDays = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    caseData.caseInfo = { ...caseData.caseInfo, caseNumber: "26-CV-1", plaintiff: "Pat Lee", defendant: "Acme Repair" };
+    caseData.counts = [{ id: "c1", title: "Breach of contract", description: "Breach of contract", answer: "", status: "" }];
+    caseData.board = { cards: [], links: [], notes: [], views: [], elements: [{ id: "e1", countKey: "c1", text: "A contract existed" }] };
+    caseData.docketWatch = { url: "x", kind: "rss", entries: [{ id: "d1", number: 12, text: "Motion to dismiss", reviewed: false, deadline: { date: inDays(14) } }] };
+    caseData.correspondence = [{ id: "k1", type: "letter", method: "Email", with: "Opposing counsel", topic: "Late answers", date: inDays(-20), followUp: today, requests: [] },
+      { id: "k2", type: "conference", method: "Phone", with: "Opposing counsel", topic: "Deposition dates", date: inDays(-10), followUp: today, requests: [] },
+      { id: "k3", type: "letter", method: "Mail", with: "Opposing counsel", topic: "Inspection", date: inDays(-5), followUp: today, requests: [] }];
+    caseData.timeline = [];
+    saveCaseState(); renderAll();
+  });
+  const first = panel.locator(".next-step").first();
+  await expect(first).toContainText("Review 1 new docket entry");
+  await expect(first).toHaveClass(/is-urgent/);
+  await expect(panel.locator(".next-step", { hasText: "Follow up with Opposing counsel about Late answers" })).toBeVisible();
+  const gap = panel.locator(".next-step", { hasText: "no proof yet" });
+  await expect(gap).toContainText("A contract existed");
+  await expect(gap.getByRole("button", { name: "Case board" })).toBeVisible();
+
+  const count = await page.evaluate(() => ProSeGuide.nextSteps(caseData, { limit: 0 }).length);
+  expect(count).toBeGreaterThan(6);
+  await expect(panel.locator(".next-step")).toHaveCount(6);
+  await panel.getByRole("button", { name: `Show all ${count}` }).click();
+  await expect(panel.locator(".next-step")).toHaveCount(count);
+
+  const out = await page.evaluate(() => AgentTools.get("whats_next").run({ all: true }, {}));
+  expect(out.result.steps[0].step).toContain("Review 1 new docket entry");
+  expect(out.result.steps[0].button).toBe("Docket");
+  expect(out.result.steps.length).toBe(count);
+  if (process.env.NEXT_SHOT) await panel.screenshot({ path: process.env.NEXT_SHOT });
+});

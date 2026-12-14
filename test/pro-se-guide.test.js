@@ -50,3 +50,28 @@ test("checklists and help follow the court", () => {
   assert.ok(G.resources({}).some(r => /lawhelp/.test(r.url)));
   assert.strictEqual(G.checklist("nope"), null);
 });
+
+test("next steps include new docket entries, follow-ups due and unproven claim elements, and limit 0 gives them all", () => {
+  const NOW2 = new Date("2026-06-10T12:00:00Z");
+  const c = {
+    caseInfo: { caseNumber: "26-CV-1", plaintiff: "Ann", defendant: "Bob" },
+    timeline: [{ uid: "t1", date: "2026-01-02", event: "The roof leaked." }],
+    documents: [],
+    counts: [{ id: "c1", title: "Breach of contract" }],
+    board: { cards: [], links: [], elements: [{ id: "e1", countKey: "c1", text: "A contract existed" }] },
+    docketWatch: { url: "x", entries: [{ id: "d1", number: 12, text: "Motion to dismiss", reviewed: false, deadline: { date: "2026-06-24" } }] },
+    correspondence: [{ id: "k1", type: "letter", method: "Email", with: "Opposing counsel", topic: "Late answers", date: "2026-05-20", followUp: "2026-06-01", requests: [] }]
+  };
+  const steps = G.nextSteps(c, { now: NOW2, limit: 0 });
+  const ids = steps.map(s => s.id);
+  assert.ok(ids.includes("docket"), ids.join());
+  assert.ok(ids.includes("follow-up-k1"), ids.join());
+  assert.ok(ids.includes("proof-gaps"), ids.join());
+  const docket = steps.find(s => s.id === "docket");
+  assert.equal(docket.urgent, true);
+  assert.match(docket.title, /Review 1 new docket entry: a response is due/);
+  assert.equal(docket.action.fn, "openDocketWatch");
+  assert.match(steps.find(s => s.id === "proof-gaps").detail, /A contract existed/);
+  assert.equal(ids.indexOf("docket"), 0, "the urgent docket deadline comes first");
+  assert.ok(G.nextSteps(c, { now: NOW2 }).length <= 6);
+});
