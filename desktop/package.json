@@ -1,0 +1,79 @@
+{
+  "name": "opencase-desktop",
+  "productName": "OpenCase",
+  "version": "1.0.0",
+  "description": "OpenCase on your own computer: the app, its server and a local AI model in one install.",
+  "main": "main.js",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "prepare-app": "node prepare.js",
+    "runner": "node fetch-runner.js",
+    "start": "npm run prepare-app && electron .",
+    "dist": "npm run prepare-app && electron-builder --publish never"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "acorn": "^8.19.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^7.0.13",
+    "pdf-lib": "^1.17.1",
+    "sqlite3": "^6.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "^39.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.opencase.desktop",
+    "productName": "OpenCase",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "runner.js",
+      "setup.html",
+      "models.json",
+      "app/**/*",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "runner",
+        "to": "runner",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    }
+  }
+}

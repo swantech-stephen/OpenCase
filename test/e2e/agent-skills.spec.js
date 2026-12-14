@@ -65,7 +65,7 @@ test("The chat lists the agent's skills: chips run one, and a fill-in skill puts
   // From Chat mode, "What can the agent do?" opens the full list
   await page.getByRole("button", { name: "What can the agent do?" }).click();
   const dialog = page.locator("dialog[open]");
-  await expect(dialog.locator(".agent-skills-group h3")).toHaveText(["Review the case", "Discovery", "Producing documents", "Case board", "People, depositions and damages"]);
+  await expect(dialog.locator(".agent-skills-group h3")).toHaveText(["Review the case", "Discovery", "Producing documents", "Case board", "At trial", "People, depositions and damages"]);
   await dialog.locator(".agent-skill", { hasText: "Ingest a discovery document" }).getByRole("button", { name: "Fill in" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('#chatModeToggle [data-chat-mode="agent"]')).toHaveAttribute("aria-pressed", "true");

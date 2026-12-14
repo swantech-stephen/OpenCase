@@ -1,0 +1,20 @@
+/* Break down their brief (issue #271) */
+.brief-breakdown { display: flex; flex-direction: column; gap: 10px; max-width: 720px; }
+.brief-breakdown .bb-pick { display: flex; gap: 8px; }
+.brief-breakdown .bb-pick select { flex: 1; min-width: 0; }
+.brief-breakdown .bb-progress { color: var(--accent); margin: 0; }
+.brief-breakdown .bb-heading { margin: 4px 0 0; }
+.bb-claims { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.bb-claim { border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius); padding: 8px 12px; background: var(--surface-2); }
+.bb-claim blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--border); }
+.bb-claim-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.bb-status { font-weight: 600; }
+.bb-claim.is-supported, .bb-claim.is-law_ok { border-left-color: #2e7d32; }
+.bb-claim.is-contradicted, .bb-claim.is-citation { border-left-color: #c0392b; }
+.bb-claim.is-contradicted .bb-status, .bb-claim.is-citation .bb-status { color: #c0392b; }
+.bb-claim.is-not_in_record, .bb-claim.is-no_authority { border-left-color: #c77d00; }
+.bb-claim.is-checking { border-left-color: var(--accent); }
+.bb-checked { font-size: 0.9em; margin-top: 4px; }
+.bb-note { font-size: 0.9em; color: var(--text-muted); margin-top: 4px; }
+.brief-breakdown .link-btn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; }
+.brief-breakdown .bb-actions { display: flex; gap: 8px; }

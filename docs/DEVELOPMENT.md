@@ -73,6 +73,9 @@ docker compose --profile freelaw up -d --build
 
 The app finds them at `DOCTOR_URL` (`http://doctor:5050`) and `CITATIONS_URL` (`http://citations:8000`). Outside Docker, run them yourself and set those two variables. Both are optional: without them the menu items say the tool isn't set up, and uploads read files as before. Doctor's image is large (a few GB, with OCR).
 
+## Desktop app
+
+`desktop/` packages OpenCase with Electron and a bundled llama.cpp server; see [DESKTOP.md](DESKTOP.md). Its dependencies must include the root `package.json`'s (`node desktop/prepare.js` checks, and so does `test/desktop.test.js`).
 ## E-filing providers
 
 E-file (`modules/open-efiling.js`) offers the court's own site (the "guided" provider) everywhere. Courts' electronic filing interfaces, such as Tyler Odyssey's EFM and federal CM/ECF, only accept filings from certified filing service providers, so OpenCase can't file directly. A provider that holds that certification can be added from its own module:
