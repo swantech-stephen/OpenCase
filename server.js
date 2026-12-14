@@ -1468,7 +1468,7 @@ app.delete('/api/phone-network', requireAuth, async (req, res) => {
 app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
   const token = crypto.randomBytes(16).toString('hex');
-  phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], total: 0 });
+  phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], entries: [], total: 0 });
   const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
   // Other addresses this computer listens on, to try when the first doesn't work (a phone on another card's network)
   const others = PhoneLink.isLoopback((req.get('host') || '').split(':')[0]) && !process.env.PUBLIC_URL
@@ -1487,7 +1487,9 @@ app.get('/api/phone-upload/:token', requireAuth, (req, res) => {
   const s = ownPhoneSession(req, res);
   if (!s) return;
   const after = Math.max(0, Number(req.query.after) || 0);
-  res.json({ count: s.files.length, files: s.files.slice(after).map((f, i) => ({ index: after + i, name: f.name, type: f.type, size: f.bytes.length })), expiresAt: s.expires });
+  const afterEntry = Math.max(0, Number(req.query.afterEntry) || 0);
+  const entries = s.entries || [];
+  res.json({ count: s.files.length, files: s.files.slice(after).map((f, i) => ({ index: after + i, name: f.name, type: f.type, size: f.bytes.length })), entryCount: entries.length, entries: entries.slice(afterEntry).map((e, i) => ({ index: afterEntry + i, ...e })), expiresAt: s.expires });
 });
 app.get('/api/phone-upload/:token/files/:index', requireAuth, (req, res) => {
   const s = ownPhoneSession(req, res);
@@ -1520,7 +1522,21 @@ app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit:
   name = name.replace(/[\\/\x00-\x1f]/g, '_').slice(0, 120) || `Photo ${s.files.length + 1}.${(type.split('/')[1] || 'bin').replace('jpeg', 'jpg')}`;
   s.files.push({ name, type, bytes });
   s.total += bytes.length;
-  res.json({ received: s.files.length });
+  res.json({ received: s.files.length, index: s.files.length - 1 });
+});
+// A journal entry written on the phone (issue #313): text only; its photos and recordings were sent first, and it
+// names them by their index. Time-stamped here, when the server received it; the workspace fingerprints it.
+app.post('/api/phone-upload/:token/journal', express.json({ limit: '100kb' }), (req, res) => {
+  const s = phoneSession(req.params.token);
+  if (!s) return res.status(404).json({ error: 'This link has ended. Open a new one from OpenCase on your computer.' });
+  const b = req.body || {};
+  const text = String(b.text || '').trim().slice(0, 20000);
+  if (!text) return res.status(400).json({ error: 'Write what happened.' });
+  s.entries = s.entries || [];
+  if (s.entries.length >= 100) return res.status(413).json({ error: 'This link has taken all it can. Open a new one from your computer.' });
+  const files = (Array.isArray(b.files) ? b.files : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < s.files.length).slice(0, 40);
+  s.entries.push({ text, at: String(b.at || '').slice(0, 25), where: String(b.where || '').slice(0, 300), who: String(b.who || '').slice(0, 1000), files, receivedAt: new Date().toISOString() });
+  res.json({ received: s.entries.length });
 });
 
 app.get('/shared/:token', (req, res) => {

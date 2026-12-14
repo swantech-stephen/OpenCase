@@ -74,23 +74,35 @@ window.openPhoneUpload = async function openPhoneUpload() {
   };
   box.querySelector(".phone-network-on")?.addEventListener("click", ev => network("POST", ev.currentTarget));
   box.querySelector(".phone-network-off")?.addEventListener("click", ev => network("DELETE", ev.currentTarget));
-  let next = 0, added = 0, busy = false, done = false;
+  let next = 0, nextEntry = 0, added = 0, entriesAdded = 0, busy = false, done = false;
+  const uidOfFile = {}; // phone file index -> the exhibit it became, for journal entries that attach it
   const poll = async () => {
     if (busy || done) return;
     busy = true;
     try {
-      const res = await fetch(`/api/phone-upload/${link.token}?after=${next}`);
+      const res = await fetch(`/api/phone-upload/${link.token}?after=${next}&afterEntry=${nextEntry}`);
       if (!res.ok) { status.textContent = "The link has ended. Close this window and open a new one."; done = true; return; }
-      const { files } = await res.json();
+      const { files, entries = [] } = await res.json();
       for (const f of files) {
         if (done) break;
         status.textContent = `Adding ${f.name}…`;
         const blob = await (await fetch(`/api/phone-upload/${link.token}/files/${f.index}`)).blob();
+        const before = new Set(CaseDocs.exhibits(caseData));
         await handleFiles([new File([blob], f.name, { type: f.type })], "exhibits");
+        const made = CaseDocs.exhibits(caseData).find(x => !before.has(x));
+        if (made) uidOfFile[f.index] = journalExhibitUid(made);
         next = f.index + 1;
         added++;
       }
-      if (added) status.textContent = `Added ${added} file${added === 1 ? "" : "s"} as evidence. Send more, or close this window.`;
+      // Journal entries written on the phone (#313), with the files they attach, time-stamped when they arrived
+      for (const e of entries) {
+        if (done) break;
+        await addJournalEntry({ text: e.text, at: e.at, where: e.where, who: e.who, exhibits: (e.files || []).map(i => uidOfFile[i]).filter(Boolean) }, { source: "phone", now: new Date(e.receivedAt) });
+        nextEntry = e.index + 1;
+        entriesAdded++;
+      }
+      if (entriesAdded) status.textContent = `Added ${entriesAdded} journal entr${entriesAdded === 1 ? "y" : "ies"}${added ? ` and ${added} file${added === 1 ? "" : "s"}` : ""}. Send more, or close this window.`;
+      else if (added) status.textContent = `Added ${added} file${added === 1 ? "" : "s"} as evidence. Send more, or close this window.`;
     } catch {
       // A missed poll is retried on the next tick
     } finally {
@@ -102,6 +114,6 @@ window.openPhoneUpload = async function openPhoneUpload() {
   done = true;
   clearInterval(timer);
   fetch(`/api/phone-upload/${link.token}`, { method: "DELETE" }).catch(() => {});
-  if (added) notify(`Added ${added} file${added === 1 ? "" : "s"} from your phone.`, "info");
+  if (added || entriesAdded) notify(`Added ${[added ? `${added} file${added === 1 ? "" : "s"}` : "", entriesAdded ? `${entriesAdded} journal entr${entriesAdded === 1 ? "y" : "ies"}` : ""].filter(Boolean).join(" and ")} from your phone.`, "info");
   if (reopen) openPhoneUpload();
 };
