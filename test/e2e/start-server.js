@@ -151,4 +151,7 @@ const cleanUp = () => { try { fs.rmSync(dir, { recursive: true, force: true }); 
 process.on("exit", cleanUp);
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
 
-require("../../server.js");
+// An iPhone backup for Search a phone (phone-search.spec.js reads it through the real server routes)
+const BACKUPS = path.join(dir, "iphone-backups");
+process.env.OPENCASE_IPHONE_BACKUPS = BACKUPS;
+require("../phone-backup-fixture").makeBackup(BACKUPS).then(() => require("../../server.js"));

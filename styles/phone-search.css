@@ -1,0 +1,19 @@
+/* Search a phone (open-phone-search.js) */
+.phone-search-pick fieldset, .phone-search-scope fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 10px 0; }
+.phone-search-source, .phone-search-threads label, .phone-search-other { display: block; margin: 4px 0; }
+.phone-search-threads { max-height: 40vh; overflow: auto; }
+.phone-search-scope input[type="text"] { width: 100%; }
+.phone-search-panel { position: fixed; right: 16px; top: 72px; bottom: 16px; width: min(560px, calc(100vw - 32px)); overflow: auto; z-index: 900;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 12px 16px; }
+.phone-search-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.phone-search-head h2 { font-size: 1.05rem; margin: 0; }
+.phone-search-panel h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.phone-search-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; margin: 6px 0; }
+.phone-search-item.strong, .phone-search-photo.strong { border-left: 3px solid var(--accent); }
+.phone-search-item p { margin: 4px 0; }
+.phone-search-msg { font-size: 0.85rem; padding: 2px 0; }
+.phone-search-strength { text-transform: capitalize; }
+.phone-search-photos { display: grid; gap: 8px; }
+.phone-search-photo { display: grid; grid-template-columns: auto 96px 1fr; gap: 8px; align-items: start; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; }
+.phone-search-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius); }
+.phone-search-foot { position: sticky; bottom: -12px; background: var(--surface); padding: 10px 0 4px; }
