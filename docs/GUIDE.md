@@ -385,6 +385,10 @@ Open a photo exhibit in the page viewer and press the magnifier (**Check photo**
 
 For a video exhibit, play or seek to a moment and press **Capture frame**: the still is added as a new page of the exhibit, captioned "Frame at 1:05 of clip.mp4", so you can cite it like any other page.
 
+## Clip a recording
+
+Open an audio or video exhibit in the page viewer and use the **Clip** row under the player: type the start and end (or press **Here** at the moment the player is on), keep **Captions** ticked to draw the transcript's lines over it, and press **Make clip**. The recording plays through once, silently, while the clip is recorded. The clip is added as a new exhibit, with the captions as its transcript and a **certificate of excerpt** saved on it naming the source file, both checksums and the start and end times; download the clip, the certificate and the captions (.srt) from the same row. The clip shows the source exhibit and its running time in the corner, so it can be checked against the original, which is kept unchanged. The agent can do the same with `clip_recording`.
+
 ## Map
 
 **Case → Map** shows the chronology facts that have a place and the photos and videos with GPS in their metadata on an OpenStreetMap map, numbered in date order and joined by a dotted line. A fact's place is its own **Location** (coordinates or a pasted Google Maps link, set when editing it) or, failing that, the GPS of the photo it cites. Nothing is looked up online except the map tiles; addresses aren't turned into places.

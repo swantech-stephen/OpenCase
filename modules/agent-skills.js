@@ -49,6 +49,10 @@
       description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
       prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
 
+    { id: "clip-recording", group: "Review the case", label: "Clip a recording", tools: ["clip_recording"],
+      description: "Clips part of an audio or video exhibit, with captions from its transcript, as a new exhibit with a certificate.",
+      prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
+
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
