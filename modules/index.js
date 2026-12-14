@@ -40,6 +40,7 @@ import "./next-steps.js";
 import "./custody.js";
 import "./open-custody.js";
 import "./mock-trial.js";
+import "./case-windows.js";
 import "./open-mock-trial.js";
 import "./open-mock-trial-full.js";
 import "./open-mock-trial-you.js";

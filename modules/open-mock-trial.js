@@ -70,7 +70,7 @@ window.openMockTrial = function openMockTrial(tab) {
     root.setAttribute("aria-label", "Mock trial");
     document.body.appendChild(root);
     document.addEventListener("keydown", ev => {
-      if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (ev.key !== "Escape" || root.hidden || ev.defaultPrevented || document.querySelector("dialog[open]") || CASE_WINDOW) return;
       closeMockTrial();
     });
   }
@@ -81,7 +81,14 @@ window.openMockTrial = function openMockTrial(tab) {
   root.querySelector(".mt-tab.is-active")?.focus();
 };
 
+/** A trial has started here and isn't finished: it lives in this window until then */
+window.mtInProgress = function mtInProgress() {
+  const t = mockTrialUI.trial;
+  return Boolean(mockTrialUI.running || (t && t.full && !t.done && (t.full.stage > 0 || (t.transcript || []).length)));
+};
+
 window.closeMockTrial = function closeMockTrial() {
+  if (window.closeCaseWindow && !mockTrialUI.running && closeCaseWindow()) return;
   const root = document.getElementById("mockTrial");
   if (root) root.hidden = true;
   document.body.classList.remove("mock-trial-open");
@@ -334,6 +341,7 @@ window.renderMockTrial = function renderMockTrial() {
     <header class="mt-header">
       <h2>Mock trial</h2>
       <div class="mt-tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" role="tab" class="mt-tab ${mockTrialUI.tab === id ? "is-active" : ""}" aria-selected="${mockTrialUI.tab === id}" onclick="mockTrialSetTab('${id}')">${label}</button>`).join("")}</div>
+      ${popOutButtonHtml("mock-trial", { disabled: mtInProgress(), why: "A trial is under way in this window: finish it or start over before moving it to its own window" })}
       <button type="button" class="btn" onclick="closeMockTrial()" aria-label="Close mock trial">Close</button>
     </header>
     <p class="mt-disclaimer">${mtEsc(MockTrial.DISCLAIMER)}</p>
