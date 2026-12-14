@@ -1,0 +1,17 @@
+/* Discovery deficiency tracker (issue #274) */
+.app-dialog:has(.deficiencies) { width: min(860px, calc(100vw - 32px)); }
+.deficiencies .def-intro { margin: 0 0 8px; color: var(--text-muted); }
+.deficiencies .def-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.deficiencies .def-count { margin-left: auto; color: var(--text-muted); font-size: 0.9em; }
+.deficiencies .def-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+.deficiencies .def-row { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.deficiencies .def-row.def-incomplete, .deficiencies .def-row.def-evasive, .deficiencies .def-row.def-objection, .deficiencies .def-row.def-none { border-left-color: var(--danger); }
+.deficiencies .def-row.def-complete { border-left-color: var(--success); }
+.deficiencies .def-head { display: flex; align-items: center; gap: 8px; }
+.deficiencies .def-head select { font: inherit; padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.deficiencies .def-auto { font-size: 0.8em; color: var(--text-muted); }
+.deficiencies .def-response span { font-weight: 600; }
+.deficiencies .def-why { font-size: 0.9em; color: var(--text-muted); }
+.deficiencies .def-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; background: var(--surface-2); border: 1px dashed var(--accent); border-radius: var(--radius); }
+.deficiencies .def-suggest span { flex: 1; min-width: 200px; }
+.deficiencies .def-empty { color: var(--text-muted); font-style: italic; }

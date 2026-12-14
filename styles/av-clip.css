@@ -1,0 +1,7 @@
+/* Clip row under a recording in the page viewer (issue #277) */
+.pv-clip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.pv-clip .pv-clip-title { font-weight: 600; margin-right: 4px; }
+.pv-clip .pv-clip-time { width: 5.5em; }
+.pv-clip .pv-clip-caps { display: inline-flex; align-items: center; gap: 4px; }
+.pv-clip .pv-clip-note { flex-basis: 100%; color: var(--text-muted); }
+.pv-clip .pv-clip-note:empty { display: none; }
