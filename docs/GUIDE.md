@@ -6,6 +6,15 @@ Everything OpenCase does, in detail. For setup, configuration and contributing, 
 
 ## Features
 
+### Guided start
+
+A new, empty case shows **Guided start** (also under **Case → Guided start**). It begins with a plain notice: OpenCase is software for organizing your own case, not a law firm or a lawyer, and nothing in it is legal advice. Then it walks through:
+
+1. **Your case**: which side you're on and what's on the first page of your papers (the parties, the court's state, the county and the case number). Anything left blank can be filled in later.
+2. **Your papers**: upload the complaint, which is marked as the complaint straight away, and read its numbered paragraphs into facts and its counts into claims (you review it all first). Other papers and evidence can be added too.
+3. **AI help (optional)**: connect a model on your own computer (LM Studio) or a cloud provider with your own key, or skip it.
+4. **A short tour** of the screen, one part at a time. Esc ends it.
+
 ### Evidence in one tagged list
 
 Drop in PDFs, images, Word documents, text files or recordings. Each becomes an exhibit with page images, extracted text, Bates numbers and the file's own metadata (date taken, camera, GPS, PDF author, SHA-256). A category tag marks a document as evidence, the other side's answer or a discovery document, and your own tags ("Key", "Damages") let you filter and sort. See [Documents](#documents).
