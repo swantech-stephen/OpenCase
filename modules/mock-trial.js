@@ -85,8 +85,33 @@
   const otherSide = side => (side === "DEFENDANT" ? "PLAINTIFF" : "DEFENDANT");
   const partyName = (caseData, side) => {
     const info = (caseData && caseData.caseInfo) || {};
-    return clean(side === "PLAINTIFF" ? info.plaintiff || info.plaintiffName : info.defendant || info.defendantName) || ROLE_WORD[side];
+    const raw = clean(side === "PLAINTIFF" ? info.plaintiff || info.plaintiffName : info.defendant || info.defendantName);
+    // The parties' names without their a/k/a monikers, so prompts say "Bob Ray", not "Bob Ray, a/k/a ..."
+    const names = raw ? parseParties(raw).map(p => p.name).filter(Boolean) : [];
+    return (names.length ? names.join(", ") : raw) || ROLE_WORD[side];
   };
+
+  /**
+   * Who is who, for every AI role: a civil case has no prosecutor, and the case file is written from the user's side,
+   * so an "I" in a fact is that party, never the lawyer or witness reading it.
+   */
+  function whoIsWho(caseData) {
+    const us = ourSide(caseData);
+    return `This is a civil case, not a criminal one: there is no prosecutor and no prosecution. The plaintiff is ${partyName(caseData, "PLAINTIFF")}; the defendant is ${partyName(caseData, "DEFENDANT")}. The case file was put together by the ${ROLE_WORD[us].toLowerCase()}'s side, so "I", "me", "my" and "we" in its facts and notes mean the ${ROLE_WORD[us].toLowerCase()}, ${partyName(caseData, us)}.`;
+  }
+
+  /** "PLAINTIFF" or "DEFENDANT" when this person is a party (by side, name, a/k/a or role), else "" */
+  function partyOf(caseData, person) {
+    if (!person) return "";
+    if (person.side === "PLAINTIFF" || person.side === "DEFENDANT") return person.side;
+    const names = [person.name, ...(person.aliases || [])].map(n => str(n).toLowerCase().trim()).filter(Boolean);
+    for (const side of ["PLAINTIFF", "DEFENDANT"]) {
+      const raw = side === "PLAINTIFF" ? ((caseData.caseInfo || {}).plaintiff || "") : ((caseData.caseInfo || {}).defendant || "");
+      if (parseParties(raw).some(p => [p.name, ...p.aliases].some(n => names.includes(str(n).toLowerCase().trim())))) return side;
+    }
+    const role = str(person.role);
+    return /\bplaintiff\b/i.test(role) ? "PLAINTIFF" : /\bdefendant\b/i.test(role) ? "DEFENDANT" : "";
+  }
 
   /** The claims the jury decides: [{ label, title, side, elements }] */
   function claims(caseData, dismissed = null) {
@@ -120,7 +145,7 @@
   function brief(caseData, { maxChars = 14000, admitted = null, admittedPages = null, full = false } = {}) {
     const out = [];
     const us = ourSide(caseData);
-    out.push(`CASE: ${partyName(caseData, "PLAINTIFF")} v. ${partyName(caseData, "DEFENDANT")}. We represent the ${ROLE_WORD[us].toLowerCase()}.`);
+    out.push(`CASE: ${partyName(caseData, "PLAINTIFF")} v. ${partyName(caseData, "DEFENDANT")}. ${whoIsWho(caseData)}`);
     const chart = board().proofChart(caseData);
     if (chart.length) {
       out.push("", "CLAIMS AND THE PROOF FOR EACH ELEMENT:");
@@ -134,7 +159,7 @@
     }
     const facts = (caseData.timeline || []).filter(t => t && typeof t === "object" && (t.event || t.description));
     if (facts.length) {
-      out.push("", "FACTS (with the other side's response where there is one):");
+      out.push("", `FACTS (with the ${ROLE_WORD[otherSide(us)].toLowerCase()}'s response where there is one):`);
       facts.slice(0, full ? facts.length : 60).forEach((t, i) => out.push(`${i + 1}. ${t.date ? `${t.date}: ` : ""}${clip(clean(t.event || t.description), full ? 1000 : 220)}${t.status && t.status !== "Pending" ? ` [${t.status}${t.response ? `: ${clip(t.response, full ? 600 : 120)}` : ""}]` : ""}`));
     }
     const exhibits = docs().exhibits(caseData).filter(ex => !admitted || admitted.includes(ex.id));
@@ -455,7 +480,8 @@
   /** What a witness knows: their notes, the facts and exhibits that mention them, and their deposition */
   function witnessFile(caseData, person, maxChars = 6000) {
     const aka = (person.aliases || []).length && !/also known as/i.test(person.notes || "") ? ` Also known as ${person.aliases.join(", ")}: these are all the same person.` : "";
-    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${aka}${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
+    const party = partyOf(caseData, person);
+    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${party ? ` This witness is the ${ROLE_WORD[party].toLowerCase()}.` : ""}${aka}${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
     const m = people().mentions(caseData, person);
     if (m.events.length) out.push("Facts that mention them:", ...m.events.slice(0, 20).map(e => `- ${e.date ? `${e.date}: ` : ""}${e.text}`));
     if (m.exhibits.length) out.push(`Exhibits that mention them: ${m.exhibits.slice(0, 12).map(e => `${e.label}${e.pages.length ? ` (Pg ${e.pages.slice(0, 4).join(", ")})` : ""}`).join("; ")}`);
@@ -480,7 +506,15 @@
     return out.join("\n");
   }
 
-  const witnessSystem = (caseData, person, side) => `Play ${person.name}, a witness called by the ${side === "ours" ? ROLE_WORD[ourSide(caseData)].toLowerCase() : ROLE_WORD[otherSide(ourSide(caseData))].toLowerCase()}, answering in character: short, natural, only what this person would know from the witness file below. If the file doesn't say, the witness says they don't know or don't remember. Witnesses called by the other side are not eager to help.`;
+  const witnessSystem = (caseData, person, side) => {
+    const party = partyOf(caseData, person);
+    const other = party ? otherSide(party) : "";
+    const who = party
+      ? ` ${person.name} is the ${ROLE_WORD[party].toLowerCase()} in this case. They answer only as themselves, in the first person about their own acts and knowledge; what the case file says the ${ROLE_WORD[other].toLowerCase()} (${partyName(caseData, other)}) did was done by the ${ROLE_WORD[other].toLowerCase()}, not by ${person.name}, who never admits it as their own.`
+      : ` ${person.name} is not a party; they answer only about what they saw, heard or did.`;
+    return `${whoIsWho(caseData)} The lawyers speak as lawyers, never as a party: they ask about the parties by name or as "the plaintiff" and "the defendant".
+Play ${person.name}, a witness called by the ${side === "ours" ? ROLE_WORD[ourSide(caseData)].toLowerCase() : ROLE_WORD[otherSide(ourSide(caseData))].toLowerCase()}, answering in character: short, natural, only what this person would know from the witness file below.${who} If the file doesn't say, the witness says they don't know or don't remember. Witnesses called by the other side are not eager to help.`;
+  };
 
   /** We ask a question: opposing counsel may object, the judge rules, and the witness answers unless sustained */
   function examineMessages(caseData, trial, person, question) {
@@ -632,7 +666,7 @@ Reply as JSON.` },
     const sideWord = s => ROLE_WORD[s].toLowerCase();
     return [
       { role: "system", content: `You run a practice mock trial, applying ${evidenceRules(caseData)}. ${practice}
-Counsel for the ${sideWord(by)} conducts the ${EXAM_STAGES[step]}, ${thorough ? `asking every question it takes to get out everything this witness can say that matters${own ? "" : " for their side"}: go topic by topic through the claims, the facts and the exhibits this witness knows about${direct ? ", and lay the foundation for and offer every exhibit they can authenticate" : ""}. Ask up to 10 questions in this reply. ${round > 1 ? `This is round ${round}: the questions already asked are in the record below, so do not repeat them; carry on where it left off. ` : ""}Set "done" true only when nothing that matters is left to ask (a lawyer who has nothing for ${step === "redirect" || step === "recross" ? "this stage" : "this witness"} asks no questions and says done); list in "remaining" the topics still to cover` : `about ${direct ? 6 : own ? 3 : 5} questions. Set "done" true and "remaining" to []`}.
+Counsel for the ${sideWord(by)} (who represents ${partyName(caseData, by)}) questions ${person.name}${partyOf(caseData, person) ? `, the ${sideWord(partyOf(caseData, person))}` : ""}. Counsel conducts the ${EXAM_STAGES[step]}, ${thorough ? `asking every question it takes to get out everything this witness can say that matters${own ? "" : " for their side"}: go topic by topic through the claims, the facts and the exhibits this witness knows about${direct ? ", and lay the foundation for and offer every exhibit they can authenticate" : ""}. Ask up to 10 questions in this reply. ${round > 1 ? `This is round ${round}: the questions already asked are in the record below, so do not repeat them; carry on where it left off. ` : ""}Set "done" true only when nothing that matters is left to ask (a lawyer who has nothing for ${step === "redirect" || step === "recross" ? "this stage" : "this witness"} asks no questions and says done); list in "remaining" the topics still to cover` : `about ${direct ? 6 : own ? 3 : 5} questions. Set "done" true and "remaining" to []`}.
 For each question: counsel for the ${sideWord(by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF")} objects only when a competent lawyer would ("objection" is the ground, one of: ${GROUNDS.join(", ")}; or ""). The judge rules ("sustained", and "ruling" in a sentence citing the rule; "" when there is no objection). The witness answers in "answer" unless the objection is sustained (then "").
 ${witnessSystem(caseData, person, calledBy === ourSide(caseData) ? "ours" : "theirs")}
 ${offerable.length && direct ? `The examining lawyer may offer exhibits from the list below through this witness, after laying a foundation in the questions. A long exhibit (a thread of text messages, a stack of emails) need not come in whole: offer only the pages this witness can authenticate and that matter, and the judge rules page by page where it makes a difference (for example admitting the messages the witness sent or received but excluding hearsay within others). In "offers" give each exhibit id, "pages" (the page numbers offered; [] for the whole exhibit), whether the judge admits them, and the ruling (any objection, the ruling, and what foundation was missing if excluded). The same exhibit may appear in more than one offer with different pages and rulings.` : `"offers" is an empty list.`}
@@ -744,7 +778,7 @@ Reply as JSON.` },
     speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief,
     witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
     FULL_STAGES, STRIKES, defaultWitnessPlan, venire, strikeMessages, applyStrikes, examinationMessages, normalizeExamination,
-    directedMessages, directedClaims, estimateFullCalls, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,
+    directedMessages, directedClaims, estimateFullCalls, whoIsWho, partyOf, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,
     newTrial, save, verdictLine
   };
 });

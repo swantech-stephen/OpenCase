@@ -23,7 +23,7 @@ test("a panel is varied, seeded, within bounds, and has no protected traits", ()
 test("the brief, instructions and witnesses come from the case file", () => {
   const c = demo();
   const brief = M.brief(c);
-  assert.match(brief, /^CASE: .* v\. Ulric Wolfe\. We represent the plaintiff\./);
+  assert.match(brief, /^CASE: .* v\. Ulric Wolfe\. This is a civil case, not a criminal one: there is no prosecutor/);
   assert.match(brief, /CLAIMS AND THE PROOF FOR EACH ELEMENT:\nCount 1:/);
   assert.match(brief, /\[Admitted: Admitted in Defendant's Answer/);
   assert.match(brief, /EXHIBITS:\nExhibit 1:/);
@@ -233,4 +233,27 @@ test("thorough speeches cover everything instead of a short word limit", () => {
   const c = { plaintiff: "Ann Lee", defendant: "Bob Ray", partySide: "PLAINTIFF", timeline: [], counts: [], exhibits: [] };
   assert.match(M.speechMessages(c, { side: "ours", kind: "closing", thorough: true })[0].content, /2,500 words/);
   assert.match(M.speechMessages(c, { side: "ours", kind: "closing" })[0].content, /under 400 words/);
+});
+
+test("every role is told who is who: a civil case, the parties by name, and the plaintiff testifies as themselves", () => {
+  const c = { caseInfo: { plaintiff: "Ann Lee", defendant: "Bob Ray, a/k/a \"Bobby\"" }, partySide: "PLAINTIFF", people: [],
+    timeline: [{ event: "I paid Bob Ray $500 and he never fixed the roof" }], counts: [], exhibits: [] };
+  const all = M.witnesses(c);
+  const ann = all.find(w => w.name === "Ann Lee");
+  const bob = all.find(w => w.name === "Bob Ray");
+  assert.equal(M.partyOf(c, ann), "PLAINTIFF");
+  assert.equal(M.partyOf(c, { name: "Bobby" }), "DEFENDANT");   // by a/k/a
+  assert.equal(M.partyOf(c, { name: "Cal Neighbor", role: "Witness" }), "");
+  const t = M.newFullTrial(c, { size: 6 });
+  // The defense cross-examines the plaintiff
+  const [sys, user] = M.examinationMessages(c, t, ann, { by: "DEFENDANT", calledBy: "PLAINTIFF", stage: "cross", thorough: true });
+  assert.match(sys.content, /Counsel for the defendant \(who represents Bob Ray\) questions Ann Lee, the plaintiff/);
+  assert.match(sys.content, /there is no prosecutor/);
+  assert.match(sys.content, /Ann Lee is the plaintiff in this case\. They answer only as themselves/);
+  assert.match(sys.content, /what the case file says the defendant \(Bob Ray\) did was done by the defendant, not by Ann Lee/);
+  assert.match(sys.content, /never as a party/);
+  assert.match(user.content, /"I", "me", "my" and "we" in its facts and notes mean the plaintiff, Ann Lee/);
+  assert.match(user.content, /This witness is the plaintiff\./);
+  assert.doesNotMatch(user.content + sys.content, /We represent/);
+  assert.match(M.examinationMessages(c, t, bob, { by: "PLAINTIFF", calledBy: "DEFENDANT", stage: "cross" })[0].content, /Bob Ray is the defendant in this case/);
 });
