@@ -123,3 +123,7 @@ renderAgentSkillChips();
 // Ctrl+F / Cmd+F opens the case search (see case-search-widget.js)
 document.addEventListener("keydown", handleCaseSearchShortcut);
 document.addEventListener("keydown", handleCommandPaletteShortcut);
+// Hidden side panels, arrow keys in the toolbar menus, and the search button's shortcut label (side-panels.js)
+applySidePanels();
+document.addEventListener("keydown", handleMenuArrowKeys);
+labelSearchShortcut();
