@@ -95,3 +95,12 @@ body.mock-trial-open .chat-launcher, body.mock-trial-open .chat-widget-panel { z
 #mockTrial .mt-check { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
 #mockTrial .mt-pool-note { font-size: 12px; margin: 0 0 8px; }
 #mockTrial .mt-full h3 { margin: 12px 0 4px; font-size: 15px; }
+
+/* Full trial, "You argue your side": your turn */
+#mockTrial .mt-who { display: grid; gap: 6px; margin-bottom: 8px; }
+#mockTrial .mt-who .mt-check { align-items: flex-start; }
+#mockTrial .mt-turn { border: 2px solid var(--accent, var(--border-strong)); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; margin-bottom: 8px; flex: 1 1 100%; box-sizing: border-box; }
+#mockTrial .mt-turn h3 { margin: 0 0 6px; }
+#mockTrial .mt-strikes { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+#mockTrial .mt-strike-row { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 8px; align-items: center; }
+@media (max-width: 700px) { #mockTrial .mt-strike-row { grid-template-columns: 1fr; } }
