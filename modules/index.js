@@ -3,6 +3,7 @@
 import "./action-due-text.js";
 import "./apply-theme.js";
 import "./clerk-icons.js";
+import "./ai-retry.js";
 import "./cloud-chat.js";
 import "./compress-string.js";
 import "./count-heading.js";

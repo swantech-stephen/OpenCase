@@ -4,26 +4,47 @@
 // a cloud provider (whose requests the server relays without tools) gets them described in the prompt and replies
 // with JSON. Used by Find response (find-item-response.js).
 
-/** One chat request with tools, not streamed. Resolves with the assistant message ({ content, tool_calls }). */
-window.aiToolCall = async function aiToolCall(messages, tools) {
+/**
+ * One chat request with tools, not streamed. Resolves with the assistant message ({ content, tool_calls }).
+ * Tried again like every AI call (AiRetry); `signal` cuts it off, and a reply taking longer than AiRetry's
+ * first-token wait counts as a stall.
+ */
+window.aiToolCall = async function aiToolCall(messages, tools, { signal = null } = {}) {
+  return AiRetry.withRetry(() => aiToolCallOnce(messages, tools, signal), { messages, signal, onRetry: text => aiRetryNote("Looking through the documents", text) });
+};
+
+async function aiToolCallOnce(messages, tools, signal) {
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
-    const content = await window.cloudChat({ messages, temperature: 0.1 });
+    const content = await window.cloudChat({ messages, temperature: 0.1 }, { signal });
     return { role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content) };
   }
-  const res = await lmStudioFetch("/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: activeAiModel(), messages, ...(tools ? { tools, tool_choice: "auto" } : {}), temperature: 0.1, stream: false })
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`AI model returned HTTP ${res.status}: ${text.slice(0, 200)}`);
+  const timeout = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(AiRetry.FIRST_TOKEN_MS) : null;
+  const both = [signal, timeout].filter(Boolean);
+  const sig = both.length > 1 && typeof AbortSignal.any === "function" ? AbortSignal.any(both) : both[0];
+  let res, text;
+  try {
+    res = await lmStudioFetch("/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: activeAiModel(), messages, ...(tools ? { tools, tool_choice: "auto" } : {}), temperature: 0.1, stream: false }),
+      ...(sig ? { signal: sig } : {})
+    });
+    text = await res.text();
+  } catch (err) {
+    if (signal && signal.aborted) throw AiRetry.stopped();
+    const e = timeout && timeout.aborted
+      ? Object.assign(new Error(`The model stopped responding (nothing for ${Math.round(AiRetry.FIRST_TOKEN_MS / 1000)}s).`), { stalled: true })
+      : Object.assign(new Error("Couldn't reach the AI model. Check AI settings, or that LM Studio's server is running."), { network: true });
+    throw e;
+  }
+  if (!res.ok) throw Object.assign(new Error(`AI model returned HTTP ${res.status}: ${text.slice(0, 200)}`), { status: res.status });
   let data;
   try { data = JSON.parse(text); } catch { throw new Error("The AI model's reply couldn't be read."); }
   return (data && data.choices && data.choices[0] && data.choices[0].message) || { role: "assistant", content: "" };
-};
+}
 
-/** DocBrowser.browse() with the model in AI settings. Same options, minus `call` and `caseData`. */
-window.browseDocuments = function browseDocuments(options) {
+/** DocBrowser.browse() with the model in AI settings. Same options, minus `call` and `caseData`; `signal` stops it. */
+window.browseDocuments = function browseDocuments({ signal = null, ...options } = {}) {
   const cloud = !!(window.cloudProviderConfigured && window.cloudProviderConfigured());
-  return DocBrowser.browse({ caseData, call: aiToolCall, nativeTools: !cloud, ...options });
+  return DocBrowser.browse({ caseData, call: (messages, tools) => aiToolCall(messages, tools, { signal }), nativeTools: !cloud, ...options });
 };

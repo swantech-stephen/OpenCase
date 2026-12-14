@@ -18,6 +18,7 @@ window.agentPool = AgentPool.create({
 });
 
 var subagentPanelOpen = false;
+var subagentDismissedId = 0;   // failures up to this job id have been seen and dismissed
 var subagentPanelTimer = null;
 
 function subagentElapsed(job) {
@@ -29,7 +30,9 @@ function subagentElapsed(job) {
 window.renderSubagentPanel = function renderSubagentPanel() {
   let el = document.getElementById("subagentPanel");
   const jobs = agentPool.list();
-  if (!jobs.length) {
+  // Failures since the last dismiss stay listed after everything finishes, so they aren't missed
+  const failed = agentPool.recent().filter(j => j.state === "failed" && j.id > subagentDismissedId);
+  if (!jobs.length && !failed.length) {
     if (el) el.remove();
     clearInterval(subagentPanelTimer);
     subagentPanelTimer = null;
@@ -44,13 +47,14 @@ window.renderSubagentPanel = function renderSubagentPanel() {
       const stop = e.target.closest("[data-stop-job]");
       if (stop) { agentPool.stop(Number(stop.dataset.stopJob)); return; }
       if (e.target.closest("[data-stop-all]")) { agentPool.stopGroup(null); return; }
+      if (e.target.closest("[data-dismiss-failed]")) { subagentDismissedId = Math.max(0, ...agentPool.recent().map(j => j.id)); subagentPanelOpen = false; renderSubagentPanel(); return; }
       if (e.target.closest("[data-toggle]")) { subagentPanelOpen = !subagentPanelOpen; renderSubagentPanel(); }
     });
   }
   if (!subagentPanelTimer) subagentPanelTimer = setInterval(() => { if (subagentPanelOpen) renderSubagentPanel(); }, 1000);
   const { running, waiting } = agentPool.counts();
-  const summary = `${running} running${waiting ? ` · ${waiting} waiting` : ""}`;
-  el.className = subagentPanelOpen ? "is-open" : "";
+  const summary = [jobs.length ? `${running} running` : "done", waiting ? `${waiting} waiting` : "", failed.length ? `${failed.length} failed` : ""].filter(Boolean).join(" · ");
+  el.className = [subagentPanelOpen ? "is-open" : "", failed.length ? "has-failed" : ""].filter(Boolean).join(" ");
   el.innerHTML = `
     <button type="button" class="subagent-pill" data-toggle aria-expanded="${subagentPanelOpen}">
       <span class="subagent-dot" aria-hidden="true"></span> Subagents:<span class="subagent-summary" role="status" aria-live="polite">${summary}</span>
@@ -62,7 +66,10 @@ window.renderSubagentPanel = function renderSubagentPanel() {
         <button type="button" class="btn-action subagent-stop" data-stop-job="${j.id}" aria-label="Stop ${esc(j.label)}" title="Stop">■</button>
       </li>`).join("")}
     </ol>
-    <div class="subagent-foot"><button type="button" class="btn" data-stop-all>Stop all</button></div>` : ""}`;
+    ${failed.length ? `<h3 class="subagent-head">Failed</h3><ol class="subagent-list subagent-failed">
+      ${failed.map(j => `<li class="is-failed"><span class="subagent-label">${esc(j.label)}<span class="subagent-error"> ${esc(j.error || "AI error")}</span></span></li>`).join("")}
+    </ol>` : ""}
+    <div class="subagent-foot">${jobs.length ? `<button type="button" class="btn" data-stop-all>Stop all</button>` : ""}${failed.length ? `<button type="button" class="btn" data-dismiss-failed>Dismiss failures</button>` : ""}</div>` : ""}`;
 };
 
 agentPool.subscribe(() => renderSubagentPanel());

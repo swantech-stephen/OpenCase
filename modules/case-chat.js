@@ -171,11 +171,17 @@ function removeStreamingBubble() {
 
 /**
  * Streams a completion from LM Studio (or falls back to cloudChat if configured),
- * assembling both incremental content tokens and streamed tool_calls.
+ * assembling both incremental content tokens and streamed tool_calls. A dropped connection, a busy server or a
+ * model that goes quiet is tried again (AiRetry); `signal` cuts it off when the user stops.
  */
-async function streamChatCompletion(messages, tools, onToken) {
+async function streamChatCompletion(messages, tools, onToken, { signal = null, title = "Chat" } = {}) {
+  return AiRetry.withRetry(() => streamChatOnce(messages, tools, onToken, signal),
+    { messages, signal, onRetry: text => { aiRetryNote(title, text); const st = document.getElementById("chatStatusText"); if (st) st.textContent = text + "…"; } });
+}
+
+async function streamChatOnce(messages, tools, onToken, signal) {
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
-    const res = await window.cloudChat({ messages, tools, temperature: 0.3 });
+    const res = await window.cloudChat({ messages, tools, temperature: 0.3 }, { signal });
     const msg = typeof res === "string" ? { role: "assistant", content: res } : res;
     if (msg?.content && onToken) onToken(msg.content);
     return msg;
@@ -190,14 +196,25 @@ async function streamChatCompletion(messages, tools, onToken) {
     stream: true
   };
 
-  const res = await lmStudioFetch("/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  let res;
+  try {
+    res = await lmStudioFetch("/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      ...(signal ? { signal } : {})
+    });
+  } catch (err) {
+    if (AiRetry.isStop(err) || (signal && signal.aborted)) throw AiRetry.stopped();
+    const e = new Error("Couldn't reach the AI model. Check AI settings, or that LM Studio's server is running.");
+    e.network = true;
+    throw e;
+  }
 
   if (!res.ok) {
-    throw new Error(`AI model returned HTTP ${res.status}. Check AI settings or verify local model is running.`);
+    const e = new Error(`AI model returned HTTP ${res.status}. Check AI settings or verify local model is running.`);
+    e.status = res.status;
+    throw e;
   }
 
   if (!res.body) {
@@ -207,61 +224,51 @@ async function streamChatCompletion(messages, tools, onToken) {
     return fallbackMsg;
   }
 
-  const reader = res.body.getReader();
   const decoder = new TextDecoder("utf-8");
   let buffer = "";
   let fullContent = "";
   const toolCallsMap = new Map();
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  const handleLine = rawLine => {
+    const line = rawLine.trim();
+    if (!line || !line.startsWith("data:")) return;
+    const dataStr = line.slice(5).trim();
+    if (dataStr === "[DONE]") return;
+    let parsed;
+    try { parsed = JSON.parse(dataStr); } catch { return; }
+    const delta = parsed?.choices?.[0]?.delta || parsed?.choices?.[0]?.message;
+    if (!delta) return;
 
+    // Streamed text tokens
+    if (typeof delta.content === "string" && delta.content.length > 0) {
+      fullContent += delta.content;
+      if (onToken) onToken(fullContent);
+    }
+
+    // Streamed tool_calls fragments
+    if (Array.isArray(delta.tool_calls)) {
+      for (const tc of delta.tool_calls) {
+        const idx = tc.index ?? 0;
+        if (!toolCallsMap.has(idx)) {
+          toolCallsMap.set(idx, { id: tc.id || `call_${Date.now()}_${idx}`, type: "function", function: { name: "", arguments: "" } });
+        }
+        const entry = toolCallsMap.get(idx);
+        if (tc.id) entry.id = tc.id;
+        if (tc.function?.name) entry.function.name += tc.function.name;
+        if (tc.function?.arguments) entry.function.arguments += tc.function.arguments;
+      }
+    }
+  };
+
+  for await (const value of AiRetry.readWithStall(res.body.getReader(), { signal })) {
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() || "";
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line || !line.startsWith("data:")) continue;
-      const dataStr = line.slice(5).trim();
-      if (dataStr === "[DONE]") continue;
-
-      let parsed;
-      try {
-        parsed = JSON.parse(dataStr);
-      } catch {
-        continue;
-      }
-
-      const delta = parsed?.choices?.[0]?.delta;
-      if (!delta) continue;
-
-      // Streamed text tokens
-      if (typeof delta.content === "string" && delta.content.length > 0) {
-        fullContent += delta.content;
-        if (onToken) onToken(fullContent);
-      }
-
-      // Streamed tool_calls fragments
-      if (Array.isArray(delta.tool_calls)) {
-        for (const tc of delta.tool_calls) {
-          const idx = tc.index ?? 0;
-          if (!toolCallsMap.has(idx)) {
-            toolCallsMap.set(idx, {
-              id: tc.id || `call_${Date.now()}_${idx}`,
-              type: "function",
-              function: { name: "", arguments: "" }
-            });
-          }
-          const entry = toolCallsMap.get(idx);
-          if (tc.id) entry.id = tc.id;
-          if (tc.function?.name) entry.function.name += tc.function.name;
-          if (tc.function?.arguments) entry.function.arguments += tc.function.arguments;
-        }
-      }
-    }
+    lines.forEach(handleLine);
   }
+  buffer += decoder.decode();
+  // The last line can come without a newline after it
+  if (buffer) handleLine(buffer);
 
   const tool_calls = Array.from(toolCallsMap.values());
   const assembled = { role: "assistant", content: fullContent || null };
@@ -271,10 +278,11 @@ async function streamChatCompletion(messages, tools, onToken) {
   return assembled;
 }
 
-// The agent finishes the step it is on (an AI call can't be cut off halfway) and then stops
+// Stop cuts off the AI call in progress, then the agent stops before its next step
 window.stopCaseChat = function stopCaseChat() {
   if (!caseChatRun) return;
   caseChatRun.stopped = true;
+  if (caseChatRun.abort) caseChatRun.abort.abort();
   agentPool.stopGroup("chat");
   const statusText = document.getElementById("chatStatusText");
   if (statusText) statusText.textContent = "Stopping after this step…";
@@ -307,6 +315,7 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
   // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
   const setStatus = text => { if (!statusText) return; statusText.textContent = subagent?.progress ? subagent.progress() : text; };
   const stopped = () => run.stopped || !!(subagent && subagent.stopped && subagent.stopped());
+  const signal = chatSignal(run, subagent);
   for (let turn = 0; turn < maxTurns; turn++) {
     if (stopped()) return "";
     {
@@ -316,13 +325,20 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
     }
 
     let isStreamingText = false;
-    const msg = await streamChatCompletion(thread, tools.length ? tools : undefined, stream ? (partialText) => {
-      if (!isStreamingText) {
-        isStreamingText = true;
-        if (statusText) statusText.textContent = "Streaming AI response…";
-      }
-      updateStreamingBubble(partialText);
-    } : null);
+    let msg;
+    try {
+      msg = await streamChatCompletion(thread, tools.length ? tools : undefined, stream ? (partialText) => {
+        if (!isStreamingText) {
+          isStreamingText = true;
+          if (statusText) statusText.textContent = "Streaming AI response…";
+        }
+        updateStreamingBubble(partialText);
+      } : null, { signal, title: subagent ? subagent.label : "Chat" });
+    } catch (err) {
+      // Stopped mid-reply: the run ends quietly, like a stop between steps
+      if (AiRetry.isStop(err) || stopped()) { if (stream) removeStreamingBubble(); return ""; }
+      throw err;
+    }
 
     if (!msg?.tool_calls || msg.tool_calls.length === 0 || typeof window.executeChatTool !== "function") {
       return msg?.content || "(No response received from model)";
@@ -391,6 +407,16 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
   return "";
 }
 
+/** The signal that cuts off a run's AI calls: the Stop button's, and a subagent's own Stop in the panel. */
+function chatSignal(run, subagent) {
+  const signals = [run.abort && run.abort.signal, subagent && subagent.signal].filter(Boolean);
+  if (signals.length < 2) return signals[0] || null;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any(signals);
+  const both = new AbortController();
+  signals.forEach(sg => sg.aborted ? both.abort() : sg.addEventListener("abort", () => both.abort(), { once: true }));
+  return both.signal;
+}
+
 /**
  * run_subagents: each task gets its own conversation (the case, the agent's instructions and its one task), so
  * the model's whole attention goes to it. They run in the shared subagent pool (agent-pool.js), so AI settings →
@@ -420,7 +446,7 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     const only = (task.tools || []).filter(n => known.has(n));
     const unknown = (task.tools || []).filter(n => !known.has(n));
     const tools = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length ? only : null });
-    const sub = { index: i, total: tasks.length, title: task.title, label, progress, changes: [], stopped: job.stopped };
+    const sub = { index: i, total: tasks.length, title: task.title, label, progress, changes: [], stopped: job.stopped, signal: job.signal };
     logAI("Agent", `${label}: started`);
     running += 1;
     try {
@@ -464,6 +490,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
 
   // The mode is fixed for the whole run, even if the toggle changes while it works
   const run = ChatAgent.createRun(currentChatMode(), agentLimits());
+  run.abort = typeof AbortController === "function" ? new AbortController() : null;
   const isAgent = run.mode === "agent";
   caseChatRun = run;
   // Everything the agent changes in this run is one step in History, so it can be undone at once

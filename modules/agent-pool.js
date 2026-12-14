@@ -10,11 +10,14 @@
 
   /**
    * A pool. `limit()` is read each time a slot frees up, so a change in AI settings applies to the next job;
-   * 0, a negative number or Infinity means no limit. `now()` is for tests.
+   * 0, a negative number or Infinity means no limit. `now()` is for tests. A running job the user stops gets
+   * `stopGraceMs` to wrap up; after that its slot is freed and its promise resolves with undefined even if its
+   * work is still unwinding, so a stuck job can't hold a slot. `recent` finished jobs are kept for the panel.
    */
-  function create({ limit = () => 3, now = () => Date.now() } = {}) {
+  function create({ limit = () => 3, now = () => Date.now(), stopGraceMs = 5000, recent = 12, setTimer = (fn, ms) => setTimeout(fn, ms) } = {}) {
     let seq = 0;
     const jobs = [];            // waiting and running, in the order they were asked for
+    const history = [];         // the last few finished: { id, label, group, state, error, finishedAt, ms }
     const listeners = new Set();
     const cap = () => { const n = Number(limit()); return n > 0 ? n : Infinity; };
     const changed = () => listeners.forEach(fn => { try { fn(list()); } catch { /* a listener's error isn't the job's */ } });
@@ -33,22 +36,34 @@
       }
     }
 
-    function finish(job, state) {
+    function finish(job, state, error) {
+      if (job.finished) return false;
+      job.finished = true;
       const at = jobs.indexOf(job);
       if (at >= 0) jobs.splice(at, 1);
       job.state = state;
+      if (job.abort) { try { job.abort.abort(); } catch { /* ignore */ } }   // nothing it started keeps running
+      history.unshift({ id: job.id, label: job.label, group: job.group, state, error: error ? String(error.message || error) : "", finishedAt: now(), ms: job.startedAt ? now() - job.startedAt : 0 });
+      history.length = Math.min(history.length, recent);
       changed();
       pump();
+      return true;
     }
 
     function start(job) {
       job.state = "running";
       job.startedAt = now();
       changed();
+      job.abort = typeof AbortController === "function" ? new AbortController() : null;
+      const ctx = { id: job.id, signal: job.abort ? job.abort.signal : null, stopped: () => job.stopRequested, setDetail: text => { if (job.finished) return; job.detail = String(text || ""); changed(); } };
       Promise.resolve()
-        .then(() => job.fn({ id: job.id, stopped: () => job.stopRequested, setDetail: text => { job.detail = String(text || ""); changed(); } }))
-        .then(value => { finish(job, job.stopRequested ? "stopped" : "done"); job.resolve(value); },
-              err => { finish(job, job.stopRequested ? "stopped" : "failed"); job.reject(err); });
+        .then(() => job.fn(ctx))
+        .then(value => { if (finish(job, job.stopRequested ? "stopped" : "done")) job.resolve(value); },
+              err => {
+                const stop = job.stopRequested || (err && (err.stopped || err.name === "AbortError"));
+                if (!finish(job, stop ? "stopped" : "failed", stop ? null : err)) return;
+                if (stop) job.resolve(undefined); else job.reject(err);
+              });
     }
 
     /**
@@ -72,6 +87,9 @@
       job.stopRequested = true;
       if (job.state === "waiting") { finish(job, "stopped"); job.resolve(undefined); return true; }
       if (typeof job.onStop === "function") { try { job.onStop(); } catch { /* ignore */ } }
+      if (job.abort) { try { job.abort.abort(); } catch { /* ignore */ } }
+      // A job that doesn't wind up in time is let go: its slot frees and its caller gets undefined
+      setTimer(() => { if (finish(job, "stopped")) job.resolve(undefined); }, stopGraceMs);
       changed();
       return true;
     }
@@ -83,7 +101,7 @@
 
     function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-    return { run, limit: cap, stop, stopGroup, list, subscribe, counts: () => ({ running: jobs.filter(j => j.state === "running").length, waiting: jobs.filter(j => j.state === "waiting").length }) };
+    return { run, limit: cap, stop, stopGroup, list, subscribe, recent: () => history.slice(), counts: () => ({ running: jobs.filter(j => j.state === "running").length, waiting: jobs.filter(j => j.state === "waiting").length }) };
   }
 
   return { STATES, create };

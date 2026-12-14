@@ -30,7 +30,7 @@ window.findItemResponse = function findItemResponse(category, idx, { outside = f
   rfRerender(kind);
   const number = ResponseFinder.numberOf(caseData, kind, idx);
   const what = number ? `${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}` : `"${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 40)}…"`;
-  job.promise = agentPool.run(() => rfRun(item, job), { label: `Find response · ${what}`, group: "find-response", outside, onStop: () => { job.stopped = true; } })
+  job.promise = agentPool.run(ctx => { job.signal = ctx.signal; return rfRun(item, job); }, { label: `Find response · ${what}`, group: "find-response", outside, onStop: () => { job.stopped = true; } })
     .then(() => {
       // Stopped before its turn: forget it, so the button works again
       if (responseFinderJobs.get(item) === job && job.state === "queued") { responseFinderJobs.delete(item); rfRerender(kind); return null; }
@@ -82,7 +82,7 @@ async function rfRun(item, job) {
       response_format: ResponseFinder.buildSchema(kind)
     }, number
       ? `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}`
-      : `Finding the response to "${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 50)}${ResponseFinder.kindInfo(kind).textOf(item).length > 50 ? "…" : ""}"`);
+      : `Finding the response to "${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 50)}${ResponseFinder.kindInfo(kind).textOf(item).length > 50 ? "…" : ""}"`, { signal: job.signal });
     const found = ResponseFinder.normalizeReply(reply, kind, pages);
     finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
   } catch (err) {
@@ -101,6 +101,7 @@ async function rfBrowse(kind, idx, job, likely, lead) {
     : "";
   const schema = ResponseFinder.buildSchema(kind).json_schema.schema;
   const out = await browseDocuments({
+    signal: job.signal,
     system: system.content.replace(/\nReply with JSON only\.$/, ""),
     user: user.content.trim() + hint,
     seed: [...new Set([...(lead && lead.page !== "Answer" ? [lead.page] : []), ...likely.map(p => p.label)])],

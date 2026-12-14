@@ -82,16 +82,16 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
     const atOnce = limits.parallel > 0 ? Math.min(limits.parallel, batches.length) : batches.length;
     say(`Asking about ${all.length} card${all.length === 1 ? "" : "s"}: ${batches.length} subagent${batches.length === 1 ? "" : "s"}${batches.length > 1 ? `, ${atOnce} at a time` : ""}`);
 
-    const ask = async (list, n) => {
+    const ask = async (list, n, signal) => {
       const reply = await streamFetchJSON({
         model: MODEL_NAME,
         messages: BoardSuggest.messages(caseData, cardId, list),
         temperature: 0.1,
         response_format: BoardSuggest.SCHEMA
-      }, `Suggesting connections (${n} of ${batches.length})`);
+      }, `Suggesting connections (${n} of ${batches.length})`, { signal });
       return BoardSuggest.accept(caseData, cardId, list, reply && reply.decisions);
     };
-    const work = async (batch, i) => {
+    const work = async (batch, i, signal) => {
       if (run.stopped) return;
       const n = i + 1;
       const selfRef = BoardSuggest.refOf(caseData, CaseBoard.boardOf(caseData).cards.find(x => x.id === cardId));
@@ -99,13 +99,14 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
       say(`Subagent ${n}/${batches.length}: ${batch.map(c => c.ref).slice(0, 3).join(", ")}${batch.length > 3 ? ` +${batch.length - 3}` : ""}`);
       let out;
       try {
-        out = await ask(batch, n);
+        out = await ask(batch, n, signal);
         // Every card must get an answer: ask again once about any the model skipped
         if (out.missing.length && !run.stopped) {
-          const again = await ask(out.missing, n);
+          const again = await ask(out.missing, n, signal);
           out = { added: [...out.added, ...again.added], declined: [...out.declined, ...again.declined], missing: again.missing, errors: [...out.errors, ...again.errors] };
         }
       } catch (err) {
+        if (AiRetry.isStop(err) || run.stopped) { batch.forEach(c => caseBoardBubble(c.cardId, "Stopped", { replace: true, clearAfter: 3000 })); return; }
         batch.forEach(c => caseBoardBubble(c.cardId, "No answer (AI error)", { state: "error", replace: true, clearAfter: 5000 }));
         say(`Subagent ${n}: ${err.message || "AI error"}`);
         totals.unanswered.push(...batch.map(c => c.ref));
@@ -121,7 +122,7 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
       say(`Subagent ${n} done: ${out.added.length} suggested`);
     };
     const group = `board:${cardId}`;
-    await Promise.all(batches.map((batch, i) => agentPool.run(() => work(batch, i), {
+    await Promise.all(batches.map((batch, i) => agentPool.run(job => work(batch, i, job.signal), {
       label: `Board · ${BoardSuggest.refOf(caseData, CaseBoard.boardOf(caseData).cards.find(x => x.id === cardId)) || "card"} (${i + 1}/${batches.length})`,
       group, outside, onStop: () => { run.stopped = true; }
     })));
