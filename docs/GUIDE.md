@@ -120,6 +120,10 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 
 ![The workspace in the dark theme](screenshots/workspace-dark.png)
 
+## What's next
+
+The Overview tab's **Next steps** panel reads the case and says what to do now and why, most pressing first: deadlines and requests for admission, discovery to answer or chase, new docket entries, letters due for a follow-up, deficient answers to your discovery, and elements of your claims that nothing proves yet. Each step has the button that does it. **Show all** lists every step, and in the chat **What's next?** asks the agent for the same list.
+
 ## Undo and history
 
 **Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **File → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.

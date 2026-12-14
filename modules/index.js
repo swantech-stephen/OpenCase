@@ -471,3 +471,4 @@ import './open-brief-breakdown.js';
 import './agent-tool-brief-breakdown.js';
 import './agent-tool-live-trial.js';
 import './agent-tool-deficiencies.js';
+import './agent-tool-next-steps.js';
