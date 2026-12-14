@@ -189,3 +189,17 @@ test("an examination's offers keep their pages, and the same exhibit can be offe
   ] }, ["EX10"], { EX10: 24 });
   assert.deepStrictEqual(r.offers.map(o => [o.exhibit, o.pages, o.admitted]), [["EX10", [1, 2, 3], true], ["EX10", [7], false]]);
 });
+
+test("a party with a/k/a names is one witness, not one per name", () => {
+  assert.deepStrictEqual(M.parseParties("John Smith, AKA Moniker 1, Moniker 2, Moniker 3, Moniker 4"), [{ name: "John Smith", aliases: ["Moniker 1", "Moniker 2", "Moniker 3", "Moniker 4"] }]);
+  assert.deepStrictEqual(M.parseParties("Acme Roofing, LLC and Bob Jones, Jr.").map(p => p.name), ["Acme Roofing, LLC", "Bob Jones, Jr."]);
+  assert.deepStrictEqual(M.parseParties("Jane Doe a/k/a JD; Big Wolf, Inc. d/b/a Wolf Huffing"), [{ name: "Jane Doe", aliases: ["JD"] }, { name: "Big Wolf, Inc.", aliases: ["Wolf Huffing"] }]);
+  assert.deepStrictEqual(M.parseParties("Ann Lee, Tom Lee and Sam Lee").map(p => p.name), ["Ann Lee", "Tom Lee", "Sam Lee"]);
+  const c = { caseInfo: { plaintiff: "Pat Roe", defendant: "John Smith, AKA Moniker 1, Moniker 2, Moniker 3, Moniker 4" }, people: [], timeline: [] };
+  const w = M.witnesses(c);
+  assert.deepStrictEqual(w.map(p => p.name), ["Pat Roe", "John Smith"]);
+  assert.match(M.witnessFile(c, w[1]), /Also known as Moniker 1, Moniker 2, Moniker 3, Moniker 4/);
+  // Someone already in People under one of the aliases is that party, not a second witness
+  const c2 = { ...c, people: [{ id: "p1", name: "Moniker 2", role: "Witness", aliases: [] }] };
+  assert.deepStrictEqual(M.witnesses(c2).map(p => p.name).filter(n => /Smith|Moniker/.test(n)), ["Moniker 2"]);
+});

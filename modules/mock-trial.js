@@ -408,15 +408,51 @@
   const PHASES = ["opening", "evidence", "closing", "jury"];
 
   /** People who can be called as witnesses: everyone in People except counsel, plus the parties from the case details */
+  const ALIAS = /^(?:a\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|fka|formerly known as|d\.?\s*\/?\s*b\.?\s*\/?\s*a\.?|dba|doing business as|n\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|nka|now known as)\b\.?[\s:]*/i;
+  const SUFFIX = /^(?:jr|sr|ii|iii|iv|v|esq|inc|llc|l\.l\.c|llp|lp|l\.p|ltd|co|corp|corporation|company|pc|p\.c|pllc|n\.a|md|m\.d|phd)\.?$/i;
+
+  /**
+   * The parties named in a caption field, each once with their other names: "John Smith, AKA Moniker 1, Moniker 2"
+   * is one person with two aliases, not three people. "Acme, LLC" and "Smith, Jr." stay whole. Parties are separated
+   * by ";", or by "," / "and" before any a/k/a; once an a/k/a starts, the names after it are aliases until a ";".
+   */
+  function parseParties(raw) {
+    const parties = [];
+    str(raw).split(/\s*;\s*/).forEach(group => {
+      let current = null, aliasing = false;
+      group.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).map(t => clean(t).replace(/\.$/, (m, i, w) => SUFFIX.test(w) ? m : "")).filter(Boolean).forEach(tok => {
+        // "John Smith a/k/a Moniker" with no comma: split it
+        const inline = tok.match(/^(.*?)\s+((?:a\.?\s*\/?\s*k\.?\s*\/?\s*a|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a|fka|d\.?\s*\/?\s*b\.?\s*\/?\s*a|dba|n\.?\s*\/?\s*k\.?\s*\/?\s*a|nka)\b\.?.*)$/i);
+        if (inline && inline[1]) { handle(inline[1]); handle(inline[2]); } else handle(tok);
+      });
+      function handle(tok) {
+        if (ALIAS.test(tok)) {
+          aliasing = true;
+          const name = tok.replace(ALIAS, "").replace(/^["'“”]+|["'“”]+$/g, "").trim();
+          if (name && current) current.aliases.push(name);
+          return;
+        }
+        if (current && SUFFIX.test(tok)) { current.name += `, ${tok}`; return; }
+        const name = tok.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+        if (aliasing && current) { current.aliases.push(name); return; }
+        current = { name, aliases: [] };
+        parties.push(current);
+      }
+    });
+    return parties.filter(p => p.name && p.name.length < 80);
+  }
+
   function witnesses(caseData) {
     const out = people().kept(caseData).filter(p => p.role !== "Counsel" && p.role !== "Organization").map(p => ({ ...p }));
-    const have = new Set(out.map(p => p.name.toLowerCase()));
+    const names = p => [p.name, ...(p.aliases || [])].map(n => str(n).toLowerCase().trim()).filter(Boolean);
     ["PLAINTIFF", "DEFENDANT"].forEach(side => {
       const raw = side === "PLAINTIFF" ? ((caseData.caseInfo || {}).plaintiff || "") : ((caseData.caseInfo || {}).defendant || "");
-      str(raw).split(/\s*(?:,|\band\b|;)\s*/).map(n => clean(n)).filter(n => n && n.length < 60).forEach((name, i) => {
-        if (have.has(name.toLowerCase())) return;
-        have.add(name.toLowerCase());
-        out.push({ id: `party-${side}-${i}`, name, role: "Party", organization: "", notes: `The ${ROLE_WORD[side].toLowerCase()}.`, aliases: [], side });
+      parseParties(raw).forEach((party, i) => {
+        // Already in People under this name or any alias: that person is the party
+        const known = out.find(p => names(p).some(n => names(party).includes(n)));
+        if (known) { if (!known.side) known.side = side; return; }
+        const aka = party.aliases.length ? ` Also known as ${party.aliases.join(", ")}.` : "";
+        out.push({ id: `party-${side}-${i}`, name: party.name, role: "Party", organization: "", notes: `The ${ROLE_WORD[side].toLowerCase()}.${aka}`, aliases: party.aliases, side });
       });
     });
     return out;
@@ -424,7 +460,8 @@
 
   /** What a witness knows: their notes, the facts and exhibits that mention them, and their deposition */
   function witnessFile(caseData, person, maxChars = 6000) {
-    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
+    const aka = (person.aliases || []).length && !/also known as/i.test(person.notes || "") ? ` Also known as ${person.aliases.join(", ")}: these are all the same person.` : "";
+    const out = [`WITNESS: ${person.name} (${person.role || "Witness"}${person.organization ? `, ${person.organization}` : ""}).${aka}${person.notes ? ` Notes: ${clip(person.notes, 400)}` : ""}`];
     const m = people().mentions(caseData, person);
     if (m.events.length) out.push("Facts that mention them:", ...m.events.slice(0, 20).map(e => `- ${e.date ? `${e.date}: ` : ""}${e.text}`));
     if (m.exhibits.length) out.push(`Exhibits that mention them: ${m.exhibits.slice(0, 12).map(e => `${e.label}${e.pages.length ? ` (Pg ${e.pages.slice(0, 4).join(", ")})` : ""}`).join("; ")}`);
@@ -679,7 +716,7 @@ Reply as JSON.` },
 
   return {
     DISCLAIMER, ATTITUDES, GROUNDS, PHASES, SCHEMAS, KEEP,
-    groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
+    parseParties, groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
     seeded, normalizeJuror, randomPanel, attitudeText, personaText,
     ourSide, otherSide, partyName, claims, evidenceRules, instructions, brief,
     speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief, estimateCalls,
