@@ -8,6 +8,18 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const SKILLS = [
     // Review the case
+    { id: "deadlines", group: "Review the case", label: "Check deadlines", tools: ["list_deadlines", "set_service"],
+      description: "Lists every deadline with the rule behind it, records how their papers were served from the certificates of service, and says what is due first.",
+      prompt: "Check our deadlines: list them, read the certificate of service on any of their discovery that has no service date or method recorded and record it, then tell me what is due first and the rule behind each date." },
+    { id: "brief", group: "Review the case", label: "Break down their brief", tools: ["break_down_brief"],
+      description: "Checks every claim in the other side's motion or brief against the record and the cited cases, and drafts a response outline.",
+      prompt: "Break down their brief in [Discovery 1]: check every claim of fact against the record and every claim of law against its citations, then give me the response outline." },
+    { id: "whats-next", group: "Review the case", label: "What's next?", tools: ["whats_next"],
+      description: "Says what to do now and why, most pressing first: deadlines, discovery, the docket, follow-ups and gaps in the proof.",
+      prompt: "What should I do next in this case? List the most pressing steps first, say why each matters, and which button does it." },
+    { id: "explain", group: "Review the case", label: "Explain this", tools: ["explain_legal_text", "add_court_deadline"],
+      description: "Explains an order, a rule or their motion in plain words, with what you must do and the deadline it sets, which it can put on the calendar.",
+      prompt: "Explain this in plain words, tell me what I must do and by when, and add the deadline to the calendar: [paste the text, or name the document and page]" },
     { id: "analyze", group: "Review the case", label: "Analyze case", chip: true, tools: ["reanalyze_exhibit"],
       description: "Reviews every exhibit, re-analyzes thin or unclear ones, and sums up what the evidence shows and what's missing.",
       prompt: "Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing." },
@@ -26,6 +38,20 @@
     { id: "ocr", group: "Review the case", label: "Read scanned pages", tools: ["read_scanned_pages"],
       description: "Runs OCR on scanned pages that have no text yet, so search and the agent can read them.",
       prompt: "Read the scanned pages in the case that don't have text yet (OCR), then tell me which documents had scans and anything hard to read." },
+    { id: "hearing-prep", group: "Review the case", label: "Prepare for a hearing", tools: ["prepare_hearing"],
+      description: "Builds argument, likely questions and exhibit cards for your next hearing, citing only what's in the case.",
+      prompt: "Prepare me for my next hearing: build the argument card, the judge's likely questions with answers, and the exhibits to have ready, citing only pages in the case." },
+    { id: "jury-selection", group: "Review the case", label: "Prepare jury selection", tools: ["jury_selection_status", "add_voir_dire_questions", "record_juror"],
+      description: "Adds voir dire questions from the mock trial's weak points and checks your strikes for missing or unlawful reasons.",
+      prompt: "Prepare jury selection: add the standard voir dire questions and ones from the mock trial's weak points, then check the seat chart's strikes and tell me any that need a better reason." },
+
+    { id: "motion-builder", group: "Review the case", label: "Draft a motion", tools: ["draft_motion"],
+      description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
+      prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
+
+    { id: "clip-recording", group: "Review the case", label: "Clip a recording", tools: ["clip_recording"],
+      description: "Clips part of an audio or video exhibit, with captions from its transcript, as a new exhibit with a certificate.",
+      prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
 
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
@@ -50,6 +76,10 @@
     { id: "check-filings", group: "Discovery", label: "Check against the filings", chip: true, tools: ["check_filings"],
       description: "Compares every request, response and complaint fact with the filed documents and asks you about anything that doesn't match or make sense.",
       prompt: "Check the case against the filed documents. Tell me what doesn't match, ask me about anything that doesn't make sense, and don't change anything until I say so." },
+
+    { id: "deficiencies", group: "Discovery", label: "Find deficient responses", tools: ["list_deficiencies", "rate_deficiency", "draft_deficiency_documents"],
+      description: "Rates their responses to your requests (incomplete, evasive, objections only, no response) and drafts the letter and motion to compel.",
+      prompt: "Go through their responses to our discovery requests and suggest which are incomplete, evasive or objections only, with what's missing in each." },
 
     // Producing documents
     { id: "privilege-check", group: "Producing documents", label: "Privilege check", tools: ["check_privilege"],
@@ -96,10 +126,18 @@
       description: "Presses ⇄ on a card: links its #tags, then asks about every other card, one subagent per batch.",
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
+    // At trial
+    { id: "live-trial", group: "At trial", label: "Log what happened in court", tools: ["log_trial_event", "trial_day_report"],
+      description: "Records testimony notes, objections with their rulings and exhibits admitted, and reads back a trial day.",
+      prompt: "Log this from court: [Smith testified she never saw the invoice; our hearsay objection was sustained; P-3 admitted]." },
+
     // People, depositions, damages
     { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
       description: "Finds the witnesses, counsel and others the documents name, with what they know, for you to keep.",
       prompt: "Find the people and organizations the case documents name, with their role and what they know, and propose them for the People list." },
+    { id: "records-vs-testimony", group: "People, depositions and damages", label: "Check records against testimony", tools: ["check_person_records"],
+      description: "Sets a person's saved public records and social posts against what they said under oath, quoting both word for word.",
+      prompt: "Check [person]'s saved records against what they said under oath, and list each conflict with both citations." },
     { id: "outline", group: "People, depositions and damages", label: "Draft a deposition outline", tools: ["draft_deposition_outline"],
       description: "Drafts an outline for deposing someone, with inconsistencies first, exhibits to mark and earlier testimony.",
       prompt: "Draft a deposition outline for [name], starting with inconsistencies in what they've said." },
@@ -108,7 +146,10 @@
       prompt: "Search the deposition transcripts for testimony about [topic] and add the key lines to the chronology, word for word with their citations." },
     { id: "damages", group: "People, depositions and damages", label: "Find damages", tools: ["propose_damages"],
       description: "Reads invoices, bills and records for damages amounts, each tied to its exhibit page, for you to keep.",
-      prompt: "Read the exhibits that show amounts (invoices, bills, pay records) and propose damages lines with the page for each." }
+      prompt: "Read the exhibits that show amounts (invoices, bills, pay records) and propose damages lines with the page for each." },
+    { id: "payments", group: "People, depositions and damages", label: "Trace the payments", tools: ["find_payments", "list_payments", "add_payments_to_damages"],
+      description: "Reads bank statements, invoices and receipts into a payment trail, flags gaps and double payments, and adds proven costs to Damages.",
+      prompt: "Trace the payments: find the payments, invoices and receipts in the exhibits, tell me the flags (unpaid invoices, double payments, missing statements), and add the payments that are our damages to Damages with their exhibit pages." }
   ];
 
   const list = () => SKILLS.slice();

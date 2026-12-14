@@ -14,3 +14,9 @@
 .records-manual[open] { padding-bottom: 4px; }
 .records-manual .field-input { width: 100%; margin-top: 6px; }
 .records-manual .btn { margin-top: 6px; }
+
+/* Findings against their testimony (issue #279) */
+.records-dialog .records-check-note { margin-left: 8px; color: var(--text-muted); }
+.records-dialog .records-conflicts { list-style: none; padding: 0; display: grid; gap: 8px; }
+.records-dialog .records-conflicts li { padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: var(--radius); background: var(--warning-bg); }
+.records-dialog .records-why { margin-top: 4px; font-style: italic; }

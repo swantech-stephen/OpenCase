@@ -1,0 +1,167 @@
+// OpenCase desktop (issue #284): one install that runs the OpenCase server on this computer, opens the app in its
+// own window, and runs a local AI model with the bundled llama.cpp server on the port OpenCase already uses for LM
+// Studio (1234). Case data lives in the user's app-data folder. If LM Studio (or anything else) already answers on
+// that port, it's used and the bundled runner isn't started.
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require("electron");
+const { spawn } = require("child_process");
+const crypto = require("crypto");
+const fs = require("fs");
+const http = require("http");
+const net = require("net");
+const path = require("path");
+const Runner = require("./runner");
+
+const DATA = app.getPath("userData");
+const SETTINGS = path.join(DATA, "desktop.json");
+const MODELS_DIR = path.join(DATA, "models");
+const RUNNER_DIR = app.isPackaged ? path.join(process.resourcesPath, "runner") : path.join(__dirname, "runner");
+let runnerProc = null, mainWindow = null, setupWindow = null, appUrl = "";
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on("second-instance", () => { const w = mainWindow || setupWindow; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+
+function freePort(start) {
+  return new Promise(resolve => {
+    const s = net.createServer();
+    s.once("error", () => resolve(freePort(start + 1)));
+    s.once("listening", () => s.close(() => resolve(start)));
+    s.listen(start, "127.0.0.1");
+  });
+}
+
+function answers(url, timeout = 1500) {
+  return new Promise(resolve => {
+    const req = http.get(url, { timeout }, res => { res.resume(); resolve(res.statusCode < 500); });
+    req.on("error", () => resolve(false));
+    req.on("timeout", () => { req.destroy(); resolve(false); });
+  });
+}
+
+async function waitFor(url, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await answers(url)) return true;
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return false;
+}
+
+// The server reads ./data relative to the working folder, so it runs from the app-data folder. A saved login
+// secret keeps people signed in across restarts.
+async function startServer() {
+  fs.mkdirSync(DATA, { recursive: true });
+  process.chdir(DATA);
+  const secretFile = path.join(DATA, "jwt-secret");
+  if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
+  process.env.JWT_SECRET = fs.readFileSync(secretFile, "utf8").trim();
+  process.env.HOST = "127.0.0.1";
+  const port = await freePort(13641);
+  process.env.PORT = String(port);
+  require("./app/server.js");
+  appUrl = `http://127.0.0.1:${port}/`;
+  if (!await waitFor(appUrl, 20000)) throw new Error("The OpenCase server didn't start.");
+}
+
+function startRunner(model) {
+  const server = Runner.findServer(RUNNER_DIR);
+  if (!server) return false;
+  stopRunner();
+  runnerProc = spawn(server, Runner.serverArgs({ model }), { cwd: path.dirname(server), stdio: "ignore", windowsHide: true });
+  runnerProc.on("exit", () => { runnerProc = null; });
+  return true;
+}
+function stopRunner() { if (runnerProc) { runnerProc.kill(); runnerProc = null; } }
+
+function openApp() {
+  if (setupWindow) { setupWindow.close(); setupWindow = null; }
+  if (mainWindow) return mainWindow.focus();
+  mainWindow = new BrowserWindow({ width: 1400, height: 900, title: "OpenCase", show: false });
+  // Links to other sites open in the user's browser; the app's own pages (presentation mode) stay in a window
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(appUrl)) return { action: "allow" };
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.on("closed", () => { mainWindow = null; });
+  mainWindow.loadURL(appUrl);
+}
+
+function openSetup() {
+  if (setupWindow) return setupWindow.focus();
+  setupWindow = new BrowserWindow({ width: 640, height: 600, title: "OpenCase: set up the AI", resizable: true,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false } });
+  setupWindow.on("closed", () => { setupWindow = null; if (!mainWindow) openApp(); });
+  setupWindow.loadFile(path.join(__dirname, "setup.html"));
+}
+
+async function useModel(file) {
+  const settings = { ...Runner.readSettings(SETTINGS), model: file, mode: "bundled" };
+  Runner.writeSettings(SETTINGS, settings);
+  if (!startRunner(file)) throw new Error("This build has no model runner. Use LM Studio instead.");
+  openApp();
+}
+
+ipcMain.handle("setup:info", () => ({ models: Runner.loadModels(__dirname), runner: Boolean(Runner.findServer(RUNNER_DIR)) }));
+ipcMain.handle("setup:choose", async () => {
+  const out = await dialog.showOpenDialog(setupWindow, { title: "Choose a model", properties: ["openFile"], filters: [{ name: "GGUF model", extensions: ["gguf"] }] });
+  if (out.canceled || !out.filePaths[0]) throw new Error("No file chosen.");
+  await useModel(out.filePaths[0]);
+});
+ipcMain.handle("setup:external", () => {
+  Runner.writeSettings(SETTINGS, { ...Runner.readSettings(SETTINGS), mode: "external" });
+  openApp();
+});
+ipcMain.handle("setup:download", async (event, id) => {
+  const model = Runner.loadModels(__dirname).find(m => m.id === id);
+  if (!model) throw new Error("Unknown model.");
+  fs.mkdirSync(MODELS_DIR, { recursive: true });
+  const dest = path.join(MODELS_DIR, model.file);
+  if (!fs.existsSync(dest)) {
+    const res = await fetch(model.url);
+    if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status}). Check your internet connection and try again.`);
+    const total = Number(res.headers.get("content-length")) || 0;
+    const part = `${dest}.part`;
+    const out = fs.createWriteStream(part);
+    let received = 0, last = 0;
+    for await (const chunk of res.body) {
+      received += chunk.length;
+      if (!out.write(chunk)) await new Promise(r => out.once("drain", r));
+      if (Date.now() - last > 250) { last = Date.now(); event.sender.send("setup:progress", { received, total }); }
+    }
+    await new Promise((r, j) => out.end(err => (err ? j(err) : r())));
+    fs.renameSync(part, dest);
+  }
+  await useModel(dest);
+});
+
+function buildMenu() {
+  const isMac = process.platform === "darwin";
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(isMac ? [{ role: "appMenu" }] : []),
+    { label: "File", submenu: [
+      { label: "AI model…", click: () => openSetup() },
+      { label: "Open data folder", click: () => shell.openPath(DATA) },
+      { type: "separator" },
+      isMac ? { role: "close" } : { role: "quit" }
+    ] },
+    { role: "editMenu" },
+    { role: "viewMenu" },
+    { role: "windowMenu" }
+  ]));
+}
+
+app.whenReady().then(async () => {
+  buildMenu();
+  try { await startServer(); }
+  catch (err) { dialog.showErrorBox("OpenCase", err.message); return app.quit(); }
+  const settings = Runner.readSettings(SETTINGS);
+  const externalUp = await answers(`http://127.0.0.1:${Runner.RUNNER_PORT}/v1/models`);
+  const plan = Runner.plan({ externalUp, settings, serverPath: Runner.findServer(RUNNER_DIR) });
+  if (plan === "bundled") startRunner(settings.model);
+  if (plan === "setup") openSetup(); else openApp();
+});
+
+app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+app.on("activate", () => { if (!mainWindow && !setupWindow && appUrl) openApp(); });
+app.on("before-quit", stopRunner);

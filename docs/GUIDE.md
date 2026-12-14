@@ -27,6 +27,7 @@ Every fact in the chronology can cite exhibit pages: type `#` to pick one, and t
 - **Case law** searches court opinions through CourtListener (Free Law Project).
 - The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
 - Response due dates that land on a weekend or a court holiday move to the next court day, as O.C.G.A. § 1-3-1(d)(3) and Fed. R. Civ. P. 6(a) provide, and the due date says so ("moved from Jul 4, 2026, a Saturday"). Holidays are the U.S. federal holidays; check your court's own closures.
+- **Deadlines** (on the overview tab, and **Case → Deadlines**) lists every due date with the rule behind it and how it was counted: our answer to the complaint (enter the date the complaint was served on you), our responses to their discovery (from the date served under each request), and deadlines on the clerk calendar. Choose how each batch was served: where the court's rule adds days for service by mail (Fed. R. Civ. P. 6(d), O.C.G.A. § 9-11-6(e), Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)), they're added and cited; elsewhere you're told to check. A banner on every tab warns two weeks ahead, then louder at 7, 3 and 1 days and once overdue. In Agent mode, **Check deadlines** lists them and records service from the certificates of service.
 - **Case → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to OpenCase. Importing a newer export updates those entries instead of adding copies.
 
 ### Every page, full size
@@ -40,15 +41,21 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 **Duplicates:** uploading a file the case already has (same SHA-256) asks first: **Skip**, **Add anyway** or **Show the existing one**. A document that is the same file as another, or has the same text (a re-scan), says so on its card, and a production that includes both copies says so when it downloads.
 
 **Damages** (in the Relief section, or Case → Damages) itemizes the damages: category, item, date, amount and the exhibit page behind each line. **Find amounts in exhibits** proposes lines from the dollar amounts in the exhibits' text, and you keep or drop each one. It shows totals by category and, if you set a rate, simple prejudgment interest from each item's date (or a start date you choose). **Use total in prayer for relief** puts the total in the prayer for relief, the binder includes the schedule, and the agent can propose lines and read the totals when answering interrogatories about damages.
+
+**Payments** (Case → Payments) builds the money trail from your bank statements, invoices and receipts. **Find in exhibits** reads each statement line (date, description, amount), each invoice's and receipt's total, and lists them in date order with the page each came from and a running total paid out. A bank's CSV export can be imported too, tied to the exhibit it is. Flags point out invoices with no matching payment, receipts that match no payment, possible double payments, and months missing from the statements (worth asking for in discovery). Tick the lines that are your damages and **Add to Damages** puts them in the Damages list with their citations.
 **Case → Docket watch** links the case to its docket: paste a CourtListener docket address (federal courts, and the state courts CourtListener covers) or a court's RSS feed. The first check records what's already on the docket. After that OpenCase checks once a day while the case is open: new filings and orders appear in **Actions required** and on the clerk calendar, and they're listed in the reminder email. A new motion gets a response deadline (30 days in Georgia under Uniform Superior Court Rule 6.2; elsewhere set the days your local rules give), and a "due by" date written in a docket entry always wins. Free RECAP documents can be added to the clerk filings with **Add PDF to clerk filings**. For a court with no feed, paste its docket page instead and Actions required reminds you to look at it each week.
 
 **Case → People** lists the parties, witnesses, counsel, experts and organizations, with contact details, other names they go by and what they know. **Suggest from case details** proposes the parties and counsel from the caption; in Agent mode the agent proposes the people the documents name. Each person shows where they are mentioned (exhibit pages, chronology facts, discovery). Kept people can go on the case board as cards, **Make witness list** drafts a captioned witness list, the agent uses the list to answer "persons with knowledge" interrogatories, and the privilege log marks exhibits that mention someone listed as counsel.
 
 **Research** on a person or organization looks up public records. Federal court cases naming them load straight away from CourtListener (RECAP dockets). For an organization, **Search** under OpenCorporates lists its company registrations with status, formation date, registered agent and address (this needs `OPENCORPORATES_API_TOKEN` on the server; otherwise use **Open site**). Links open the other searches with the name filled in: PACER, court opinions, and web searches for state court records, the Secretary of State business registry, UCC filings, property and tax records and professional licenses in the case's state. **Save to** keeps a finding on the person with its source and the date found, **Save something you found elsewhere** adds one by hand, and **Capture page** saves the source page as a dated exhibit. Only courts and official registries are used, never data brokers, and a name match isn't proof it's the same party. In Chat or Agent mode, the AI can run the same lookups, for example "what other lawsuits has Acme Rentals LLC been in?"
+
+Research also links site searches of the main social networks (Facebook, Instagram, X, LinkedIn, TikTok, YouTube, Reddit), and each saved finding with a web address has an **archived copies** link to the Internet Archive, for posts since deleted. **Capture page** keeps a finding as an exhibit with its checksum and time. **Check against their testimony** then sets the person's findings against what they said in their deposition (an exhibit marked with them as the witness) and, for a party, their answers: each conflict shows what they said, what the record shows, and why, and is kept only if both quotes are found word for word. The agent can do the same with `check_person_records`.
 **Scanned pages** (images and PDF pages with no text layer) are read with OCR when they're uploaded, in the browser: nothing is sent anywhere, and the OCR library (tesseract.js, about 7 MB) loads from the CDN the first time it's needed. The text is stored on the page marked as OCR, so search, ingest, depositions and the agent can use it; pages OCR found hard to read still go to the AI as images. Turn it off in AI settings to run it on request instead: **Read scanned pages** on a document, **Evidence → Read scanned pages (OCR)** for the whole case, or ask the agent. PDF text now keeps its line breaks.
 **Redaction:** in the page viewer, Annotate → **Redact** (the black bar) marks what to black out. When evidence is produced, an exhibit with redactions goes out as a Bates-stamped PDF with the boxes burned in solid black and labelled "REDACTED - <privilege>", never as its original and never with the text of those pages. The privilege log has a section for each redacted exhibit (the privilege and what is redacted) and lists the redacted pages by Bates number, and the filled-in response says the exhibit is produced with redactions. On screen the box stays see-through, so you can check what it covers.
 **Evidence → Depositions** marks an uploaded transcript with the witness and date, and reads its page:line numbering. Search finds lines across the transcripts, each with its citation ("Hedgehog Dep. 42:2"); pick lines from:to and **Add to chronology** quotes them word for word with the citation and a link to the transcript page. **Draft outline** builds an outline for deposing someone under People: the chronology facts that mention them (denied ones first, to pin down), the exhibits to mark, their discovery answers and earlier testimony. In Agent mode the agent can search and quote transcripts, mark one, and draft an outline with further topics and questions.
 **Motions & trial → Trial exhibits** picks the exhibits for trial (the first time, the ones the chronology and counts cite are ticked) and numbers them P-1, P-2 … (D-1 … for the defense), apart from the working exhibit numbers. Once numbered, an exhibit keeps its number; ones added later go at the end. **Make exhibit list** drafts a captioned trial exhibit list with number, exhibit, description and Bates range, and Offered, Objection and Admitted columns, filled in from the exhibit log in Present (blank until then). **Download zip** gives the exhibits named by trial number ("P-1 - … .pdf"). The binder and the exhibit cards show each one's trial number.
+
+**Motions & trial → Live trial** runs a trial day from one screen, sized for a tablet. On the left, pick the witness on the stand: their outline (facts to pin down, exhibits, discovery answers, earlier testimony) is a checklist, and under it you type what they actually said (Ctrl+Enter adds the note, with the time). In the middle, each trial exhibit shows where it stands, with **Offer**, **Admit** and **Exclude**. On the right are the common objections with their rule (Federal Rules of Evidence numbering, which most states' codes follow); tap one, then the judge's ruling, and it's logged under the witness. Choose **Ours** or **Theirs** for whose objection it was. Everything is saved with the case as you go and feeds the trial exhibit list. **Day report** downloads the day's exhibits, objections and notes as text; the day selector shows earlier days. The chat agent can log the same things for you ("log that P-3 was admitted") and read a day back.
 
 **Motions & trial → Present** is for hearings and trial. **Open audience screen** opens a second window: drag it to the projector or courtroom display and press F for full screen. It shows whatever the presenter panel sends, and everything stays on your computer, so it keeps working without internet once loaded. Type an exhibit and page, such as "P-14, page 3", "P-14 3" or "Exhibit 5, p. 2", and press Enter to put it on screen. Drag on the preview to **Zoom** to a region, **Highlight** a passage, or **Call out** a passage (it's enlarged over the dimmed page); **Clear** undoes them. **Side by side** puts a second document beside the first, for impeachment; click a side to choose which one the tools and log act on. **Blank screen** hides everything. The **exhibit log** records each exhibit offered, objected to, admitted, excluded or withdrawn, with the time, and fills in the trial exhibit list. Under **Witness**, pick a person to get a checklist of the facts to pin down, exhibits, discovery answers and earlier testimony about them; ticks are saved with the case.
 
@@ -116,6 +123,13 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 **Save to cloud** keeps the copy it replaces, and **File → Cloud versions** lists those earlier copies (the last 20 saves, and the last save of each day for 30 days) to load any of them. If the cloud copy was saved from another device or browser since this one last synced, Save to cloud asks before replacing it.
 
 ![The workspace in the dark theme](screenshots/workspace-dark.png)
+
+## What's next
+
+The Overview tab's **Next steps** panel reads the case and says what to do now and why, most pressing first: deadlines and requests for admission, discovery to answer or chase, new docket entries, letters due for a follow-up, deficient answers to your discovery, and elements of your claims that nothing proves yet. Each step has the button that does it. **Show all** lists every step, and in the chat **What's next?** asks the agent for the same list.
+## Explain this
+
+Select any legal text in OpenCase, such as an order on an exhibit page, a rule, their motion or a draft, and press the **Explain** button that appears beside it. You get what the text says in plain words, what it means for your side, what you must do, its legal terms, and the deadline it sets. The AI only reads the deadline's rule out of the text ("within 14 days after service"); OpenCase counts the date, moving it off weekends and court holidays. When the text counts from a date it doesn't state, enter that date. **Add to calendar** puts the deadline on the court calendar with the words that set it. In the chat, the agent's **Explain this** skill does the same. It's general information, not legal advice: check the rule or order itself.
 
 ## Undo and history
 
@@ -300,6 +314,14 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
+## Discovery deficiencies
+
+**Case → Discovery deficiencies** lists the other side's response to each of your interrogatories, requests for production and requests for admission, rated **Complete**, **Incomplete**, **Evasive**, **Objections only** or **No response**:
+- The rating starts from the response's wording: only objections, a promise to supplement, "lacks knowledge" on an admission without saying a reasonable inquiry was made, or no response past the due date. Requests not yet due aren't flagged.
+- **Suggest ratings with AI** asks the AI to rate each one you haven't rated (one subagent per response, in the shared pool). Its ratings wait for you to **Accept** or **Dismiss**. You can always change a rating and add a note on what's missing.
+- **Draft letter** writes a meet-and-confer letter quoting each deficient request and response and saying what's wrong, and logs it in **Correspondence and conferences**.
+- **Draft motion to compel** writes the motion: the deficiencies by request, your logged conferences, and Exhibit A quoting each request and response word for word. Federal and Georgia cases cite the rule that an evasive or incomplete answer counts as no answer.
+
 ## Import messages
 
 **Evidence → Import messages** (or drop the file on the documents) reads the exports phones and social media give you:
@@ -365,6 +387,9 @@ Open a photo exhibit in the page viewer and press the magnifier (**Check photo**
 
 For a video exhibit, play or seek to a moment and press **Capture frame**: the still is added as a new page of the exhibit, captioned "Frame at 1:05 of clip.mp4", so you can cite it like any other page.
 
+## Clip a recording
+
+Open an audio or video exhibit in the page viewer and use the **Clip** row under the player: type the start and end (or press **Here** at the moment the player is on), keep **Captions** ticked to draw the transcript's lines over it, and press **Make clip**. The recording plays through once, silently, while the clip is recorded. The clip is added as a new exhibit, with the captions as its transcript and a **certificate of excerpt** saved on it naming the source file, both checksums and the start and end times; download the clip, the certificate and the captions (.srt) from the same row. The clip shows the source exhibit and its running time in the corner, so it can be checked against the original, which is kept unchanged. The agent can do the same with `clip_recording`.
 ## Visual exhibits
 
 **Case → Visual exhibits** turns your chronology into demonstrative slides. Tick the events to show: each becomes a slide with its date, what happened and the page it cites, with a timeline across the top marking where it falls. **Add a comparison** puts two cited pages side by side. Step through the preview or press **Play**, then **Download PDF** (one landscape page per slide, to file or hand up) or **Download video** (each slide animates in for about 3 seconds, to play at a hearing). The agent can make one too: ask it to "make a visual exhibit".
@@ -380,7 +405,29 @@ A demonstrative only illustrates evidence already in the record; the court decid
 - **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
 - **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
 
+## Hearing prep
+
+**Motions & trial → Hearing prep** builds cards for a hearing on your court calendar.
+
+- Pick the hearing and, if it's about a motion you drafted, the motion.
+- **Build cards** makes three cards: your argument (a headline, the points with citations, and what you're asking the judge for), the questions the judge is likely to ask with short answers, and the exhibits to have ready.
+- Every citation must point to a real page in your case; any that don't are removed and counted. The cards are saved with the case.
+- **Print** prints the cards to take to court.
+## Motion builder
+
+**Motions & trial → Motion builder** drafts a motion to compel, to dismiss, in limine, or for summary judgment from your case. Every fact in it cites a page in the case (citations that point at nothing are left out), and it may only cite the rules and statutes in your law library for that motion; any other law the AI writes is listed for you to check. The citation check runs on the draft, which opens in the editor. The agent can do the same with `draft_motion`. Always read and fix the draft before you file it.
+
 ## Your judge
+## Jury selection
+
+**Motions & trial → Jury selection** is a seat chart for voir dire.
+
+- **Questions:** add your own, the standard set, or **Add from mock trial**, which turns what the AI jurors found weak and the gaps in your proof chart into questions.
+- **Each seat** has a name, notes, an answer to each question, and a strike: yours, theirs or for cause, with the reason.
+- **Warnings:** too many strikes, a strike with no reason, a vague reason such as "gut feeling", and any reason that mentions race, sex, religion or national origin. Striking a juror for those is unlawful (*Batson v. Kentucky*), and you may challenge the other side's strikes if they seem to follow them.
+- **Download sheet** saves the chart as a spreadsheet (CSV).
+- Set **Strikes each side** to the number your court allows (3 in federal civil cases).
+
 
 **Motions & trial → Your judge** helps you learn how the judge on your case works.
 
@@ -390,6 +437,15 @@ A demonstrative only illustrates evidence already in the record; the court decid
 - **Summarize with AI** explains how the judge has ruled, citing only the rulings you saved, and points out what the standing orders require.
 
 Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
+
+## Break down their brief
+
+**Motions & trial → Break down their brief** reads the other side's motion or brief (upload it as a document first) and lists every claim it makes:
+- **Claims of fact** are each checked against your record by a subagent, which looks through the exhibits, discovery, the complaint and the answer. Each shows **Supported**, **Contradicted by the record** or **Not in the record**, with the page it was checked against and that page's words. A quote that isn't word for word on a page the subagent read is never used.
+- **Claims of law** go through the citation check: **Citation problem** (a case not found, or the name or year doesn't match), **No authority cited**, or **Citations check out** (still read them: a real case can be cited for something it doesn't say).
+- **Copy response outline** gives you a starting outline: their facts the record contradicts, their facts with no support, their law with problems, and what to concede or distinguish.
+
+Breakdowns are saved with the case. In Agent mode, **Break down their brief** does the same and gives you the outline in the chat.
 
 ## Mock trial
 

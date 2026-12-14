@@ -1,0 +1,13 @@
+.payments { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 1000px; }
+.payments .pay-scroll { overflow-x: auto; }
+.payments .pay-intro, .payments .pay-note { margin: 0; color: var(--text-muted); }
+.payments .pay-actions, .payments .pay-damages { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.payments .pay-csv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.payments .pay-flags { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.payments .pay-warn { color: var(--warning); }
+.payments .pay-info { color: var(--text-muted); }
+.payments .pay-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.payments .pay-table th, .payments .pay-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.payments .pay-table .num, .payments .pay-table td:nth-child(2) { text-align: right; white-space: nowrap; }
+.payments .pay-table td:nth-child(2) { text-align: left; }
+.payments .pay-flagged { background: var(--warning-bg); }

@@ -73,6 +73,10 @@ docker compose --profile freelaw up -d --build
 
 The app finds them at `DOCTOR_URL` (`http://doctor:5050`) and `CITATIONS_URL` (`http://citations:8000`). Outside Docker, run them yourself and set those two variables. Both are optional: without them the menu items say the tool isn't set up, and uploads read files as before. Doctor's image is large (a few GB, with OCR).
 
+## Desktop app
+
+`desktop/` packages OpenCase with Electron and a bundled llama.cpp server; see [DESKTOP.md](DESKTOP.md). Its dependencies must include the root `package.json`'s (`node desktop/prepare.js` checks, and so does `test/desktop.test.js`).
+
 ## MCP server
 
 `mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as OpenCase and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](../mcp/README.md).
