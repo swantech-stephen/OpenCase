@@ -1,5 +1,5 @@
-// Mock trial (issue #247): a jury stress test with six AI jurors, then a short courtroom run (opening, a witness, an
-// objection, an exhibit, closings, the jury). The model is a scripted fake that answers by the requested schema.
+// Mock trial (issue #247): the full trial, run by the AI or argued by you, and past runs.
+// The model is a scripted fake that answers by the requested schema.
 const { test, expect, openApp, fakeModel, sse } = require("./helpers");
 
 const loadPigs = () => {
@@ -27,73 +27,6 @@ async function scriptedModel(page, asked) {
     await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
   });
 }
-
-test("jury stress test: six jurors vote, deliberate, and a debrief names what to strengthen", async ({ page }) => {
-  const asked = [];
-  await scriptedModel(page, asked);
-  await openApp(page);
-  await page.evaluate(loadPigs);
-  await page.evaluate(() => openMockTrial("stress"));
-  const ui = page.locator("#mockTrial");
-  await expect(ui).toBeVisible();
-  await expect(ui).toContainText(/practice only/i);
-  await ui.getByLabel("Number of jurors").selectOption("6");
-  await expect(ui.locator(".mt-seat")).toHaveCount(6);
-  await ui.locator("#mtOurClosing").fill("The photo shows the wolf at the house. Find for the pigs.");
-  await ui.getByRole("button", { name: "Run the stress test" }).click();
-  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 30000 });
-
-  // One closing from the other side, 6 first ballots, 6 deliberation ballots; ours was typed, not drafted.
-  expect(asked.filter(a => a.name === "mock_trial_speech")).toHaveLength(1);
-  expect(asked.filter(a => a.name === "mock_trial_ballot")).toHaveLength(12);
-  expect(asked.find(a => a.name === "mock_trial_ballot").user).toContain("The photo shows the wolf at the house.");
-  expect(asked.filter(a => a.name === "mock_trial_ballot").slice(-1)[0].user).toContain("DELIBERATION");
-
-  await expect(ui.locator(".mt-verdict").first()).toContainText("Count 1");
-  await expect(ui.locator(".mt-verdict").first()).toContainText("5 proven, 1 not");
-  await expect(ui.locator(".mt-debrief")).toContainText("No eyewitness to the blowing");
-  await expect(ui.locator(".mt-debrief")).toContainText("Exhibit 2 photo");
-  await expect(ui.locator(".mt-ballot")).toHaveCount(6);
-  const saved = await page.evaluate(() => (caseData.mockTrials || []).length);
-  expect(saved).toBe(1);
-
-  await ui.getByRole("tab", { name: "Past runs" }).click();
-  await expect(ui).toContainText("Count 1 hung 5–1");
-});
-
-test("courtroom: opening, a witness, a sustained objection, an exhibit, closings and the jury", async ({ page }) => {
-  const asked = [];
-  await scriptedModel(page, asked);
-  await openApp(page);
-  await page.evaluate(loadPigs);
-  await page.evaluate(() => { openMockTrial("court"); mockTrialSetSize(6); });
-  const ui = page.locator("#mockTrial");
-
-  await ui.locator("#mtSpeech").fill("The evidence will show the wolf destroyed two houses.");
-  await ui.getByRole("button", { name: "Give opening" }).click();
-  await expect(ui.locator(".mt-line-them")).toContainText("does not show my client", { timeout: 15000 });
-
-  await ui.locator("#mtWitness").selectOption({ label: "Ulric Wolfe (Party)" });
-  await ui.locator("#mtWitnessSide").selectOption("ours");
-  await ui.getByRole("button", { name: "Call witness" }).click();
-  await ui.locator("#mtQuestion").fill("You were at the straw house that night?");
-  await ui.getByRole("button", { name: "Ask" }).click();
-  await expect(ui.locator(".mt-line-witness").last()).toContainText("I saw the wolf");
-
-  await ui.getByRole("button", { name: "Excuse the witness" }).click();
-  await ui.locator("#mtExhibit").selectOption({ index: 0 });
-  await ui.getByRole("button", { name: "Offer into evidence" }).click();
-  await expect(ui.locator(".mt-line-judge").last()).toContainText("Sustained", { timeout: 15000 });
-
-  await ui.getByRole("button", { name: "Both sides rest: go to closings" }).click();
-  await ui.locator("#mtSpeech").fill("Find for the pigs.");
-  await ui.getByRole("button", { name: "Give closing" }).click();
-  await ui.getByRole("button", { name: "Send it to the jury" }).click();
-  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 30000 });
-  const ballot = asked.find(a => a.name === "mock_trial_ballot").user;
-  expect(ballot).toContain("I saw the wolf");
-  expect(ballot).toContain("Find for the pigs.");
-});
 
 test("full trial: jury selection, both cases with objections and exhibits, directed verdict, then the verdict", async ({ page }) => {
   const asked = [];
@@ -175,9 +108,10 @@ test("full trial: pause after each stage and continue", async ({ page }) => {
   await scriptedModel(page, []);
   await openApp(page);
   await page.evaluate(loadPigs);
-  await page.evaluate(() => openMockTrial("full"));
+  await page.evaluate(() => openMockTrial("stress"));   // an old link to a removed tab opens the full trial
   const ui = page.locator("#mockTrial");
-  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await expect(ui.getByRole("tab")).toHaveText(["Full trial", "Past runs"]);
+  await expect(ui.getByRole("tab", { name: "Full trial" })).toHaveAttribute("aria-selected", "true");
   await ui.getByLabel("Pause after each stage").check();
   await ui.getByRole("button", { name: "Start the trial" }).click();
   await expect(ui.getByRole("button", { name: /Continue: preliminary instructions/i })).toBeVisible({ timeout: 30000 });
