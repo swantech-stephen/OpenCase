@@ -98,6 +98,7 @@
             <summary class="btn">Case</summary>
             <div class="menu-list align-left">
               <button type="button" class="menu-item" onclick="openGuidedStart()"><span class="menu-item-title">Guided start</span><span class="menu-item-desc">Set up the case step by step, then a short tour</span></button>
+              <button type="button" class="menu-item" onclick="startGuidedTour()"><span class="menu-item-title">Tour of the screen</span><span class="menu-item-desc">Where everything is, one stop at a time</span></button>
               <button type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>
               <button type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
@@ -132,6 +133,9 @@
           <button type="button" class="btn btn-featured" id="caseBoardBtn" onclick="openCaseBoard()" title="Connect evidence to claims; proof chart"><span class="btn-featured-icon" aria-hidden="true">◈</span>Case board</button>
           <button type="button" class="btn btn-featured" id="mockTrialBtn" onclick="openMockTrial()" title="Practice against an AI jury, judge and opposing counsel"><span class="btn-featured-icon" aria-hidden="true">⚖</span>Mock trial</button>
           <button type="button" class="btn btn-featured account-only" id="phoneUploadBtn" onclick="openPhoneUpload()" title="Scan a QR code and send photos from your phone"><span class="btn-featured-icon" aria-hidden="true">▣</span>Phone upload</button>
+          </div>
+          <div class="toolbar-group" role="group" aria-label="Help">
+          <button type="button" class="btn" id="tourBtn" onclick="startGuidedTour()" title="A short tour of where everything is"><span aria-hidden="true">?</span> Tour</button>
           </div>
           <div class="toolbar-group" role="group" aria-label="Save and share">
           <button type="button" class="btn" id="undoBtn" onclick="undoCaseChange()" disabled title="Nothing to undo">Undo</button>

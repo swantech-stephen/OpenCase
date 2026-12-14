@@ -66,3 +66,19 @@ test("guided start: the notice, the case details, the complaint, AI and the tour
   await page.locator("summary", { hasText: "Case" }).first().click();
   await expect(page.getByRole("button", { name: /Guided start/ })).toBeVisible();
 });
+
+test("the Tour button replays the tour any time, and its last stop points back at the button", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Tour", exact: true }).click();
+  const bubble = page.locator(".guided-tour-bubble");
+  await expect(bubble).toContainText("Documents");
+  for (let i = 0; i < 12 && !(await bubble.textContent()).includes("Take the tour again"); i++) await bubble.getByRole("button", { name: "Next" }).click();
+  await expect(bubble).toContainText("Take the tour again");
+  await expect(page.locator("#tourBtn.guided-tour-target")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(bubble).toHaveCount(0);
+  // Also in the Case menu
+  await page.locator("summary", { hasText: "Case" }).first().click();
+  await page.getByRole("button", { name: /Tour of the screen/ }).click();
+  await expect(bubble).toContainText("Documents");
+});
