@@ -46,6 +46,12 @@ window.openPhoneUpload = async function openPhoneUpload() {
     ${hint ? `<p class="field-hint phone-qr-hint">${esc(hint)}</p>` : ""}
     ${link.canOpen ? `<button type="button" class="btn btn-primary phone-network-on">Let my phone connect</button>` : ""}
     ${link.networkOn ? `<p class="field-hint phone-network-note">Devices on your network can reach OpenCase's sign-in page. <button type="button" class="btn btn-link phone-network-off">Turn off</button></p>` : ""}
+    ${link.networkOn || (link.others || []).length ? `<details class="phone-qr-help"><summary>Phone can't open it?</summary>
+      <ul>
+        <li>Your phone must be on the same Wi-Fi as this computer (not mobile data or a guest network).</li>
+        ${(link.others || []).length ? `<li>This computer has more than one network address. Type one of these into your phone's browser instead:<ul class="phone-qr-others">${link.others.map(u => `<li><code>${esc(u)}</code></li>`).join("")}</ul></li>` : ""}
+        <li>On Windows, the firewall may be blocking it: open <strong>Windows Security → Firewall &amp; network protection → Allow an app through firewall</strong>, and tick <strong>Private</strong> for Node.js (or OpenCase). Your Wi-Fi should be set to a <strong>Private</strong> network in its settings.</li>
+      </ul></details>` : ""}
     <p class="phone-qr-status" aria-live="polite">Waiting for your phone…</p>
     <small class="field-hint">The link lasts 30 minutes and ends when you close this window.</small>`;
   const status = box.querySelector(".phone-qr-status");
