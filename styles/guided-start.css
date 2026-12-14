@@ -1,0 +1,42 @@
+/* Guided start (open-guided-start.js) and its tour (guided-tour.js) */
+.app-dialog:has(.guided-start) { width: min(640px, calc(100vw - 32px)); }
+.guided-start { min-width: 0; }
+.guided-start input, .guided-start select { max-width: 100%; box-sizing: border-box; }
+.guided-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; counter-reset: gs; }
+.guided-steps li {
+  counter-increment: gs; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-muted); background: var(--surface);
+}
+.guided-steps li::before { content: counter(gs) ". "; }
+.guided-steps li.is-current { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.guided-steps li.is-done { color: var(--text); }
+.guided-title { margin: 0 0 8px; }
+.guided-body p { margin: 0 0 10px; line-height: 1.5; }
+.guided-side { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.guided-side legend { font-weight: 600; margin-bottom: 6px; }
+.guided-option {
+  display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+.guided-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.guided-option > span { display: grid; gap: 2px; }
+.guided-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.guided-grid label > * { width: 100%; }
+.guided-grid label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.guided-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.guided-ai-status { font-weight: 600; }
+.guided-nav { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.guided-spacer { flex: 1; }
+.getting-started .getting-started-cta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+
+.guided-tour-target {
+  outline: 3px solid var(--accent) !important; outline-offset: 3px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.35); position: relative; z-index: 900; border-radius: var(--radius);
+}
+.guided-tour-bubble {
+  position: fixed; z-index: 1000; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 14px 16px;
+}
+.guided-tour-bubble h3 { margin: 2px 0 6px; font-size: 1rem; }
+.guided-tour-bubble p { margin: 0; line-height: 1.5; }
+.guided-tour-count { font-size: 0.75rem; color: var(--text-muted); }

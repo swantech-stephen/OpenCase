@@ -503,3 +503,6 @@ import './agent-tool-clip-recording.js';
 import './agent-tool-record-conflicts.js';
 import './agent-tool-visual-exhibits.js';
 import './agent-tool-efiling.js';
+import './guided-start.js';
+import './open-guided-start.js';
+import './guided-tour.js';

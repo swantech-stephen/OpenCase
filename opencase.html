@@ -97,6 +97,7 @@
           <details class="menu">
             <summary class="btn">Case</summary>
             <div class="menu-list align-left">
+              <button type="button" class="menu-item" onclick="openGuidedStart()"><span class="menu-item-title">Guided start</span><span class="menu-item-desc">Set up the case step by step, then a short tour</span></button>
               <button type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>
               <button type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
@@ -179,6 +180,10 @@
 
       <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
         <h3 id="gettingStartedTitle">Build your case in four steps</h3>
+        <div class="getting-started-cta">
+          <button type="button" class="btn btn-primary" onclick="openGuidedStart()">Guided start</button>
+          <span class="muted">A few questions to set up your case, then a short tour.</span>
+        </div>
         <ol>
           <li>Fill in the <strong>case details</strong>: court, county, parties and who is filing.</li>
           <li>Add <strong>evidence</strong> in the panel on the left. Each file becomes an exhibit.</li>
