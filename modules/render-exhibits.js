@@ -82,17 +82,18 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
         ${webCaptureHtml(exIdx, ex)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
-          <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up">${icon("up")} Up</button>
-          <button type="button" class="btn-action" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down">${icon("down")} Down</button>
-          <button type="button" class="btn-action" onclick="triggerAddPageToExhibit(${exIdx})" title="Add a page to this exhibit">${icon("plus")} Page</button>
+          <button type="button" class="btn-action btn-icon" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up" aria-label="Move exhibit up">${icon("up")}<span class="visually-hidden">Up</span></button>
+          <button type="button" class="btn-action btn-icon" onclick="moveExhibitGroup(${exIdx}, 1)" ${isLastEx ? "disabled" : ""} title="Move exhibit down" aria-label="Move exhibit down">${icon("down")}<span class="visually-hidden">Down</span></button>
+          <button type="button" class="btn-action btn-icon" onclick="triggerAddPageToExhibit(${exIdx})" title="Add a page to this exhibit" aria-label="Add a page">${icon("plus")}<span class="visually-hidden">Page</span></button>
           ${originalDownloadButtons(ex)}
           ${originalsOf(ex).length ? "" : `<button type="button" class="btn-action" onclick="attachOriginal(${exIdx})" title="This exhibit was uploaded before originals were kept: attach the original file so it can be produced as uploaded">${icon("upload")} Attach original</button>`}
           ${originalsOf(ex).length ? `<button type="button" class="btn-action" onclick="readExhibitMetadata(${exIdx})" title="Read the dates, device, author and other details stored inside the original file">${icon("info")} Read metadata</button>` : ""}
           ${ocrButtonHtml("exhibit", exIdx, ex)}
-          <button type="button" class="btn-action" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="${ex.relevance ? "Run the AI analysis again" : "Have the AI describe this exhibit and its relevance"}">${icon("refresh")} ${ex.relevance ? "Re-analyze" : "Analyze"}</button>
+          <button type="button" class="btn-action btn-icon" data-requires-ai onclick="reanalyzeExhibit(${exIdx})" title="${ex.relevance ? "Run the AI analysis again" : "Have the AI describe this exhibit and its relevance"}" aria-label="${ex.relevance ? "Re-analyze" : "Analyze"}">${icon("refresh")}<span class="visually-hidden">${ex.relevance ? "Re-analyze" : "Analyze"}</span></button>
           ${commentButtonHtml("exhibits", exIdx, ex.id)}
-          <button type="button" class="btn-action" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes">${icon("edit")} Edit</button>
-          <button type="button" class="btn-action btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit">${icon("trash")} Delete</button>
+          <span class="exhibit-toolbar-spacer"></span>
+          <button type="button" class="btn-action btn-icon" onclick="editItem('exhibits', ${exIdx})" title="Edit description and notes" aria-label="Edit">${icon("edit")}<span class="visually-hidden">Edit</span></button>
+          <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveExhibit(${exIdx})" title="Delete this exhibit" aria-label="Delete">${icon("trash")}<span class="visually-hidden">Delete</span></button>
         </div>
 
         ${ex.userDescription

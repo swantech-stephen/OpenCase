@@ -116,6 +116,7 @@ A few modules hold pure logic or data that `server.js` and `test/` also use: `ai
 - `server.js` and the tests load it with `require('./modules/ai-providers')` / `require('../modules/ai-providers')`. `package.json` has no `"type": "module"`, so Node treats `.js` files as CommonJS.
 - `case-board-worker.js` is a Web Worker script, started by `case-board-jobs.js` with `new Worker()`; it loads `case-board-layout.js` and `case-board-3d.js` with `importScripts` and is not imported in `modules/index.js`.
 - `totp.js` (two-factor sign-in codes) is server-only: it uses Node's `crypto`, is plain CommonJS and is not imported in `modules/index.js`.
+- `phone-link.js` (the address the phone upload QR code points at) is server-only in the same way: it reads this computer's network addresses with Node's `os`.
 - `filing-pdf.js` (assembles the filing PDF with pdf-lib) is server-only in the same way.
 - `present.html` (served at `/present`) is presentation mode's audience window. It loads `present-render.js` (also imported in `modules/index.js` for the presenter's preview) and `present-screen.js` (its own page script, not imported in `modules/index.js`).
 - Keep the DOM-facing part in a separate function module (for example `render-demo-cases-menu.js` fills the menu from `DemoCases.list()`).

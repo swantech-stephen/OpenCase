@@ -141,7 +141,9 @@ Select any legal text in OpenCase, such as an order on an exhibit page, a rule, 
 
 The case workspace in the middle is split into tabs, so a large case isn't one long scroll: **Overview** (actions required, documents, case details), **Chronology**, **Claims & relief**, **Discovery**, **Court & clerk** and **All** (every section, as before). Each tab shows how many items it holds, the bar stays at the top while you scroll, and arrow keys move between tabs. The tab you pick is remembered in this browser. Links that jump to something, such as a fact from the case board, a response from Actions required or a search result, switch to its tab.
 
-**Ctrl+K** (Cmd+K on a Mac) opens the command palette: type part of any command in the menus ("produce", "backup", "calendar"), a tab ("go to discovery") or a tool (case board, people, damages) and press Enter. Typing two or more letters also searches the whole case, as Ctrl+F does: exhibit and transcript text (OCR included), the chronology, counts, discovery by served number, filings, people, damages lines and case board notes. Pick a match to jump to it.
+The **Search tools and your case** box at the top of the workspace, or **Ctrl+K** (Cmd+K on a Mac), opens the command palette: type part of any command in the menus ("produce", "backup", "calendar"), a tab ("go to discovery") or a tool (case board, people, damages) and press Enter. Typing two or more letters also searches the whole case, as Ctrl+F does: exhibit and transcript text (OCR included), the chronology, counts, discovery by served number, filings, people, damages lines and case board notes. Pick a match to jump to it. Tools are also found by what they do: "geotagged" finds Map, "redaction" finds Check for bad redactions.
+
+The **«** button beside **Documents** and the **»** beside **Activity** hide those panels so the workspace gets the full width; the slim rail left behind brings each back, and the choice is remembered. In the toolbar menus, the arrow keys move between items and Home and End jump to the first and last.
 
 ### Documents
 
@@ -374,7 +376,7 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 The **Phone upload** button on the toolbar (when signed in) shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
 
-Your phone must be able to reach the server: open OpenCase by its network or public address rather than `localhost`, or set `PUBLIC_URL` on the server so the QR code uses it.
+The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices: start it with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use. The dialog tells you if the phone can't reach it yet.
 
 ## Checking photos and videos
 

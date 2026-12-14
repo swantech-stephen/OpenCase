@@ -212,7 +212,7 @@
     const tracker = optional("Deficiencies", "./deficiencies");
     if (tracker && typeof tracker.deficient === "function") {
       let bad = [];
-      try { bad = tracker.deficient(c, { today }); } catch {}
+      try { bad = tracker.deficient(c, { today, readOnly: true }); } catch {}
       if (bad.length && !gaps.length) steps.push({ id: "deficient", title: `${bad.length} of their discovery answers ${bad.length === 1 ? "is" : "are"} incomplete or evasive`, detail: "Write to them listing what's missing. If they still don't fix it, OpenCase drafts a motion to compel with each request and answer quoted.", action: { label: "Discovery deficiencies", fn: "openDeficiencies" } });
     }
 
