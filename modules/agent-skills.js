@@ -45,6 +45,10 @@
       description: "Adds voir dire questions from the mock trial's weak points and checks your strikes for missing or unlawful reasons.",
       prompt: "Prepare jury selection: add the standard voir dire questions and ones from the mock trial's weak points, then check the seat chart's strikes and tell me any that need a better reason." },
 
+    { id: "motion-builder", group: "Review the case", label: "Draft a motion", tools: ["draft_motion"],
+      description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
+      prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
+
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",

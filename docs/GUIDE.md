@@ -402,6 +402,9 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Build cards** makes three cards: your argument (a headline, the points with citations, and what you're asking the judge for), the questions the judge is likely to ask with short answers, and the exhibits to have ready.
 - Every citation must point to a real page in your case; any that don't are removed and counted. The cards are saved with the case.
 - **Print** prints the cards to take to court.
+## Motion builder
+
+**Motions & trial → Motion builder** drafts a motion to compel, to dismiss, in limine, or for summary judgment from your case. Every fact in it cites a page in the case (citations that point at nothing are left out), and it may only cite the rules and statutes in your law library for that motion; any other law the AI writes is listed for you to check. The citation check runs on the draft, which opens in the editor. The agent can do the same with `draft_motion`. Always read and fix the draft before you file it.
 
 ## Your judge
 ## Jury selection

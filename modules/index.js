@@ -484,3 +484,6 @@ import './agent-tool-deficiencies.js';
 import './agent-tool-next-steps.js';
 import './agent-tool-hearing-prep.js';
 import './agent-tool-explain.js';
+import './motion-builder.js';
+import './open-motion-builder.js';
+import './agent-tool-motion-builder.js';
