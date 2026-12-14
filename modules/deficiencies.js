@@ -11,7 +11,7 @@
 //   Deficiencies.auto(kind, item, opts)      ->  { status, reason } read from the response's wording ("" when it can't tell)
 //   Deficiencies.set(caseData, key, { status, note })
 //   Deficiencies.suggest(caseData, key, { status, reason }) / accept(caseData, key) / dismiss(caseData, key)
-//   Deficiencies.deficient(caseData, opts)   ->  rows whose status (the user's, else the automatic one) is a deficiency
+//   Deficiencies.deficient(caseData, opts)   ->  (opts.readOnly: never adds ids to the case) rows whose status (the user's, else the automatic one) is a deficiency
 //   Deficiencies.ruleFor(jurisdictionId)     ->  { compel, evasive, conference } citations
 //   Deficiencies.problemText(row)            ->  one sentence on what's wrong, for the letter and the motion
 (function (root, factory) {
@@ -72,12 +72,12 @@
     return { status: "", reason: "" };
   }
 
-  function rows(caseData, { today } = {}) {
+  function rows(caseData, { today, readOnly = false } = {}) {
     const R = resp();
     const days = R.responseDays((caseData && caseData.caseInfo) || {});
     const received = new Map();
     try { prod().status(caseData, { today }).forEach(s => received.set(s.index, s.received)); } catch { /* no productions yet */ }
-    return corr().requests(caseData).filter(r => r.ours).map(r => {
+    return corr().requests(caseData, { readOnly }).filter(r => r.ours).map(r => {
       const item = r.item;
       const st = R.statusOf(r.kind, item);
       const deadline = R.deadline({ servedOn: item.servedOn, days, responded: st !== "Pending" || !!str(item.response).trim(), today, extendedTo: item.extendedTo });
