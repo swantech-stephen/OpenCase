@@ -12,18 +12,32 @@ window.mtThem = () => `Counsel for the ${mtWord(MockTrial.otherSide(mtSide()))}`
 /** One AI call with a mock-trial reply schema */
 window.mtAsk = async function mtAsk(messages, format, title) {
   if (mockTrialUI.stop) throw new Error("Stopped.");
-  return streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, title);
+  // One signal for the run's AI calls: Stop cuts off the ones in progress (a fresh one after each stop)
+  if (!mockTrialUI.abort || mockTrialUI.abort.signal.aborted) mockTrialUI.abort = new AbortController();
+  try {
+    return await streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, title, { signal: mockTrialUI.abort.signal });
+  } catch (err) {
+    if (AiRetry.isStop(err)) throw new Error("Stopped.");
+    throw err;
+  }
 }
 
-/** Runs `fn` over `items`, as many at once as AI settings allows subagents to run */
-window.mtPool = async function mtPool(items, fn) {
-  const limits = typeof agentLimits === "function" ? agentLimits() : { parallel: 3 };
-  const atOnce = limits.parallel > 0 ? Math.min(limits.parallel, items.length) : items.length;
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.max(1, atOnce) }, async () => {
-    while (next < items.length && !mockTrialUI.stop) { const i = next++; await fn(items[i], i); }
-  }));
-}
+/**
+ * Runs `fn` over `items` in the shared subagent pool (agent-pool.js): as many at once as AI settings allows,
+ * counted with every other feature's subagents, each listed in the Subagents panel where it can be stopped.
+ */
+window.mtPool = async function mtPool(items, fn, { label = (item, i) => `Mock trial · ${item && item.name ? item.name : `#${i + 1}`}` } = {}) {
+  if (!window.agentPool) {
+    for (let i = 0; i < items.length && !mockTrialUI.stop; i++) await fn(items[i], i);
+    return;
+  }
+  const results = await Promise.allSettled(items.map((item, i) => agentPool.run(async () => {
+    if (mockTrialUI.stop) return;
+    return fn(item, i);
+  }, { label: label(item, i), group: "mock-trial", onStop: () => {} })));
+  const failed = results.find(r => r.status === "rejected");
+  if (failed && !mockTrialUI.stop) throw failed.reason;
+};
 
 window.mtTrial = function mtTrial() {
   if (!mockTrialUI.trial) {
@@ -250,8 +264,10 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
 
 window.mockTrialStop = function mockTrialStop() {
   mockTrialUI.stop = true;
+  if (mockTrialUI.abort) mockTrialUI.abort.abort();
+  if (window.agentPool) agentPool.stopGroup("mock-trial");
   const el = document.querySelector("#mockTrial .mt-progress");
-  if (el) el.textContent = "Stopping after the calls running now…";
+  if (el) el.textContent = "Stopping…";
 };
 
 window.mockTrialRunStress = async function mockTrialRunStress() {

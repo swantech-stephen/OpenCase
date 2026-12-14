@@ -42,13 +42,14 @@ window.runBriefBreakdown = async function runBriefBreakdown(ref, { onProgress = 
         tick(claim);
       })();
     }
-    return agentPool.run(async () => {
+    return agentPool.run(async job => {
       if (stopped()) { claim.note = "Stopped."; tick(claim); return; }
       claim.status = "checking";
       onProgress(`Checking: "${claim.quote.slice(0, 60)}…"`, run, claim);
       const prompt = BriefBreakdown.checkPrompt(claim, found.ref);
       try {
         const out = await browseDocuments({
+          signal: job.signal,
           system: prompt.system,
           user: prompt.user,
           answer: { name: "give_verdict", description: "Gives whether the record supports the claim, with the record page and its words.", schema: BriefBreakdown.CHECK_SCHEMA },

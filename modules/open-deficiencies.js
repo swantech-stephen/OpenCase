@@ -40,7 +40,7 @@ window.reviewDeficienciesWithAI = async function reviewDeficienciesWithAI({ keys
             "Judge only from the request and response text given. Reply in JSON." },
           { role: "user", content: `${kind} ${row.number}:\n${row.text}\n\nTheir response:\n${row.response || "(none served)"}` }
         ]
-      }, `Rating their response to ${row.label}`);
+      }, `Rating their response to ${row.label}`, { signal: job.signal });
       if (job.stopped()) return;
       if (reply && Deficiencies.STATUSES[reply.status] && Deficiencies.suggest(caseData, row.key, reply)) suggested++;
     } catch { failed++; } finally {
