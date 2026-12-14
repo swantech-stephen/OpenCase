@@ -389,6 +389,15 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Measure:** click two pins for the straight-line distance, a rough driving and walking time, and how far apart in time they were.
 - **Doesn't match** lists photos taken more than 1 km from the Location of the fact citing them, or more than 36 hours from its date.
 
+## Hearing prep
+
+**Motions & trial → Hearing prep** builds cards for a hearing on your court calendar.
+
+- Pick the hearing and, if it's about a motion you drafted, the motion.
+- **Build cards** makes three cards: your argument (a headline, the points with citations, and what you're asking the judge for), the questions the judge is likely to ask with short answers, and the exhibits to have ready.
+- Every citation must point to a real page in your case; any that don't are removed and counted. The cards are saved with the case.
+- **Print** prints the cards to take to court.
+
 ## Your judge
 
 **Motions & trial → Your judge** helps you learn how the judge on your case works.

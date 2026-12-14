@@ -35,6 +35,9 @@
     { id: "ocr", group: "Review the case", label: "Read scanned pages", tools: ["read_scanned_pages"],
       description: "Runs OCR on scanned pages that have no text yet, so search and the agent can read them.",
       prompt: "Read the scanned pages in the case that don't have text yet (OCR), then tell me which documents had scans and anything hard to read." },
+    { id: "hearing-prep", group: "Review the case", label: "Prepare for a hearing", tools: ["prepare_hearing"],
+      description: "Builds argument, likely questions and exhibit cards for your next hearing, citing only what's in the case.",
+      prompt: "Prepare me for my next hearing: build the argument card, the judge's likely questions with answers, and the exhibits to have ready, citing only pages in the case." },
 
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
