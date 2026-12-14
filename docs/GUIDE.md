@@ -303,6 +303,14 @@ An administrator can require two-factor sign-in for every account on the Admin p
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
 - **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
+## Discovery deficiencies
+
+**Case → Discovery deficiencies** lists the other side's response to each of your interrogatories, requests for production and requests for admission, rated **Complete**, **Incomplete**, **Evasive**, **Objections only** or **No response**:
+- The rating starts from the response's wording: only objections, a promise to supplement, "lacks knowledge" on an admission without saying a reasonable inquiry was made, or no response past the due date. Requests not yet due aren't flagged.
+- **Suggest ratings with AI** asks the AI to rate each one you haven't rated (one subagent per response, in the shared pool). Its ratings wait for you to **Accept** or **Dismiss**. You can always change a rating and add a note on what's missing.
+- **Draft letter** writes a meet-and-confer letter quoting each deficient request and response and saying what's wrong, and logs it in **Correspondence and conferences**.
+- **Draft motion to compel** writes the motion: the deficiencies by request, your logged conferences, and Exhibit A quoting each request and response word for word. Federal and Georgia cases cite the rule that an evasive or incomplete answer counts as no answer.
+
 ## Import messages
 
 **Evidence → Import messages** (or drop the file on the documents) reads the exports phones and social media give you:
