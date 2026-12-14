@@ -11,10 +11,12 @@ window.commandPaletteCommands = function commandPaletteCommands() {
     menu.querySelectorAll(".menu-item").forEach(btn => {
       // A titled item (the demo cases) goes by its title; an item under a heading is grouped by it
       const label = (btn.querySelector(".menu-item-title") || btn).textContent.replace(/\s+/g, " ").trim();
+      // A menu item's one-line description is searched too, so "hearsay" finds the tool that explains it
+      const detail = btn.querySelector(".menu-item-desc")?.textContent.replace(/\s+/g, " ").trim() || btn.title || "";
       let at = btn.parentElement?.id === "demoCasesMenu" ? btn.parentElement : btn;
       while (at && !at.classList?.contains("menu-heading") && !at.classList?.contains("menu-divider")) at = at.previousElementSibling;
       const group = at?.classList.contains("menu-heading") ? at.textContent.trim() : menuName;
-      if (label && !btn.disabled && !btn.closest(".hidden")) out.push({ kind: "command", label, group, run: () => btn.click() });
+      if (label && !btn.disabled && !btn.closest(".hidden")) out.push({ kind: "command", label, group, detail, run: () => btn.click() });
     });
   });
   workspaceTabList()
@@ -38,8 +40,9 @@ window.commandPaletteMatches = function commandPaletteMatches(query) {
   const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
   const all = commandPaletteCommands();
   const commands = words.length
-    ? all.filter(c => words.every(w => c.label.toLowerCase().includes(w) || c.group.toLowerCase().includes(w)))
-        .sort((a, b) => (b.label.toLowerCase().startsWith(words[0]) ? 1 : 0) - (a.label.toLowerCase().startsWith(words[0]) ? 1 : 0))
+    ? all.filter(c => words.every(w => `${c.label} ${c.group} ${c.detail || ""}`.toLowerCase().includes(w)))
+        .map(c => ({ c, score: (c.label.toLowerCase().startsWith(words[0]) ? 4 : 0) + words.filter(w => c.label.toLowerCase().includes(w)).length }))
+        .sort((a, b) => b.score - a.score).map(x => x.c)
     : all.slice(0, 12);
   const items = commands.slice(0, words.length ? 8 : 12);
   const q = String(query || "").trim();
@@ -116,7 +119,7 @@ window.renderCommandPalette = function renderCommandPalette() {
     if (item.kind === "result") lastGroup = item.group;
     const body = item.kind === "result"
       ? `<span class="command-palette-label">${esc(item.label)}</span><span class="command-palette-snippet muted">${esc(item.snippet.before)}<mark>${esc(item.snippet.match)}</mark>${esc(item.snippet.after)}</span>`
-      : `<span class="command-palette-label">${esc(item.label)}</span>${item.group ? `<span class="command-palette-group-tag muted">${esc(item.group)}</span>` : ""}`;
+      : `<span class="command-palette-text"><span class="command-palette-label">${esc(item.label)}</span>${item.detail ? `<span class="command-palette-detail muted">${esc(item.detail)}</span>` : ""}</span>${item.group ? `<span class="command-palette-group-tag muted">${esc(item.group)}</span>` : ""}`;
     return `${head}<li id="cp-${i}" role="option" class="command-palette-item is-${item.kind}${i === state.selected ? " is-selected" : ""}" aria-selected="${i === state.selected}" ${item.run ? `data-index="${i}"` : 'aria-disabled="true"'}>${body}</li>`;
   }).join("");
   p.input.setAttribute("aria-activedescendant", state.items.length ? `cp-${state.selected}` : "");
