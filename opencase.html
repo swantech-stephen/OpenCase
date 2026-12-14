@@ -96,18 +96,24 @@
               <button type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
               <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Payments</span><span class="menu-item-desc">The money trail from statements, invoices and receipts</span></button>
               <button type="button" class="menu-item" onclick="openTimeCosts()"><span class="menu-item-title">Time and costs</span><span class="menu-item-desc">For a fee petition or bill of costs</span></button>
+              <button type="button" class="menu-item" onclick="openDeficiencies()"><span class="menu-item-title">Discovery deficiencies</span><span class="menu-item-desc">Rate their responses; letter and motion to compel</span></button>
               <button type="button" class="menu-item" onclick="openCorrespondence()"><span class="menu-item-title">Correspondence and conferences</span><span class="menu-item-desc">Meet-and-confer log and certificate</span></button>
               <button type="button" class="menu-item" onclick="openSettlement()"><span class="menu-item-title">Settlement</span><span class="menu-item-desc">Offers, demand letter, mediation statement</span></button>
               <button type="button" class="menu-item account-only" onclick="openDocketWatch()"><span class="menu-item-title">Docket watch</span><span class="menu-item-desc">New filings and orders, with their deadlines</span></button>
+              <button type="button" class="menu-item" onclick="openDeadlines()"><span class="menu-item-title">Deadlines</span><span class="menu-item-desc">Every due date, the rule behind it and how it was counted</span></button>
               <button type="button" class="menu-item" onclick="exportCaseCalendar()"><span class="menu-item-title">Export deadlines to a calendar</span><span class="menu-item-desc">An .ics file for your calendar app</span></button>
             </div>
           </details>
           <details class="menu">
             <summary class="btn">Motions &amp; trial</summary>
             <div class="menu-list align-left">
+              <button type="button" class="menu-item" onclick="openBriefBreakdown()"><span class="menu-item-title">Break down their brief</span><span class="menu-item-desc">Check every claim in their motion against the record and the cases</span></button>
               <button type="button" class="menu-item" onclick="openSummaryJudgment()"><span class="menu-item-title">Summary judgment</span><span class="menu-item-desc">Undisputed facts from the proof chart</span></button>
+              <button type="button" class="menu-item" onclick="openHearingPrep()"><span class="menu-item-title">Hearing prep</span><span class="menu-item-desc">Argument, the judge's likely questions and exhibits to have open</span></button>
+              <button type="button" class="menu-item" onclick="openJurySelection()"><span class="menu-item-title">Jury selection</span><span class="menu-item-desc">Voir dire questions, seat chart and strikes</span></button>
               <button type="button" class="menu-item" onclick="openJudgeResearch()"><span class="menu-item-title">Your judge</span><span class="menu-item-desc">Past rulings, standing orders and courtroom rules</span></button>
               <button type="button" class="menu-item" onclick="openTrialExhibits()"><span class="menu-item-title">Trial exhibits</span><span class="menu-item-desc">P-1, P-2 numbering and the exhibit list</span></button>
+              <button type="button" class="menu-item" onclick="openLiveTrial()"><span class="menu-item-title">Live trial</span><span class="menu-item-desc">Witness outlines, exhibits and objections on one screen</span></button>
               <button type="button" class="menu-item" onclick="openPresenter()"><span class="menu-item-title">Present</span><span class="menu-item-desc">Exhibits on a second screen, with zoom and highlights</span></button>
               <button type="button" class="menu-item" onclick="makeJuryInstructions()"><span class="menu-item-title">Jury instructions</span><span class="menu-item-desc">Drafted element by element</span></button>
               <button type="button" class="menu-item" onclick="makeVerdictForm()"><span class="menu-item-title">Verdict form</span><span class="menu-item-desc">A question for each claim</span></button>
@@ -162,6 +168,7 @@
       </div>
 
       <div id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace sections"></div>
+      <div id="deadlineBanner" class="deadline-banner hidden" role="status" aria-live="polite"></div>
 
       <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
         <h3 id="gettingStartedTitle">Build your case in four steps</h3>
@@ -176,6 +183,14 @@
           <button type="button" class="btn" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
           <button type="button" class="btn" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
         </div>
+      </section>
+
+      <section data-workspace-tab="overview" class="output-section" id="deadlinesSection" aria-labelledby="deadlinesTitle">
+        <div class="deadlines-head">
+          <h4 id="deadlinesTitle">Deadlines</h4>
+          <button type="button" class="btn btn-small" onclick="openDeadlines()">Rules and dates</button>
+        </div>
+        <div id="deadlinesList"></div>
       </section>
 
       <section data-workspace-tab="overview" class="output-section" id="nextStepsSection" aria-labelledby="nextStepsTitle">
