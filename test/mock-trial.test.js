@@ -89,3 +89,59 @@ test("the trial record marks struck answers, and runs are saved newest first, 10
   assert.match(msgs[0].content, /leading question on direct, which this is/);
   assert.match(msgs[1].content, /QUESTION FROM THE PLAINTIFF: Isn't it true\?/);
 });
+
+test("full trial: the pool, strikes, examinations and directed verdicts are cleaned and applied", () => {
+  const c = demo();
+  const t = M.newFullTrial(c, { size: 6, rand: M.seeded(7) });
+  assert.strictEqual(t.mode, "full");
+  assert.strictEqual(t.full.venire.length, 6 + M.STRIKES * 2);
+  assert.ok(t.full.plan.some(p => p.side === "PLAINTIFF") && t.full.plan.some(p => p.side === "DEFENDANT"), "each party is called by their own side");
+  assert.ok(M.FULL_STAGES.map(s => s.id).join(",").startsWith("voir_dire,preliminary,openings,plaintiff_case,directed,defense_case,closings,charge,deliberation"));
+
+  // Strikes: at most STRIKES each, unknown names ignored, a juror struck once, then the first `seats` left are seated
+  const pool = t.full.venire;
+  const { panel, struck } = M.applyStrikes(pool, {
+    PLAINTIFF: [{ juror: pool[0].name, reason: "Distrusts lawsuits." }, { juror: "Nobody", reason: "x" }, { juror: pool[1].name, reason: "y" }, { juror: pool[2].name, reason: "too many" }],
+    DEFENDANT: [{ juror: pool[0].name, reason: "again" }, { juror: pool[3].name, reason: "Was sued once." }, { juror: pool[4].name, reason: "third" }]
+  }, 6);
+  assert.deepStrictEqual(struck.map(s => s.name), [pool[0].name, pool[1].name, pool[3].name, pool[4].name]);
+  assert.strictEqual(panel.length, 6);
+  assert.ok(!panel.some(j => struck.some(s => s.id === j.id)));
+  const strikeMsg = M.strikeMessages(c, "PLAINTIFF", pool, 6);
+  assert.match(strikeMsg[0].content, /Never strike anyone for race, sex, religion or national origin/);
+
+  // An examination: objections only from the list, sustained answers dropped, offers only of real exhibits, once each
+  const ex = M.normalizeExamination({
+    exchanges: [
+      { question: "Where were you?", objection: "", sustained: false, ruling: "", answer: "At the straw house." },
+      { question: "Isn't it true he blew it down?", objection: "leading", sustained: true, ruling: "Sustained: leading on direct.", answer: "Yes." },
+      { question: "", objection: "", sustained: false, ruling: "", answer: "ignored" }
+    ],
+    offers: [{ exhibit: "Exhibit 1", admitted: true, ruling: "Admitted." }, { exhibit: "Exhibit 1", admitted: false, ruling: "dup" }, { exhibit: "Exhibit 99", admitted: true, ruling: "made up" }]
+  }, ["Exhibit 1", "Exhibit 2"]);
+  assert.strictEqual(ex.exchanges.length, 2);
+  assert.strictEqual(ex.exchanges[1].objection, "Leading");
+  assert.strictEqual(ex.exchanges[1].answer, "");
+  assert.deepStrictEqual(ex.offers, [{ exhibit: "Exhibit 1", admitted: true, ruling: "Admitted." }]);
+  const person = M.witnesses(c)[0];
+  const direct = M.examinationMessages(c, t, person, { by: "PLAINTIFF", calledBy: "PLAINTIFF", exhibits: [{ id: "Exhibit 1", description: "Photo" }] });
+  assert.match(direct[0].content, /direct examination/);
+  assert.match(direct[1].content, /EXHIBITS NOT YET IN EVIDENCE/);
+  const cross = M.examinationMessages(c, t, person, { by: "DEFENDANT", calledBy: "PLAINTIFF", exhibits: [{ id: "Exhibit 1" }] });
+  assert.match(cross[0].content, /cross-examination/);
+  assert.doesNotMatch(cross[1].content, /EXHIBITS NOT YET IN EVIDENCE/);
+
+  // Directed verdict: only the plaintiff's claims, only granted ones leave the jury, and the tally marks them
+  const labels = M.claims(c).map(x => x.label);
+  const pClaims = M.claims(c).filter(x => x.side === "PLAINTIFF").map(x => x.label);
+  const { dismissed, rulings } = M.directedClaims(c, { rulings: [{ claim: pClaims[0], granted: true, reason: "No evidence of damages." }, { claim: "Count 99", granted: true, reason: "x" }] });
+  assert.deepStrictEqual(dismissed, [pClaims[0]]);
+  assert.strictEqual(rulings.length, 1);
+  assert.ok(!M.claims(c, dismissed).some(x => x.label === pClaims[0]));
+  assert.doesNotMatch(M.instructions(c, dismissed), new RegExp(`${pClaims[0]} \\(`));
+  const ballots = [{ name: "A", final: { votes: labels.filter(l => l !== pClaims[0]).map(l => ({ claim: l, finding: "proven", confidence: 4, reason: "" })), persuasive: [], weak: [], thoughts: "" } }];
+  const v = M.tally(c, ballots, "unanimous", dismissed);
+  assert.deepStrictEqual(v.find(x => x.claim === pClaims[0]), { claim: pClaims[0], title: v.find(x => x.claim === pClaims[0]).title, side: "PLAINTIFF", proven: 0, notProven: 0, result: "not_proven", directed: true });
+  assert.match(M.verdictLine(v), new RegExp(`${pClaims[0]} directed verdict`));
+  assert.ok(M.estimateFullCalls({ jurors: 6, witnesses: 4 }) > M.estimateCalls({ jurors: 6 }));
+});
