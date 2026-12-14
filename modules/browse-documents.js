@@ -39,7 +39,7 @@ async function aiToolCallOnce(messages, tools, signal) {
   }
   if (!res.ok) throw Object.assign(new Error(`AI model returned HTTP ${res.status}: ${text.slice(0, 200)}`), { status: res.status });
   let data;
-  try { data = JSON.parse(text); } catch { throw Object.assign(new Error("The AI model's reply couldn't be read."), { status: 502 }); }
+  try { data = JSON.parse(text); } catch { throw new Error("The AI model's reply couldn't be read."); }
   return (data && data.choices && data.choices[0] && data.choices[0].message) || { role: "assistant", content: "" };
 }
 
