@@ -72,7 +72,7 @@ async function fcRun(kinds, outside) {
               messages: FilingCheck.buildMessages(caseData, kind, idx, pages),
               temperature: 0,
               response_format: FilingCheck.buildSchema()
-            }, `Checking ${label} against the filings`);
+            }, `Checking ${label} against the filings`, { signal: job.signal });
             if (job.stopped()) return;
           }
           if (!pages.length) { state.unread++; return; }
@@ -107,6 +107,7 @@ async function fcRun(kinds, outside) {
 async function fcBrowse(kind, idx, likely, job) {
   const [system, user] = FilingCheck.buildMessages(caseData, kind, idx, []);
   const out = await browseDocuments({
+    signal: job.signal,
     system: system.content.replace("From the pages below:", "Look through the filings for it. Only the complaint, the answer and the discovery documents are filings; exhibits are not. Then report:"),
     user: user.content.trim(),
     seed: likely.map(p => p.label),

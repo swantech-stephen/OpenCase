@@ -1,8 +1,18 @@
 // Function Module: streamFetchJSON
-window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle) {
-  // Every AI call comes through here. Cloud providers go through the server (which holds the key).
-  if (aiSettings.provider !== "lmstudio") return cloudFetchJSON(payload, actionTitle);
+// Every AI call that wants a JSON answer comes through here. Cloud providers go through the server (which holds
+// the key); LM Studio is streamed into the AI log as it writes. A dropped connection, a busy server or a model
+// that goes quiet is tried again, and a reply that isn't valid JSON is asked for once more (AiRetry,
+// ai-retry.js). `opts.signal` (a subagent's, from the pool) cuts the request off when the user stops it.
+window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle, opts = {}) {
+  if (aiSettings.provider !== "lmstudio") return cloudFetchJSON(payload, actionTitle, opts);
+  const { signal = null } = opts;
+  const baseMessages = payload.messages;
+  return AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n),
+    { messages: baseMessages, signal, onRetry: text => aiRetryNote(actionTitle, text) });
+};
 
+/** One try: send, stream the reply into the AI log, and read its JSON. */
+async function lmStudioJSONOnce(payload, actionTitle, signal, attempt) {
   payload.stream = true;
   payload.model = activeAiModel();
 
@@ -11,26 +21,32 @@ window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle) {
     res = await lmStudioFetch("/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...(signal ? { signal } : {})
     });
   } catch (err) {
-    throw new Error(`Couldn't reach LM Studio at ${LM_STUDIO_URL.replace(/\/chat\/completions$/, "")}. Start its server and load a model, or change the address or provider in AI settings.`);
+    if (AiRetry.isStop(err) || (signal && signal.aborted)) throw AiRetry.stopped();
+    const e = new Error(`Couldn't reach LM Studio at ${LM_STUDIO_URL.replace(/\/chat\/completions$/, "")}. Start its server and load a model, or change the address or provider in AI settings.`);
+    e.network = true;
+    throw e;
   }
 
   if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`LM Studio HTTP ${res.status}: ${errorText}`);
+    let errorText = "";
+    try { errorText = await res.text(); } catch { /* none */ }
+    const e = new Error(`LM Studio HTTP ${res.status}: ${errorText}`);
+    e.status = res.status;
+    throw e;
   }
 
   const logDiv = document.getElementById("agentLog");
   let streamEntry = null;
   let streamContentEl = null;
-
   if (logDiv) {
     streamEntry = document.createElement("div");
     streamEntry.className = "log-entry active-stream";
     streamEntry.innerHTML = `
-      <div class="log-title">${esc(actionTitle)} <span class="pulse-dot muted">(streaming…)</span></div>
+      <div class="log-title">${esc(actionTitle)}${attempt > 1 ? ` <span class="muted">(try ${attempt})</span>` : ""} <span class="pulse-dot muted">(streaming…)</span></div>
       <div class="stream-text"></div>
       <div class="log-time">${new Date().toLocaleTimeString()}</div>
     `;
@@ -38,45 +54,39 @@ window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle) {
     streamContentEl = streamEntry.querySelector(".stream-text");
   }
 
-  const reader = res.body.getReader();
   const decoder = new TextDecoder("utf-8");
+  const sse = AiRetry.sseText();
   let fullContent = "";
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data: ")) continue;
-
-      const dataStr = trimmed.replace(/^data:\s*/, "");
-      if (dataStr === "[DONE]") continue;
-
-      try {
-        const parsedChunk = JSON.parse(dataStr);
-        const delta = parsedChunk.choices?.[0]?.delta?.content || "";
-        if (delta) {
-          fullContent += delta;
-          if (streamContentEl) {
-            streamContentEl.textContent = fullContent;
-          }
+  try {
+    if (res.body) {
+      for await (const value of AiRetry.readWithStall(res.body.getReader(), { signal })) {
+        const words = sse.push(decoder.decode(value, { stream: true }));
+        if (words) {
+          fullContent += words;
+          if (streamContentEl) streamContentEl.textContent = fullContent;
         }
-      } catch (e) {
-        // Ignore incomplete SSE chunk parses
       }
+      fullContent += sse.push(decoder.decode()) + sse.end();
+    } else {
+      const data = await res.json();
+      fullContent = data?.choices?.[0]?.message?.content || "";
     }
+  } finally {
+    streamEntry?.querySelector(".pulse-dot")?.remove();
   }
+  if (streamContentEl) streamContentEl.textContent = fullContent;
 
-  if (streamEntry) {
-    const dot = streamEntry.querySelector(".pulse-dot");
-    if (dot) dot.remove();
+  try {
+    return parseModelJSON(fullContent);
+  } catch (err) {
+    const e = new Error(`The AI's reply wasn't valid JSON (${err.message}).`);
+    e.badJson = true;
+    e.reply = fullContent;
+    throw e;
   }
-
-  return parseModelJSON(fullContent);
 }
+
+/** A line in the AI log saying a call is being tried again, and why. */
+window.aiRetryNote = function aiRetryNote(title, text) {
+  if (typeof logAI === "function") logAI(title || "AI", text);
+};

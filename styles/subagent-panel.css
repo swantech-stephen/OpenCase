@@ -54,3 +54,10 @@
 #subagentPanel .subagent-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #subagentPanel .subagent-foot { padding: 6px 12px 8px; border-top: 1px solid var(--border); text-align: right; }
 @media print { #subagentPanel { display: none; } }
+
+/* Failed subagents stay listed, with their error, until dismissed */
+#subagentPanel.has-failed .subagent-dot { background: var(--danger, #b42318); animation: none; }
+#subagentPanel .subagent-head { font-size: 0.8rem; margin: 8px 0 4px; color: var(--danger, #b42318); }
+#subagentPanel .subagent-failed .subagent-label { white-space: normal; }
+#subagentPanel .subagent-error { display: block; font-size: 0.8rem; color: var(--danger, #b42318); }
+#subagentPanel .subagent-foot { display: flex; gap: 6px; justify-content: flex-end; }

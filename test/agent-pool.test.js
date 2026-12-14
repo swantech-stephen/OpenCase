@@ -70,3 +70,37 @@ test("a failed job rejects, frees its slot and is reported to listeners", async 
   assert.ok(seen.includes("A:running"));
   assert.ok(seen.includes("B:running"));
 });
+
+test("a running job that ignores Stop is let go after the grace period: its slot frees and its caller gets undefined", async () => {
+  let fire = null;
+  const pool = AgentPool.create({ limit: () => 1, setTimer: fn => { fire = fn; } });
+  const stuck = gate();
+  let signal = null;
+  const first = pool.run(async ctx => { signal = ctx.signal; await stuck.p; return "late"; }, { label: "stuck" });
+  const second = pool.run(async () => "next", { label: "next" });
+  await tick();
+  const id = pool.list()[0].id;
+  pool.stop(id);
+  assert.equal(signal.aborted, true, "the job's signal cuts off its AI call");
+  assert.equal(pool.list()[0].state, "running");
+  fire();                               // grace period over
+  assert.equal(await first, undefined);
+  assert.equal(await second, "next");
+  stuck.open();                         // its late finish changes nothing
+  await tick();
+  assert.equal(pool.recent().filter(j => j.label === "stuck").length, 1);
+  assert.equal(pool.recent().find(j => j.label === "stuck").state, "stopped");
+});
+
+test("recent: finished jobs are kept, newest first, with a failure's error; a stop error isn't a failure", async () => {
+  const pool = AgentPool.create({ limit: () => 2, recent: 3 });
+  await pool.run(async () => 1, { label: "ok" });
+  await assert.rejects(pool.run(async () => { throw new Error("model fell over"); }, { label: "bad" }));
+  const stop = Object.assign(new Error("Stopped."), { name: "AbortError" });
+  assert.equal(await pool.run(async () => { throw stop; }, { label: "cut off" }), undefined);
+  const r = pool.recent();
+  assert.deepEqual(r.map(j => [j.label, j.state]), [["cut off", "stopped"], ["bad", "failed"], ["ok", "done"]]);
+  assert.equal(r[1].error, "model fell over");
+  await pool.run(async () => 2, { label: "more" });
+  assert.equal(pool.recent().length, 3);
+});
