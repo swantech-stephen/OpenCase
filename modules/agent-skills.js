@@ -41,6 +41,9 @@
     { id: "hearing-prep", group: "Review the case", label: "Prepare for a hearing", tools: ["prepare_hearing"],
       description: "Builds argument, likely questions and exhibit cards for your next hearing, citing only what's in the case.",
       prompt: "Prepare me for my next hearing: build the argument card, the judge's likely questions with answers, and the exhibits to have ready, citing only pages in the case." },
+    { id: "jury-selection", group: "Review the case", label: "Prepare jury selection", tools: ["jury_selection_status", "add_voir_dire_questions", "record_juror"],
+      description: "Adds voir dire questions from the mock trial's weak points and checks your strikes for missing or unlawful reasons.",
+      prompt: "Prepare jury selection: add the standard voir dire questions and ones from the mock trial's weak points, then check the seat chart's strikes and tell me any that need a better reason." },
 
     // Discovery
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
