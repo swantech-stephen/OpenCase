@@ -1,0 +1,28 @@
+/* Hearing prep cards (issue #272) */
+.hearing-prep { display: grid; gap: 10px; max-width: 760px; }
+.hearing-prep .hp-intro, .hearing-prep .hp-note { margin: 0; color: var(--text-muted); }
+.hearing-prep .hp-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.hearing-prep .hp-controls label { display: grid; gap: 4px; font-size: 0.9em; }
+.hearing-prep .hp-controls select { max-width: 320px; }
+.hp-cards { display: grid; gap: 12px; }
+.hp-card { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 12px 16px; background: var(--surface); color: var(--text); }
+.hp-card header { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8em; color: var(--text-muted); }
+.hp-card h2 { margin: 6px 0 8px; font-size: 1.1em; }
+.hp-card h3 { margin: 10px 0 4px; font-size: 1em; }
+.hp-card ol, .hp-card ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.hp-card dl { margin: 0; display: grid; gap: 2px; }
+.hp-card dt { font-weight: 600; margin-top: 6px; }
+.hp-card dd { margin: 0 0 0 12px; }
+.hp-headline { font-weight: 600; margin: 0 0 8px; }
+.hp-motion { margin: 0 0 4px; color: var(--text-muted); }
+.hp-ask { margin: 10px 0 0; }
+.hp-cites { color: var(--accent); font-size: 0.88em; white-space: nowrap; }
+.hp-exhibits { list-style: none; padding-left: 0 !important; }
+.hp-box { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--border-strong); margin-right: 6px; vertical-align: -1px; }
+#hearingPrint { display: none; }
+@media print {
+  body.printing-hearing-cards > *:not(#hearingPrint) { display: none !important; }
+  body.printing-hearing-cards #hearingPrint { display: block; }
+  body.printing-hearing-cards .hp-card { border: none; padding: 0; break-after: page; background: #fff; color: #000; font-size: 13pt; }
+  body.printing-hearing-cards .hp-cites { color: #333; }
+}
