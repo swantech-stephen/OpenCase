@@ -85,6 +85,9 @@
       prompt: "Go through their responses to our discovery requests and suggest which are incomplete, evasive or objections only, with what's missing in each." },
 
     // Producing documents
+    { id: "phone-search", group: "Producing documents", label: "Search my phone", tools: ["search_phone"],
+      description: "Reads an iPhone backup or a plugged-in Android phone; subagents find the texts and photos about the case, and you tick what to add as evidence.",
+      prompt: "Search my phone for texts and photos about this case. Open Search a phone so I can pick the phone, then tell me what it found." },
     { id: "privilege-check", group: "Producing documents", label: "Privilege check", tools: ["check_privilege"],
       description: "Lists the exhibits that may be privileged and why, so you can decide before producing.",
       prompt: "Run the privilege check and tell me which exhibits may be privileged, why, and which still need a decision." },
