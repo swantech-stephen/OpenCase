@@ -204,12 +204,12 @@
   const practice = "This is a practice mock trial for someone preparing their own case. Stay strictly within the case file and the trial record: never invent facts, documents or testimony.";
 
   /** Opening or closing for a side. `side` "ours" or "theirs". `draft` is our own speech, when we wrote it. */
-  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null, admittedPages = null, thorough = false } = {}) {
+  function speechMessages(caseData, { side, kind = "closing", record = "", admitted = null, admittedPages = null, thorough = false, trial = null } = {}) {
     const us = ourSide(caseData);
     const who = side === "ours" ? us : otherSide(us);
-    const role = `counsel for the ${ROLE_WORD[who].toLowerCase()} (${partyName(caseData, who)})`;
+    const adv = advocate(caseData, trial, who);
     return [
-      { role: "system", content: `You are ${role}. ${practice} Write the ${kind === "opening" ? "opening statement: tell the jury what the evidence will show" : "closing argument: argue from the evidence, element by element, and answer the other side's best points"}. Be persuasive and honest, in plain words a jury follows, ${thorough ? `covering every claim, element and piece of evidence that matters, however long that takes (${kind === "opening" ? "up to about 1,200" : "up to about 2,500"} words)` : `under ${kind === "opening" ? 250 : 400} words`}. Reply as JSON with "speech".` },
+      { role: "system", content: `You are ${adv.who}. ${adv.style} ${practice} Write the ${kind === "opening" ? "opening statement: tell the jury what the evidence will show" : "closing argument: argue from the evidence, element by element, and answer the other side's best points"}. Be persuasive and honest, in plain words a jury follows, ${thorough ? `covering every claim, element and piece of evidence that matters, however long that takes (${kind === "opening" ? "up to about 1,200" : "up to about 2,500"} words)` : `under ${kind === "opening" ? 250 : 400} words`}. Reply as JSON with "speech".` },
       { role: "user", content: `JURY INSTRUCTIONS:\n${instructions(caseData)}\n\n${brief(caseData, thorough ? { admitted, admittedPages, full: true, maxChars: 60000 } : { admitted, admittedPages })}${record ? `\n\nTRIAL RECORD:\n${record}` : ""}` }
     ];
   }
@@ -506,13 +506,50 @@
     return out.join("\n");
   }
 
-  const witnessSystem = (caseData, person, side) => {
+  // --- Who argues each side: a made-up attorney, or our party representing themselves (pro se) -----------------
+
+  const LAWYER_FIRST = ["Jordan", "Morgan", "Avery", "Casey", "Riley", "Quinn", "Reese", "Cameron", "Drew", "Harper", "Elliot", "Rowan"];
+  const LAWYER_LAST = ["Hale", "Whitaker", "Brennan", "Calloway", "Okafor", "Lindqvist", "Navarro", "Pemberton", "Ashford", "Delgado", "Stanton", "Vance"];
+
+  /** Two made-up attorney names, one per side, never the same; repeatable for a case unless `rand` is given */
+  function counselNames(caseData, rand) {
+    const key = `${partyName(caseData, "PLAINTIFF")}|${partyName(caseData, "DEFENDANT")}`;
+    let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const r = rand || seeded(h);
+    const pick = list => list[Math.floor(r() * list.length) % list.length];
+    const a = `${pick(LAWYER_FIRST)} ${pick(LAWYER_LAST)}`;
+    let b = a;
+    for (let i = 0; b.split(" ")[0] === a.split(" ")[0] || b.split(" ")[1] === a.split(" ")[1]; i++) b = `${LAWYER_FIRST[(LAWYER_FIRST.indexOf(a.split(" ")[0]) + 1 + i) % LAWYER_FIRST.length]} ${LAWYER_LAST[(LAWYER_LAST.indexOf(a.split(" ")[1]) + 1 + i) % LAWYER_LAST.length]}`;
+    return { PLAINTIFF: a, DEFENDANT: b };
+  }
+
+  /** Who argues `side` in this trial. Our side is pro se when trial.full.proSe; everyone else has a named attorney. */
+  function advocate(caseData, trial, side) {
+    const f = (trial && trial.full) || {};
+    const word = ROLE_WORD[side].toLowerCase();
+    const party = partyName(caseData, side);
+    if (f.proSe && side === ourSide(caseData)) {
+      return { proSe: true, name: party, label: `${party} (pro se)`, who: `${party}, the ${word}, who represents themselves (pro se)`, we: "I",
+        style: `${party} is not a lawyer and represents themselves: they speak in the first person as the ${word}, in plain everyday words, without legal jargon, while still following the court's rules.` };
+    }
+    const name = (f.counsel && f.counsel[side]) || counselNames(caseData)[side];
+    return { proSe: false, name, label: `${name}, counsel for the ${ROLE_WORD[side]}`, who: `${name}, counsel for the ${word} (who represents ${party})`, we: "We",
+      style: `${name} is a lawyer and speaks as one, never as a party.` };
+  }
+
+  /** One line naming who argues each side, for any prompt in a trial */
+  function counselLine(caseData, trial) {
+    return ["PLAINTIFF", "DEFENDANT"].map(s => { const a = advocate(caseData, trial, s); return a.proSe ? `${a.name} represents themselves (pro se).` : `${a.name} represents the ${ROLE_WORD[s].toLowerCase()}.`; }).join(" ");
+  }
+
+  const witnessSystem = (caseData, person, side, trial) => {
     const party = partyOf(caseData, person);
     const other = party ? otherSide(party) : "";
     const who = party
       ? ` ${person.name} is the ${ROLE_WORD[party].toLowerCase()} in this case. They answer only as themselves, in the first person about their own acts and knowledge; what the case file says the ${ROLE_WORD[other].toLowerCase()} (${partyName(caseData, other)}) did was done by the ${ROLE_WORD[other].toLowerCase()}, not by ${person.name}, who never admits it as their own.`
       : ` ${person.name} is not a party; they answer only about what they saw, heard or did.`;
-    return `${whoIsWho(caseData)} The lawyers speak as lawyers, never as a party: they ask about the parties by name or as "the plaintiff" and "the defendant".
+    const proSe = trial && trial.full && trial.full.proSe;
+    return `${whoIsWho(caseData)}${trial && trial.full ? ` ${counselLine(caseData, trial)}` : ""} ${proSe ? `A lawyer speaks as a lawyer, never as a party. ${partyName(caseData, ourSide(caseData))}, representing themselves, asks questions as themselves; they are still not the witness.` : "The lawyers speak as lawyers, never as a party"}: they ask about the parties by name or as "the plaintiff" and "the defendant".
 Play ${person.name}, a witness called by the ${side === "ours" ? ROLE_WORD[ourSide(caseData)].toLowerCase() : ROLE_WORD[otherSide(ourSide(caseData))].toLowerCase()}, answering in character: short, natural, only what this person would know from the witness file below.${who} If the file doesn't say, the witness says they don't know or don't remember. Witnesses called by the other side are not eager to help.`;
   };
 
@@ -522,9 +559,9 @@ Play ${person.name}, a witness called by the ${side === "ours" ? ROLE_WORD[ourSi
     const direct = trial.witnessSide === "ours";   // we question our own witness: direct; theirs: cross
     return [
       { role: "system", content: `You run three roles in a practice mock trial, applying ${evidenceRules(caseData)}. ${practice}
-1) Opposing counsel (for the ${ROLE_WORD[otherSide(us)].toLowerCase()}) objects only when a competent lawyer would (for example a leading question on ${direct ? "direct, which this is" : "direct (this is cross, so leading is allowed)"}, hearsay, speculation, relevance). Set "objection" and give the "ground" (one of: ${GROUNDS.join(", ")}), else objection false and ground "".
+1) Opposing counsel, ${advocate(caseData, trial, otherSide(us)).who}, objects only when a competent lawyer would (for example a leading question on ${direct ? "direct, which this is" : "direct (this is cross, so leading is allowed)"}, hearsay, speculation, relevance). Set "objection" and give the "ground" (one of: ${GROUNDS.join(", ")}), else objection false and ground "".
 2) The judge rules: "sustained" true or false, and "ruling" in one or two sentences citing the rule.
-3) ${witnessSystem(caseData, person, trial.witnessSide)} Give the witness's "answer" unless the objection was sustained (then "").
+3) ${witnessSystem(caseData, person, trial.witnessSide, trial)} Give the witness's "answer" unless the objection was sustained (then "").
 Reply as JSON.` },
       { role: "user", content: `${witnessFile(caseData, person)}\n\nCASE FILE:\n${brief(caseData, { maxChars: 5000 })}\n\nRECENT RECORD:\n${recordText(trial, { last: 16 }) || "(nothing yet)"}\n\nQUESTION FROM THE ${ROLE_WORD[us].toUpperCase()}: ${question}` }
     ];
@@ -536,8 +573,8 @@ Reply as JSON.` },
     const direct = trial.witnessSide === "theirs";
     return [
       { role: "system", content: `You run two roles in a practice mock trial. ${practice}
-1) Counsel for the ${ROLE_WORD[otherSide(us)].toLowerCase()}, conducting ${direct ? "direct examination of their own witness: open questions that build their case" : "cross-examination: short leading questions that pin down the witness and expose weak points in the other side's case"}. Ask one "question". Set "done" true when a good lawyer would stop (after about ${direct ? 8 : 6} questions), and then the question is "".
-2) ${witnessSystem(caseData, person, trial.witnessSide)} Give the "answer".
+1) ${advocate(caseData, trial, otherSide(us)).who}, conducting ${direct ? "direct examination of their own witness: open questions that build their case" : "cross-examination: short leading questions that pin down the witness and expose weak points in the other side's case"}. Ask one "question". Set "done" true when a good lawyer would stop (after about ${direct ? 8 : 6} questions), and then the question is "".
+2) ${witnessSystem(caseData, person, trial.witnessSide, trial)} Give the "answer".
 Reply as JSON.` },
       { role: "user", content: `${witnessFile(caseData, person)}\n\nCASE FILE:\n${brief(caseData, { maxChars: 6000 })}\n\nRECENT RECORD:\n${recordText(trial, { last: 16 }) || "(nothing yet)"}` }
     ];
@@ -606,9 +643,10 @@ Reply as JSON.` },
   function venire(size = 6, rand = Math.random) { return randomPanel(Math.min(24, size + STRIKES * 2), rand); }
 
   /** Counsel for `side` strikes jurors from the venire, giving a lawful reason for each */
-  function strikeMessages(caseData, side, pool, seats) {
+  function strikeMessages(caseData, side, pool, seats, trial = null) {
+    const adv = advocate(caseData, trial, side);
     return [
-      { role: "system", content: `You are counsel for the ${ROLE_WORD[side].toLowerCase()} (${partyName(caseData, side)}) in a practice mock trial, picking a jury of ${seats}. ${practice} Strike up to ${STRIKES} jurors you think would be least fair to your client, judging only by their life experience and attitudes. Never strike anyone for race, sex, religion or national origin. Name each juror exactly as listed and give a one-sentence reason. Reply as JSON.` },
+      { role: "system", content: `You are ${adv.who} in a practice mock trial, picking a jury of ${seats}. ${practice} Strike up to ${STRIKES} jurors you think would be least fair to ${adv.proSe ? "you" : "your client"}, judging only by their life experience and attitudes. Never strike anyone for race, sex, religion or national origin. Name each juror exactly as listed and give a one-sentence reason. Reply as JSON.` },
       { role: "user", content: `CASE: ${partyName(caseData, "PLAINTIFF")} v. ${partyName(caseData, "DEFENDANT")}. Claims: ${claims(caseData).map(c => `${c.label} ${c.title}`).join("; ") || "(none listed)"}.\n\nVENIRE:\n${pool.map(j => `${j.name}: ${personaText(j)}`).join("\n")}` }
     ];
   }
@@ -664,11 +702,12 @@ Reply as JSON.` },
       return line;
     });
     const sideWord = s => ROLE_WORD[s].toLowerCase();
+    const narrative = own && advocate(caseData, trial, by).proSe && partyOf(caseData, person) === by;
     return [
       { role: "system", content: `You run a practice mock trial, applying ${evidenceRules(caseData)}. ${practice}
-Counsel for the ${sideWord(by)} (who represents ${partyName(caseData, by)}) questions ${person.name}${partyOf(caseData, person) ? `, the ${sideWord(partyOf(caseData, person))}` : ""}. Counsel conducts the ${EXAM_STAGES[step]}, ${thorough ? `asking every question it takes to get out everything this witness can say that matters${own ? "" : " for their side"}: go topic by topic through the claims, the facts and the exhibits this witness knows about${direct ? ", and lay the foundation for and offer every exhibit they can authenticate" : ""}. Ask up to 10 questions in this reply. ${round > 1 ? `This is round ${round}: the questions already asked are in the record below, so do not repeat them; carry on where it left off. ` : ""}Set "done" true only when nothing that matters is left to ask (a lawyer who has nothing for ${step === "redirect" || step === "recross" ? "this stage" : "this witness"} asks no questions and says done); list in "remaining" the topics still to cover` : `about ${direct ? 6 : own ? 3 : 5} questions. Set "done" true and "remaining" to []`}.
-For each question: counsel for the ${sideWord(by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF")} objects only when a competent lawyer would ("objection" is the ground, one of: ${GROUNDS.join(", ")}; or ""). The judge rules ("sustained", and "ruling" in a sentence citing the rule; "" when there is no objection). The witness answers in "answer" unless the objection is sustained (then "").
-${witnessSystem(caseData, person, calledBy === ourSide(caseData) ? "ours" : "theirs")}
+${narrative ? `${person.name}, the ${sideWord(by)}, represents themselves and takes the stand in their own case.` : `${advocate(caseData, trial, by).who} questions ${person.name}${partyOf(caseData, person) ? `, the ${sideWord(partyOf(caseData, person))}` : ""}. ${advocate(caseData, trial, by).style}`}${narrative ? ` On ${step} they testify in narrative form. Each "question" is a short lead-in where they name the next topic (for example "Next I'll tell you about the payments."), and each "answer" is their testimony on it, in the first person.` : ""} The examiner conducts the ${EXAM_STAGES[step]}, ${thorough ? `asking every question it takes to get out everything this witness can say that matters${own ? "" : " for their side"}: go topic by topic through the claims, the facts and the exhibits this witness knows about${direct ? ", and lay the foundation for and offer every exhibit they can authenticate" : ""}. Ask up to 10 questions in this reply. ${round > 1 ? `This is round ${round}: the questions already asked are in the record below, so do not repeat them; carry on where it left off. ` : ""}Set "done" true only when nothing that matters is left to ask (a lawyer who has nothing for ${step === "redirect" || step === "recross" ? "this stage" : "this witness"} asks no questions and says done); list in "remaining" the topics still to cover` : `about ${direct ? 6 : own ? 3 : 5} questions. Set "done" true and "remaining" to []`}.
+For each question: ${advocate(caseData, trial, by === "PLAINTIFF" ? "DEFENDANT" : "PLAINTIFF").who} objects only when a competent lawyer would ("objection" is the ground, one of: ${GROUNDS.join(", ")}; or ""). The judge rules ("sustained", and "ruling" in a sentence citing the rule; "" when there is no objection). The witness answers in "answer" unless the objection is sustained (then "").
+${witnessSystem(caseData, person, calledBy === ourSide(caseData) ? "ours" : "theirs", trial)}
 ${offerable.length && direct ? `The examining lawyer may offer exhibits from the list below through this witness, after laying a foundation in the questions. A long exhibit (a thread of text messages, a stack of emails) need not come in whole: offer only the pages this witness can authenticate and that matter, and the judge rules page by page where it makes a difference (for example admitting the messages the witness sent or received but excluding hearsay within others). In "offers" give each exhibit id, "pages" (the page numbers offered; [] for the whole exhibit), whether the judge admits them, and the ruling (any objection, the ruling, and what foundation was missing if excluded). The same exhibit may appear in more than one offer with different pages and rulings.` : `"offers" is an empty list.`}
 Reply as JSON.` },
       { role: "user", content: `${witnessFile(caseData, person, thorough ? 20000 : 6000)}\n\nCASE FILE:\n${brief(caseData, thorough ? { maxChars: 60000, full: true } : { maxChars: 5000 })}${offerable.length && direct ? `\n\nEXHIBITS NOT YET IN EVIDENCE:\n${offerable.join("\n")}` : ""}\n\n${thorough && from >= 0 ? `THIS WITNESS'S TESTIMONY SO FAR:\n${recordText(trial, { from }) || "(nothing yet)"}` : `RECENT RECORD:\n${recordText(trial, { last: 12 }) || "(nothing yet)"}`}` }
@@ -738,7 +777,7 @@ Reply as JSON.` },
   /** A new full trial, with an empty plan for each stage */
   function newFullTrial(caseData, { size = 6, rule = "unanimous", plan, rand } = {}) {
     const t = newTrial(caseData, { mode: "full", panel: [], rule });
-    t.full = { stage: 0, size, venire: venire(size, rand), struck: [], plan: plan || defaultWitnessPlan(caseData), called: 0, rulings: [], dismissed: [], ours: { opening: "", closing: "" }, you: false, turn: null, picks: {}, doneSteps: [], thorough: true };
+    t.full = { stage: 0, size, venire: venire(size, rand), struck: [], plan: plan || defaultWitnessPlan(caseData), called: 0, rulings: [], dismissed: [], ours: { opening: "", closing: "" }, you: false, proSe: false, counsel: counselNames(caseData), turn: null, picks: {}, doneSteps: [], thorough: true };
     return t;
   }
 
@@ -778,7 +817,7 @@ Reply as JSON.` },
     speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief,
     witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
     FULL_STAGES, STRIKES, defaultWitnessPlan, venire, strikeMessages, applyStrikes, examinationMessages, normalizeExamination,
-    directedMessages, directedClaims, estimateFullCalls, whoIsWho, partyOf, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,
+    directedMessages, directedClaims, counselNames, advocate, counselLine, estimateFullCalls, whoIsWho, partyOf, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,
     newTrial, save, verdictLine
   };
 });

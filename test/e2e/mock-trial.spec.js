@@ -283,3 +283,38 @@ test("full trial, quick: one call per examination and no redirect", async ({ pag
   expect(asked.filter(a => a.name === "mock_trial_examination")).toHaveLength(witnesses * 2);
   await expect(ui.locator(".mt-transcript")).not.toContainText("Any redirect?");
 });
+
+test("full trial, pro se: our side is argued by our party in plain words, theirs by a named lawyer", async ({ page }) => {
+  const asked = [];
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    asked.push({ name, system: body.messages[0].content });
+    let out = {};
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "Members of the jury." };
+    else if (name === "mock_trial_examination") out = { exchanges: [{ question: "Q?", objection: "", sustained: false, ruling: "", answer: "A." }], offers: [], done: true, remaining: [] };
+    else if (name === "mock_trial_ballot") out = { votes: ["Count 1", "Count 2", "Count 3", "Count 4"].map(c => ({ claim: c, finding: "proven", confidence: 4, reason: "ok" })), persuasive: [], weak: [], thoughts: "" };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  const { party, theirs } = await page.evaluate(() => {
+    const t = mockTrialUI.trial, us = MockTrial.ourSide(caseData);
+    return { party: MockTrial.partyName(caseData, us), theirs: MockTrial.advocate(caseData, t, MockTrial.otherSide(us)).name };
+  });
+  await expect(ui.locator("#mtFullProSe")).not.toBeChecked();
+  await ui.locator("#mtFullProSe").check();
+  await ui.locator("#mtFullThorough").uncheck();
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 60000 });
+  await expect(ui.locator(".mt-transcript")).toContainText(`${party} (pro se)`);
+  await expect(ui.locator(".mt-transcript")).toContainText(`${theirs}, counsel for the`);
+  const ourSpeech = asked.find(a => a.name === "mock_trial_speech" && a.system.includes("represents themselves (pro se)"));
+  expect(ourSpeech, "our opening is written as the party, pro se").toBeTruthy();
+  expect(asked.filter(a => a.name === "mock_trial_examination").every(a => a.system.includes(`${party} represents themselves (pro se)`))).toBe(true);
+});
