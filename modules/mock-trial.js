@@ -3,7 +3,7 @@
 // brief each role reads, the prompts and reply schemas, the tally and the debrief. The courtroom itself is
 // open-mock-trial.js.
 //
-//   caseData.mockTrials = [{ id, at, mode: "stress" | "trial", panel, rule, closings: { ours, theirs },
+//   caseData.mockTrials = [{ id, at, mode: "full" (older runs: "stress" | "trial"), panel, rule, closings: { ours, theirs },
 //                            transcript, admitted, excluded, ballots, verdicts, debrief }]   (newest first, 10 kept)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -275,11 +275,6 @@
     };
   }
 
-  /** About how many AI calls a stress test makes, so the user can see the cost before starting */
-  function estimateCalls({ jurors = 6, draftOurs = true, deliberate = true } = {}) {
-    return 1 + (draftOurs ? 1 : 0) + jurors * (deliberate ? 2 : 1);
-  }
-
   // --- The courtroom (stage 2) --------------------------------------------------------------------------------
 
   const GROUNDS = ["Leading", "Hearsay", "Relevance", "Speculation", "Lack of foundation", "Asked and answered", "Argumentative", "Compound question", "Calls for a narrative", "Lack of personal knowledge",
@@ -405,7 +400,6 @@
     const rows = list.map(k => { const t = pageText(ex.pages[k - 1]); return `   p${k}: ${t ? clip(t, words) : "(no text)"}`; });
     return rows.join("\n") + (list.length < (only || []).length || (!only && n > maxPages) ? `\n   … ${n} pages in all` : "");
   }
-  const PHASES = ["opening", "evidence", "closing", "jury"];
 
   /** People who can be called as witnesses: everyone in People except counsel, plus the parties from the case details */
   const ALIAS = /^(?:a\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|fka|formerly known as|d\.?\s*\/?\s*b\.?\s*\/?\s*a\.?|dba|doing business as|n\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|nka|now known as)\b\.?[\s:]*/i;
@@ -743,11 +737,11 @@ Reply as JSON.` },
   }
 
   return {
-    DISCLAIMER, ATTITUDES, GROUNDS, PHASES, SCHEMAS, KEEP,
+    DISCLAIMER, ATTITUDES, GROUNDS, SCHEMAS, KEEP,
     parseParties, groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
     seeded, normalizeJuror, randomPanel, attitudeText, personaText,
     ourSide, otherSide, partyName, claims, evidenceRules, instructions, brief,
-    speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief, estimateCalls,
+    speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief,
     witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
     FULL_STAGES, STRIKES, defaultWitnessPlan, venire, strikeMessages, applyStrikes, examinationMessages, normalizeExamination,
     directedMessages, directedClaims, estimateFullCalls, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,

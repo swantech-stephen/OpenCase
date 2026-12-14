@@ -240,4 +240,4 @@ window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", d
 window.caseSearchState = { open: false, query: "", results: null, rows: [], selected: 0, more: {}, timer: null, returnFocus: null, panel: null };
 
 // Mock trial (issue #247): the open run, which tab shows, and whether AI calls are running
-window.mockTrialUI = { tab: "stress", trial: null, running: false, stop: false, status: {}, viewing: null };
+window.mockTrialUI = { tab: "full", trial: null, running: false, stop: false, status: {}, viewing: null };

@@ -73,7 +73,6 @@ test("the tally follows the verdict rule, and the debrief finds what to strength
   assert.deepEqual(d.switched.map(s => [s.name, s.to]), [["B", "not_proven"]]);
   assert.deepEqual(d.unsure.map(s => s.name), ["B"]);
   assert.equal(M.verdictLine(v), "Count 1 proven 2–1");
-  assert.equal(M.estimateCalls({ jurors: 6 }), 14);
 });
 
 test("the trial record marks struck answers, and runs are saved newest first, 10 kept", () => {
@@ -143,7 +142,7 @@ test("full trial: the pool, strikes, examinations and directed verdicts are clea
   const v = M.tally(c, ballots, "unanimous", dismissed);
   assert.deepStrictEqual(v.find(x => x.claim === pClaims[0]), { claim: pClaims[0], title: v.find(x => x.claim === pClaims[0]).title, side: "PLAINTIFF", proven: 0, notProven: 0, result: "not_proven", directed: true });
   assert.match(M.verdictLine(v), new RegExp(`${pClaims[0]} directed verdict`));
-  assert.ok(M.estimateFullCalls({ jurors: 6, witnesses: 4 }) > M.estimateCalls({ jurors: 6 }));
+  assert.ok(M.estimateFullCalls({ jurors: 6, witnesses: 4 }) > M.estimateFullCalls({ jurors: 6, witnesses: 2 }));
 });
 
 test("objection grounds: a bare 'Objection' never becomes the ground; wording and rule numbers map to the ground", () => {

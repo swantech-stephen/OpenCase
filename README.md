@@ -96,9 +96,9 @@ Each exhibit keeps its **chain of custody**: the original file, its checksum, wh
 
 ## Rehearse the trial before it happens
 
-**Mock trial** puts your case in front of a panel of AI jurors, each with a background and their own view of lawsuits and proof. Run a quick **jury stress test**, step into the **courtroom** yourself, or watch a **full trial** from start to finish: jury selection with strikes, openings, every witness on direct and cross with objections, rulings and exhibits, the motion for directed verdict, closings, the judge's charge and deliberations. Then read a debrief of what to strengthen.
+**Mock trial** puts your case in front of a panel of AI jurors, each with a background and their own view of lawsuits and proof. Run a **full trial** from start to finish: jury selection with strikes, openings, every witness on direct, cross, redirect and recross with objections, rulings and exhibits admitted page by page, the motion for directed verdict, closings, the judge's charge and deliberations. Watch the AI argue both sides, or argue yours yourself. Then read a debrief of what to strengthen.
 
-![Mock trial: a jury box of AI jurors with their attitudes, ready for a stress test](docs/screenshots/mock-trial.png)
+![Mock trial: a jury box of AI jurors with their attitudes, ready for trial](docs/screenshots/mock-trial.png)
 
 On the day, **live trial** mode runs on a laptop or tablet in the courtroom: witness outlines, exhibits admitted so far, an objection cheat sheet with the rule for each, and notes of what each witness actually said. **Jury selection** and **hearing prep** cards get you ready for the rest.
 
