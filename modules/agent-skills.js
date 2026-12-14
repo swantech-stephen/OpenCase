@@ -8,6 +8,12 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const SKILLS = [
     // Review the case
+    { id: "deadlines", group: "Review the case", label: "Check deadlines", tools: ["list_deadlines", "set_service"],
+      description: "Lists every deadline with the rule behind it, records how their papers were served from the certificates of service, and says what is due first.",
+      prompt: "Check our deadlines: list them, read the certificate of service on any of their discovery that has no service date or method recorded and record it, then tell me what is due first and the rule behind each date." },
+    { id: "brief", group: "Review the case", label: "Break down their brief", tools: ["break_down_brief"],
+      description: "Checks every claim in the other side's motion or brief against the record and the cited cases, and drafts a response outline.",
+      prompt: "Break down their brief in [Discovery 1]: check every claim of fact against the record and every claim of law against its citations, then give me the response outline." },
     { id: "analyze", group: "Review the case", label: "Analyze case", chip: true, tools: ["reanalyze_exhibit"],
       description: "Reviews every exhibit, re-analyzes thin or unclear ones, and sums up what the evidence shows and what's missing.",
       prompt: "Analyze the case: review every exhibit, re-analyze any whose description is missing, thin or unclear, focusing on what matters for our claims and defenses, then summarize what the evidence shows and what is still missing." },
@@ -96,6 +102,11 @@
     { id: "board-suggest", group: "Case board", label: "Suggest connections for a card", tools: ["suggest_board_connections"],
       description: "Presses ⇄ on a card: links its #tags, then asks about every other card, one subagent per batch.",
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
+
+    // At trial
+    { id: "live-trial", group: "At trial", label: "Log what happened in court", tools: ["log_trial_event", "trial_day_report"],
+      description: "Records testimony notes, objections with their rulings and exhibits admitted, and reads back a trial day.",
+      prompt: "Log this from court: [Smith testified she never saw the invoice; our hearsay objection was sustained; P-3 admitted]." },
 
     // People, depositions, damages
     { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
