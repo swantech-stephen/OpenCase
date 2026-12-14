@@ -1414,12 +1414,51 @@ const phoneSession = (token) => {
 };
 setInterval(() => { for (const [t, s] of phoneUploads) if (s.expires < Date.now()) phoneUploads.delete(t); }, 60 * 1000).unref();
 
+// Phone access on the local network: a server started on loopback only (the default) can also listen on this
+// computer's network address, so a phone on the same Wi-Fi reaches it, without a restart. Turned on with the
+// button in the phone upload window (only from this computer), remembered in app_settings, and turned off again there.
+let lanServer = null;
+let lanHost = '';
+const loopbackListen = () => /^(localhost|127\.|::1$)/i.test(HOST);
+const fromThisComputer = req => PhoneLink.isLoopback(String(req.socket.remoteAddress || '').replace(/^::ffff:/, ''));
+function startLanListener() {
+  return new Promise((resolve, reject) => {
+    if (!loopbackListen()) return resolve(HOST);
+    if (lanServer) return resolve(lanHost);
+    const ip = PhoneLink.lanAddress();
+    if (!ip) return reject(new Error('This computer isn\'t connected to a network. Connect to Wi-Fi and try again.'));
+    const srv = require('http').createServer(app);
+    srv.once('error', err => reject(new Error(err.code === 'EADDRINUSE' ? `Another program is using ${ip}:${PORT}.` : err.code === 'EACCES' ? `This computer didn't allow listening on ${ip}:${PORT}.` : err.message)));
+    srv.listen(PORT, ip, () => { lanServer = srv; lanHost = ip; console.log(`OpenCase also reachable on your network at http://${ip}:${PORT}`); resolve(ip); });
+  });
+}
+function stopLanListener() {
+  if (lanServer) { lanServer.close(); lanServer.closeAllConnections?.(); }
+  lanServer = null; lanHost = '';
+}
+const setPhoneNetwork = on => dbRun(`INSERT INTO app_settings (key, value) VALUES ('phone_network', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [on ? '1' : '0']);
+
+app.post('/api/phone-network', requireAuth, async (req, res) => {
+  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Turn on phone access from the computer OpenCase runs on.' });
+  try {
+    const ip = await startLanListener();
+    await setPhoneNetwork(true);
+    res.json({ on: true, address: `http://${ip}:${PORT}` });
+  } catch (err) { res.status(409).json({ error: err.message }); }
+});
+app.delete('/api/phone-network', requireAuth, async (req, res) => {
+  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Turn off phone access from the computer OpenCase runs on.' });
+  stopLanListener();
+  await setPhoneNetwork(false).catch(() => {});
+  res.json({ on: false });
+});
+
 app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
   const token = crypto.randomBytes(16).toString('hex');
   phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], total: 0 });
-  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: HOST });
-  res.json({ token, url: `${link.base}/phone/${token}`, reachable: link.reachable, loopbackOnly: !!link.loopbackOnly, noNetwork: !!link.noNetwork, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
+  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST });
+  res.json({ token, url: `${link.base}/phone/${token}`, reachable: link.reachable, loopbackOnly: !!link.loopbackOnly, canOpen: !!link.loopbackOnly && fromThisComputer(req), networkOn: !!lanHost, noNetwork: !!link.noNetwork, expiresAt: Date.now() + PHONE_MS, maxFiles: PHONE_MAX_FILES });
 });
 
 // The workspace that opened the link: what has arrived since `after`, one file's bytes, and closing the link
@@ -2110,4 +2149,8 @@ if (process.env.SMTP_URL) {
 
 app.listen(PORT, HOST, () => {
   console.log(`OpenCase running at http://localhost:${PORT}`);
+  // Phone access was turned on before: listen on the network address again
+  db.get(`SELECT value FROM app_settings WHERE key = 'phone_network'`, [], (err, row) => {
+    if (!err && row && row.value === '1') startLanListener().catch(e => console.warn('Phone access on the network is off:', e.message));
+  });
 });

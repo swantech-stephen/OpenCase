@@ -31,7 +31,9 @@ window.openPhoneUpload = async function openPhoneUpload() {
   qr.make();
   // The server swaps localhost for this computer's network address; say so when the phone still can't reach it.
   const hint = link.loopbackOnly
-    ? "Your phone can't reach OpenCase yet: the server only accepts connections from this computer. Restart it with HOST=0.0.0.0 (or set PUBLIC_URL), and make sure your phone is on the same Wi-Fi."
+    ? (link.canOpen
+      ? "Your phone can't reach OpenCase yet: right now it only accepts connections from this computer. Press the button to let devices on your Wi-Fi reach it (they still have to use this link or sign in), and make sure your phone is on the same Wi-Fi."
+      : "Your phone can't reach OpenCase yet: the server only accepts connections from the computer it runs on. Turn on phone access there, or restart it with HOST=0.0.0.0 (or set PUBLIC_URL), and make sure your phone is on the same Wi-Fi.")
     : link.noNetwork || link.reachable === false
       ? "This address only works on this computer. Connect to Wi-Fi, or set PUBLIC_URL on the server, so your phone can reach it."
       : "";
@@ -42,9 +44,30 @@ window.openPhoneUpload = async function openPhoneUpload() {
     <div class="phone-qr-code" aria-label="QR code for the upload link">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>
     <div class="phone-qr-url">${esc(link.url)}</div>
     ${hint ? `<p class="field-hint phone-qr-hint">${esc(hint)}</p>` : ""}
+    ${link.canOpen ? `<button type="button" class="btn btn-primary phone-network-on">Let my phone connect</button>` : ""}
+    ${link.networkOn ? `<p class="field-hint phone-network-note">Devices on your network can reach OpenCase's sign-in page. <button type="button" class="btn btn-link phone-network-off">Turn off</button></p>` : ""}
     <p class="phone-qr-status" aria-live="polite">Waiting for your phone…</p>
     <small class="field-hint">The link lasts 30 minutes and ends when you close this window.</small>`;
   const status = box.querySelector(".phone-qr-status");
+  // Phone access on the network (server.js): turning it on or off closes this window and opens a fresh link
+  let reopen = false;
+  const network = async (method, btn) => {
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/phone-network", { method });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
+      reopen = method === "POST";
+      notify(method === "POST" ? `Phone access is on: ${out.address}` : "Phone access on the network is off.", "info");
+      const dlg = box.closest("dialog");
+      if (dlg) dlg.querySelector("button[value='close']")?.click();
+    } catch (err) {
+      btn.disabled = false;
+      notify(`Couldn't change phone access: ${err.message}`, "error");
+    }
+  };
+  box.querySelector(".phone-network-on")?.addEventListener("click", ev => network("POST", ev.currentTarget));
+  box.querySelector(".phone-network-off")?.addEventListener("click", ev => network("DELETE", ev.currentTarget));
   let next = 0, added = 0, busy = false, done = false;
   const poll = async () => {
     if (busy || done) return;
@@ -74,4 +97,5 @@ window.openPhoneUpload = async function openPhoneUpload() {
   clearInterval(timer);
   fetch(`/api/phone-upload/${link.token}`, { method: "DELETE" }).catch(() => {});
   if (added) notify(`Added ${added} file${added === 1 ? "" : "s"} from your phone.`, "info");
+  if (reopen) openPhoneUpload();
 };
