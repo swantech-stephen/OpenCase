@@ -292,6 +292,7 @@
 @import "./styles/comments.css";
 @import "./styles/toolbar-groups.css";
 @import "./styles/toolbar-featured.css";
+@import "./styles/deadlines.css";
 @import "./styles/duplicate-files.css";
 @import "./styles/ai-auto-run.css";
 @import "./styles/agent-limits.css";
@@ -314,5 +315,8 @@
 @import "./styles/list-order.css";
 @import "./styles/subagent-panel.css";
 @import url('./styles/filing-check.css');
+@import "./styles/brief-breakdown.css";
+@import "./styles/live-trial.css";
+@import "./styles/deficiencies.css";
 @import "./styles/hearing-prep.css";
 @import "./styles/phone-layout.css";

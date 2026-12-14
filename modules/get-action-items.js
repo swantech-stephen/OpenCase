@@ -149,7 +149,10 @@
 
     const entries = waiting.map(({ item, index, number }) => {
       const servedOn = servedOnOf(item, spec.kind, data);
-      const due = dueInfo(servedOn, days, today, extendedToOf(item, spec.kind, data));
+      // Extra days for the way it was served (mail and the like) where the court's rule adds them (issue #273)
+      const jurisdictions = typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions;
+      const extra = item.serviceMethod && jurisdictions ? jurisdictions.serviceExtra(jurisdictions.forCase(data), String(item.serviceMethod)) : null;
+      const due = dueInfo(servedOn, days + (extra ? extra.days : 0), today, extendedToOf(item, spec.kind, data));
       return {
         index,
         label: itemLabel(spec, item, number, index, roman),
