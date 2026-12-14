@@ -42,3 +42,31 @@ test("a 2,000-page case renders quickly and draws pages as they near the screen"
   await expect(target).toBeInViewport();
   await expect(target.locator("img")).toHaveAttribute("src", /^blob:/);
 });
+
+test("a very large case board draws quickly and the agent's starting context stays model-sized", async ({ page }) => {
+  test.setTimeout(180_000);
+  await openApp(page);
+  const r = await page.evaluate(() => {
+    startEmptyCase();
+    caseData.documents = Array.from({ length: 200 }, (_, e) => ({ id: `Exhibit ${e + 1}`, userDescription: `Exhibit number ${e + 1}`, tags: ["Evidence"], pages: [{ rawText: `Exhibit ${e + 1}` }] }));
+    caseData.timeline = Array.from({ length: 1500 }, (_, i) => ({ date: "2026-01-01", event: `Fact ${i + 1}: the adjuster inspected the roof and wrote a report about the leak ${"word ".repeat(30)}`, status: "Pending" }));
+    normalizeCaseData();
+    const cards = [];
+    for (let i = 1; i <= 300; i++) cards.push(CaseBoard.cardForRef(caseData, `Fact ${i}`).card);
+    for (let i = 1; i <= 150; i++) cards.push(CaseBoard.cardForRef(caseData, `Exhibit ${i}`).card);
+    for (let i = 0; i < 600; i++) CaseBoard.connect(caseData, cards[i % 300].id, cards[300 + (i * 7) % 150].id, "supports");
+    openCaseBoard();
+    const t = performance.now();
+    renderCaseBoard();
+    document.body.offsetHeight;
+    const ms = Math.round(performance.now() - t);
+    closeCaseBoard();
+    const ctx = buildCaseChatContext();
+    return { ms, ctx: ctx.length, note: /more facts not shown/.test(ctx) };
+  });
+  // About 4.8 s before the change (the card catalog was rebuilt for every card)
+  expect(r.ms).toBeLessThan(1500);
+  // 1,500 facts would be about 250 KB; the summary keeps to its budget and points the agent at read_case_items
+  expect(r.ctx).toBeLessThan(50_000);
+  expect(r.note).toBe(true);
+});

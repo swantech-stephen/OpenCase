@@ -121,9 +121,29 @@
     return out;
   }
 
+  // describe() is called for every card on the board, and the catalog is built from the whole case: building it
+  // once per card made a 450-card board take seconds. The index is kept for the rest of the current task, and
+  // rebuilt sooner if any list in the case changes length.
+  let catalogMemo = null;
+  function catalogShape(caseData) {
+    const b = boardOf(caseData);
+    return [counts(caseData).length, events(caseData).length, docs().exhibits(caseData).length, listOf(caseData, "interrogatories").length,
+      listOf(caseData, "documentRequests").length, people().kept(caseData).length, b.elements.length, b.notes.length, caseData.partyRole].join("|");
+  }
+  function catalogItem(caseData, type, key) {
+    const shape = catalogShape(caseData);
+    if (!catalogMemo || catalogMemo.data !== caseData || catalogMemo.shape !== shape) {
+      const index = new Map(catalog(caseData).map(c => [`${c.type}\u0000${c.key}`, c]));
+      catalogMemo = { data: caseData, shape, index };
+      const clear = () => { catalogMemo = null; };
+      if (typeof queueMicrotask === "function") queueMicrotask(clear); else Promise.resolve().then(clear);
+    }
+    return catalogMemo.index.get(`${type}\u0000${key}`);
+  }
+
   /** What a card shows: { exists, label, title, detail, status } (status: a fact's admit/deny, an element's proof). */
   function describe(caseData, card) {
-    const item = catalog(caseData).find(c => c.type === card.type && c.key === card.key);
+    const item = catalogItem(caseData, card.type, card.key);
     if (!item) return { exists: false, label: CARD_TYPES[card.type] ? CARD_TYPES[card.type].label : "Card", title: "(deleted from the case)", detail: "" };
     const out = { exists: true, label: item.label, title: item.title, detail: "" };
     if (card.type === "event") {

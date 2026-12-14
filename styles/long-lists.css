@@ -1,0 +1,8 @@
+/* Very large cases: the browser skips laying out and painting list items that are off screen until they scroll
+   near view, so a case with thousands of facts and hundreds of exhibits stays quick to draw and scroll.
+   An item being edited is always drawn in full. */
+#workspace .timeline-item:not(.is-editing),
+#workspace #documentList .exhibit-card:not(.is-editing) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}

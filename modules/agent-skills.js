@@ -32,7 +32,7 @@
     { id: "tag", group: "Review the case", label: "Tag documents", tools: ["tag_document"],
       description: "Reads the documents and tags them by what they are (lease, invoice, photo, correspondence…).",
       prompt: "Tag every document by what it is (for example lease, invoice, photo, correspondence, notice), reusing the case's existing tags where they fit." },
-    { id: "look-through", group: "Review the case", label: "Look through the documents", tools: ["list_documents", "outline_document", "read_pages", "find_in_documents"],
+    { id: "look-through", group: "Review the case", label: "Look through the documents", tools: ["list_documents", "outline_document", "read_pages", "find_in_documents", "read_case_items"],
       description: "Lists the documents by title, skims the likely ones page by page and reads the pages that matter, like a person at a file cabinet. Works with any format.",
       prompt: "Look through the documents and find [what you're looking for]. Tell me which document and page it's on, and quote it." },
     { id: "ocr", group: "Review the case", label: "Read scanned pages", tools: ["read_scanned_pages"],
