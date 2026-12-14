@@ -11,15 +11,30 @@
 <body class="phone-upload">
   <main>
     <h1>Send to OpenCase</h1>
-    <p class="phone-upload-lead">Photos, videos and PDFs you send here are added to the case open on your computer as evidence.</p>
+    <p class="phone-upload-lead">Photos, videos and PDFs you send here are added to the case open on your computer as evidence. Journal entries go into the case's incident journal.</p>
     <label class="phone-upload-button phone-upload-primary">Take a photo
       <input type="file" id="phoneCamera" accept="image/*" capture="environment" hidden>
     </label>
     <label class="phone-upload-button">Choose photos or files
       <input type="file" id="phonePick" accept="image/*,video/*,audio/*,application/pdf" multiple hidden>
     </label>
+    <details class="phone-journal" id="phoneJournal">
+      <summary class="phone-upload-button">Write a journal entry</summary>
+      <form id="phoneJournalForm" class="phone-journal-form">
+        <p class="phone-upload-note">Write down what happened while it's fresh. The entry is time-stamped when it reaches your computer.</p>
+        <label>What happened <textarea name="text" rows="6" required></textarea></label>
+        <label>When <input type="datetime-local" name="at"></label>
+        <label>Where <input type="text" name="where" autocomplete="off"></label>
+        <label>Who was there <input type="text" name="who" placeholder="Names, separated by commas" autocomplete="off"></label>
+        <label class="phone-upload-button">Attach photos, video or a voice note
+          <input type="file" id="phoneJournalFiles" accept="image/*,video/*,audio/*" multiple hidden>
+        </label>
+        <ul id="phoneJournalAttached" class="phone-upload-list"></ul>
+        <button type="submit" class="phone-upload-button phone-upload-primary">Save entry</button>
+      </form>
+    </details>
     <ul id="phoneSent" class="phone-upload-list" aria-live="polite"></ul>
-    <p class="phone-upload-note">This link works for 30 minutes and only accepts files. Close the window on your computer to end it sooner.</p>
+    <p class="phone-upload-note">This link works for 30 minutes and only accepts files and journal entries. Close the window on your computer to end it sooner.</p>
   </main>
   <script src="/phone-upload-page.js"></script>
 </body>

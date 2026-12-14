@@ -16,3 +16,11 @@ body.phone-upload { margin: 0; font-family: system-ui, -apple-system, "Segoe UI"
 .phone-qr-code svg { width: 220px; height: 220px; }
 .phone-qr-url { font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; user-select: all; }
 .phone-qr-status { font-weight: 600; }
+
+/* The journal entry form on the phone page (#313) */
+.phone-journal summary { list-style: none; }
+.phone-journal summary::-webkit-details-marker { display: none; }
+.phone-journal-form { display: grid; gap: 10px; }
+.phone-journal-form label:not(.phone-upload-button) { display: grid; gap: 4px; font-weight: 600; font-size: 0.95rem; }
+.phone-journal-form input:not([type=file]), .phone-journal-form textarea { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; box-sizing: border-box; }
+.phone-journal-form button { width: 100%; font: inherit; font-weight: 600; }

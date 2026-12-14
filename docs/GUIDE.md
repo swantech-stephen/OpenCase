@@ -389,6 +389,16 @@ The **Phone upload** button on the toolbar (when signed in) shows a QR code. Sca
 
 The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices. If it doesn't yet, the dialog says so and shows **Let my phone connect**: press it and OpenCase also listens on this computer's network address, with no restart, and remembers that next time (**Turn off** in the same dialog stops it). Devices on your network then see OpenCase's sign-in page, and only the upload link works without signing in. You can also start the server with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use.
 
+## Incident journal
+
+**Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.
+
+- **Writing from your phone:** on the phone upload page, press **Write a journal entry**. Attach photos, video or a voice note, then **Save entry**. It reaches the case while the phone upload window on your computer is open.
+- **Time-stamped and fingerprinted:** each entry records when it was saved and a SHA-256 fingerprint of its contents. Editing an entry keeps the earlier version and shows **Edited**; an entry changed outside the journal shows **Changed!**.
+- **Add to chronology** turns an entry into a chronology fact that cites its attachments as exhibits.
+- **Filter and print:** filter by dates or a person and press **Print the log** for a printable table with each entry's fingerprint and edits.
+- The chat agent can read the journal, add an entry you describe, and add entries to the chronology.
+
 ## Search a phone
 
 **Evidence → Search a phone** reads a phone on the computer OpenCase runs on and finds the texts and photos about your case. Nothing on the phone is changed, and nothing is added to the case until you tick it.
