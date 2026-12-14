@@ -1,0 +1,226 @@
+// Rules-aware deadlines (issue #273): every paper served on us starts a clock under the case's court rules. The
+// response period comes from the jurisdiction (Jurisdictions), extra days for the way it was served (mail and
+// the like, only where the rule is on record), and a due date on a weekend or court holiday moves to the next
+// court day (ClerkDates). Warnings start two weeks out, not on the day.
+//
+// Pure logic with no DOM code, shared by the browser (window.DeadlineRules), the agent tool and the tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.DeadlineRules = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const isNode = typeof module === "object" && module.exports;
+  const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
+  const clerkDates = () => (isNode ? require("./clerk-dates") : self.ClerkDates);
+  const actionItems = () => (isNode ? require("./get-action-items") : self.ActionItems);
+  const partySide = () => (isNode ? require("./party-side") : self.PartySide);
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  /** Warnings start this many days before a deadline, and get louder at each step */
+  const WARN_DAYS = [14, 7, 3, 1];
+
+  /** How a paper can be served on us. Which of these add days depends on the court's rules. */
+  const METHODS = [
+    { id: "hand", label: "By hand or in person" },
+    { id: "electronic", label: "Electronically (e-filing system or email)" },
+    { id: "mail", label: "By mail" },
+    { id: "clerk", label: "Left with the clerk" },
+    { id: "consented", label: "Another way we agreed to" }
+  ];
+  const METHOD_IDS = METHODS.map(m => m.id);
+
+  /** The discovery kinds as the lists name them, with the rule key in Jurisdictions and a plain name */
+  const KINDS = {
+    interrogatories: { rule: "interrogatories", noun: "interrogatories" },
+    documentRequests: { rule: "rfp", noun: "requests for production" },
+    timeline: { rule: "rfa", noun: "requests for admission" },
+    admissions: { rule: "rfa", noun: "requests for admission" }
+  };
+
+  const str = (v) => String(v == null ? "" : v);
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const toUtc = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  const fromUtc = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const addDays = (iso, n) => fromUtc(toUtc(iso) + n * DAY_MS);
+  const daysBetween = (from, to) => Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const pretty = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+
+  function todayIso(now = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  /** "YYYY-MM-DD" from a date string the case may hold, or "" */
+  function isoOf(value) {
+    const text = str(value).trim();
+    if (ISO.test(text)) return text;
+    if (!text) return "";
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? "" : fromUtc(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+  }
+
+  const methodId = (m) => (METHOD_IDS.includes(str(m)) ? str(m) : "");
+  const methodLabel = (m) => (METHODS.find(x => x.id === m) || {}).label || "";
+
+  /**
+   * Extra days for the way a paper was served: { days, cite } when the court's rule adds them, { days: 0 } when
+   * it adds none (hand, electronic), and { days: 0, unknown: true } when the method may add days but this court's
+   * rule is not on record, so the user is told to check.
+   */
+  function extraFor(caseData, method) {
+    const m = methodId(method);
+    if (!m || m === "hand" || m === "electronic") return { days: 0 };
+    const J = jurisdictions();
+    const j = J.forCase(caseData);
+    const rule = J.serviceExtra(j, m);
+    if (rule) return rule;
+    const known = J.isSet(caseData) && j.rules.serviceExtra;
+    return known ? { days: 0 } : { days: 0, unknown: true };
+  }
+
+  /** The response period for a kind of paper: { days, cite }. "answer" is the answer to the complaint. */
+  function periodFor(caseData, kind) {
+    const J = jurisdictions();
+    const j = J.forCase(caseData);
+    if (kind === "answer") {
+      const days = J.answerDays(j);
+      return { days, cite: (j.rules.answer && j.rules.answer.cite) || "" };
+    }
+    const spec = KINDS[kind];
+    return { days: actionItems().responseDays(caseData), cite: (spec && j.rules[spec.rule] && j.rules[spec.rule].cite) || "" };
+  }
+
+  /**
+   * Counts a deadline: { due, counted, rolled, reason, days, extra, steps } or null without a valid served date
+   * or period. `steps` explains the count in plain words with each rule cited.
+   */
+  function compute({ servedOn, days, cite = "", extra = { days: 0 }, method = "", extendedTo = "" }) {
+    const served = isoOf(servedOn);
+    if (!served || !Number.isInteger(days) || days <= 0) return null;
+    const extraDays = extra && extra.days > 0 ? extra.days : 0;
+    const extended = isoOf(extendedTo);
+    const counted = extended || addDays(served, days + extraDays);
+    const roll = clerkDates().rollToCourtDay(counted);
+    const steps = [`Served ${pretty(served)}${method ? ` (${methodLabel(method).toLowerCase()})` : ""}.`];
+    if (extended) steps.push(`Extended to ${pretty(extended)}.`);
+    else {
+      steps.push(`${plural(days, "day")} to respond${cite ? ` (${cite})` : ""}.`);
+      if (extraDays) steps.push(`Plus ${plural(extraDays, "day")} because it was served ${method === "mail" ? "by mail" : "that way"}${extra.cite ? ` (${extra.cite})` : ""}.`);
+      else if (extra && extra.unknown) steps.push("Some courts add days for this way of service; this court's rule isn't on record here, so check it.");
+    }
+    if (roll.rolled) steps.push(`${pretty(counted)} is ${roll.reason}, so it moves to the next court day.`);
+    steps.push(`Due ${pretty(roll.date)}.`);
+    return { due: roll.date, counted, rolled: roll.rolled, reason: roll.reason || "", days, extra: extraDays, steps };
+  }
+
+  /** "overdue", "today", then 1, 3, 7 or 14 for the nearest warning step reached, or null when further out */
+  function warnLevel(daysLeft) {
+    if (daysLeft == null) return null;
+    if (daysLeft < 0) return "overdue";
+    if (daysLeft === 0) return "today";
+    const step = WARN_DAYS.slice().reverse().find(d => daysLeft <= d);
+    return step == null ? null : step;
+  }
+
+  function whenText(daysLeft) {
+    if (daysLeft < 0) return `${plural(-daysLeft, "day")} overdue`;
+    if (daysLeft === 0) return "due today";
+    return `due in ${plural(daysLeft, "day")}`;
+  }
+
+  /** True when we are the defendant, so the complaint was served on us */
+  const weDefend = (caseData) => partySide().ourSide(caseData && caseData.partyRole) === partySide().DEFENDANT;
+
+  /**
+   * Every deadline the case holds, soonest first: our answer to the complaint, our responses to the discovery the
+   * other side served (one per kind and served date), and deadlines on the clerk calendar. Each is
+   * { id, type, kind, title, due, daysLeft, level, when, rule, steps, servedOn, method, count, done }.
+   */
+  function list(caseData, { now = new Date() } = {}) {
+    if (!caseData || typeof caseData !== "object") return [];
+    const today = typeof now === "string" ? now : todayIso(now);
+    const out = [];
+    const push = (entry) => {
+      const daysLeft = entry.done ? null : daysBetween(today, entry.due);
+      out.push({ ...entry, daysLeft, level: entry.done ? null : warnLevel(daysLeft), when: entry.done ? "done" : whenText(daysLeft) });
+    };
+
+    // Our answer to the complaint
+    const info = caseData.caseInfo || {};
+    if (weDefend(caseData) && isoOf(info.complaintServedOn)) {
+      const period = periodFor(caseData, "answer");
+      const result = period.days ? compute({ servedOn: info.complaintServedOn, days: period.days, cite: period.cite, extendedTo: info.answerExtendedTo }) : null;
+      if (result) {
+        push({
+          id: "answer", type: "answer", kind: "answer", title: "Our answer to the complaint",
+          due: result.due, rule: period.cite, steps: result.steps, servedOn: isoOf(info.complaintServedOn),
+          method: "", count: 1, done: !!info.answerFiled
+        });
+      } else {
+        out.push({ id: "answer", type: "answer", kind: "answer", title: "Our answer to the complaint", due: "", daysLeft: null, level: null,
+          when: "unknown", rule: "", steps: ["The answer period for this court isn't on record here. Check the rules or the summons."],
+          servedOn: isoOf(info.complaintServedOn), method: "", count: 1, done: !!info.answerFiled });
+      }
+    }
+
+    // Our responses to their discovery: one deadline per kind, served date and way of service
+    for (const kind of ["interrogatories", "documentRequests", "timeline"]) {
+      const items = Array.isArray(caseData[kind]) ? caseData[kind] : [];
+      const groups = new Map();
+      items.forEach((item, index) => {
+        if (!item || typeof item !== "object" || !partySide().isTheirs(item, caseData.partyRole)) return;
+        if (!partySide().awaitingResponse(kind, item)) return;
+        const servedOn = isoOf(item.servedOn);
+        if (!servedOn) return;
+        const method = methodId(item.serviceMethod);
+        const key = `${servedOn}|${method}|${isoOf(item.extendedTo)}`;
+        if (!groups.has(key)) groups.set(key, { servedOn, method, extendedTo: isoOf(item.extendedTo), indexes: [] });
+        groups.get(key).indexes.push(index);
+      });
+      for (const g of groups.values()) {
+        const period = periodFor(caseData, kind);
+        const extra = extraFor(caseData, g.method);
+        const result = compute({ servedOn: g.servedOn, days: period.days, cite: period.cite, extra, method: g.method, extendedTo: g.extendedTo });
+        if (!result) continue;
+        const n = g.indexes.length;
+        const noun = KINDS[kind].noun;
+        push({
+          id: `${kind}-${g.servedOn}-${g.method || "unknown"}`, type: "response", kind,
+          title: `Our response to ${n === 1 ? `1 of their ${noun}` : `${n} of their ${noun}`}`,
+          due: result.due, rule: [period.cite, extra.cite].filter(Boolean).join("; "), steps: result.steps,
+          servedOn: g.servedOn, method: g.method, count: n, indexes: g.indexes, done: false,
+          ...(kind === "timeline" ? { warning: "Requests for admission not answered in time may be deemed admitted." } : {})
+        });
+      }
+    }
+
+    // Deadlines on the clerk calendar (from orders and notices)
+    const events = Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [];
+    events.forEach((e, index) => {
+      if (!e || !ISO.test(str(e.date))) return;
+      if (!/deadline|due|response|file by|brief/i.test(`${str(e.type)} ${str(e.title)}`)) return;
+      if (daysBetween(today, e.date) < -30) return;
+      push({
+        id: `clerk-${index}`, type: "court", kind: "clerk", title: str(e.title) || str(e.type) || "Court deadline",
+        due: e.date, rule: "", servedOn: "", method: "", count: 1, done: !!e.done,
+        steps: [e.sourceDocName ? `From ${e.sourceDocName}${e.sourcePage ? `, page ${e.sourcePage}` : ""}.` : "On the clerk calendar."]
+      });
+    });
+
+    return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  }
+
+  /** The open deadlines that should warn now (within WARN_DAYS[0] days, or overdue), soonest first */
+  function warnings(caseData, opts) {
+    return list(caseData, opts).filter(d => !d.done && d.level != null);
+  }
+
+  /** One line for a deadline: "Our answer to the complaint: due in 3 days (Mar 4, 2026)" */
+  function line(d) {
+    if (!d.due) return `${d.title}: due date unknown`;
+    return `${d.title}: ${d.when} (${pretty(d.due)})${d.rule ? `, ${d.rule}` : ""}`;
+  }
+
+  return { WARN_DAYS, METHODS, METHOD_IDS, methodLabel, extraFor, periodFor, compute, warnLevel, list, warnings, line, pretty, isoOf };
+});

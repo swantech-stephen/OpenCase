@@ -68,7 +68,9 @@
         rfa:            { cite: "O.C.G.A. § 9-11-36", limit: null },
         // Deemed-admitted wording used in requests for admission
         rfaDeemed:      { cite: "O.C.G.A. § 9-11-36(a)(2)" },
-        discoveryResponse: { days: 30, defendantAfterServiceDays: 45 }
+        discoveryResponse: { days: 30, defendantAfterServiceDays: 45 },
+        // Extra days when a paper is served by mail (O.C.G.A. § 9-11-6(e), from memory); e-service is not covered here
+        serviceExtra: { mail: { days: 3, cite: "O.C.G.A. § 9-11-6(e)" } }
       },
       // Statutes the pleading and AI drafts cite by name. Null means "say nothing specific".
       pleading: {
@@ -118,7 +120,9 @@
         rfp:            { cite: "Fla. R. Civ. P. 1.350", limit: null },
         rfa:            { cite: "Fla. R. Civ. P. 1.370", limit: null },
         rfaDeemed:      { cite: "Fla. R. Civ. P. 1.370(a)" },
-        discoveryResponse: { days: 30, defendantAfterServiceDays: 45 }
+        discoveryResponse: { days: 30, defendantAfterServiceDays: 45 },
+        // Extra days when a paper is served by mail (Fla. R. Gen. Prac. & Jud. Admin. 2.514(b), from memory)
+        serviceExtra: { mail: { days: 5, cite: "Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)" } }
       },
       pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
       conferral: null,
@@ -264,7 +268,9 @@
         rfp:            { cite: "Fed. R. Civ. P. 34", limit: null },
         rfa:            { cite: "Fed. R. Civ. P. 36", limit: null },
         rfaDeemed:      { cite: "Fed. R. Civ. P. 36(a)(3)" },
-        discoveryResponse: { days: 30, defendantAfterServiceDays: null }
+        discoveryResponse: { days: 30, defendantAfterServiceDays: null },
+        // Fed. R. Civ. P. 6(d): 3 days for mail, leaving it with the clerk, or other means consented to; none for e-service
+        serviceExtra: { mail: { days: 3, cite: "Fed. R. Civ. P. 6(d)" }, clerk: { days: 3, cite: "Fed. R. Civ. P. 6(d)" }, consented: { days: 3, cite: "Fed. R. Civ. P. 6(d)" } }
       },
       pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
       conferral: null,
@@ -388,6 +394,15 @@
     return Number.isInteger(days) && days > 0 ? days : null;
   }
 
+  /**
+   * Extra days added to a response period when the paper was served by `method` ("mail", "clerk", "consented"),
+   * as { days, cite }; null when the rule adds none or is not on record for this court.
+   */
+  function serviceExtra(j, method) {
+    const rule = j.rules.serviceExtra && j.rules.serviceExtra[method];
+    return rule && Number.isInteger(rule.days) && rule.days > 0 ? { days: rule.days, cite: rule.cite } : null;
+  }
+
   /** Days to respond to discovery; 30 when the rule is not known */
   function responseDays(j) {
     const days = j.rules.discoveryResponse && j.rules.discoveryResponse.days;
@@ -412,6 +427,6 @@
     DEFAULT_ID, NEUTRAL_RULES, DEFAULT_RESPONSE_DAYS, JURISDICTIONS,
     find, get, forInfo, forCase, isSet, list,
     courtTypes, courtFor, validCourtType, allowsJury, courtCaps, headerLines, usesDistrict, fileNoLabel,
-    cite, citeOr, limit, answerDays, responseDays, statute, pleadingCite, caseDescription, aCase
+    cite, citeOr, limit, answerDays, responseDays, serviceExtra, statute, pleadingCite, caseDescription, aCase
   };
 });

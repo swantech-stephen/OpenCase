@@ -27,6 +27,7 @@ Every fact in the chronology can cite exhibit pages: type `#` to pick one, and t
 - **Case law** searches court opinions through CourtListener (Free Law Project).
 - The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
 - Response due dates that land on a weekend or a court holiday move to the next court day, as O.C.G.A. § 1-3-1(d)(3) and Fed. R. Civ. P. 6(a) provide, and the due date says so ("moved from Jul 4, 2026, a Saturday"). Holidays are the U.S. federal holidays; check your court's own closures.
+- **Deadlines** (on the overview tab, and **Case → Deadlines**) lists every due date with the rule behind it and how it was counted: our answer to the complaint (enter the date the complaint was served on you), our responses to their discovery (from the date served under each request), and deadlines on the clerk calendar. Choose how each batch was served: where the court's rule adds days for service by mail (Fed. R. Civ. P. 6(d), O.C.G.A. § 9-11-6(e), Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)), they're added and cited; elsewhere you're told to check. A banner on every tab warns two weeks ahead, then louder at 7, 3 and 1 days and once overdue. In Agent mode, **Check deadlines** lists them and records service from the certificates of service.
 - **Case → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to OpenCase. Importing a newer export updates those entries instead of adding copies.
 
 ### Every page, full size
@@ -386,6 +387,15 @@ For a video exhibit, play or seek to a moment and press **Capture frame**: the s
 - **Summarize with AI** explains how the judge has ruled, citing only the rulings you saved, and points out what the standing orders require.
 
 Searching needs the server's `COURTLISTENER_TOKEN`, the same as case-law search.
+
+## Break down their brief
+
+**Motions & trial → Break down their brief** reads the other side's motion or brief (upload it as a document first) and lists every claim it makes:
+- **Claims of fact** are each checked against your record by a subagent, which looks through the exhibits, discovery, the complaint and the answer. Each shows **Supported**, **Contradicted by the record** or **Not in the record**, with the page it was checked against and that page's words. A quote that isn't word for word on a page the subagent read is never used.
+- **Claims of law** go through the citation check: **Citation problem** (a case not found, or the name or year doesn't match), **No authority cited**, or **Citations check out** (still read them: a real case can be cited for something it doesn't say).
+- **Copy response outline** gives you a starting outline: their facts the record contradicts, their facts with no support, their law with problems, and what to concede or distinguish.
+
+Breakdowns are saved with the case. In Agent mode, **Break down their brief** does the same and gives you the outline in the chat.
 
 ## Mock trial
 
