@@ -22,7 +22,7 @@ AgentTools.register({
     const saved = [];
     if (Array.isArray(args.save) && args.save.length) {
       const changes = r.hunks.filter(h => h.type !== "same" && !(h.type === "moved" && !h.a.words));
-      ctx.claimEdit();
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       for (const n of args.save) { const h = changes[n - 1]; if (h) saved.push(saveComparisonFact(h, r.labelA, r.labelB)); }
     }
     return { result: { ...sum, changes: sum.changes.map((c, i) => ({ n: i + 1, ...c })), saved }, step: `Compared ${r.labelA} with ${r.labelB}: ${sum.changes.length + sum.more} change${sum.changes.length + sum.more === 1 ? "" : "s"}${saved.length ? `, saved ${saved.filter(s => !s.error).length}` : ""}` };

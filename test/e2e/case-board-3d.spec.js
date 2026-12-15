@@ -114,7 +114,8 @@ test("turn the case board in 3D to untangle crossing lines", async ({ page }) =>
   // Saved with the case
   await page.evaluate(() => writeCaseToBrowser());
   await page.reload();
-  await page.waitForFunction(() => window.caseData && window.renderAll);
+  // The saved case loads after the page does: wait for it, not just for the app
+  await page.waitForFunction(() => window.caseData && window.renderAll && (caseData.timeline || []).length === 3);
   await page.evaluate(() => openCaseBoard());
   await expect(board).toHaveClass(/is-3d/);
   await expect(board.getByLabel("What sets each card's depth")).toHaveValue("date");

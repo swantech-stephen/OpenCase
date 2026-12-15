@@ -67,7 +67,7 @@ test("interview builds the case from answers, only what's added goes in, and the
 
   // The chat agent: read the question, pass on the person's answer, add what it suggested
   const r = await page.evaluate(async () => {
-    const ctx = { caseData, inPool: false, claimEdit: () => true, fail: e => ({ error: e }) };
+    const ctx = { caseData, inPool: false, claimEdit: () => null, fail: e => ({ error: e }) };
     const tool = AgentTools.get("case_interview");
     const read = await tool.run({ action: "read" }, ctx);
     const ans = await tool.run({ action: "answer", answer: "It was about 8 in the morning and I was inside." }, ctx);

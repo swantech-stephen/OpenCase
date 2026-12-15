@@ -18,13 +18,49 @@
 
   // Addresses the server must not be made to fetch (its own machine and private networks)
   function isPrivateAddress(ip) {
-    const a = String(ip || "").toLowerCase();
-    if (/^::ffff:/.test(a)) return isPrivateAddress(a.slice(7));
-    if (a === "::1" || a === "::" || /^f[cd]/.test(a) || /^fe[89ab]/.test(a)) return true;
+    const a = String(ip || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
     const m = a.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-    if (!m) return false;
-    const [x, y] = [Number(m[1]), Number(m[2])];
-    return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || x >= 224;
+    if (m) {
+      const [x, y] = [Number(m[1]), Number(m[2])];
+      return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || x >= 224;
+    }
+    if (!a.includes(":")) return true;          // not an address we understand: refuse
+    const groups = ipv6Groups(a);
+    if (!groups) return true;
+    // An IPv4 address carried inside IPv6 (::ffff:1.2.3.4, ::1.2.3.4, 64:ff9b::1.2.3.4) is judged as that IPv4 address
+    const zeros = n => groups.slice(0, n).every(g => g === 0);
+    const v4 = () => `${groups[6] >> 8}.${groups[6] & 255}.${groups[7] >> 8}.${groups[7] & 255}`;
+    if ((zeros(5) && (groups[5] === 0xffff || groups[5] === 0)) || (groups[0] === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every(g => g === 0))) {
+      if (zeros(7) && groups[7] <= 1) return true; // :: and ::1
+      return isPrivateAddress(v4());
+    }
+    // Only global unicast (2000::/3) is public; everything else is local, private, multicast or reserved
+    return (groups[0] & 0xe000) !== 0x2000;
+  }
+
+  // "2001:db8::1" -> 8 numbers, or null if it isn't IPv6
+  function ipv6Groups(a) {
+    let s = a, tail = [];
+    const dotted = s.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+    if (dotted) {
+      const p = dotted[2].split(".").map(Number);
+      if (p.some(n => n > 255)) return null;
+      tail = [(p[0] << 8) | p[1], (p[2] << 8) | p[3]];
+      s = dotted[1].endsWith("::") ? dotted[1] : dotted[1].slice(0, -1);
+    }
+    const halves = s.split("::");
+    if (halves.length > 2) return null;
+    const part = h => (h ? h.split(":") : []).map(x => (/^[0-9a-f]{1,4}$/.test(x) ? parseInt(x, 16) : NaN));
+    const head = part(halves[0]), back = halves.length === 2 ? part(halves[1]) : [];
+    const need = 8 - tail.length;
+    let groups;
+    if (halves.length === 2) {
+      const fill = need - head.length - back.length;
+      if (fill < 0) return null;
+      groups = [...head, ...Array(fill).fill(0), ...back, ...tail];
+    } else groups = [...head, ...tail];
+    if (groups.length !== 8 || groups.some(n => Number.isNaN(n))) return null;
+    return groups;
   }
 
   const uuid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-4000-8000-000000000000".replace(/0/g, () => Math.floor(Math.random() * 16).toString(16)));

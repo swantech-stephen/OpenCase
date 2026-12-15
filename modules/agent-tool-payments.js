@@ -22,7 +22,7 @@
     guide: "find_payments fills the payment trail from the exhibits' text; then list_payments.",
     run: async (args, ctx) => {
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const added = findPaymentsInExhibits();
       return { result: { added: added.length }, step: { text: `Found ${added.length} payment line${added.length === 1 ? "" : "s"} in the exhibits` } };
     }
@@ -40,7 +40,7 @@
     guide: "add_payments_to_damages moves proven payments into Damages; only money the user paid because of the other side's conduct.",
     run: async (args, ctx) => {
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const added = addPaymentsToDamages(args.ids || [], args.category || "Out-of-pocket");
       return { result: { added: added.map(l => `${l.description} ${Damages.money(l.amount)} (${l.cite})`) }, step: { text: `Added ${added.length} line${added.length === 1 ? "" : "s"} to Damages` } };
     }

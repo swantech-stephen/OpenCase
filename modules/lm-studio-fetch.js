@@ -47,6 +47,14 @@ window.lmStudioFetch = async function lmStudioFetch(path, init = {}) {
     const i = LmStudioPool.pick(list, state, { skip: tried });
     if (i < 0) {
       if (LmStudioPool.allDown(list, state, { skip: tried })) {
+        // Every server was marked down by earlier requests, but this one hasn't tried any: try again the server
+        // that went down first, rather than refusing every request for a minute after a brief outage.
+        const untried = list.map((_, k) => k).filter(k => !tried.includes(k));
+        if (!lastError && untried.length) {
+          const k = untried.reduce((a, b) => (state.downUntil[b] < state.downUntil[a] ? b : a));
+          state.downUntil[k] = 0;
+          continue;
+        }
         throw lastError || new TypeError(`Couldn't reach any LM Studio server (${list.map(s => s.base).join(", ")}).`);
       }
       // All busy: wait for one to finish (or for a skipped one to come back)

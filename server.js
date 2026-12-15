@@ -1349,8 +1349,10 @@ const dnsLookup = require('dns').promises.lookup;
 const CAPTURE_MAX_BYTES = 15 * 1024 * 1024;
 const captureAllowPrivate = () => process.env.CAPTURE_ALLOW_PRIVATE === '1';
 async function captureAddress(host) {
-  const { address } = await dnsLookup(host);
-  if (WebCapture.isPrivateAddress(address) && !captureAllowPrivate()) {
+  // Every address the name has, so a name with one public and one private record can't slip through
+  const all = await dnsLookup(host, { all: true });
+  const address = all[0] && all[0].address;
+  if (!address || (all.some(r => WebCapture.isPrivateAddress(r.address)) && !captureAllowPrivate())) {
     const e = new Error('That address is on a private network, so the server won\'t fetch it.'); e.status = 400; throw e;
   }
   return address;

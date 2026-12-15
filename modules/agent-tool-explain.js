@@ -48,7 +48,7 @@
     run: async (args, ctx) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(args.date || ""))) return ctx.fail("date must be YYYY-MM-DD.");
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const added = addExplainedDeadline({ kind: "date", what: String(args.what || "Deadline"), date: args.date, quote: String(args.quote || "") }, { source: args.source || "" });
       return {
         result: { added, note: added ? "On the court calendar." : "Already on the calendar." },

@@ -45,7 +45,7 @@ AgentTools.register({
       items.push({ doc: d.doc, pages: Appeals.parsePages(it.pages) });
     }
     if (!items.length) return ctx.fail(`None of these documents is in the case: ${unknown.join(", ")}.`);
-    ctx.claimEdit();
+    { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
     const { entries, total } = addToAppealRecord(items);
     return {
       result: { record: entries.map(e => ({ tab: e.tab, document: e.label, pages: `R. ${e.from}-${e.to}` })), recordPages: total, unknown },

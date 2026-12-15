@@ -44,7 +44,7 @@ test("fill a court form from the case and save the filled PDF", async ({ page })
   // The agent's tool reads the same form and saves into the same draft
   const out = await page.evaluate(async () => {
     const tool = AgentTools.get("fill_court_form");
-    const ctx = { caseData, claimEdit: () => true, fail: e => ({ error: e }) };
+    const ctx = { caseData, claimEdit: () => null, fail: e => ({ error: e }) };
     const read = await tool.run({ form: "summons" }, ctx);
     const saved = await tool.run({ form: "Summons", values: { "Hearing time": "10:30 AM" } }, ctx);
     return { blank: read.result.fields.filter(f => f.from === "blank").map(f => f.name), saved: saved.result, value: caseData.courtForms[0].values["Hearing time"] };

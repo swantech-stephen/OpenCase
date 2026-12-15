@@ -19,7 +19,7 @@
     run: async (args, ctx) => {
       if (!MotionBuilder.MOTIONS[args.motion]) return ctx.fail(`Unknown motion "${args.motion}". Choose: ${Object.keys(MotionBuilder.MOTIONS).join(", ")}.`);
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const out = await draftMotion(args.motion, { focus: args.focus || "", outside: ctx.inPool });
       return {
         result: { title: out.title, facts: out.facts, sections: out.sections, citationsLeftOut: out.dropped, lawToCheck: out.unoffered,

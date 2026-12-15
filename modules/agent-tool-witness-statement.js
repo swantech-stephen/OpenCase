@@ -23,7 +23,7 @@ AgentTools.register({
         questions: s.questions.map((q, i) => ({ n: i + 1, question: q.q, answer: q.a || "" })),
         paragraphs: s.paragraphs.map((p, i) => ({ n: i + 2, text: p.text })) }, step: `Read ${person.name}'s statement` };
     }
-    if (!ctx.claimEdit()) return ctx.fail("The limit on changes for this message is reached.");
+    { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
     const s = read();
     if (args.action === "answer") {
       const done = [];

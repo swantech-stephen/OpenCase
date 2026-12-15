@@ -31,7 +31,7 @@ AgentTools.register({
       fields.witness = p.id;
     }
     let b;
-    if (Object.keys(fields).length) { ctx.claimEdit(); b = setExhibitFoundation(found.doc.id, fields); }
+    if (Object.keys(fields).length) { { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); } b = setExhibitFoundation(found.doc.id, fields); }
     else b = ExhibitFoundation.build(caseData, found.doc);
     return {
       result: { exhibit: found.doc.id, type: b.typeLabel, authentication: b.authRule, witness: b.witness ? b.witness.name : null, steps: b.steps.map(s => ({ step: s.text, rule: s.rule, done: s.done })), questions: b.questions, hearsay: b.hearsay.filter(h => h.chosen).map(h => h.label)[0] || null, gaps: b.gaps, note: b.rulesNote || undefined },

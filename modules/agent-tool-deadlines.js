@@ -35,7 +35,7 @@ AgentTools.register({
   run: async (args, ctx) => {
     if (args.kind === "complaint") {
       if (!args.servedOn && args.answerFiled === undefined) return ctx.fail("Give servedOn or answerFiled.");
-      ctx.claimEdit();
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       const changed = setComplaintServed({ servedOn: args.servedOn, answerFiled: args.answerFiled });
       renderAll();
       const d = DeadlineRules.list(caseData).find(x => x.id === "answer");
@@ -54,7 +54,7 @@ AgentTools.register({
       if (!indexes.length) return ctx.fail("None of those numbers match their requests.");
     } else return ctx.fail("Give deadline or numbers.");
     if (!args.method && !args.servedOn) return ctx.fail("Give method or servedOn.");
-    ctx.claimEdit();
+    { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
     const changed = setDeadlineService(kind, indexes, { method: args.method, servedOn: args.servedOn });
     renderAll();
     const after = DeadlineRules.list(caseData).filter(d => d.indexes && d.indexes.some(i => indexes.includes(i)));

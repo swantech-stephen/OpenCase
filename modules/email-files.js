@@ -109,6 +109,20 @@
     return Number.isFinite(t) ? new Date(t).toISOString() : "";
   }
 
+  /** The date as the sender's clock showed it, with its offset: "Mon, 3 Mar 2025 21:30 -0500" -> "2025-03-03T21:30-05:00".
+   *  Converting to UTC instead would put an evening email on the next day. */
+  function writtenDate(s) {
+    const raw = String(s || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const t = Date.parse(raw);
+    if (!Number.isFinite(t)) return "";
+    const z = raw.match(/([+-])(\d{2}):?(\d{2})$/);
+    const mins = z ? (z[1] === "-" ? -1 : 1) * (Number(z[2]) * 60 + Number(z[3])) : 0;
+    const d = new Date(t + mins * 60000);
+    const pad = n => String(n).padStart(2, "0");
+    const off = `${mins < 0 ? "-" : "+"}${pad(Math.floor(Math.abs(mins) / 60))}:${pad(Math.abs(mins) % 60)}`;
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}${off}`;
+  }
+
   function parseEml(bytes) {
     const raw = latin1(bytes);
     const [head] = splitHead(raw);
@@ -118,7 +132,7 @@
     const header = k => decodeWords(decodeBytes(binary(h[k] || ""), "utf-8"));
     return {
       from: header("from"), to: header("to"), cc: header("cc"),
-      date: isoDate(h.date), subject: header("subject"),
+      date: isoDate(h.date), local: writtenDate(h.date), subject: header("subject"),
       text: (acc.texts.join("\n\n") || acc.htmls.map(htmlToText).join("\n\n")).replace(/\r\n/g, "\n").trim(),
       attachments: acc.attachments
     };
@@ -247,5 +261,5 @@
     return fields;
   }
 
-  return { isEmail, parse, parseEml, parseMsg, pageText, metadataFields, decodeWords, htmlToText };
+  return { isEmail, parse, parseEml, writtenDate, parseMsg, pageText, metadataFields, decodeWords, htmlToText };
 });

@@ -16,7 +16,7 @@
       const person = People.list(caseData).find(p => String(p.name || "").toLowerCase() === want) || People.list(caseData).find(p => String(p.name || "").toLowerCase().includes(want));
       if (!want || !person) return ctx.fail(`No one called "${args.person}" in People.`);
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       let out;
       try { out = await checkPersonRecords(person.id, { outside: ctx.inPool }); } catch (err) { return ctx.fail(err.message); }
       const byId = id => (person.records || []).find(r => r.id === id) || {};

@@ -66,7 +66,8 @@ window.openGuidedStart = async function openGuidedStart() {
     return `
       <p>Your case is set up. From here you can add papers and evidence, enter facts and dates, and organize discovery, all in one place.</p>
       <p class="muted">You can open this guide again from Case → Guided start.</p>
-      <div class="guided-choices"><button type="button" class="btn btn-primary" data-tour>Show me around</button></div>`;
+      <p>No papers yet? <strong>Case interview</strong> asks you about what happened, one question at a time, and turns your answers into facts, people and evidence to collect.</p>
+      <div class="guided-choices"><button type="button" class="btn btn-primary" data-tour>Show me around</button> <button type="button" class="btn" data-interview>Tell me what happened</button></div>`;
   };
 
   const readAnswers = () => {
@@ -126,6 +127,7 @@ window.openGuidedStart = async function openGuidedStart() {
       draw();
     });
     on("[data-tour]", () => { finish("tour"); setTimeout(() => startGuidedTour(), 50); });
+    on("[data-interview]", () => { finish("interview"); setTimeout(() => openCaseInterview(), 50); });
     const first = wrap.querySelector(".guided-body input, .guided-body select, [data-next], [data-finish]");
     if (first) first.focus();
   };

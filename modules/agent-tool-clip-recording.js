@@ -27,7 +27,7 @@
       const r = AvClip.range(start, end, ex.pages[pageIndex].media.duration);
       if (r.error) return ctx.fail(r.error);
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const out = await makeClip(ex, { pageIndex, start: r.start, end: r.end, captions: args.captions !== false });
       return {
         result: { exhibit: out.exhibit.id, fileName: out.fileName, captions: out.captions, certificate: out.certificate },

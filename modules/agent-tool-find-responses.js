@@ -53,7 +53,7 @@
         const entry = { number: r.number, state: job ? job.state : "stopped" };
         if (job && job.state === "found") {
           Object.assign(entry, { status: job.suggestion.status || "", response: clip(job.suggestion.response, 400), page: job.suggestion.page || "" });
-          if (args.accept && !r.item.filed && !ctx.claimEdit()) {
+          if (args.accept && !r.item.filed && ctx.claimEdit() == null) {
             ResponseFinder.apply(caseData, kind, r.idx, job.suggestion);
             responseFinderJobs.delete(r.item);
             entry.accepted = true;

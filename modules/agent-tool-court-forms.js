@@ -21,7 +21,7 @@ AgentTools.register({
     if (args.values && Object.keys(args.values).length) {
       const unknown = Object.keys(args.values).filter(n => !p.form.fields.some(f => f.name === n));
       if (unknown.length) return ctx.fail(`These aren't fields of ${p.form.title}: ${unknown.join(", ")}`);
-      ctx.claimEdit();
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       const merged = { ...CourtForms.valuesOf(p.rows), ...args.values };
       saveCourtFormValues(p.form.id, merged);
       const after = courtFormPlan(p.form.id);

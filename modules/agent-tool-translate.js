@@ -17,7 +17,7 @@ AgentTools.register({
     const found = DiscoveryAudit.findDocument(caseData, args.ref);
     if (!found) return ctx.fail(`No exhibit or document called "${args.ref}".`);
     const index = Math.max(0, (args.page | 0) - 1);
-    ctx.claimEdit();
+    { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
     const entry = await translatePage(found.doc, index, args.language, { outside: ctx.inPool });
     return { result: { language: args.language, translation: entry.text.slice(0, 4000), note: PageTranslate.NOTE }, step: `Translated ${args.ref}, page ${index + 1} (unofficial)` };
   }

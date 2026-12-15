@@ -28,7 +28,7 @@
       }
       if (args.action === "add") {
         if (!args.url) return ctx.fail("Give the url to watch.");
-        const blocked = ctx.claimEdit(); if (blocked && (blocked.error || typeof blocked === "string")) return ctx.fail(blocked.error || blocked);
+        const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
         const w = await addPageWatch(args.url, args.every_hours || PageWatch.DEFAULT_EVERY, args.label || "");
         if (!w) return ctx.fail("That address can't be watched (it must be a public http or https page).");
         return { result: { id: w.id, url: w.url, checked: PageWatch.everyText(w.every), versions: w.versions.length, last_error: w.error || undefined }, step: { text: `Watching ${w.url}` } };
@@ -49,12 +49,12 @@
       if (args.action === "add_exhibit") {
         const i = (args.version || w.versions.length) - 1;
         if (!w.versions[i]) return ctx.fail("No such version.");
-        const blocked = ctx.claimEdit(); if (blocked && (blocked.error || typeof blocked === "string")) return ctx.fail(blocked.error || blocked);
+        const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
         const ex = await addPageWatchVersion(w.id, i);
         return ex ? { result: { exhibit: ex.id }, step: { text: `Added version ${i + 1} of ${w.url} as ${ex.id}` } } : ctx.fail("Couldn't add it.");
       }
       if (args.action === "remove") {
-        const blocked = ctx.claimEdit(); if (blocked && (blocked.error || typeof blocked === "string")) return ctx.fail(blocked.error || blocked);
+        const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
         PageWatch.remove(caseData, w.id); saveCaseState();
         return { result: { removed: w.url }, step: { text: `Stopped watching ${w.url}` } };
       }

@@ -18,7 +18,7 @@ AgentTools.register({
     const qs = (args.questions || []).map(q => String(q || "").trim()).filter(Boolean);
     const exs = Array.isArray(args.exhibits) ? args.exhibits : null;
     if (qs.length || exs || args.goal) {
-      ctx.claimEdit();
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       const c = ConsultPacket.data(caseData);
       qs.forEach(q => ConsultPacket.addQuestion(caseData, q, { drafted: true }));
       if (exs) c.exhibits = exs.map(x => CaseDocs.exhibits(caseData).find(e => e.id.toLowerCase() === String(x).toLowerCase().trim())?.id).filter(Boolean);

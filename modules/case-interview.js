@@ -19,7 +19,8 @@
   const Damages = () => need("Damages", "./damages");
   const str = v => (v == null ? "" : String(v));
   const clip = (v, n) => { const s = str(v).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
-  const norm = s => str(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  // Letters and digits of any script, accents dropped, so "Núñez" and Chinese or Arabic answers compare properly
+  const norm = s => str(s).normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const KINDS = ["fact", "person", "evidence", "damage"];
   const SOURCES = ["firsthand", "told", "unsure"];
   const MAX_TURNS = 400;

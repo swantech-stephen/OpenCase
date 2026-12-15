@@ -179,7 +179,16 @@
     let m;
     while ((m = marker.exec(full))) marks.push({ number: Number(m[2]), start: m.index + m[1].length, textStart: m.index + m[0].length });
     // After a counterclaim heading, the numbered paragraphs are the defendant's own allegations, not responses
-    const counterclaim = /(?:^|\n)[ \t]*[^a-z\n]*\b(?:COUNTERCLAIMS?|CROSS-?CLAIMS?|THIRD[- ]PARTY COMPLAINT)\b[^a-z\n]*(?:\n|$)/.exec(full);
+    // A title like "ANSWER AND COUNTERCLAIM" (or that title repeated as a page header) isn't the heading: the heading
+    // comes after the answer's own numbered responses and doesn't mention the answer.
+    const ccRe = /(?:^|\n)[ \t]*([^a-z\n]*\b(?:COUNTERCLAIMS?|CROSS-?CLAIMS?|THIRD[- ]PARTY COMPLAINT)\b[^a-z\n]*)(?:\n|$)/g;
+    let counterclaim = null, cc;
+    while ((cc = ccRe.exec(full))) {
+      if (/\bANSWER/.test(cc[1])) continue;
+      if (marks.length && !marks.some(mk => mk.start < cc.index)) continue;
+      counterclaim = cc;
+      break;
+    }
     const stopAt = counterclaim ? counterclaim.index : full.length;
     const units = (marks.length
       ? marks.map((mk, i) => ({ number: mk.number, start: mk.start, text: full.slice(mk.textStart, Math.min(stopAt, i + 1 < marks.length ? marks[i + 1].start : full.length)) }))

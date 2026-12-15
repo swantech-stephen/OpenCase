@@ -48,3 +48,10 @@ test("keeps a version only when the text changed; notes when it's gone and when 
   assert.match(page, /SHA-256 of the page as sent: b/);
   assert.match(page, /I owe him \$500\./);
 });
+
+test("view counters don't make a new version, prices do, and bad character codes don't crash", () => {
+  const P = require("../modules/page-watch");
+  assert.strictEqual(P.comparable("Post\nViews: 120"), P.comparable("Post\nViews: 121"));
+  assert.notStrictEqual(P.comparable("Price $100"), P.comparable("Price $200"));
+  assert.strictEqual(P.textOf("a &#99999999; b"), "a � b");
+});

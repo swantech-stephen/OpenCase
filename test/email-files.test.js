@@ -128,3 +128,10 @@ test("isEmail", () => {
   assert.ok(EmailFiles.isEmail("a.EML") && EmailFiles.isEmail("b.msg"));
   assert.ok(!EmailFiles.isEmail("c.pdf"));
 });
+
+test("the written date keeps the sender's clock and zone", () => {
+  const E = require("../modules/email-files");
+  assert.strictEqual(E.writtenDate("Mon, 3 Mar 2025 21:30:00 -0500"), "2025-03-03T21:30-05:00");
+  assert.strictEqual(E.writtenDate("Tue, 4 Mar 2025 02:30:00 +0000 (UTC)"), "2025-03-04T02:30+00:00");
+  assert.strictEqual(E.writtenDate("nonsense"), "");
+});
