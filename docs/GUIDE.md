@@ -398,6 +398,15 @@ The **Phone upload** button on the toolbar (when signed in) shows a QR code. Sca
 
 The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices. If it doesn't yet, the dialog says so and shows **Let my phone connect**: press it and OpenCase also listens on this computer's network address, with no restart, and remembers that next time (**Turn off** in the same dialog stops it). Devices on your network then see OpenCase's sign-in page, and only the upload link works without signing in. You can also start the server with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use.
 
+## Service of papers
+
+**Deadlines → Service of papers** records who was served with each paper, how (personal delivery, left with a resident, mail, certified mail, e-service, publication, waiver), by whom, when and where. Attach the return of service or affidavit as an exhibit.
+
+- **Missing:** the window lists parties named in the caption with no recorded service of the complaint, papers with no service date (so their deadlines can't be counted), and served complaints with no return attached.
+- **Deadlines:** recording service on you of their discovery dates the undated requests of that kind, so the deadline engine counts from that day, including any extra days for mail. Service of the complaint on you sets when your answer is due.
+- **Proof of service** prints a proof filled in from the record. Many courts require their own form, and the rules say who may serve papers: check before you file.
+- The chat agent can read returns and certificates of service in your documents and record them.
+
 ## Incident journal
 
 **Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.
