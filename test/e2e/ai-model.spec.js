@@ -39,7 +39,8 @@ test("LM Studio on another machine: the address in AI settings is where every AI
   const remote = [];
   await page.route(/http:\/\/192\.168\.1\.20:1234\//, async route => {
     const url = route.request().url();
-    if (url.endsWith("/v1/models")) return route.fulfill({ status: 200, contentType: "application/json", body: '{"data":[{"id":"qwen/qwen3-14b"}]}' });
+    // The model list, and the same list with each model's loaded context (asked of this machine too, not localhost)
+    if (url.endsWith("/v1/models") || url.endsWith("/api/v0/models")) return route.fulfill({ status: 200, contentType: "application/json", body: '{"data":[{"id":"qwen/qwen3-14b"}]}' });
     remote.push(url);
     return route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.text("Hello from the other machine.") });
   });

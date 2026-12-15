@@ -194,6 +194,7 @@ async function streamChatOnce(messages, tools, onToken, signal) {
   if (!res.ok) {
     const e = new Error(`AI model returned HTTP ${res.status}. Check AI settings or verify local model is running.`);
     e.status = res.status;
+    try { e.body = (await res.text()).slice(0, 600); } catch {}
     throw e;
   }
 
@@ -298,6 +299,11 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
   const allNames = [...new Set([...all, ...tools].map(t => t.function.name))];
   const seenCalls = new Map();
   let nudged = false;
+  // The model's context, when LM Studio says what it is: the conversation sent is kept inside it (the run keeps
+  // its full thread). When it isn't known, the conversation is only shortened after the model says it was too big.
+  let contextTokens = 0;
+  try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
+  let room = 0, toldShort = false;
   const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
   // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
   const setStatus = text => { if (!statusText) return; statusText.textContent = subagent?.progress ? subagent.progress() : text; };
@@ -313,18 +319,31 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
 
     let isStreamingText = false;
     let msg;
-    try {
-      msg = await streamChatCompletion(thread, tools.length ? tools : undefined, stream ? (partialText) => {
-        if (!isStreamingText) {
-          isStreamingText = true;
-          if (statusText) statusText.textContent = "Streaming AI response…";
+    for (let squeeze = 0; ; squeeze++) {
+      const limit = room || AgentContext.budget(contextTokens, tools);
+      const fitted = limit ? AgentContext.fit(thread, limit) : { thread, shortened: 0 };
+      if (fitted.shortened && !toldShort) { toldShort = true; logAI(subagent ? subagent.label : "Chat", `Shortened ${fitted.shortened} earlier result${fitted.shortened === 1 ? "" : "s"} to stay inside the model's context${contextTokens ? ` (${contextTokens} tokens)` : ""}`); }
+      try {
+        msg = await streamChatCompletion(fitted.thread, tools.length ? tools : undefined, stream ? (partialText) => {
+          if (!isStreamingText) {
+            isStreamingText = true;
+            if (statusText) statusText.textContent = "Streaming AI response…";
+          }
+          updateStreamingBubble(partialText);
+        } : null, { signal, title: subagent ? subagent.label : "Chat" });
+        break;
+      } catch (err) {
+        // Stopped mid-reply: the run ends quietly, like a stop between steps
+        if (AiRetry.isStop(err) || stopped()) { if (stream) removeStreamingBubble(); return ""; }
+        // Too big for the model: send less (each time about 40% less) and try again
+        if (AgentContext.isOverflow(err) && squeeze < 3) {
+          room = Math.max(AgentContext.MIN_BUDGET / 2, Math.floor(AgentContext.size(fitted.thread) * 0.6));
+          setStatus(who + "The model's context is full; sending a shorter conversation…");
+          continue;
         }
-        updateStreamingBubble(partialText);
-      } : null, { signal, title: subagent ? subagent.label : "Chat" });
-    } catch (err) {
-      // Stopped mid-reply: the run ends quietly, like a stop between steps
-      if (AiRetry.isStop(err) || stopped()) { if (stream) removeStreamingBubble(); return ""; }
-      throw err;
+        if (AgentContext.isOverflow(err)) throw new Error("the request is bigger than the model's context even after shortening. Load the model with a larger context in LM Studio, or lower Tools offered per request in AI settings");
+        throw err;
+      }
     }
 
     // A small model often writes its tool call as text instead of making it

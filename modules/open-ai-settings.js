@@ -66,6 +66,7 @@ window.openAiSettings = async function openAiSettings() {
       <fieldset class="agent-limits">
         <legend>Agent limits, per message</legend>
         <p class="panel-hint">How much the agent may do before it stops and asks you to say "continue". Tick Unlimited to let it work until it's done; you can always press Stop.</p>
+        <p class="panel-hint" id="modelContextNote" hidden></p>
         ${[["steps", "Steps (rounds of looking things up and acting)"], ["edits", "Changes to the case"], ["reanalyses", "Exhibit re-analyses (each reads page images with the AI)"], ["subagents", "Subagents per request (each works on one item with a fresh conversation)"], ["parallel", "Subagents running at the same time (1 runs them one after another)"], ["tools", "Tools offered per request (fewer suits a small model; the agent finds the others when it needs them)"]].map(([k, label]) => `
         <div class="agent-limit-row">
           <label class="field-label" for="agentLimit-${k}">${label}</label>
@@ -151,6 +152,13 @@ window.openAiSettings = async function openAiSettings() {
   });
   $("aiAutoRun").checked = aiAutoRunEnabled();
   $("ocrAuto").checked = ocrAutoEnabled();
+  // What the agent has to work inside: the context LM Studio loaded the model with, when it says
+  if (typeof modelContextTokens === "function") modelContextTokens().then(tokens => {
+    const note = $("modelContextNote");
+    if (!note || !tokens) return;
+    note.hidden = false;
+    note.textContent = `Your model is loaded with a context of ${tokens.toLocaleString()} tokens. The agent keeps each request inside it by shortening older results.${tokens < 12000 ? " That is small for agent work: if your computer has the memory, load the model with 16,000 or more in LM Studio." : ""}`;
+  }).catch(() => {});
   const limits = agentLimits();
   Object.keys(limits).forEach(k => {
     const input = $(`agentLimit-${k}`), off = $(`agentLimitOff-${k}`);
