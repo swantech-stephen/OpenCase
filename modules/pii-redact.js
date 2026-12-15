@@ -51,8 +51,9 @@ window.redactPersonalInfo = async function redactPersonalInfo(pages, { onProgres
       continue;
     }
     let added = 0;
-    p.hits.forEach(h => {
-      const boxes = PiiScan.boxesFor(h, read.words, read.width, read.height);
+    const placed = PiiScan.boxesForHits(p.hits, read.words, read.width, read.height);
+    p.hits.forEach((h, k) => {
+      const boxes = placed[k];
       if (!boxes.length) { out.missed.push({ docLabel: p.docLabel, page: p.page, text: h.text, why: "not found on the page image" }); return; }
       added += PiiScan.addRedactions(page, boxes);
     });

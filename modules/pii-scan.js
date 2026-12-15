@@ -106,30 +106,47 @@
    * image `width` × `height`. Finds the shortest run of words whose letters and digits contain the hit's; a hit
    * split over two lines gives one rectangle per line. Returns [] when the words don't contain it.
    */
-  function boxesFor(hit, words, width, height, { pad = 2 } = {}) {
+  function boxesFor(hit, words, width, height, { pad = 2, occurrence = 0 } = {}) {
     const want = squash(hit && hit.text);
     if (!want || !Array.isArray(words) || !words.length || !(width > 0) || !(height > 0)) return [];
     const list = words.filter(w => w && w.bbox && squash(w.text));
-    for (let len = 1; len <= Math.min(8, list.length); len++) {
-      for (let i = 0; i + len <= list.length; i++) {
-        const run = list.slice(i, i + len);
-        if (!squash(run.map(w => w.text).join("")).includes(want)) continue;
-        // One rectangle per line of the run
-        const lines = [];
-        run.forEach(w => {
-          const b = w.bbox;
-          const line = lines.find(l => Math.abs(l.y0 - b.y0) < (b.y1 - b.y0) * 0.6);
-          if (line) { line.x0 = Math.min(line.x0, b.x0); line.x1 = Math.max(line.x1, b.x1); line.y0 = Math.min(line.y0, b.y0); line.y1 = Math.max(line.y1, b.y1); }
-          else lines.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
-        });
-        return lines.map(l => {
-          const x = Math.max(0, l.x0 - pad), y = Math.max(0, l.y0 - pad);
-          const w = Math.min(width, l.x1 + pad) - x, h = Math.min(height, l.y1 + pad) - y;
-          return { x: round(x / width), y: round(y / height), w: round(w / width), h: round(h / height) };
-        });
+    const has = (i, len) => squash(list.slice(i, i + len).map(w => w.text).join("")).includes(want);
+    // Each place the hit is on the page, in reading order: the shortest run from each word that holds it, where
+    // that first word is needed (so one place isn't counted again from the word before it)
+    const places = [];
+    for (let i = 0; i < list.length; i++) {
+      for (let len = 1; len <= Math.min(8, list.length - i); len++) {
+        if (!has(i, len)) continue;
+        if (!(len > 1 && has(i + 1, len - 1)) && !places.some(([a, l]) => i < a + l && i + len > a)) places.push([i, len]);
+        break;
       }
     }
-    return [];
+    const place = places[occurrence];
+    if (!place) return [];
+    const run = list.slice(place[0], place[0] + place[1]);
+    // One rectangle per line of the run
+    const lines = [];
+    run.forEach(w => {
+      const b = w.bbox;
+      const line = lines.find(l => Math.abs(l.y0 - b.y0) < (b.y1 - b.y0) * 0.6);
+      if (line) { line.x0 = Math.min(line.x0, b.x0); line.x1 = Math.max(line.x1, b.x1); line.y0 = Math.min(line.y0, b.y0); line.y1 = Math.max(line.y1, b.y1); }
+      else lines.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+    });
+    return lines.map(l => {
+      const x = Math.max(0, l.x0 - pad), y = Math.max(0, l.y0 - pad);
+      const w = Math.min(width, l.x1 + pad) - x, h = Math.min(height, l.y1 + pad) - y;
+      return { x: round(x / width), y: round(y / height), w: round(w / width), h: round(h / height) };
+    });
+  }
+  /** Boxes for each of a page's hits ([[box…] per hit]); the second hit with the same text gets its second place */
+  function boxesForHits(hits, words, width, height, opts = {}) {
+    const seen = new Map();
+    return (hits || []).map(h => {
+      const key = squash(h && h.text);
+      const n = seen.get(key) || 0;
+      seen.set(key, n + 1);
+      return boxesFor(h, words, width, height, { ...opts, occurrence: n });
+    });
   }
   const round = n => Math.round(n * 10000) / 10000;
 
@@ -167,5 +184,5 @@
     return t.split("").reverse().map(ch => (/\d/.test(ch) ? (keep-- > 0 ? ch : "X") : ch)).reverse().join("").trim();
   }
 
-  return { KINDS, scanText, scanDocuments, boxesFor, wordsOf, addRedactions, masked, luhn, pageText };
+  return { KINDS, scanText, scanDocuments, boxesFor, boxesForHits, wordsOf, addRedactions, masked, luhn, pageText };
 });
