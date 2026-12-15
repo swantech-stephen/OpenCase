@@ -427,6 +427,16 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - Each subpoena shows where it stands: not served, served, overdue, objections received, produced or closed.
 - The chat agent can list them and draft new ones for you to review.
 
+## Appeal
+
+**Motions & trial → Appeal** helps organize an appeal after judgment. Appellate courts have their own rules and deadlines; check them, as this is a tool for organizing, not legal advice.
+
+- **Notice of appeal:** enter the date the judgment was entered. The deadline is counted under your court's rule, moved off weekends and court holidays, and shown in Deadlines. Where the period was entered from memory the steps say so; motions after judgment can change it.
+- **Record on appeal:** pick the filings, orders, exhibits and transcripts the appeal relies on, and the pages of each. They're numbered R. 1, R. 2 … in order, with an index by tab. **Print the record** gives the index and every page with its R. number.
+- **Record citations:** write `#[R. 12]` anywhere in the case and it opens that page, the way exhibit citations do.
+- **Brief:** write each section (statement of the case, issues, facts, standard of review, argument, conclusion). It counts words against the court's limit where one is on record, flags citations past the end of the record and facts with no record citation, and prints with a certificate of compliance.
+- The chat agent can read the appeal and add documents to the record.
+
 ## Incident journal
 
 **Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.
