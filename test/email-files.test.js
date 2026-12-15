@@ -135,3 +135,16 @@ test("the written date keeps the sender's clock and zone", () => {
   assert.strictEqual(E.writtenDate("Tue, 4 Mar 2025 02:30:00 +0000 (UTC)"), "2025-03-04T02:30+00:00");
   assert.strictEqual(E.writtenDate("nonsense"), "");
 });
+
+test("old zone names keep the sender's day: an evening EST email isn't dated the next day", () => {
+  assert.strictEqual(EmailFiles.writtenDate("Mon, 3 Mar 2025 21:30 EST"), "2025-03-03T21:30-05:00");
+  assert.strictEqual(EmailFiles.writtenDate("Mon, 3 Mar 2025 21:30:00 PDT"), "2025-03-03T21:30-07:00");
+  assert.strictEqual(EmailFiles.writtenDate("Mon, 3 Mar 2025 21:30:00 GMT"), "2025-03-03T21:30+00:00");
+});
+
+test("a date with no zone keeps its clock time whatever this computer's time zone is", () => {
+  const { execFileSync } = require("node:child_process");
+  const out = execFileSync(process.execPath, ["-e", 'process.stdout.write(require("./modules/email-files").writtenDate("Mon, 3 Mar 2025 21:30:00"))'],
+    { cwd: require("node:path").join(__dirname, ".."), env: { ...process.env, TZ: "America/New_York" } }).toString();
+  assert.strictEqual(out, "2025-03-03T21:30+00:00");
+});
