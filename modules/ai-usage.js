@@ -89,6 +89,9 @@
     if (m && p[m]) return p[m];
     const short = m.split("/").pop();
     if (short && p[short]) return p[short];
+    // A dated or tagged id ("…-20250929", "…-2024-08-06", "…:latest", "…@001") uses its base model's line
+    const base = short.replace(/(?:-\d{4}-?\d{2}-?\d{2}|:[\w.-]+|@[\w.-]+|-latest)$/, "");
+    if (base !== short && p[base]) return p[base];
     return p[String(provider || "").toLowerCase()] || null;
   }
 

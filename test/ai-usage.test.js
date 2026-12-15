@@ -51,3 +51,11 @@ test("callProvider passes the provider's counts to onUsage", async () => {
   assert.equal(text, "hi");
   assert.deepEqual(got, { in: 9, out: 1 });
 });
+
+test("a dated or tagged model id uses its base model's price, but a longer model name doesn't", () => {
+  const prices = AiUsage.parsePrices("claude-sonnet-4-5 = 3 / 15\ngpt-4o = 2.5 / 10\nqwen3 = 0 / 0");
+  assert.deepEqual(AiUsage.priceFor(prices, "anthropic", "claude-sonnet-4-5-20250929"), { in: 3, out: 15 });
+  assert.deepEqual(AiUsage.priceFor(prices, "openai", "gpt-4o-2024-08-06"), { in: 2.5, out: 10 });
+  assert.deepEqual(AiUsage.priceFor(prices, "ollama", "qwen3:latest"), { in: 0, out: 0 });
+  assert.equal(AiUsage.priceFor(prices, "openai", "gpt-4o-mini"), null, "mini is a different model");
+});

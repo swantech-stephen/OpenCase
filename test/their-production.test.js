@@ -82,3 +82,13 @@ test("linking to a request that isn't ours does nothing; productions can be remo
   assert.strictEqual(T.removeProduction(c, production.id), false);
   assert.strictEqual(T.producedKeys(c).size, 0);
 });
+
+test("a list of request numbers, a range up to 150, and Bates numbers that aren't ZIP codes or words", () => {
+  assert.deepStrictEqual(T.requestsInName("RFP Nos. 1, 2 and 5-6"), [1, 2, 5, 6]);
+  assert.deepStrictEqual(T.requestsInName("RFPs 3 & 4 - photos 2024"), [3, 4]);
+  assert.equal(T.requestsInName("RFP 1 through 99").length, 99);
+  const found = s => T.batesIn(s).map(b => b.prefix + b.number);
+  assert.deepStrictEqual(found("123 Main St, Atlanta GA 30303"), []);
+  assert.deepStrictEqual(found("INVOICE 1042 dated TEXT 2024"), []);
+  assert.deepStrictEqual(found("DEF 000123, PLTF-0042, SMITH_0042, ABC 123456"), ["DEF123", "PLTF42", "SMITH42", "ABC123456"]);
+});
