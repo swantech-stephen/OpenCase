@@ -16,6 +16,7 @@
   const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
   const ingest = () => (isNode ? require("./discovery-ingest") : self.DiscoveryIngest);
   const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
+  const browser = () => (isNode ? require("./doc-browser") : self.DocBrowser);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
   const complaints = () => (isNode ? require("./complaint-ingest") : self.ComplaintIngest);
   const answers = () => (isNode ? require("./answer-ingest") : self.AnswerIngest);
@@ -264,7 +265,8 @@
   /** The AI's reply as { found, response, status, page, reason }, or { found: false } when it isn't usable. */
   function normalizeReply(raw, kind, pages) {
     let r = raw;
-    if (typeof r === "string") { try { r = JSON.parse(r); } catch { return { found: false, reason: "The AI's reply couldn't be read." }; } }
+    // A small model may wrap its JSON in a code fence or think out loud first
+    if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = browser().jsonIn(r); if (!r) return { found: false, reason: "The AI's reply couldn't be read." }; } }
     if (!r || typeof r !== "object") return { found: false, reason: "The AI gave no answer." };
     const response = str(r.response);
     const reason = str(r.reason).slice(0, 300);
@@ -352,5 +354,17 @@
     return added;
   }
 
-  return { MAX_PAGES, kindInfo, numberOf, complaintParagraphOf, byParagraph, referencesOf, linkReferences, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, locateQuote, apply };
+  /**
+   * normalizeReply, then the quote checked against the pages sent: a response that isn't word for word on one of
+   * them is not offered, and the page is the one that really holds it.
+   */
+  function verifiedReply(raw, kind, pages) {
+    const reply = normalizeReply(raw, kind, pages);
+    if (!reply.found) return reply;
+    const page = locateQuote(pages, reply.response, reply.page);
+    if (!page) return { found: false, reason: "The AI's quote isn't word for word on any page it was given, so it wasn't used." };
+    return { ...reply, page };
+  }
+
+  return { MAX_PAGES, verifiedReply, kindInfo, numberOf, complaintParagraphOf, byParagraph, referencesOf, linkReferences, docSide, allPages, scorePage, candidatePages, buildSchema, buildMessages, normalizeReply, locateQuote, apply };
 });

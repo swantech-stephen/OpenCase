@@ -83,7 +83,7 @@ async function rfRun(item, job) {
     }, number
       ? `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}`
       : `Finding the response to "${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 50)}${ResponseFinder.kindInfo(kind).textOf(item).length > 50 ? "…" : ""}"`, { signal: job.signal });
-    const found = ResponseFinder.normalizeReply(reply, kind, pages);
+    const found = ResponseFinder.verifiedReply(reply, kind, pages);
     finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
   } catch (err) {
     finish({ state: job.stopped ? "none" : "error", reason: job.stopped ? "Stopped." : (err && err.message ? err.message : "AI error") });
