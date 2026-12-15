@@ -56,3 +56,13 @@ test("the response outline is built from what doesn't hold up", () => {
   assert.match(text, /III\. Points the record supports/);
   assert.equal(B.summary(run.claims), "1 supported, 1 contradicted by the record, 1 no authority cited");
 });
+
+test("a quote that runs onto the next page is found on the page it starts on", () => {
+  const pages = [
+    { label: "Brief, Pg 3", text: "Argument. Plaintiff never notified the landlord of the leak before" },
+    { label: "Brief, Pg 4", text: "March 2026, so the claim fails." }
+  ];
+  assert.strictEqual(B.locate(pages, "Plaintiff never notified the landlord of the leak before March 2026"), "Brief, Pg 3");
+  assert.strictEqual(B.locate(pages, "so the claim fails"), "Brief, Pg 4");
+  assert.strictEqual(B.locate(pages, "The landlord fixed the leak in a day"), "");
+});

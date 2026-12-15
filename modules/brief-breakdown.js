@@ -49,7 +49,10 @@
     const probe = q.slice(0, 80);
     const ordered = [...(list || [])].sort((a, b) => (b.label === prefer) - (a.label === prefer));
     const hit = ordered.find(p => flat(p.text).includes(probe));
-    return hit ? hit.label : "";
+    if (hit) return hit.label;
+    // A quote that runs onto the next page: the page whose text ends with the quote's first 25+ characters
+    const spans = ordered.find(p => { const t = flat(p.text); for (let n = Math.min(probe.length - 1, t.length); n >= 25; n--) if (t.endsWith(probe.slice(0, n))) return true; return false; });
+    return spans ? spans.label : "";
   }
 
   // --- Step 1: the claims ------------------------------------------------------------------------
