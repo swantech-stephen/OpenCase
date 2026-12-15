@@ -230,7 +230,7 @@ window.mtFullDeliberate = async function mtFullDeliberate(t) {
     return;
   }
   mtSay("judge", "The Court", "The jury will now retire to deliberate.");
-  await mtDeliberate(t, { record: MockTrial.recordText(t), admitted: t.admitted, dismissed });
+  await mtDeliberate(t, { record: MockTrial.recordText(t), admitted: t.admitted, dismissed, lookups: t.full.juryLookups !== false });
   if (!t.done) throw new Error(mockTrialUI.stop ? "Stopped." : "The jury couldn't reach a verdict.");
   mockTrialUI.running = true;
   mtSay("judge", "The Court", `The jury has returned its verdict: ${MockTrial.verdictLine(t.verdicts)}.`);
@@ -355,6 +355,7 @@ window.mtFullHtml = function mtFullHtml(t) {
       <textarea id="mtFullClosing" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.closing = this.value" ${busy}>${mtEsc(f.ours.closing)}</textarea>
       <label class="mt-check"><input type="checkbox" id="mtFullThorough" ${f.thorough !== false ? "checked" : ""} onchange="mockTrialUI.trial.full.thorough = this.checked; renderMockTrial()" ${busy}> <span><strong>Thorough</strong>: the lawyers question each witness until they have covered everything that matters, with redirect and recross, and argue from the whole case file. There is no limit on AI calls, so this suits a model on your own computer; the count shows as it runs.</span></label>
       <label class="mt-check"><input type="checkbox" id="mtFullProSe" ${f.proSe ? "checked" : ""} onchange="mockTrialUI.trial.full.proSe = this.checked; renderMockTrial()" ${busy}> <span><strong>${mtEsc(MockTrial.partyName(caseData, mtSide()))} represents themselves (pro se)</strong>: your side is argued by you as the party, in plain words, the way you would do it in court. Untick it to have your side argued by a lawyer (${mtEsc(MockTrial.advocate(caseData, { full: { ...f, proSe: false } }, mtSide()).name)}, a made-up name). The other side always has a lawyer (${mtEsc(MockTrial.advocate(caseData, t, MockTrial.otherSide(mtSide())).name)}).</span></label>
+      <label class="mt-check"><input type="checkbox" id="mtFullJuryLookups" ${f.juryLookups !== false ? "checked" : ""} onchange="mockTrialUI.trial.full.juryLookups = this.checked" ${busy}> <span><strong>Jurors can look things up</strong>: in the jury room each juror can search the testimony, have it read back, and read the admitted exhibits before voting, like asking the judge for a read-back. Needs a model that can use tools; without one they vote from what fits.</span></label>
       <label class="mt-check"><input type="checkbox" ${f.pause ? "checked" : ""} onchange="mockTrialUI.trial.full.pause = this.checked" ${busy}> Pause after each stage</label>
       <div class="mt-actions">
         <button type="button" class="btn btn-primary" onclick="mockTrialFullRun()" ${busy || !claims.length ? "disabled" : ""}>Start the trial</button>

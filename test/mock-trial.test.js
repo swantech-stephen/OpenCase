@@ -298,3 +298,51 @@ test("parties: 'and' after an a/k/a starts a new party; companies with & stay wh
   assert.deepStrictEqual(M.parseParties("Smith & Wesson Inc.").map(p => p.name), ["Smith & Wesson Inc."]);
   assert.deepStrictEqual(M.parseParties("Johnson and Johnson, Inc.").map(p => p.name), ["Johnson and Johnson, Inc."]);
 });
+
+test("a juror's request is shortened to fit the model, keeping the instructions and the start and end of the record", () => {
+  const cd = JSON.parse(JSON.stringify(require("../modules/demo-cases").DEMO_CASES.pigs.data));
+  const record = Array.from({ length: 4000 }, (_, i) => `Witness: line ${i} of the testimony about the straw house.`).join("\n");
+  const j = M.randomPanel(1)[0];
+  const full = M.ballotMessages(cd, j, { record });
+  const fit = M.ballotMessages(cd, j, { record, budget: 30000 });
+  assert.ok(full[1].content.length > 200000);
+  assert.ok(fit[1].content.length + fit[0].content.length <= 30000 + 2000, fit[1].content.length);
+  assert.match(fit[1].content, /JURY INSTRUCTIONS:/);
+  assert.match(fit[1].content, /line 0 of the testimony/);
+  assert.match(fit[1].content, /line 3999 of the testimony/);
+  assert.match(fit[1].content, /left out to fit the AI model/);
+  // Voting a few claims at a time
+  const groups = M.claimGroups(cd, null, 2);
+  assert.ok(groups.length >= 2);
+  const part = M.ballotMessages(cd, j, { record, budget: 30000, only: groups[0] });
+  assert.match(part[0].content, new RegExp(`Vote on these claims \\(${groups[0].join(", ")}\\)`));
+});
+
+test("ballots on groups of claims are put together into one", () => {
+  const a = { votes: [{ claim: "Count 1", finding: "proven", confidence: 4, reason: "r" }, { claim: "Count 2", finding: null, confidence: 0, reason: "" }], persuasive: ["Exhibit 1"], weak: [], thoughts: "One." };
+  const b = { votes: [{ claim: "Count 1", finding: null, confidence: 0, reason: "" }, { claim: "Count 2", finding: "not_proven", confidence: 3, reason: "r" }], persuasive: ["Exhibit 1", "Exhibit 2"], weak: ["damages"], thoughts: "Two." };
+  const m = M.mergeBallots([a, null, b]);
+  assert.deepEqual(m.votes.map(v => v.finding), ["proven", "not_proven"]);
+  assert.deepEqual(m.persuasive, ["Exhibit 1", "Exhibit 2"]);
+  assert.equal(m.thoughts, "One. Two.");
+});
+
+test("the jury room's lookups see the testimony and admitted exhibits only", () => {
+  const cd = JSON.parse(JSON.stringify(require("../modules/demo-cases").DEMO_CASES.pigs.data));
+  const ex = require("../modules/case-documents").exhibits(cd);
+  ex[0].pages = [{ rawText: "Photo of the straw house, before." }, { rawText: "Photo after: only straw left." }];
+  const trial = {
+    admitted: [ex[0].id], admittedPages: { [ex[0].id]: [2] },
+    transcript: [{ speaker: "Q", text: "Where were you?" }, { speaker: "Pig", text: "At the straw house when the wolf came." }, { speaker: "Wolf", text: "I sneezed.", stricken: true }]
+  };
+  const room = M.jurorTools(cd, trial);
+  assert.deepEqual(room.tools.map(t => t.function.name), ["search_testimony", "read_testimony", "read_exhibit"]);
+  const hit = room.run("search_testimony", { query: "wolf straw" });
+  assert.match(hit.lines[0], /^2\. Pig: At the straw house/);
+  assert.doesNotMatch(JSON.stringify(room.run("search_testimony", { query: "sneezed" })), /I sneezed/, "struck testimony stays struck");
+  assert.equal(room.run("read_testimony", { from: 1, to: 2 }).lines.length, 2);
+  const read = room.run("read_exhibit", { exhibit: ex[0].id });
+  assert.match(read.text, /only straw left/);
+  assert.doesNotMatch(read.text, /before/, "only the admitted page");
+  if (ex[1]) assert.match(room.run("read_exhibit", { exhibit: ex[1].id }).error, /wasn't admitted/);
+});
