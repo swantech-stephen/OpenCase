@@ -209,6 +209,65 @@
     return calls;
   }
 
+  const typesOf = p => (Array.isArray(p && p.type) ? p.type : p && p.type ? [p.type] : []);
+  function coerce(value, prop, path, fixed) {
+    const types = typesOf(prop);
+    const note = what => fixed.push(`${path}: ${what}`);
+    let v = value;
+    if (typeof v === "string" && (types.includes("array") || types.includes("object")) && !types.includes("string") && /^\s*[\[{]/.test(v)) {
+      try { v = JSON.parse(v); note("read from text"); } catch {}
+    }
+    if (types.includes("array") && !Array.isArray(v) && v != null && !types.includes(typeof v)) { v = typeof v === "string" && v.includes(",") && !(prop.items && typesOf(prop.items).includes("object")) ? v.split(",").map(x => x.trim()).filter(Boolean) : [v]; note("made a list"); }
+    if ((types.includes("integer") || types.includes("number")) && typeof v === "string" && !types.includes("string")) {
+      const n = Number(v.replace(/[, ]/g, "").replace(/^#|^no\.?\s*/i, ""));
+      if (v.trim() && Number.isFinite(n)) { v = types.includes("integer") ? Math.round(n) : n; note("made a number"); }
+    }
+    if (types.includes("integer") && typeof v === "number" && !Number.isInteger(v)) { v = Math.round(v); note("rounded"); }
+    if (types.includes("boolean") && typeof v === "string") {
+      if (/^(true|yes|y|1)$/i.test(v.trim())) { v = true; note("made true"); } else if (/^(false|no|n|0)$/i.test(v.trim())) { v = false; note("made false"); }
+    }
+    if (types.length === 1 && types[0] === "string" && (typeof v === "number" || typeof v === "boolean")) { v = String(v); note("made text"); }
+    if (Array.isArray(prop && prop.enum) && typeof v === "string" && !prop.enum.includes(v)) {
+      const hit = prop.enum.filter(e => typeof e === "string" && squash(e) === squash(v));
+      if (hit.length === 1) { v = hit[0]; note(`read as "${hit[0]}"`); }
+    }
+    if (Array.isArray(v) && prop && prop.items) v = v.map((x, i) => coerce(x, prop.items, `${path}[${i}]`, fixed));
+    else if (v && typeof v === "object" && !Array.isArray(v) && prop && prop.properties) v = repairObject(prop, v, `${path}.`, fixed);
+    return v;
+  }
+  function repairObject(schema, obj, prefix, fixed) {
+    const props = schema.properties || {};
+    const names = Object.keys(props);
+    const out = {};
+    Object.keys(obj).forEach(k => {
+      let key = k;
+      if (!(k in props) && names.length) {
+        const same = names.filter(n => squash(n) === squash(k) && !(n in obj));
+        const near = same.length === 1 ? same[0] : (() => { const r = repairName(k, names.filter(n => !(n in obj))); return r && r !== k ? r : null; })();
+        if (near) { key = near; fixed.push(`${prefix}${k}: read as ${near}`); }
+      }
+      out[key] = key in props ? coerce(obj[k], props[key], `${prefix}${key}`, fixed) : obj[k];
+    });
+    return out;
+  }
+
+  /**
+   * A tool call's arguments, mended against the tool's schema where the meaning is clear: a misnamed parameter
+   * ("exhibitId" for exhibit_id), a number or true/false given as text, one value where a list is wanted, an
+   * option in the wrong case. { args, fixed: [what was mended], missing: [required ones left out, with what each is] }
+   */
+  function repairArgs(schema, raw) {
+    let args = raw;
+    const fixed = [];
+    if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { return { args: raw, fixed, missing: [] }; } }
+    if (!args || typeof args !== "object" || Array.isArray(args)) args = {};
+    const s = schema && typeof schema === "object" ? schema : {};
+    const out = repairObject(s, args, "", fixed);
+    const missing = (Array.isArray(s.required) ? s.required : []).filter(k => out[k] == null || out[k] === "")
+      .map(k => `${k}${s.properties && s.properties[k] && s.properties[k].description ? ` (${str(s.properties[k].description).slice(0, 120)})` : ""}`);
+    return { args: out, fixed, missing };
+  }
+
   /** A tool result as the text sent back, cut to a size a small model can take, saying so when cut */
   function clipResult(result, max = MAX_RESULT) {
     let text;
@@ -227,5 +286,5 @@
     return n > times;
   }
 
-  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, pick, guideFor, repairName, nearest, textToolCalls, clipResult, sameCall };
+  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, clipResult, sameCall };
 });

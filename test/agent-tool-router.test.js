@@ -82,3 +82,31 @@ test("a long result is cut with a note, and the same call a third time is caught
   assert.equal(R.sameCall(seen, call), true);
   assert.equal(R.sameCall(seen, { function: { name: "get_exhibit", arguments: '{"exhibit": "4"}' } }), false);
 });
+
+const schema = { type: "object", properties: {
+  exhibit_id: { type: "string", description: "The exhibit" }, pages: { type: "array", items: { type: "integer" } },
+  accept: { type: "boolean" }, kind: { type: "string", enum: ["admissions", "interrogatories"] }, fact: { type: "integer" },
+  names: { type: "array", items: { type: "string" } },
+  tasks: { type: "array", items: { type: "object", properties: { title: { type: "string" } } } }
+}, required: ["exhibit_id", "kind"] };
+
+test("arguments a small model got nearly right are mended against the schema", () => {
+  const r = R.repairArgs(schema, JSON.stringify({ exhibitId: 3, pages: "2", accept: "yes", Kind: "Admissions", fact: "No. 4", names: "Ann, Bob", tasks: '[{"Title":"a"}]', other: 1 }));
+  assert.deepEqual(r.args, { exhibit_id: "3", pages: [2], accept: true, kind: "admissions", fact: 4, names: ["Ann", "Bob"], tasks: [{ title: "a" }], other: 1 });
+  assert.ok(r.fixed.includes("exhibitId: read as exhibit_id"));
+  assert.deepEqual(r.missing, []);
+});
+
+test("good arguments are left alone, and missing required ones are named with what they are for", () => {
+  const good = { exhibit_id: "Exhibit 3", kind: "admissions", pages: [1, 2], accept: false };
+  const r = R.repairArgs(schema, good);
+  assert.deepEqual(r.args, good);
+  assert.deepEqual(r.fixed, []);
+  assert.deepEqual(R.repairArgs(schema, "{}").missing, ["exhibit_id (The exhibit)", "kind"]);
+  // Text that isn't a number, an unknown option and unreadable JSON are passed through for the tool to answer
+  assert.equal(R.repairArgs(schema, { exhibit_id: "x", kind: "nonsense", fact: "the second one" }).args.fact, "the second one");
+  assert.equal(R.repairArgs(schema, { exhibit_id: "x", kind: "nonsense" }).args.kind, "nonsense");
+  assert.equal(R.repairArgs(schema, "{not json").args, "{not json");
+  // A parameter isn't renamed onto one that was also given
+  assert.deepEqual(R.repairArgs(schema, { exhibit_id: "a", exhibitId: "b", kind: "admissions" }).args, { exhibit_id: "a", exhibitId: "b", kind: "admissions" });
+});
