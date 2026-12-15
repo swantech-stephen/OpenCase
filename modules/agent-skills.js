@@ -133,9 +133,15 @@
       prompt: "Go through their responses to our discovery requests and suggest which are incomplete, evasive or objections only, with what's missing in each." },
 
     // Producing documents
+    { id: "page-watch", group: "Producing documents", label: "Watch web pages", tools: ["watch_web_page"],
+      description: "Watches posts and profiles on a schedule; keeps each changed version with what changed, and notes when a page is taken down.",
+      prompt: "List the web pages being watched and tell me which changed or were taken down, and what changed." },
     { id: "phone-search", group: "Producing documents", label: "Search my phone", tools: ["search_phone"],
       description: "Reads an iPhone backup or a plugged-in Android phone; subagents find the texts and photos about the case, and you tick what to add as evidence.",
       prompt: "Search my phone for texts and photos about this case. Open Search a phone so I can pick the phone, then tell me what it found." },
+    { id: "mailbox-import", group: "Producing documents", label: "Import a mailbox", tools: ["import_mailbox"],
+      description: "Reads an mbox (Gmail Takeout, Thunderbird) or a folder of .eml files; subagents find the emails about the case, and you tick what to add as evidence.",
+      prompt: "Help me import my email. Open Import a mailbox so I can pick the file, then tell me what it found." },
     { id: "privilege-check", group: "Producing documents", label: "Privilege check", tools: ["check_privilege"],
       description: "Lists the exhibits that may be privileged and why, so you can decide before producing.",
       prompt: "Run the privilege check and tell me which exhibits may be privileged, why, and which still need a decision." },

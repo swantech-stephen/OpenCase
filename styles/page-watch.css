@@ -1,0 +1,16 @@
+/* Watch web pages (#363) */
+.page-watch .page-watch-add { display: grid; grid-template-columns: 2fr 2fr 1fr auto; gap: 0.5rem; align-items: end; margin: 0.75rem 0; }
+.page-watch .page-watch-add label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
+.page-watch .page-watch-list { display: flex; flex-direction: column; gap: 0.75rem; max-height: 60vh; overflow: auto; }
+.page-watch .page-watch-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; background: var(--surface); }
+.page-watch .page-watch-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; overflow-wrap: anywhere; }
+.page-watch .page-watch-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem; }
+.page-watch .page-watch-versions { margin: 0.4rem 0 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.page-watch .page-watch-text { white-space: pre-wrap; max-height: 16rem; overflow: auto; font: inherit; font-size: 0.85rem; background: var(--surface-2); padding: 0.5rem; border-radius: var(--radius); }
+.page-watch .page-watch-diff { margin-top: 0.35rem; }
+.page-watch .dc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.3rem 0; border-top: 1px solid var(--border); font-size: 0.85rem; }
+.page-watch .dc-head { font-weight: 600; border-top: 0; }
+.page-watch-badge { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 600; }
+.page-watch-badge.is-changed { background: var(--warning-bg); color: var(--warning); }
+.page-watch-badge.is-gone, .page-watch-badge.is-error { background: var(--danger-bg, var(--warning-bg)); color: var(--danger, var(--warning)); }
+@media (max-width: 640px) { .page-watch .page-watch-add { grid-template-columns: 1fr; } .page-watch .dc-row { grid-template-columns: 1fr; } }

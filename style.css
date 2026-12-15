@@ -294,6 +294,7 @@
 @import "./styles/freelaw.css";
 @import "./styles/citation-check.css";
 @import "./styles/web-capture.css";
+@import "./styles/page-watch.css";
 @import "./styles/message-import.css";
 @import "./styles/case-access.css";
 @import "./styles/comments.css";
@@ -338,6 +339,7 @@
 @import "./styles/phone-layout.css";
 @import "./styles/ai-bench.css";
 @import "./styles/phone-search.css";
+@import "./styles/mailbox-import.css";
 @import "./styles/situations.css";
 @import "./styles/language.css";
 @import "./styles/doc-compare.css";

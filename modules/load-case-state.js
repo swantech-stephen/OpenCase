@@ -49,6 +49,8 @@ window.loadCaseState = async function loadCaseState() {
   if (restoredFromCloud) markCloudSynced();
   // Docket watch (#218): check the case's docket once a day, after the case has loaded
   if (window.DocketWatch && window.autoCheckDocket) autoCheckDocket();
+  // Watched web pages (#363): checked on their schedule while the case is open
+  if (window.PageWatch && window.startPageWatch && !IS_DEMO) startPageWatch();
   // A pop-out window (the mock trial or the case board on its own) shows its panel once the case is in
   if (window.startCaseWindow) startCaseWindow();
   // The installed app (#350): offline support, reminders and quick actions
