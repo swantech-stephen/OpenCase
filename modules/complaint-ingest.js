@@ -394,7 +394,7 @@
       const at = hay.indexOf(squash(text).slice(0, 60));
       if (at === -1) return; // not in the complaint: never trusted
       const section = ["facts", "parties", "jurisdiction", "count", "relief", "other"].includes(entry.section) ? entry.section : "other";
-      const n = Number(entry.number);
+      const n = Number((/\d{1,4}/.exec(str(entry.number)) || [])[0]);
       out.push({
         number: Number.isInteger(n) && n > 0 && !out.some(p => p.number === n) ? n : (out.length ? out[out.length - 1].number + 1 : 1),
         text, page: pageAt(Math.min(at, full.length - 1)), section,

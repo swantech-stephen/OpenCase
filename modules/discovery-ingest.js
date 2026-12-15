@@ -707,8 +707,27 @@
    * text is dropped. So is one the document's own words don't back, which is counted in `unsupported`, so a
    * confused reply can't add a request that was never served. A response the document doesn't back is blanked.
    */
+  /** The kind a model named, however it put it: "admission", "RFA", "Requests for Admission", "rog", "RFP", "production". */
+  function kindNamed(name) {
+    const n = str(name).toLowerCase();
+    const exact = KIND_NAMES.find(k => KINDS[k].aiName === n || k.toLowerCase() === n);
+    if (exact) return exact;
+    if (/admi|\brfas?\b/.test(n)) return "admissions";
+    if (/interrog|\brogs?\b/.test(n)) return "interrogatories";
+    if (/produc|\brfps?\b|document|inspect/.test(n)) return "documentRequests";
+    return undefined;
+  }
+
+  /** A request number from 3, "3", "No. 3" or "3."; null when there's none. */
+  function numberNamed(value) {
+    const m = /^\D{0,12}?(\d{1,4})\b/.exec(str(value).trim());
+    const n = m ? Number(m[1]) : NaN;
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }
+
   function normalizeReply(raw, pages) {
     const result = { servedBy: null, items: [], unsupported: 0 };
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
     if (!raw || typeof raw !== "object") return result;
     result.servedBy = side().normalizeSide(raw.servedBy);
 
@@ -718,10 +737,10 @@
 
     (Array.isArray(raw.items) ? raw.items : []).forEach(entry => {
       if (!entry || typeof entry !== "object") return;
-      const kind = KIND_NAMES.find(k => KINDS[k].aiName === str(entry.kind).toLowerCase() || k === str(entry.kind));
+      const kind = kindNamed(entry.kind);
       // The label is not part of the request, even when the model copies it
       const text = cleanText(str(entry.text).replace(new RegExp(`^${ITEM_RE.source}`, "i"), ""));
-      const number = Number.isInteger(Number(entry.number)) && Number(entry.number) > 0 ? Number(entry.number) : null;
+      const number = numberNamed(entry.number);
       let response = cleanText(str(entry.response).replace(/^(?:answer|response)\s*:\s*/i, ""));
       if (response && supportOf(response, docText, docWords) === "none") response = "";
       if (!kind) return;
