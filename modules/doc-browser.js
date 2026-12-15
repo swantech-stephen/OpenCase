@@ -16,6 +16,7 @@
   const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
   const finder = () => (isNode ? require("./response-finder") : self.ResponseFinder);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const modelJson = () => (isNode ? require("./model-json") : self.ModelJSON);
 
   const MAX_READ_CHARS = 12000;   // page text returned in one read
   const MAX_OUTLINE_PAGES = 40;   // pages outlined in one call
@@ -283,8 +284,12 @@
     const t = str(text).replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "").replace(/^[\s\S]*<\/(?:think|thinking|reasoning)>/i, "").replace(/```(?:json)?/gi, "").trim();
     const start = t.indexOf("{");
     const end = t.lastIndexOf("}");
-    if (start < 0 || end <= start) return null;
-    try { return JSON.parse(t.slice(start, end + 1)); } catch {}
+    if (start >= 0 && end > start) try { return JSON.parse(t.slice(start, end + 1)); } catch {}
+    // A small model's slips (trailing comma, a line break in a string, curly quotes, cut off mid-list): repaired,
+    // so a reply cut off inside its list keeps its finished items instead of one inner item looking like the reply
+    const r = modelJson().read(text);
+    if (r && r.value && typeof r.value === "object" && !Array.isArray(r.value)) return r.value;
+    if (start < 0) return null;
     // More than one object, or prose after it: the first whole object
     for (let i = start; i >= 0 && i < t.length; i = t.indexOf("{", i + 1)) {
       let depth = 0, inStr = false, esc = false;

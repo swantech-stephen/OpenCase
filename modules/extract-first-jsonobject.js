@@ -1,10 +1,5 @@
 // Function Module: extractFirstJSONObject
+// The first {…} or […] in the text (repaired by ModelJSON), or the text itself when there is none
 window.extractFirstJSONObject = function extractFirstJSONObject(str) {
-  const firstOpen = str.indexOf('{');
-  const lastClose = str.lastIndexOf('}');
-  
-  if (firstOpen !== -1 && lastClose > firstOpen) {
-    return str.substring(firstOpen, lastClose + 1);
-  }
-  return str;
-}
+  return ModelJSON.firstJSON(str);
+};
