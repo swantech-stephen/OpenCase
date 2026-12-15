@@ -15,6 +15,7 @@
   const isNode = typeof module === "object" && module.exports;
   const dates = () => (isNode ? require("./clerk-dates") : self.ClerkDates);
   const ingest = () => (isNode ? require("./doc-ingest") : self.DocIngest);
+  const browser = () => (isNode ? require("./doc-browser") : self.DocBrowser);
 
   const MAX_TITLE_CHARS = 90;
   const MAX_EVENTS = 40;   // per document; more than this is a sign the model is listing every date it sees
@@ -125,6 +126,7 @@
     const D = dates();
     const AI = ingest();
     const result = { docType: "", events: [] };
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = browser().jsonIn(raw); } }
     if (!raw || typeof raw !== "object") return result;
 
     result.docType = D.DOC_TYPES.find(t => t.toLowerCase() === str(raw.docType).toLowerCase()) || "";
@@ -133,14 +135,15 @@
 
     (Array.isArray(raw.events) ? raw.events : []).forEach(entry => {
       if (!entry || typeof entry !== "object") return;
-      const date = str(entry.date);
+      const date = str(entry.date).replace(/^(\d{4}-\d{2}-\d{2})T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?$/, "$1");   // a timestamp keeps its date
       const type = D.TYPES.find(t => t.toLowerCase() === str(entry.type).toLowerCase());
       if (!type || !D.isIsoDate(date)) return;
       const quote = D.clip(entry.quote, 300);
       const found = AI.locateQuote(quote, pages);
       if (found === null && !textDates.has(date)) return;
 
-      const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(str(entry.time)) ? str(entry.time) : "";
+      const t = str(entry.time).replace(/^(\d):/, "0$1:");   // "9:30" → "09:30"
+      const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : "";
       const dateInQuote = D.findDates(quote).some(d => d.iso === date);
       const basis = D.clip(entry.basis, 300);
       const page = found !== null ? found : (wholeNumber(entry.page) && pages.some(p => p.page === entry.page) ? entry.page : null);

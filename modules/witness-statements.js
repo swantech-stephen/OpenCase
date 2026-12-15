@@ -110,9 +110,14 @@
 
   /** The model's paragraphs, each carrying the facts and exhibits of the answers it came from */
   function normalizeDraft(s, raw) {
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = need("DocBrowser", "./doc-browser").jsonIn(raw); } }
     const list = raw && Array.isArray(raw.paragraphs) ? raw.paragraphs : [];
     return list.map(p => {
-      const from = (Array.isArray(p.answers) ? p.answers : []).map(n => s.questions[Number(n) - 1]).filter(Boolean);
+      if (typeof p === "string") p = { text: p, answers: [] };
+      if (!p || typeof p !== "object") return { text: "" };
+      // 3, "3" or "Answer 3"; a single number instead of a list too
+      const nums = (Array.isArray(p.answers) ? p.answers : [p.answers]).map(n => Number((/\d+/.exec(str(n)) || [])[0]));
+      const from = [...new Set(nums)].map(n => s.questions[n - 1]).filter(Boolean);
       return { text: str(p.text).trim(), facts: [...new Set(from.flatMap(q => q.facts))], exhibits: [...new Set(from.flatMap(q => q.exhibits))] };
     }).filter(p => p.text);
   }

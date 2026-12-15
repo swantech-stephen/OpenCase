@@ -217,3 +217,9 @@ test("a selected event the review marked as already on the calendar updates it i
   // Selecting it again with nothing new changes nothing
   assert.equal(C.applyEvents(caseData, [again], clerkDoc), 0);
 });
+
+test("a small model's reply sent as text, with a timestamp and a one-digit hour, is read as meant", () => {
+  const text = 'Here are the dates:\n{"docType":"Order","events":[{"title":"Real","date":"2026-10-20T00:00:00Z","time":"9:30","type":"hearing","location":"","quote":"will be heard on October 20, 2026","page":1,"basis":""}]}';
+  const result = C.normalizeResult(text, pages);
+  assert.deepEqual(result.events.map(e => [e.title, e.date, e.time]), [["Real", "2026-10-20", "09:30"]]);
+});

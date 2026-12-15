@@ -52,6 +52,11 @@ test("the AI draft keeps the answers' facts and adds none", () => {
   const out = W.normalizeDraft(s, { paragraphs: [{ text: "I saw it happen.", answers: [3] }, { text: "", answers: [] }] });
   assert.equal(out.length, 1);
   assert.deepEqual(out[0].facts, s.questions[2].facts);
+  // A small model's loose reply: text around the JSON, "Answer 3", a single number, a bare string paragraph
+  const loose = W.normalizeDraft(s, 'Draft:\n{"paragraphs":[{"text":"I saw it happen.","answers":["Answer 3"]},{"text":"Then I left.","answers":3},"I called the police."]}');
+  assert.deepEqual(loose.map(p => p.text), ["I saw it happen.", "Then I left.", "I called the police."]);
+  assert.deepEqual(loose[0].facts, s.questions[2].facts);
+  assert.deepEqual(loose[1].facts, s.questions[2].facts);
 });
 
 test("status and the declaration's wording", () => {
