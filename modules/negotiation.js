@@ -135,12 +135,17 @@
 
   /** A reply from the model -> { reply, offer (cents or null), outcome } */
   function normalizeReply(raw) {
-    const r = raw && typeof raw === "object" ? raw : {};
-    const dollars = Number(r.offer);
+    let r = raw;
+    if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = null; } }
+    r = r && typeof r === "object" ? r : {};
+    // 25000, "25000", "$25,000", "$25,000.50", "25k"
+    const m = /(\d[\d,]*(?:\.\d+)?)\s*(k|thousand)?\b/i.exec(str(r.offer));
+    const dollars = typeof r.offer === "number" ? r.offer : m ? Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1) : NaN;
+    const outcome = str(r.outcome).toLowerCase().replace(/[\s-]+/g, "_");
     return {
       reply: str(r.reply).trim() || "…",
       offer: Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : null,
-      outcome: ["accepted", "walked_away"].includes(r.outcome) ? r.outcome : "continue"
+      outcome: /^accept/.test(outcome) ? "accepted" : /^walk/.test(outcome) ? "walked_away" : "continue"
     };
   }
 

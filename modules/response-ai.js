@@ -209,13 +209,20 @@
   function normalizeReply(raw, { kind, ctx, list }) {
     const allowed = statusesFor(kind);
     const result = { items: [], skipped: 0 };
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
     const entries = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : [];
     const seen = new Set();
+    // "Admitted", "admit", "Admits"; "Objects", "objection"; "Answer"
+    const statusOf = (value) => {
+      const v = str(value).toLowerCase();
+      return allowed.find(s => s.toLowerCase() === v) || (v.length >= 4 ? allowed.find(s => s.toLowerCase().startsWith(v.slice(0, 4)) && !allowed.some(o => o !== s && o.toLowerCase().startsWith(v.slice(0, 4)))) : undefined)
+        || (/^den(?:y|i)/.test(v) ? allowed.find(s => s === "Denied") : undefined);
+    };
 
     entries.forEach(entry => {
-      const number = Number(entry && entry.number);
+      const number = Number((/\d{1,4}/.exec(str(entry && entry.number)) || [])[0]);
       const target = list.find(item => item.number === number);
-      const status = allowed.find(s => s.toLowerCase() === str(entry && entry.status).toLowerCase());
+      const status = statusOf(entry && entry.status);
       const response = clip(entry && entry.response, MAX_RESPONSE_CHARS);
       const standsAlone = kind === "admissions" && (status === "Admitted" || status === "Denied");
       if (!target || !status || seen.has(number) || (!response && !standsAlone)) { result.skipped++; return; }

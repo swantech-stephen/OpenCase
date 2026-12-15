@@ -213,3 +213,14 @@ test("a response quoted from their answers keeps where it came from; a drafted o
   A.applySuggestions(data, "interrogatories", [{ index: 1, request, status: "Answered", response: "Nobody.", source: "Discovery 2, Pg 4" }]);
   assert.equal(data.interrogatories[1].responseSource, "Discovery 2, Pg 4");
 });
+
+test("a proposal numbered 'No. 2' or with a status worded 'Denies' is still read", () => {
+  const ctx = A.buildContext(sampleCase());
+  const list = [{ number: 1, index: 0, text: "Admit that x." }, { number: 2, index: 1, text: "Admit that y." }, { number: 3, index: 2, text: "Admit that z." }];
+  const result = A.normalizeReply(JSON.stringify({ items: [
+    { number: "No. 1", status: "admit", response: "", reason: "" },
+    { number: "2.", status: "Denies", response: "", reason: "" },
+    { number: 3, status: "Objects", response: "Vague as to time.", reason: "" }
+  ] }), { kind: "admissions", ctx, list });
+  assert.deepEqual(result.items.map(i => [i.number, i.status]), [[1, "Admitted"], [2, "Denied"], [3, "Objection"]]);
+});
