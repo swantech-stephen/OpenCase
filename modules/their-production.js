@@ -25,15 +25,23 @@
   /** Bates numbers in a text ("DEF000123", "DEF-000123", "SMITH_0042"): [{ prefix, number, digits }], in order */
   function batesIn(text) {
     const out = [];
-    const re = /\b([A-Z]{2,12})[-_ ]?(\d{4,9})\b/g;
+    const re = /\b([A-Z]{2,12})([-_ ]?)(\d{4,9})\b/g;
     let m;
     while ((m = re.exec(str(text)))) {
       if (/^(?:RFP|NO|NUMBER|PAGE|PG|EXHIBIT|EX|CASE|CV|CIV|SUITE|ZIP|PO|BOX)$/.test(m[1])) continue;
+      if (m[2] === " ") {
+        // "GA 30303" is a ZIP code; "INVOICE 1042" is a word and a number. A Bates number written with a space
+        // is zero-padded ("DEF 000123") or long.
+        if (STATES.has(m[1]) && /^\d{5}$/.test(m[3])) continue;
+        if (!/^0/.test(m[3]) && m[3].length < 6) continue;
+      }
+      m = [m[0], m[1], m[3]];
       out.push({ prefix: m[1], number: Number(m[2]), digits: m[2].length });
     }
     return out;
   }
 
+  const STATES = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR GU VI".split(" "));
   const fmt = b => `${b.prefix}${String(b.number).padStart(b.digits, "0")}`;
 
   /** The Bates range a document's pages carry ("DEF000001 – DEF000004"), from the commonest prefix; "" when none */
@@ -51,11 +59,17 @@
   /** Our request numbers a file or folder name points to ("RFP 3", "Request No. 12", "Req 4-5") */
   function requestsInName(name) {
     const out = new Set();
-    const re = /\b(?:RFP|RFPs|Requests?(?:\s+for\s+Production)?|Req\.?)\s*(?:Nos?\.?\s*)?(\d{1,3})(?:\s*(?:-|–|to|through)\s*(\d{1,3}))?/gi;
+    // "RFP Nos. 1, 2 and 5-7": the numbers and ranges listed after the word
+    const NUM = "\\d{1,3}(?:\\s*(?:-|–|to|through)\\s*\\d{1,3})?";
+    const re = new RegExp(`\\b(?:RFPs?|Requests?(?:\\s+for\\s+Production)?|Req\\.?)\\s*(?:Nos?\\.?\\s*)?(${NUM}(?:\\s*(?:,|&|\\band\\b)\\s*${NUM})*)`, "gi");
     let m;
     while ((m = re.exec(str(name)))) {
-      const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
-      for (let n = Math.min(a, b); n <= Math.max(a, b) && n - a < 50; n++) out.add(n);
+      for (const part of m[1].split(/\s*(?:,|&|\band\b)\s*/i)) {
+        const [a, b = a] = part.split(/\s*(?:-|–|to|through)\s*/i).map(Number);
+        if (!(a > 0)) continue;
+        if (Math.abs(b - a) > 150) { out.add(a); continue; } // "1-999" is a typo, not 999 requests
+        for (let n = Math.min(a, b); n <= Math.max(a, b); n++) out.add(n);
+      }
     }
     return [...out].sort((x, y) => x - y);
   }
