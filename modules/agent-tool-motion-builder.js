@@ -9,7 +9,7 @@
       type: "object",
       required: ["motion"],
       properties: {
-        motion: { type: "string", enum: Object.keys(MotionBuilder.MOTIONS), description: "compel, dismiss, limine or summary" },
+        motion: { type: "string", enum: Object.keys(MotionBuilder.MOTIONS), description: "compel, protective (answer their motion for a protective order and ask to compel), dismiss, limine or summary" },
         focus: { type: "string", description: "What the motion should cover, in the user's words (optional)." }
       }
     },

@@ -26,7 +26,7 @@ window.runGuideAction = function runGuideAction(fn, arg) {
   return arg === undefined ? f() : f(arg);
 };
 
-const guideActionHtml = (action, cls = "btn btn-small") => action
+const guideActionHtml = window.guideActionHtml = (action, cls = "btn btn-small") => action
   ? `<button type="button" class="${cls}" data-guide-fn="${esc(action.fn)}"${action.arg !== undefined ? ` data-guide-arg="${esc(action.arg)}"` : ""}>${esc(action.label)}</button>`
   : "";
 
@@ -54,6 +54,8 @@ window.renderNextSteps = function renderNextSteps() {
       </li>`).join("")}</ol>
     ${all.length > 6 ? `<button type="button" class="btn btn-small btn-ghost next-steps-all" onclick="toggleNextStepsAll()">${nextStepsShowAll ? "Show fewer" : `Show all ${all.length}`}</button>` : ""}` : `<p class="notice-success">Nothing urgent right now. Keep adding facts and evidence as they come in.</p>`}
     <div class="next-steps-more">
+      <span>Step by step:</span>
+      ${Situations.list().map(s => `<button type="button" class="btn btn-small btn-ghost" data-guide-fn="openSituation" data-guide-arg="${esc(s.id)}">${esc(s.title)}</button>`).join("")}
       <span>Checklists:</span>
       ${Object.keys(ProSeGuide.CHECKLISTS).map(id => `<button type="button" class="btn btn-small btn-ghost" data-guide-fn="openProSeChecklist" data-guide-arg="${id}">${esc(ProSeGuide.CHECKLISTS[id].title)}</button>`).join("")}
       <button type="button" class="btn btn-small btn-ghost" data-guide-fn="openProSeHelp">Where to get help</button>

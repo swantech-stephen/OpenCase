@@ -1,0 +1,17 @@
+/* Step-by-step help (open-situations.js) */
+.app-dialog:has(.situation) { width: min(760px, calc(100vw - 32px)); }
+.situation-about { margin-top: 0; }
+.situation-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: step; }
+.situation-step { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
+.situation-step p { margin: 4px 0; }
+.situation-step.is-done { opacity: 0.75; }
+.situation-step.is-current { border-color: var(--border-strong); box-shadow: var(--shadow-sm, none); }
+.situation-head { display: flex; gap: 8px; align-items: baseline; }
+.situation-head strong::before { counter-increment: step; content: counter(step) ". "; }
+.situation-mark { width: 1.2em; text-align: center; flex: none; }
+.situation-step.is-done .situation-mark { color: var(--dot-ok, var(--text)); }
+.situation-next { font-size: 0.8em; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0 6px; }
+.situation-note { color: var(--text-muted); font-size: 0.9em; }
+.situation-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.situation-list li { grid-template-columns: auto 1fr; align-items: center; }
+.situation-list li span { color: var(--text-muted); font-size: 0.9em; }

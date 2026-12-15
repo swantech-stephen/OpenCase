@@ -500,6 +500,21 @@ A demonstrative only illustrates evidence already in the record; the court decid
 - **Build cards** makes three cards: your argument (a headline, the points with citations, and what you're asking the judge for), the questions the judge is likely to ask with short answers, and the exhibits to have ready.
 - Every citation must point to a real page in your case; any that don't are removed and counted. The cards are saved with the case.
 - **Print** prints the cards to take to court.
+## Step-by-step help
+
+**Case → Step-by-step help** (or the **Step by step** row in What's next) walks you through a common situation one step at a time, using what's already in your case. The first one is **They asked for a protective order; I want to compel production**:
+
+1. Add their motion for a protective order to the case.
+2. Note when it was served on you; the response date is counted from it (30 days in Georgia under Uniform Superior Court Rule 6.2; check your court's rules).
+3. Mark which of your requests they refused and why (Deficiencies).
+4. Confer with the other side and log it (good-faith letter or a conference).
+5. Draft a response to their motion together with a motion to compel (Motion builder → "Response to Motion for Protective Order and Motion to Compel"). It reads their motion and answers each reason they give.
+6. Make the certificate of conference.
+7. Attach the requests, their responses and your letters as exhibits.
+8. File and serve it, and log the service.
+
+Each step is ticked once the case shows it's done, and has buttons for the tools it needs plus **Ask the chat to help**, which hands that step to the chat agent. You can also just ask the chat, for example "walk me through answering their protective order motion". This is general information about how the process usually works, not legal advice; check your court's rules or ask a lawyer about your own case.
+
 ## Motion builder
 
 **Motions & trial → Motion builder** drafts a motion to compel, to dismiss, in limine, or for summary judgment from your case. Every fact in it cites a page in the case (citations that point at nothing are left out), and it may only cite the rules and statutes in your law library for that motion; any other law the AI writes is listed for you to check. The citation check runs on the draft, which opens in the editor. The agent can do the same with `draft_motion`. Always read and fix the draft before you file it.

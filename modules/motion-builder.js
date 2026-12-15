@@ -12,6 +12,17 @@
   const refs = () => need("exhibit-ref", "ExhibitRef");
   const board = () => need("case-board", "CaseBoard");
   const law = () => need("law-references", "LawReferences");
+  const caseDocs = () => need("case-documents", "CaseDocs");
+
+  /** The text of their motion for a protective order, from the case documents ("" if none is in the case) */
+  function theirMotionText(caseData, max = 8000) {
+    let docs = [];
+    try { docs = caseDocs().entries(caseData).map(e => e.doc); } catch { docs = []; }
+    const d = docs.find(x => /protective\s+order/i.test([x.name, x.id, x.description, x.userDescription, ...(x.tags || [])].join(" ")));
+    if (!d) return "";
+    const text = (d.pages || []).map(p => str(p.rawText || p.text)).join("\n").replace(/[ \t]+/g, " ").trim();
+    return text.length > max ? `${text.slice(0, max)}…` : text;
+  }
   const str = v => (v == null ? "" : String(v));
   const clip = (t, n) => { const s = str(t).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
   const TAG = /#\[([^\]]+)\]/g;
@@ -25,6 +36,12 @@
       rules: { GA: ["O.C.G.A. § 9-11-37", "O.C.G.A. § 9-11-26"], US: ["Fed. R. Civ. P. 37", "Fed. R. Civ. P. 26"] },
       ask: "an order compelling complete answers and responses, and reasonable expenses as the rule allows",
       focus: "Each request we served that the other side didn't answer, answered incompletely or only objected to, quoted with their response."
+    },
+    protective: {
+      title: "Response to Motion for Protective Order and Motion to Compel", short: "answering their protective order motion and asking for production",
+      rules: { GA: ["O.C.G.A. § 9-11-26", "O.C.G.A. § 9-11-37"], US: ["Fed. R. Civ. P. 26", "Fed. R. Civ. P. 37"] },
+      ask: "denial of the protective order (or, at most, a narrower order such as a confidentiality order) and an order compelling the responses and production, with reasonable expenses as the rule allows",
+      focus: "Answer each reason THEIR MOTION gives, one by one. Show why the withheld discovery is relevant to the claims and proportional to the case, that good cause needs specific facts rather than general statements, and offer a less drastic option where their worry is privacy or confidentiality. Then list each of our requests they refuse, quoted with their response."
     },
     dismiss: {
       title: "Motion to Dismiss for Failure to State a Claim", short: "to dismiss",
@@ -123,7 +140,8 @@
       focus ? `WHAT THE USER WANTS IT TO COVER: ${clip(focus, 800)}` : "",
       `AUTHORITIES YOU MAY CITE (cite nothing else: no case law, no other statutes or rules):\n${auth.length ? auth.map(a => `- ${a.citation}${a.title ? `: ${a.title}` : ""}`).join("\n") : "- (none: argue from the facts and say the rule is to be added)"}`,
       `FACTS FROM THE RECORD (cite only these tags):\n${facts.join("\n") || "(none with citations)"}`,
-      kind === "compel" ? `DISCOVERY PROBLEMS:\n${discoveryProblems(caseData, { ours: role.toUpperCase() }).join("\n") || "(none found)"}` : "",
+      kind === "protective" ? `THEIR MOTION (for a protective order):\n${theirMotionText(caseData) || "(not in the case yet: argue from the discovery problems below and say their reasons are to be answered once their motion is added)"}` : "",
+      kind === "compel" || kind === "protective" ? `DISCOVERY PROBLEMS:\n${discoveryProblems(caseData, { ours: role.toUpperCase() }).join("\n") || "(none found)"}` : "",
       kind === "summary" || kind === "dismiss" ? `PROOF CHART:\n${elements(caseData).join("\n") || "(no elements yet)"}` : "",
       kind === "limine" ? `EXHIBITS:\n${exhibitsList(caseData, exhibits).join("\n") || "(none)"}` : ""
     ].filter(Boolean);
@@ -177,5 +195,5 @@
     ].join("\n");
   }
 
-  return { MOTIONS, SCHEMA, authorities, citedFacts, discoveryProblems, elements, buildMessages, normalize, bodyHtml, LAW_CITE };
+  return { MOTIONS, SCHEMA, theirMotionText, authorities, citedFacts, discoveryProblems, elements, buildMessages, normalize, bodyHtml, LAW_CITE };
 });

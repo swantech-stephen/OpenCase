@@ -32,7 +32,7 @@ test("motion builder drafts a cited motion, drops a bad citation, flags outside 
 
   await page.evaluate(() => { openMotionBuilder(); });
   const dlg = page.locator(".app-dialog", { hasText: "Motion builder" });
-  await expect(dlg.locator("[data-mb-kind] option")).toHaveCount(4);
+  await expect(dlg.locator("[data-mb-kind] option")).toHaveCount(5);
   await dlg.locator("[data-mb-focus]").fill("Interrogatory answers are evasive");
   await dlg.locator("[data-mb-build]").click();
   await expect(dlg.locator("[data-mb-status]")).toContainText("is in your drafts", { timeout: 15000 });
