@@ -133,6 +133,11 @@ window.setupDictationButton = function setupDictationButton() {
   });
   window.addEventListener("scroll", place, true);
   window.addEventListener("resize", place);
+  // A redraw can remove the focused text box without a focusout: hide the button with it
+  new MutationObserver(() => {
+    const f = dictationState.field;
+    if (f && !f.isConnected && !b.hidden && !dictationState.active) b.hidden = true;
+  }).observe(document.body, { childList: true, subtree: true });
 };
 
 // --- Tell your story -------------------------------------------------------------------------------------------

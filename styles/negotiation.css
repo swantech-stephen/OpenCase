@@ -1,0 +1,25 @@
+/* Negotiation practice (#362) */
+.neg { width: min(720px, 86vw); max-width: 100%; display: grid; gap: 12px; }
+.neg .field-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.neg-disclaimer { margin: 0; padding: 8px 10px; border-left: 3px solid var(--border-strong); background: var(--surface-2); color: var(--text-muted); font-size: 0.9em; }
+.neg-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.neg-setup label { display: grid; gap: 4px; }
+.neg-setup .neg-wide { grid-column: 1 / -1; }
+.neg-past { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.neg-past li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.neg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.neg-busy { color: var(--text-muted); }
+.neg-talk { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; padding: 4px; }
+.neg-turn { display: grid; gap: 2px; max-width: 85%; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); }
+.neg-turn.is-you { justify-self: end; background: var(--surface); border-color: var(--border-strong); }
+.neg-who { font-size: 0.8em; font-weight: 600; color: var(--text-muted); }
+.neg-text { white-space: pre-wrap; }
+.neg-offer { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: var(--radius); border: 1px solid var(--border-strong); font-weight: 600; font-size: 0.9em; }
+.neg-say { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.neg-stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.9em; color: var(--text-muted); }
+.neg-warn { color: var(--danger, #b42318); font-weight: 600; }
+.neg-outcome { margin: 0; font-weight: 600; }
+.neg-review { padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.neg-review h4, .neg-review h5 { margin: 6px 0 4px; }
+.neg-review ul { margin: 0 0 6px; padding-left: 20px; }
+@media (max-width: 600px) { .neg-say { grid-template-columns: 1fr; } .neg-turn { max-width: 100%; } }

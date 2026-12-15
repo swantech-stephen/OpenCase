@@ -181,6 +181,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
+      description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
+      prompt: "Open negotiation practice so I can rehearse the settlement call." },
     { id: "live-trial", group: "At trial", label: "Log what happened in court", tools: ["log_trial_event", "trial_day_report"],
       description: "Records testimony notes, objections with their rulings and exhibits admitted, and reads back a trial day.",
       prompt: "Log this from court: [Smith testified she never saw the invoice; our hearsay objection was sustained; P-3 admitted]." },
