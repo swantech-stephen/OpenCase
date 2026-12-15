@@ -15,6 +15,7 @@
   const caseDocs = () => (typeof module === "object" && module.exports ? require("./case-documents") : self.CaseDocs);
   const side = () => (typeof module === "object" && module.exports ? require("./party-side") : self.PartySide);
   const jurisdictions = () => (typeof module === "object" && module.exports ? require("./jurisdictions") : self.Jurisdictions);
+  const browser = () => (typeof module === "object" && module.exports ? require("./doc-browser") : self.DocBrowser);
 
   const KINDS = {
     interrogatories: {
@@ -256,9 +257,22 @@
 
   // --- Checking replies --------------------------------------------------------------------------
 
+  /** 3, "3", "Count 3", "#3" or "No. 3" → 3 */
   function wholeNumber(value) {
     const n = Number(value);
-    return Number.isInteger(n) ? n : null;
+    if (Number.isInteger(n)) return n;
+    const m = /^\D{0,12}?(\d{1,4})\b/.exec(str(value));
+    return m ? Number(m[1]) : null;
+  }
+
+  /** "Count", "claim", "Fact", "chronology", "Exhibit", "evidence" … → one of TARGET_TYPES */
+  function targetTypeNamed(value) {
+    const t = str(value).trim().toLowerCase();
+    if (TARGET_TYPES.includes(t)) return t;
+    if (/^(count|claim|cause)/.test(t)) return "count";
+    if (/^(fact|chronolog|event|timeline)/.test(t)) return "fact";
+    if (/^(exhibit|evidence|document|ex\b)/.test(t)) return "exhibit";
+    return "general";
   }
 
   /** The label shown for what a proposal targets, or null when the number isn't in the case. */
@@ -311,7 +325,8 @@
    */
   function normalizeReply(raw, { kind, ctx, existing = [], max = Infinity }) {
     const result = { items: [], duplicates: [], invalid: 0 };
-    const entries = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : [];
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = browser().jsonIn(raw); } }
+    const entries = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : (Array.isArray(raw) ? raw : []);
     const seen = [...existing];
 
     entries.forEach(entry => {
@@ -323,7 +338,7 @@
       if (result.items.length >= max) return;
       seen.push(text);
 
-      let targetType = TARGET_TYPES.find(t => t === str(entry.targetType).toLowerCase()) || "general";
+      let targetType = targetTypeNamed(entry.targetType);
       let targetNumber = wholeNumber(entry.targetNumber);
       let label = targetType === "general" ? null : targetLabel(targetType, targetNumber, ctx);
       if (!label) { targetType = "general"; targetNumber = null; }

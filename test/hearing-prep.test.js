@@ -94,3 +94,9 @@ test("a reply with missing or wrong parts still gives empty cards, never a crash
   assert.match(html, /No exhibits listed\./);
   assert.match(html, /&lt;Hearing&gt;/, "titles are escaped");
 });
+
+test("a reply sent as text with prose around it is still read", () => {
+  const cards = H.normalize('Sure!\n{"argument":{"headline":"Grant it","points":[],"ask":"Grant the motion"},"questions":[],"exhibits":[],"reminders":["Be early."]}', fresh());
+  assert.equal(cards.argument.headline, "Grant it");
+  assert.deepEqual(cards.reminders, ["Be early."]);
+});

@@ -329,3 +329,14 @@ test("draftItems passes a provider failure up so the caller can fall back", asyn
   const ask = async () => { throw new Error("Couldn't reach LM Studio."); };
   await assert.rejects(D.draftItems({ kind: "documentRequests", caseData: sampleCase(), ask }), /Couldn't reach LM Studio/);
 });
+
+test("a small model's loose targets and a reply sent as text are still read", () => {
+  const ctx = D.buildContext(sampleCase());
+  const text = 'Here you go:\n```json\n' + JSON.stringify(reply([
+    item("State every fact supporting your contention that consideration failed.", "Count", "Count 1"),
+    item("Explain the basis for denying that Invoice #1042 was issued.", "chronology fact", "#2"),
+    item("Identify who prepared the invoice for the April work.", "Evidence", "Exhibit 3")
+  ])) + '\n```';
+  const out = D.normalizeReply(text, { kind: "interrogatories", ctx });
+  assert.deepEqual(out.items.map(i => [i.targetType, i.targetNumber]), [["count", 1], ["fact", 2], ["exhibit", 3]]);
+});

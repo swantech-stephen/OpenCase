@@ -182,23 +182,34 @@
     return s.lookup;
   }
 
-  const isoish = d => (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(d).trim()) ? str(d).trim() : "");
+  // "2024-03-05", "2024-03" or "2024"; a full timestamp keeps its date
+  const isoish = d => { const m = /^(\d{4}(?:-\d{2}(?:-\d{2})?)?)(?:$|T)/.exec(str(d).trim()); return m ? m[1] : ""; };
+  const yes = v => (typeof v === "boolean" ? v : /^\s*(?:true|yes|y|done|finished)\b/i.test(str(v)));
+  const sourceOf = v => {
+    const t = str(v).trim().toLowerCase();
+    if (SOURCES.includes(t)) return t;
+    if (/^(first|saw|heard it|personal|direct)/.test(t)) return "firsthand";
+    if (/^(told|second|hearsay|someone)/.test(t)) return "told";
+    return "unsure";
+  };
+  const roleOf = v => People().ROLES.find(r => r.toLowerCase() === str(v).trim().toLowerCase()) || "Witness";
 
   /** The model's reply, cleaned: facts kept only when their quote is really in the person's answers */
   function normalize(caseData, reply) {
     const s = state(caseData);
     const said = norm(answersText(s));
+    if (typeof reply === "string") { try { reply = JSON.parse(reply); } catch { reply = need("DocBrowser", "./doc-browser").jsonIn(reply); } }
     const r = reply && typeof reply === "object" ? reply : {};
     const have = new Set(s.suggestions.map(x => `${x.kind}:${norm(x.event || x.name || x.what || x.description)}`));
     const inCase = new Set((caseData.timeline || []).map(e => norm(e.event)));
     const fresh = (kind, key) => { const k = `${kind}:${norm(key)}`; if (!norm(key) || have.has(k)) return false; have.add(k); return true; };
     const facts = (Array.isArray(r.facts) ? r.facts : []).map(f => ({
       kind: "fact", date: isoish(f.date), event: clip(f.event, 400), quote: clip(f.quote, 600),
-      source: SOURCES.includes(f.source) ? f.source : "unsure"
+      source: sourceOf(f.source)
     })).filter(f => f.event && f.quote && said.includes(norm(f.quote)) && !inCase.has(norm(f.event)) && fresh("fact", f.event));
     const known = People().list(caseData).flatMap(p => [p.name, ...(p.aliases || [])]).map(norm);
     const people = (Array.isArray(r.people) ? r.people : []).map(p => ({
-      kind: "person", name: clip(p.name, 120), role: People().ROLES.includes(p.role) ? p.role : "Witness", how: clip(p.how, 200)
+      kind: "person", name: clip(p.name, 120), role: roleOf(p.role), how: clip(p.how, 200)
     })).filter(p => p.name && said.includes(norm(p.name).split(" ")[0]) && !known.includes(norm(p.name)) && fresh("person", p.name));
     const evidence = (Array.isArray(r.evidence) ? r.evidence : []).map(e => ({
       kind: "evidence", what: clip(e.what, 200), whoHas: clip(e.whoHas, 120), forFact: clip(e.forFact, 200)
@@ -210,7 +221,7 @@
       question: clip(r.question, 600), why: clip(r.why, 120), topic: clip(r.topic, 120), basedOn: clip(r.basedOn, 160),
       suggestions: [...facts, ...people, ...evidence, ...damages],
       unclear: Array.isArray(r.unclear) ? r.unclear.map(u => clip(u, 240)).filter(Boolean).slice(0, 30) : null,
-      finished: Boolean(r.finished)
+      finished: yes(r.finished)
     };
   }
 
