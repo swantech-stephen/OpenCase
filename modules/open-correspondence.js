@@ -111,7 +111,9 @@ window.makeConferenceCertificate = function makeConferenceCertificate(requestKey
   const title = "CERTIFICATE OF GOOD-FAITH CONFERENCE";
   const html = `<div data-template="conference-certificate" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
-    <p style="text-indent: 36pt;">Counsel for ${esc(ctx.activeParty || ctx.activeRole || "the moving party")} certifies that, before filing this motion, counsel conferred or attempted to confer in good faith with opposing counsel to resolve the issues it raises without the court's intervention, as follows:</p>
+    <p style="text-indent: 36pt;">${ctx.represented
+      ? `Counsel for ${esc(ctx.activeParty || ctx.activeRole || "the moving party")} certifies that, before filing this motion, counsel conferred or attempted to confer in good faith with opposing counsel`
+      : `The undersigned, ${esc(ctx.activeParty || ctx.activeRole || "the moving party")}, representing ${ctx.activeParty ? "themselves" : "the moving party"}, certifies that, before filing this motion, the undersigned conferred or attempted to confer in good faith with the other side`} to resolve the issues it raises without the court's intervention, as follows:</p>
     <ol>${statements.map(s => `<li style="margin-bottom: 6px;">${esc(s.sentence)}</li>`).join("")}</ol>
     <p style="text-indent: 36pt;">Despite these efforts, the parties were unable to resolve the matters set out in the motion.</p>
     ${chrome.signatureBlock(ctx)}

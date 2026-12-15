@@ -41,7 +41,7 @@ window.draftMotion = async function draftMotion(kind, { focus = "", outside = fa
   return { draft, title: draft.title, facts: motion.facts.length, sections: motion.argument.length, dropped: motion.dropped, droppedFacts: motion.droppedFacts, unoffered: motion.unoffered, check };
 };
 
-window.openMotionBuilder = function openMotionBuilder() {
+window.openMotionBuilder = function openMotionBuilder(startKind) {
   const content = document.createElement("div");
   content.className = "motion-builder";
   const kinds = Object.entries(MotionBuilder.MOTIONS);
@@ -63,6 +63,7 @@ window.openMotionBuilder = function openMotionBuilder() {
       ? `<strong>Law it may cite:</strong> ${auth.map(a => esc(a.citation)).join("; ")}`
       : `<strong>No matching rules in your law library.</strong> The draft will argue from the facts; add the rule before filing.`;
   };
+  if (startKind && MotionBuilder.MOTIONS[startKind]) sel.value = startKind;
   sel.addEventListener("change", show);
   show();
   const status = content.querySelector("[data-mb-status]");
