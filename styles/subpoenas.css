@@ -1,0 +1,16 @@
+/* Subpoenas window (open-subpoenas.js) */
+.app-dialog:has(.sp) { width: min(780px, calc(100vw - 32px)); }
+.sp-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.sp-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.sp-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sp-meta { margin: 4px 0 8px; color: var(--text-muted); font-size: 0.9em; }
+.sp-badge { font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.sp-badge.sp-overdue { border-color: var(--danger, #c0392b); color: var(--danger, #c0392b); }
+.sp-badge.sp-produced, .sp-badge.sp-closed { opacity: 0.8; }
+.sp-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sp-form, .sp-serve-form { display: grid; gap: 8px; margin-top: 8px; }
+.sp-serve-form[hidden] { display: none; }
+.sp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.sp label { display: grid; gap: 2px; font-size: 0.9em; }
+.sp label.btn { display: inline-flex; }
+.sp-empty { color: var(--text-muted); }
