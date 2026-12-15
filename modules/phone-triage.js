@@ -20,7 +20,15 @@
 
   function aliasParts(raw) {
     // "John Smith a/k/a "Smitty", J-Man" → ["John Smith", "Smitty", "J-Man"]
-    return str(raw).split(/\b(?:a\/?k\/?a|aka|also known as|d\/b\/a|f\/k\/a)\b|[,;"“”]|\band\b/i).map(s => s.trim()).filter(s => s.length >= 2);
+    // A quoted nickname is an alias, even in the middle of a name ('John "Johnny" Smith')
+    const quoted = [];
+    let rest = str(raw).replace(/["“”]([^"“”]{2,})["“”]/g, (_, q) => { quoted.push(q.trim()); return " "; });
+    rest = rest.replace(/\b([adf])\.\s?([kb])\.\s?a\b\.?/gi, (_, x, y) => ` ${x}/${y}/a `);
+    const parts = rest.split(/\b(?:a\/?k\/?a|aka|also known as|d\/b\/a|f\/k\/a)\b|[,;"“”]/i)
+      // "and" / "&" join two people ("Ann Lee and Bo Lee"), not a business name ("Smith and Wesson LLC")
+      .flatMap(part => { const sides = part.split(/\s(?:and|&)\s/i); return sides.length > 1 && sides.every(x => x.trim().split(/\s+/).length >= 2) ? sides : [part]; })
+      .map(x => x.replace(/\s+/g, " ").trim());
+    return [...parts, ...quoted].filter(x => x.length >= 2);
   }
 
   /** What a phone search looks for: people (names, aliases, numbers), the date range and key words */

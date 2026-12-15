@@ -64,3 +64,11 @@ test("escapeText and fold follow RFC 5545", () => {
   assert.ok(folded.split("\r\n").every(l => l.length <= 75));
   assert.equal(folded.replace(/\r\n /g, ""), "X".repeat(200));
 });
+
+test("two clerk events alike in every part get different UIDs, so a calendar keeps both", () => {
+  const ev = { title: "Hearing", date: "2026-03-02", type: "Hearing" };
+  const { ics } = C.buildIcs({ caseInfo: { caseNo: "1" }, clerkCalendarEvents: [ev, { ...ev }] }, { now: new Date("2026-01-01T00:00:00Z") });
+  const uids = ics.match(/^UID:.*$/gm);
+  assert.equal(uids.length, 2);
+  assert.notEqual(uids[0], uids[1]);
+});

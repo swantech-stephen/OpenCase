@@ -144,3 +144,14 @@ test("triage: photos in range go to the AI a few at a time; only the relevant on
     [{ id: "b", reason: "Receipt for the deposit", strength: "strong" }]);
   assert.match(PhoneTriage.custodyNote({ kind: "iphone", name: "Ann's iPhone", date: "2025-04-01T00:00:00Z" }, { path: "Media/DCIM/x.HEIC" }), /iPhone backup of "Ann's iPhone" made 2025-04-01, file Media\/DCIM\/x\.HEIC/);
 });
+
+test("aliases: a.k.a. with dots, a quoted nickname inside a name, and 'and' only between two people", () => {
+  const A = require("../modules/phone-triage").aliasParts;
+  assert.deepEqual(A("John Smith a.k.a. Smitty"), ["John Smith", "Smitty"]);
+  assert.deepEqual(A('John "Johnny" Smith'), ["John Smith", "Johnny"]);
+  assert.deepEqual(A("ACME LLC d.b.a. Acme Towing"), ["ACME LLC", "Acme Towing"]);
+  assert.deepEqual(A("Smith and Wesson LLC"), ["Smith and Wesson LLC"]);
+  assert.deepEqual(A("Ann Lee and Bo Lee"), ["Ann Lee", "Bo Lee"]);
+  const p = require("../modules/phone-triage").caseProfile({ caseInfo: { plaintiff: "Me Person", defendant: 'Robert "Bobby" Jones' } });
+  assert.deepEqual(p.people[1].names, ["Robert Jones", "Bobby"]);
+});
