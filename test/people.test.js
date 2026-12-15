@@ -27,7 +27,59 @@ test("counsel mentioned in an exhibit flags it, and the witness list and persons
   People.add(data, { name: "Maria Lopez", role: "Witness", contact: "404-555-0100" });
   People.add(data, { name: "Proposed Person", role: "Witness", proposed: true });
   assert.deepEqual(People.possiblyPrivileged(data), [{ label: "Exhibit 1", counsel: ["Sam Counsel"] }]);
-  assert.deepEqual(People.personsWithKnowledge(data), ["Maria Lopez, 404-555-0100 (witness): knowledge of Apr 6, 2026: Maria Lopez saw the house fall.."]);
+  assert.deepEqual(People.personsWithKnowledge(data), ["Maria Lopez, 404-555-0100 (witness): knowledge of Apr 6, 2026: Maria Lopez saw the house fall."]);
   const html = People.witnessListHtml(data);
   assert.ok(html.includes("Maria Lopez") && !html.includes("Sam Counsel") && !html.includes("Proposed Person"));
+});
+
+test("a new person gets a known role or Other, aliases from a comma list, and trimmed fields", () => {
+  const data = {};
+  const { person } = People.add(data, { name: "  Ann   Lee ", role: "Wizard", aliases: "Annie; A. Lee, ", notes: "x".repeat(600) });
+  assert.equal(person.name, "Ann Lee");
+  assert.equal(person.role, "Other");
+  assert.deepEqual(person.aliases, ["Annie", "A. Lee"]);
+  assert.equal(person.notes.length, 500);
+  assert.equal(People.add(data, { name: "annie" }).person, person, "an alias finds the same person");
+  assert.deepEqual(People.kept(data), [person]);
+});
+
+test("names are matched as whole words, ignoring case and punctuation, and short aliases are skipped", () => {
+  const person = { name: "Bo", aliases: ["Robert O'Neil", "Bob"] };
+  assert.deepEqual(People.needles(person), ["robert o neil", "bob"]);
+  const data = { timeline: [
+    { date: "2026-01-02", event: "ROBERT O'NEIL signed the lease." },
+    { date: "2026-01-03", event: "Bobby called." },
+    { date: "2026-01-04", event: "Called Bob, no answer." }
+  ] };
+  assert.deepEqual(People.mentions(data, person).events.map(e => e.number), [1, 3]);
+});
+
+test("discovery mentions say whose request it is and count each side's own numbers", () => {
+  const data = { partyRole: "plaintiff", interrogatories: [
+    { servedBy: "PLAINTIFF", text: "Identify Carl Diaz." },
+    { servedBy: "DEFENDANT", text: "State what you saw.", response: "Carl Diaz was there." },
+    { servedBy: "PLAINTIFF", number: 7, text: "Describe Carl Diaz's role." }
+  ] };
+  const labels = People.mentions(data, { name: "Carl Diaz" }).discovery.map(d => d.label);
+  assert.equal(labels.length, 3);
+  assert.ok(labels.includes("Their Interrogatory 1"), labels.join());
+  assert.deepEqual(labels, ["Our Interrogatory 1", "Their Interrogatory 1", "Our Interrogatory 7"]);
+});
+
+test("serve-on counsel is proposed only when the name looks like a lawyer", () => {
+  const lawyer = People.fromCaseInfo({ caseInfo: { serveOnName: "Wendy Wolf, Esq.", serveOnAddress: "1 Main St\nAtlanta, GA" } });
+  assert.deepEqual(lawyer.map(p => [p.name, p.role, p.contact]), [["Wendy Wolf", "Counsel", "1 Main St, Atlanta, GA"]]);
+  assert.deepEqual(People.fromCaseInfo({ caseInfo: { serveOnName: "John Smith" } }), []);
+  const two = People.fromCaseInfo({ caseInfo: { defendant: "Acme LLC and Bob Roe" } });
+  assert.deepEqual(two.map(p => p.name), ["Acme LLC", "Bob Roe"]);
+  assert.ok(two.every(p => p.aliases.length === 0), "with two defendants neither is just 'Defendant'");
+});
+
+test("the witness list escapes names and marks experts; notes win over the chronology", () => {
+  const data = {};
+  People.add(data, { name: "<Dr> Smith", role: "Expert", notes: "Structural cause" });
+  const html = People.witnessListHtml(data);
+  assert.ok(html.includes("&lt;Dr&gt; Smith") && !html.includes("<Dr>"));
+  assert.ok(html.includes("Expert (expert)") && html.includes("Structural cause"));
+  assert.deepEqual(People.personsWithKnowledge(data), ["<Dr> Smith (expert): Structural cause."]);
 });
