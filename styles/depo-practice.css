@@ -1,0 +1,17 @@
+/* Deposition practice (open-depo-practice.js) */
+dialog.depo-practice-dialog { width: min(820px, 96vw); max-width: 96vw; }
+.depo-practice .dp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.depo-practice .dp-row label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; }
+.depo-practice .dp-transcript { max-height: 45vh; overflow: auto; padding-left: 26px; }
+.depo-practice .dp-transcript li { margin: 8px 0; }
+.depo-practice .dp-a { margin-top: 3px; }
+.depo-practice .dp-obj { color: var(--text-muted); font-style: italic; }
+.depo-practice .dp-answer textarea { width: 100%; margin-bottom: 6px; }
+.depo-practice .dp-error { color: var(--danger); }
+.depo-practice .dp-findings { padding-left: 20px; }
+.depo-practice .dp-findings li { margin: 6px 0; }
+.depo-practice .dp-findings blockquote { margin: 4px 0; padding: 4px 10px; border-left: 3px solid var(--border-strong); color: var(--text-muted); }
+.depo-practice .dp-conflict strong { color: var(--danger); }
+.depo-practice .dp-ok strong { color: var(--success); }
+.depo-practice .dp-cite { font-size: 0.85em; color: var(--text-muted); }
+.depo-practice .dp-past { list-style: none; padding: 0; }
