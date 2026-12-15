@@ -445,6 +445,25 @@
     }
   };
 
+  // Appeals (issue #317): the time to file a notice of appeal, counted from the judgment's entry, and the length
+  // limit for a principal brief. Entered from memory unless marked otherwise, so each is `checked: false` until
+  // someone checks it against the rule text; the app says so wherever it counts from one.
+  const APPEAL_RULES = {
+    GA: { appeal: { days: 30, cite: "O.C.G.A. § 5-6-38(a)", checked: false } },
+    FL: { appeal: { days: 30, cite: "Fla. R. App. P. 9.110(b)", checked: false },
+          brief: { words: 13000, cite: "Fla. R. App. P. 9.210(a)(2)", checked: false } },
+    AL: { appeal: { days: 42, cite: "Ala. R. App. P. 4(a)(1)", checked: false } },
+    SC: { appeal: { days: 30, cite: "Rule 203(b)(1), SCACR", note: "counted from receipt of written notice of entry", checked: false } },
+    TN: { appeal: { days: 30, cite: "Tenn. R. App. P. 4(a)", checked: false } },
+    CA: { appeal: { days: 60, cite: "Cal. Rules of Court, rule 8.104(a)", note: "60 days after notice of entry is served; 180 days after entry if none is served", checked: false } },
+    NC: { appeal: { days: 30, cite: "N.C. R. App. P. 3(c)", checked: false } },
+    VA: { appeal: { days: 30, cite: "Va. Sup. Ct. R. 5A:6(a)", checked: false } },
+    TX: { appeal: { days: 30, cite: "Tex. R. App. P. 26.1", note: "90 days if a motion for new trial or similar motion was filed", checked: false } },
+    US: { appeal: { days: 30, cite: "Fed. R. App. P. 4(a)(1)(A)", note: "60 days when the United States or its officer or agency is a party (Fed. R. App. P. 4(a)(1)(B))" },
+          brief: { words: 13000, cite: "Fed. R. App. P. 32(a)(7)(B)(i)" } }
+  };
+  for (const [id, rules] of Object.entries(APPEAL_RULES)) if (JURISDICTIONS[id]) Object.assign(JURISDICTIONS[id].rules, rules);
+
   const ORDER = ["GA", "FL", "AL", "SC", "TN", "CA", "NC", "TX", "VA", "US"];
 
   // Every state, DC and the federal courts, for the coverage report: the ones not in JURISDICTIONS yet are missing
@@ -608,7 +627,9 @@
     ["interrogatories", "Interrogatory limit", j => (limit(j, "interrogatories") ? String(limit(j, "interrogatories")) : null), j => cite(j, "interrogatories")],
     ["rfa", "Requests for admission rule", j => cite(j, "rfa"), j => cite(j, "rfa")],
     ["rfp", "Requests for production rule", j => cite(j, "rfp"), j => cite(j, "rfp")],
-    ["rfaDeemed", "Deemed-admitted rule", j => cite(j, "rfaDeemed"), j => cite(j, "rfaDeemed")]
+    ["rfaDeemed", "Deemed-admitted rule", j => cite(j, "rfaDeemed"), j => cite(j, "rfaDeemed")],
+    ["appeal", "Notice of appeal period", j => { const a = j.rules.appeal; return a && Number.isInteger(a.days) ? `${a.days} days` : null; }, j => (j.rules.appeal && j.rules.appeal.cite) || null],
+    ["brief", "Brief length limit", j => { const b = j.rules.brief; return b && b.words ? `${b.words.toLocaleString("en-US")} words` : null; }, j => (j.rules.brief && j.rules.brief.cite) || null]
   ];
 
   /** What a jurisdiction has on record: each value checked against the rule text, entered from memory, or missing */
