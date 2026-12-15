@@ -36,3 +36,15 @@ test("the workspace fits a phone screen", async ({ page }) => {
     .map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
   expect(small, "controls too small to tap").toEqual([]);
 });
+
+test("the document editor's Done button is on screen on a phone", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("selfRepresented"));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => generateLegalPleading());
+  const done = page.locator("#pleadingModal .editor-header-actions .btn-primary");
+  await expect(done).toBeVisible();
+  const box = await done.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
