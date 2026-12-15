@@ -72,7 +72,7 @@ window.undoCaseChange = function undoCaseChange() {
 window.historyTime = function historyTime(ms) {
   const d = new Date(ms);
   const today = new Date().toDateString() === d.toDateString();
-  return d.toLocaleString("en-US", today ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString(uiLocale(), today ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 };
 
 /** The Undo button in the header: enabled when there is something to undo, and says what */
