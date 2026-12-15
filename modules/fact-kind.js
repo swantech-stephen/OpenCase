@@ -99,7 +99,7 @@
     "Bad fact (two things, a pronoun, vague): \"The landlord's guy would come by sometimes and he saw the leak.\""
   ];
 
-  function context({ speaker = "", otherSide = "", date = "", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function context({ speaker = "", otherSide = "", date = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const who = niceName(speaker), them = niceName(otherSide);
     return [
       who ? `This account is ${who}'s: "I", "me" and "my" mean ${who}. Write "${who}".` : "",

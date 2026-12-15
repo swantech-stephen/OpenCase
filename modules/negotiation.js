@@ -98,7 +98,7 @@
     const M = MT();
     const out = [M.brief(caseData, { maxChars: 12000 })];
     try {
-      const t = D().totals(caseData, new Date().toISOString().slice(0, 10));
+      const t = D().totals(caseData, new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
       if (t && t.total) out.push("", `DAMAGES CLAIMED (from the damages table): ${money(t.total)}`);
     } catch { /* no damages table */ }
     const log = S().offers(caseData);

@@ -133,7 +133,7 @@
     return Object.entries(SITUATIONS).map(([id, s]) => ({ id, title: s.title, about: s.about }));
   }
 
-  function walk(id, caseData, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function walk(id, caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const s = SITUATIONS[id];
     if (!s) return null;
     return { id, title: s.title, about: s.about, disclaimer: DISCLAIMER, rules: rulesFor(caseData || {}), steps: s.steps(caseData || {}, { today }) };

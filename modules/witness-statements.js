@@ -117,7 +117,7 @@
     }).filter(p => p.text);
   }
 
-  function setStatus(s, status, date = new Date().toISOString().slice(0, 10)) {
+  function setStatus(s, status, date = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)) {
     if (!STATUSES.includes(status)) return false;
     s.status = status;
     if (status === "sent" && !s.sentAt) s.sentAt = date;

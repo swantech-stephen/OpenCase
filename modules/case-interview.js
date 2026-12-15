@@ -135,7 +135,7 @@
   }
 
   /** One request, no look-ups: the whole case summary and the conversation, answered in SCHEMA */
-  function messages(caseData, { today = new Date().toISOString().slice(0, 10), maxTurns = 60 } = {}) {
+  function messages(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), maxTurns = 60 } = {}) {
     return [
       { role: "system", content: systemText(caseData, today, false) },
       { role: "user", content: userText(caseData, { maxTurns }) }
@@ -158,7 +158,7 @@
    * Options for DocBrowser.browse(): before each question the interviewer can read the case's lists and its
    * documents, then answers with the ask_next_question tool (SCHEMA's fields).
    */
-  function lookupRequest(caseData, { today = new Date().toISOString().slice(0, 10), maxTurns = 60 } = {}) {
+  function lookupRequest(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), maxTurns = 60 } = {}) {
     return {
       system: systemText(caseData, today, true),
       user: userText(caseData, { maxTurns, lookup: true }),
