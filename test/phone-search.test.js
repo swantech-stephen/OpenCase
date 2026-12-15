@@ -155,3 +155,17 @@ test("aliases: a.k.a. with dots, a quoted nickname inside a name, and 'and' only
   const p = require("../modules/phone-triage").caseProfile({ caseInfo: { plaintiff: "Me Person", defendant: 'Robert "Bobby" Jones' } });
   assert.deepEqual(p.people[1].names, ["Robert Jones", "Bobby"]);
 });
+
+test("triage: a small model's loose reply (text, 'Message 12', 'yes', 'Strong') is read as meant", () => {
+  const conv = { id: "c1", title: "T", messages: Array.from({ length: 20 }, (_, i) => ({ at: "2025-03-01T10:00:00", sender: "B", text: `m${i + 1}` })) };
+  const [batch] = PhoneTriage.batchesOf(PhoneTriage.caseProfile(CASE), conv);
+  const text = 'Found these:\n```json\n{"relevant":[{"from":"Message 3","to":"message 4","reason":"Admits it","strength":"Strong"}, "junk"]}\n```';
+  assert.deepStrictEqual(PhoneTriage.normalizeRanges(text, batch), [{ from: 3, to: 4, reason: "Admits it", strength: "strong" }]);
+  const imgs = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const photos = PhoneTriage.normalizePhotos({ photos: [
+    { number: "Photo 1", relevant: "yes", reason: "Receipt", strength: "STRONG" },
+    { number: 2, relevant: "false", reason: "x", strength: "possible" },
+    { number: 3, relevant: "not relevant", reason: "x", strength: "possible" }
+  ] }, imgs);
+  assert.deepStrictEqual(photos, [{ id: "a", reason: "Receipt", strength: "strong" }]);
+});
