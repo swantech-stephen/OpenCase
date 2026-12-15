@@ -3,25 +3,39 @@
 // cite and quote the case word for word, and lists them side by side: put one on the case board as a
 // "contradicts" link, send it to a deposition outline as questions, or dismiss it.
 
-/** Runs every batch through the AI; onProgress(done, total). Resolves with { added, dropped, batches }. */
-window.findContradictions = async function findContradictions(onProgress) {
+/**
+ * Runs every batch through the AI, side by side in the shared subagent pool (Subagents panel, the "at the same time"
+ * limit). onProgress(done, total). outside: queued from inside a pool job (an agent tool or a playbook).
+ * Resolves with { added, dropped, batches, failed }.
+ */
+window.findContradictions = async function findContradictions(onProgress, { outside = false } = {}) {
   const list = Contradictions.statements(caseData);
   const batches = Contradictions.batches(caseData, { list });
   const added = [], dropped = [];
-  for (let i = 0; i < batches.length; i++) {
-    if (onProgress) onProgress(i, batches.length);
-    const reply = await streamFetchJSON({
-      model: MODEL_NAME,
-      messages: Contradictions.messages(caseData, batches[i]),
-      temperature: 0.1,
-      response_format: Contradictions.SCHEMA
-    }, `Finding contradictions${batches.length > 1 ? ` (${i + 1} of ${batches.length})` : ""}`);
-    const out = Contradictions.accept(caseData, reply, list);
-    added.push(...out.added);
-    dropped.push(...out.dropped);
-  }
+  let done = 0, failed = 0;
+  if (onProgress) onProgress(0, batches.length);
+  const one = (batch, i) => streamFetchJSON({
+    model: MODEL_NAME,
+    messages: Contradictions.messages(caseData, batch),
+    temperature: 0.1,
+    response_format: Contradictions.SCHEMA
+  }, `Finding contradictions${batches.length > 1 ? ` (${i + 1} of ${batches.length})` : ""}`);
+  await Promise.all(batches.map((batch, i) => {
+    const work = window.agentPool
+      ? agentPool.run(() => one(batch, i), { label: `Contradictions · part ${i + 1} of ${batches.length}`, group: "contradictions", outside })
+      : one(batch, i);
+    return Promise.resolve(work).then(reply => {
+      // Accepted one reply at a time, so a finding is checked against the ones already kept
+      const out = Contradictions.accept(caseData, reply, list);
+      added.push(...out.added);
+      dropped.push(...out.dropped);
+    }, err => {
+      failed++;
+      if (batches.length === 1) throw err;
+    }).finally(() => { done++; if (onProgress) onProgress(done, batches.length); });
+  }));
   if (added.length) saveCaseState();
-  return { added, dropped, batches: batches.length };
+  return { added, dropped, batches: batches.length, failed };
 };
 
 window.openContradictions = async function openContradictions() {
