@@ -76,7 +76,9 @@
 
   /** The document a tool call names: its ref ("Discovery 2", "Answer", "Exhibit 3", "3"), id or file name. */
   function find(caseData, wanted) {
-    const needle = str(wanted).trim().replace(/,?\s*(?:pg|page)\.?\s*\d+.*$/i, "").toLowerCase();
+    // "Exhibit 3, Pg 2", "Ex. 3", "Exhibit #3", "Discovery No. 2" all name the same document
+    const needle = str(wanted).trim().replace(/,?\s*(?:pgs?|pages?)\.?\s*\d+.*$/i, "").toLowerCase()
+      .replace(/^ex(?:h|hibit)?\.?\s*(?=[#\d]|no\b)/, "exhibit ").replace(/^([a-z]+)\s*(?:#|no\.?)\s*(\d+)$/, "$1 $2").replace(/\s+/g, " ").trim();
     if (!needle) return null;
     const all = documents(caseData);
     const file = d => str(d.doc.sourceFile || d.doc.fileName || d.doc.name).toLowerCase();
@@ -123,11 +125,16 @@
   function pageNumbers({ pages, from, to }, total) {
     const out = [];
     const add = n => { if (n >= 1 && n <= total && !out.includes(n)) out.push(n); };
-    const parts = Array.isArray(pages) ? pages : str(pages).split(/\s*,\s*/).filter(Boolean);
+    // "3", "3-5", "Pg 3", "pages 3 and 5", "3 through 5": every number or range named
+    const parts = (Array.isArray(pages) ? pages : [pages]).map(p => str(p)).filter(p => p.trim());
     parts.forEach(p => {
-      const m = str(p).match(/^(\d+)\s*(?:-|–|to)\s*(\d+)$/);
-      if (m) for (let n = +m[1]; n <= Math.min(+m[2], +m[1] + 60); n++) add(n);
-      else add(parseInt(p, 10));
+      p = p.replace(/^.*?\b(?:pgs?|pages?)\.?\s*/i, ""); // "Discovery 2, Pg 3" → "3"
+      const re = /(\d+)(?:\s*(?:-|–|—|to|through|thru)\s*(\d+))?/gi;
+      let m;
+      while ((m = re.exec(p))) {
+        if (m[2]) for (let n = +m[1]; n <= Math.min(+m[2], +m[1] + 60); n++) add(n);
+        else add(+m[1]);
+      }
     });
     // Pages asked for that don't exist read nothing (never page 1 instead); from/to applies only when no pages were named
     if (!out.length && !parts.length) {
@@ -277,7 +284,19 @@
     const start = t.indexOf("{");
     const end = t.lastIndexOf("}");
     if (start < 0 || end <= start) return null;
-    try { return JSON.parse(t.slice(start, end + 1)); } catch { return null; }
+    try { return JSON.parse(t.slice(start, end + 1)); } catch {}
+    // More than one object, or prose after it: the first whole object
+    for (let i = start; i >= 0 && i < t.length; i = t.indexOf("{", i + 1)) {
+      let depth = 0, inStr = false, esc = false;
+      for (let j = i; j < t.length; j++) {
+        const ch = t[j];
+        if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}" && --depth === 0) { try { return JSON.parse(t.slice(i, j + 1)); } catch { break; } }
+      }
+    }
+    return null;
   }
 
   const parseArgs = raw => { if (raw && typeof raw === "object") return raw; try { return JSON.parse(str(raw) || "{}"); } catch { return {}; } };

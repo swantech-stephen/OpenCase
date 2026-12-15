@@ -205,3 +205,22 @@ test("an exact match gives no closest-pages list, and words on no page give none
   assert.equal(DB.search(caseWithDocs(), "Invoice #1042").closest, undefined);
   assert.equal(DB.search(caseWithDocs(), "zebra helicopter").closest, undefined);
 });
+
+test("pages and documents named the loose ways a small model writes them still read the right pages", () => {
+  const c = caseWithDocs();
+  const ref = DB.list(c).find(d => d.kind === "discovery").ref;
+  const pagesRead = (pages) => DB.read(c, ref, { pages }).read.map(p => p.label.replace(/^.*Pg /, ""));
+  assert.deepEqual(pagesRead("Pg 3"), ["3"]);
+  assert.deepEqual(pagesRead("pages 2 and 3"), ["2", "3"]);
+  assert.deepEqual(pagesRead("1 through 2"), ["1", "2"]);
+  assert.deepEqual(pagesRead(`${ref}, Pg 2`), ["2"]);
+  assert.deepEqual(pagesRead(["2", 3]), ["2", "3"]);
+  assert.deepEqual(pagesRead("9"), [], "a page that doesn't exist reads nothing, never page 1");
+  for (const name of ["Ex. 1", "Exhibit #1", "exh 1", "Exhibit No. 1", "EXHIBIT 1, page 1"]) assert.equal(DB.find(c, name)?.ref, "Exhibit 1", name);
+});
+
+test("a reply with two JSON objects, or prose after one, gives the first object", () => {
+  assert.deepEqual(DB.jsonIn('{"tool": "read_pages", "args": {"pages": "2"}}\n{"tool": "answer", "args": {}}'), { tool: "read_pages", args: { pages: "2" } });
+  assert.deepEqual(DB.jsonIn('Sure. {"tool": "outline", "args": {"ref": "a {b}"}} Then I will {read} it.'), { tool: "outline", args: { ref: "a {b}" } });
+  assert.equal(DB.jsonIn("no json here"), null);
+});
