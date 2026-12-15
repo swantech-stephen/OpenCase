@@ -111,8 +111,14 @@
 
   /** The date as the sender's clock showed it, with its offset: "Mon, 3 Mar 2025 21:30 -0500" -> "2025-03-03T21:30-05:00".
    *  Converting to UTC instead would put an evening email on the next day. */
+  const ZONES = { UT: "+0000", GMT: "+0000", Z: "+0000", EST: "-0500", EDT: "-0400", CST: "-0600", CDT: "-0500",
+    MST: "-0700", MDT: "-0600", PST: "-0800", PDT: "-0700" };
   function writtenDate(s) {
-    const raw = String(s || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+    let raw = String(s || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+    // Old zone names (RFC 5322 section 4.3) become offsets; a date with no zone keeps its clock time as written
+    const named = raw.match(/\s(UT|GMT|Z|[ECMP][SD]T)$/i);
+    if (named) raw = `${raw.slice(0, named.index)} ${ZONES[named[1].toUpperCase()]}`;
+    else if (!/([+-])(\d{2}):?(\d{2})$/.test(raw) && /\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) raw = `${raw} +0000`;
     const t = Date.parse(raw);
     if (!Number.isFinite(t)) return "";
     const z = raw.match(/([+-])(\d{2}):?(\d{2})$/);
