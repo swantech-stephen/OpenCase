@@ -528,6 +528,8 @@ import "./open-judge-research.js";
 import "./agent-pool.js";
 import "./agent-tool-registry.js";
 import "./agent-tool-router.js";
+import "./agent-context.js";
+import "./model-context.js";
 import "./subagent-panel.js";
 import "./agent-tool-find-responses.js";
 import "./agent-tool-propose-responses.js";
