@@ -146,7 +146,8 @@
       `This is a transcript of ${exhibitId || "the recording"}${fileName ? ` (file "${fileName}"` : ""}${fileName && duration ? `, ${formatTime(duration)} long` : ""}${fileName ? ")" : ""}.`,
       sha256 ? `The recording transcribed has the SHA-256 hash ${sha256}.` : "",
       `It was made${made ? ` on ${made}` : ""} by automatic speech recognition (${tool}) running on the party's own server; the recording was not sent to any outside service.`,
-      "Each line gives the time into the recording at which it begins. Speaker names were assigned by automatic speaker separation" + (t && t.speakers && Object.keys(t.speakers).length ? " and then named by the party." : "."),
+      "Each line gives the time into the recording at which it begins." + (!speakerIds(t).length ? " Speakers were not identified."
+        : " Speakers were told apart by automatic speaker separation" + (t.speakers && speakerIds(t).some(id => clean(t.speakers[id])) ? " and then named by the party." : ".")),
       t && t.edited ? "The machine transcript was reviewed and corrected by the party; the recording itself is the evidence and controls over this transcript." : "The transcript has not been corrected by hand; the recording itself is the evidence and controls over this transcript.",
       "",
       "Signed: ______________________________    Date: ______________",

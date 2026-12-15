@@ -66,3 +66,16 @@ test("dates read from a report in the usual written forms are kept", () => {
   assert.strictEqual(Experts.setDeadlines(c, { ours: "sometime in spring" }).ours, "");
   assert.strictEqual(Experts.setDeadlines(c, { ours: "2026-13-01" }).ours, "");
 });
+
+test("earlier testimony matches the expert's name or alias as whole words only", () => {
+  const cd = base();
+  cd.exhibits = [{ id: "Exhibit 1", uid: "u1", deposition: { witness: "Allen Price", date: "2024-01-01" }, pages: [] },
+    { id: "Exhibit 2", uid: "u2", deposition: { witness: "Dr. Al Moss (Vol. 2)", date: "2024-02-01" }, pages: [] }];
+  const { expert } = Experts.save(cd, { name: "Kay Moss", side: "theirs" });
+  const person = cd.people.find(p => p.id === expert.personId);
+  person.aliases = ["Al Moss", "", " "];
+  const t = Experts.earlierTestimony(cd, expert);
+  assert.deepStrictEqual(t.transcripts.map(x => x.label), ["Exhibit 2"]);
+  person.aliases = ["Al"];
+  assert.deepStrictEqual(Experts.earlierTestimony(cd, expert).transcripts.map(x => x.label), ["Exhibit 2"]);
+});

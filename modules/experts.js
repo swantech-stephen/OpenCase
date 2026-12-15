@@ -125,8 +125,10 @@
   function earlierTestimony(caseData, x) {
     const person = personOf(caseData, x);
     if (!person) return { transcripts: [], mentions: [] };
-    const names = [person.name, ...(person.aliases || [])].map(n => n.toLowerCase());
-    const transcripts = docs().exhibits(caseData).filter(ex => ex.deposition && names.some(n => str(ex.deposition.witness).toLowerCase().includes(n)))
+    // Whole words only, so an alias "Al" doesn't match a deposition of "Allen Price", and an empty alias matches nothing
+    const names = [person.name, ...(person.aliases || [])].map(n => str(n).trim().toLowerCase()).filter(n => n.length > 1)
+      .map(n => new RegExp(`(^|[^\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`, "u"));
+    const transcripts = docs().exhibits(caseData).filter(ex => ex.deposition && names.some(re => re.test(str(ex.deposition.witness).toLowerCase())))
       .map(ex => ({ label: ex.id, date: str(ex.deposition.date) }));
     const own = new Set([x.report, x.cv].filter(Boolean));
     const mentions = people().mentions(caseData, person).exhibits.filter(m => !transcripts.some(t => t.label === m.label))
