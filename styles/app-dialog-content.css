@@ -1,1 +1,7 @@
 .app-dialog-content:empty { display: none; }
+/* Nothing in a dialog may be wider than the dialog: text in a row wraps instead of pushing the row out sideways,
+   and fields shrink to fit. Without this a long label next to a button scrolled the whole dialog sideways. */
+.app-dialog-form, .app-dialog-content { min-width: 0; }
+.app-dialog-content :where(div, p, span, label, small, section, ul, ol, li, dl, dd, header, footer, fieldset, form, strong, em, q, blockquote, h3, h4, h5) { min-width: 0; }
+.app-dialog-content :where(p, span, small, li, dd, label, blockquote, q) { overflow-wrap: anywhere; }
+.app-dialog-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea, img, video, canvas, table, pre) { max-width: 100%; box-sizing: border-box; }

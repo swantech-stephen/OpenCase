@@ -1,5 +1,5 @@
 /* Evidence → Find contradictions (issue #214) */
-.contradictions { width: min(820px, 86vw); }
+.app-dialog:has(.contradictions) { width: min(820px, calc(100vw - 32px)); }
 .contradictions .contradictions-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .contradictions .contradictions-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .contradictions .contradiction { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); }
