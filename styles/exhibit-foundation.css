@@ -1,0 +1,25 @@
+/* Exhibit foundations (open-exhibit-foundation.js) */
+dialog.exhibit-foundation-dialog { width: min(1000px, 96vw); max-width: 96vw; }
+.exhibit-foundation .ef-layout { display: grid; grid-template-columns: 200px 1fr; gap: 14px; }
+.exhibit-foundation .ef-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; border-right: 1px solid var(--border); }
+.exhibit-foundation .ef-item { width: 100%; display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; background: none; border: 0; border-radius: var(--radius); text-align: left; color: var(--text); cursor: pointer; }
+.exhibit-foundation .ef-item.is-current { background: var(--accent-soft); font-weight: 600; }
+.exhibit-foundation .ef-badge { font-size: 0.75em; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.exhibit-foundation .ef-badge.has-gaps { background: var(--warning-bg); color: var(--warning); }
+.exhibit-foundation .ef-badge.ok { background: var(--success-bg); color: var(--success); }
+.exhibit-foundation .ef-detail { max-height: 60vh; overflow: auto; min-width: 0; }
+.exhibit-foundation .ef-detail h3 { margin: 0 0 8px; }
+.exhibit-foundation .ef-desc { font-weight: normal; color: var(--text-muted); font-size: 0.85em; }
+.exhibit-foundation .ef-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.exhibit-foundation .ef-row label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; }
+.exhibit-foundation .ef-gaps { background: var(--warning-bg); color: var(--warning); border-radius: var(--radius); padding: 6px 10px 6px 26px; }
+.exhibit-foundation .ef-ok { color: var(--success); }
+.exhibit-foundation .ef-rule { font-size: 0.8em; color: var(--text-muted); font-weight: normal; }
+.exhibit-foundation .ef-steps { list-style: none; padding: 0; }
+.exhibit-foundation .ef-steps li { margin: 6px 0; }
+.exhibit-foundation .ef-hearsay label { display: block; margin: 4px 0; }
+.exhibit-foundation .ef-notes { display: block; margin-top: 8px; }
+.exhibit-foundation .ef-notes textarea { width: 100%; }
+@media (max-width: 700px) { .exhibit-foundation .ef-layout { grid-template-columns: 1fr; } .exhibit-foundation .ef-list { max-height: 30vh; border-right: 0; } }
+.exhibit-foundation .ef-questions { list-style: decimal; padding-left: 22px; }
+.exhibit-foundation .ef-gaps { list-style: disc; }
