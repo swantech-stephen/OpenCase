@@ -359,6 +359,37 @@
   }
 
   /** A ballot from the model, cleaned: every claim gets a vote or null */
+  /** A yes/no a model may give as true, "true", "yes", "Sustained", "granted"…; "false", "no", "overruled", "denied" are no. */
+  function yes(value) {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value !== 0;
+    return /^\s*(?:true|yes|y|sustained|granted|admitted|received)\b/i.test(str(value));
+  }
+
+  /** Whether an objection was sustained: the judge's own words when they say ("Overruled."), else the flag */
+  function sustainedBy(flag, ruling) {
+    const m = /^\s*(sustained|overruled|granted|denied)\b/i.exec(str(ruling));
+    return m ? /^(sustained|granted)$/i.test(m[1]) : yes(flag);
+  }
+
+  /** "proven", "Proven", "Not proven", "not_proven", "Not Proved", "unproven" → "proven" | "not_proven" | null */
+  function findingOf(value) {
+    const v = str(value).toLowerCase().replace(/[\s_-]+/g, " ").trim();
+    if (/^(?:not|un|no\b|failed)/.test(v) && /prov|met|establish/.test(v)) return "not_proven";
+    if (/^(?:proven|proved|established|met)\b/.test(v)) return "proven";
+    return null;
+  }
+
+  /** The exhibit a model named, matched loosely: "Exhibit 10", "exhibit 10", "Ex. 10", "10" */
+  function exhibitNamed(ids, value) {
+    const want = str(value).trim().toLowerCase();
+    const exact = ids.find(x => x.toLowerCase() === want);
+    if (exact) return exact;
+    const norm = t => str(t).toLowerCase().replace(/^ex(?:hibit|h)?\.?\s*(?:#|no\.?)?\s*/, "").replace(/\s+/g, " ").trim();
+    const w = norm(want);
+    return w ? ids.find(x => norm(x) === w) : undefined;
+  }
+
   function normalizeBallot(caseData, reply, dismissed = null) {
     const cl = claims(caseData, dismissed);
     const votes = Array.isArray(reply && reply.votes) ? reply.votes : [];
@@ -367,9 +398,10 @@
     return {
       votes: cl.map(c => {
         const v = find(c.label);
-        if (!v || (v.finding !== "proven" && v.finding !== "not_proven")) return { claim: c.label, finding: null, confidence: 0, reason: "" };
+        const finding = v && findingOf(v.finding);
+        if (!finding) return { claim: c.label, finding: null, confidence: 0, reason: "" };
         const conf = Math.min(5, Math.max(1, Math.round(Number(v.confidence)) || 3));
-        return { claim: c.label, finding: v.finding, confidence: conf, reason: clip(v.reason, 400) };
+        return { claim: c.label, finding, confidence: conf, reason: clip(v.reason, 400) };
       }),
       persuasive: list(reply && reply.persuasive),
       weak: list(reply && reply.weak),
@@ -869,21 +901,21 @@ Reply as JSON.` },
       const raw = str(e && e.objection).trim();
       const objected = Boolean(raw) && !/^(false|no|none|n\/a)$/i.test(raw);
       const ground = objected ? groundOf(raw, e.ruling) : "";
-      const sustained = Boolean(objected && e.sustained);
+      const sustained = objected && sustainedBy(e.sustained, e.ruling);
       return { question: clip(e && e.question, 400), objected, objection: ground, sustained, ruling: objected ? clip(e.ruling, 300) : "", answer: sustained ? "" : clip(e && e.answer, 600) };
     }).filter(e => e.question).slice(0, 15);
     const seen = new Set();
     const offers = (Array.isArray(reply && reply.offers) ? reply.offers : []).map(o => {
-      const id = exhibitIds.find(x => x.toLowerCase() === str(o && o.exhibit).trim().toLowerCase());
+      const id = exhibitNamed(exhibitIds, o && o.exhibit);
       if (!id) return null;
       const pages = parsePages(o.pages, pageCounts[id] || 0);
       const key = `${id}|${pages.join(",")}`;
       if (seen.has(key)) return null;
       seen.add(key);
-      return { exhibit: id, pages, admitted: Boolean(o.admitted), ruling: clip(o.ruling, 300) };
+      return { exhibit: id, pages, admitted: yes(o.admitted), ruling: clip(o.ruling, 300) };
     }).filter(Boolean).slice(0, 8);
     // A model that leaves "done" out is taken to be done, so a round can't loop forever on it
-    const done = !(reply && reply.done === false);
+    const done = !(reply && (reply.done === false || /^\s*(?:false|no)\s*$/i.test(str(reply.done))));
     const remaining = (Array.isArray(reply && reply.remaining) ? reply.remaining : []).map(x => clip(str(x).trim(), 160)).filter(Boolean).slice(0, 20);
     return { exchanges, offers, done, remaining };
   }
@@ -901,8 +933,11 @@ Reply as JSON.` },
   function directedClaims(caseData, reply) {
     const theirs = claims(caseData).filter(c => c.side === "PLAINTIFF");
     const rulings = (Array.isArray(reply && reply.rulings) ? reply.rulings : []).map(r => {
-      const c = theirs.find(x => x.label.toLowerCase() === str(r && r.claim).trim().toLowerCase());
-      return c ? { claim: c.label, granted: Boolean(r.granted), reason: clip(r.reason, 400) } : null;
+      const named = str(r && r.claim).trim().toLowerCase().replace(/\s+/g, "");
+      // "Count 1" or "Count 1: Breach of contract", never "Count 10" for "Count 1"
+      const c = theirs.find(x => x.label.toLowerCase() === str(r && r.claim).trim().toLowerCase())
+        || (named ? theirs.find(x => { const l = x.label.toLowerCase().replace(/\s+/g, ""); return named.startsWith(l) && !/^\d/.test(named.slice(l.length)); }) : null);
+      return c ? { claim: c.label, granted: yes(r.granted), reason: clip(r.reason, 400) } : null;
     }).filter(Boolean);
     return { rulings, dismissed: rulings.filter(r => r.granted).map(r => r.claim) };
   }
@@ -958,6 +993,7 @@ Reply as JSON.` },
   }
 
   return {
+    yes, sustainedBy, findingOf, exhibitNamed,
     DISCLAIMER, ATTITUDES, GROUNDS, SCHEMAS, KEEP,
     parseParties, groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
     seeded, normalizeJuror, randomPanel, attitudeText, personaText,
