@@ -216,6 +216,10 @@
       }
     }
 
+    // The notice of appeal, counted from the judgment (appeals.js)
+    const appeals = typeof module === "object" && module.exports ? require("./appeals") : self.Appeals;
+    if (appeals && caseData.appeal) appeals.deadlineEntries(caseData).forEach(e => push(e));
+
     // Deadlines on the clerk calendar (from orders and notices)
     const events = Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [];
     events.forEach((e, index) => {
@@ -228,6 +232,10 @@
         steps: [e.sourceDocName ? `From ${e.sourceDocName}${e.sourcePage ? `, page ${e.sourcePage}` : ""}.` : "On the clerk calendar."]
       });
     });
+
+    // Expert disclosure dates the court set (experts.js)
+    const experts = typeof module === "object" && module.exports ? require("./experts") : self.Experts;
+    if (experts && caseData.expertDeadlines) experts.deadlineEntries(caseData).forEach(e => push({ servedOn: "", method: "", ...e }));
 
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }

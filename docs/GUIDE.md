@@ -320,6 +320,16 @@ The **Security** button at the top (accounts only):
 An administrator can require two-factor sign-in for every account on the Admin page. A server can also encrypt saved cases at rest (`CASE_ENCRYPTION`, see docs/DEVELOPMENT.md).
 
 
+## Experts
+
+**Case → Experts** keeps a record for each expert on both sides: field, CV, report, opinions, what they relied on, and fees.
+
+- **Disclosure dates:** enter the dates from the scheduling order (ours, theirs, rebuttal). They show in Deadlines, marked done when every expert on that side is disclosed.
+- **Opinions and the case board:** pick the claim elements each opinion goes to, then **Link opinions on the case board**. Our experts' opinions prove those elements; theirs contradict them.
+- **Prep card:** prints an expert's opinions, reliance and fees, any deposition transcripts where they're the witness, and other pages in the case file that name them, with questions to think about.
+- **Missing:** no field, report, opinions or CV, or not disclosed after the deadline.
+- The chat agent can read expert reports and record them.
+
 ## Privacy & network
 
 The **Online / Offline** badge at the top opens **Privacy & network**.
@@ -427,6 +437,25 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - Plugins run inside OpenCase with the same access as its own features, so only use plugins from people you trust.
 
 To write one, see docs/PLUGINS.md. `plugins/example-word-count` is a small example to copy.
+## Import from other tools
+
+**Evidence → Import from other tools** brings in what you already have. Nothing changes until you press Add, and anything already in the case starts unticked.
+
+- **A docket:** save the docket page from PACER or your court's portal (File → Save page as, .html), or copy the docket text into a .txt file, one dated entry per line. Each entry goes to the docket list and the clerk calendar. Imported entries count as already reviewed, so the docket watch doesn't flag them as new.
+- **A CSV export:** contacts go to People, events to the chronology, and a document index (file name, date, description) to the chronology as "Document: …" entries. OpenCase works out which kind it is from the column names.
+- **A folder:** every file becomes an exhibit, tagged with the folders it was in (Medical/Bills/x.pdf gets #Medical and #Bills). Files that match one already in the case by SHA-256 start unticked, and a file that appears twice in the folder is added once.
+
+The chat agent can import docket text or a CSV you paste into the chat: it shows what's new first, and adds it when you say so.
+
+## Appeal
+
+**Motions & trial → Appeal** helps organize an appeal after judgment. Appellate courts have their own rules and deadlines; check them, as this is a tool for organizing, not legal advice.
+
+- **Notice of appeal:** enter the date the judgment was entered. The deadline is counted under your court's rule, moved off weekends and court holidays, and shown in Deadlines. Where the period was entered from memory the steps say so; motions after judgment can change it.
+- **Record on appeal:** pick the filings, orders, exhibits and transcripts the appeal relies on, and the pages of each. They're numbered R. 1, R. 2 … in order, with an index by tab. **Print the record** gives the index and every page with its R. number.
+- **Record citations:** write `#[R. 12]` anywhere in the case and it opens that page, the way exhibit citations do.
+- **Brief:** write each section (statement of the case, issues, facts, standard of review, argument, conclusion). It counts words against the court's limit where one is on record, flags citations past the end of the record and facts with no record citation, and prints with a certificate of compliance.
+- The chat agent can read the appeal and add documents to the record.
 
 ## Incident journal
 

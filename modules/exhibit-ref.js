@@ -70,6 +70,12 @@
    * A page that doesn't exist ("Exhibit 1, Pg 9" of a 2-page exhibit) falls back to the whole document.
    */
   function resolve(caseData, tag) {
+    // A record citation ("R. 12", issue #317) points at the page of the record on appeal it numbers
+    if (/^\s*(?:R|Record|ROA)\.?\s*\d/i.test(String(tag ?? ""))) {
+      const appeals = typeof module === "object" && module.exports ? require("./appeals") : self.Appeals;
+      const hit = appeals && appeals.resolveCite(caseData || {}, tag);
+      if (hit) return { kind: hit.kind, index: hit.index, page: hit.page };
+    }
     // "<document>, 04:31": a moment of a recording (issue #213); its page is the recording's
     const timed = String(tag ?? "").trim().match(/^(.*?)[,\s]+(?:at\s+)?((?:\d{1,3}:)?\d{1,2}:\d{2}(?:\.\d+)?)$/i);
     if (timed && timed[1].trim()) {

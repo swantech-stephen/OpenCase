@@ -1,0 +1,16 @@
+/* Import from other tools (issue #320) */
+.app-dialog:has(.case-import) { width: min(880px, 96vw); }
+.case-import .ci-section { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; }
+.case-import .ci-section h3 { margin: 0 0 4px; font-size: 1rem; }
+.case-import .ci-preview:not(:empty) { margin: 8px 0; }
+.case-import .ci-table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.case-import .ci-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.case-import .ci-table th, .case-import .ci-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.case-import .ci-table thead th { position: sticky; top: 0; background: var(--surface); }
+.case-import .ci-dupe td { color: var(--text-muted); }
+.case-import .ci-badge { font-size: 0.75rem; white-space: nowrap; color: var(--text-muted); }
+.case-import .ci-tag { font-size: 0.8rem; }
+.case-import .ci-error { color: var(--dot-warn); }
+.case-import .ci-summary { margin: 6px 0; }
+.case-import .ci-status:empty { display: none; }
+.case-import [hidden] { display: none !important; }
