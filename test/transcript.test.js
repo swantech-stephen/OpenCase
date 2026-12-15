@@ -56,3 +56,22 @@ test("a citation with a time resolves to the recording's page and that second", 
   assert.strictEqual(r.time, 271);
   assert.strictEqual(ExhibitRef.resolve(caseData, "Exhibit 1").time, undefined);
 });
+
+test("the certificate only mentions speaker separation when the transcript has speakers", () => {
+  const plain = Transcript.fromWhisper({ segments: [{ start: 0, end: 2, text: "Hello." }] }, { now: new Date("2026-03-02T12:00:00Z") });
+  assert.match(Transcript.certificate(plain), /Speakers were not identified\./);
+  assert.doesNotMatch(Transcript.certificate(plain), /speaker separation/);
+  const two = Transcript.fromWhisper({ segments: [{ start: 0, end: 2, text: "Hi.", speaker: "SPEAKER_00" }, { start: 2, end: 4, text: "Hey.", speaker: "SPEAKER_01" }] });
+  assert.match(Transcript.certificate(two), /automatic speaker separation\./);
+  Transcript.renameSpeaker(two, "SPEAKER_00", "Landlord");
+  assert.match(Transcript.certificate(two), /and then named by the party\./);
+  Transcript.renameSpeaker(two, "SPEAKER_00", "");
+  assert.doesNotMatch(Transcript.certificate(two), /named by the party/);
+});
+
+test("whisper.cpp lines without offsets start at zero instead of being dropped", () => {
+  const t = Transcript.fromWhisper({ transcription: [{ text: " One. " }, { offsets: { from: 1500, to: 3000 }, text: "Two." }] });
+  assert.deepStrictEqual(t.segments.map(s => [s.start, s.text]), [[0, "One."], [1.5, "Two."]]);
+  assert.strictEqual(Transcript.segmentAt(t, 2), 1);
+  assert.strictEqual(Transcript.segmentAt(t, 0.5), 0);
+});
