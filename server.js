@@ -1242,6 +1242,28 @@ app.get('/api/transcribe/jobs/:job', requireAuth, (req, res) => {
     result: job.state === 'done' ? job.json : undefined, model: TRANSCRIBE_MODEL, engine: TRANSCRIBE_ENGINE });
 });
 
+// Dictation (issue #352): a short clip from the microphone, transcribed by the same Whisper service, so the audio
+// stays on this server. Nothing is stored; the text goes back to the field it was spoken into.
+app.post('/api/dictate', requireAuth, express.raw({ type: () => true, limit: '25mb' }), async (req, res) => {
+  if (!TRANSCRIBE_URL) return res.status(503).json({ error: 'Transcription is not set up on this server. See docs/DEVELOPMENT.md (Transcription).' });
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'No audio was received.' });
+  try {
+    const type = String(req.headers['content-type'] || 'audio/webm').split(';')[0];
+    const form = new FormData();
+    form.append('audio_file', new Blob([req.body], { type }), `dictation.${type.split('/')[1] || 'webm'}`);
+    const params = new URLSearchParams({ task: 'transcribe', output: 'json', encode: 'true' });
+    if (typeof req.query.language === 'string' && /^[a-z]{2}$/.test(req.query.language)) params.set('language', req.query.language);
+    const out = await fetch(`${TRANSCRIBE_URL}/asr?${params}`, { method: 'POST', body: form, signal: AbortSignal.timeout(10 * 60 * 1000) });
+    const text = await out.text();
+    if (!out.ok) return res.status(502).json({ error: `The transcription service answered ${out.status}.` });
+    let json;
+    try { json = JSON.parse(text); } catch { json = { text }; }
+    res.json({ text: String(json.text || '').trim() });
+  } catch (err) {
+    res.status(502).json({ error: `Transcription failed: ${err.message}` });
+  }
+});
+
 // eyecite: legal citations in a piece of text
 app.post(CITATIONS_PATH, requireAuth, citationsJson, async (req, res) => {
   if (!CITATIONS_URL) return res.status(503).json({ error: 'The citation finder is not set up on this server. See docs/DEVELOPMENT.md (Free Law Project tools).' });

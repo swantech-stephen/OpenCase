@@ -1,0 +1,15 @@
+/* Dictation, Tell your story and read-aloud (#352) */
+.dictate-btn { position: fixed; z-index: 2000; display: inline-flex; align-items: center; gap: 0.25rem; height: 26px; min-width: 26px; padding: 0 0.35rem; border: 1px solid var(--border-strong); border-radius: 13px; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.15)); }
+.dictate-btn:hover, .dictate-btn:focus-visible { border-color: var(--accent); }
+.dictate-btn[data-state="listening"] { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+.dictate-btn[data-state="working"] { opacity: 0.7; }
+.dictate-btn .dictate-label:empty { display: none; }
+.dictate-btn .dictate-label { font-size: 0.75rem; font-weight: 600; }
+.tell-story-text { width: 100%; min-height: 10rem; }
+.tell-story-facts ul { list-style: none; margin: 0.5rem 0 0; padding: 0; max-height: 16rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.tell-story-facts li { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); }
+.tell-story-facts li:last-child { border-bottom: 0; }
+.tell-story-facts label { display: flex; gap: 0.5rem; align-items: baseline; }
+.chat-read-aloud { float: right; margin-top: 0.25rem; text-decoration: none; opacity: 0.6; font-size: 0.9rem; }
+.chat-read-aloud:hover, .chat-read-aloud:focus-visible, .chat-read-aloud.is-reading { opacity: 1; }
+.page-viewer [data-pv="read-aloud"].is-reading { color: var(--accent); }

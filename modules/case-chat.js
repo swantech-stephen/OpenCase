@@ -54,6 +54,7 @@ window.renderCaseChat = function renderCaseChat() {
         <div class="chat-msg-bubble">
           <div class="chat-msg-author">${isUser ? "You" : "OpenCase AI"}</div>
           <div class="chat-msg-content${isUser ? "" : " md"}">${textHtml}</div>
+          ${isUser ? "" : `<button type="button" class="chat-read-aloud btn-link" onclick="readChatMessage(this)" aria-label="${esc(tr("Read aloud"))}" title="${esc(tr("Read aloud"))}">🔊</button>`}
         </div>
       </div>
     `;

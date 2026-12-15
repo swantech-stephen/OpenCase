@@ -1,5 +1,6 @@
 // Registers the icons the page viewer uses with icon() (ICON_PATHS lives in globals.js)
 Object.assign(window.ICON_PATHS, {
+  speaker: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
   expand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   prev: '<path d="m15 18-6-6 6-6"/>',
