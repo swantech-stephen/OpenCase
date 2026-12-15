@@ -233,6 +233,10 @@
       });
     });
 
+    // Expert disclosure dates the court set (experts.js)
+    const experts = typeof module === "object" && module.exports ? require("./experts") : self.Experts;
+    if (experts && caseData.expertDeadlines) experts.deadlineEntries(caseData).forEach(e => push({ servedOn: "", method: "", ...e }));
+
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 

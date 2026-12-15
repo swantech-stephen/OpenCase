@@ -320,6 +320,25 @@ The **Security** button at the top (accounts only):
 An administrator can require two-factor sign-in for every account on the Admin page. A server can also encrypt saved cases at rest (`CASE_ENCRYPTION`, see docs/DEVELOPMENT.md).
 
 
+## Experts
+
+**Case → Experts** keeps a record for each expert on both sides: field, CV, report, opinions, what they relied on, and fees.
+
+- **Disclosure dates:** enter the dates from the scheduling order (ours, theirs, rebuttal). They show in Deadlines, marked done when every expert on that side is disclosed.
+- **Opinions and the case board:** pick the claim elements each opinion goes to, then **Link opinions on the case board**. Our experts' opinions prove those elements; theirs contradict them.
+- **Prep card:** prints an expert's opinions, reliance and fees, any deposition transcripts where they're the witness, and other pages in the case file that name them, with questions to think about.
+- **Missing:** no field, report, opinions or CV, or not disclosed after the deadline.
+- The chat agent can read expert reports and record them.
+
+## Privacy & network
+
+The **Online / Offline** badge at the top opens **Privacy & network**.
+
+- **Connections this session:** every outside host OpenCase talked to, why (AI, case law, public records, web capture, page libraries), how many requests, and how much was sent and received. Requests to this computer and your local network are listed separately.
+- **Offline mode:** OpenCase connects only to this computer and your local network. A local AI model keeps working, including LM Studio on another PC on your network. Cloud AI, case law search, public records, docket watch, web capture and judge research are switched off, and anything that tries to go out is blocked and listed. The setting is remembered when OpenCase restarts.
+- Only someone at the computer OpenCase runs on, or an admin, can change it.
+- The PDF, Word and zip readers load from the internet when the page opens. In offline mode they still load from your browser's cache if you've opened OpenCase before.
+
 ## Their production
 
 **Evidence → Their production** tracks the documents the other side produces for our requests for production:

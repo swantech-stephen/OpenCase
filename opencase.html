@@ -24,6 +24,7 @@
     </div>
     <div class="app-bar-status">
       <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
+      <button type="button" id="networkStatus" class="status-chip is-ok" onclick="openPrivacyNetwork()" title="Privacy & network">Online</button>
       <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
       <button type="button" class="btn account-only" onclick="openAiSettings()">AI settings</button>
       <button type="button" class="btn account-only" onclick="openAccountSecurity()">Security</button>
@@ -87,7 +88,7 @@
               <button type="button" class="menu-item" onclick="openPrivilegeLog()"><span class="menu-item-title">Privilege log</span><span class="menu-item-desc">Withhold or redact documents</span></button>
               <button type="button" class="menu-item account-only" onclick="openPhoneSearch()"><span class="menu-item-title">Search a phone</span><span class="menu-item-desc">Plug in an iPhone or Android phone; subagents find texts and photos about the case for you to add</span></button>
               <button type="button" class="menu-item" onclick="openMessageImportPicker()"><span class="menu-item-title">Import messages</span><span class="menu-item-desc">WhatsApp, text messages, Facebook, Instagram or CSV exports</span></button>
-              <button type="button" class="menu-item account-only" onclick="openWebCapture()"><span class="menu-item-title">Capture a web page</span><span class="menu-item-desc">Save a page with its hashes and a web archive file</span></button>
+              <button type="button" class="menu-item account-only" data-needs-internet onclick="openWebCapture()"><span class="menu-item-title">Capture a web page</span><span class="menu-item-desc">Save a page with its hashes and a web archive file</span></button>
               <button type="button" class="menu-item" onclick="openContradictions()"><span class="menu-item-title">Find contradictions</span><span class="menu-item-desc">Their answers and testimony against the evidence</span></button>
               <button type="button" class="menu-item" onclick="openPrivilegeScreen()"><span class="menu-item-title">Privilege check</span><span class="menu-item-desc">Flag documents that may be privileged</span></button>
               <button type="button" class="menu-item" onclick="openTheirProduction()"><span class="menu-item-title">Their production</span><span class="menu-item-desc">What they produced for our requests; deficiency letter</span></button>
@@ -103,13 +104,14 @@
               <button type="button" class="menu-item" onclick="startGuidedTour()"><span class="menu-item-title">Tour of the screen</span><span class="menu-item-desc">Where everything is, one stop at a time</span></button>
               <button type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>
+              <button type="button" class="menu-item" onclick="openExperts()"><span class="menu-item-title">Experts</span><span class="menu-item-desc">Reports, opinions, disclosure dates; prep for theirs</span></button>
               <button type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
               <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Payments</span><span class="menu-item-desc">The money trail from statements, invoices and receipts</span></button>
               <button type="button" class="menu-item" onclick="openTimeCosts()"><span class="menu-item-title">Time and costs</span><span class="menu-item-desc">For a fee petition or bill of costs</span></button>
               <button type="button" class="menu-item" onclick="openDeficiencies()"><span class="menu-item-title">Discovery deficiencies</span><span class="menu-item-desc">Rate their responses; letter and motion to compel</span></button>
               <button type="button" class="menu-item" onclick="openCorrespondence()"><span class="menu-item-title">Correspondence and conferences</span><span class="menu-item-desc">Meet-and-confer log and certificate</span></button>
               <button type="button" class="menu-item" onclick="openSettlement()"><span class="menu-item-title">Settlement</span><span class="menu-item-desc">Offers, demand letter, mediation statement</span></button>
-              <button type="button" class="menu-item account-only" onclick="openDocketWatch()"><span class="menu-item-title">Docket watch</span><span class="menu-item-desc">New filings and orders, with their deadlines</span></button>
+              <button type="button" class="menu-item account-only" data-needs-internet onclick="openDocketWatch()"><span class="menu-item-title">Docket watch</span><span class="menu-item-desc">New filings and orders, with their deadlines</span></button>
               <button type="button" class="menu-item" onclick="openServiceLog()"><span class="menu-item-title">Service of papers</span><span class="menu-item-desc">Who was served with what, how and when; proof of service</span></button>
               <button type="button" class="menu-item" onclick="openSubpoenas()"><span class="menu-item-title">Subpoenas</span><span class="menu-item-desc">Records and testimony from people outside the case</span></button>
               <button type="button" class="menu-item" onclick="openDeadlines()"><span class="menu-item-title">Deadlines</span><span class="menu-item-desc">Every due date, the rule behind it and how it was counted</span></button>
@@ -124,7 +126,7 @@
               <button type="button" class="menu-item" onclick="openHearingPrep()"><span class="menu-item-title">Hearing prep</span><span class="menu-item-desc">Argument, the judge's likely questions and exhibits to have open</span></button>
               <button type="button" class="menu-item" onclick="openJurySelection()"><span class="menu-item-title">Jury selection</span><span class="menu-item-desc">Voir dire questions, seat chart and strikes</span></button>
               <button type="button" class="menu-item" onclick="openMotionBuilder()"><span class="menu-item-title">Motion builder</span><span class="menu-item-desc">Draft a motion from the case, citing only your record and law library</span></button>
-              <button type="button" class="menu-item" onclick="openJudgeResearch()"><span class="menu-item-title">Your judge</span><span class="menu-item-desc">Past rulings, standing orders and courtroom rules</span></button>
+              <button type="button" class="menu-item" data-needs-internet onclick="openJudgeResearch()"><span class="menu-item-title">Your judge</span><span class="menu-item-desc">Past rulings, standing orders and courtroom rules</span></button>
               <button type="button" class="menu-item" onclick="openTrialExhibits()"><span class="menu-item-title">Trial exhibits</span><span class="menu-item-desc">P-1, P-2 numbering and the exhibit list</span></button>
               <button type="button" class="menu-item" onclick="openLiveTrial()"><span class="menu-item-title">Live trial</span><span class="menu-item-desc">Witness outlines, exhibits and objections on one screen</span></button>
               <button type="button" class="menu-item" onclick="openPresenter()"><span class="menu-item-title">Present</span><span class="menu-item-desc">Exhibits on a second screen, with zoom and highlights</span></button>
@@ -144,7 +146,7 @@
           </div>
           <div class="toolbar-group" role="group" aria-label="Save and share">
           <button type="button" class="btn" id="undoBtn" onclick="undoCaseChange()" disabled title="Nothing to undo">Undo</button>
-          <button type="button" class="btn" onclick="openPrecedentSearch()">Case law</button>
+          <button type="button" class="btn" data-needs-internet onclick="openPrecedentSearch()">Case law</button>
           <button type="button" class="btn" onclick="exportPrintableBinder()">Export binder</button>
           <button id="cloudSaveBtn" type="button" class="btn account-only">Save to cloud</button>
           <button id="shareCaseBtn" type="button" class="btn account-only" onclick="openShareDialog()">Share</button>

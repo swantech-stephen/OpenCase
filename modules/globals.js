@@ -241,3 +241,6 @@ window.caseSearchState = { open: false, query: "", results: null, rows: [], sele
 
 // Mock trial (issue #247): the open run, which tab shows, and whether AI calls are running
 window.mockTrialUI = { tab: "full", trial: null, running: false, stop: false, status: {}, viewing: null };
+
+// Privacy & network (issue #316): offline mode, and the outside requests the page itself made (see network-log.js)
+window.networkState = { offline: false, log: null };

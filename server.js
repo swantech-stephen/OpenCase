@@ -23,6 +23,33 @@ const PORT = process.env.PORT || 13641;
 // Local runs stay on loopback; Docker sets HOST=0.0.0.0 so the port mapping can reach the app.
 const HOST = process.env.HOST || '127.0.0.1';
 const PhoneLink = require('./modules/phone-link');
+const NetworkLog = require('./modules/network-log');
+
+// Privacy mode (#316): every request the server makes goes through fetch, so wrapping it here logs each one for the
+// Network panel and, while offline mode is on, refuses any host outside this computer and the local network.
+const networkLog = NetworkLog.createLog({ max: 1000 });
+let offlineMode = false;
+{
+  const realFetch = globalThis.fetch;
+  const sizeOf = body => (typeof body === 'string' ? Buffer.byteLength(body) : body && typeof body.byteLength === 'number' ? body.byteLength : body && typeof body.size === 'number' ? body.size : 0);
+  globalThis.fetch = async function loggedFetch(input, init = {}) {
+    const url = typeof input === 'string' ? input : input && (input.url || input.href) || String(input);
+    const host = NetworkLog.hostOf(url);
+    const local = NetworkLog.isLocalHost(host);
+    const method = init.method || (input && input.method) || 'GET';
+    if (offlineMode && !local) {
+      networkLog.record({ url, method, sent: sizeOf(init.body), blocked: true });
+      const err = new Error(NetworkLog.blockedMessage(host));
+      err.status = 503; err.offline = true;
+      throw err;
+    }
+    let res;
+    try { res = await realFetch(input, init); }
+    catch (err) { networkLog.record({ url, method, sent: sizeOf(init.body), failed: true }); throw err; }
+    networkLog.record({ url, method, sent: sizeOf(init.body), received: Number(res.headers.get('content-length')) || 0, status: res.status });
+    return res;
+  };
+}
 // A known secret lets anyone forge a login token (including admin), so never fall back to one.
 const JWT_SECRET_PLACEHOLDER = 'YOUR_SUPER_SECRET_RANDOM_KEY_HEREEE';
 let JWT_SECRET = process.env.JWT_SECRET;
@@ -260,6 +287,7 @@ const requireAuthOrShare = (req, res, next) => {
 
 // Whether every account must use two-factor sign-in (an admin setting, kept in app_settings)
 let requireTwoFactor = false;
+db.get(`SELECT value FROM app_settings WHERE key = 'offline'`, [], (err, row) => { if (!err && row) offlineMode = row.value === '1'; });
 db.get(`SELECT value FROM app_settings WHERE key = 'require_2fa'`, [], (err, row) => { if (!err && row) requireTwoFactor = row.value === '1'; });
 // (an admin can still change the setting, so turning it on can't lock everyone out of it)
 const TWO_FACTOR_EXEMPT = /^\/api\/(auth\/|account\/|admin\/settings$)/;
@@ -1531,6 +1559,19 @@ app.delete('/api/phone-network', requireAuth, async (req, res) => {
   await setPhoneNetwork(false).catch(() => {});
   res.json({ on: false });
 });
+
+// Privacy & network (#316): the requests the server made this session, and the offline switch (from this computer, or an admin)
+app.get('/api/network', requireAuth, (req, res) => {
+  res.json({ offline: offlineMode, entries: networkLog.list().slice(-500), onlineFeatures: NetworkLog.ONLINE_FEATURES });
+});
+app.put('/api/network', requireAuth, async (req, res) => {
+  if (!fromThisComputer(req) && req.user.role !== 'admin') return res.status(403).json({ error: 'Change offline mode from the computer OpenCase runs on, or as an admin.' });
+  offlineMode = Boolean((req.body || {}).offline);
+  await dbRun(`INSERT INTO app_settings (key, value) VALUES ('offline', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [offlineMode ? '1' : '0']).catch(() => {});
+  console.log(`Offline mode ${offlineMode ? 'on: only this computer and your network are reachable' : 'off'}`);
+  res.json({ offline: offlineMode });
+});
+app.delete('/api/network', requireAuth, (req, res) => { networkLog.clear(); res.json({ ok: true }); });
 
 app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });

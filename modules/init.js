@@ -11,6 +11,7 @@ setupDropZone(null, discoveryInput, 'discovery');
 
 document.addEventListener("DOMContentLoaded", loadCaseState);
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
+document.addEventListener("DOMContentLoaded", () => loadNetworkState());
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
 
