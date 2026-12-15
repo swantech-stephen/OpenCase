@@ -177,11 +177,13 @@
   function normalizePicks(reply, batch) {
     const ns = new Map(batch.map(x => [x.n, x]));
     const seen = new Set();
+    reply = triage().parsed(reply);
     return (reply && Array.isArray(reply.relevant) ? reply.relevant : []).map(r => {
-      const n = Math.round(Number(r.n)); const x = ns.get(n);
+      if (!r || typeof r !== "object") return null;
+      const n = Math.round(triage().numberIn(r.n)); const x = ns.get(n);
       if (!x || seen.has(n)) return null;
       seen.add(n);
-      return { ...x, reason: str(r.reason).trim().slice(0, 400) || "Relates to the case.", strength: r.strength === "strong" ? "strong" : "possible" };
+      return { ...x, reason: str(r.reason).trim().slice(0, 400) || "Relates to the case.", strength: triage().strengthOf(r.strength) };
     }).filter(Boolean);
   }
 

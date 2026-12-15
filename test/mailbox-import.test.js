@@ -68,6 +68,8 @@ test("ranks conversations with the case's people and words; batches and normaliz
   assert.equal(picks.length, 1);
   assert.equal(picks[0].e.subject, "The truck deposit");
   assert.equal(picks[0].strength, "strong");
+  const loose = M.normalizePicks('{"relevant":[{"n":"Email 1","reason":"Admits the deposit","strength":"Strong"}]}', batch);
+  assert.deepEqual(loose.map(x => [x.e.subject, x.strength]), [["The truck deposit", "strong"]]);
 });
 
 test("flags a lawyer or privilege wording before anything is added", () => {

@@ -7,6 +7,13 @@
   else root.PhoneTriage = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const str = v => (v == null ? "" : String(v));
+  const isNode = typeof module === "object" && module.exports;
+  const browser = () => (isNode ? require("./doc-browser") : self.DocBrowser);
+  // Small models write JSON as text, numbers as "Message 12", flags as "yes" and "Strong" in capitals
+  const parsed = reply => { if (typeof reply !== "string") return reply; try { return JSON.parse(reply); } catch { return browser().jsonIn(reply); } };
+  const numberIn = v => { const n = Number(v); if (Number.isFinite(n)) return n; const m = /\d+/.exec(str(v)); return m ? Number(m[0]) : NaN; };
+  const yes = v => (typeof v === "boolean" ? v : /^\s*(?:true|yes|y|relevant|related)\b/i.test(str(v)));
+  const strengthOf = v => (/^\s*strong/i.test(str(v)) ? "strong" : "possible");
   const norm = s => str(s).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9@.+ ]+/g, " ").replace(/\s+/g, " ").trim();
   const digits = s => { const d = str(s).replace(/[^\d]/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
   const STOP = new Set("the a an and or of to in on at for with from by is was were be been are that this it its as not no yes he she they them his her their our we you your i me my mr mrs ms dr did does do had has have will would could should may might shall plaintiff defendant court case count claim party parties said any all such which who whom what when where there here into than then also other upon about after before under over more most some each only same so very can just between".split(" "));
@@ -124,14 +131,16 @@
   /** The subagent's answer → ranges inside this batch (1-based message numbers in the whole thread) */
   function normalizeRanges(reply, batch) {
     const first = batch.length ? batch[0].index + 1 : 0, last = batch.length ? batch[batch.length - 1].index + 1 : 0;
+    reply = parsed(reply);
     const list = reply && Array.isArray(reply.relevant) ? reply.relevant : [];
     return list.map(r => {
-      let from = Math.round(Number(r.from)), to = Math.round(Number(r.to));
+      if (!r || typeof r !== "object") return null;
+      let from = Math.round(numberIn(r.from)), to = Math.round(numberIn(r.to));
       if (!Number.isFinite(from)) return null;
       if (!Number.isFinite(to) || to < from) to = from;
       from = Math.max(first, from); to = Math.min(last, to);
       if (from > last || to < first || from > to) return null;
-      return { from, to, reason: str(r.reason).trim().slice(0, 400) || "Relates to the case.", strength: r.strength === "strong" ? "strong" : "possible" };
+      return { from, to, reason: str(r.reason).trim().slice(0, 400) || "Relates to the case.", strength: strengthOf(r.strength) };
     }).filter(Boolean);
   }
 
@@ -177,13 +186,15 @@
   }
 
   function normalizePhotos(reply, images) {
+    reply = parsed(reply);
     const list = reply && Array.isArray(reply.photos) ? reply.photos : [];
     const out = [];
     list.forEach(p => {
-      const n = Math.round(Number(p.number));
-      if (!(n >= 1 && n <= images.length) || p.relevant !== true) return;
+      if (!p || typeof p !== "object") return;
+      const n = Math.round(numberIn(p.number));
+      if (!(n >= 1 && n <= images.length) || !yes(p.relevant)) return;
       if (out.some(o => o.id === images[n - 1].id)) return;
-      out.push({ id: images[n - 1].id, reason: str(p.reason).trim().slice(0, 400) || "Relates to the case.", strength: p.strength === "strong" ? "strong" : "possible" });
+      out.push({ id: images[n - 1].id, reason: str(p.reason).trim().slice(0, 400) || "Relates to the case.", strength: strengthOf(p.strength) });
     });
     return out;
   }
@@ -202,5 +213,5 @@
     return `Taken from the ${where}${item.path ? `, file ${str(item.path)}` : ""}, by OpenCase "Search a phone" on ${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.`;
   }
 
-  return { caseProfile, rankThreads, batchesOf, messageBatchMessages, normalizeRanges, mergeRanges, pickMedia, imageMessages, normalizePhotos, chunk, sliceConversation, custodyNote, aliasParts, inRange, RANGE_SCHEMA, IMAGE_SCHEMA, BATCH, IMAGES_PER_CALL };
+  return { parsed, numberIn, strengthOf, caseProfile, rankThreads, batchesOf, messageBatchMessages, normalizeRanges, mergeRanges, pickMedia, imageMessages, normalizePhotos, chunk, sliceConversation, custodyNote, aliasParts, inRange, RANGE_SCHEMA, IMAGE_SCHEMA, BATCH, IMAGES_PER_CALL };
 });
