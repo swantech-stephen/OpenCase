@@ -797,6 +797,8 @@
     "The account, in your own words (as long as you like)": "El relato, en sus propias palabras (tan largo como quiera)",
     "Tell everything you remember. Afterwards, Split into atomic facts turns it into one-sentence facts for you to add.": "Cuente todo lo que recuerde. Después, Dividir en hechos atómicos lo convierte en hechos de una oración para que usted los agregue.",
     "More options": "Más opciones",
+    "Work the case": "Trabajar el caso",
+    "Playbooks: where things stand, fill in what's missing, check before filing": "Guías de pasos: cómo va el caso, completar lo que falta, revisar antes de presentar",
     "Who asked for the admission, the response so far, date served": "Quién pidió la admisión, la respuesta hasta ahora, fecha de entrega",
     "Who served it, date served": "Quién lo entregó, fecha de entrega",
     "Testimony": "Testimonio",

@@ -22,6 +22,11 @@
     });
   }
 
+  /** The numbers of the items still waiting for a response (for playbooks, which work through them a few at a time) */
+  window.findResponseNumbers = function findResponseNumbers(kind) {
+    return KINDS[kind] ? pick(kind).filter(r => !r.item.filed).map(r => r.number) : [];
+  };
+
   AgentTools.register({
     name: "find_responses",
     description: "Press Find response on requests: searches the case's documents (their answers, the Answer, filed discovery) for each request's response, " +

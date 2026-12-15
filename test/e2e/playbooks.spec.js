@@ -1,0 +1,94 @@
+// Playbooks (Case → Work the case): a set sequence of the app's tools over the whole case, ending in a brief.
+// "Where things stand" needs no AI; "Fill in what's missing" suggests and leaves everything for the person; the
+// agent runs them with run_playbook.
+const { test, expect, openApp, fakeModel, sse } = require("./helpers");
+
+const loadDemo = () => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); };
+
+test("Where things stand runs without AI and ends in a brief with the way to each thing", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(loadDemo);
+  await page.evaluate(() => { window.aiAvailable = false; });
+  page.evaluate(() => { openPlaybooks(); });
+  const dlg = page.locator(".app-dialog", { hasText: "Work the case" });
+  const brief = dlg.locator('[data-pb="brief"]');
+  // Without a model, the AI playbook says why it can't run, and the others can
+  await expect(dlg.locator('[data-pb="fill"]').getByRole("button", { name: "Run" })).toBeDisabled();
+  await expect(dlg.locator('[data-pb="fill"]')).toContainText("Needs an AI model");
+  await brief.getByRole("button", { name: "Run" }).click();
+  await expect(brief.locator(".pb-step.is-done")).toHaveCount(4);
+  await expect(brief.locator(".pb-step").nth(1)).toContainText(/open deadlines?, \d+ overdue/);
+  await expect(brief.locator(".pb-step").nth(0)).toContainText("Next:");
+  // Nothing in the case changed, and the brief is kept for next time
+  expect(await page.evaluate(() => Object.keys(caseData.playbookBriefs))).toEqual(["brief"]);
+  await brief.locator(".pb-step").nth(1).getByRole("button", { name: "Deadlines" }).click();
+  await expect(page.locator(".app-dialog", { hasText: "Rules and dates" }).or(page.locator(".app-dialog .deadlines-dialog")).first()).toBeVisible();
+});
+
+test("Fill in what's missing splits testimony and searches for responses; everything waits, and one Undo takes it back", async ({ page }) => {
+  const model = await fakeModel(page);
+  let atomCalls = 0, findCalls = 0;
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    if (name === "atomic_facts") {
+      atomCalls++;
+      return route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.text(JSON.stringify({ gaps: [], facts: [{ date: "2025-03-03", fact: "Bob Ray took Ann Lee's car on March 3, 2025.", quote: "Bob Ray took my car" }] })) });
+    }
+    if (body.response_format) {
+      findCalls++;
+      return route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.text(JSON.stringify({ found: true, response: "Denied.", status: "Denied", page: "Their Responses, Pg 1", reason: "Response to Request No. 1." })) });
+    }
+    return route.fallback();
+  });
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    caseData.partyRole = "PLAINTIFF";
+    caseData.caseInfo.plaintiff = "Ann Lee"; caseData.caseInfo.defendant = "Bob Ray";
+    caseData.timeline = [
+      { date: "", event: "Admit that you took the car.", status: "Pending", servedBy: "PLAINTIFF" },
+      { date: "", event: "On March 3, 2025 Bob Ray took my car and I was upset.", status: "Pending", servedBy: "PLAINTIFF", kind: "testimony" }
+    ];
+    caseData.documents = [{ id: "Their Responses", tags: ["discovery"], pages: [{ rawText: "REQUEST NO. 1: Admit that you took the car.\nRESPONSE: Denied." }] }];
+    normalizeCaseData(); saveCaseState(); renderAll();
+    window.aiAvailable = true;
+  });
+  page.evaluate(() => { openPlaybooks(); });
+  const fill = page.locator(".app-dialog", { hasText: "Work the case" }).locator('[data-pb="fill"]');
+  await fill.getByRole("button", { name: "Run" }).click();
+  await expect(fill.getByRole("button", { name: "Run" })).toBeVisible({ timeout: 30_000 });
+  await expect(fill.locator(".pb-step").nth(0)).toContainText("1 atomic fact");
+  await expect(fill.locator(".pb-step").nth(1)).toContainText(/Searched \d+: \d+ found/);
+  // Interrogatories and requests for production: nothing waiting, said plainly
+  await expect(fill.locator(".pb-step").nth(2)).toContainText("Every one already has a response.");
+  expect(atomCalls).toBe(1);
+  expect(findCalls).toBeGreaterThan(0);
+  // Suggestions wait under the entries; the chronology itself is as it was
+  expect(await page.evaluate(() => caseData.timeline.length)).toBe(2);
+  expect(await page.evaluate(() => caseData.timeline[1].atoms.filter(a => a.status === "pending").length)).toBe(1);
+  expect(await page.evaluate(() => caseData.timeline[0].response || "")).toBe("");
+  await fill.locator(".pb-step").nth(0).getByRole("button", { name: "Chronology" }).click();
+  await expect(page.locator("#timelineList .atom-sugg")).toHaveCount(1);
+});
+
+test("the agent runs a playbook with run_playbook and gets the brief", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(loadDemo);
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  let result = null;
+  model.script = (toolResults, body) => {
+    if (toolResults === 0) return sse.toolCalls([["run_playbook", { playbook: "brief" }]]);
+    result = JSON.parse(body.messages[body.messages.length - 1].content);
+    return sse.text("Three responses are overdue.");
+  };
+  await page.fill("#chatInput", "Where do things stand in my case?");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+  expect(model.requests[0].tools.map(t => t.function.name)).toContain("run_playbook");
+  expect(result.brief.map(b => b.step)).toEqual(["What to do next", "Deadlines", "What the case still needs", "Their discovery responses that fall short"]);
+  expect(result.brief[1].result).toMatch(/overdue/);
+  await expect(page.locator("#chatMessages .chat-step")).toContainText([/Ran the playbook "Where things stand"/]);
+});
