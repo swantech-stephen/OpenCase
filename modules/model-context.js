@@ -22,3 +22,37 @@ window.modelContextTokens = async function modelContextTokens() {
   modelContextCache = { at: Date.now(), key, tokens };
   return tokens;
 };
+
+/**
+ * `messages` cut to fit the loaded model's context (LM Studio reports it; a cloud model or an unknown size is
+ * left alone). `factor` < 1 asks for a smaller request, used once after the model refuses one as too big.
+ * Returns { messages, shortened, budget }.
+ */
+window.fitToModel = async function fitToModel(messages, { tools = null, extra = null, factor = 1 } = {}) {
+  let tokens = 0;
+  try { tokens = window.modelContextTokens ? await modelContextTokens() : 0; } catch { tokens = 0; }
+  if (!tokens) return { messages, shortened: 0, budget: 0 };
+  const extraChars = extra ? JSON.stringify(extra).length : 0;
+  const budget = Math.max(AgentContext.MIN_BUDGET, Math.floor(AgentContext.budget(tokens, tools) * factor) - extraChars);
+  const { thread, shortened } = AgentContext.fit(messages, budget);
+  return { messages: thread, shortened, budget };
+};
+
+/**
+ * Runs `send(messages)` with `messages` fitted to the model; if the model still refuses the request as too
+ * big, sends it once more at half the size. `note(text)` tells the AI log what was shortened.
+ */
+window.sendFitted = async function sendFitted(messages, send, { tools = null, extra = null, note = () => {} } = {}) {
+  const once = async factor => {
+    const fitted = await fitToModel(messages, { tools, extra, factor });
+    if (fitted.shortened) note(`Shortened ${fitted.shortened} part${fitted.shortened === 1 ? "" : "s"} of the request to fit the model's context.`);
+    return send(fitted.messages);
+  };
+  try {
+    return await once(1);
+  } catch (err) {
+    if (!AgentContext.isOverflow(err) || AiRetry.isStop(err)) throw err;
+    note("The model said the request was too big; sending a shorter one.");
+    return once(0.5);
+  }
+};

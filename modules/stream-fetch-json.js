@@ -6,9 +6,10 @@
 window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle, opts = {}) {
   if (aiSettings.provider !== "lmstudio") return cloudFetchJSON(payload, actionTitle, opts);
   const { signal = null } = opts;
-  const baseMessages = payload.messages;
-  return AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n),
-    { messages: baseMessages, signal, onRetry: text => aiRetryNote(actionTitle, text) });
+  // Every request is cut to fit the loaded model's context first, and sent shorter once if the model refuses it
+  return sendFitted(payload.messages, fitted => AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n),
+    { messages: fitted, signal, onRetry: text => aiRetryNote(actionTitle, text) }),
+    { extra: payload.response_format, note: text => aiRetryNote(actionTitle, text) });
 };
 
 /** One try: send, stream the reply into the AI log, and read its JSON. */
