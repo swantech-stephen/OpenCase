@@ -162,8 +162,9 @@
     if (!hit) return "";
     if (hit.kind === "dob") { const y = t.match(/\d{4}/); return y ? y[0] : "the year"; }
     if (hit.kind === "term") return t.split(/\s+/).map(w => `${w[0].toUpperCase()}.`).join("");
-    const d = digits(t);
-    return `${"X".repeat(Math.max(0, d.length - 4))}${d.slice(-4)}`;
+    // Each digit but the last four becomes X; dashes and spaces stay, so it reads like the original
+    let keep = 4;
+    return t.split("").reverse().map(ch => (/\d/.test(ch) ? (keep-- > 0 ? ch : "X") : ch)).reverse().join("").trim();
   }
 
   return { KINDS, scanText, scanDocuments, boxesFor, wordsOf, addRedactions, masked, luhn, pageText };

@@ -25,7 +25,7 @@ test("finds personal info and blacks out the ticked items", async ({ page }, inf
   const dlg = page.locator("dialog[open]").last();
   await expect(dlg.locator(".app-dialog-title")).toHaveText("Find personal info");
   await expect(dlg).toContainText("2 found on 1 page");
-  await expect(dlg.locator(".pii-scan-hit", { hasText: "123-45-6789" })).toContainText("XXXXX6789");
+  await expect(dlg.locator(".pii-scan-hit", { hasText: "123-45-6789" })).toContainText("XXX-XX-6789");
   await expect(dlg.locator(".pii-scan-hit", { hasText: "03/14/1987" })).toContainText("1987");
 
   // A minor's name, added to the list, is found too
