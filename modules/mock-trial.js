@@ -322,6 +322,25 @@
     return { tools, run, describe, lines: lines.length, exhibits: exhibits.map(e => e.id) };
   }
 
+  /**
+   * Any request of the trial, fitted to `budget` characters: the longest messages (the case file, the testimony so
+   * far) are shortened, keeping their start and end, until the whole fits. Short instructions are left whole.
+   * Returns new messages; the same ones when they fit or there's no budget.
+   */
+  function fitMessages(messages, budget) {
+    const list = (messages || []).map(m => ({ ...m, content: str(m.content) }));
+    const total = () => list.reduce((n, m) => n + m.content.length, 0);
+    if (!(budget > 0) || total() <= budget) return messages;
+    for (let guard = 0; guard < 8 && total() > budget; guard++) {
+      const longest = list.reduce((a, m) => (m.content.length > a.content.length ? m : a), list[0]);
+      const over = total() - budget;
+      const target = Math.max(3000, longest.content.length - over);
+      if (target >= longest.content.length) break;
+      longest.content = squeeze(longest.content, target);
+    }
+    return list;
+  }
+
   /** The claims in groups of `size`, for voting a few at a time */
   function claimGroups(caseData, dismissed = null, size = 3) {
     const labels = claims(caseData, dismissed).map(c => c.label);
@@ -940,7 +959,7 @@ Reply as JSON.` },
     parseParties, groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
     seeded, normalizeJuror, randomPanel, attitudeText, personaText,
     ourSide, otherSide, partyName, claims, evidenceRules, instructions, brief,
-    speechMessages, ballotMessages, normalizeBallot, squeeze, fitParts, claimGroups, mergeBallots, jurorTools, tally, ourWin, debrief,
+    speechMessages, ballotMessages, normalizeBallot, squeeze, fitParts, fitMessages, claimGroups, mergeBallots, jurorTools, tally, ourWin, debrief,
     witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
     FULL_STAGES, STRIKES, defaultWitnessPlan, venire, strikeMessages, applyStrikes, examinationMessages, normalizeExamination,
     directedMessages, directedClaims, counselNames, advocate, counselLine, estimateFullCalls, whoIsWho, partyOf, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,

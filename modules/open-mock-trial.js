@@ -27,11 +27,25 @@ window.mtAsk = async function mtAsk(messages, format, title) {
     const el = document.querySelector("#mockTrial .mt-calls");
     if (el) el.textContent = mtCallsText(t);
   }
+  // Every request is sized to the model's loaded context: a thorough trial's case file and testimony can be far
+  // bigger than a self-hosted model holds, and an overflow cuts the reply off mid-JSON
+  let budget = 0;
+  try { const tokens = window.modelContextTokens ? await modelContextTokens() : 0; budget = tokens ? AgentContext.budget(tokens) : 0; } catch { budget = 0; }
+  const label = /^Mock trial/i.test(title || "") ? title : `Mock trial — ${title || ""}`;
+  const send = msgs => streamFetchJSON({ model: MODEL_NAME, messages: msgs, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, label, { signal: mockTrialUI.abort.signal });
   try {
-    return await streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, /^Mock trial/i.test(title || "") ? title : `Mock trial — ${title || ""}`, { signal: mockTrialUI.abort.signal });
+    return await send(MockTrial.fitMessages(messages, budget));
   } catch (err) {
     if (AiRetry.isStop(err)) throw new Error("Stopped.");
-    throw err;
+    // The reply ran out of room or the model said the request was too long: once more, at half the size
+    const size = messages.reduce((n, m) => n + String(m.content || "").length, 0);
+    if (mockTrialUI.stop || !(AgentContext.isOverflow(err) || /valid JSON/i.test(err.message || "")) || size < 8000) throw err;
+    try {
+      return await send(MockTrial.fitMessages(messages, Math.floor(Math.min(budget || size, size) / 2)));
+    } catch (again) {
+      if (AiRetry.isStop(again)) throw new Error("Stopped.");
+      throw again;
+    }
   }
 }
 
