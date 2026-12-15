@@ -1,5 +1,6 @@
 /* Dictation, Tell your story and read-aloud (#352) */
 .dictate-btn { position: fixed; z-index: 2000; display: inline-flex; align-items: center; gap: 0.25rem; height: 26px; min-width: 26px; padding: 0 0.35rem; border: 1px solid var(--border-strong); border-radius: 13px; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.15)); }
+.dictate-btn[hidden] { display: none; }
 .dictate-btn:hover, .dictate-btn:focus-visible { border-color: var(--accent); }
 .dictate-btn[data-state="listening"] { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
 .dictate-btn[data-state="working"] { opacity: 0.7; }

@@ -27,6 +27,7 @@ window.openSettlement = async function openSettlement() {
         <label>Respond by <input type="date" class="field-input" name="deadline"></label>
         <button type="button" class="btn btn-primary" data-demand>Draft demand letter</button>
         <button type="button" class="btn" data-mediation>Draft mediation statement</button>
+        <button type="button" class="btn" onclick="openNegotiation()">Practice negotiating</button>
       </fieldset>`;
   };
   // The dialog wraps its content in a form, so this is a plain group: a nested <form> would be dropped on redraw

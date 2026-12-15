@@ -1344,6 +1344,7 @@ app.get('/demo', (req, res) => {
 // A full-page screenshot and PDF are added when Chromium (Playwright) is installed on the server. Optionally the
 // Internet Archive saves its own copy. Pages on the server's own machine or private networks are refused.
 const WebCapture = require('./modules/web-capture');
+const PageWatch = require('./modules/page-watch');
 const dnsLookup = require('dns').promises.lookup;
 const CAPTURE_MAX_BYTES = 15 * 1024 * 1024;
 const captureAllowPrivate = () => process.env.CAPTURE_ALLOW_PRIVATE === '1';
@@ -1398,13 +1399,13 @@ async function captureArchive(url) {
 }
 const sha256Of = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
-app.post('/api/capture', requireAuth, async (req, res) => {
-  const checked = WebCapture.checkUrl(req.body && req.body.url);
-  if (!checked.ok) return res.status(400).json({ error: checked.error });
-  const at = new Date().toISOString();
+/** Fetches a page the way a capture does (no private addresses, redirects followed and recorded, 15 MB at most).
+ *  Returns the hops; the last is the page. Throws an error with .status for the client. */
+async function captureFetch(startUrl) {
   const requestHeaders = { 'User-Agent': 'Mozilla/5.0 (compatible; OpenCase web capture)', Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
   const hops = [];
-  let url = checked.url;
+  let url = startUrl;
+  const fail = (status, message) => { const e = new Error(message); e.status = status; return e; };
   try {
     for (let i = 0; i < 6; i++) {
       const u = new URL(url);
@@ -1421,15 +1422,48 @@ app.post('/api/capture', requireAuth, async (req, res) => {
         continue;
       }
       const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > CAPTURE_MAX_BYTES) return res.status(413).json({ error: 'That page is larger than 15 MB.' });
+      if (buf.length > CAPTURE_MAX_BYTES) throw fail(413, 'That page is larger than 15 MB.');
       hops.push({ url, ip, status: r.status, statusText: r.statusText, requestHeaders, responseHeaders, body: new Uint8Array(buf) });
       break;
     }
   } catch (err) {
-    return res.status(err.status || 502).json({ error: err.status ? err.message : `Couldn't fetch the page: ${err.name === 'AbortError' ? 'it took too long' : (err.cause && err.cause.code) || err.message}.` });
+    if (err.status) throw err;
+    throw fail(502, `Couldn't fetch the page: ${err.name === 'AbortError' ? 'it took too long' : (err.cause && err.cause.code) || err.message}.`);
   }
   const last = hops[hops.length - 1];
-  if (!last || (last.status >= 300 && last.status < 400)) return res.status(502).json({ error: 'The page redirected too many times.' });
+  if (!last || (last.status >= 300 && last.status < 400)) throw fail(502, 'The page redirected too many times.');
+  return hops;
+}
+
+// Watch a web page (issue #363): one check of a watched page. The text is what the browser compares; the HTML
+// comes back too so a changed version can be kept as an original with its SHA-256.
+app.post('/api/watch/check', requireAuth, async (req, res) => {
+  const checked = WebCapture.checkUrl(req.body && req.body.url);
+  if (!checked.ok) return res.status(400).json({ error: checked.error });
+  const at = new Date().toISOString();
+  let hops;
+  try { hops = await captureFetch(checked.url); }
+  catch (err) { return res.status(err.status || 502).json({ error: err.message }); }
+  const last = hops[hops.length - 1];
+  if (last.status >= 500) return res.status(502).json({ error: `The site answered HTTP ${last.status}.` });
+  const html = Buffer.from(last.body);
+  const page = html.toString('utf8');
+  const titleMatch = page.match(/<title[^>]*>([^<]{0,300})<\/title>/i);
+  res.json({
+    at, url: checked.url, finalUrl: last.url, ip: last.ip, status: last.status, contentType: last.responseHeaders['content-type'] || '',
+    sha256: sha256Of(html), title: titleMatch ? titleMatch[1].trim() : '', text: PageWatch.textOf(page),
+    html: last.status < 400 && html.length <= 5 * 1024 * 1024 ? html.toString('base64') : ''
+  });
+});
+
+app.post('/api/capture', requireAuth, async (req, res) => {
+  const checked = WebCapture.checkUrl(req.body && req.body.url);
+  if (!checked.ok) return res.status(400).json({ error: checked.error });
+  const at = new Date().toISOString();
+  let hops;
+  try { hops = await captureFetch(checked.url); }
+  catch (err) { return res.status(err.status || 502).json({ error: err.message }); }
+  const last = hops[hops.length - 1];
 
   const [rendered, archived] = await Promise.all([captureRendered(last.url), req.body.archive ? captureArchive(checked.url) : Promise.resolve({})]);
   const html = Buffer.from(last.body);
