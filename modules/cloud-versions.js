@@ -27,7 +27,7 @@
     sorted.forEach(r => {
       const t = timeOf(r.savedAt);
       if (now - t > days * DAY_MS) return;
-      const day = new Date(t).toISOString().slice(0, 10);
+      const day = new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10); // this computer's day
       if (daysSeen.has(day)) return;
       daysSeen.add(day);
       kept.add(r.id);

@@ -12,7 +12,8 @@
   const str = v => (v == null ? "" : String(v));
   const BUCKETS = [1, 3, 7];
   const DAY = 86400000;
-  const isoDay = d => new Date(d).toISOString().slice(0, 10);
+  // The day on this computer's calendar (UTC would make an evening reminder count from tomorrow)
+  const isoDay = d => { const t = new Date(d); return isNaN(t) ? "" : new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
   function due(caseData, { now = new Date(), sent = [] } = {}) {

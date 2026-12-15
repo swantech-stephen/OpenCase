@@ -16,6 +16,8 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const need = (name, file) => (isNode ? require(file) : self[name]);
+  // The day on this computer's calendar, not UTC's (which is tomorrow on a US evening)
+  const localDay = d => { const t = new Date(d); return isNaN(t) ? "" : new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const docs = () => need("CaseDocs", "./case-documents");
   const actionItems = () => need("ActionItems", "./get-action-items");
   const calendar = () => need("CalendarExport", "./calendar-export");
@@ -118,8 +120,8 @@
 
   function stage(caseData, { now = new Date() } = {}) {
     const c = caseData || {};
-    const today = new Date(now).toISOString().slice(0, 10);
-    const soon = new Date(new Date(now).getTime() + 45 * 864e5).toISOString().slice(0, 10);
+    const today = localDay(now);
+    const soon = localDay(new Date(now).getTime() + 45 * 864e5);
     const trialSoon = events(c, now).some(e => /trial|pretrial|pre-trial|calendar call/i.test(e.title) && e.date >= today && e.date <= soon);
     // Requests for admission live in the chronology as facts that were served
     const hasDiscovery = DISCOVERY_LISTS.some(k => Array.isArray(c[k]) && c[k].some(i => i && str(i.text).trim()))
@@ -143,7 +145,7 @@
     const c = caseData || {};
     const info = c.caseInfo || {};
     const steps = [];
-    const today = new Date(now).toISOString().slice(0, 10);
+    const today = localDay(now);
     const st0 = stage(c, { now });
 
     if (!str(info.caseNumber).trim() || !str(info.plaintiff).trim() || !str(info.defendant).trim()) {
@@ -185,7 +187,7 @@
       if (theirOverdue) steps.push({ id: "their-late", title: "The other side may be late answering your discovery", detail: `${theirOverdue} of your requests were served more than 35 days ago and have no answer recorded. Check the deadline, then write to them before asking the judge.`, action: { label: "Draft the letter", fn: "generateGoodFaithLetter" } });
     }
 
-    const soon = new Date(new Date(now).getTime() + 21 * 864e5).toISOString().slice(0, 10);
+    const soon = localDay(new Date(now).getTime() + 21 * 864e5);
     events(c, now).filter(e => !/^response-/.test(str(e.uid)) && e.date >= today && e.date <= soon).slice(0, 2).forEach(e => {
       const hearing = /hearing|trial|conference|calendar|appear/i.test(e.title);
       steps.push({ id: `event-${e.uid || e.date}`, due: e.date, urgent: true, title: `${e.title}: ${fmt(e.date)}${e.time ? ` at ${e.time}` : ""}`, detail: hearing ? "Plan to arrive early, with copies of everything you'll refer to." : "Put it on your calendar and leave time to finish before the day.", action: hearing ? { label: "Hearing checklist", fn: "openProSeChecklist", arg: "hearing" } : null });

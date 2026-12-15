@@ -84,3 +84,11 @@ test("working out the next steps never changes the case (a loaded cloud copy mus
   G.stage(c);
   assert.strictEqual(JSON.stringify(c), before);
 });
+
+test("a trial set for today still counts as soon on a US evening (the day is this computer's, not UTC's)", () => {
+  const { execFileSync } = require("node:child_process");
+  const script = `const C = require("./modules/calendar-export"); C.events = () => [{ date: "2026-01-09", title: "Bench trial" }];
+    const G = require("./modules/pro-se-guide"); const s = G.stage({}, { now: new Date(2026, 0, 9, 21, 30) }); process.stdout.write(String(s.id || s));`;
+  const out = execFileSync(process.execPath, ["-e", script], { cwd: require("node:path").join(__dirname, ".."), env: { ...process.env, TZ: "America/New_York" } }).toString();
+  assert.equal(out, "trial");
+});
