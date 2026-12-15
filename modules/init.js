@@ -9,11 +9,13 @@ setupDropZone(dropZone, fileInput, 'exhibits');
 setupDropZone(null, answerFileInput, 'answer');
 setupDropZone(null, discoveryInput, 'discovery');
 
-document.addEventListener("DOMContentLoaded", loadCaseState);
+// Anything that reads or writes the case at startup waits for this (a plugin's saved data, for one)
+document.addEventListener("DOMContentLoaded", () => { window.caseStateReady = Promise.resolve().then(() => loadCaseState()).catch(() => {}); });
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
-// Enabled plugins load after the app's own modules (issue #314)
-document.addEventListener("DOMContentLoaded", () => loadPlugins());
+// Enabled plugins load after the app's own modules (issue #314), and after the saved case: a plugin that writes
+// its data as it loads would otherwise have it replaced when the case arrives
+document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadPlugins()));
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 // The chosen language (#310): nothing runs in English
 document.addEventListener("DOMContentLoaded", () => { renderLanguagePicker(); if (currentLanguage() !== "en") setLanguage(currentLanguage()); });
