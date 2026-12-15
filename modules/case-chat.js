@@ -290,8 +290,14 @@ function setChatRunning(running) {
  * until it answers in text. Returns the answer, or "" when the steps ran out or the user pressed Stop. A
  * run_subagents call runs each task as its own loop with a fresh conversation (see runSubagents).
  */
-async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, stream = false, subagent = null }) {
+async function runChatToolLoop({ thread, tools: offered, pool = null, run, statusText, systemPrompt, stream = false, subagent = null }) {
   const maxTurns = run.maxTurns;
+  // The tools offered can grow during the run (find_tools); `pool` is everything the run may use
+  const tools = [...offered];
+  const all = Array.isArray(pool) && pool.length ? pool : tools;
+  const allNames = [...new Set([...all, ...tools].map(t => t.function.name))];
+  const seenCalls = new Map();
+  let nudged = false;
   const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
   // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
   const setStatus = text => { if (!statusText) return; statusText.textContent = subagent?.progress ? subagent.progress() : text; };
@@ -321,7 +327,20 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
       throw err;
     }
 
+    // A small model often writes its tool call as text instead of making it
+    if (msg && (!msg.tool_calls || !msg.tool_calls.length) && tools.length) {
+      const written = ToolRouter.textToolCalls(msg.content, allNames);
+      if (written.length) { msg = { role: "assistant", content: null, tool_calls: written }; logAI("Agent", `${who}Read ${written.length} tool call${written.length === 1 ? "" : "s"} the model wrote as text`); }
+    }
     if (!msg?.tool_calls || msg.tool_calls.length === 0 || typeof window.executeChatTool !== "function") {
+      const answer = String(msg?.content || "").replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "").trim();
+      // An empty reply after the tools ran: ask once for the answer instead of giving up
+      if (!answer && turn > 0 && !nudged && !stopped()) {
+        nudged = true;
+        if (stream) removeStreamingBubble();
+        thread.push({ role: "user", content: "Now give your answer: say what you found or did, in plain words." });
+        continue;
+      }
       return msg?.content || "(No response received from model)";
     }
 
@@ -331,6 +350,9 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
 
     for (let i = 0; i < msg.tool_calls.length; i++) {
       const call = msg.tool_calls[i];
+      // A misspelled tool name ("getExhibit", "functions.get_exhibit") is run as the tool it means
+      const fixed = call.function && !allNames.includes(call.function.name) ? ToolRouter.repairName(call.function.name, allNames) : null;
+      if (fixed) call.function.name = fixed;
       const toolName = call.function?.name;
       const stepPrefix = who + (msg.tool_calls.length > 1 ? `[${i + 1}/${msg.tool_calls.length}] ` : "");
 
@@ -345,6 +367,18 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
       let result;
       if (stopped()) {
         result = { error: "Stopped by the user." };
+      } else if (toolName === ToolRouter.FIND) {
+        const need = String(ChatAgent.parseArgs(call.function?.arguments).need || "");
+        const found = ToolRouter.search(need, all, AgentSkills.list ? AgentSkills.list() : [], 6);
+        const have = new Set(tools.map(t => t.function.name));
+        found.forEach(f => { if (!have.has(f.name)) { tools.push(f.tool); have.add(f.name); } });
+        result = found.length
+          ? { added: found.map(f => ({ name: f.name, about: f.about })), note: "These tools are now available. Call the one you need." }
+          : { error: `No tool matches "${need}". Describe what you want to do in other words, or tell the user it can't be done from the chat.` };
+      } else if (!allNames.includes(toolName)) {
+        result = { error: `There is no tool named ${toolName}. Closest: ${ToolRouter.nearest(toolName, allNames).join(", ")}.${tools.some(t => t.function.name === ToolRouter.FIND) ? " Or call find_tools with what you need." : ""}` };
+      } else if (ToolRouter.sameCall(seenCalls, call)) {
+        result = { error: "You already made this exact call and have its result above. Don't repeat it: use that result, try something different, or give your answer." };
       } else if (AgentTools.has(toolName)) {
         // A tool another module registered: it calls the same function as the feature's own button
         const action = await AgentTools.call(toolName, call.function?.arguments, {
@@ -375,11 +409,13 @@ async function runChatToolLoop({ thread, tools, run, statusText, systemPrompt, s
       } else {
         result = await window.executeChatTool(toolName, call.function?.arguments);
       }
+      // After a change to the case, reading the same thing again is a fair check, not a loop
+      if (ChatAgent.isActionTool(toolName) || (AgentTools.get(toolName) || {}).edits) seenCalls.clear();
       thread.push({
         role: "tool",
         tool_call_id: call.id,
         name: toolName,
-        content: JSON.stringify(result)
+        content: ToolRouter.clipResult(result)
       });
     }
 
@@ -426,18 +462,21 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     const label = `Subagent ${i + 1}/${tasks.length} · ${task.title}`;
     const only = (task.tools || []).filter(n => known.has(n));
     const unknown = (task.tools || []).filter(n => !known.has(n));
-    const tools = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length ? only : null });
+    const pool = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length ? only : null });
+    // Each subagent is offered the tools that fit its own task; it can load others with find_tools
+    const picked = ToolRouter.pick({ text: `${task.title}\n${task.instructions}`, tools: pool, skills: AgentSkills.list ? AgentSkills.list() : [], max: run.limits.tools, must: only, core: ToolRouter.CORE.filter(n => n !== ChatAgent.SUBAGENT_TOOL) });
+    const tools = picked.tools;
     const sub = { index: i, total: tasks.length, title: task.title, label, progress, changes: [], stopped: job.stopped, signal: job.signal };
     logAI("Agent", `${label}: started`);
     running += 1;
     try {
       for (let attempt = 1; ; attempt++) {
         const thread = [
-          { role: "system", content: systemPrompt + "\n" + (I18n.aiLine(currentLanguage(), { papers: true }) ? I18n.aiLine(currentLanguage(), { papers: true }) + "\n" : "") + ChatAgent.subagentAddendum({ ...task, tools: only }, i, tasks.length) },
+          { role: "system", content: (run.promptFor ? run.promptFor(picked.names) : systemPrompt) + "\n" + (I18n.aiLine(currentLanguage(), { papers: true }) ? I18n.aiLine(currentLanguage(), { papers: true }) + "\n" : "") + ChatAgent.subagentAddendum({ ...task, tools: only }, i, tasks.length) },
           { role: "user", content: task.instructions }
         ];
         try {
-          const summary = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, subagent: sub });
+          const summary = await runChatToolLoop({ thread, tools, pool, run, statusText, systemPrompt, subagent: sub });
           const status = summary ? "done" : (run.stopped || job.stopped()) ? "stopped" : "ran out of steps";
           step(`${label}: ${status}`, !summary);
           return { title: task.title, status, summary: summary || "", changes: sub.changes, ...(unknown.length ? { unknownTools: unknown } : {}) };
@@ -494,7 +533,19 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
 
   try {
     const caseContext = buildCaseChatContext();
-    const systemPrompt = `You are OpenCase AI, an expert litigation assistant and co-counsel.
+    // The tools for this request: all of them when AI settings says so, else the ones that fit what was asked
+    const registered = AgentTools.schemas(run.mode);
+    const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
+    const poolNames = pool.map(t => t.function.name);
+    const earlier = caseData.chatMessages.slice(0, -1).filter(m => m.role === "user" && !m.kind).slice(-3).map(m => m.text);
+    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, skills: AgentSkills.list(), max: run.limits.tools });
+    const promptFor = names => {
+      const keep = lines => ToolRouter.guideFor(lines, names, poolNames);
+      const readTools = ["get_exhibit", "get_discovery_item", "get_answer", "get_timeline", "get_case_overview", "search_case"].filter(n => names.includes(n));
+      const routed = names.length < poolNames.length
+        ? `\nYou are shown the ${names.length} tools that fit this request, out of ${poolNames.length}. When you need to do something none of them does, call find_tools with a few words for it and the right tools are added.`
+        : "";
+      return `You are OpenCase AI, an expert litigation assistant and co-counsel.
 You are helping the user litigate the following case:
 
 ${caseContext}
@@ -502,9 +553,12 @@ ${caseContext}
 Instructions:
 1. Provide accurate, clear, and actionable legal and litigation assistance.
 2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
-3. Use your read-only tools (get_exhibit, get_discovery_item, get_answer, get_timeline, get_case_overview, search_case) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
+3. Use your read-only tools (${readTools.join(", ") || "the ones you are given"}) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
 4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent")) : ""}`;
+5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
+    };
+    run.promptFor = promptFor;
+    const systemPrompt = promptFor(picked.names);
     const languageLine = I18n.aiLine(currentLanguage(), { papers: true });
 
     // Agent steps are shown to the user only; the model gets the tool results within its own run
@@ -519,9 +573,8 @@ Instructions:
       { role: "user", content: text }
     ];
 
-    const registered = AgentTools.schemas(run.mode);
-    const tools = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
-    let reply = await runChatToolLoop({ thread, tools, run, statusText, systemPrompt, stream: true });
+    if (picked.hidden) logAI(isAgent ? "Agent" : "Chat", `Offered ${picked.names.length} of ${poolNames.length} tools: ${picked.names.join(", ")}`);
+    let reply = await runChatToolLoop({ thread, tools: picked.tools, pool, run, statusText, systemPrompt, stream: true });
     if (run.stopped && !reply) reply = "Stopped. Send another message to pick up where I left off.";
 
     if (!reply) {

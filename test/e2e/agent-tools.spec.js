@@ -52,7 +52,12 @@ test("the agent runs Find response on the facts; the suggestions wait under each
   await page.press("#chatInput", "Enter");
   await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
 
-  expect(model.requests[0].tools.map(t => t.function.name)).toEqual(expect.arrayContaining(["find_responses", "suggest_board_connections", "check_privilege", "ingest_complaint", "read_answer"]));
+  // The request offers the tools that fit it (not all hundred-odd), and find_tools to load any other
+  const offered = model.requests[0].tools.map(t => t.function.name);
+  expect(offered).toEqual(expect.arrayContaining(["find_responses", "find_tools", "search_case", "read_pages"]));
+  expect(offered.length).toBeLessThanOrEqual(17);
+  expect(offered).not.toContain("check_privilege");
+  expect(model.requests[0].messages[0].content).toContain("call find_tools");
   expect(model.requests[0].messages[0].content).toMatch(/More tools:\n- find_responses:/);
   expect(toolResult.results.map(r => [r.number, r.state, r.status])).toEqual([[1, "found", "Admitted"], [2, "found", "Denied"]]);
   await expect(page.locator("#chatMessages .chat-step")).toContainText([/Find response on 2 facts: 2 found, shown under each for review/]);
@@ -85,7 +90,8 @@ test("a subagent given only find_responses uses it from inside the pool, and acc
 
   // Its actions are just the one it was given; it can still read the case
   expect(subTools).toContain("find_responses");
-  expect(subTools).toContain("get_timeline");
+  expect(subTools).toContain("get_exhibit");
+  expect(subTools).toContain("find_tools");
   expect(subTools).not.toContain("add_timeline_event");
   expect(subTools).not.toContain("run_subagents");
   expect(parentResult.subagents[0]).toMatchObject({ title: "Fact 2", status: "done", summary: "Filled in fact 2: Denied.", unknownTools: ["no_such_tool"] });
@@ -120,4 +126,58 @@ test("responses the agent finds while reading wait under their requests; one not
   await expect(rfa2.locator(".find-response.is-found")).toContainText("Denied.");
   await rfa2.getByRole("button", { name: "Accept" }).click();
   expect(await page.evaluate(() => [caseData.timeline[1].response, caseData.timeline[1].responseSource])).toEqual(["Denied.", "Defendant's Responses, Pg 2"]);
+});
+
+// What a small self-hosted model gets wrong, and the agent carrying on anyway
+test("a small model's slips are repaired: a call written as text, a misspelled tool, a repeated call, and find_tools", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(setUp);
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  const results = [];
+  model.script = (toolResults, body) => {
+    const last = body.messages[body.messages.length - 1];
+    if (last.role === "tool") results.push(JSON.parse(last.content));
+    if (toolResults === 0) return sse.text('I will look.\n```json\n{"name": "get_timeline", "arguments": {}}\n```');
+    if (toolResults === 1) return sse.toolCalls([["getTimeline", {}]]);
+    if (toolResults === 2) return sse.toolCalls([["get_timeline", {}]]);
+    if (toolResults === 3) return sse.toolCalls([["find_tools", { need: "check documents for privilege before producing" }]]);
+    if (toolResults === 4) return sse.toolCalls([["no_such_thing_at_all", {}]]);
+    return sse.text("Both facts still need responses.");
+  };
+  await page.fill("#chatInput", "What do the facts say?");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+
+  // 1. the call written as text ran; 2. the misspelled name ran as get_timeline; 3. the third identical call was refused
+  expect(JSON.stringify(results[0])).toContain("Invoice #1042");
+  expect(JSON.stringify(results[1])).toContain("Invoice #1042");
+  expect(results[2].error).toMatch(/already made this exact call/);
+  // 4. find_tools added the privilege check to the tools of the next request
+  expect(results[3].added.map(a => a.name)).toContain("check_privilege");
+  const before = model.requests[3].tools.map(t => t.function.name);
+  const after = model.requests[4].tools.map(t => t.function.name);
+  expect(before).not.toContain("check_privilege");
+  expect(after).toContain("check_privilege");
+  // 5. an unknown tool gets an error that points somewhere useful
+  expect(results[4].error).toMatch(/no tool named no_such_thing_at_all.*find_tools/);
+  await expect(page.locator("#chatMessages")).toContainText("Both facts still need responses.");
+});
+
+test("with tools set to unlimited, every tool is sent and there is no find_tools", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  await page.evaluate(setUp);
+  await page.evaluate(() => setAgentLimits({ ...agentLimits(), tools: 0 }));
+  await page.click("#chatLauncher");
+  await page.click('#chatModeToggle [data-chat-mode="agent"]');
+  model.script = () => sse.text("Hello.");
+  await page.fill("#chatInput", "Hi");
+  await page.press("#chatInput", "Enter");
+  await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
+  const offered = model.requests[0].tools.map(t => t.function.name);
+  expect(offered.length).toBeGreaterThan(80);
+  expect(offered).toEqual(expect.arrayContaining(["check_privilege", "draft_motion", "find_responses"]));
+  expect(offered).not.toContain("find_tools");
 });

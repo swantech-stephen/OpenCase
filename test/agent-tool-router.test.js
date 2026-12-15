@@ -1,0 +1,84 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const R = require("../modules/agent-tool-router");
+
+const mk = (name, description) => ({ type: "function", function: { name, description, parameters: { type: "object", properties: {} } } });
+const tools = [
+  ...R.CORE.map(n => mk(n, `Reads part of the case (${n}).`)),
+  mk("redact_personal_info", "Blacks out social security numbers, birth dates and account numbers on the pages."),
+  mk("draft_motion", "Drafts a motion from the case: to compel, to dismiss, for summary judgment."),
+  mk("draft_deposition_outline", "Writes an outline of questions for a deposition of a witness."),
+  mk("link_exhibits_to_request", "Links exhibits to a request for production."),
+  ...Array.from({ length: 60 }, (_, i) => mk(`other_tool_${i}`, `Does unrelated thing number ${i}.`))
+];
+const names = tools.map(t => t.function.name);
+const skills = [{ label: "Hide private numbers", description: "Find and black out identifiers before filing", tools: ["redact_personal_info"], prompt: "Find personal info and redact it." }];
+
+test("a request is offered the core, the tools that match it, and find_tools", () => {
+  const p = R.pick({ text: "black out the social security numbers before I file", tools, skills, max: 14 });
+  assert.ok(p.names.includes("redact_personal_info"));
+  assert.ok(p.names.includes("search_case") && p.names.includes("read_pages"));
+  assert.ok(!p.names.includes("draft_deposition_outline"));
+  assert.ok(p.names.length <= 14);
+  assert.equal(p.tools[p.tools.length - 1].function.name, "find_tools");
+  assert.equal(p.hidden, tools.length - p.names.length);
+});
+
+test("a tool named in the message, a skill's own prompt, and 'continue' after a request all bring their tools", () => {
+  assert.ok(R.pick({ text: "use draft_motion for this", tools, max: 12 }).names.includes("draft_motion"));
+  assert.ok(R.pick({ text: "Find personal info and redact it.", tools, skills, max: 12 }).names.includes("redact_personal_info"));
+  assert.ok(R.pick({ text: "continue", recent: ["write a deposition outline for Bob"], tools, max: 12 }).names.includes("draft_deposition_outline"));
+  assert.ok(R.pick({ text: "hello", tools, max: 12, must: ["link_exhibits_to_request"] }).names.includes("link_exhibits_to_request"));
+});
+
+test("unlimited, or a list that already fits, offers everything and no find_tools", () => {
+  const all = R.pick({ text: "anything", tools, max: Infinity });
+  assert.equal(all.names.length, tools.length);
+  assert.equal(all.hidden, 0);
+  assert.ok(!all.tools.some(t => t.function.name === "find_tools"));
+  assert.equal(R.pick({ text: "x", tools: tools.slice(0, 5), max: 16 }).names.length, 5);
+});
+
+test("find_tools finds a tool from a few words, using the skill's wording too", () => {
+  assert.equal(R.search("write a motion to compel", tools, skills, 3)[0].name, "draft_motion");
+  assert.equal(R.search("hide private identifiers", tools, skills, 3)[0].name, "redact_personal_info");
+  assert.equal(R.search("zebra xylophone", tools, skills).length, 0);
+});
+
+test("instruction lines about tools that aren't offered are left out", () => {
+  const lines = ["Be careful.", "5. Use draft_motion to draft.", "6. Use redact_personal_info or draft_motion as needed.", "- other_tool_3: does a thing"];
+  assert.deepEqual(R.guideFor(lines, ["redact_personal_info", "search_case"], names), ["Be careful.", "6. Use redact_personal_info or draft_motion as needed."]);
+  assert.deepEqual(R.guideFor(lines, names, names), lines);
+});
+
+test("a misspelled tool name is repaired only when it's clear which tool is meant", () => {
+  assert.equal(R.repairName("getExhibit", names), "get_exhibit");
+  assert.equal(R.repairName("functions.draft_motion", names), "draft_motion");
+  assert.equal(R.repairName("draft_motions", names), "draft_motion");
+  assert.equal(R.repairName("other_tool_", names), null);
+  assert.equal(R.repairName("banana", names), null);
+  assert.ok(R.nearest("draft_a_motion", names).includes("draft_motion"));
+});
+
+test("tool calls written as text are read; ordinary JSON in an answer is not", () => {
+  const one = R.textToolCalls('Sure.\n```json\n{"name": "get_exhibit", "arguments": {"exhibit": "3"}}\n```', names);
+  assert.equal(one.length, 1);
+  assert.equal(one[0].function.name, "get_exhibit");
+  assert.deepEqual(JSON.parse(one[0].function.arguments), { exhibit: "3" });
+  assert.equal(R.textToolCalls('<tool_call>{"tool": "searchCase", "args": {"query": "roof"}}</tool_call>', names)[0].function.name, "search_case");
+  assert.equal(R.textToolCalls('<think>{"name":"get_exhibit"}</think>The answer is {"total": 5}.', names).length, 0);
+  assert.equal(R.textToolCalls('{"name": "Bob", "arguments": "none"}', names).length, 0);
+  assert.equal(R.textToolCalls('{"tool_calls": [{"function": {"name": "read_pages", "arguments": "{\\"document\\": \\"Answer\\"}"}}]}', names)[0].function.name, "read_pages");
+});
+
+test("a long result is cut with a note, and the same call a third time is caught", () => {
+  const cut = R.clipResult({ text: "x".repeat(50000) }, 1000);
+  assert.ok(cut.length < 1200 && /cut: \d+ more characters/.test(cut));
+  assert.equal(R.clipResult({ ok: true }), '{"ok":true}');
+  const seen = new Map();
+  const call = { function: { name: "get_exhibit", arguments: '{"exhibit": "3"}' } };
+  assert.equal(R.sameCall(seen, call), false);
+  assert.equal(R.sameCall(seen, { function: { name: "get_exhibit", arguments: '{"exhibit":"3"}' } }), false);
+  assert.equal(R.sameCall(seen, call), true);
+  assert.equal(R.sameCall(seen, { function: { name: "get_exhibit", arguments: '{"exhibit": "4"}' } }), false);
+});
