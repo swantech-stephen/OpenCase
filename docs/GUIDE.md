@@ -656,6 +656,18 @@ Pick **Español** in the language menu at the top right. The menus, buttons and 
 
 Spanish is the first language. Others are added by writing a `modules/strings-<lang>.js` file like `strings-es.js` and adding the language to `I18n.LANGUAGES`.
 
+## Exhibit foundations
+
+**Motions and trial → Exhibit foundations** goes through each exhibit and shows what the evidence rules ask for before it can be admitted. It's general information about the rules, not legal advice; check your court's rules.
+
+- **Kind of exhibit:** guessed from the file (photo, recording, messages, email, web page, business record, public record, signed document, summary), and you can change it.
+- **Witness:** someone in People who can say what it is. People named in the exhibit are listed first.
+- **Authentication steps,** each with its rule (Federal Rules of Evidence, or Georgia's O.C.G.A. Title 24 for a Georgia court). Tick the ones you have. A fact the other side admitted ("the lease is genuine") counts.
+- **How its words come in:** for messages, emails and records, choose whether they're the other side's own statements, a business record, and so on.
+- **Questions to ask the witness,** filled in with the exhibit and witness. **Question sheet** puts them for every exhibit in your drafts, and **Draft a declaration** starts a records or authenticity declaration.
+
+The list on the left shows how many things each exhibit still needs. The chat agent can do the same ("go through the exhibit foundations").
+
 ## Compare two documents
 
 **Evidence → Compare two documents** shows what changed between two versions of a contract, lease, policy or draft.
