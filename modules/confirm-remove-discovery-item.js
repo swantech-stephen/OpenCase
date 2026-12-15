@@ -8,7 +8,8 @@ window.confirmRemoveDiscoveryItem = async function confirmRemoveDiscoveryItem(ki
     return;
   }
   const confirmed = await confirmDialog({
-    title: `Delete ${set.itemLabel} No. ${index + 1}?`,
+    // The number and side shown on the item itself (each side numbers its own, served number first)
+    title: `Delete ${PartySide.isOurs(item, caseData.partyRole) ? "our" : "their"} ${set.itemLabel} No. ${DiscoveryResponse.servedNumbers(caseData[kind], caseData.partyRole)[index]}?`,
     message: item.text,
     confirmLabel: `Delete ${set.noun}`,
     danger: true

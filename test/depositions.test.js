@@ -62,3 +62,21 @@ test("several transcript pages on one sheet (a text upload), each restarting at 
   const ls = D.lines({ pages: [{ rawText: "Page 41\n1 Q. One?\n2 A. Yes.\n\n42\n1 Q. Two?\n2\n3 A. No." }] });
   assert.deepStrictEqual(ls.map(l => `${l.page}:${l.line} ${l.text}`), ["41:1 Q. One?", "41:2 A. Yes.", "42:1 Q. Two?", "42:2 ", "42:3 A. No."]);
 });
+
+test("the cite uses the surname however the witness's name is written", () => {
+  const at = { page: 3, line: 4 };
+  for (const name of ["John Smith", "John Smith Jr.", "John Smith, Jr.", "Smith, John", "Smith, Jr., John", "Dr. John Smith III"]) {
+    assert.strictEqual(D.cite(name, at), "Smith Dep. 3:4", name);
+  }
+  assert.strictEqual(D.cite("Van Buren, Martin", at), "Van Buren Dep. 3:4");
+  assert.strictEqual(D.cite("Cher", at), "Cher Dep. 3:4");
+  assert.strictEqual(D.cite("", at), "Witness Dep. 3:4");
+});
+
+test("a line or two OCR dropped doesn't fold the rest of the page into one line", () => {
+  const ls = D.lines({ pages: [{ rawText: "12\n1 Q. Where?\n2 A. Home.\n5 Q. When?\n6 A. Noon.\nat lunch" }] });
+  assert.deepStrictEqual(ls.map(l => [l.line, l.text]), [[1, "Q. Where?"], [2, "A. Home."], [5, "Q. When?"], [6, "A. Noon. at lunch"]]);
+  // A number far ahead is wrapped text, not a line
+  const far = D.lines({ pages: [{ rawText: "12\n1 Q. How much?\n2 A. About\n250 dollars." }] });
+  assert.deepStrictEqual(far.map(l => [l.line, l.text]), [[1, "Q. How much?"], [2, "A. About 250 dollars."]]);
+});

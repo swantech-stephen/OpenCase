@@ -38,10 +38,12 @@
         const pageWord = row.match(/^Page\s+(\d{1,4})$/i);
         const m = row.match(/^(\d{1,4})(?:\s+(.*))?$/);
         const n = m ? Number(m[1]) : NaN, text = m ? (m[2] || "").trim() : "";
-        if (!pageWord && m && n === expected && (expected > 1 || text)) {
+        // OCR can drop a line or two (or their numbers): a slightly higher number with text is still the next line
+        const skipped = m && text && expected > 1 && n > expected && n - expected <= 3 && n <= 30;
+        if (!pageWord && m && (n === expected || skipped) && (expected > 1 || text)) {
           if (expected === 1) { page = pending != null ? pending : page + 1; pending = null; }
           out.push({ page, line: n, text, pdfPage: i + 1 });
-          expected += 1;
+          expected = n + 1;
         } else if (!pageWord && m && n === 1 && text) {   // line 1 again: the next transcript page on the same sheet
           page = pending != null ? pending : page + 1; pending = null;
           out.push({ page, line: 1, text, pdfPage: i + 1 });
@@ -56,7 +58,17 @@
     return out;
   }
 
-  const lastName = witness => { const parts = str(witness).trim().split(/\s+/); return parts[parts.length - 1] || "Witness"; };
+  // "Smith" from "John Smith", "John Smith Jr.", "Smith, John" or "Dr. John Smith III"
+  const SUFFIX = /^(jr|sr|ii|iii|iv|v|esq|md|phd|dds|cpa)\.?$/i;
+  function lastName(witness) {
+    const commaParts = str(witness).split(",").map(x => x.trim()).filter(Boolean);
+    while (commaParts.length > 1 && SUFFIX.test(commaParts[commaParts.length - 1])) commaParts.pop();
+    const words = s => s.split(/\s+/).filter(w => !SUFFIX.test(w));
+    // "Smith, John" (or "Smith, Jr., John"): the surname comes first
+    const name = commaParts.length > 1 ? words(commaParts[0]) : words(commaParts[0] || "");
+    return (commaParts.length > 1 ? name.join(" ") : name[name.length - 1]) || "Witness";
+  }
+
   /** "Smith Dep. 42:7–19", "Smith Dep. 42:7–43:2" or "Smith Dep. 42:7" */
   function cite(witness, from, to = from) {
     const a = `${from.page}:${from.line}`;

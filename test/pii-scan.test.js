@@ -7,7 +7,9 @@ test("finds SSNs, tax IDs, card and account numbers, birth dates and listed name
   const hits = P.scanText(t, { terms: ["Timmy Roe"] });
   assert.deepStrictEqual(hits.map(h => [h.kind, h.text]), [
     ["ssn", "123-45-6789"], ["dob", "03/14/1987"], ["tin", "12-3456789"], ["card", "4111 1111 1111 1111"], ["account", "00123456789"], ["term", "Timmy Roe"]]);
-  assert.strictEqual(P.masked(hits[0]), "XXXXX6789");
+  assert.strictEqual(P.masked(hits[0]), "XXX-XX-6789");
+  assert.strictEqual(P.masked(hits[3]), "XXXX XXXX XXXX 1111");
+  assert.strictEqual(P.masked(hits[4]), "XXXXXXX6789");
   assert.strictEqual(P.masked(hits[1]), "1987");
   assert.strictEqual(P.masked(hits[5]), "T.R.");
 });
