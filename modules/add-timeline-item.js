@@ -9,13 +9,15 @@ window.addTimelineItem = function addTimelineItem() {
   if (!dateEl || !eventEl) return;
 
   const dateVal = dateEl.value.trim();
-  const eventVal = eventEl.value.trim();
+  const kindVal = document.getElementById("new-tl-kind")?.value || "";
+  const bigEl = document.getElementById("new-tl-testimony");
+  const eventVal = (kindVal === "testimony" && bigEl ? bigEl.value : eventEl.value).trim();
   const statusVal = statusEl ? statusEl.value : "Pending";
   const responseVal = responseEl ? responseEl.value.trim() : "";
 
   if (!eventVal) {
     notify("Describe what happened before adding the event.", "error");
-    revealInWorkspace(eventEl).focus();
+    revealInWorkspace(kindVal === "testimony" && bigEl ? bigEl : eventEl).focus();
     return;
   }
 
@@ -29,6 +31,8 @@ window.addTimelineItem = function addTimelineItem() {
     servedBy: PartySide.normalizeSide(sideEl?.value, PartySide.defaultSide("timeline", caseData.partyRole, "manual")),
     servedOn: DiscoveryResponse.parseDate(document.getElementById("new-tl-served")?.value)
   });
+
+  FactKind.setKind(caseData.timeline[caseData.timeline.length - 1], kindVal);
 
   renderTimeline();
 }

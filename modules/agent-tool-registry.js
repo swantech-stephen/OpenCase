@@ -78,6 +78,8 @@
       try {
         const out = await tool.run(args && typeof args === "object" ? args : {}, ctx);
         if (!out || typeof out !== "object") return { result: { ok: true } };
+        // A step given as plain text is the step's text
+        if (typeof out.step === "string") out.step = out.step.trim() ? { text: out.step } : undefined;
         return "result" in out || "step" in out ? out : { result: out };
       } catch (err) {
         return { result: { error: err && err.message ? err.message : String(err) } };

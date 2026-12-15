@@ -67,7 +67,7 @@ window.generateLegalPleading = async function generateLegalPleading() {
 
   // STATEMENT OF FACTS (from the chronology)
   html += section("STATEMENT OF FACTS");
-  const ourEvents = PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole);
+  const ourEvents = PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole).filter(t => !FactKind.isTestimony(t));
   const facts = ourEvents.length > 0
     ? ourEvents.map(t => {
         const event = typeof t === 'object' ? (t.event || t.description || "") : t;

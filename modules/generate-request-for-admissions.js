@@ -9,7 +9,7 @@ window.generateRequestForAdmissions = async function generateRequestForAdmission
   // Build admission requests from the chronology (escaped; citations shown as (Exhibit …)).
   // Only our side's events go in; the other side's are requests we have to answer.
   const admissionRequests = [];
-  PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole).forEach(t => {
+  PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole).filter(t => !FactKind.isTestimony(t)).forEach(t => {
     const eventStr = typeof t === 'object' ? (t.event || t.description || "") : t;
     // An event already worded as a request (one ingested from a served document) is not prefixed again
     if (eventStr) admissionRequests.push(docFactText(/^\s*(?:please\s+)?admit\b/i.test(eventStr) ? eventStr : `Admit that ${t.date ? `on or about ${t.date}, ` : ""}${eventStr}`));

@@ -21,6 +21,10 @@ window.renderTimeline = function renderTimeline() {
           <label class="field-label" for="new-tl-event">What happened</label>
           <input id="new-tl-event" class="field-input timeline-detail-input" type="text" placeholder="Type # to cite an exhibit" />
         </div>
+        <div class="field" hidden>
+          <label class="field-label" for="new-tl-testimony">The account, in your own words (as long as you like)</label>
+          <textarea id="new-tl-testimony" class="field-input" rows="7" placeholder="Tell everything you remember. Afterwards, Split into atomic facts turns it into one-sentence facts for you to add."></textarea>
+        </div>
         <button type="button" class="btn btn-primary" onclick="addTimelineItem()">${icon("plus")} Add event</button>
       </div>
       <div class="timeline-add-grid">
@@ -32,6 +36,7 @@ window.renderTimeline = function renderTimeline() {
           <label class="field-label" for="new-tl-response">Response or notes (optional)</label>
           <input id="new-tl-response" class="field-input" type="text" />
         </div>
+        ${factKindSelect("new-tl-kind", "", "newFactKindChanged(this.value)")}
         ${servedOnField("new-tl-served", "")}
       </div>
     </div>
@@ -48,10 +53,10 @@ window.renderTimeline = function renderTimeline() {
           <button type="button" class="btn" onclick="draftDiscoveryResponses('admissions')" title="Create our responses to their requests for admission">${icon("file")} Draft our responses</button>
         </span>` : ""}
       </div>
-      <div class="list-controls">${sideFilterBar("timeline", items)}${listOrderSelect("timeline")}</div>
+      <div class="list-controls">${sideFilterBar("timeline", items)}${factKindFilterBar(items)}${listOrderSelect("timeline")}</div>
     `;
     const order = listOrderOf("timeline");
-    const filtered = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length);
+    const filtered = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length).filter(idx => factKindMatches(items[idx]));
     const shown = ListOrder.sort(filtered, order, idx => items[idx] && items[idx].date);
     // Newest first shows the stored list reversed, so "up" on screen is later in the list
     const canMove = ListOrder.manual(order);
@@ -82,7 +87,9 @@ window.renderTimeline = function renderTimeline() {
               </div>
               <div class="field">
                 <label class="field-label" for="edit-tl-event">What happened</label>
-                <input id="edit-tl-event" class="field-input timeline-detail-input" type="text" value="${esc(eventVal)}" />
+                ${FactKind.isTestimony(t)
+                  ? `<textarea id="edit-tl-event" class="field-input" rows="9">${esc(eventVal)}</textarea>`
+                  : `<input id="edit-tl-event" class="field-input timeline-detail-input" type="text" value="${esc(eventVal)}" />`}
               </div>
             </div>
             <div class="timeline-add-grid">
@@ -95,6 +102,7 @@ window.renderTimeline = function renderTimeline() {
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
               ${servedOnField("edit-tl-served", t.servedOn, t.extendedTo)}
+              ${factKindSelect("edit-tl-kind", FactKind.kindOf(t))}
               <div class="field">
                 <label class="field-label" for="edit-tl-location">Location (optional, for the story export)</label>
                 <input id="edit-tl-location" class="field-input" type="text" value="${esc(t.location || "")}" placeholder="33.7490, -84.3880 or a Google Maps link" />
@@ -124,9 +132,10 @@ window.renderTimeline = function renderTimeline() {
           <div class="timeline-row">
             <div class="timeline-main">
               <span class="timeline-date ${dateVal ? "" : "is-undated"}">${dateVal ? esc(dateVal) : "Undated"}</span>
-              <span class="timeline-event">${formattedEvent}</span>
+              <span class="timeline-event${FactKind.isTestimony(t) ? " is-testimony" : ""}">${formattedEvent}</span>
+              ${factKindBadge(t)}
               ${sideBadge(t)}
-              ${responseBadge("timeline", t)}
+              ${FactKind.isTestimony(t) ? "" : responseBadge("timeline", t)}
               ${filedBadge(t)}
             </div>
             <span class="row-actions">
@@ -144,6 +153,7 @@ window.renderTimeline = function renderTimeline() {
           ${sourceTagsHtml(t)}
           ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
           ${findResponseHtml("timeline", idx, t)}
+          ${testimonyToolsHtml(idx, t)}
         </div>
       `;
     }).join("");

@@ -35,6 +35,8 @@ window.saveInlineEdit = function saveInlineEdit(category, index) {
       if (day) caseData.timeline[index].extendedTo = day; else delete caseData.timeline[index].extendedTo;
     }
     if (caseData.timeline[index].status !== "Admitted") delete caseData.timeline[index].deemedAdmitted;
+    const kindEl = document.getElementById("edit-tl-kind");
+    if (kindEl) FactKind.setKind(caseData.timeline[index], kindEl.value);
 
   editingState = null;
   renderTimeline();

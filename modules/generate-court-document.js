@@ -32,7 +32,7 @@ window.generateCourtDocument = async function generateCourtDocument(templateId) 
   const counts = template.id === "motion-to-dismiss"
     ? PartySide.filterBySide(caseData.counts, "theirs", caseData.partyRole)
     : PartySide.filterBySide(caseData.counts, "ours", caseData.partyRole);
-  const facts = PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole)
+  const facts = PartySide.filterBySide(caseData.timeline, "ours", caseData.partyRole).filter(t => !FactKind.isTestimony(t))
     .map(t => `${t.date ? `On or about ${t.date}, ` : ""}${t.event || t.description || ""}`.trim())
     .filter(Boolean);
 
