@@ -197,6 +197,8 @@ import "./subpoenas.js";
 import "./open-subpoenas.js";
 import "./incident-journal.js";
 import "./open-incident-journal.js";
+import "./plugin-manifest.js";
+import "./plugins.js";
 import "./case-import.js";
 import "./open-case-import.js";
 import "./appeals.js";

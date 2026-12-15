@@ -12,6 +12,8 @@ setupDropZone(null, discoveryInput, 'discovery');
 document.addEventListener("DOMContentLoaded", loadCaseState);
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
+// Enabled plugins load after the app's own modules (issue #314)
+document.addEventListener("DOMContentLoaded", () => loadPlugins());
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
 

@@ -1,0 +1,16 @@
+/* Plugins window (issue #314) */
+.app-dialog:has(.plugins-panel) { width: min(760px, 96vw); }
+.plugins-panel .pl-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; }
+.plugins-panel .pl-card header { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.plugins-panel .pl-card p { margin: 6px 0; }
+.plugins-panel .pl-meta { color: var(--text-muted); font-size: 0.85rem; }
+.plugins-panel .pl-line span { color: var(--text-muted); }
+.plugins-panel .pl-badge { margin-left: auto; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-muted); }
+.plugins-panel .pl-badge.is-on { color: var(--text); border-color: var(--text); }
+.plugins-panel .pl-badge.is-bad, .plugins-panel .pl-error { color: var(--dot-warn); }
+.plugins-panel .pl-actions { display: flex; gap: 12px; align-items: center; }
+.plugins-panel .pl-install { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }
+.plugins-panel .pl-install h3 { margin: 0 0 4px; font-size: 1rem; }
+.plugins-panel .pl-row { display: flex; gap: 8px; margin: 6px 0; }
+.plugins-panel .pl-url { flex: 1; min-width: 0; }
+.plugins-panel .pl-status:empty { display: none; }
