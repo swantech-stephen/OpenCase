@@ -58,3 +58,18 @@ test("discovery lines say whose request it is and use the number the app shows, 
   ]);
   assert.deepEqual(CaseContext.lines(c, "documentRequests"), ["- Their Document Request No. 3: Their RFP 3 [Needs response]"]);
 });
+
+test("a single huge item is shown cut short, and query matches page with from", () => {
+  const c = { timeline: [{ date: "2025-01-01", event: "x".repeat(20000) }, { date: "2025-01-02", event: "small" }] };
+  const r = CaseContext.read(c, "timeline");
+  assert.equal(r.shown, 1);
+  assert.ok(r.items[0].length <= 12001 && r.items[0].endsWith("…"));
+  assert.match(r.more, /from 2/);
+  assert.equal(CaseContext.read(c, "timeline", { from: 2 }).items.length, 1);
+  const many = big(300);
+  const first = CaseContext.read(many, "timeline", { query: "fact number", limit: 5 });
+  assert.equal(first.matched, 300);
+  assert.match(first.more, /from 6 with the same query/);
+  const next = CaseContext.read(many, "timeline", { query: "fact number", limit: 5, from: 6 });
+  assert.match(next.items[0], /^- \[6\] /);
+});
