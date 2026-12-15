@@ -10,7 +10,10 @@
  * first-token wait counts as a stall.
  */
 window.aiToolCall = async function aiToolCall(messages, tools, { signal = null } = {}) {
-  return AiRetry.withRetry(() => aiToolCallOnce(messages, tools, signal), { messages, signal, onRetry: text => aiRetryNote("Looking through the documents", text) });
+  if (window.cloudProviderConfigured && window.cloudProviderConfigured()) return AiRetry.withRetry(() => aiToolCallOnce(messages, tools, signal), { messages, signal, onRetry: text => aiRetryNote("Looking through the documents", text) });
+  // A document search grows with every page read: fit it to the model, and send it shorter if the model refuses it
+  const note = text => aiRetryNote("Looking through the documents", text);
+  return sendFitted(messages, fitted => AiRetry.withRetry(() => aiToolCallOnce(fitted, tools, signal), { messages: fitted, signal, onRetry: note }), { tools, note });
 };
 
 async function aiToolCallOnce(messages, tools, signal) {
