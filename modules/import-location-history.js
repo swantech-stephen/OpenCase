@@ -32,8 +32,8 @@ window.openLocationHistoryPicker = function openLocationHistoryPicker() {
 };
 
 /** The chronology's first and last dates, widened by 45 days, as the default range */
-const locationDefaultRange = () => {
-  const days = (caseData.timeline || []).map(e => String(e?.date || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+window.locationDefaultRange = function locationDefaultRange() {
+  const days = (caseData.timeline || []).map(e => DateInput.iso(e?.date)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort(); // "Oct 12, 2025" counts too
   if (!days.length) return { from: "", to: "" };
   const shift = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
   return { from: shift(days[0], -45), to: shift(days[days.length - 1], 45) };
