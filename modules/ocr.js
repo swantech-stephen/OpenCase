@@ -99,3 +99,19 @@ window.ocrButtonHtml = function ocrButtonHtml(kind, index, doc) {
   if (!n) return "";
   return `<button type="button" class="btn-action" onclick="ocrDocumentAt('${kind}', ${index})" title="Read the text of ${n} scanned ${n === 1 ? "page" : "pages"} with OCR, in this browser">${icon("file")} Read scanned ${n === 1 ? "page" : "pages"}</button>`;
 };
+
+/**
+ * The words on one page image with their boxes, for placing redactions: { words, width, height }. Uses the same
+ * OCR worker as ocrScannedPages; the page's stored text is not changed.
+ */
+window.ocrPageWords = async function ocrPageWords(imageBase64) {
+  const worker = await ocrWorker();
+  const { data } = await worker.recognize(imageBase64, {}, { blocks: true });
+  const size = await new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => resolve({ width: 0, height: 0 });
+    img.src = imageBase64;
+  });
+  return { words: PiiScan.wordsOf(data), ...size };
+};

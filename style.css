@@ -274,6 +274,7 @@
 @import "./styles/timeline-location.css";
 @import "./styles/production-export.css";
 @import "./styles/privilege-screen.css";
+@import "./styles/pii-scan.css";
 @import "./styles/phone-upload.css";
 @import "./styles/incident-journal.css";
 @import "./styles/service-log.css";
