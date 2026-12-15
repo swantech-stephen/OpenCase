@@ -106,4 +106,9 @@ test("filed flag on interrogatories and requests for production survives loading
   assert.equal(data.interrogatories[0].text, "Identify all employees present");
   // A case saved before tagged documents comes out with a (here empty) documents list (issue #82)
   assert.deepEqual(data.documents, []);
+  // The side comes out in capitals, whatever the file had
+  assert.equal(data.partyRole, "PLAINTIFF");
+  data.partyRole = " defendant";
+  sandbox.normalizeCaseData();
+  assert.equal(data.partyRole, "DEFENDANT");
 });
