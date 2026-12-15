@@ -18,6 +18,20 @@
   const IDS = Object.keys(SECTIONS);
 
   const str = v => (v == null ? "" : String(v));
+  const isNode = typeof module === "object" && module.exports;
+  const responses = () => (isNode ? require("./discovery-response") : self.DiscoveryResponse);
+  const side = () => (isNode ? require("./party-side") : self.PartySide);
+
+  // "Their Interrogatory No. 3": the side and the number the app shows (counted per side, served number first),
+  // so the agent cites and proposes the same numbers the user sees
+  function discoveryLines(c, key, noun, missing) {
+    const list = Array.isArray(c[key]) ? c[key] : [];
+    const numbers = responses().servedNumbers(list, c.partyRole);
+    return list.map((it, i) => {
+      const whose = it && typeof it === "object" && side().isOurs(it, c.partyRole) ? "Our" : "Their";
+      return `- ${whose} ${noun} No. ${numbers[i]}: ${textOf(it)}${typeof it === "object" && it && it.response ? ` [Response: ${it.response}]` : ` [${missing}]`}`;
+    });
+  }
   const textOf = it => (typeof it === "string" ? it : str(it && it.text));
 
   /** One line per item of a section, in case order, numbered as the app numbers them */
@@ -31,10 +45,8 @@
       const tags = tagsOf ? tagsOf(ex) : [];
       return `- Exhibit ${i + 1} (${ex.id}): ${ex.userDescription || ex.description || "No description"} [Bates: ${ex.batesStart || "N/A"} - ${ex.batesEnd || "N/A"}]${tags.length ? ` [Tags: ${tags.join(", ")}]` : ""}`;
     });
-    if (section === "interrogatories") return (c.interrogatories || []).map((it, i) =>
-      `- Interrogatory No. ${i + 1}: ${textOf(it)}${typeof it === "object" && it.response ? ` [Response: ${it.response}]` : " [Needs answer]"}`);
-    if (section === "documentRequests") return (c.documentRequests || []).map((it, i) =>
-      `- Document Request No. ${i + 1}: ${textOf(it)}${typeof it === "object" && it.response ? ` [Response: ${it.response}]` : " [Needs response]"}`);
+    if (section === "interrogatories") return discoveryLines(c, "interrogatories", "Interrogatory", "Needs answer");
+    if (section === "documentRequests") return discoveryLines(c, "documentRequests", "Document Request", "Needs response");
     return [];
   }
 

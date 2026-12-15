@@ -38,3 +38,23 @@ test("read pages through a section and searches by words", () => {
   assert.match(hit.items[0], /\[250\]/);
   assert.match(CaseContext.read(c, "nope").error, /Unknown section/);
 });
+
+test("discovery lines say whose request it is and use the number the app shows, counted per side", () => {
+  const c = {
+    partyRole: "PLAINTIFF",
+    interrogatories: [
+      { text: "Our first", servedBy: "PLAINTIFF" },
+      { text: "Their first", servedBy: "DEFENDANT", response: "Yes" },
+      { text: "Our second", servedBy: "PLAINTIFF" },
+      { text: "Their fifth", servedBy: "DEFENDANT", number: 5 }
+    ],
+    documentRequests: [{ text: "Their RFP 3", servedBy: "DEFENDANT", number: 3 }]
+  };
+  assert.deepEqual(CaseContext.lines(c, "interrogatories"), [
+    "- Our Interrogatory No. 1: Our first [Needs answer]",
+    "- Their Interrogatory No. 1: Their first [Response: Yes]",
+    "- Our Interrogatory No. 2: Our second [Needs answer]",
+    "- Their Interrogatory No. 5: Their fifth [Needs answer]"
+  ]);
+  assert.deepEqual(CaseContext.lines(c, "documentRequests"), ["- Their Document Request No. 3: Their RFP 3 [Needs response]"]);
+});
