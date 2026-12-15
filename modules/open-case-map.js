@@ -49,6 +49,9 @@ window.openCaseMap = async function openCaseMap() {
   document.body.classList.add("case-map-open");
   const points = CaseMap.points(caseData);
   const flags = CaseMap.mismatches(caseData);
+  // Imported location history (#351): small dots, not numbered pins, and facts whose place it disagrees with
+  const places = window.LocationHistory ? LocationHistory.all(caseData).filter(v => Number.isFinite(Date.parse(v.start))) : [];
+  const disagree = window.LocationHistory ? LocationHistory.conflicts(caseData) : [];
   const dated = points.filter(p => Number.isFinite(p.time));
   root.innerHTML = `
     <div class="map-toolbar">
@@ -63,6 +66,8 @@ window.openCaseMap = async function openCaseMap() {
       <div class="map-canvas"></div>
       <aside class="map-side">
         ${flags.length ? `<h3>Doesn't match (${flags.length})</h3><ul class="map-flags">${flags.map(f => `<li><button type="button" class="btn-link" data-go="ex-${f.photoIndex}">${esc(f.photo)}</button>, cited in <button type="button" class="btn-link" data-fact="${f.factIndex}">${esc(f.fact)}</button>: ${esc(f.problems.join("; "))}.</li>`).join("")}</ul>` : ""}
+        ${disagree.length ? `<h3>Location history disagrees (${disagree.length})</h3><ul class="map-flags map-history-flags">${disagree.map(c => `<li><button type="button" class="btn-link" data-fact="${c.factIndex}">${esc(c.fact)}</button>: ${esc(c.text)} (<button type="button" class="btn-link" data-history="${c.nearest.exhibitIndex}">${esc(c.nearest.exhibit)}</button>).</li>`).join("")}</ul>` : ""}
+        ${places.length ? `<p class="muted map-history-note"><span class="map-dot is-place"></span> ${places.length} place${places.length === 1 ? "" : "s"} from location history. ${esc(LocationHistory.NOTE)}</p>` : ""}
         <h3>${points.length ? `In order (${points.length})` : "Nothing to map yet"}</h3>
         ${points.length ? `<ol class="map-list">${points.map(p => `<li><button type="button" class="map-list-item" data-go="${esc(p.id)}"><span class="map-dot is-${p.kind}"></span><strong>${esc(p.label)}</strong>${p.date ? ` · ${esc(p.date.slice(0, 10))}` : ""}<br><span class="muted">${esc(p.title)}</span></button></li>`).join("")}</ol>`
           : `<p class="muted">Give a fact a Location (coordinates or a Google Maps link) when editing it, or add photos or videos that have GPS in their metadata.</p>`}
@@ -94,11 +99,17 @@ window.openCaseMap = async function openCaseMap() {
     m.on("click", () => measure(p));
     markers.set(p.id, m);
   });
+  const placeMarkers = places.map(v => {
+    const m = L.circleMarker([v.lat, v.lon], { radius: 5, color: "#5b3a8a", weight: 1, fillOpacity: 0.6 }).addTo(map);
+    m.bindPopup(`<strong>${esc(LocationHistory.placeOf(v))}</strong><div>${esc(LocationHistory.dayOf(v.start))} ${esc(LocationHistory.spanOf(v))}</div><div class="muted">${esc(v.exhibit)}${v.page ? `, Pg ${v.page}` : ""}</div>`);
+    return { m, time: Date.parse(v.start) };
+  });
+  if (!points.length && places.length) map.fitBounds(L.latLngBounds(places.map(v => [v.lat, v.lon])), { padding: [40, 40], maxZoom: 16 });
   if (points.length > 1) {
     L.polyline(points.filter(p => Number.isFinite(p.time)).map(p => [p.lat, p.lon]), { color: "#1f3a5f", weight: 2, opacity: 0.5, dashArray: "4 6" }).addTo(map);
     map.fitBounds(L.latLngBounds(points.map(p => [p.lat, p.lon])), { padding: [40, 40], maxZoom: 17 });
   } else if (points.length) map.setView([points[0].lat, points[0].lon], 16);
-  else map.setView([39.5, -98.35], 4);
+  else if (!places.length) map.setView([39.5, -98.35], 4);
 
   // Two pins clicked in a row: the distance and rough travel time between them
   const readout = root.querySelector(".map-measure");
@@ -129,6 +140,10 @@ window.openCaseMap = async function openCaseMap() {
       m.setOpacity(on ? 1 : 0.15);
       m.getElement()?.classList.toggle("is-current", dated[i] === p);
     });
+    // History dots from the day before the slider's date up to it
+    // (all of them at the slider's end)
+    const atEnd = i >= dated.length - 1;
+    placeMarkers.forEach(({ m, time }) => { const on = atEnd || (time <= until && time > until - 864e5 * 1.5); m.setStyle({ opacity: on ? 1 : 0.15, fillOpacity: on ? 0.6 : 0.08 }); });
     if (sliderDate && dated[i]) sliderDate.textContent = `${dated[i].date.slice(0, 10)}: ${dated[i].label}`;
   };
   if (slider) {
@@ -154,6 +169,7 @@ window.openCaseMap = async function openCaseMap() {
       }, 1200);
       return;
     }
+    if (b.dataset.history != null) { openPageViewer("exhibit", Number(b.dataset.history), 0); return; }
     if (b.dataset.fact != null) { closeCaseMap(); goToTimelineEvent(Number(b.dataset.fact)); return; }
     if (b.dataset.go) {
       const m = markers.get(b.dataset.go);
