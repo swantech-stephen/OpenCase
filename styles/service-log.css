@@ -1,0 +1,19 @@
+/* Service of papers window (#312) */
+.app-dialog:has(.sl) { width: min(820px, calc(100vw - 32px)); }
+.sl { display: grid; gap: 12px; min-width: 0; }
+.sl-form { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sl-form label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.sl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-row label { flex: 1 1 180px; }
+.sl-new summary { list-style: none; display: inline-block; }
+.sl-new summary::-webkit-details-marker { display: none; }
+.sl-gaps { border: 1px solid var(--warning, #b7791f); border-radius: var(--radius); padding: 8px 12px; font-size: 0.9rem; }
+.sl-gaps ul { margin: 4px 0 0; padding-left: 20px; }
+.sl-ok { color: var(--text-muted); margin: 0; }
+.sl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.sl-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); }
+.sl-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sl-meta { margin: 4px 0; font-size: 0.85rem; color: var(--text-muted); }
+.sl-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.sl-badge { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-muted); }
+.sl-empty { color: var(--text-muted); }
