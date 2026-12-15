@@ -17,7 +17,7 @@
   const list = caseData => (Array.isArray(caseData.journal) ? caseData.journal : (caseData.journal = []));
   const people = v => (Array.isArray(v) ? v : str(v).split(/[,;\n]/)).map(s => str(s).trim()).filter(Boolean).slice(0, 30);
   const localStamp = d => { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 16); };
-  const cleanAt = v => { const s = str(v).trim(); if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?/.test(s)) return s.slice(0, 16); const d = new Date(s); return isNaN(d) ? "" : localStamp(d); };
+  const cleanAt = v => { const s = str(v).trim(); if (/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(s)) return s.slice(0, 16).replace(" ", "T"); const d = new Date(s); return isNaN(d) ? "" : localStamp(d); };
 
   function clean(fields) {
     return {
@@ -50,6 +50,7 @@
     if (!entry) return { error: `No journal entry ${id}.` };
     const c = clean({ ...pick(entry), ...fields });
     if (!c.text) return { error: "An entry can't be empty." };
+    if (!c.at) c.at = str(entry.at); // a cleared or unreadable date keeps the one it had
     if (FIELDS.every(k => JSON.stringify(c[k]) === JSON.stringify(entry[k]))) return { entry, unchanged: true };
     entry.history = entry.history || [];
     entry.history.push({ editedAt: now.toISOString(), sha256: str(entry.sha256), before: pick(entry) });
@@ -86,7 +87,7 @@
     const cites = (entry.exhibits || []).map(labelOf).filter(Boolean).map(l => `#[${l}]`).join(" ");
     return {
       date: str(entry.at).slice(0, 10),
-      event: `${str(entry.text).replace(/\s+/g, " ").trim()}${detail ? ` (${detail})` : ""} [Journal ${entry.id}, recorded ${str(entry.recordedAt).slice(0, 16).replace("T", " ")}]${cites ? ` ${cites}` : ""}`,
+      event: `${str(entry.text).replace(/\s+/g, " ").trim()}${detail ? ` (${detail})` : ""} [Journal ${entry.id}, recorded ${str(entry.recordedAt).slice(0, 16).replace("T", " ")} UTC]${cites ? ` ${cites}` : ""}`,
       journal: entry.id
     };
   }

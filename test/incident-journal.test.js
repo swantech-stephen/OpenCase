@@ -52,7 +52,7 @@ test("an entry becomes a chronology event citing its attachments by their curren
   const ev = J.toEvent(entry, uid => ({ "ex-a": "Exhibit 4" })[uid]);
   assert.equal(ev.date, "2026-03-01");
   assert.equal(ev.journal, "J1");
-  assert.match(ev.event, /^Shouting at the door \(at Home; present: Ann\) \[Journal J1, recorded 2026-03-02 15:00\] #\[Exhibit 4\]$/);
+  assert.match(ev.event, /^Shouting at the door \(at Home; present: Ann\) \[Journal J1, recorded 2026-03-02 15:00 UTC\] #\[Exhibit 4\]$/);
 });
 
 test("the printable log lists each entry, its fingerprint and its edits, escaped", () => {
@@ -66,4 +66,12 @@ test("the printable log lists each entry, its fingerprint and its edits, escaped
   assert.match(html, /aaaaaaaaaaaaaaaa…/);
   assert.match(html, /Edited:/);
   assert.match(html, /1 entry, 2026-03-01 to today/);
+});
+
+test("a time written with a space is stored like the rest, and an edit that clears the date keeps it", () => {
+  const cd = {};
+  const { entry } = J.add(cd, { at: "2026-03-05 14:22", text: "He came to the door." });
+  assert.equal(entry.at, "2026-03-05T14:22");
+  assert.equal(J.edit(cd, entry.id, { at: "", text: "He came to the door twice." }).entry.at, "2026-03-05T14:22");
+  assert.match(J.toEvent(entry).event, /recorded \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\]/);
 });
