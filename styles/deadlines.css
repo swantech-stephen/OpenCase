@@ -42,3 +42,4 @@
 .deadlines-item-head { display: flex; justify-content: space-between; gap: 8px; }
 .deadlines-steps { margin: 6px 0; padding-left: 20px; font-size: 0.9em; }
 .deadlines-warning { margin: 4px 0; color: #c0392b; font-size: 0.9em; }
+.deadlines-item-head .deadline-left { white-space: normal; text-align: right; }

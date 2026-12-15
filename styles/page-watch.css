@@ -1,5 +1,6 @@
 /* Watch web pages (#363) */
-.page-watch .page-watch-add { display: grid; grid-template-columns: 2fr 2fr 1fr auto; gap: 0.5rem; align-items: end; margin: 0.75rem 0; }
+.app-dialog:has(.page-watch) { width: min(760px, calc(100vw - 32px)); }
+.page-watch .page-watch-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; margin: 0.75rem 0; }
 .page-watch .page-watch-add label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
 .page-watch .page-watch-list { display: flex; flex-direction: column; gap: 0.75rem; max-height: 60vh; overflow: auto; }
 .page-watch .page-watch-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; background: var(--surface); }

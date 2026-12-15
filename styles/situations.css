@@ -13,5 +13,6 @@
 .situation-next { font-size: 0.8em; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0 6px; }
 .situation-note { color: var(--text-muted); font-size: 0.9em; }
 .situation-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.situation-list li { grid-template-columns: auto 1fr; align-items: center; }
+.situation-list li { grid-template-columns: 1fr; align-items: start; gap: 2px; }
+.situation-list .btn { white-space: normal; text-align: left; height: auto; }
 .situation-list li span { color: var(--text-muted); font-size: 0.9em; }
