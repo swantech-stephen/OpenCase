@@ -13,6 +13,9 @@
   const str = v => (v == null ? "" : String(v));
   const arr = v => (Array.isArray(v) ? v : []);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+  // Sibling shared modules: require() in Node, the window namespace in the browser
+  const need = (name, path) => (typeof module === "object" && module.exports ? require(path) : self[name]);
+  const safeCount = fn => { try { return fn(); } catch { return 0; } };
 
   // step: { id, label, tool, args, ai (needs a model), needs (a key of facts()), none (said when skipped),
   //         batch { from, arg, size } (numbers to work through, a few per call), review { label, fn | tab } }
@@ -46,6 +49,16 @@
         { id: "privilege", label: "Documents that may be privileged", tool: "check_privilege", args: { open_only: true }, needs: "documents", none: "No documents to check yet.", review: { label: "Privilege check", fn: "openPrivilegeScreen" } },
         { id: "deadlines", label: "Deadlines", tool: "list_deadlines", args: {}, review: { label: "Deadlines", fn: "openDeadlines" } }
       ]
+    },
+    {
+      id: "trial", label: "Get ready for a hearing or trial", ai: true,
+      description: "Builds prep cards for your next hearing, looks for contradictions in what the other side has said, and checks what each exhibit needs before it can be admitted.",
+      steps: [
+        { id: "deadlines", label: "Deadlines", tool: "list_deadlines", args: {}, review: { label: "Deadlines", fn: "openDeadlines" } },
+        { id: "hearing", label: "Prep cards for the next hearing", tool: "prepare_hearing", args: {}, ai: true, needs: "hearings", none: "No hearing or trial date on the court calendar from today on.", review: { label: "Hearing prep", fn: "openHearingPrep" } },
+        { id: "contradictions", label: "Contradictions in what they've said", tool: "find_contradictions", args: {}, ai: true, needs: "theirStatements", none: "No statements from the other side yet: their discovery answers, answer or a transcript.", review: { label: "Find contradictions", fn: "openContradictions" } },
+        { id: "foundations", label: "What each exhibit needs to be admitted", tool: "exhibit_foundation", args: {}, needs: "exhibits", none: "No exhibits yet.", review: { label: "Exhibit foundations", fn: "openExhibitFoundations" } }
+      ]
     }
   ];
 
@@ -53,7 +66,7 @@
   const byId = id => PLAYBOOKS.find(p => p.id === id) || null;
 
   /** What the case has, for deciding which steps apply */
-  function facts(caseData) {
+  function facts(caseData, { today = "" } = {}) {
     const c = caseData || {};
     const timeline = arr(c.timeline);
     const made = new Set(timeline.map(t => t && t.fromTestimony).filter(Boolean));
@@ -61,15 +74,18 @@
     const docs = arr(c.documents).length + arr(c.exhibits).length + arr(c.discoveryFiles).length + (c.answer && arr(c.answer.pages).length ? 1 : 0);
     return {
       timeline: timeline.length, testimonyToSplit, documents: docs,
+      exhibits: safeCount(() => arr(need("CaseDocs", "./case-documents").exhibits(c)).length) || arr(c.exhibits).length,
+      hearings: safeCount(() => need("HearingPrep", "./hearing-prep").hearings(c, { today }).length),
+      theirStatements: safeCount(() => need("Contradictions", "./contradictions").statements(c).filter(s => s.side === "theirs").length),
       ourDiscovery: arr(c.interrogatories).length + arr(c.documentRequests).length + timeline.length
     };
   }
 
   /** The steps of a playbook for this case, each with skip: "" or why it won't run */
-  function plan(id, caseData, { ai = true } = {}) {
+  function plan(id, caseData, { ai = true, today = "" } = {}) {
     const pb = byId(id);
     if (!pb) return [];
-    const f = facts(caseData);
+    const f = facts(caseData, { today });
     return pb.steps.map(s => ({ ...s, skip: s.ai && !ai ? "Needs an AI model: connect one in AI settings." : s.needs && !f[s.needs] ? (s.none || "Nothing to do.") : "" }));
   }
 
@@ -85,6 +101,12 @@
     get_action_items: r => (r && r.total ? `${plural(r.total, "thing")} need${r.total === 1 ? "s" : ""} attention: ${arr(r.items).slice(0, 3).map(i => str(i.title || i.type)).filter(Boolean).join("; ")}.` : "Nothing needs attention right now."),
     list_deficiencies: r => (arr(r && r.rows).length ? `${plural(r.rows.length, "response")} of theirs fall${r.rows.length === 1 ? "s" : ""} short: ${r.rows.slice(0, 4).map(x => `${x.request} (${x.rating})`).join(", ")}${r.rows.length > 4 ? "…" : ""}.` : "None of their responses is rated deficient."),
     find_personal_info: r => (r && r.found ? `${plural(r.found, "item")} of personal information on ${plural(r.pages, "page")} to review before filing or producing.` : "No personal information found by the patterns."),
+    find_contradictions: r => (r && r.found ? `${plural(r.found, "new contradiction")} to review${r.failedParts ? ` (${r.failedParts} part${r.failedParts === 1 ? "" : "s"} couldn't be read)` : ""}.` : `No new contradictions found${r && r.open ? `; ${r.open} still open from before` : ""}.`),
+    exhibit_foundation: r => {
+      const list = arr(r && r.exhibits);
+      const short = list.filter(x => arr(x.gaps).length);
+      return short.length ? `${plural(short.length, "exhibit")} of ${list.length} still need${short.length === 1 ? "s" : ""} something before it can be admitted: ${short.slice(0, 4).map(x => str(x.label)).filter(Boolean).join(", ")}${short.length > 4 ? "…" : ""}.` : `None of the ${plural(list.length, "exhibit")} is missing a foundation step.`;
+    },
     check_privilege: r => (r && r.open ? `${plural(r.open, "exhibit")} may be privileged and ${r.open === 1 ? "is" : "are"} not yet decided: ${arr(r.exhibits).slice(0, 4).map(e => e.exhibit).join(", ")}.` : "No undecided privilege flags.")
   };
 

@@ -92,3 +92,43 @@ test("the agent runs a playbook with run_playbook and gets the brief", async ({ 
   expect(result.brief[1].result).toMatch(/overdue/);
   await expect(page.locator("#chatMessages .chat-step")).toContainText([/Ran the playbook "Where things stand"/]);
 });
+
+test("Get ready for a hearing or trial finds contradictions side by side and checks exhibit foundations", async ({ page }) => {
+  await fakeModel(page);
+  let contraCalls = 0;
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    if (name === "contradictions") {
+      contraCalls++;
+      const user = body.messages[1].content;
+      const findings = /Our admission 1/i.test(user) || /\[Fact 1\]/.test(user)
+        ? [{ a: { cite: "Fact 1", quote: "never received" }, b: { cite: "Exhibit 1, Pg 1", quote: "Signed for by Bob Ray" }, why: "He denies receiving the notice, but the receipt shows he signed for it.", witness: "Bob Ray" }]
+        : [];
+      return route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.text(JSON.stringify({ findings })) });
+    }
+    return route.fallback();
+  });
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    caseData.partyRole = "PLAINTIFF";
+    caseData.caseInfo.plaintiff = "Ann Lee"; caseData.caseInfo.defendant = "Bob Ray";
+    caseData.timeline = [{ date: "2025-03-01", event: "Bob Ray received the notice.", status: "Denied", response: "Denied. I never received any notice.", servedBy: "PLAINTIFF" }];
+    caseData.exhibits = [{ id: "Exhibit 1", userDescription: "Certified mail receipt", pages: [{ rawText: "Certified mail. Signed for by Bob Ray on March 1, 2025." }] }];
+    normalizeCaseData(); saveCaseState(); renderAll();
+    window.aiAvailable = true;
+  });
+  page.evaluate(() => { openPlaybooks(); });
+  const trial = page.locator(".app-dialog", { hasText: "Work the case" }).locator('[data-pb="trial"]');
+  await trial.getByRole("button", { name: "Run" }).click();
+  await expect(trial.getByRole("button", { name: "Run" })).toBeVisible({ timeout: 30_000 });
+  // No hearing on the calendar: said plainly, nothing asked of the model
+  await expect(trial.locator(".pb-step").nth(1)).toContainText("No hearing or trial date");
+  await expect(trial.locator(".pb-step").nth(2)).toContainText("1 new contradiction to review");
+  await expect(trial.locator(".pb-step").nth(3)).toContainText(/1 exhibit of 1 still needs something before it can be admitted: Exhibit 1/);
+  expect(contraCalls).toBeGreaterThan(0);
+  expect(await page.evaluate(() => Contradictions.open(caseData).length)).toBe(1);
+  await trial.locator(".pb-step").nth(2).getByRole("button", { name: "Find contradictions" }).click();
+  await expect(page.locator(".app-dialog .contradictions")).toContainText("Signed for by Bob Ray");
+});

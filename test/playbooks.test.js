@@ -4,7 +4,7 @@ const P = require("../modules/playbooks");
 
 test("every playbook has steps with a tool, a label and a place to review", () => {
   const ids = P.list().map(p => p.id);
-  assert.deepEqual(ids, ["brief", "fill", "prefile"]);
+  assert.deepEqual(ids, ["brief", "fill", "prefile", "trial"]);
   P.list().forEach(pb => {
     assert.ok(pb.label && pb.description);
     assert.equal(new Set(pb.steps.map(s => s.id)).size, pb.steps.length);
@@ -53,4 +53,39 @@ test("each step's line says what was found, and whether the person has something
 test("the brief reads as a short list", () => {
   assert.equal(P.brief("brief", [{ label: "Deadlines", text: "No open deadlines." }, { label: "What to do next", text: "Discovery: nothing pressing." }]),
     "Where things stand:\n- Deadlines: No open deadlines.\n- What to do next: Discovery: nothing pressing.");
+});
+
+test("the trial playbook skips steps the case can't use yet, and runs them once it can", () => {
+  const empty = { timeline: [], exhibits: [], clerkCalendarEvents: [] };
+  const plan = P.plan("trial", empty, { ai: true, today: "2026-01-01" });
+  assert.deepEqual(plan.map(s => s.id), ["deadlines", "hearing", "contradictions", "foundations"]);
+  assert.equal(plan[0].skip, "");
+  assert.match(plan[1].skip, /No hearing/);
+  assert.match(plan[2].skip, /No statements from the other side/);
+  assert.match(plan[3].skip, /No exhibits/);
+
+  const ready = {
+    partyRole: "plaintiff",
+    clerkCalendarEvents: [{ date: "2026-02-10", type: "Hearing", title: "Motion to compel" }, { date: "2025-12-01", type: "Hearing", title: "Old" }],
+    exhibits: [{ id: "Exhibit 1", pages: [] }],
+    timeline: [{ event: "The defendant received the notice.", status: "Denied", side: "ours" }]
+  };
+  const f = P.facts(ready, { today: "2026-01-01" });
+  assert.equal(f.hearings, 1, "only hearings from today on");
+  assert.equal(f.exhibits, 1);
+  const p2 = P.plan("trial", ready, { ai: true, today: "2026-01-01" });
+  assert.equal(p2.find(s => s.id === "hearing").skip, "");
+  assert.equal(p2.find(s => s.id === "foundations").skip, "");
+  assert.match(P.plan("trial", ready, { ai: false, today: "2026-01-01" }).find(s => s.id === "hearing").skip, /AI model/);
+});
+
+test("the trial playbook's lines say what to look at", () => {
+  const step = id => P.byId("trial").steps.find(s => s.id === id);
+  const c = P.line(step("contradictions"), { result: { found: 2, open: 2, failedParts: 1 } });
+  assert.match(c.text, /2 new contradictions to review \(1 part couldn't be read\)/);
+  assert.equal(c.attention, true);
+  assert.equal(P.line(step("contradictions"), { result: { found: 0, open: 0 } }).attention, false);
+  const e = P.line(step("foundations"), { result: { exhibits: [{ label: "Exhibit 1", gaps: ["No witness"] }, { label: "Exhibit 2", gaps: [] }] } });
+  assert.match(e.text, /1 exhibit of 2 still needs something before it can be admitted: Exhibit 1/);
+  assert.equal(P.line(step("foundations"), { result: { exhibits: [{ label: "Exhibit 2", gaps: [] }] } }).attention, false);
 });

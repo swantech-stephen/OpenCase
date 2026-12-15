@@ -45,7 +45,7 @@ window.runPlaybook = async function runPlaybook(id, { outside = false, onUpdate 
   if (playbookRun) return { error: "A playbook is already running." };
   // A playbook suggests; it isn't held to the chat's per-message cap on changes
   const run = ChatAgent.createRun("agent", { ...agentLimits(), edits: 0 });
-  const steps = Playbooks.plan(id, caseData, { ai: !!window.aiAvailable });
+  const steps = Playbooks.plan(id, caseData, { ai: !!window.aiAvailable, today: DiscoveryResponse.todayIso() });
   const rows = steps.map(s => ({ id: s.id, label: s.label, state: s.skip ? "skipped" : "waiting", text: s.skip || "", attention: false, review: s.review || null }));
   playbookRun = { id, run, rows, stopped: false };
   holdCaseHistory(`the playbook "${pb.label}"`);
@@ -121,7 +121,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
         const isRunning = running && running.id === pb.id;
         const saved = caseData.playbookBriefs && caseData.playbookBriefs[pb.id];
         const rows = isRunning ? running.rows : state.last && state.last.id === pb.id ? state.last.rows : saved ? saved.rows : null;
-        const plan = Playbooks.plan(pb.id, caseData, { ai: !!window.aiAvailable });
+        const plan = Playbooks.plan(pb.id, caseData, { ai: !!window.aiAvailable, today: DiscoveryResponse.todayIso() });
         const blocked = plan.every(s => s.skip);
         return `<section class="pb-card${isRunning ? " is-running" : ""}" data-pb="${esc(pb.id)}">
           <div class="pb-head">
