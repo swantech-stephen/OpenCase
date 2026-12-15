@@ -310,6 +310,7 @@
 @import "./styles/trial-exhibits.css";
 @import "./styles/people.css";
 @import "./styles/witness-statement.css";
+@import "./styles/case-interview.css";
 @import "./styles/public-records.css";
 @import "./styles/docket-watch.css";
 @import "./styles/filing-package.css";
