@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const N = require("../modules/negotiation");
+
+const caseData = () => ({ caseInfo: { plaintiff: "Ann Lee", defendant: "Bob Ray" }, partyRole: "PLAINTIFF", timeline: [], exhibits: [] });
+
+test("amounts: dollars, k, and plain numbers for the setup", () => {
+  assert.equal(N.offerIn("I could do 45k"), 4500000);
+  assert.equal(N.offerIn("How about $42,500.50?"), 4250050);
+  assert.equal(N.offerIn("No amount here"), null);
+  const s = N.start(caseData(), { opening: "50000", walkAway: "30k" });
+  assert.equal(s.opening, 5000000);
+  assert.equal(s.walkAway, 3000000);
+});
+
+test("the other side never sees the walk-away point; the review does", () => {
+  const cd = caseData();
+  const s = N.start(cd, { opening: "$50,000", walkAway: "$31,234", theirInfo: "Insurer limit is $100,000" });
+  N.say(s, "you", "We want $50,000.", 5000000);
+  const reply = JSON.stringify(N.replyMessages(cd, s));
+  assert.ok(!reply.includes("31,234"));
+  assert.ok(reply.includes("Insurer limit"));
+  assert.ok(reply.includes("lawyer for Bob Ray"));
+  assert.ok(JSON.stringify(N.reviewMessages(cd, s)).includes("$31,234.00"));
+});
+
+test("reply, stats and walk-away crossing", () => {
+  const cd = caseData();
+  const s = N.start(cd, { walkAway: "$30,000" });
+  const r = N.normalizeReply({ reply: "We can do $10,000.", offer: 10000, outcome: "continue" });
+  assert.deepEqual(r, { reply: "We can do $10,000.", offer: 1000000, outcome: "continue" });
+  N.say(s, "them", r.reply, r.offer);
+  N.say(s, "you", "$45,000", 4500000);
+  N.say(s, "them", "$15,000", 1500000);
+  assert.equal(N.crossed(cd, s), false);
+  N.say(s, "you", "$28,000", 2800000);
+  assert.equal(N.crossed(cd, s), true);
+  const st = N.stats(s);
+  assert.equal(st.youMoved, 1700000);
+  assert.equal(st.theyMoved, 500000);
+  assert.equal(st.gap, 1300000);
+  assert.equal(N.normalizeReply({ outcome: "bogus" }).outcome, "continue");
+});
+
+test("a defendant's walk-away is crossed by going above it", () => {
+  const cd = { ...caseData(), partyRole: "DEFENDANT" };
+  const s = N.start(cd, { walkAway: "$20,000" });
+  N.say(s, "you", "$25,000", 2500000);
+  assert.equal(N.crossed(cd, s), true);
+  assert.ok(JSON.stringify(N.replyMessages(cd, s)).includes("lawyer for Ann Lee"));
+});
