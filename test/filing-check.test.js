@@ -77,3 +77,24 @@ test("a response headed 'Response to Request for Admission No. 5' on request No.
   assert.deepEqual(out.map(f => f.index), [1]);
   assert.match(out[0].reason, /starts with No\. 5, but this is No\. 2/);
 });
+
+test("a quote whose page a small model named loosely is found on the pages it was shown; one on no page is still dropped", () => {
+  const c = base();
+  const pages = FC.pagesFor(c, "admissions", 0);
+  const loose = FC.findingsFromReply(c, "admissions", 0, {
+    request: { found: true, filed: "Admit that you received Invoice #1042 on March 3.", page: "Pg 1" },
+    response: { found: false, filed: "", page: "" }, problem: ""
+  }, pages);
+  assert.deepEqual(loose.map(f => [f.field, f.page]), [["text", "Defendant's Responses, Pg 1"]]);
+  const madeUp = FC.findingsFromReply(c, "admissions", 0, {
+    request: { found: true, filed: "Admit that you received Invoice #9999 on May 9.", page: "Pg 1" },
+    response: { found: false, filed: "", page: "" }, problem: ""
+  }, pages);
+  assert.deepEqual(madeUp, []);
+});
+
+test("a quote counts when the page split one of its words with a hyphen at a line end", () => {
+  assert.ok(FC.onPage("Defendant admitted the delivery.", "RESPONSE: Defendant admit-\nted the delivery."));
+  assert.ok(FC.onPage("a well-known fact", "a well-known fact"));
+  assert.ok(!FC.onPage("Defendant denied the delivery.", "RESPONSE: Defendant admit-\nted the delivery."));
+});
