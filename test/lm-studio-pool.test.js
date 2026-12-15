@@ -35,3 +35,42 @@ test("clean keeps the addresses and numbers AI settings saves, and drops empty r
   assert.deepEqual(P.clean({ baseUrl: " x:1 ", model: "m", parallel: "4", servers: [{ baseUrl: "y", parallel: 99 }, { baseUrl: " " }] }),
     { model: "m", baseUrl: "x:1", parallel: 4, servers: [{ baseUrl: "y", parallel: 32 }] });
 });
+
+test("a bigger server gets proportionally more of the work", () => {
+  const list = P.servers({ parallel: 1, servers: [{ baseUrl: "10.0.0.2", parallel: 4 }] });
+  const state = P.createState(list);
+  const order = [];
+  for (let n = 0; n < 5; n++) { const i = P.pick(list, state, { now: 0 }); order.push(i); state.inFlight[i]++; }
+  assert.deepEqual(state.inFlight, [1, 4]);
+  assert.equal(order[0], 0, "the main one first on a tie");
+  assert.equal(P.pick(list, state, { now: 0 }), -1);
+});
+
+test("one server alone never fills up; servers already tried are skipped; a missing count defaults to 3", () => {
+  const one = P.servers({});
+  const state = P.createState(one);
+  state.inFlight[0] = 500;
+  assert.equal(P.pick(one, state, { now: 0 }), 0);
+  assert.equal(P.pick(one, state, { now: 0, skip: [0] }), -1);
+  assert.equal(P.capacity(one), Infinity);
+  const two = P.servers({ servers: [{ baseUrl: "10.0.0.3", parallel: "abc" }] });
+  assert.deepEqual(two.map(s => s.parallel), [3, 3]);
+  assert.equal(P.allDown(two, P.createState(two), { now: 0 }), false);
+});
+
+test("which answers mean the server is the trouble", () => {
+  assert.deepEqual([404, 408, 429, 500, 503].map(P.serverTrouble), [true, true, true, true, true]);
+  assert.deepEqual([400, 401, 413, 422].map(P.serverTrouble), [false, false, false, false]);
+  const s = { downUntil: [0] };
+  P.markDown(s, 0, { now: 10, ms: 5 });
+  assert.equal(s.downUntil[0], 15);
+});
+
+test("clean caps the server list and fills in counts", () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ baseUrl: `10.0.0.${i}` }));
+  const out = P.clean({ servers: many, parallel: "" });
+  assert.equal(out.servers.length, P.MAX_SERVERS);
+  assert.ok(out.servers.every(s => s.parallel === P.DEFAULT_AT_ONCE));
+  assert.equal("parallel" in out, false);
+  assert.deepEqual(P.clean(null), { servers: [] });
+});

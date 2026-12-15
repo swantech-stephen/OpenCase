@@ -104,8 +104,10 @@
     }
 
     function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+    /** Starts waiting jobs that now have room (after the limit was raised in AI settings) */
+    function refresh() { pump(); changed(); }
 
-    return { run, limit: cap, stop, stopGroup, list, subscribe, recent: () => history.slice(), counts: () => ({ running: jobs.filter(j => j.state === "running").length, waiting: jobs.filter(j => j.state === "waiting").length }) };
+    return { run, limit: cap, stop, stopGroup, list, subscribe, refresh, recent: () => history.slice(), counts: () => ({ running: jobs.filter(j => j.state === "running").length, waiting: jobs.filter(j => j.state === "waiting").length }) };
   }
 
   return { STATES, create };
