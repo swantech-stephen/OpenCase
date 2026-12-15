@@ -512,3 +512,19 @@ test("lmStudioBase fills in http:// and /v1, and blank means this computer", () 
   assert.equal(lmStudioBase("http://10.0.0.5:1234/v1/chat/completions"), "http://10.0.0.5:1234/v1");
   assert.equal(lmStudioBase("http://10.0.0.5:1234/api/v1"), "http://10.0.0.5:1234/api/v1");
 });
+
+test("normalizeResult reads paragraph numbers and statuses a small model words loosely", () => {
+  const caseData = sampleCase();
+  const refs = { tRefs: AI.timelineRefs(caseData.timeline), cRefs: AI.countRefs(caseData.counts) };
+  const result = AI.normalizeResult(JSON.stringify({
+    timeline: [
+      { number: "¶ 1", status: "Admits", quote: "q1", page: "Pg 1" },
+      { number: "Paragraph 2", status: "denies", quote: "q2", page: 2 },
+      { number: "3.", status: "Admits in part and denies in part", quote: "q3", page: 2 },
+      { number: 4, status: "Objects", quote: "q4", page: 3 }
+    ],
+    counts: [], generalDefenses: []
+  }), refs);
+  assert.deepEqual(result.timeline.map(t => [t.number, t.status, t.page]), [[1, "Admitted", 1], [2, "Denied", 2], [4, "Objection", 3]],
+    "a mixed answer isn't guessed at");
+});

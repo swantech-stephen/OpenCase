@@ -343,9 +343,21 @@
   const PLACEHOLDER = /^(?:n\/?a|none|null|nil|unknown|not\s+(?:addressed|applicable|mentioned|stated|found|answered|responded(?:\s+to)?)|no\s+(?:response|answer|mention)(?:\s+\w+){0,4}|-+|\.+)\.?$/i;
   const meaningful = (text) => { const t = str(text); return Boolean(t) && !PLACEHOLDER.test(t); };
 
+  /** 54, "54", "¶ 54", "Paragraph 54", "54." → 54; null when it names no number. */
   function wholeNumber(value) {
     const n = Number(value);
-    return Number.isInteger(n) ? n : null;
+    if (Number.isInteger(n)) return n;
+    const m = /^\D{0,12}?(\d{1,4})\b/.exec(str(value).trim());
+    return m ? Number(m[1]) : null;
+  }
+
+  /** The status a model named, however it put it ("Admits", "denied", "Objects"); undefined when it names none or several. */
+  function statusNamed(value) {
+    const v = str(value).toLowerCase();
+    const exact = RESPONSE_STATUSES.find(s => s.toLowerCase() === v);
+    if (exact) return exact;
+    const hits = [/\badmi/.test(v) && "Admitted", /\bden(?:y|i)/.test(v) && "Denied", /\bobject/.test(v) && "Objection"].filter(Boolean);
+    return hits.length === 1 ? hits[0] : undefined;
   }
 
   const uniqueStrings = (list) => {
@@ -364,6 +376,7 @@
    */
   function normalizeResult(raw, { tRefs, cRefs }) {
     const result = { timeline: [], counts: [], generalDefenses: [] };
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
     if (!raw || typeof raw !== "object") return result;
 
     const tNumbers = new Set(tRefs.map(ref => ref.number));
@@ -373,7 +386,7 @@
 
     (Array.isArray(raw.timeline) ? raw.timeline : []).forEach(entry => {
       const number = wholeNumber(entry && entry.number);
-      const status = RESPONSE_STATUSES.find(s => s.toLowerCase() === str(entry && entry.status).toLowerCase());
+      const status = statusNamed(entry && entry.status);
       if (!status || !tNumbers.has(number) || seenT.has(number)) return;
       if (!meaningful(entry.quote)) return; // a response the answer's words don't show is a guess
       seenT.add(number);

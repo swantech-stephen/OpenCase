@@ -476,3 +476,16 @@ test("an item that cites evidence (#[…] tags) still matches its request when i
   const out = D.applyItems(caseData, [{ kind: "admissions", text: "Admit that you received Invoice #1042.", response: "", action: "add" }], { servedBy: "DEFENDANT", newId });
   assert.deepEqual(out, { added: 0, updated: 0, skipped: 1 });
 });
+
+test("a reply that names kinds and numbers loosely still reads every request", () => {
+  const pages = [{ page: 1, text: "REQUEST FOR ADMISSION NO. 3: Admit that you received the invoice.\nINTERROGATORY NO. 4: Identify every person who inspected the roof.\nREQUEST FOR PRODUCTION NO. 5: Produce all photographs of the roof." }];
+  const reply = { servedBy: "PLAINTIFF", items: [
+    { kind: "Request for Admission", number: "No. 3", text: "Admit that you received the invoice.", response: "", page: 1 },
+    { kind: "interrogatories", number: "4.", text: "Identify every person who inspected the roof.", response: "", page: 1 },
+    { kind: "RFP", number: 5, text: "Produce all photographs of the roof.", response: "", page: 1 },
+    { kind: "subpoena", number: 6, text: "Produce all photographs of the roof.", response: "", page: 1 }
+  ] };
+  const out = D.normalizeReply(reply, pages);
+  assert.deepEqual(out.items.map(i => [i.kind, i.number]), [["admissions", 3], ["interrogatories", 4], ["documentRequests", 5]]);
+  assert.deepEqual(D.normalizeReply(JSON.stringify(reply), pages).items.length, 3, "a reply still in text form is read");
+});

@@ -89,3 +89,12 @@ test("CaseDocs: a complaint is a single document, labelled Complaint", () => {
   assert.strictEqual(CaseDocs.complaint(data).pages[1].pageLabel, "Complaint, Pg 2");
   assert.ok(a);
 });
+
+test("normalizeSplit reads a paragraph number written as '¶ 7' or '7.'", () => {
+  const pages = [{ page: 1, text: "7. On March 3, 2025, Defendant inspected the roof at 12 Elm Street.\n8. Defendant never returned to repair the leak." }];
+  const out = CI.normalizeSplit({ paragraphs: [
+    { number: "¶ 7", text: "On March 3, 2025, Defendant inspected the roof at 12 Elm Street.", section: "facts" },
+    { number: "8.", text: "Defendant never returned to repair the leak.", section: "facts" }
+  ] }, pages);
+  assert.deepEqual(out.map(p => p.number), [7, 8]);
+});
