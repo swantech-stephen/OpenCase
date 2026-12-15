@@ -53,3 +53,14 @@ test("buildStory explains what is missing", () => {
 test("shot titles are capped at the scene format's 4096 characters", () => {
   assert.strictEqual(StoryExport.shotTitle({ date: "", event: "a".repeat(5000) }).length, 4096);
 });
+
+test("the story runs in date order; an undated event stays after the one before it", () => {
+  const c = caseWith([
+    { date: "2025-03-05", event: "Third", location: "10, 20" },
+    { date: "", event: "Right after third" },
+    { date: "March 1, 2025", event: "First", location: "11, 21" },
+    { date: "2025-03-02", event: "Second", location: "12, 22" },
+  ], []);
+  const { document } = StoryExport.buildStory(c);
+  assert.deepStrictEqual(document.scenes[0].shots.map(s => s.title.replace(/^.* — /, "")), ["First", "Second", "Third", "Right after third"]);
+});
