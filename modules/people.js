@@ -115,7 +115,8 @@
     return kept(caseData).filter(p => ["Party", "Witness", "Expert"].includes(p.role)).map(p => {
       const m = mentions(caseData, p);
       const about = m.events.slice(0, 3).map(e => `${e.date ? `${e.date}: ` : ""}${e.text}`).join("; ");
-      return `${describeOne(p)} (${p.role.toLowerCase()})${p.notes ? `: ${p.notes}` : about ? `: knowledge of ${about}` : ""}.`;
+      const line = `${describeOne(p)} (${p.role.toLowerCase()})${p.notes ? `: ${p.notes}` : about ? `: knowledge of ${about}` : ""}`;
+      return /[.!?…]$/.test(line) ? line : `${line}.`;
     });
   }
 
