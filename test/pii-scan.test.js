@@ -46,3 +46,18 @@ test("the agent tools are registered and listed as a skill", () => {
   const all = JSON.stringify(Skills);
   assert.match(fs.readFileSync(require("path").join(__dirname, "../modules/agent-skills.js"), "utf8"), /"find_personal_info", "redact_personal_info"/);
 });
+
+test("a name or number that appears twice on a page gets a box at each place", () => {
+  const w = (text, x0, y0) => ({ text, bbox: { x0, y0, x1: x0 + 60, y1: y0 + 20 } });
+  const words = [w("Timmy", 100, 100), w("Roe", 170, 100), w("lives", 240, 100), w("with", 100, 200), w("Timmy", 170, 200), w("Roe.", 240, 200)];
+  const text = "Timmy Roe lives with Timmy Roe.";
+  const hits = P.scanText(text, { terms: ["Timmy Roe"] });
+  assert.strictEqual(hits.length, 2);
+  const boxes = P.boxesForHits(hits, words, 1000, 1000, { pad: 0 });
+  assert.deepStrictEqual(boxes.map(b => b.map(r => r.y)), [[0.1], [0.2]]);
+  // A third mention the OCR didn't read is reported, not boxed over an earlier one
+  assert.deepStrictEqual(P.boxesFor({ text: "Timmy Roe" }, words, 1000, 1000, { occurrence: 2 }), []);
+  // Different hits on one page aren't affected
+  const mixed = P.boxesForHits([{ text: "Timmy Roe" }, { text: "lives" }], words, 1000, 1000, { pad: 0 });
+  assert.deepStrictEqual(mixed.map(b => b[0].x), [0.1, 0.24]);
+});
