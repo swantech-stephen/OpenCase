@@ -427,6 +427,16 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - Each subpoena shows where it stands: not served, served, overdue, objections received, produced or closed.
 - The chat agent can list them and draft new ones for you to review.
 
+## Import from other tools
+
+**Evidence → Import from other tools** brings in what you already have. Nothing changes until you press Add, and anything already in the case starts unticked.
+
+- **A docket:** save the docket page from PACER or your court's portal (File → Save page as, .html), or copy the docket text into a .txt file, one dated entry per line. Each entry goes to the docket list and the clerk calendar. Imported entries count as already reviewed, so the docket watch doesn't flag them as new.
+- **A CSV export:** contacts go to People, events to the chronology, and a document index (file name, date, description) to the chronology as "Document: …" entries. OpenCase works out which kind it is from the column names.
+- **A folder:** every file becomes an exhibit, tagged with the folders it was in (Medical/Bills/x.pdf gets #Medical and #Bills). Files that match one already in the case by SHA-256 start unticked, and a file that appears twice in the folder is added once.
+
+The chat agent can import docket text or a CSV you paste into the chat: it shows what's new first, and adds it when you say so.
+
 ## Appeal
 
 **Motions & trial → Appeal** helps organize an appeal after judgment. Appellate courts have their own rules and deadlines; check them, as this is a tool for organizing, not legal advice.
