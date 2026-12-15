@@ -6,9 +6,14 @@ window.loadCaseState = async function loadCaseState() {
   let wasInSync = false;
   checkAiAvailability();
   try {
-    const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null));
+    // Offline (#350): the server can't be reached, so open the case this browser had last
+    const me = await fetch('/api/auth/me').then(res => (res.ok ? res.json() : null), () => {
+      try { const last = localStorage.getItem("opencase-last-case-key"); if (last) caseStorageKey = last; } catch {}
+      return null;
+    });
     // A case someone shared (#131) has its own copy in this browser, so opening it never touches your own
     if (me?.user?.id) caseStorageKey = `opencase:case:${me.user.id}${me.caseOwner ? `:shared:${me.caseOwner}` : ""}`;
+    if (me?.user?.id) { try { localStorage.setItem("opencase-last-case-key", caseStorageKey); } catch {} }
     caseOwnerId = me?.caseOwner || null;
     if (me?.user?.id) setTimeout(() => loadCaseAccess(), 0);
     // The administrator requires two-factor sign-in and this account hasn't set it up (issue #178)
@@ -46,4 +51,6 @@ window.loadCaseState = async function loadCaseState() {
   if (window.DocketWatch && window.autoCheckDocket) autoCheckDocket();
   // A pop-out window (the mock trial or the case board on its own) shows its panel once the case is in
   if (window.startCaseWindow) startCaseWindow();
+  // The installed app (#350): offline support, reminders and quick actions
+  if (window.startAppFeatures && !IS_DEMO) startAppFeatures();
 }

@@ -690,3 +690,11 @@ The list on the left shows how many things each exhibit still needs. The chat ag
 - Each change shows the words in both versions side by side, marked **changed**, **added**, **removed** or **moved**, with the page in each.
 - **Save as a fact** puts a change in the chronology, citing both pages, for example: *Exhibit 1 says "$500" where Exhibit 2 says "$650". #[Exhibit 1, Pg 1] #[Exhibit 2, Pg 1]*
 - No AI is needed. The chat agent can do the same with `compare_documents`.
+
+## Install as an app
+
+**File → Install as an app** puts OpenCase on your home screen or in your apps, with its own window and shortcuts for **Journal entry**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so OpenCase opens without a connection and shows the case it last loaded; changes save when you're back online.
+
+**File → App notifications** turns on reminders on that device: deadlines 7, 3 and 1 days ahead, new docket entries, and subagent work finishing while OpenCase is in the background. They come from the device itself; no push service is used.
+
+Browsers only install a page or show notifications from a secure address: `localhost` on the computer running OpenCase, or an `https` address. A phone reaching OpenCase over the Wi-Fi address (`http://192.168…`) can still use it in the browser, but can't install it. Signing out removes the offline copy.
