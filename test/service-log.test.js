@@ -60,3 +60,12 @@ test("the proof of service is filled from the record and escaped", () => {
   assert.match(html, /Case No\. 25-1/);
   assert.match(html, /check before you file/);
 });
+
+test("the same party means the same words, not a few letters inside a name", () => {
+  assert.equal(S.sameParty("Al", "Alan Smith"), false);
+  assert.equal(S.sameParty("Ed", "Edward Jones Co."), false);
+  assert.equal(S.sameParty("Bo Lee", "Ann Lee"), false);
+  assert.equal(S.sameParty("Acme", "Acme Holdings, LLC"), true);
+  assert.equal(S.sameParty("Robert Jones", "Robert T. Jones"), true);
+  assert.equal(S.sameParty("ACME LLC", "Acme, L.L.C."), true);
+});

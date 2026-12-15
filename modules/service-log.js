@@ -91,7 +91,16 @@
     const raw = weArePlaintiff(caseData) ? info.defendant : info.plaintiff;
     return mockTrial().parseParties(raw || "").map(p => p.name);
   }
-  const sameParty = (a, b) => { const x = str(a).toLowerCase().replace(/[^a-z0-9]/g, ""), y = str(b).toLowerCase().replace(/[^a-z0-9]/g, ""); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+  // The same party: the same name, or one name's words all in the other ("Acme" and "Acme Holdings, LLC",
+  // "Robert Jones" and "Robert T. Jones"), never just a few letters inside a word ("Al" isn't "Alan Smith")
+  const sameParty = (a, b) => {
+    const w = v => str(v).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(x => x && !/^(llc|inc|corp|co|ltd|lp|llp|pc|pa|the|and)$/.test(x));
+    const x = w(a), y = w(b);
+    if (!x.length || !y.length) return false;
+    if (x.join("") === y.join("")) return true;
+    const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+    return short.every(t => long.includes(t));
+  };
 
   /** What's missing: parties we sued with no recorded service of the complaint; their papers and ours with no service date */
   function gaps(caseData) {
