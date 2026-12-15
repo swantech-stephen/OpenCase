@@ -320,6 +320,16 @@ The **Security** button at the top (accounts only):
 An administrator can require two-factor sign-in for every account on the Admin page. A server can also encrypt saved cases at rest (`CASE_ENCRYPTION`, see docs/DEVELOPMENT.md).
 
 
+## Experts
+
+**Case → Experts** keeps a record for each expert on both sides: field, CV, report, opinions, what they relied on, and fees.
+
+- **Disclosure dates:** enter the dates from the scheduling order (ours, theirs, rebuttal). They show in Deadlines, marked done when every expert on that side is disclosed.
+- **Opinions and the case board:** pick the claim elements each opinion goes to, then **Link opinions on the case board**. Our experts' opinions prove those elements; theirs contradict them.
+- **Prep card:** prints an expert's opinions, reliance and fees, any deposition transcripts where they're the witness, and other pages in the case file that name them, with questions to think about.
+- **Missing:** no field, report, opinions or CV, or not disclosed after the deadline.
+- The chat agent can read expert reports and record them.
+
 ## Privacy & network
 
 The **Online / Offline** badge at the top opens **Privacy & network**.

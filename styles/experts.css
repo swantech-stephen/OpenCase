@@ -1,0 +1,17 @@
+/* Experts window (open-experts.js) */
+.app-dialog:has(.xp) { width: min(820px, calc(100vw - 32px)); }
+.xp label { display: grid; gap: 2px; font-size: 0.9em; }
+.xp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.xp-form { display: grid; gap: 8px; margin-top: 8px; }
+.xp-deadlines { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; background: var(--surface); display: grid; gap: 6px; }
+.xp-gaps { border-left: 3px solid var(--dot-warn); padding: 4px 12px; margin: 8px 0; }
+.xp-gaps ul { margin: 4px 0; }
+.xp-opinions { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; display: grid; gap: 6px; }
+.xp-op { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.xp-h { margin: 14px 0 4px; font-size: 1rem; }
+.xp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.xp-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
+.xp-meta { margin: 2px 0 6px; color: var(--text-muted); font-size: 0.9em; }
+.xp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.xp-empty { color: var(--text-muted); }
+@media (max-width: 640px) { .xp-op { grid-template-columns: 1fr; } }
