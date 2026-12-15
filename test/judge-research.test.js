@@ -47,3 +47,51 @@ test("rulings and standing orders are kept with the case, and the AI summary may
   J.removeOrder(c, "o1");
   assert.deepEqual([c.judgeResearch.rulings.length, c.judgeResearch.orders.length], [0, 0]);
 });
+
+test("names: 'Chief Judge', 'Magistrate Judge', 'C.J.' and 'Jr.' are taken off; no judge means no sources", () => {
+  assert.equal(J.judgeName("Chief Judge Ann Bell, C.J."), "Ann Bell");
+  assert.equal(J.judgeName("Magistrate Judge Tom Ruiz"), "Tom Ruiz");
+  assert.equal(J.judgeName("Hon. Sam Cole Jr."), "Sam Cole");
+  assert.deepEqual(J.orderSources({ caseInfo: {} }), []);
+  assert.equal(J.judgeOf(null), "");
+});
+
+test("the search drops unsafe court ids and odd characters, and an unknown motion searches any ruling", () => {
+  const u = new URL(J.searchRequest({ judge: "Hale", motion: "bogus", court: "gand; DROP", words: "rent <script>" }).url);
+  assert.equal(u.searchParams.get("court"), null);
+  assert.equal(u.searchParams.get("q"), "rent  script");
+  assert.equal(new URL(J.searchRequest({ judge: 'A "B" C', court: "gand" }).url).searchParams.get("court"), "gand");
+  assert.equal(new URL(J.searchRequest({ judge: 'A "B" C' }).url).searchParams.get("judge"), "A B C");
+});
+
+test("outcomes: affirmed and reversed, both words at once, and 'denies the motion'", () => {
+  assert.equal(J.outcomeOf("The judgment below is AFFIRMED."), "granted");
+  assert.equal(J.outcomeOf("We reversed."), "denied");
+  assert.equal(J.outcomeOf("affirmed in part and reversed in part"), "mixed");
+  assert.equal(J.outcomeOf("The court denies defendant's motion."), "denied");
+  assert.equal(J.outcomeOf("Plaintiff's first motion is granted; the second motion is denied."), "mixed");
+  assert.equal(J.outcomeOf(null), "");
+});
+
+test("saved research is cleaned on load, filtered by motion, and a summary's cites follow that filter", () => {
+  const c = { judgeResearch: { judge: "  Hale ", rulings: [null, { url: "u1" }, { url: "u2", caseName: "A v. B", motion: "compel" }, { url: "u3", caseName: "C v. D", motion: "dismiss" }], orders: [{}, { title: "Order" }] } };
+  const s = J.stateOf(c);
+  assert.equal(s.judge, "Hale");
+  assert.equal(s.rulings.length, 2);
+  assert.equal(s.orders.length, 1);
+  assert.match(J.researchText(c, { motion: "dismiss" }), /\[1\] C v\. D — Motion to dismiss; outcome: not stated in the excerpt/);
+  assert.doesNotMatch(J.researchText(c, { motion: "dismiss" }), /A v\. B/);
+  const sum = J.cleanSummary({ points: [{ point: "x", cites: [1, 2] }] }, c, "dismiss");
+  assert.deepEqual(sum.points[0].cites, [1]);
+  assert.equal(sum.summary, "");
+  assert.match(J.summaryMessages(c, "dismiss")[1].content, /How has this judge ruled on: Motion to dismiss\?/);
+  assert.equal(J.removeRuling(c, "nope"), false);
+});
+
+test("an order added by exhibit alone is titled by the exhibit; a ruling's excerpt is capped", () => {
+  const c = {};
+  assert.equal(J.addOrder(c, { exhibit: "Exhibit 7" }, "o2").title, "Exhibit 7");
+  J.saveRuling(c, { url: "u", caseName: "X", snippet: "s".repeat(1000) });
+  assert.equal(c.judgeResearch.rulings[0].snippet.length, 600);
+  assert.equal(c.judgeResearch.rulings[0].motion, "any");
+});
