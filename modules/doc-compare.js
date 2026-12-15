@@ -85,17 +85,21 @@
       if (op !== "-") cur.b.push(B[j]);
     }
     flush();
+    const key = toks => toks.map(t => t.cmp.toLowerCase().replace(/[^\p{L}\p{N}$%]+/gu, "")).join(" ");
+    // A passage only added (or only removed) that turns up removed (or added) elsewhere is a move; keep it apart
+    const pure = (h, side) => h.kind === "diff" && !h[side === "a" ? "b" : "a"].length && h[side].length >= 4;
+    const hasPartner = h => (pure(h, "b") && hunks.some(o => o !== h && pure(o, "a") && key(o.a).includes(key(h.b))))
+      || (pure(h, "a") && hunks.some(o => o !== h && pure(o, "b") && key(h.a).includes(key(o.b))));
     // Changes split by one or two unchanged words read better as one change ("Landlord pays water" → "Tenant pays all")
     for (let i = 1; i + 1 < hunks.length; i++) {
       const [p, m, n] = [hunks[i - 1], hunks[i], hunks[i + 1]];
-      if (m.kind === "same" && p.kind === "diff" && n.kind === "diff" && m.a.length <= 2 && (p.a.length || n.a.length) && (p.b.length || n.b.length)) {
+      if (m.kind === "same" && p.kind === "diff" && n.kind === "diff" && m.a.length <= 2 && (p.a.length || n.a.length) && (p.b.length || n.b.length) && !hasPartner(p) && !hasPartner(n)) {
         hunks.splice(i - 1, 3, { kind: "diff", a: [...p.a, ...m.a, ...n.a], b: [...p.b, ...m.b, ...n.b] });
         i -= 1;
       }
     }
     // A passage removed in one place and added word for word in another was moved: split it out of the
     // removed run it sits in, so the rest of that run still shows as removed
-    const key = toks => toks.map(t => t.cmp.toLowerCase().replace(/[^\p{L}\p{N}$%]+/gu, "")).join(" ");
     const split = [];
     const added = hunks.filter(h => h.kind === "diff" && !h.a.length && h.b.length >= 4);
     for (const h of hunks) {
@@ -155,7 +159,9 @@
   }
 
   /** A short text summary for the agent: the changes with their pages, the unchanged text left out */
-  function summary(result, labelA, labelB, max = 40) {
+  function summary(result, labelA = "first", labelB = "second", max = 40) {
+    // Two page ranges of one document share a label: keep both sides apart
+    if (str(labelA) === str(labelB)) { labelA = `${labelA} (first)`; labelB = `${labelB} (second)`; }
     const changes = result.hunks.filter(h => h.type !== "same" && !(h.type === "moved" && !h.a.words));
     const s = result.stats;
     return {

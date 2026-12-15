@@ -52,3 +52,15 @@ test("a long document compares quickly", () => {
   assert.ok(Date.now() - t < 3000);
   assert.strictEqual(r.hunks.filter(h => h.type === "changed").length, 1);
 });
+
+test("a moved sentence next to a small change is still shown as moved, and one document's two ranges keep both sides", () => {
+  const A = [{ page: 1, text: "Rent is $1,000 per month." }, { page: 2, text: "Pets are not allowed. Smoking is not allowed." }];
+  const B = [{ page: 1, text: "Smoking is not allowed. Rent is $1,200 per month." }, { page: 2, text: "Pets are not allowed." }];
+  const r = D.compare(A, B);
+  assert.strictEqual(r.stats.moved, 1);
+  const changed = r.hunks.find(h => h.type === "changed");
+  assert.strictEqual(changed.a.text, "$1,000");
+  assert.strictEqual(changed.b.text, "$1,200");
+  const sum = D.summary(r, "Lease", "Lease");
+  assert.ok(sum.changes.every(c => "Lease (first)" in c && "Lease (second)" in c));
+});

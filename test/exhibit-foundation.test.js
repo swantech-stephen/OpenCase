@@ -47,3 +47,13 @@ test("Georgia uses its own code and says the values are unchecked", () => {
   assert.ok(/24-9-901/.test(b.authRule), b.authRule);
   assert.ok(b.rulesNote);
 });
+
+test("the kind is guessed from whole words in the name", () => {
+  const g = name => F.guessType({ name });
+  assert.strictEqual(g("Billy at the park.jpg"), "photo");
+  assert.strictEqual(g("context notes"), "other");
+  assert.strictEqual(g("Witness statement of Ann"), "other");
+  assert.strictEqual(g("Bank statement March"), "business");
+  assert.strictEqual(g("Promissory note"), "signed");
+  assert.strictEqual(g("Text messages with Bob"), "messages");
+});
