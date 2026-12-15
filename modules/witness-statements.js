@@ -147,7 +147,8 @@
   function supporting(caseData, factText) {
     const key = factKey(factText);
     const out = [];
-    all(caseData).forEach(s => s.paragraphs.forEach((p, i) => { if (p.facts.includes(key)) out.push({ personId: s.personId, paragraph: i + 2, status: s.status }); }));
+    // the same paragraphs the declaration prints: the tidied ones, else one per answer
+    all(caseData).forEach(s => (s.paragraphs.length ? s.paragraphs : paragraphsFromAnswers(s)).forEach((p, i) => { if (p.facts.includes(key)) out.push({ personId: s.personId, paragraph: i + 2, status: s.status }); }));
     return out;
   }
 
