@@ -150,5 +150,5 @@
     return { kind, title: KINDS[kind].title, rule: r[kind], paragraphs, sworn: r.sworn, notary: r.notary };
   }
 
-  return { originalsOf, events, recordCheck, reportHtml, KINDS, suggestedKind, declaration };
+  return { originalsOf, events, recordCheck, reportHtml, KINDS, suggestedKind, declaration, rules };
 });
