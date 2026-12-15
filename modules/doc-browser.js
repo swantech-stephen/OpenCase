@@ -188,7 +188,43 @@
         });
       });
     }
-    return { query: str(query), hits, total, ...(total > hits.length ? { more: `${total - hits.length} more lines match. Search for more exact words, or in one document.` } : {}) };
+    const out = { query: str(query), hits, total, ...(total > hits.length ? { more: `${total - hits.length} more lines match. Search for more exact words, or in one document.` } : {}) };
+    // A small model often searches with its own words, not the document's: when nothing matches exactly, the
+    // pages that share the most of those words (word endings ignored) are offered instead
+    if (!total) {
+      const closest = closestPages(docs, q);
+      if (closest.length) {
+        out.closest = closest;
+        out.note = "No line has those exact words. These pages share the most of them; read_pages to check, or search again with words from a page.";
+      }
+    }
+    return out;
+  }
+
+  const STOP = new Set("the a an and or of to in on at by for with from as is was were be been are it its that this these those their there his her he she they them we our you your i my me not no do does did has have had any all each which who whom what when where why how than then into upon about".split(" "));
+  /** A word without its common endings, so "paid", "pays" and "paying" meet */
+  const stem = w => w.replace(/(ings?|edly|ed|es|s|ly|ment|ments)$/, "").replace(/(.)\1$/, "$1") || w;
+  const words = text => (str(text).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !STOP.has(w)).map(stem);
+
+  /** Pages ranked by how many of the query's words they share (rarer words count more), best line of each. */
+  function closestPages(docs, query, max = 6) {
+    const terms = [...new Set(words(query))];
+    if (!terms.length) return [];
+    const pages = [];
+    docs.forEach(d => d.doc.pages.forEach((pg, i) => pages.push({ d, i, text: pageText(pg) })));
+    if (!pages.length) return [];
+    pages.forEach(p => { p.bag = new Set(words(p.text)); });
+    const df = Object.fromEntries(terms.map(t => [t, pages.filter(p => p.bag.has(t)).length]));
+    const weight = t => Math.log(1 + pages.length / (1 + df[t]));
+    const scored = pages.map(p => {
+      const matched = terms.filter(t => p.bag.has(t));
+      return { p, matched, score: matched.reduce((n, t) => n + weight(t), 0) };
+    }).filter(x => x.matched.length && (terms.length === 1 || x.matched.length >= Math.min(2, terms.length)));
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, max).map(({ p, matched }) => {
+      const best = lines(p.text).map(l => ({ l, n: new Set(words(l).filter(w => matched.includes(w))).size })).sort((a, b) => b.n - a.n)[0];
+      return { page: `${p.d.ref}, Pg ${p.i + 1}`, line: clip(best ? best.l : p.text, 200), shares: matched.length, of: terms.length };
+    });
   }
 
   // --- Tools and the browsing loop ---------------------------------------------------------------
@@ -201,7 +237,7 @@
       { document: { type: "string", description: "The document's ref from list_documents, e.g. \"Discovery 2\" or \"Answer\"." }, fromPage: { type: "integer" }, toPage: { type: "integer" } }, ["document"]),
     fn("read_pages", "Reads the full text of pages of one document, each headed with its citation label (\"Discovery 2, Pg 3\").",
       { document: { type: "string" }, pages: { type: "array", items: { type: "integer" }, description: "Page numbers, e.g. [3, 4]." } }, ["document", "pages"]),
-    fn("find_in_documents", "Searches every document (or one) for exact words, like `grep`: the lines that contain them and the page each is on.",
+    fn("find_in_documents", "Searches every document (or one) for exact words, like `grep`: the lines that contain them and the page each is on. When no line has the exact words, it lists the pages that share the most of them.",
       { query: { type: "string", description: "Words that would appear on the page, e.g. \"REQUEST FOR ADMISSION NO. 4\" or a phrase from the request." }, document: { type: "string", description: "Only this document." } }, ["query"])
   ];
 
