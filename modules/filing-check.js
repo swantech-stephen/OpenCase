@@ -107,7 +107,7 @@
           return;
         }
         // A response that starts with another request's heading belongs to that request
-        const other = /^\s*(?:(?:request|interrogatory|rfa|rfp)\s*(?:for\s+\w+\s*)?(?:no\.?|number|#)\s*(\d+))/i.exec(response);
+        const other = /^\s*(?:(?:our\s+|plaintiff.s\s+|defendant.s\s+)?response\s+to\s+)?(?:(?:request|interrogatory|rfa|rfp)\s*(?:for\s+[a-z ]{1,40}?\s*)?(?:no\.?|number|#)\s*(\d+))/i.exec(response);
         if (other && numbers[index] && Number(other[1]) !== numbers[index]) {
           out.push({ kind, index, field: "response", question: true, current: response, reason: `The response starts with No. ${other[1]}, but this is No. ${numbers[index]}: it may be another request's response.` });
         }

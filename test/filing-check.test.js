@@ -67,3 +67,13 @@ test("a problem the AI notices becomes a question, not a change", () => {
   const out = FC.findingsFromReply(c, "admissions", 1, { request: { found: false, filed: "", page: "" }, response: { found: false, filed: "", page: "" }, problem: "The filing numbers this request 3, not 2." }, FC.pagesFor(c, "admissions", 1));
   assert.deepEqual(out.map(f => [f.field, !!f.question, f.reason]), [["check", true, "The filing numbers this request 3, not 2."]]);
 });
+
+test("a response headed 'Response to Request for Admission No. 5' on request No. 2 is flagged as another request's", () => {
+  const c = base();
+  c.timeline[1].response = "RESPONSE TO REQUEST FOR ADMISSION NO. 5: Denied.";
+  c.timeline[0].response = "Response to Request No. 1: Admitted.";
+  c.timeline[0].status = "Admitted";
+  const out = FC.ruleChecks(c).filter(f => f.kind === "admissions" && f.field === "response");
+  assert.deepEqual(out.map(f => f.index), [1]);
+  assert.match(out[0].reason, /starts with No\. 5, but this is No\. 2/);
+});

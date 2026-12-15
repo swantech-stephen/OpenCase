@@ -69,3 +69,13 @@ test("status and the declaration's wording", () => {
   const fed = W.declaration({ ...cd, jurisdiction: "FED" }, s);
   assert.ok(typeof fed.sworn === "string");
 });
+
+test("answers alone (no tidied paragraphs yet) already show the statement backing the fact", () => {
+  const cd = caseData();
+  const s = W.forPerson(cd, "p1");
+  s.questions[0].a = "Carol Diaz, Atlanta.";
+  s.questions.find(x => x.facts.length).a = "I saw it happen.";
+  assert.deepEqual(W.supporting(cd, "Carol Diaz saw the truck hit the fence"), [{ personId: "p1", paragraph: 3, status: "draft" }],
+    "paragraph 3: the declaration's first paragraph is the standard one, then one per answer");
+  assert.equal(W.declaration(cd, s).paragraphs[1], "I saw it happen.");
+});
