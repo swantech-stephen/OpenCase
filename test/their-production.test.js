@@ -52,3 +52,33 @@ test("a logged production links documents to our requests, and the gaps are flag
   assert.ok(T.removeProduction(c, c.theirProductions[0].id));
   assert.strictEqual(c.theirProductions.length, 0);
 });
+
+test("words that look like Bates prefixes (RFP, Case, Box…) aren't read as Bates numbers", () => {
+  assert.deepStrictEqual(T.batesIn("RFP 0001, CASE 12345, PO BOX 1234, ZIP 30303, EXHIBIT 0004").length, 0);
+  assert.deepStrictEqual(T.batesIn("ACME 0042").map(b => [b.prefix, b.number, b.digits]), [["ACME", 42, 4]]);
+  assert.strictEqual(T.batesOf({ pages: [page("ACME0042")] }), "ACME0042", "one page gives one number, not a range");
+  assert.strictEqual(T.batesOf(null), "");
+});
+
+test("request numbers in a name: ranges, 'through', several at once, and a runaway range is capped", () => {
+  assert.deepStrictEqual(T.requestsInName("Req 4 through 6"), [4, 5, 6]);
+  assert.deepStrictEqual(T.requestsInName("RFP 2 and RFP 9"), [2, 9]);
+  assert.deepStrictEqual(T.requestsInName("Request for Production No. 7"), [7]);
+  assert.deepStrictEqual(T.requestsInName("RFP 6-4"), [4, 5, 6], "a backwards range still works");
+  assert.ok(T.requestsInName("RFP 1-999").length <= 50);
+});
+
+test("linking to a request that isn't ours does nothing; productions can be removed", () => {
+  const c = sample();
+  require("../modules/case-documents").reindex(c);
+  assert.strictEqual(T.link(c, 99, ["a"]), null);
+  assert.deepStrictEqual(T.link(c, 3, ["a", "a", "zzz"]).map(d => d.key), ["a"], "a duplicate or unknown key is skipped");
+  const { production } = T.addProduction(c, { date: "Feb 15", keys: ["c", "nope"] });
+  assert.strictEqual(production.date, "", "a date that isn't ISO is left blank");
+  assert.strictEqual(production.label, "Production 1");
+  assert.deepStrictEqual(production.keys, ["c"]);
+  assert.deepStrictEqual([...T.producedKeys(c)], ["c"]);
+  assert.strictEqual(T.removeProduction(c, production.id), true);
+  assert.strictEqual(T.removeProduction(c, production.id), false);
+  assert.strictEqual(T.producedKeys(c).size, 0);
+});
