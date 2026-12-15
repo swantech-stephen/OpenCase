@@ -9,10 +9,12 @@ window.renderTimeline = function renderTimeline() {
   const waitingOnUs = PartySide.awaitingOurResponse("timeline", items, role).length;
 
   // 1. Form for adding a new event (including the admission status)
+  // The form asks for the two things an entry needs; who asked, the response and the served date are under
+  // More options (which stays open once opened)
   let html = `
     <div class="timeline-add-box">
-      ${sideSelect("new-tl-side", PartySide.defaultSide("timeline", role, "manual"), "Admission requested by")}
-      <div class="timeline-add-grid">
+      <div class="timeline-add-grid timeline-add-main">
+        ${factKindSelect("new-tl-kind", "", "newFactKindChanged(this.value)")}
         <div class="field">
           <label class="field-label" for="new-tl-date">Date</label>
           <input id="new-tl-date" class="field-input" type="text" placeholder="e.g. Oct 12, 2025" />
@@ -27,7 +29,8 @@ window.renderTimeline = function renderTimeline() {
         </div>
         <button type="button" class="btn btn-primary" onclick="addTimelineItem()">${icon("plus")} Add event</button>
       </div>
-      <div class="timeline-add-grid">
+      ${addMoreOptions("timeline", `
+        ${sideSelect("new-tl-side", PartySide.defaultSide("timeline", role, "manual"), "Admission requested by")}
         <div class="field">
           <label class="field-label" for="new-tl-status">Response so far</label>
           <select id="new-tl-status" class="field-input">${timelineStatusOptions("Pending")}</select>
@@ -36,9 +39,7 @@ window.renderTimeline = function renderTimeline() {
           <label class="field-label" for="new-tl-response">Response or notes (optional)</label>
           <input id="new-tl-response" class="field-input" type="text" />
         </div>
-        ${factKindSelect("new-tl-kind", "", "newFactKindChanged(this.value)")}
-        ${servedOnField("new-tl-served", "")}
-      </div>
+        ${servedOnField("new-tl-served", "")}`, "Who asked for the admission, the response so far, date served")}
     </div>
   `;
 

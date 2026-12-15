@@ -12,7 +12,10 @@ window.checkAiAvailability = async function checkAiAvailability() {
   const statusEl = document.getElementById("aiStatus");
   if (statusEl) {
     statusEl.textContent = aiAvailable ? "AI: connected" : "AI: not connected";
-    statusEl.className = `status-chip ${aiAvailable ? "is-ok" : "is-off"}`;
+    statusEl.className = `status-chip ${aiAvailable ? "is-ok" : "is-off is-action"}`;
+    // Not connected: the chip is the way in to setting it up
+    if (aiAvailable) { statusEl.removeAttribute("role"); statusEl.removeAttribute("tabindex"); }
+    else { statusEl.setAttribute("role", "button"); statusEl.setAttribute("tabindex", "0"); }
     statusEl.title = aiAvailable
       ? `Using ${activeAiModel()}${usingLocal ? "" : ` (${activeAiLabel()})`}`
       : usingLocal
