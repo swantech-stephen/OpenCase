@@ -51,3 +51,44 @@ test("conference statements for a certificate, filtered to the chosen requests, 
   assert.ok(C.remove(data, C.sorted(data)[0].id));
   assert.equal(C.list(data).length, 2);
 });
+
+test("someone representing themselves is named in the conference statements, and an unnamed recipient is 'the other side'", () => {
+  const data = sample();
+  C.add(data, { date: "2026-06-01", type: "sent", method: "Email", requests: ["documentRequests:r1"] });
+  C.add(data, { date: "2026-06-05", type: "received", method: "Letter", with: "Ms. Wolf" });
+  const s = C.conferenceStatements(data, [], { by: "Jane Roe", other: "the other side" }).map(x => x.sentence);
+  assert.deepEqual(s, ["On 2026-06-01, Jane Roe sent an email to the other side (Our RFP 1).", "On 2026-06-05, Jane Roe received a letter from Ms. Wolf."]);
+});
+
+test("entries are cleaned: bad dates, types and request keys are dropped; update re-applies the extension", () => {
+  const data = sample();
+  const e = C.add(data, { date: "June 1", type: "shout", method: " ", requests: ["documentRequests:r1", "documentRequests:r1", "bogus:1", "admissions:"], followUp: "2026-13-99x" });
+  assert.equal(e.date, "");
+  assert.equal(e.type, "sent");
+  assert.equal(e.method, "Letter");
+  assert.deepEqual(e.requests, ["documentRequests:r1"]);
+  assert.equal(e.followUp, "");
+  assert.equal(C.update(data, "nope", {}), null);
+  C.update(data, e.id, { extendedTo: "2026-10-01" });
+  assert.equal(data.documentRequests[0].extendedTo, "2026-10-01");
+  assert.equal(C.remove(data, "nope"), false);
+});
+
+test("follow-ups due are read-only and oldest first", () => {
+  const data = sample();
+  assert.deepEqual(C.followUpsDue(data, "2026-12-31"), []);
+  assert.equal(data.correspondence, undefined, "a case with no log isn't given one");
+  C.add(data, { date: "2026-06-01", followUp: "2026-06-20" });
+  C.add(data, { date: "2026-06-02", followUp: "2026-06-10" });
+  C.add(data, { date: "2026-06-03", followUp: "2026-07-10" });
+  assert.deepEqual(C.followUpsDue(data, "2026-06-30").map(e => e.followUp), ["2026-06-10", "2026-06-20"]);
+});
+
+test("requests read-only don't give items new ids", () => {
+  const data = sample();
+  delete data.interrogatories[0].id;
+  const keys = C.requests(data, { readOnly: true }).map(r => r.key);
+  assert.ok(keys.includes("interrogatories:~0"));
+  assert.equal(data.interrogatories[0].id, undefined);
+  assert.ok(C.requests(data).some(r => r.key === `interrogatories:${data.interrogatories[0].id}`));
+});

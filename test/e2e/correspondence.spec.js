@@ -34,6 +34,15 @@ test("log a conference, extend a request and draft the certificate", async ({ pa
   const draft = await page.evaluate(() => ({ title: caseData.drafts[0].title, html: caseData.drafts[0].html || caseData.drafts[0].content || "" }));
   expect(draft.title).toBe("Certificate of Good-Faith Conference");
   expect(draft.html).toMatch(/On 2026-06-01, counsel .*Ms\. Wolf.*late and incomplete responses/);
+  // Someone representing themselves is named, not called "counsel"
+  const proSe = await page.evaluate(() => {
+    caseData.caseInfo.filingParty = FILING_PARTY.SELF;
+    caseData.caseInfo.plaintiff = caseData.caseInfo.plaintiff || "Jane Roe";
+    caseData.caseInfo.defendant = caseData.caseInfo.defendant || "Acme LLC";
+    makeConferenceCertificate();
+    return caseData.drafts[0].html || "";
+  });
+  expect(proSe).toMatch(/On 2026-06-01, (?!counsel )[^,]+ conferred with Ms\. Wolf by phone call/);
 
   await page.waitForTimeout(1500);
   await page.reload();
