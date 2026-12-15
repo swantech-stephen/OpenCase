@@ -45,3 +45,17 @@ test("chosen exhibits win over the guess", () => {
   C.data(cd).exhibits = ["Exhibit 1"];
   assert.deepEqual(C.build(cd).exhibits.map(x => x.label), ["Exhibit 1"]);
 });
+
+test("a defendant's packet says so (the role is stored as DEFENDANT), and is dated the local day", () => {
+  const cd = { ...caseData(), partyRole: "DEFENDANT" };
+  const p = C.build(cd);
+  assert.equal(p.caption.side, "Defendant");
+  assert.match(C.html(p), /I am the defendant\./);
+  const { execFileSync } = require("child_process");
+  const out = execFileSync(process.execPath, ["-e", `
+    const C = require(${JSON.stringify(require("path").join(__dirname, "..", "modules", "consult-packet"))});
+    const p = C.build({ caseInfo: {}, timeline: [], exhibits: [] }, { today: new Date(Date.UTC(2026, 2, 3, 2, 30)) });
+    console.log(p.prepared);
+  `], { env: { ...process.env, TZ: "America/New_York" } }).toString();
+  assert.match(out, /2026-03-02|March 2, 2026/);
+});

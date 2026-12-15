@@ -39,7 +39,16 @@ test("the record lists the capture details and every file's hash", () => {
 });
 
 test("IPv4 hidden inside IPv6 is judged as IPv4", () => {
-  const W = require("../modules/web-capture");
   for (const ip of ["::ffff:7f00:1", "::ffff:a00:1", "::127.0.0.1", "64:ff9b::7f00:1", "[::ffff:192.168.1.1]", "fe80::1", "ff02::1", "::", "not-an-ip"]) assert.ok(W.isPrivateAddress(ip), ip);
   for (const ip of ["::ffff:8.8.8.8", "2001:4860:4860::8888"]) assert.ok(!W.isPrivateAddress(ip), ip);
+});
+
+test("IPv4 inside 6to4 is judged as IPv4; Teredo and reserved IPv4 ranges are refused", () => {
+  assert.strictEqual(W.isPrivateAddress("2002:7f00:1::"), true, "6to4 of 127.0.0.1");
+  assert.strictEqual(W.isPrivateAddress("2002:c0a8:101::1"), true, "6to4 of 192.168.1.1");
+  assert.strictEqual(W.isPrivateAddress("2002:808:808::1"), false, "6to4 of 8.8.8.8");
+  assert.strictEqual(W.isPrivateAddress("2001:0:4136:e378::1"), true, "Teredo");
+  assert.strictEqual(W.isPrivateAddress("2001:4860:4860::8888"), false, "an ordinary public IPv6 address");
+  for (const ip of ["192.0.0.8", "198.18.0.1", "198.19.255.254"]) assert.strictEqual(W.isPrivateAddress(ip), true, ip);
+  for (const ip of ["192.0.1.1", "198.20.0.1", "8.8.8.8"]) assert.strictEqual(W.isPrivateAddress(ip), false, ip);
 });

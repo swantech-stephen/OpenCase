@@ -90,7 +90,7 @@
 
   const parties = caseData => {
     const info = caseData.caseInfo || {};
-    return { plaintiff: str(info.plaintiff || caseData.plaintiff) || "the plaintiff", defendant: str(info.defendant || caseData.defendant) || "the defendant", ours: caseData.partyRole === "defendant" ? "defendant" : "plaintiff" };
+    return { plaintiff: str(info.plaintiff || caseData.plaintiff) || "the plaintiff", defendant: str(info.defendant || caseData.defendant) || "the defendant", ours: String(caseData.partyRole || "").toUpperCase() === "DEFENDANT" ? "defendant" : "plaintiff" };
   };
 
   const transcriptText = s => s.turns.map((t, i) => `${i + 1}. Q: ${t.q}\n   ${t.objection ? `[${OBJECTIONS.find(o => o.id === t.objection)?.label || t.objection}] ` : ""}A: ${t.a || "(no answer)"}`).join("\n");

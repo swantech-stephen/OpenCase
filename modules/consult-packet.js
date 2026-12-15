@@ -16,7 +16,8 @@
   const str = v => (v == null ? "" : String(v));
   const esc = v => str(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const clip = (v, n) => { const s = str(v).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
-  const isoDay = d => new Date(d).toISOString().slice(0, 10);
+  // The local day: in the evening west of UTC, toISOString() is already tomorrow
+  const isoDay = d => { const t = new Date(d); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
   const NOTE = "Prepared by the party for a consultation with a lawyer. It lists facts, documents and questions; it contains no legal opinion.";
 
@@ -82,7 +83,7 @@
     const c = data(caseData);
     const info = caseData.caseInfo || {};
     const day = isoDay(today);
-    const side = caseData.partyRole === "defendant" ? "Defendant" : "Plaintiff";
+    const side = String(caseData.partyRole || "").toUpperCase() === "DEFENDANT" ? "Defendant" : "Plaintiff";
     const docs = need("CaseDocs", "./case-documents");
     const counts = (caseData.counts || []).map((k, i) => ({ number: i + 1, title: clip(k.title, 200), description: clip(k.description, 600), answer: clip(k.answer, 300) }));
     const timeline = (caseData.timeline || []).map((e, i) => ({ number: i + 1, date: str(e.date), event: clip(e.event || e.description, 500), status: str(e.status), response: clip(e.response, 300) }))

@@ -109,3 +109,11 @@ test("a review with no findings array still stores the summary", () => {
   assert.equal(r.summary, "Fine.");
   assert.match(D.reviewMessages(cd, s)[0].content, /never on what the facts should be/);
 });
+
+test("when we're the defendant (stored as DEFENDANT), the other side's questions come from the plaintiff's counsel", () => {
+  for (const role of ["DEFENDANT", "defendant"]) {
+    const cd = { ...caseData(), partyRole: role };
+    const s = D.start(cd, cd.people[0], "theirs");
+    assert.match(D.questionMessages(cd, s)[0].content, /counsel for the plaintiff \(Ann Lee\), the other side/, role);
+  }
+});
