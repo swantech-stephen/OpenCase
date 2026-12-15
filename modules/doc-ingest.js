@@ -471,9 +471,18 @@
     const full = squash(quote).replace(/…$/, "");
     if (full.length < 8) return null;
     const prefix = full.slice(0, 120);
+    // A request that starts near the bottom of a page and runs onto the next: the page's text ends with its start
+    const endsWithStart = hay => {
+      const head = full.slice(0, 25);
+      if (head.length < 25) return false;
+      for (let i = hay.indexOf(head); i >= 0; i = hay.indexOf(head, i + 1)) {
+        if (full.startsWith(hay.slice(i).trimEnd())) return true;
+      }
+      return false;
+    };
     const hit = pages.find(p => {
       const hay = squash(p.text);
-      return hay.includes(full) || (prefix.length >= 25 && hay.includes(prefix));
+      return hay.includes(full) || (prefix.length >= 25 && hay.includes(prefix)) || endsWithStart(hay);
     });
     return hit ? hit.page : null;
   }
