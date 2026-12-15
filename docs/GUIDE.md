@@ -427,6 +427,36 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - Each subpoena shows where it stands: not served, served, overdue, objections received, produced or closed.
 - The chat agent can list them and draft new ones for you to review.
 
+## Plugins
+
+**Case → Plugins** lists the installed plugins, what each one adds (agent tools, jurisdictions, document templates) and what it can reach (the case, your AI model, the internet).
+
+- A new plugin starts turned off. Tick **Turned on**, then reload OpenCase.
+- Turning a plugin off, or removing it, keeps anything it added to your cases.
+- Installing, turning on and removing are done on the computer OpenCase runs on, or by an admin. Install from a folder, or from the web address of a plugin's `plugin.json`.
+- Plugins run inside OpenCase with the same access as its own features, so only use plugins from people you trust.
+
+To write one, see docs/PLUGINS.md. `plugins/example-word-count` is a small example to copy.
+## Import from other tools
+
+**Evidence → Import from other tools** brings in what you already have. Nothing changes until you press Add, and anything already in the case starts unticked.
+
+- **A docket:** save the docket page from PACER or your court's portal (File → Save page as, .html), or copy the docket text into a .txt file, one dated entry per line. Each entry goes to the docket list and the clerk calendar. Imported entries count as already reviewed, so the docket watch doesn't flag them as new.
+- **A CSV export:** contacts go to People, events to the chronology, and a document index (file name, date, description) to the chronology as "Document: …" entries. OpenCase works out which kind it is from the column names.
+- **A folder:** every file becomes an exhibit, tagged with the folders it was in (Medical/Bills/x.pdf gets #Medical and #Bills). Files that match one already in the case by SHA-256 start unticked, and a file that appears twice in the folder is added once.
+
+The chat agent can import docket text or a CSV you paste into the chat: it shows what's new first, and adds it when you say so.
+
+## Appeal
+
+**Motions & trial → Appeal** helps organize an appeal after judgment. Appellate courts have their own rules and deadlines; check them, as this is a tool for organizing, not legal advice.
+
+- **Notice of appeal:** enter the date the judgment was entered. The deadline is counted under your court's rule, moved off weekends and court holidays, and shown in Deadlines. Where the period was entered from memory the steps say so; motions after judgment can change it.
+- **Record on appeal:** pick the filings, orders, exhibits and transcripts the appeal relies on, and the pages of each. They're numbered R. 1, R. 2 … in order, with an index by tab. **Print the record** gives the index and every page with its R. number.
+- **Record citations:** write `#[R. 12]` anywhere in the case and it opens that page, the way exhibit citations do.
+- **Brief:** write each section (statement of the case, issues, facts, standard of review, argument, conclusion). It counts words against the court's limit where one is on record, flags citations past the end of the record and facts with no record citation, and prints with a certificate of compliance.
+- The chat agent can read the appeal and add documents to the record.
+
 ## Incident journal
 
 **Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.

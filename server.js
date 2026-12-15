@@ -24,6 +24,7 @@ const PORT = process.env.PORT || 13641;
 const HOST = process.env.HOST || '127.0.0.1';
 const PhoneLink = require('./modules/phone-link');
 const NetworkLog = require('./modules/network-log');
+const PluginManifest = require('./modules/plugin-manifest');
 
 // Privacy mode (#316): every request the server makes goes through fetch, so wrapping it here logs each one for the
 // Network panel and, while offline mode is on, refuses any host outside this computer and the local network.
@@ -1572,6 +1573,89 @@ app.put('/api/network', requireAuth, async (req, res) => {
   res.json({ offline: offlineMode });
 });
 app.delete('/api/network', requireAuth, (req, res) => { networkLog.clear(); res.json({ ok: true }); });
+
+// Plugins (#314): folders under plugins/ (or OPENCASE_PLUGINS_DIR), each with a plugin.json. They're off until turned
+// on from this computer or by an admin; only an enabled plugin's named files are served to the page.
+const PLUGINS_DIR = path.resolve(process.env.OPENCASE_PLUGINS_DIR || path.join(__dirname, 'plugins'));
+let enabledPlugins = new Set();
+db.get(`SELECT value FROM app_settings WHERE key = 'plugins_enabled'`, [], (err, row) => {
+  if (!err && row) { try { enabledPlugins = new Set(JSON.parse(row.value)); } catch { /* none */ } }
+});
+const savePluginState = () => dbRun(`INSERT INTO app_settings (key, value) VALUES ('plugins_enabled', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [JSON.stringify([...enabledPlugins])]);
+function readPlugins() {
+  let dirs = [];
+  try { dirs = fs.readdirSync(PLUGINS_DIR, { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('.')); } catch { return []; }
+  return dirs.map(d => {
+    let raw = null;
+    try { raw = fs.readFileSync(path.join(PLUGINS_DIR, d.name, 'plugin.json'), 'utf8'); } catch { return null; }
+    const v = PluginManifest.validate(raw);
+    if (v.plugin && v.plugin.id !== d.name) v.errors.push(`The folder is named ${d.name} but plugin.json says id ${v.plugin.id}.`);
+    const plugin = v.plugin || { id: d.name, name: d.name, scripts: [], styles: [], adds: {}, access: [], hosts: [] };
+    return { ...plugin, folder: d.name, errors: v.errors, ok: v.errors.length === 0, enabled: v.errors.length === 0 && enabledPlugins.has(plugin.id) };
+  }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+}
+const canManagePlugins = req => fromThisComputer(req) || req.user.role === 'admin';
+app.get('/api/plugins', requireAuth, (req, res) => {
+  res.json({ plugins: readPlugins().map(p => ({ ...p, describe: p.ok ? PluginManifest.describe(p) : null })), canManage: canManagePlugins(req), folder: PLUGINS_DIR });
+});
+app.put('/api/plugins/:id', requireAuth, smallJson, async (req, res) => {
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Turn plugins on or off from the computer OpenCase runs on, or as an admin.' });
+  const p = readPlugins().find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'No such plugin.' });
+  if (!p.ok) return res.status(400).json({ error: p.errors.join(' ') });
+  if ((req.body || {}).enabled) enabledPlugins.add(p.id); else enabledPlugins.delete(p.id);
+  await savePluginState().catch(() => {});
+  res.json({ id: p.id, enabled: enabledPlugins.has(p.id) });
+});
+// Install from files the page read out of a folder ({ files: [{ path, text }] }) or from the web address of a plugin.json
+app.post('/api/plugins', requireAuth, express.json({ limit: '4mb' }), async (req, res) => {
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Install plugins from the computer OpenCase runs on, or as an admin.' });
+  const body = req.body || {};
+  let files = Array.isArray(body.files) ? body.files : null;
+  try {
+    if (!files && body.url) {
+      if (!/^https:\/\//i.test(String(body.url))) return res.status(400).json({ error: 'Use the https:// address of the plugin.json.' });
+      const mres = await fetch(String(body.url), { signal: AbortSignal.timeout(15000) });
+      if (!mres.ok) return res.status(400).json({ error: `Couldn't fetch the plugin.json (HTTP ${mres.status}).` });
+      const manifestText = await mres.text();
+      const v = PluginManifest.validate(manifestText);
+      if (!v.ok) return res.status(400).json({ error: v.errors.join(' ') });
+      files = [{ path: 'plugin.json', text: manifestText }];
+      for (const f of PluginManifest.urlsFor(String(body.url), v.plugin)) {
+        const fres = await fetch(f.url, { signal: AbortSignal.timeout(15000) });
+        if (!fres.ok) return res.status(400).json({ error: `Couldn't fetch ${f.path} (HTTP ${fres.status}).` });
+        files.push({ path: f.path, text: await fres.text() });
+      }
+    }
+  } catch (err) { return res.status(err.status || 400).json({ error: err.message }); }
+  const check = PluginManifest.checkInstall(files || []);
+  if (!check.ok) return res.status(400).json({ error: check.errors.join(' ') });
+  const dir = path.join(PLUGINS_DIR, check.plugin.id);
+  if (fs.existsSync(dir) && !body.replace) return res.status(409).json({ error: `${check.plugin.name} is already installed.`, exists: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  for (const f of check.files) {
+    const target = path.join(dir, f.path);
+    if (!target.startsWith(dir + path.sep)) return res.status(400).json({ error: 'A file path leaves the plugin folder.' });
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, f.text);
+  }
+  res.json({ plugin: check.plugin, enabled: enabledPlugins.has(check.plugin.id) });
+});
+app.delete('/api/plugins/:id', requireAuth, async (req, res) => {
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Remove plugins from the computer OpenCase runs on, or as an admin.' });
+  const p = readPlugins().find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'No such plugin.' });
+  fs.rmSync(path.join(PLUGINS_DIR, p.folder), { recursive: true, force: true });
+  enabledPlugins.delete(p.id);
+  await savePluginState().catch(() => {});
+  res.json({ ok: true });
+});
+app.get('/plugins/:id/*', requireAuthOrShare, (req, res) => {
+  const p = readPlugins().find(x => x.id === req.params.id && x.enabled);
+  const file = String(req.params[0] || '');
+  if (!p || ![...p.scripts, ...p.styles].includes(file)) return res.status(404).end();
+  res.type(file.endsWith('.css') ? 'text/css' : 'application/javascript').sendFile(path.join(PLUGINS_DIR, p.folder, file));
+});
 
 app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
