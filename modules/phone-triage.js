@@ -16,7 +16,7 @@
 
   const dayOf = at => str(at).slice(0, 10);
   const shiftDay = (day, n) => { const d = new Date(`${day}T00:00:00Z`); if (isNaN(d)) return ""; d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  const isoDay = v => { const s = str(v).trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); const d = new Date(s); return isNaN(d) ? "" : d.toISOString().slice(0, 10); };
+  const isoDay = v => { const s = str(v).trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); const d = new Date(s); return isNaN(d) ? "" : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
   function aliasParts(raw) {
     // "John Smith a/k/a "Smitty", J-Man" → ["John Smith", "Smitty", "J-Man"]

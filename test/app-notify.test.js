@@ -24,3 +24,11 @@ test("new docket entries notify once, reviewed ones never", () => {
   assert.deepEqual(first.map(x => x.key), ["docket:d1"]);
   assert.equal(N.due(cd, { now: new Date("2026-01-01"), sent: ["docket:d1"] }).length, 0);
 });
+
+test("on a US evening, a deadline tomorrow says tomorrow (the day is this computer's, not UTC's)", () => {
+  const { execFileSync } = require("node:child_process");
+  const script = `const C = require("./modules/calendar-export"); C.events = () => [{ uid: "a", date: "2026-01-10", title: "Due" }];
+    const N = require("./modules/app-notify"); process.stdout.write(N.due({}, { now: new Date(2026, 0, 9, 21, 30) })[0].title);`;
+  const out = execFileSync(process.execPath, ["-e", script], { cwd: require("node:path").join(__dirname, ".."), env: { ...process.env, TZ: "America/New_York" } }).toString();
+  assert.equal(out, "Due tomorrow");
+});

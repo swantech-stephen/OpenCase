@@ -31,7 +31,7 @@
     return { kind: "link", url: u };
   }
 
-  const isoDay = v => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(str(v)); if (m) return m[1]; const d = new Date(str(v)); return isNaN(d) ? "" : d.toISOString().slice(0, 10); };
+  const isoDay = v => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(str(v)); if (m) return m[1]; const d = new Date(str(v)); return isNaN(d) ? "" : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const stripTags = s => str(s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
 
   function fromCourtListener(json, storage = "https://storage.courtlistener.com/") {
