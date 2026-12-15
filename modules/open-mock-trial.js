@@ -194,10 +194,88 @@ window.mtLean = ballot => {
 };
 
 /**
+ * One juror's ballot, made to fit the model: the request is sized to the model's context (the whole record of a
+ * thorough trial can be bigger than a small model's context, which cuts its reply off mid-JSON). If the reply
+ * still fails, the juror votes on a few claims at a time with a smaller request, and the parts are put together.
+ */
+window.mtJurorBallot = async function mtJurorBallot(j, opts, title) {
+  let tokens = 0;
+  try { tokens = window.modelContextTokens ? await modelContextTokens() : 0; } catch { tokens = 0; }
+  const budget = tokens ? AgentContext.budget(tokens) : 0;
+  const dismissed = opts.dismissed || null;
+  const looked = await mtJurorLooksUp(j, opts, title, budget);
+  if (looked) return looked;
+  try {
+    const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { ...opts, budget }), "ballot", title);
+    return MockTrial.normalizeBallot(caseData, r, dismissed);
+  } catch (err) {
+    if (mockTrialUI.stop || /^Stopped/.test(err.message || "")) throw err;
+    const groups = MockTrial.claimGroups(caseData, dismissed, 3);
+    const smaller = Math.floor((budget || 60000) * 0.6);
+    const parts = [];
+    for (const only of groups) {
+      if (mockTrialUI.stop) throw new Error("Stopped.");
+      try {
+        const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { ...opts, budget: smaller, only }), "ballot", `${title} (${only.join(", ")})`);
+        parts.push(MockTrial.normalizeBallot(caseData, r, dismissed));
+      } catch (e) {
+        if (mockTrialUI.stop || /^Stopped/.test(e.message || "")) throw e;
+      }
+    }
+    const merged = MockTrial.mergeBallots(parts);
+    // Every claim is listed, voted or not; a juror with no vote at all failed
+    const all = MockTrial.normalizeBallot(caseData, { votes: [] }, dismissed).votes.map(v => merged.votes.find(x => x.claim === v.claim) || v);
+    if (!all.some(v => v.finding)) throw err;
+    return { ...merged, votes: all };
+  }
+};
+
+/**
+ * The juror votes after looking things up in the jury room (MockTrial.jurorTools: search the testimony, read it
+ * back, read an admitted exhibit). The request leaves room for what it reads. Resolves with the ballot, or null
+ * when lookups are off, there's nothing to look up, or the model can't use tools (the caller then votes without).
+ */
+window.mtJurorLooksUp = async function mtJurorLooksUp(j, opts, title, budget) {
+  const t = mockTrialUI.trial;
+  if (!opts.lookups || !t || !(t.transcript || []).length) return null;
+  const room = MockTrial.jurorTools(caseData, t);
+  const msgs = MockTrial.ballotMessages(caseData, j, { ...opts, budget: budget ? Math.floor(budget * 0.55) : 0 });
+  const schema = MockTrial.SCHEMAS.ballot.json_schema.schema;
+  const cloud = !!(window.cloudProviderConfigured && window.cloudProviderConfigured());
+  try {
+    const out = await DocBrowser.browse({
+      caseData, documents: false, nativeTools: !cloud, maxSteps: 6,
+      system: `${msgs[0].content.replace(/ Reply as JSON\.$/, "")} Before you vote, check anything you're unsure of: search the testimony, have it read back, or read an admitted exhibit. What you were given may leave out the middle of the trial; the tools have all of it.`,
+      user: msgs[1].content,
+      answer: { name: "cast_vote", description: "Cast your vote on the claims.", schema },
+      extraTools: room.tools, runExtra: room.run, describeExtra: room.describe,
+      onStep: text => mtStatus(j.id, `${text[0].toUpperCase()}${text.slice(1)}…`),
+      stopped: () => mockTrialUI.stop,
+      call: (messages, tools) => {
+        if (mockTrialUI.stop) throw new Error("Stopped.");
+        if (!mockTrialUI.abort || mockTrialUI.abort.signal.aborted) mockTrialUI.abort = new AbortController();
+        t.calls = (t.calls || 0) + 1;
+        const el = document.querySelector("#mockTrial .mt-calls");
+        if (el) el.textContent = mtCallsText(t);
+        return aiToolCall(messages, tools, { signal: mockTrialUI.abort.signal });
+      }
+    });
+    if (!out.answer || !Array.isArray(out.answer.votes)) return null;
+    const ballot = MockTrial.normalizeBallot(caseData, out.answer, opts.dismissed || null);
+    if (!ballot.votes.some(v => v.finding)) return null;
+    ballot.looked = out.steps;
+    return ballot;
+  } catch (err) {
+    if (mockTrialUI.stop || AiRetry.isStop(err) || /^Stopped/.test(err.message || "")) throw new Error("Stopped.");
+    return null;
+  }
+};
+
+/**
  * The jury: the other side's closing (and ours, drafted if we left it empty), then each juror votes, then one round
  * of deliberation where each sees the others' first votes. Saves the run with its verdicts and debrief.
  */
-window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = null, dismissed = null } = {}) {
+window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = null, dismissed = null, lookups = false } = {}) {
   const admittedPages = t.admittedPages || null;
   mockTrialUI.running = true;
   mockTrialUI.stop = false;
@@ -224,8 +302,7 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
     await mtPool(t.panel, async (j, i) => {
       mtStatus(j.id, "Reading the evidence…");
       try {
-        const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, admittedPages, dismissed }), "ballot", `Mock trial: ${j.name} votes`);
-        t.ballots[i].first = MockTrial.normalizeBallot(caseData, r, dismissed);
+        t.ballots[i].first = await mtJurorBallot(j, { closings: t.closings, record, admitted, admittedPages, dismissed, lookups }, `Mock trial: ${j.name} votes`);
         mtStatus(j.id, `First vote: ${t.ballots[i].first.votes.map(v => `${v.claim.replace("Count ", "C")} ${v.finding === "proven" ? "✓" : v.finding ? "✗" : "?"}`).join(" ")}`, mtLean(t.ballots[i].first));
       } catch (err) {
         mtStatus(j.id, `No vote (${err.message || "AI error"})`, null);
@@ -241,8 +318,7 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
         mtStatus(j.id, "Deliberating…");
         const others = t.ballots.filter(o => o.first && o.id !== j.id).map(o => ({ name: o.name, votes: o.first.votes }));
         try {
-          const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { closings: t.closings, record, admitted, admittedPages, others, dismissed }), "ballot", `Mock trial: ${j.name} deliberates`);
-          b.final = MockTrial.normalizeBallot(caseData, r, dismissed);
+          b.final = await mtJurorBallot(j, { closings: t.closings, record, admitted, admittedPages, others, dismissed, lookups }, `Mock trial: ${j.name} deliberates`);
         } catch (err) {
           b.final = b.first;
         }

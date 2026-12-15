@@ -318,3 +318,60 @@ test("full trial, pro se: our side is argued by our party in plain words, theirs
   expect(ourSpeech, "our opening is written as the party, pro se").toBeTruthy();
   expect(asked.filter(a => a.name === "mock_trial_examination").every(a => a.system.includes(`${party} represents themselves (pro se)`))).toBe(true);
 });
+
+test("full trial: jurors look things up in the jury room, and one whose full reply is cut off votes a few counts at a time", async ({ page }) => {
+  const looked = [];
+  let plainBallots = 0, partBallots = 0;
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    // The jury room: tools for the testimony and the admitted exhibits only, never the case file
+    if (body.tools && body.tools.some(t => t.function.name === "cast_vote")) {
+      const names = body.tools.map(t => t.function.name);
+      expect(names).not.toContain("list_documents");
+      const juror = /You are (\w+),/.exec(body.messages[0].content)[1];
+      const done = body.messages.filter(m => m.role === "tool").length;
+      const call = (name, args) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${done}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }] });
+      // The first juror can't use tools: an empty reply twice, so they vote without
+      if (looked.length === 0 && !looked.first) looked.first = juror;
+      if (juror === looked.first) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "" } }] }) });
+      if (!done) { looked.push(juror); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(call("search_testimony", { query: "straw house" })) }); }
+      const result = JSON.parse(body.messages.find(m => m.role === "tool").content);
+      expect(result.lines.join(" ")).toMatch(/straw house/);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(call("cast_vote", { votes: ["Count 1", "Count 2", "Count 3", "Count 4"].map(c => ({ claim: c, finding: "proven", confidence: 4, reason: "The testimony read back." })), persuasive: [], weak: [], thoughts: "" })) });
+    }
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    let out = {};
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "Members of the jury." };
+    else if (name === "mock_trial_examination") out = { exchanges: [{ question: "Where were you?", objection: "", sustained: false, ruling: "", answer: "At the straw house." }], offers: [], done: true, remaining: [] };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    else if (name === "mock_trial_ballot") {
+      const only = /Vote on these claims \(([^)]*)\)/.exec(body.messages[0].content);
+      if (!only) {
+        // The whole ballot at once runs out of room: the reply stops mid-JSON
+        plainBallots++;
+        return route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: '{"votes": [{"claim": "Count 1", "finding": "pro' }]) });
+      }
+      partBallots++;
+      out = { votes: only[1].split(", ").map(c => ({ claim: c, finding: "not_proven", confidence: 3, reason: "ok" })), persuasive: [], weak: [], thoughts: "" };
+    }
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await ui.locator("#mtFullThorough").uncheck();
+  await expect(ui.locator("#mtFullJuryLookups")).toBeChecked();
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 90000 });
+  expect(looked.length).toBeGreaterThan(0);
+  expect(plainBallots).toBeGreaterThan(0);
+  expect(partBallots).toBeGreaterThan(1);
+  // Every juror voted on every count: none is left with "No vote"
+  await expect(ui.locator(".mt-seat", { hasText: "No vote" })).toHaveCount(0);
+  const ballots = await page.evaluate(() => mockTrialUI.trial.ballots.map(b => b.first && b.first.votes.every(v => v.finding)));
+  expect(ballots.every(Boolean)).toBe(true);
+});

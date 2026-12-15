@@ -252,12 +252,13 @@
    */
   // extraTools: more tools in the same { type: "function", function } form, answered by runExtra(name, args);
   // describeExtra(name, args) gives their progress line.
-  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true, extraTools = [], runExtra = null, describeExtra = null }) {
+  // documents: false offers only the extra tools (the mock trial's jury room can't see the case file).
+  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true, extraTools = [], runExtra = null, describeExtra = null, documents: withDocs = true }) {
     const seen = new Map();
     const answerTool = fn(answer.name, answer.description, answer.schema.properties, answer.schema.required || Object.keys(answer.schema.properties));
     const extraNames = new Set(extraTools.map(t => t.function.name));
-    const tools = [...TOOLS, ...extraTools, answerTool];
-    const opening = [user, "", "Documents in the case:", JSON.stringify(list(caseData))];
+    const tools = [...(withDocs ? TOOLS : []), ...extraTools, answerTool];
+    const opening = withDocs ? [user, "", "Documents in the case:", JSON.stringify(list(caseData))] : [user];
     if (seed && seed.length) opening.push("", `Pages that mention it most (a start, not the only place to look): ${seed.join(", ")}`);
     const asJson = nativeTools ? "" : [
       "",
@@ -266,7 +267,7 @@
       `The result of each comes back as the next message. Finish with {"tool": "${answer.name}", "args": {${Object.keys(answer.schema.properties).map(k => `"${k}": …`).join(", ")}}}.`
     ].join("\n");
     const messages = [
-      { role: "system", content: `${system}\n\n${GUIDE}\nWhen you are sure, call ${answer.name} with the result. If you have looked and it isn't there, call ${answer.name} saying so.${asJson}` },
+      { role: "system", content: `${system}\n\n${withDocs ? `${GUIDE}\n` : ""}When you are sure, call ${answer.name} with the result. If you have looked and it isn't there, call ${answer.name} saying so.${asJson}` },
       { role: "user", content: opening.join("\n") }
     ];
     let steps = 0;
@@ -283,7 +284,7 @@
         if (json) return { answer: json, read: [...seen.values()], steps };
         if (nudged) break;
         nudged = true;
-        messages.push({ role: "user", content: nativeTools ? `Use the tools: list_documents, outline_document, read_pages, find_in_documents, then ${answer.name}.` : `Reply with one JSON object: {"tool": "list_documents", "args": {}} or another tool.` });
+        messages.push({ role: "user", content: nativeTools ? `Use the tools: ${tools.filter(t => t !== answerTool).map(t => t.function.name).join(", ")}, then ${answer.name}.` : `Reply with one JSON object: {"tool": "list_documents", "args": {}} or another tool.` });
         continue;
       }
       for (const c of calls) {

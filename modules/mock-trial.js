@@ -214,21 +214,129 @@
     ];
   }
 
-  /** One juror's ballot. Round 2 sees the others' first-round votes and reasons. */
-  function ballotMessages(caseData, juror, { closings = {}, record = "", admitted = null, admittedPages = null, others = null, dismissed = null } = {}) {
-    const cl = claims(caseData, dismissed);
+  /**
+   * Cuts the middle out of a long text to `max` characters, keeping its start and end, and says so. A whole
+   * thorough trial's transcript can be far bigger than a self-hosted model's context.
+   */
+  function squeeze(text, max) {
+    const s = str(text);
+    if (!(max > 0) || s.length <= max) return s;
+    const note = "\n[… the middle of this was left out to fit the AI model; the start and the end are kept …]\n";
+    const keep = Math.max(0, max - note.length);
+    const head = Math.floor(keep * 0.4);
+    return s.slice(0, head) + note + s.slice(s.length - (keep - head));
+  }
+
+  /**
+   * Fits labelled parts into `budget` characters: parts marked `fixed` are kept whole; the others are shortened,
+   * largest first, until the total fits. Returns the parts joined.
+   */
+  function fitParts(parts, budget) {
+    const list = parts.filter(p => p && p.text);
+    const total = () => list.reduce((n, p) => n + p.text.length, 0);
+    if (!(budget > 0) || total() <= budget) return list.map(p => p.text).join("\n\n");
+    const fixed = list.filter(p => p.fixed).reduce((n, p) => n + p.text.length, 0);
+    const flex = list.filter(p => !p.fixed);
+    let room = Math.max(flex.length * 600, budget - fixed);
+    // Even shares, with any share a small part doesn't use passed on to the bigger ones
+    const sorted = flex.slice().sort((a, b) => a.text.length - b.text.length);
+    sorted.forEach((p, i) => {
+      const share = Math.floor(room / (sorted.length - i));
+      if (p.text.length > share) p.text = squeeze(p.text, share);
+      room -= p.text.length;
+    });
+    return list.map(p => p.text).join("\n\n");
+  }
+
+  /**
+   * One juror's ballot. Round 2 sees the others' first-round votes and reasons. budget: characters the request
+   * may take (from the model's context), so the record is shortened to fit. only: vote on just these claims (a
+   * small model that runs out of room on nine claims votes on a few at a time).
+   */
+  function ballotMessages(caseData, juror, { closings = {}, record = "", admitted = null, admittedPages = null, others = null, dismissed = null, budget = 0, only = null } = {}) {
+    const all = claims(caseData, dismissed);
+    const cl = Array.isArray(only) && only.length ? all.filter(c => only.includes(c.label)) : all;
     const us = ourSide(caseData);
-    return [
-      { role: "system", content: `You are a juror in a practice mock trial. You are ${personaText(juror)} Think like this person: your experience and attitudes shape how you weigh witnesses and documents, but you follow the judge's instructions and decide only on the evidence. ${practice} Vote on every claim (${cl.map(c => c.label).join(", ") || "the claim"}): "proven" only if every element is proven by a preponderance of the evidence. Confidence is 1 (a coin flip) to 5 (certain). In "persuasive" list the evidence that moved you most; in "weak" list the elements or points you found weakest, naming them as they appear in the case file. Reply as JSON.` },
-      { role: "user", content: [
-        `JURY INSTRUCTIONS:\n${instructions(caseData, dismissed)}`,
-        `EVIDENCE:\n${brief(caseData, { admitted, admittedPages })}`,
-        record ? `TRIAL RECORD:\n${record}` : "",
-        closings.ours ? `CLOSING FOR THE ${ROLE_WORD[us].toUpperCase()}:\n${closings.ours}` : "",
-        closings.theirs ? `CLOSING FOR THE ${ROLE_WORD[otherSide(us)].toUpperCase()}:\n${closings.theirs}` : "",
-        others && others.length ? `DELIBERATION: the other jurors' first votes and reasons. Weigh them, then give your final vote (you may change it or hold firm):\n${others.map(o => `${o.name}: ${o.votes.map(v => `${v.claim} ${v.finding === "proven" ? "proven" : "not proven"} (${v.confidence}/5): ${clip(v.reason, 220)}`).join(" | ")}`).join("\n")}` : ""
-      ].filter(Boolean).join("\n\n") }
+    const system = `You are a juror in a practice mock trial. You are ${personaText(juror)} Think like this person: your experience and attitudes shape how you weigh witnesses and documents, but you follow the judge's instructions and decide only on the evidence. ${practice} Vote on ${cl.length === all.length ? "every claim" : "these claims"} (${cl.map(c => c.label).join(", ") || "the claim"}): "proven" only if every element is proven by a preponderance of the evidence. Confidence is 1 (a coin flip) to 5 (certain). Keep each reason to two sentences. In "persuasive" list up to three pieces of evidence that moved you most; in "weak" list up to three elements or points you found weakest, naming them as they appear in the case file. "thoughts" is two or three sentences. Reply as JSON.`;
+    const user = fitParts([
+      { text: `JURY INSTRUCTIONS:\n${instructions(caseData, dismissed)}`, fixed: true },
+      { text: `EVIDENCE:\n${brief(caseData, { admitted, admittedPages })}` },
+      record ? { text: `TRIAL RECORD:\n${record}` } : null,
+      closings.ours ? { text: `CLOSING FOR THE ${ROLE_WORD[us].toUpperCase()}:\n${closings.ours}` } : null,
+      closings.theirs ? { text: `CLOSING FOR THE ${ROLE_WORD[otherSide(us)].toUpperCase()}:\n${closings.theirs}` } : null,
+      others && others.length ? { text: `DELIBERATION: the other jurors' first votes and reasons. Weigh them, then give your final vote (you may change it or hold firm):\n${others.map(o => `${o.name}: ${o.votes.filter(v => cl.some(c => c.label === v.claim)).map(v => `${v.claim} ${v.finding === "proven" ? "proven" : "not proven"} (${v.confidence}/5): ${clip(v.reason, 220)}`).join(" | ")}`).join("\n")}`, fixed: true } : null
+    ], budget ? Math.max(4000, budget - system.length) : 0);
+    return [{ role: "system", content: system }, { role: "user", content: user }];
+  }
+
+  /**
+   * The jury room's lookups: what a real jury can ask for (the testimony read back, an admitted exhibit), nothing
+   * else from the case file. A juror whose request was shortened to fit the model reads what it needs here instead
+   * of voting without it. Returns { tools, run(name, args), describe(name, args) } for DocBrowser.browse.
+   */
+  function jurorTools(caseData, trial) {
+    const lines = (trial && Array.isArray(trial.transcript) ? trial.transcript : []).map((e, i) => ({
+      n: i + 1, who: str(e.speaker || e.role), text: e.stricken ? "[answer struck; the jury must disregard it]" : str(e.text)
+    }));
+    const admitted = trial && Array.isArray(trial.admitted) ? trial.admitted : [];
+    const exhibits = (docs().exhibits(caseData) || []).filter(ex => admitted.includes(str(ex.id)));
+    const words = q => str(q).toLowerCase().split(/[^a-z0-9']+/).filter(w => w.length > 2);
+    const fnTool = (name, description, properties, required = []) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
+    const tools = [
+      fnTool("search_testimony", "Search the trial transcript for words (a name, a date, a thing). Returns the matching lines with their line numbers.", { query: { type: "string" } }, ["query"]),
+      fnTool("read_testimony", "Read the trial transcript from one line number to another (at most 40 lines at a time).", { from: { type: "integer" }, to: { type: "integer" } }, ["from"]),
+      fnTool("read_exhibit", "Read an exhibit that was admitted into evidence. Give pages to read only those.", { exhibit: { type: "string", description: `One of: ${exhibits.map(e => e.id).join(", ") || "(none admitted)"}` }, pages: { type: "array", items: { type: "integer" } } }, ["exhibit"])
     ];
+    const line = l => `${l.n}. ${l.who}: ${clip(l.text, 500)}`;
+    function run(name, a = {}) {
+      if (name === "search_testimony") {
+        const want = words(a.query);
+        if (!want.length) return { error: "Give a word or two to search for." };
+        const hits = lines.map(l => ({ l, score: want.filter(w => l.text.toLowerCase().includes(w) || l.who.toLowerCase().includes(w)).length }))
+          .filter(h => h.score).sort((x, y) => y.score - x.score || x.l.n - y.l.n).slice(0, 10);
+        return hits.length ? { lines: hits.map(h => line(h.l)), note: "read_testimony around a line number to see what came before and after." } : { lines: [], note: `Nothing in the transcript mentions “${str(a.query)}”.` };
+      }
+      if (name === "read_testimony") {
+        const from = Math.max(1, Math.round(Number(a.from)) || 1);
+        const to = Math.min(lines.length, Math.max(from, Math.round(Number(a.to)) || from + 19), from + 39);
+        if (from > lines.length) return { error: `The transcript has ${lines.length} lines.` };
+        return { lines: lines.slice(from - 1, to).map(line), of: lines.length };
+      }
+      if (name === "read_exhibit") {
+        const key = str(a.exhibit).toLowerCase().replace(/\s+/g, "");
+        const ex = exhibits.find(e => str(e.id).toLowerCase().replace(/\s+/g, "") === key);
+        if (!ex) return { error: `${str(a.exhibit) || "That"} wasn't admitted into evidence. Admitted: ${exhibits.map(e => e.id).join(", ") || "none"}.` };
+        const inEv = admittedPagesOf(trial, ex.id);
+        const n = pageCountOf(ex);
+        let pages = Array.isArray(a.pages) && a.pages.length ? a.pages.map(Number).filter(p => p >= 1 && p <= Math.max(1, n)) : null;
+        if (inEv) pages = (pages || inEv).filter(p => inEv.includes(p));
+        if (!pages || !pages.length) pages = Array.from({ length: Math.min(Math.max(n, 1), 8) }, (_, i) => i + 1);
+        pages = pages.slice(0, 8);
+        const text = pages.map(p => `Pg ${p}: ${clip(pageText(ex.pages && ex.pages[p - 1]) || "(no text)", 1500)}`).join("\n");
+        return { exhibit: ex.id, description: clip(ex.userDescription || ex.description || "", 200), pages: n, admittedPages: inEv || "all", text };
+      }
+      return { error: `No tool called ${name}.` };
+    }
+    const describe = (name, a = {}) => name === "search_testimony" ? `searching the testimony for “${clip(a.query, 40)}”`
+      : name === "read_testimony" ? `rereading testimony from line ${a.from}` : name === "read_exhibit" ? `reading ${str(a.exhibit)}` : name;
+    return { tools, run, describe, lines: lines.length, exhibits: exhibits.map(e => e.id) };
+  }
+
+  /** The claims in groups of `size`, for voting a few at a time */
+  function claimGroups(caseData, dismissed = null, size = 3) {
+    const labels = claims(caseData, dismissed).map(c => c.label);
+    const out = [];
+    for (let i = 0; i < labels.length; i += size) out.push(labels.slice(i, i + size));
+    return out;
+  }
+
+  /** Ballots on groups of claims, normalized, made into one ballot */
+  function mergeBallots(parts) {
+    const ok = (parts || []).filter(Boolean);
+    const votes = [];
+    ok.forEach(b => b.votes.forEach(v => { const at = votes.findIndex(x => x.claim === v.claim); if (at < 0) votes.push(v); else if (!votes[at].finding && v.finding) votes[at] = v; }));
+    const uniq = list => [...new Set(list)].slice(0, 6);
+    return { votes, persuasive: uniq(ok.flatMap(b => b.persuasive)), weak: uniq(ok.flatMap(b => b.weak)), thoughts: ok.map(b => b.thoughts).filter(Boolean).join(" ").slice(0, 600) };
   }
 
   /** A ballot from the model, cleaned: every claim gets a vote or null */
@@ -832,7 +940,7 @@ Reply as JSON.` },
     parseParties, groundOf, pagesLabel, parsePages, admittedPagesOf, offerable, recordOffer, admittedLabel, excludedLabel, exhibitPagesText,
     seeded, normalizeJuror, randomPanel, attitudeText, personaText,
     ourSide, otherSide, partyName, claims, evidenceRules, instructions, brief,
-    speechMessages, ballotMessages, normalizeBallot, tally, ourWin, debrief,
+    speechMessages, ballotMessages, normalizeBallot, squeeze, fitParts, claimGroups, mergeBallots, jurorTools, tally, ourWin, debrief,
     witnesses, witnessFile, recordText, examineMessages, questionMessages, objectionMessages, offerMessages,
     FULL_STAGES, STRIKES, defaultWitnessPlan, venire, strikeMessages, applyStrikes, examinationMessages, normalizeExamination,
     directedMessages, directedClaims, counselNames, advocate, counselLine, estimateFullCalls, whoIsWho, partyOf, newFullTrial, MAX_ROUNDS, repeatsOnly, EXAM_STAGES,
