@@ -8,12 +8,23 @@
   const str = v => (v == null ? "" : String(v));
 
   // The request a proposal names: its event number for admissions (as in the chronology), its request number otherwise
-  function itemFor(kind, number) {
+  // Each side numbers its own requests, so "No. 2" can be ours and theirs: `whose` ("ours" / "theirs") picks one,
+  // and without it two matches are refused rather than guessed (-2)
+  function itemFor(kind, number, whose) {
     const list = caseData[ResponseFinder.kindInfo(kind).listKey] || [];
     const n = parseInt(number, 10);
     if (!(n > 0)) return -1;
     if (kind === "admissions") return list[n - 1] && typeof list[n - 1] === "object" ? n - 1 : -1;
-    return list.findIndex((item, idx) => item && typeof item === "object" && ResponseFinder.numberOf(caseData, kind, idx) === n);
+    const want = str(whose).toLowerCase().replace(/^(our|their)$/, "$1s");
+    const hits = [];
+    list.forEach((item, idx) => {
+      if (!item || typeof item !== "object" || ResponseFinder.numberOf(caseData, kind, idx) !== n) return;
+      const ours = PartySide.isOurs(item, caseData.partyRole);
+      if (want === "ours" && !ours) return;
+      if (want === "theirs" && ours) return;
+      hits.push(idx);
+    });
+    return hits.length === 1 ? hits[0] : hits.length > 1 ? -2 : -1;
   }
 
   AgentTools.register({
@@ -31,6 +42,7 @@
             type: "object",
             properties: {
               number: { type: "integer", description: "The event number for admissions (as in the chronology), the request number otherwise." },
+              side: { type: "string", enum: ["ours", "theirs"], description: "Whose request it is (\"Our\" or \"Their\" in the case summary). Needed when both sides have a request with this number." },
               response: { type: "string", description: "The whole response, word for word from the page." },
               status: { type: "string", description: "Admitted / Denied for admissions; Answered, Objected, Produced… otherwise." },
               page: { type: "string", description: "The page it is on, as labelled when read, e.g. \"Discovery 2, Pg 3\"." },
@@ -43,7 +55,7 @@
       },
       required: ["kind", "responses"]
     },
-    guide: "When you or a subagent find a response while reading, record it with propose_responses (kind, number, the response word for word, the page). It shows under the request for the user to accept; never only report found responses in text.",
+    guide: "When you or a subagent find a response while reading, record it with propose_responses (kind, number, side when both sides have that number, the response word for word, the page). It shows under the request for the user to accept; never only report found responses in text.",
     run: async (args, ctx) => {
       const kind = str(args.kind);
       if (!KINDS[kind]) return ctx.fail(`kind must be one of ${Object.keys(KINDS).join(", ")}.`);
@@ -56,7 +68,8 @@
       let accepted = 0;
       if (args.accept) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       for (const r of given) {
-        const idx = itemFor(kind, r && r.number);
+        const idx = itemFor(kind, r && r.number, r && r.side);
+        if (idx === -2) { rejected.push({ number: r.number, why: `Both sides have a request No. ${r.number}. Say side: "ours" or "theirs".` }); continue; }
         const item = idx >= 0 ? caseData[ResponseFinder.kindInfo(kind).listKey][idx] : null;
         if (!item) { rejected.push({ number: r && r.number, why: "No request with that number in the case." }); continue; }
         const reply = ResponseFinder.normalizeReply({ found: true, response: str(r.response).trim(), status: str(r.status), page: str(r.page), reason: str(r.reason) }, kind, pages);
