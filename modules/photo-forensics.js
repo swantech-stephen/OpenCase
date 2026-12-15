@@ -16,6 +16,7 @@
   ];
   // Apps that strip metadata on upload: a photo saved from one of these usually has none
   const STRIPPERS = ["whatsapp", "facebook", "instagram", "messenger", "twitter", "telegram", "signal", "snapchat"];
+  const APP_NAMES = { whatsapp: "WhatsApp", facebook: "Facebook", instagram: "Instagram", messenger: "Messenger", twitter: "X (Twitter)", telegram: "Telegram", signal: "Signal", snapchat: "Snapchat" };
   const HOUR = 3600 * 1000;
 
   const time = (value) => {
@@ -60,10 +61,11 @@
     const hasCamera = !!(f.make || f.model);
     if (!hasCamera && !Number.isFinite(taken)) {
       const name = String(fileName).toLowerCase();
-      const via = STRIPPERS.find(app => name.includes(app));
+      // The names these apps give saved files: WhatsApp "IMG-20240301-WA0003.jpg", Facebook "FB_IMG_1712345.jpg"
+      const via = STRIPPERS.find(app => name.includes(app)) || (/-wa\d{3,}/.test(name) ? "whatsapp" : /^fb_img_/.test(name) ? "facebook" : "");
       out.push({
         kind: "stripped", level: "medium",
-        text: `No camera or date-taken metadata. It was removed, or the image is a screenshot, an edit or a copy saved from ${via ? via[0].toUpperCase() + via.slice(1) : "a messaging or social media app"}. Ask for the original file.`
+        text: `No camera or date-taken metadata. It was removed, or the image is a screenshot, an edit or a copy saved from ${via ? APP_NAMES[via] || via : "a messaging or social media app"}. Ask for the original file.`
       });
     } else if (!hasCamera) {
       out.push({ kind: "stripped", level: "info", text: "No camera make or model in the metadata." });
