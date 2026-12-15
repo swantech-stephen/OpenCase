@@ -461,7 +461,7 @@ window.mtOfferExhibit = async function mtOfferExhibit(t, ex, pages, role, speake
   mtSay(role, speaker, `We offer ${name} into evidence.`);
   renderMockTrial();
   const r = await mtAsk(MockTrial.offerMessages(caseData, t, ex, pages), "ruling", label);
-  const granted = Boolean(r && r.granted);
+  const granted = !!r && MockTrial.sustainedBy(r.granted, r.ruling);
   const named = MockTrial.recordOffer(t, { exhibit: ex.id, pages, admitted: granted }, (ex.pages || []).length);
   mtSay("judge", "The Court", `${named} ${granted ? "is admitted" : "is not admitted"}. ${String((r && r.ruling) || "").trim()}`.trim());
 };

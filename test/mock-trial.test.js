@@ -362,3 +362,34 @@ test("pages offered as '3 - 5' or backwards keep every page in the range", () =>
   assert.deepStrictEqual(M.parsePages("3 - 5, 9", 20), [3, 4, 5, 9]);
   assert.deepStrictEqual(M.parsePages("6–4", 20), [4, 5, 6]);
 });
+
+test("a small model's loose wording in ballots, objections, offers and rulings is read the way it was meant", () => {
+  const c = demo();
+  // "Not Proven" in capitals is a vote, not a missing one
+  const b = M.normalizeBallot(c, { votes: [{ claim: "Count 1", finding: "Not Proven", confidence: 3, reason: "x" }, { claim: "Count 2", finding: "PROVEN", confidence: 4, reason: "y" }] });
+  assert.deepEqual(b.votes.slice(0, 2).map(v => v.finding), ["not_proven", "proven"]);
+
+  // "false" as a string is not sustained, and the judge's own words beat the flag
+  const ex = M.normalizeExamination({ exchanges: [
+    { question: "Q1?", objection: "Hearsay", sustained: "false", ruling: "", answer: "A1" },
+    { question: "Q2?", objection: "Leading", sustained: true, ruling: "Overruled. You may answer.", answer: "A2" },
+    { question: "Q3?", objection: "Relevance", sustained: "yes", ruling: "", answer: "A3" }
+  ], offers: [{ exhibit: "Ex. 1", pages: [], admitted: "true", ruling: "Admitted." }, { exhibit: "exh #10", pages: [], admitted: "false", ruling: "Hearsay." }], done: "false" },
+  ["Exhibit 10", "Exhibit 1"], { "Exhibit 1": 2, "Exhibit 10": 24 });
+  assert.equal(ex.exchanges[0].answer, "A1");
+  assert.equal(ex.exchanges[1].answer, "A2");
+  assert.equal(ex.exchanges[2].sustained, true);
+  assert.deepEqual(ex.offers.map(o => [o.exhibit, o.admitted]), [["Exhibit 1", true], ["Exhibit 10", false]]);
+  assert.equal(ex.done, false);
+
+  assert.equal(M.yes("false"), false);
+  assert.equal(M.yes("No."), false);
+  assert.equal(M.sustainedBy(false, "Sustained."), true);
+  assert.equal(M.sustainedBy("true", "Denied."), false);
+
+  // Directed verdict: "granted": "false" doesn't take a claim from the jury; "Count 10" isn't "Count 1"
+  const p = M.claims(c).filter(x => x.side === "PLAINTIFF")[0].label;
+  assert.deepEqual(M.directedClaims(c, { rulings: [{ claim: p, granted: "false", reason: "x" }] }).dismissed, []);
+  assert.deepEqual(M.directedClaims(c, { rulings: [{ claim: `${p}0`, granted: true, reason: "x" }] }).dismissed, []);
+  assert.deepEqual(M.directedClaims(c, { rulings: [{ claim: `${p}: whatever it's called`, granted: "Granted", reason: "x" }] }).dismissed, [p]);
+});

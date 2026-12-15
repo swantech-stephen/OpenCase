@@ -65,6 +65,7 @@ window.mockTrialYouAsk = function mockTrialYouAsk() {
     mtSay("us", mtUs(), q);
     renderMockTrial();
     const r = await mtAsk(MockTrial.examineMessages(caseData, t, t.witness, q), "examine", "Mock trial: your question");
+    if (r) { r.objection = MockTrial.yes(r.objection); r.sustained = r.objection && MockTrial.sustainedBy(r.sustained, r.ruling); }
     if (r && r.objection) {
       r.ground = MockTrial.groundOf(r.ground, r.ruling);
       mtSay("them", mtThem(), `Objection${r.ground ? `: ${r.ground}` : ""}.`);
@@ -115,6 +116,7 @@ window.mockTrialYouObject = function mockTrialYouObject() {
     renderMockTrial();
     const r = await mtAsk(MockTrial.objectionMessages(caseData, t, ground), "ruling", "Mock trial: your objection");
     const ruling = String((r && r.ruling) || "").trim();
+    if (r) r.granted = MockTrial.sustainedBy(r.granted, ruling);
     mtSay("judge", "The Court", /^(sustained|overruled)\b/i.test(ruling) ? ruling : `${r && r.granted ? "Sustained." : "Overruled."} ${ruling}`.trim());
     if (r && r.granted) {
       // The answer to that question is struck: the jury must disregard it
