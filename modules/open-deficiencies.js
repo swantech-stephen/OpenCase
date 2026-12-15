@@ -165,7 +165,7 @@ window.makeMotionToCompel = function makeMotionToCompel() {
   const chrome = courtDocumentChrome();
   const rules = Deficiencies.ruleFor(ctx.jurisdiction && ctx.jurisdiction.id);
   const title = "MOTION TO COMPEL DISCOVERY RESPONSES";
-  const conf = Correspondence.conferenceStatements(caseData, rows.map(r => r.key));
+  const conf = Correspondence.conferenceStatements(caseData, rows.map(r => r.key), conferenceVoice(ctx));
   const movant = ctx.activeRole || "Movant";
   const other = ctx.opposingRole || "the opposing party";
   let n = 0;

@@ -99,14 +99,20 @@ window.openCorrespondence = async function openCorrespondence() {
   saveCaseState();
 };
 
+/** Who the conference sentences say made contact: counsel, or the party representing themselves, by name */
+window.conferenceVoice = function conferenceVoice(ctx) {
+  return ctx && ctx.represented ? { by: "counsel", other: "opposing counsel" }
+    : { by: (ctx && (ctx.activeParty || ctx.activeRole)) || "the undersigned", other: "the other side" };
+};
+
 /** A certificate of good-faith conference, as a captioned draft, from the log entries about the given requests. */
 window.makeConferenceCertificate = function makeConferenceCertificate(requestKeys = []) {
-  const statements = Correspondence.conferenceStatements(caseData, requestKeys);
+  const ctx = getDocumentContext();
+  const statements = Correspondence.conferenceStatements(caseData, requestKeys, conferenceVoice(ctx));
   if (!statements.length) {
     notify("Nothing in the log concerns those requests.", "info");
     return 0;
   }
-  const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const title = "CERTIFICATE OF GOOD-FAITH CONFERENCE";
   const html = `<div data-template="conference-certificate" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">

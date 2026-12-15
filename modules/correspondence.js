@@ -136,7 +136,10 @@
    * What a good-faith conference certificate states: the conferences and letters about the chosen requests (or all,
    * when none are chosen), oldest first, each as one sentence.
    */
-  function conferenceStatements(caseData, requestKeys = []) {
+  const article = w => (/^[aeio]/i.test(str(w).trim()) ? "an" : "a");
+  // `by` is who made the contact ("counsel", or a party representing themselves, by name); `other` is who was
+  // contacted when the entry doesn't say
+  function conferenceStatements(caseData, requestKeys = [], { by = "counsel", other = "opposing counsel" } = {}) {
     const want = new Set(requestKeys);
     const labels = new Map(requests(caseData).map(r => [r.key, r.label]));
     return list(caseData)
@@ -144,13 +147,13 @@
       .slice().sort((a, b) => str(a.date).localeCompare(str(b.date)))
       .map(e => {
         const about = e.requests.filter(k => !want.size || want.has(k)).map(k => labels.get(k)).filter(Boolean);
-        const verb = e.type === "conference" ? `conferred with ${e.with || "opposing counsel"} by ${e.method.toLowerCase()}`
-          : e.type === "received" ? `received a ${e.method.toLowerCase()} from ${e.with || "opposing counsel"}`
-          : `sent a ${e.method.toLowerCase()} to ${e.with || "opposing counsel"}`;
+        const verb = e.type === "conference" ? `conferred with ${e.with || other} by ${e.method.toLowerCase()}`
+          : e.type === "received" ? `received ${article(e.method)} ${e.method.toLowerCase()} from ${e.with || other}`
+          : `sent ${article(e.method)} ${e.method.toLowerCase()} to ${e.with || other}`;
         const topic = e.topic ? ` regarding ${e.topic.replace(/[.\s]+$/, "")}` : "";
         const reqs = about.length ? ` (${about.join(", ")})` : "";
         const summary = e.summary ? ` ${e.summary.replace(/\s+$/, "")}${/[.!?]$/.test(e.summary.trim()) ? "" : "."}` : "";
-        return { id: e.id, date: e.date, type: e.type, sentence: `On ${e.date || "[date]"}, counsel ${verb}${topic}${reqs}.${summary}` };
+        return { id: e.id, date: e.date, type: e.type, sentence: `On ${e.date || "[date]"}, ${by} ${verb}${topic}${reqs}.${summary}` };
       });
   }
 
