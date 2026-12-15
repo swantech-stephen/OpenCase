@@ -56,3 +56,48 @@ test("builds one bookmarked PDF/A, and splits under a size limit", async () => {
   const first = await PDFDocument.load(parts[0].bytes);
   assert.strictEqual(bookmarks(first)[0], "Motion");
 });
+
+// A 1x1 white PNG
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC", "base64");
+
+function pageStreams(doc, i) {
+  const zlib = require("zlib");
+  const { PDFArray, PDFRawStream } = require("pdf-lib");
+  const contents = doc.getPage(i).node.Contents();
+  const streams = contents instanceof PDFArray ? contents.asArray().map(r => doc.context.lookup(r)) : [contents];
+  return streams.filter(s => s instanceof PDFRawStream).map(s => {
+    const raw = Buffer.from(s.getContents());
+    try { return zlib.inflateSync(raw).toString("latin1"); } catch { return raw.toString("latin1"); }
+  }).join("\n");
+}
+
+test("the hidden text on a scanned page keeps curly quotes, dashes and accents searchable", () => {
+  assert.strictEqual(FilingPdf.searchableLine("I don’t recall “the lease” — José, café…"), "I don't recall \"the lease\" - Jose, cafe...");
+  assert.strictEqual(FilingPdf.searchableLine("中 text"), "  text".replace(/^ /, " "));
+});
+
+test("pictures and page images become pages, with a bookmark on their first page when there's no cover", async () => {
+  const mainPdf = await onePagePdf("Motion");
+  const exhibits = [
+    { label: "Exhibit A", title: "Photo", kind: "image", type: "image/png", bytes: PNG, text: "" },
+    { label: "Exhibit B", title: "Texts", kind: "pages", pages: [
+      { type: "image/png", bytes: PNG, text: "He said “I don’t care”" },
+      { type: "image/png", bytes: PNG, text: "" }
+    ] }
+  ];
+  const [whole] = await FilingPdf.build({ mainPdf, covers: [], exhibits, title: "Motion", pdfa: false }, 0);
+  const doc = await PDFDocument.load(whole.bytes);
+  assert.strictEqual(doc.getPageCount(), 4);
+  assert.deepStrictEqual(bookmarks(doc), ["Motion", "Exhibit A: Photo", "Exhibit B: Texts"]);
+  assert.ok(pageStreams(doc, 2).includes(Buffer.from("He said \"I don't care\"").toString("hex").toUpperCase()), "the OCR text is laid over the page image");
+  assert.ok(!doc.catalog.get(PDFName.of("Metadata")), "PDF/A metadata only when asked");
+});
+
+test("page numbers are laid over every page", async () => {
+  const seen = [];
+  const renderNumbers = async n => { seen.push(n); const d = await PDFDocument.create(); const f = await d.embedFont(StandardFonts.Helvetica); for (let i = 0; i < n; i++) d.addPage([612, 792]).drawText(`Page ${i + 1} of ${n}`, { x: 280, y: 20, size: 10, font: f }); return d.save(); };
+  const [whole] = await FilingPdf.build({ mainPdf: await onePagePdf("Motion"), exhibits: [{ label: "Exhibit 1", kind: "pdf", bytes: await onePagePdf("Lease") }], covers: [], title: "Motion", renderNumbers }, 0);
+  assert.deepStrictEqual(seen, [2]);
+  const doc = await PDFDocument.load(whole.bytes);
+  for (let i = 0; i < 2; i++) assert.match(pageStreams(doc, i), /Do/, `page ${i + 1} draws the number overlay`);
+});
