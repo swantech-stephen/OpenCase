@@ -1,0 +1,16 @@
+/* Lawyer consult packet (open-consult-packet.js) */
+dialog.consult-packet-dialog { width: min(860px, 96vw); max-width: 96vw; }
+.consult-packet-editor .cp-questions { padding-left: 24px; }
+.consult-packet-editor .cp-questions li { margin: 5px 0; }
+.consult-packet-editor .cp-q-buttons { margin-left: 6px; white-space: nowrap; }
+.consult-packet-editor .cp-drafted { font-size: 0.75em; background: var(--accent-soft); border-radius: 999px; padding: 1px 7px; }
+.consult-packet-editor .cp-add { display: flex; gap: 8px; }
+.consult-packet-editor .cp-add input { flex: 1; }
+.consult-packet-editor .cp-goal { display: block; margin-top: 10px; }
+.consult-packet-editor .cp-goal textarea { width: 100%; }
+.consult-packet-editor .cp-exhibits { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; max-height: 22vh; overflow: auto; }
+.consult-packet-editor .cp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.consult-packet-editor .cp-preview { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; max-height: 40vh; overflow: auto; background: #fff; color: #000; }
+.consult-packet-editor .cp-preview table { border-collapse: collapse; width: 100%; }
+.consult-packet-editor .cp-preview th, .consult-packet-editor .cp-preview td { border: 1px solid #999; padding: 3px 5px; text-align: left; vertical-align: top; font-size: 0.9em; }
+.consult-packet-editor .cp-preview ol, .consult-packet-editor .cp-preview ul { padding-left: 26px; }
