@@ -42,7 +42,13 @@
   const loose = (text) => flat(text).toLowerCase().replace(/[^a-z0-9]+/g, "");
 
   /** Whether a quote is really on a page. */
-  const onPage = (quote, pageText) => !!flat(quote) && flat(pageText).includes(flat(quote));
+  const onPage = (quote, pageText) => {
+    const q = flat(quote);
+    if (!q) return false;
+    if (flat(pageText).includes(q)) return true;
+    // A word split by a hyphen at the end of a line ("admit-" / "ted"), as the model would copy it whole
+    return flat(str(pageText).replace(/([a-z])-[ \t]*\r?\n[ \t]*([a-z])/g, "$1$2")).includes(q);
+  };
 
   const listOf = (caseData, kind) => (caseData && Array.isArray(caseData[responses().KINDS[kind].listKey]) ? caseData[responses().KINDS[kind].listKey] : []);
   const textOf = (kind, item) => str(kind === "admissions" ? item.event : item.text);
@@ -237,9 +243,11 @@
       const q = r[part];
       if (!q || !q.found) return;
       const filed = str(q.filed).replace(/^\s*(?:response|answer)\s*:\s*/i, "");
-      const page = pageOf(q.page);
-      if (!filed || !page) return;
-      if (!onPage(filed, page.text)) return; // not really on the page: dropped, never put in the case
+      if (!filed) return;
+      // The page it names; a small model often names it loosely ("Pg 2"), so else the page shown to it that holds the quote
+      const named = pageOf(q.page);
+      const page = named && onPage(filed, named.text) ? named : pages.find(p => onPage(filed, p.text));
+      if (!page) return; // not really on a page: dropped, never put in the case
       if (loose(filed) === loose(current)) return;
       const finding = { kind, index, field, current, proposed: flat(filed), page: page.label, reason: field === "text" ? `The filing says it differently (${page.label}).` : current ? `The filed response is different (${page.label}).` : `Filed response found (${page.label}).` };
       if (field === "response") {
