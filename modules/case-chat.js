@@ -161,7 +161,7 @@ async function streamChatCompletion(messages, tools, onToken, { signal = null, t
 
 async function streamChatOnce(messages, tools, onToken, signal) {
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
-    const res = await window.cloudChat({ messages, tools, temperature: 0.3 }, { signal });
+    const res = await window.cloudChat({ messages, tools, temperature: 0.3 }, { signal, title: "Chat" });
     const msg = typeof res === "string" ? { role: "assistant", content: res } : res;
     if (msg?.content && onToken) onToken(msg.content);
     return msg;
@@ -251,6 +251,7 @@ async function streamChatOnce(messages, tools, onToken, signal) {
   if (buffer) handleLine(buffer);
 
   const tool_calls = Array.from(toolCallsMap.values());
+  recordAiUsage({ title: "Chat", provider: "lmstudio", messages: payload.messages, reply: (fullContent || "") + (tool_calls.length ? JSON.stringify(tool_calls) : "") });
   const assembled = { role: "assistant", content: fullContent || null };
   if (tool_calls.length > 0) {
     assembled.tool_calls = tool_calls;

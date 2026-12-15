@@ -28,7 +28,7 @@ window.mtAsk = async function mtAsk(messages, format, title) {
     if (el) el.textContent = mtCallsText(t);
   }
   try {
-    return await streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, title, { signal: mockTrialUI.abort.signal });
+    return await streamFetchJSON({ model: MODEL_NAME, messages, temperature: 0.5, response_format: MockTrial.SCHEMAS[format] }, /^Mock trial/i.test(title || "") ? title : `Mock trial — ${title || ""}`, { signal: mockTrialUI.abort.signal });
   } catch (err) {
     if (AiRetry.isStop(err)) throw new Error("Stopped.");
     throw err;
