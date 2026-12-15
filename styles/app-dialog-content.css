@@ -5,3 +5,5 @@
 .app-dialog-content :where(div, p, span, label, small, section, ul, ol, li, dl, dd, header, footer, fieldset, form, strong, em, q, blockquote, h3, h4, h5) { min-width: 0; }
 .app-dialog-content :where(p, span, small, li, dd, label, blockquote, q) { overflow-wrap: anywhere; }
 .app-dialog-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea, img, video, canvas, table, pre) { max-width: 100%; box-sizing: border-box; }
+/* A row of buttons wraps instead of running past the dialog */
+.app-dialog-content :where(div, p, span, footer, header):has(> .btn) { flex-wrap: wrap; }

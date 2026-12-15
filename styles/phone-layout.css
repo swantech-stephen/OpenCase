@@ -38,3 +38,12 @@
   .timeline-row, .draft-row { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
   .timeline-row > .row-actions, .draft-row > .row-actions { align-self: flex-end; justify-content: flex-end; }
 }
+
+/* A drafted document on a phone: on screen only, the page gives up its print margins so the text has room */
+@media screen and (max-width: 640px) {
+  .pleading-paper { padding: 0.3in 0.2in; min-height: 0; }
+}
+@media (max-width: 640px) {
+  .editor-header { flex-wrap: wrap; height: auto; gap: 6px; }
+  .editor-header-actions { flex-wrap: wrap; flex-shrink: 1; }
+}
