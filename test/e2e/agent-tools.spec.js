@@ -144,6 +144,9 @@ test("a small model's slips are repaired: a call written as text, a misspelled t
     if (toolResults === 2) return sse.toolCalls([["get_timeline", {}]]);
     if (toolResults === 3) return sse.toolCalls([["find_tools", { need: "check documents for privilege before producing" }]]);
     if (toolResults === 4) return sse.toolCalls([["no_such_thing_at_all", {}]]);
+    // 6. a misnamed parameter and a number given as text are mended; 7. a missing required one is named
+    if (toolResults === 5) return sse.toolCalls([["read_case_items", { Section: "Timeline", From: "2" }]]);
+    if (toolResults === 6) return sse.toolCalls([["read_case_items", {}]]);
     return sse.text("Both facts still need responses.");
   };
   await page.fill("#chatInput", "What do the facts say?");
@@ -162,6 +165,10 @@ test("a small model's slips are repaired: a call written as text, a misspelled t
   expect(after).toContain("check_privilege");
   // 5. an unknown tool gets an error that points somewhere useful
   expect(results[4].error).toMatch(/no tool named no_such_thing_at_all.*find_tools/);
+  expect(results[5]).toMatchObject({ section: "timeline", total: 2, shown: 1 });
+  expect(results[5].items[0]).toContain("roof leaked");
+  expect(results[6].error).toBeTruthy();
+  expect(results[6].hint).toMatch(/left out: section.*Call read_case_items again/);
   await expect(page.locator("#chatMessages")).toContainText("Both facts still need responses.");
 });
 

@@ -89,11 +89,11 @@ window.clearCaseChat = async function clearCaseChat() {
   renderCaseChat();
 };
 
-window.buildCaseChatContext = function buildCaseChatContext() {
+window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseContext.BUDGET } = {}) {
   const info = caseData.caseInfo || {};
   const role = caseData.partyRole || "PLAINTIFF";
   // Each list is cut to its share of a model-sized budget on a very large case (CaseContext); the agent reads the rest
-  const { text: lists } = CaseContext.sectionsText(caseData, { exhibits: CaseDocs.exhibits(caseData) || [], tagsOf: ex => CaseDocs.customTags(ex) });
+  const { text: lists } = CaseContext.sectionsText(caseData, { budget, exhibits: CaseDocs.exhibits(caseData) || [], tagsOf: ex => CaseDocs.customTags(ex) });
 
   // Answers given to the old "Analyze case" orchestrator's questions, kept in older cases
   const earlierAnswers = (Array.isArray(caseData.arguments) ? caseData.arguments : [])
@@ -108,7 +108,7 @@ window.buildCaseChatContext = function buildCaseChatContext() {
     `Court: ${info.courtType || Jurisdictions.forInfo(info).defaultCourtType} of ${info.county || '[' + Jurisdictions.forInfo(info).locationLabel + ']'}`,
     `Parties: ${info.plaintiff || '[Plaintiff]'} vs. ${info.defendant || '[Defendant]'}`,
     `Case Number: ${info.caseNumber || 'Not assigned'}`,
-    caseData.claimSummary ? `\nSTATEMENT OF CLAIM / SUMMARY:\n${String(caseData.claimSummary).slice(0, 6000)}` : "",
+    caseData.claimSummary ? `\nSTATEMENT OF CLAIM / SUMMARY:\n${String(caseData.claimSummary).slice(0, Math.min(6000, Math.floor(budget / 4)))}` : "",
     `\nCOUNTS / CLAIMS:\n${lists.counts}`,
     `\nCHRONOLOGY / TIMELINE:\n${lists.timeline}`,
     `\nEXHIBITS / EVIDENCE:\n${lists.exhibits}`,
@@ -373,6 +373,10 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
       const fixed = call.function && !allNames.includes(call.function.name) ? ToolRouter.repairName(call.function.name, allNames) : null;
       if (fixed) call.function.name = fixed;
       const toolName = call.function?.name;
+      // Arguments a small model got nearly right (a number as text, a misnamed parameter, "Admitted" for "admitted")
+      const schema = (all.find(t => t.function.name === toolName) || tools.find(t => t.function.name === toolName) || {}).function?.parameters;
+      const mended = schema ? ToolRouter.repairArgs(schema, call.function?.arguments) : null;
+      if (mended && mended.fixed.length) call.function.arguments = JSON.stringify(mended.args);
       const stepPrefix = who + (msg.tool_calls.length > 1 ? `[${i + 1}/${msg.tool_calls.length}] ` : "");
 
       if (subagent?.progress) {
@@ -427,6 +431,10 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
         result = { error: "A subagent can't start subagents. Do the task yourself." };
       } else {
         result = await window.executeChatTool(toolName, call.function?.arguments);
+      }
+      // A failed call that left out a required argument is told which, with what each is for
+      if (mended && mended.missing.length && result && typeof result === "object" && result.error && !result.hint) {
+        result = { ...result, hint: `This call left out: ${mended.missing.join("; ")}. Call ${toolName} again with them.` };
       }
       // After a change to the case, reading the same thing again is a fair check, not a loop
       if (ChatAgent.isActionTool(toolName) || (AgentTools.get(toolName) || {}).edits) seenCalls.clear();
@@ -551,7 +559,10 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (isAgent) logAI("Agent", text);
 
   try {
-    const caseContext = buildCaseChatContext();
+    // The case summary takes about a third of a small model's context; the agent reads the rest with its tools
+    let contextTokens = 0;
+    try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
+    const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET) });
     // The tools for this request: all of them when AI settings says so, else the ones that fit what was asked
     const registered = AgentTools.schemas(run.mode);
     const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });

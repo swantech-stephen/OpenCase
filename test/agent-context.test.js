@@ -65,3 +65,10 @@ test("an overflow error is told apart from other failures, and LM Studio's model
   assert.equal(A.tokensFromModels({ data: [{ id: "google/gemma-4-e4b" }] }, "google/gemma-4-e4b"), 0);
   assert.equal(A.tokensFromModels(null, "x"), 0);
 });
+
+test("the case summary gets about a third of a small model's context, and the usual size otherwise", () => {
+  assert.equal(A.caseBudget(0), 40000);
+  assert.equal(A.caseBudget(131072), 40000);
+  assert.ok(A.caseBudget(8192) > 7000 && A.caseBudget(8192) < 8500);
+  assert.equal(A.caseBudget(2048), 3000);
+});

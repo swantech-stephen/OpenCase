@@ -29,6 +29,16 @@
     return Math.max(MIN_BUDGET, Math.floor((t - REPLY_TOKENS) * CHARS_PER_TOKEN) - toolChars);
   }
 
+  /**
+   * Characters the case summary (the lists in the instructions) may take: about a third of a small model's
+   * context, and the usual size when the context is large or unknown.
+   */
+  function caseBudget(contextTokens, usual = 40000) {
+    const t = Number(contextTokens);
+    if (!(t > 0) || !Number.isFinite(t)) return usual;
+    return Math.max(3000, Math.min(usual, Math.floor(t * CHARS_PER_TOKEN * 0.3)));
+  }
+
   const shortNote = name => ` … [the rest of this earlier ${name ? `${name} ` : ""}result was dropped to save room; call the tool again if you need it]`;
 
   /**
@@ -98,5 +108,5 @@
     return n > 0 && Number.isFinite(n) ? Math.floor(n) : 0;
   }
 
-  return { CHARS_PER_TOKEN, REPLY_TOKENS, KEEP_RECENT, MIN_BUDGET, size, budget, fit, isOverflow, tokensFromModels };
+  return { CHARS_PER_TOKEN, REPLY_TOKENS, KEEP_RECENT, MIN_BUDGET, size, budget, caseBudget, fit, isOverflow, tokensFromModels };
 });
