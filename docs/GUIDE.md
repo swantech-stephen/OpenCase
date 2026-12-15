@@ -427,6 +427,26 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - Each subpoena shows where it stands: not served, served, overdue, objections received, produced or closed.
 - The chat agent can list them and draft new ones for you to review.
 
+## Plugins
+
+**Case → Plugins** lists the installed plugins, what each one adds (agent tools, jurisdictions, document templates) and what it can reach (the case, your AI model, the internet).
+
+- A new plugin starts turned off. Tick **Turned on**, then reload OpenCase.
+- Turning a plugin off, or removing it, keeps anything it added to your cases.
+- Installing, turning on and removing are done on the computer OpenCase runs on, or by an admin. Install from a folder, or from the web address of a plugin's `plugin.json`.
+- Plugins run inside OpenCase with the same access as its own features, so only use plugins from people you trust.
+
+To write one, see docs/PLUGINS.md. `plugins/example-word-count` is a small example to copy.
+## Import from other tools
+
+**Evidence → Import from other tools** brings in what you already have. Nothing changes until you press Add, and anything already in the case starts unticked.
+
+- **A docket:** save the docket page from PACER or your court's portal (File → Save page as, .html), or copy the docket text into a .txt file, one dated entry per line. Each entry goes to the docket list and the clerk calendar. Imported entries count as already reviewed, so the docket watch doesn't flag them as new.
+- **A CSV export:** contacts go to People, events to the chronology, and a document index (file name, date, description) to the chronology as "Document: …" entries. OpenCase works out which kind it is from the column names.
+- **A folder:** every file becomes an exhibit, tagged with the folders it was in (Medical/Bills/x.pdf gets #Medical and #Bills). Files that match one already in the case by SHA-256 start unticked, and a file that appears twice in the folder is added once.
+
+The chat agent can import docket text or a CSV you paste into the chat: it shows what's new first, and adds it when you say so.
+
 ## Appeal
 
 **Motions & trial → Appeal** helps organize an appeal after judgment. Appellate courts have their own rules and deadlines; check them, as this is a tool for organizing, not legal advice.
@@ -514,6 +534,18 @@ A demonstrative only illustrates evidence already in the record; the court decid
 8. File and serve it, and log the service.
 
 Each step is ticked once the case shows it's done, and has buttons for the tools it needs plus **Ask the chat to help**, which hands that step to the chat agent. You can also just ask the chat, for example "walk me through answering their protective order motion". This is general information about how the process usually works, not legal advice; check your court's rules or ask a lawyer about your own case.
+
+## Court forms
+
+**New document → Court forms (fillable PDFs)** keeps your court's own forms with the case: civil cover sheets, summonses, financial affidavits, fee waivers, notices of hearing. Get the form from your court's or state's official website; OpenCase doesn't choose forms for you.
+
+- **Add a form:** pick the PDF you downloaded, or paste the https:// link to it and press Download. OpenCase records where it came from, the date and its SHA-256 fingerprint.
+- **Fill:** fields whose names match the case details (parties, case number, court, county, your name, address, phone and email) are filled in from the case and say so. A plain "Date" field gets today's date. Everything else is marked **fill in**. Check boxes are never ticked for you.
+- **Save draft** keeps what you typed with the case. **Save filled PDF** downloads the filled form; tick **Flatten** if your court wants forms that can't be edited.
+- **Check for a newer version** downloads the form's link again. If the court's file changed, the form is marked **Newer version published**: download it again before filing.
+- The chat agent can read a form's fields and save values into its draft. You save the PDF yourself.
+
+Only PDFs with fillable fields can be filled. For a scanned or flat form, look for the court's fillable version.
 
 ## Motion builder
 

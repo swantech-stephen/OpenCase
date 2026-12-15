@@ -66,6 +66,7 @@
               <button type="button" class="menu-item" onclick="generateGoodFaithLetter()">Good Faith Letter</button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" onclick="openDocumentPicker()">All document templates…</button>
+              <button type="button" class="menu-item" onclick="openCourtForms()">Court forms (fillable PDFs)…</button>
               <div class="menu-divider"></div>
               <div class="menu-heading">Our responses to the other side</div>
               <button type="button" class="menu-item" onclick="draftDiscoveryResponses('interrogatories')">Answers to interrogatories</button>
@@ -87,6 +88,7 @@
               <button type="button" class="menu-item" onclick="openCustody()"><span class="menu-item-title">Custody and authentication</span><span class="menu-item-desc">Chain of custody, checksum check, declarations</span></button>
               <button type="button" class="menu-item" onclick="openPrivilegeLog()"><span class="menu-item-title">Privilege log</span><span class="menu-item-desc">Withhold or redact documents</span></button>
               <button type="button" class="menu-item account-only" onclick="openPhoneSearch()"><span class="menu-item-title">Search a phone</span><span class="menu-item-desc">Plug in an iPhone or Android phone; subagents find texts and photos about the case for you to add</span></button>
+              <button type="button" class="menu-item" onclick="openCaseImport()"><span class="menu-item-title">Import from other tools</span><span class="menu-item-desc">A PACER or court portal docket, CSV exports, or a folder (sub-folders become tags)</span></button>
               <button type="button" class="menu-item" onclick="openMessageImportPicker()"><span class="menu-item-title">Import messages</span><span class="menu-item-desc">WhatsApp, text messages, Facebook, Instagram or CSV exports</span></button>
               <button type="button" class="menu-item account-only" data-needs-internet onclick="openWebCapture()"><span class="menu-item-title">Capture a web page</span><span class="menu-item-desc">Save a page with its hashes and a web archive file</span></button>
               <button type="button" class="menu-item" onclick="openContradictions()"><span class="menu-item-title">Find contradictions</span><span class="menu-item-desc">Their answers and testimony against the evidence</span></button>
@@ -102,6 +104,7 @@
             <div class="menu-list align-left">
               <button type="button" class="menu-item" onclick="openGuidedStart()"><span class="menu-item-title">Guided start</span><span class="menu-item-desc">Set up the case step by step, then a short tour</span></button>
               <button type="button" class="menu-item" onclick="openStepByStep()"><span class="menu-item-title">Step-by-step help</span><span class="menu-item-desc">What comes next in a situation, such as answering a protective order motion</span></button>
+              <button type="button" class="menu-item" onclick="openPlugins()"><span class="menu-item-title">Plugins</span><span class="menu-item-desc">Tools, jurisdictions and templates made by others</span></button>
               <button type="button" class="menu-item" onclick="startGuidedTour()"><span class="menu-item-title">Tour of the screen</span><span class="menu-item-desc">Where everything is, one stop at a time</span></button>
               <button type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>

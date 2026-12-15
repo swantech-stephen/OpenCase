@@ -24,6 +24,7 @@ const PORT = process.env.PORT || 13641;
 const HOST = process.env.HOST || '127.0.0.1';
 const PhoneLink = require('./modules/phone-link');
 const NetworkLog = require('./modules/network-log');
+const PluginManifest = require('./modules/plugin-manifest');
 
 // Privacy mode (#316): every request the server makes goes through fetch, so wrapping it here logs each one for the
 // Network panel and, while offline mode is on, refuses any host outside this computer and the local network.
@@ -1573,6 +1574,89 @@ app.put('/api/network', requireAuth, async (req, res) => {
 });
 app.delete('/api/network', requireAuth, (req, res) => { networkLog.clear(); res.json({ ok: true }); });
 
+// Plugins (#314): folders under plugins/ (or OPENCASE_PLUGINS_DIR), each with a plugin.json. They're off until turned
+// on from this computer or by an admin; only an enabled plugin's named files are served to the page.
+const PLUGINS_DIR = path.resolve(process.env.OPENCASE_PLUGINS_DIR || path.join(__dirname, 'plugins'));
+let enabledPlugins = new Set();
+db.get(`SELECT value FROM app_settings WHERE key = 'plugins_enabled'`, [], (err, row) => {
+  if (!err && row) { try { enabledPlugins = new Set(JSON.parse(row.value)); } catch { /* none */ } }
+});
+const savePluginState = () => dbRun(`INSERT INTO app_settings (key, value) VALUES ('plugins_enabled', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [JSON.stringify([...enabledPlugins])]);
+function readPlugins() {
+  let dirs = [];
+  try { dirs = fs.readdirSync(PLUGINS_DIR, { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('.')); } catch { return []; }
+  return dirs.map(d => {
+    let raw = null;
+    try { raw = fs.readFileSync(path.join(PLUGINS_DIR, d.name, 'plugin.json'), 'utf8'); } catch { return null; }
+    const v = PluginManifest.validate(raw);
+    if (v.plugin && v.plugin.id !== d.name) v.errors.push(`The folder is named ${d.name} but plugin.json says id ${v.plugin.id}.`);
+    const plugin = v.plugin || { id: d.name, name: d.name, scripts: [], styles: [], adds: {}, access: [], hosts: [] };
+    return { ...plugin, folder: d.name, errors: v.errors, ok: v.errors.length === 0, enabled: v.errors.length === 0 && enabledPlugins.has(plugin.id) };
+  }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+}
+const canManagePlugins = req => fromThisComputer(req) || req.user.role === 'admin';
+app.get('/api/plugins', requireAuth, (req, res) => {
+  res.json({ plugins: readPlugins().map(p => ({ ...p, describe: p.ok ? PluginManifest.describe(p) : null })), canManage: canManagePlugins(req), folder: PLUGINS_DIR });
+});
+app.put('/api/plugins/:id', requireAuth, smallJson, async (req, res) => {
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Turn plugins on or off from the computer OpenCase runs on, or as an admin.' });
+  const p = readPlugins().find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'No such plugin.' });
+  if (!p.ok) return res.status(400).json({ error: p.errors.join(' ') });
+  if ((req.body || {}).enabled) enabledPlugins.add(p.id); else enabledPlugins.delete(p.id);
+  await savePluginState().catch(() => {});
+  res.json({ id: p.id, enabled: enabledPlugins.has(p.id) });
+});
+// Install from files the page read out of a folder ({ files: [{ path, text }] }) or from the web address of a plugin.json
+app.post('/api/plugins', requireAuth, express.json({ limit: '4mb' }), async (req, res) => {
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Install plugins from the computer OpenCase runs on, or as an admin.' });
+  const body = req.body || {};
+  let files = Array.isArray(body.files) ? body.files : null;
+  try {
+    if (!files && body.url) {
+      if (!/^https:\/\//i.test(String(body.url))) return res.status(400).json({ error: 'Use the https:// address of the plugin.json.' });
+      const mres = await fetch(String(body.url), { signal: AbortSignal.timeout(15000) });
+      if (!mres.ok) return res.status(400).json({ error: `Couldn't fetch the plugin.json (HTTP ${mres.status}).` });
+      const manifestText = await mres.text();
+      const v = PluginManifest.validate(manifestText);
+      if (!v.ok) return res.status(400).json({ error: v.errors.join(' ') });
+      files = [{ path: 'plugin.json', text: manifestText }];
+      for (const f of PluginManifest.urlsFor(String(body.url), v.plugin)) {
+        const fres = await fetch(f.url, { signal: AbortSignal.timeout(15000) });
+        if (!fres.ok) return res.status(400).json({ error: `Couldn't fetch ${f.path} (HTTP ${fres.status}).` });
+        files.push({ path: f.path, text: await fres.text() });
+      }
+    }
+  } catch (err) { return res.status(err.status || 400).json({ error: err.message }); }
+  const check = PluginManifest.checkInstall(files || []);
+  if (!check.ok) return res.status(400).json({ error: check.errors.join(' ') });
+  const dir = path.join(PLUGINS_DIR, check.plugin.id);
+  if (fs.existsSync(dir) && !body.replace) return res.status(409).json({ error: `${check.plugin.name} is already installed.`, exists: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  for (const f of check.files) {
+    const target = path.join(dir, f.path);
+    if (!target.startsWith(dir + path.sep)) return res.status(400).json({ error: 'A file path leaves the plugin folder.' });
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, f.text);
+  }
+  res.json({ plugin: check.plugin, enabled: enabledPlugins.has(check.plugin.id) });
+});
+app.delete('/api/plugins/:id', requireAuth, async (req, res) => {
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Remove plugins from the computer OpenCase runs on, or as an admin.' });
+  const p = readPlugins().find(x => x.id === req.params.id);
+  if (!p) return res.status(404).json({ error: 'No such plugin.' });
+  fs.rmSync(path.join(PLUGINS_DIR, p.folder), { recursive: true, force: true });
+  enabledPlugins.delete(p.id);
+  await savePluginState().catch(() => {});
+  res.json({ ok: true });
+});
+app.get('/plugins/:id/*', requireAuthOrShare, (req, res) => {
+  const p = readPlugins().find(x => x.id === req.params.id && x.enabled);
+  const file = String(req.params[0] || '');
+  if (!p || ![...p.scripts, ...p.styles].includes(file)) return res.status(404).end();
+  res.type(file.endsWith('.css') ? 'text/css' : 'application/javascript').sendFile(path.join(PLUGINS_DIR, p.folder, file));
+});
+
 app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
   const token = crypto.randomBytes(16).toString('hex');
@@ -2096,6 +2180,79 @@ app.get('/api/docket/document', requireAuth, async (req, res) => {
   } catch (err) {
     res.status(504).json({ error: 'Could not download the document.' });
   } finally { clearTimeout(timer); }
+});
+
+// Court forms (issue #311): read a fillable PDF's fields, fill it, and check its link for a newer version.
+// The blank form is kept as an original (POST /api/originals, or downloaded here from a link).
+let courtFormsPdfModule = null;
+function courtFormsPdf() {
+  if (!courtFormsPdfModule) {
+    try { courtFormsPdfModule = require('./modules/court-forms-pdf'); }
+    catch (err) { if (err.code === 'MODULE_NOT_FOUND') return null; throw err; }
+  }
+  return courtFormsPdfModule;
+}
+const COURT_FORM_MAX_BYTES = 25 * 1024 * 1024;
+async function courtFormBytes(req) {
+  const paths = originalPaths(req.caseOwnerId, String((req.body || {}).originalId || ''));
+  if (!paths) return null;
+  return fs.promises.readFile(paths.data).catch(() => null);
+}
+/** Downloads a form from an https link: { bytes, sha256, name } */
+async function downloadCourtForm(url) {
+  let u;
+  try { u = new URL(String(url || '')); } catch { throw Object.assign(new Error('That is not a web address.'), { status: 400 }); }
+  if (u.protocol !== 'https:') throw Object.assign(new Error('Only https:// links can be used.'), { status: 400 });
+  const r = await fetch(u.href, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw Object.assign(new Error(`The court's site answered HTTP ${r.status}.`), { status: 502 });
+  const bytes = Buffer.from(await r.arrayBuffer());
+  if (bytes.length > COURT_FORM_MAX_BYTES) throw Object.assign(new Error('That file is larger than 25 MB.'), { status: 413 });
+  if (bytes.slice(0, 5).toString('latin1') !== '%PDF-') throw Object.assign(new Error("That link isn't a PDF."), { status: 415 });
+  const name = cleanFileName(decodeURIComponent(u.pathname.split('/').pop() || 'form.pdf')) || 'form.pdf';
+  return { bytes, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), name: /\.pdf$/i.test(name) ? name : `${name}.pdf` };
+}
+app.post('/api/court-forms/fields', requireAuth, caseTarget, smallJson, async (req, res) => {
+  const P = courtFormsPdf();
+  if (!P) return res.status(503).json({ error: 'Court forms need the pdf-lib package. Run npm install, then restart.' });
+  const bytes = await courtFormBytes(req);
+  if (!bytes) return res.status(404).json({ error: 'The form file was not found.' });
+  try {
+    const out = await P.readFields(bytes);
+    if (!out.fields.length) return res.status(422).json({ error: "This PDF has no fillable fields. Look for the court's fillable version of the form." });
+    res.json(out);
+  } catch (err) { res.status(422).json({ error: `Couldn't read the form: ${err.message}` }); }
+});
+app.post('/api/court-forms/fill', requireAuth, caseTarget, express.json({ limit: '2mb' }), async (req, res) => {
+  const P = courtFormsPdf();
+  if (!P) return res.status(503).json({ error: 'Court forms need the pdf-lib package. Run npm install, then restart.' });
+  const bytes = await courtFormBytes(req);
+  if (!bytes) return res.status(404).json({ error: 'The form file was not found.' });
+  try {
+    const out = await P.fill(bytes, req.body.values || {}, { flatten: !!req.body.flatten });
+    res.set({ 'Content-Type': 'application/pdf', 'X-Skipped-Fields': encodeURIComponent(JSON.stringify(out.skipped)), 'Cache-Control': 'no-store' });
+    res.send(Buffer.from(out.bytes));
+  } catch (err) { res.status(422).json({ error: `Couldn't fill the form: ${err.message}` }); }
+});
+// Downloads a form from its link and keeps it as an original, like an upload
+app.post('/api/court-forms/download', requireAuth, caseTarget, smallJson, async (req, res) => {
+  if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add files to it.' });
+  try {
+    const got = await downloadCourtForm(req.body.url);
+    const id = crypto.randomUUID();
+    const paths = originalPaths(req.caseOwnerId, id);
+    await fs.promises.mkdir(paths.dir, { recursive: true });
+    const original = { id, name: got.name, type: 'application/pdf', size: got.bytes.length, sha256: got.sha256, lastModified: null, uploadedAt: new Date().toISOString() };
+    await fs.promises.writeFile(paths.data, got.bytes);
+    await fs.promises.writeFile(paths.meta, JSON.stringify(original));
+    res.json({ original });
+  } catch (err) { res.status(err.status || 502).json({ error: err.status ? err.message : `Couldn't download the form: ${err.message}` }); }
+});
+// Fetches the form's link again and returns its SHA-256, so the page can tell whether the court published a new version
+app.post('/api/court-forms/check', requireAuth, smallJson, async (req, res) => {
+  try {
+    const got = await downloadCourtForm(req.body.url);
+    res.json({ sha256: got.sha256, checkedAt: new Date().toISOString() });
+  } catch (err) { res.status(err.status || 502).json({ error: err.status ? err.message : `Couldn't reach the form's link: ${err.message}` }); }
 });
 
 // Filing package (issue #219): the document rendered by the server's Chromium (searchable text, its headings as
