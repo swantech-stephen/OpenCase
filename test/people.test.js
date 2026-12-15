@@ -83,3 +83,12 @@ test("the witness list escapes names and marks experts; notes win over the chron
   assert.ok(html.includes("Expert (expert)") && html.includes("Structural cause"));
   assert.deepEqual(People.personsWithKnowledge(data), ["<Dr> Smith (expert): Structural cause."]);
 });
+
+test("a person is found by last name alone (Ms. Diaz, DIAZ:) and as 'Diaz, Carol', unless someone else shares it", () => {
+  const cd = { caseInfo: {}, timeline: [{ date: "", event: "Ms. Diaz called the office." }, { date: "", event: "DIAZ, CAROL signed the lease." }, { date: "", event: "Bob Lee paid." }],
+    people: [{ id: "a", name: "Carol Diaz", aliases: [] }, { id: "b", name: "Bob Lee", aliases: [] }, { id: "c", name: "Acme Roofing LLC", aliases: [] }] };
+  assert.deepEqual(People.mentions(cd, cd.people[0]).events.map(e => e.number), [1, 2]);
+  assert.ok(!People.needles(cd.people[2], cd).includes("llc"), "a company isn't found by its last word");
+  cd.people.push({ id: "d", name: "Dan Diaz", aliases: [] });
+  assert.deepEqual(People.mentions(cd, cd.people[0]).events.map(e => e.number), [2], "two Diazes: the last name alone could be either");
+});

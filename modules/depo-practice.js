@@ -79,7 +79,7 @@
       });
     });
     try {
-      depos().transcripts(caseData).filter(ex => people().needles(person).some(w => str(ex.deposition.witness).toLowerCase().includes(w)))
+      depos().transcripts(caseData).filter(ex => people().needles(person, caseData).some(w => str(ex.deposition.witness).toLowerCase().includes(w)))
         .forEach(ex => out.push(`Earlier deposition ${ex.id}: ${clip(depos().lines(ex).map(l => `${l.page}:${l.line} ${l.text}`).join(" | "), 3000)}`));
     } catch {}
     if (person.notes) out.push(`Notes: ${person.notes}`);
