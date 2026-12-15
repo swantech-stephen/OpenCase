@@ -74,7 +74,7 @@ window.openHearingPrep = async function openHearingPrep() {
       </div>
       ${error ? `<p class="notice-error" role="alert">${esc(error)}</p>` : ""}
       ${!aiAvailable && !entry ? `<p class="hp-note">Building the cards needs an AI model. Connect one in AI settings.</p>` : ""}
-      ${entry ? `<p class="hp-note">Built ${esc(new Date(entry.at).toLocaleString())}${entry.cards.dropped ? `; ${entry.cards.dropped} citation${entry.cards.dropped === 1 ? "" : "s"} that pointed at nothing in the case ${entry.cards.dropped === 1 ? "was" : "were"} left out` : ""}.</p>
+      ${entry ? `<p class="hp-note">Built ${esc(new Date(entry.at).toLocaleString(uiLocale()))}${entry.cards.dropped ? `; ${entry.cards.dropped} citation${entry.cards.dropped === 1 ? "" : "s"} that pointed at nothing in the case ${entry.cards.dropped === 1 ? "was" : "were"} left out` : ""}.</p>
         <div class="hp-cards">${HearingPrep.cardsHtml(entry.cards, picked, { caseTitle: CalendarExport.caseTitle(caseData), motionTitle: entry.motionTitle })}</div>` : ""}`;
   };
   render();

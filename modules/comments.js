@@ -21,7 +21,7 @@ window.commentButtonHtml = function commentButtonHtml(kind, index, label) {
 
 function commentWhen(at) {
   const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 function commentTextHtml(text) {

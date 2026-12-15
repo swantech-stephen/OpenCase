@@ -19,7 +19,7 @@ window.openAccountSecurity = async function openAccountSecurity({ required = fal
   let codes = null;        // recovery codes to show once
   let asking = null;       // "disable" | "codes" while asking for the password
   let error = "";
-  const when = t => (t ? new Date(`${String(t).replace(" ", "T")}Z`).toLocaleString() : "");
+  const when = t => (t ? new Date(`${String(t).replace(" ", "T")}Z`).toLocaleString(uiLocale()) : "");
   const browserOf = ua => {
     const u = String(ua || "");
     const name = /Edg\//.test(u) ? "Edge" : /Chrome\//.test(u) ? "Chrome" : /Firefox\//.test(u) ? "Firefox" : /Safari\//.test(u) ? "Safari" : "Browser";

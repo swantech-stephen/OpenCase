@@ -16,7 +16,7 @@ window.openCloudVersions = async function openCloudVersions() {
     notify("There are no earlier cloud versions yet. Each Save to cloud keeps the copy it replaces.", "info");
     return;
   }
-  const when = v => new Date(CloudVersions.timeOf(v.savedAt)).toLocaleString();
+  const when = v => new Date(CloudVersions.timeOf(v.savedAt)).toLocaleString(uiLocale());
   const size = v => (v.size > 1024 * 1024 ? `${(v.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(v.size / 1024))} KB`);
   const list = document.createElement("div");
   list.className = "cloud-versions";
