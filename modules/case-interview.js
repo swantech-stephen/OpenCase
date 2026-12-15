@@ -17,6 +17,7 @@
   const need = (g, p) => (isNode ? require(p) : self[g]);
   const People = () => need("People", "./people");
   const Damages = () => need("Damages", "./damages");
+  const Ctx = () => need("CaseContext", "./case-context");
   const str = v => (v == null ? "" : String(v));
   const clip = (v, n) => { const s = str(v).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
   // Letters and digits of any script, accents dropped, so "Núñez" and Chinese or Arabic answers compare properly
@@ -24,6 +25,18 @@
   const KINDS = ["fact", "person", "evidence", "damage"];
   const SOURCES = ["firsthand", "told", "unsure"];
   const MAX_TURNS = 400;
+  const SUMMARY_BUDGET = 24000;   // characters of the case summary the interviewer starts from
+  const LOOKUP_STEPS = 8;         // look-ups before each question
+  // What to go over first; "" is everything, in order
+  const FOCUSES = [
+    { id: "", label: "Everything, in order" },
+    { id: "gaps", label: "Gaps in the chronology", text: "facts in the chronology that are vague, undated, unsourced or missing what happened between them" },
+    { id: "their-discovery", label: "Their discovery responses", text: "the other side's answers and responses to discovery: what they claimed, denied or left out, and what the person knows about each" },
+    { id: "their-answer", label: "Their answer to the complaint", text: "the other side's answer to the complaint: each denial and defense, and what the person knows that bears on it" },
+    { id: "evidence", label: "Exhibits and evidence", text: "the exhibits: where each came from, who made it, what it shows, and what evidence is still missing" },
+    { id: "damages", label: "Money and harm", text: "money lost or spent and other harm, with amounts, dates and proof" }
+  ];
+  const START_FROM_CASE = "(Start from what's already in the case: look it over and ask me about what's missing, vague or doesn't line up.)";
   let seq = 0;
   const newId = () => `int-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
@@ -36,6 +49,8 @@
     if (!Array.isArray(s.suggestions)) s.suggestions = [];
     if (!Array.isArray(s.toCollect)) s.toCollect = [];
     s.finished = Boolean(s.finished);
+    s.lookup = s.lookup !== false;
+    if (typeof s.focus !== "string") s.focus = "";
     if (!s.turns.length) s.turns.push({ role: "q", text: FIRST_QUESTION, why: "", topic: "", at: Date.now() });
     return s;
   }
@@ -49,11 +64,12 @@
       name: "case_interview", strict: true,
       schema: {
         type: "object", additionalProperties: false,
-        required: ["question", "why", "topic", "facts", "people", "evidence", "damages", "unclear", "finished"],
+        required: ["question", "why", "topic", "basedOn", "facts", "people", "evidence", "damages", "unclear", "finished"],
         properties: {
           question: { type: "string", description: "The next single question to ask; empty only when finished" },
           why: { type: "string", description: "A few words on what the question pins down, e.g. 'the exact date'" },
           topic: { type: "string", description: "The event being asked about, a few words" },
+          basedOn: { type: "string", description: "The document or case item the question comes from, e.g. 'Their response to Interrogatory No. 4' or 'Answer, Pg 3'; empty if it comes only from what the person said" },
           facts: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "event", "quote", "source"], properties: {
             date: { type: "string", description: "YYYY-MM-DD, YYYY-MM or YYYY if the person gave it, else empty" },
             event: { type: "string", description: "One fact, first person, as the person told it" },
@@ -75,36 +91,95 @@
     }
   };
 
-  function messages(caseData, { today = new Date().toISOString().slice(0, 10), maxTurns = 60 } = {}) {
+  function systemText(caseData, today, lookup) {
     const s = state(caseData);
     const info = caseData.caseInfo || {};
-    const known = (Array.isArray(caseData.timeline) ? caseData.timeline : []).slice(-60)
-      .map(e => `- ${str(e.date) || "no date"}: ${clip(str(e.event).replace(/#\[[^\]]*\]/g, ""), 180)}`).join("\n");
-    const people = People().kept(caseData).map(p => `- ${p.name} (${p.role})`).join("\n");
+    const focus = FOCUSES.find(f => f.id === s.focus && f.text);
+    return [
+      "You interview a person about what happened to them, to get the facts of their dispute down accurately and in detail. You are not a lawyer and you give no legal advice.",
+      "Ask ONE short, plain question at a time. Be patient and neutral; never lead, never suggest an answer, never judge.",
+      "Go event by event, in order. For each event, pin down what a careful direct examination would: when exactly (date, time), where, who was there, what each person did, what was said (word for word if they remember), how the person knows (saw or heard it themselves, or was told, and by whom), what record or proof exists (texts, emails, photos, receipts, documents, witnesses) and who has it now, and what happened next. Then move to the next event.",
+      "The case may already be well along: the summary below shows what is in it. Don't ask again what the case already answers. Ask what only the person knows: details missing from a fact, where an exhibit came from, what the person knows about something the other side said in their answer or discovery responses, and anything in the documents that doesn't fit what the person told you.",
+      lookup ? "Before asking, look things up when it helps: read_case_items for the case's chronology, claims, exhibits and discovery with responses; list_documents, outline_document, read_pages and find_in_documents for the documents themselves. Then call ask_next_question. When a question comes from something you read, say so plainly in the question (\"Their answer to Interrogatory 4 says you were paid in March. Were you?\") and name it in basedOn." : "",
+      focus ? `Go over this first: ${focus.text}. Then anything else.` : "",
+      "When an answer is vague, contradicts an earlier one, contradicts the case's documents, or doesn't fit the dates, ask about it plainly. Keep the list of open points in unclear.",
+      "Ask about money lost or spent because of what happened, with amounts and dates, once the events are covered.",
+      "Never tell the person what claims they have, whether they will win, what the law says, or what they should do. If they ask, say that's a question for a lawyer or their court's self-help center, and go on with the facts.",
+      "With each question, give back what the LAST answer added: facts (each with the person's exact words in quote; only what they said), people named, evidence mentioned, money lost. Don't repeat items already suggested or already in the case.",
+      "Set finished true only when every event has been covered in this detail and nothing is left in unclear; then question is a short thank-you.",
+      `Today is ${today}. Relative dates count from the last date the person gave.`,
+      info.plaintiff || info.defendant ? `The case: ${str(info.plaintiff) || "plaintiff"} v. ${str(info.defendant) || "defendant"}.` : ""
+    ].filter(Boolean).join("\n");
+  }
+
+  function userText(caseData, { maxTurns = 60, budget = SUMMARY_BUDGET, lookup = false } = {}) {
+    const s = state(caseData);
+    const C = Ctx();
+    let summary = "";
+    if (C) {
+      const { text } = C.sectionsText(caseData, { budget });
+      summary = C.IDS.filter(id => text[id] && text[id] !== "None yet").map(id => `${C.SECTIONS[id].title}:\n${text[id]}`).join("\n\n");
+      if (!lookup) summary = summary.replace(/ Read them with read_case_items[^\]]*\]/g, "]");
+    }
+    const people = People().kept(caseData).map(p => `- ${p.name} (${p.role})${(p.aliases || []).length ? `, also called ${p.aliases.join(", ")}` : ""}`).join("\n");
     const earlier = s.turns.length > maxTurns ? s.turns.length - maxTurns : 0;
     const convo = s.turns.slice(earlier).map(t => `${t.role === "q" ? "INTERVIEWER" : "PERSON"}: ${t.text}`).join("\n\n");
     const pendingFacts = s.suggestions.filter(x => x.kind === "fact" && x.status !== "dismissed").map(x => `- ${x.event}`).join("\n");
     return [
-      { role: "system", content: [
-        "You interview a person about what happened to them, to get the facts of their dispute down accurately and in detail. You are not a lawyer and you give no legal advice.",
-        "Ask ONE short, plain question at a time. Be patient and neutral; never lead, never suggest an answer, never judge.",
-        "Go event by event, in order. For each event, pin down what a careful direct examination would: when exactly (date, time), where, who was there, what each person did, what was said (word for word if they remember), how the person knows (saw or heard it themselves, or was told, and by whom), what record or proof exists (texts, emails, photos, receipts, documents, witnesses) and who has it now, and what happened next. Then move to the next event.",
-        "When an answer is vague, contradicts an earlier one, or doesn't fit the dates, ask about it plainly. Keep the list of open points in unclear.",
-        "Ask about money lost or spent because of what happened, with amounts and dates, once the events are covered.",
-        "Never tell the person what claims they have, whether they will win, what the law says, or what they should do. If they ask, say that's a question for a lawyer or their court's self-help center, and go on with the facts.",
-        "With each question, give back what the LAST answer added: facts (each with the person's exact words in quote; only what they said), people named, evidence mentioned, money lost. Don't repeat items already suggested or already in the case.",
-        "Set finished true only when every event has been covered in this detail and nothing is left in unclear; then question is a short thank-you.",
-        `Today is ${today}. Relative dates count from the last date the person gave.`,
-        info.plaintiff || info.defendant ? `The case: ${str(info.plaintiff) || "plaintiff"} v. ${str(info.defendant) || "defendant"}.` : ""
-      ].filter(Boolean).join("\n") },
-      { role: "user", content: [
-        known ? `Already in the chronology:\n${known}` : "",
-        people ? `People already in the case:\n${people}` : "",
-        pendingFacts ? `Already suggested from this interview:\n${pendingFacts}` : "",
-        s.unclear.length ? `Open points so far:\n${s.unclear.map(u => `- ${u}`).join("\n")}` : "",
-        `${earlier ? `(The first ${earlier} turns are left out.)\n` : ""}The interview so far:\n${convo}`
-      ].filter(Boolean).join("\n\n") }
+      summary ? `What the case has so far:\n${summary}` : "",
+      people ? `People already in the case:\n${people}` : "",
+      pendingFacts ? `Already suggested from this interview:\n${pendingFacts}` : "",
+      s.unclear.length ? `Open points so far:\n${s.unclear.map(u => `- ${u}`).join("\n")}` : "",
+      `${earlier ? `(The first ${earlier} turns are left out.)\n` : ""}The interview so far:\n${convo}`
+    ].filter(Boolean).join("\n\n");
+  }
+
+  /** One request, no look-ups: the whole case summary and the conversation, answered in SCHEMA */
+  function messages(caseData, { today = new Date().toISOString().slice(0, 10), maxTurns = 60 } = {}) {
+    return [
+      { role: "system", content: systemText(caseData, today, false) },
+      { role: "user", content: userText(caseData, { maxTurns }) }
     ];
+  }
+
+  const READ_TOOL = {
+    type: "function",
+    function: {
+      name: "read_case_items",
+      description: "Reads the case's own lists, one line per item: the chronology (timeline), claims (counts), exhibits, interrogatories and document requests with their responses. Give from (1-based) to page through, or query to get only the items with all those words.",
+      parameters: { type: "object", properties: {
+        section: { type: "string", enum: ["timeline", "counts", "exhibits", "interrogatories", "documentRequests"] },
+        from: { type: "integer" }, query: { type: "string" }
+      }, required: ["section"] }
+    }
+  };
+
+  /**
+   * Options for DocBrowser.browse(): before each question the interviewer can read the case's lists and its
+   * documents, then answers with the ask_next_question tool (SCHEMA's fields).
+   */
+  function lookupRequest(caseData, { today = new Date().toISOString().slice(0, 10), maxTurns = 60 } = {}) {
+    return {
+      system: systemText(caseData, today, true),
+      user: userText(caseData, { maxTurns, lookup: true }),
+      answer: { name: "ask_next_question", description: "Your next question to the person, and what their last answer added.", schema: SCHEMA.json_schema.schema },
+      maxSteps: LOOKUP_STEPS,
+      extraTools: [READ_TOOL],
+      runExtra: (name, args) => Ctx().read(caseData, str(args && args.section), { from: args && args.from, query: args && args.query, limit: 40 }),
+      describeExtra: (name, args) => `reading the case's ${({ timeline: "chronology", counts: "claims", documentRequests: "document requests" })[args && args.section] || str(args && args.section)}${args && args.query ? ` for “${clip(args.query, 40)}”` : ""}`
+    };
+  }
+
+  function setFocus(caseData, id) {
+    const s = state(caseData);
+    s.focus = FOCUSES.some(f => f.id === id) ? id : "";
+    return s.focus;
+  }
+
+  function setLookup(caseData, on) {
+    const s = state(caseData);
+    s.lookup = Boolean(on);
+    return s.lookup;
   }
 
   const isoish = d => (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(d).trim()) ? str(d).trim() : "");
@@ -132,7 +207,7 @@
       kind: "damage", description: clip(d.description, 300), amount: clip(d.amount, 40), date: isoish(d.date)
     })).filter(d => d.description && Damages().parseAmount(d.amount) && fresh("damage", d.description));
     return {
-      question: clip(r.question, 600), why: clip(r.why, 120), topic: clip(r.topic, 120),
+      question: clip(r.question, 600), why: clip(r.why, 120), topic: clip(r.topic, 120), basedOn: clip(r.basedOn, 160),
       suggestions: [...facts, ...people, ...evidence, ...damages],
       unclear: Array.isArray(r.unclear) ? r.unclear.map(u => clip(u, 240)).filter(Boolean).slice(0, 30) : null,
       finished: Boolean(r.finished)
@@ -159,8 +234,9 @@
     if (n.unclear) s.unclear = n.unclear;
     s.finished = n.finished;
     const q = n.question || (n.finished ? "Thank you. That covers what you've told me." : "");
-    if (q) s.turns.push({ role: "q", text: q, why: n.why, topic: n.topic, at: Date.now() });
-    return { question: q, why: n.why, topic: n.topic, added, finished: n.finished };
+    const read = Array.isArray(reply && reply._read) ? reply._read.map(x => clip(x, 80)).filter(Boolean).slice(0, 20) : [];
+    if (q) s.turns.push({ role: "q", text: q, why: n.why, topic: n.topic, ...(n.basedOn ? { basedOn: n.basedOn } : {}), ...(read.length ? { read } : {}), at: Date.now() });
+    return { question: q, why: n.why, topic: n.topic, basedOn: n.basedOn, read, added, finished: n.finished };
   }
 
   /** "Skip" or "I don't know" counts as an answer, so the interviewer moves on */
@@ -209,8 +285,8 @@
 
   /** Starts over; what was already added to the case stays there */
   function restart(caseData) {
-    const keep = state(caseData).toCollect;
-    caseData.interview = { toCollect: keep };
+    const { toCollect: keep, focus, lookup } = state(caseData);
+    caseData.interview = { toCollect: keep, focus, lookup };
     return state(caseData);
   }
 
@@ -219,6 +295,6 @@
     return s.turns.map(t => `${t.role === "q" ? "Q" : "A"}: ${t.text}`).join("\n\n");
   }
 
-  return { KINDS, SOURCES, FIRST_QUESTION, SCHEMA, state, lastQuestion, answersText, messages, normalize, answer, record, skip,
+  return { KINDS, SOURCES, FIRST_QUESTION, START_FROM_CASE, FOCUSES, SCHEMA, READ_TOOL, state, lookupRequest, setFocus, setLookup, lastQuestion, answersText, messages, normalize, answer, record, skip,
     pending, accept, dismiss, setCollected, restart, transcript };
 });

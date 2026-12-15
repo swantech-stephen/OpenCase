@@ -24,7 +24,7 @@
       description: "Tells you how many AI calls this month used, the tokens and the cost by feature, and estimates a big job before you start it.",
       prompt: "How much AI have I used this month, and what did it cost by feature? Also estimate what 30 more Find response calls would cost." },
     { id: "case-interview", group: "Review the case", label: "Case interview", tools: ["case_interview"],
-      description: "Interviews you about what happened, one question at a time (when, where, who, what was said, how you know, what proves it), and suggests facts, people, evidence to collect and money lost from your answers.",
+      description: "Interviews you about what happened, one question at a time (when, where, who, what was said, how you know, what proves it). It reads what's already in the case first, so it asks about gaps and about what the other side said. Suggests facts, people, evidence to collect and money lost from your answers.",
       prompt: "Interview me about what happened in my case. Use case_interview: read the question, ask it to me word for word, and pass on my exact answer each time. Don't add anything until I say so." },
     { id: "story", group: "Review the case", label: "Story to facts", tools: ["story_to_facts"],
       description: "Turns your own account of what happened, spoken or typed, into dated chronology facts for you to accept.",
