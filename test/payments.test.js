@@ -50,3 +50,56 @@ test("the trail, its flags, and sending lines to Damages without duplicates", ()
   assert.equal(P.toDamages(c, roof).length, 0);
   assert.deepEqual(D.kept(c).map(l => [l.category, l.amount, l.cite]), [["Repair and replacement", 125000, "Exhibit 4, Pg 1"]]);
 });
+
+test("dates in the usual written forms become ISO dates; anything else is left blank", () => {
+  assert.equal(P.isoDate("2026-3-4"), "2026-03-04");
+  assert.equal(P.isoDate("3/4/26"), "2026-03-04");
+  assert.equal(P.isoDate("03.04.2026"), "2026-03-04");
+  assert.equal(P.isoDate("Mar 4, 2026"), "2026-03-04");
+  assert.equal(P.isoDate("September 14 2026"), "2026-09-14");
+  assert.equal(P.isoDate("Smarch 4, 2026"), "");
+  assert.equal(P.isoDate("yesterday"), "");
+  assert.equal(P.isoDate(null), "");
+});
+
+test("a page is a statement unless it says invoice or receipt", () => {
+  assert.equal(P.documentKind("INVOICE #22\nTotal $5.00"), "invoice");
+  assert.equal(P.documentKind("Statement of account\nInvoice 22 paid"), "statement");
+  assert.equal(P.documentKind("Thank you! RECEIPT"), "receipt");
+  assert.equal(P.documentKind("Checking account activity"), "statement");
+});
+
+test("statement lines skip balances and fill in the year; refunds shown negative stay paid out", () => {
+  const lines = P.statementLines("Statement 2025\nBeginning balance 100.00\n12/30 REFUND FROM STORE (20.00)\n12/31 ZELLE FROM ANN 50.00\n");
+  assert.deepEqual(lines.map(l => [l.date, l.amount, l.kind]), [["2025-12-30", 2000, "payment"], ["2025-12-31", 5000, "deposit"]]);
+  assert.deepEqual(P.statementLines("no dates here 10.00"), []);
+});
+
+test("an invoice's total is the largest total on it, and a page with no total gives nothing", () => {
+  const d = P.documentTotal("Acme\nSubtotal 90.00\nTax 10.00\nTotal due $100.00\nAmount paid $100.00\nDate: Jan 5, 2026", "invoice");
+  assert.equal(d.amount, 10000);
+  assert.equal(d.date, "2026-01-05");
+  assert.match(d.description, /^Invoice: Acme/);
+  assert.equal(P.documentTotal("Nothing to see", "receipt"), null);
+});
+
+test("a CSV with one signed Amount column: negatives are paid out, others are deposits; bad rows are skipped", () => {
+  const r = P.parseCsv("Posted Date,Payee,Amount\n2026-01-02,Landlord,-900.00\n2026-01-03,Paycheck,1500.00\nnot a date,Oops,5.00\n2026-01-04,Zero,0.00\n", "Exhibit 9");
+  assert.deepEqual(r.lines.map(l => [l.description, l.amount, l.kind, l.row]), [["Landlord", 90000, "payment", 2], ["Paycheck", 150000, "deposit", 3]]);
+  assert.match(P.parseCsv("Date,Amount", "x").error, /no rows/);
+});
+
+test("flags: a receipt with no payment, and a month with no statement activity", () => {
+  const c = { payments: "broken" };
+  P.add(c, [
+    { date: "2026-01-10", description: "Rent", amount: 90000, kind: "payment", cite: "Exhibit 1, Pg 1", source: "statement" },
+    { date: "2026-03-10", description: "Rent", amount: 90000, kind: "payment", cite: "Exhibit 1, Pg 3", source: "statement" },
+    { date: "2026-02-01", description: "Receipt: Hardware", amount: 1234, kind: "receipt", cite: "Exhibit 2, Pg 1", source: "receipt" },
+    { date: "2026-02-01", description: "nothing", amount: 0, kind: "payment", cite: "Exhibit 2, Pg 2" }
+  ]);
+  assert.equal(c.payments.lines.length, 3, "a zero amount isn't added, and a broken payments value is repaired");
+  const f = P.flags(c).map(x => x.text).join("\n");
+  assert.match(f, /Receipt for \$12\.34 \(Exhibit 2, Pg 1\) doesn't match a payment/);
+  assert.match(f, /No statement transactions for 2026-02\./);
+  assert.doesNotMatch(f, /double payment/, "the same rent two months apart isn't a double payment");
+});

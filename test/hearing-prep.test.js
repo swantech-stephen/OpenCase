@@ -50,3 +50,47 @@ test("the request carries the motion, the facts and the exhibits; citations that
   assert.match(html, /I ask the Court to:<\/strong> Order answers within 10 days\./);
   assert.match(html, /Did you confer\?/);
 });
+
+test("motion kinds are read from the hearing's title", () => {
+  const cases = { "Motion for Summary Judgment": "summary-judgment", "Motion to Dismiss": "dismiss", "Motion for Sanctions": "sanctions",
+    "Motion for Protective Order": "protective-order", "Motion to Set Aside Default": "default", "Motion for Continuance": "continuance", "Status hearing": "any", "": "any" };
+  for (const [title, kind] of Object.entries(cases)) assert.equal(H.motionKind(title), kind, title);
+});
+
+test("hearings: a calendar entry counts by type or by a title word; deadlines and undated entries don't", () => {
+  const c = { clerkCalendarEvents: [
+    { title: "Oral argument", date: "2026-08-01", type: "Other" },
+    { title: "Bench trial", date: "2026-09-01T00:00:00Z", time: "", type: "" },
+    { title: "Pretrial conference", date: "2026-08-01", time: "08:00" },
+    { title: "Discovery closes", date: "2026-08-02", type: "Deadline" },
+    { title: "Hearing TBD", date: "TBD", type: "Hearing" },
+    null
+  ] };
+  const list = H.hearings(c);
+  assert.deepEqual(list.map(h => h.title), ["Pretrial conference", "Oral argument", "Bench trial"], "same day sorts by time");
+  assert.equal(list[2].date, "2026-09-01");
+  assert.deepEqual(H.hearings({}), []);
+  assert.deepEqual(H.hearings(null), []);
+});
+
+test("the request includes the time and place, today's date and the side; a long motion is cut", () => {
+  const c = fresh();
+  const hearing = H.hearings(c, { today: "2026-06-01" })[0];
+  const m = H.buildMessages(c, hearing, { motion: "x".repeat(20000), role: "defendant", today: "2026-06-01" });
+  assert.match(m[0].content, /The user is the defendant\./);
+  assert.match(m[0].content, /Today is 2026-06-01\./);
+  assert.match(m[1].content, /^HEARING: Hearing on Motion to Compel on 2026-07-10 at 09:30, Courtroom 4B/);
+  assert.ok(m[1].content.length < 20000);
+});
+
+test("a reply with missing or wrong parts still gives empty cards, never a crash", () => {
+  const cards = H.normalize(null, fresh());
+  assert.deepEqual(cards, { argument: { headline: "", points: [], ask: "" }, questions: [], exhibits: [], reminders: [], dropped: 0 });
+  const odd = H.normalize({ argument: "text", questions: [{ question: "" }, null, { question: "Why now?" }], exhibits: "Exhibit 1", reminders: [" ", "Be early."] }, fresh());
+  assert.deepEqual(odd.questions.map(q => q.question), ["Why now?"]);
+  assert.deepEqual(odd.reminders, ["Be early."]);
+  const html = H.cardsHtml(cards, { title: "<Hearing>", date: "2026-07-10" });
+  assert.match(html, /No questions prepared\./);
+  assert.match(html, /No exhibits listed\./);
+  assert.match(html, /&lt;Hearing&gt;/, "titles are escaped");
+});

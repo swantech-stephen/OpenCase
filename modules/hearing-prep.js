@@ -32,7 +32,8 @@
       .filter(({ e }) => e && /^\d{4}-\d{2}-\d{2}/.test(str(e.date)) && (HEARING_TYPES.includes(e.type) || /hearing|conference|argument|trial/i.test(str(e.title))))
       .filter(({ e }) => !today || str(e.date).slice(0, 10) >= today)
       .map(({ e, i }) => ({ key: `${str(e.date).slice(0, 10)}|${str(e.title)}`, index: i, date: str(e.date).slice(0, 10), time: str(e.time), title: str(e.title) || str(e.type) || "Hearing", location: str(e.location), notes: str(e.notes), type: str(e.type) }))
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      // Same day: the ones with a time first, in time order; an untimed one after them
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || "99:99").localeCompare(b.time || "99:99"));
   }
 
   /** Which kind of motion a hearing is about, for the judge's past rulings */
