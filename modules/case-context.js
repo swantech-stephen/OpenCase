@@ -106,17 +106,24 @@
     const words = str(query).toLowerCase().split(/\s+/).filter(Boolean);
     let picked = all.map((line, i) => ({ line, n: i + 1 }));
     if (words.length) picked = picked.filter(p => { const l = p.line.toLowerCase(); return words.every(w => l.includes(w)); });
-    else picked = picked.slice(Math.max(0, (Number(from) || 1) - 1));
+    const matched = picked.length;
+    // "from" pages through the section, or through the matches of a query
+    const start = Math.max(0, (Number(from) || 1) - 1);
+    picked = picked.slice(start);
     const max = Math.max(1, Math.min(Number(limit) || 40, 200));
     const items = [];
     let used = 0;
     for (const p of picked) {
-      if (items.length >= max || used + p.line.length > 12000) break;
-      items.push(p.line);
-      used += p.line.length + 1;
+      if (items.length >= max) break;
+      // One item longer than the whole allowance is shown cut short, so asking again can't return nothing forever
+      const line = !items.length && p.line.length > 12000 ? `${p.line.slice(0, 12000)}…` : p.line;
+      if (items.length && used + line.length > 12000) break;
+      items.push(line);
+      used += line.length + 1;
     }
-    return { section, total: all.length, matched: picked.length, shown: items.length, items,
-      ...(picked.length > items.length ? { more: `${picked.length - items.length} more; ask again${words.length ? " with a narrower query" : ` from ${(Number(from) || 1) + items.length}`}` } : {}) };
+    const left = picked.length - items.length;
+    return { section, total: all.length, matched, shown: items.length, items,
+      ...(left > 0 ? { more: `${left} more; ask again from ${start + 1 + items.length}${words.length ? " with the same query" : ""}` } : {}) };
   }
 
   return { BUDGET, SECTIONS, IDS, lines, fit, sectionsText, read };

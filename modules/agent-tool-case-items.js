@@ -7,7 +7,7 @@ AgentTools.register({
     type: "object",
     properties: {
       section: { type: "string", enum: CaseContext.IDS },
-      from: { type: "integer", description: "1-based position to start at (default 1)" },
+      from: { type: "integer", description: "1-based position to start at (default 1); with a query, the position among its matches" },
       limit: { type: "integer", description: "Most items to return (default 40, at most 200)" },
       query: { type: "string", description: "Words that must all appear in the item" }
     },
