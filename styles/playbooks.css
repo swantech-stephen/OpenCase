@@ -1,0 +1,22 @@
+/* Work the case: playbooks (run-playbook.js) */
+.app-dialog:has(.playbooks) { width: min(760px, calc(100vw - 32px)); }
+.playbooks { display: grid; gap: 12px; }
+.playbooks .pb-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; background: var(--surface); }
+.playbooks .pb-card.is-running { border-color: var(--accent); box-shadow: var(--shadow-lg); }
+.playbooks .pb-head { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+.playbooks .pb-head h3 { margin: 0 0 2px; font-size: 1rem; }
+.playbooks .pb-head p { margin: 0; }
+.playbooks .pb-plan, .playbooks .pb-steps { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.playbooks .pb-plan li { padding-left: 14px; position: relative; font-size: 0.92em; }
+.playbooks .pb-plan li::before { content: "•"; position: absolute; left: 0; color: var(--text-muted); }
+.playbooks .pb-plan li.is-skip { color: var(--text-muted); }
+.playbooks .pb-step { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: var(--radius); border-left: 3px solid transparent; }
+.playbooks .pb-step.needs-look { border-left-color: var(--accent); background: var(--surface-2); }
+.playbooks .pb-step.is-failed { border-left-color: #c0392b; }
+.playbooks .pb-step.is-skipped { color: var(--text-muted); }
+.playbooks .pb-step.is-running .pb-icon { color: var(--accent); }
+.playbooks .pb-icon { width: 1.1em; flex-shrink: 0; text-align: center; }
+.playbooks .pb-body { flex: 1; min-width: 0; }
+.playbooks .pb-text { font-size: 0.92em; margin-top: 2px; }
+.playbooks .pb-foot { margin-top: 8px; display: flex; justify-content: flex-end; }
+.playbooks .pb-when { margin: 8px 0 0; font-size: 0.85em; }
