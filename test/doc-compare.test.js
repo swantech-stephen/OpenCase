@@ -64,3 +64,23 @@ test("a moved sentence next to a small change is still shown as moved, and one d
   const sum = D.summary(r, "Lease", "Lease");
   assert.ok(sum.changes.every(c => "Lease (first)" in c && "Lease (second)" in c));
 });
+
+test("two unrelated long documents compare without running out of memory", () => {
+  const words = (n, p) => Array.from({ length: n }, (_, i) => `${p}${i}`).join(" ");
+  const before = process.memoryUsage().rss, t = Date.now();
+  const r = D.compare([{ page: 1, text: words(20000, "a") }], [{ page: 1, text: words(20000, "b") }]);
+  assert.ok(Date.now() - t < 3000);
+  assert.ok(process.memoryUsage().rss - before < 300e6, "well under a gigabyte");
+  assert.deepStrictEqual(r.hunks.map(h => h.type), ["changed"]);
+  assert.deepStrictEqual([r.stats.wordsA, r.stats.wordsB], [20000, 20000]);
+});
+
+test("a heavily edited long document still finds each small change between the unchanged words", () => {
+  const n = 20000, base = Array.from({ length: n }, (_, i) => `w${i}`);
+  const edited = base.map((w, i) => (i % 10 === 5 ? `X${i}` : w)); // 2,000 one-word changes: past the Myers limit
+  const r = D.compare([{ page: 1, text: base.join(" ") }], [{ page: 1, text: edited.join(" ") }]);
+  const changed = r.hunks.filter(h => h.type === "changed");
+  assert.strictEqual(changed.length, 2000);
+  assert.ok(changed.every(h => h.a.words === 1 && h.b.words === 1));
+  assert.strictEqual(r.stats.sameWords, n - 2000);
+});

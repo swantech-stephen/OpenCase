@@ -36,34 +36,90 @@
     return out;
   }
 
-  /** Myers' diff on the compared words: a list of ["=" | "-" | "+", aIndex, bIndex] */
-  function diff(a, b) {
-    const n = a.length, m = b.length, max = n + m;
-    const v = new Int32Array(2 * max + 2);
+  // Myers keeps one band of the edit graph per edit step, so its memory grows with the square of the number of
+  // edits: two unrelated 10,000-word documents would need gigabytes. Past this many edits a stretch is diffed
+  // around anchor words instead (words found once in each side), and a stretch with no anchors is one replacement.
+  const MAX_EDITS = 1500;
+
+  /** Myers' diff of a[aLo..aHi) against b[bLo..bHi); null when it needs more than MAX_EDITS edits */
+  function myers(a, aLo, aHi, b, bLo, bHi) {
+    const n = aHi - aLo, m = bHi - bLo, max = n + m;
+    const limit = Math.min(max, MAX_EDITS);
+    const v = new Int32Array(2 * limit + 3);
+    const off = limit + 1;
     const trace = [];
     let found = false;
-    for (let d = 0; d <= max && !found; d++) {
-      trace.push(v.slice());
+    for (let d = 0; d <= limit && !found; d++) {
+      trace.push(v.slice(off - d, off + d + 1));
       for (let k = -d; k <= d; k += 2) {
-        let x = (k === -d || (k !== d && v[max + k - 1] < v[max + k + 1])) ? v[max + k + 1] : v[max + k - 1] + 1;
+        let x = (k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])) ? v[off + k + 1] : v[off + k - 1] + 1;
         let y = x - k;
-        while (x < n && y < m && a[x].cmp === b[y].cmp) { x++; y++; }
-        v[max + k] = x;
+        while (x < n && y < m && a[aLo + x].cmp === b[bLo + y].cmp) { x++; y++; }
+        v[off + k] = x;
         if (x >= n && y >= m) { found = true; break; }
       }
     }
+    if (!found) return null;
     const ops = [];
     let x = n, y = m;
     for (let d = trace.length - 1; d >= 0; d--) {
-      const vv = trace[d], k = x - y;
-      const prevK = (k === -d || (k !== d && vv[max + k - 1] < vv[max + k + 1])) ? k + 1 : k - 1;
-      const px = d === 0 ? 0 : vv[max + prevK], py = px - prevK;
-      while (x > px && y > py) { x--; y--; ops.push(["=", x, y]); }
-      if (d > 0) { if (x === px) { y--; ops.push(["+", x, y]); } else { x--; ops.push(["-", x, y]); } }
+      const vv = trace[d], at = kk => vv[kk + d], k = x - y;
+      const prevK = (k === -d || (k !== d && at(k - 1) < at(k + 1))) ? k + 1 : k - 1;
+      const px = d === 0 ? 0 : at(prevK), py = px - prevK;
+      while (x > px && y > py) { x--; y--; ops.push(["=", aLo + x, bLo + y]); }
+      if (d > 0) { if (x === px) { y--; ops.push(["+", aLo + x, bLo + y]); } else { x--; ops.push(["-", aLo + x, bLo + y]); } }
     }
     return ops.reverse();
   }
 
+  /** Anchor words: found exactly once in each side, kept in an order that rises in both (longest such run) */
+  function anchors(a, aLo, aHi, b, bLo, bHi) {
+    const count = (arr, lo, hi) => { const c = new Map(); for (let i = lo; i < hi; i++) { const e = c.get(arr[i].cmp); c.set(arr[i].cmp, e ? { n: e.n + 1, i } : { n: 1, i }); } return c; };
+    const ca = count(a, aLo, aHi), cb = count(b, bLo, bHi);
+    const pairs = [];
+    for (let i = aLo; i < aHi; i++) {
+      const ea = ca.get(a[i].cmp), eb = cb.get(a[i].cmp);
+      if (ea.n === 1 && eb && eb.n === 1) pairs.push([i, eb.i]);
+    }
+    // Longest increasing run of b positions (patience sorting)
+    const tails = [], prev = new Array(pairs.length);
+    pairs.forEach(([, j], p) => {
+      let lo = 0, hi = tails.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (pairs[tails[mid]][1] < j) lo = mid + 1; else hi = mid; }
+      prev[p] = lo ? tails[lo - 1] : -1;
+      tails[lo] = p;
+    });
+    const out = [];
+    for (let p = tails.length ? tails[tails.length - 1] : -1; p >= 0; p = prev[p]) out.push(pairs[p]);
+    return out.reverse();
+  }
+
+  function diffRange(a, aLo, aHi, b, bLo, bHi, ops) {
+    // The shared start needs no search (Myers would take it the same way)
+    while (aLo < aHi && bLo < bHi && a[aLo].cmp === b[bLo].cmp) ops.push(["=", aLo++, bLo++]);
+    if (aLo < aHi || bLo < bHi) {
+      const fast = myers(a, aLo, aHi, b, bLo, bHi);
+      if (fast) ops.push(...fast);
+      else {
+        const marks = anchors(a, aLo, aHi, b, bLo, bHi);
+        if (!marks.length) {
+          for (let i = aLo; i < aHi; i++) ops.push(["-", i, bLo]);
+          for (let j = bLo; j < bHi; j++) ops.push(["+", aHi, j]);
+        } else {
+          let i0 = aLo, j0 = bLo;
+          for (const [i, j] of marks) { diffRange(a, i0, i, b, j0, j, ops); ops.push(["=", i, j]); i0 = i + 1; j0 = j + 1; }
+          diffRange(a, i0, aHi, b, j0, bHi, ops);
+        }
+      }
+    }
+  }
+
+  /** The diff of the compared words: a list of ["=" | "-" | "+", aIndex, bIndex] */
+  function diff(a, b) {
+    const ops = [];
+    diffRange(a, 0, a.length, b, 0, b.length, ops);
+    return ops;
+  }
   const pagesOf = toks => [...new Set(toks.map(t => t.page))];
   const text = toks => toks.map(t => t.word).join(" ");
 
