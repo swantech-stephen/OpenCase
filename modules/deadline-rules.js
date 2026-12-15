@@ -216,6 +216,10 @@
       }
     }
 
+    // The notice of appeal, counted from the judgment (appeals.js)
+    const appeals = typeof module === "object" && module.exports ? require("./appeals") : self.Appeals;
+    if (appeals && caseData.appeal) appeals.deadlineEntries(caseData).forEach(e => push(e));
+
     // Deadlines on the clerk calendar (from orders and notices)
     const events = Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [];
     events.forEach((e, index) => {
