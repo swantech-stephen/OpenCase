@@ -45,3 +45,67 @@ test("the review keeps only valid findings", () => {
   assert.equal(r.findings.length, 1);
   assert.equal(r.findings[0].kind, "conflict");
 });
+
+test("preparing your own witness: the asker is your own counsel", () => {
+  const cd = caseData();
+  const s = D.start(cd, cd.people[0], "ours");
+  const m = D.questionMessages(cd, s);
+  assert.match(m[0].content, /counsel for the plaintiff \(Ann Lee\), preparing their own witness/);
+  assert.match(m[0].content, /what the other side is likely to ask/);
+  assert.match(m[1].content, /none yet: start with the usual preliminaries/);
+  // A defendant's practice is asked by the plaintiff's side
+  const def = { ...caseData(), partyRole: "defendant" };
+  assert.match(D.questionMessages(def, D.start(def, def.people[0])).at(0).content, /counsel for the plaintiff \(Ann Lee\), the other side/);
+});
+
+test("a privilege instruction moves the questioning on and shows in the transcript", () => {
+  const cd = caseData();
+  const s = D.start(cd, cd.people[0]);
+  D.addQuestion(s, { question: "What did your lawyer say?", topic: "advice" });
+  D.answer(s, "She said...", "privilege");
+  assert.match(D.questionMessages(cd, s)[0].content, /instructed not to answer/);
+  assert.match(D.transcriptText(s), /\[Instruct not to answer \(privilege\)\] A: \(no answer\)/);
+});
+
+test("empty questions are ignored, odd objections are dropped, and you can't answer before a question", () => {
+  const cd = caseData();
+  const s = D.start(cd, cd.people[0]);
+  assert.throws(() => D.answer(s, "hi"), /no question/);
+  assert.equal(D.addQuestion(s, { question: "   " }), null);
+  assert.equal(D.addQuestion(s, null), null);
+  D.addQuestion(s, { question: "Name?", topic: "t".repeat(500) });
+  assert.equal(s.turns[0].topic.length, 120);
+  const t = D.answer(s, "  Ann  ", "leading");
+  assert.equal(t.objection, "");
+  assert.equal(t.a, "Ann");
+});
+
+test("people are found by id or name; sessions by id; ids are unique", () => {
+  const cd = caseData();
+  assert.equal(D.personOf(cd, "p1").name, "Ann Lee");
+  assert.equal(D.personOf(cd, " ann lee ").id, "p1");
+  assert.equal(D.personOf(cd, "nobody"), undefined);
+  const a = D.start(cd, cd.people[0]), b = D.start(cd, cd.people[0]);
+  assert.notEqual(a.id, b.id);
+  assert.equal(D.find(cd, b.id), b);
+  assert.equal(D.start(cd, cd.people[0], "anything").asking, "theirs");
+});
+
+test("the record is capped, and says so when the file has nothing on the person", () => {
+  const cd = caseData();
+  cd.timeline = Array.from({ length: 200 }, (_, i) => ({ date: "2025-01-01", event: `Ann Lee did thing number ${i} at length ${"x".repeat(100)}.` }));
+  const r = D.record(cd, cd.people[0], 2000);
+  assert.ok(r.length <= 2000, r.length);
+  assert.match(r, /^Fact 1 /);
+  const empty = { people: [{ id: "p9", name: "Zed Quill" }], timeline: [], exhibits: [] };
+  assert.match(D.record(empty, empty.people[0]), /says nothing about this person/);
+});
+
+test("a review with no findings array still stores the summary", () => {
+  const cd = caseData();
+  const s = D.start(cd, cd.people[0]);
+  const r = D.storeReview(s, { summary: "Fine." });
+  assert.deepEqual(r.findings, []);
+  assert.equal(r.summary, "Fine.");
+  assert.match(D.reviewMessages(cd, s)[0].content, /never on what the facts should be/);
+});

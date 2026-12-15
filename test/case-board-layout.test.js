@@ -58,3 +58,65 @@ test("a simple crosswise pattern comes out with no crossings", () => {
   for (const id of ["flow", "claims", "best"]) assert.equal(B.autoLayout(data, id).crossings, 0, id);
   assert.ok(a && b);
 });
+
+// A small board as plain data (what the Web Worker receives)
+function plain() {
+  const cards = [
+    { id: "f2", type: "event" }, { id: "f1", type: "event" }, { id: "x1", type: "exhibit" },
+    { id: "c1", type: "count" }, { id: "e1", type: "element" }, { id: "n1", type: "note" }, { id: "p1", type: "person" }
+  ];
+  const links = [{ from: "f1", to: "x1" }, { from: "f2", to: "e1" }, { from: "e1", to: "c1" }, { from: "x1", to: "nope" }, { from: "f1", to: "f1" }];
+  return { board: { cards, links }, ranks: { f1: 1, f2: 2, e1: 1, c1: 1, x1: 1 }, countOf: { e1: "c1" }, countKeys: ["c1"] };
+}
+
+test("arrangeData works on plain data, leaves the input alone, and reports progress up to 1", () => {
+  const input = plain();
+  const seen = [];
+  const out = L.arrangeData(input, "best", f => seen.push(f));
+  assert.equal(Object.keys(out.positions).length, 7);
+  assert.ok(input.board.cards.every(c => c.x == null), "the input cards aren't moved");
+  assert.equal(seen.at(-1), 1);
+  assert.ok(seen.every((f, i) => f >= 0 && f <= 1 && (i === 0 || f >= seen[i - 1] - 1e-9)), "progress only goes up");
+  // Links to missing cards and to themselves are ignored rather than breaking anything
+  assert.ok(Number.isInteger(out.crossings));
+});
+
+test("an unknown arrangement falls back to By claim; an empty board is fine", () => {
+  assert.equal(L.arrangeData(plain(), "sideways").layout, "claims");
+  const empty = L.arrange({ cards: [], links: [] }, "flow");
+  assert.equal(empty.crossings, 0);
+});
+
+test("Timeline puts facts left to right by date, with what each connects to beneath it", () => {
+  const out = L.arrangeData(plain(), "timeline").positions;
+  assert.ok(out.f1.x < out.f2.x, "Fact dated first is on the left");
+  assert.equal(out.f1.y, out.f2.y);
+  assert.equal(out.x1.x, out.f1.x, "the exhibit sits under the fact it backs up");
+  assert.ok(out.x1.y > out.f1.y);
+});
+
+test("By kind gives each kind its own column, in the usual order", () => {
+  const out = L.arrangeData(plain(), "kind").positions;
+  const col = id => out[id].x;
+  assert.ok(col("c1") < col("e1") && col("e1") < col("f1") && col("f1") < col("x1") && col("x1") < col("p1") && col("p1") < col("n1"));
+  assert.equal(col("f1"), col("f2"));
+  assert.ok(out.f1.y < out.f2.y, "within a column, by date");
+});
+
+test("measured card sizes are respected: tall cards don't overlap", () => {
+  const input = plain();
+  input.sizes = Object.fromEntries(input.board.cards.map(c => [c.id, { w: 300, h: 400 }]));
+  for (const id of L.IDS) {
+    const out = L.arrangeData(input, id);
+    const board = { cards: input.board.cards.map(c => ({ ...c, ...out.positions[c.id] })), links: [] };
+    assert.deepEqual(L.overlaps(board, input.sizes), [], id);
+  }
+});
+
+test("measure counts a crossing for an X, and none once it's uncrossed", () => {
+  const cards = [{ id: "a", type: "event", x: 0, y: 0 }, { id: "b", type: "event", x: 0, y: 300 }, { id: "c", type: "element", x: 600, y: 0 }, { id: "d", type: "element", x: 600, y: 300 }];
+  const crossed = { cards, links: [{ from: "a", to: "d" }, { from: "b", to: "c" }] };
+  assert.equal(L.measure(crossed).crossings, 1);
+  const straight = { cards, links: [{ from: "a", to: "c" }, { from: "b", to: "d" }] };
+  assert.equal(L.measure(straight).crossings, 0);
+});
