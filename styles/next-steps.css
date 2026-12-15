@@ -23,3 +23,6 @@ abbr.legal-term { text-decoration: underline dotted; text-underline-offset: 2px;
 @media (max-width: 640px), (pointer: coarse) {
   .section-help-btn { width: 32px; height: 32px; font-size: 0.85em; }
 }
+
+/* Long situation titles wrap instead of pushing the page sideways on a phone */
+.next-steps-more .btn { white-space: normal; text-align: left; max-width: 100%; }
