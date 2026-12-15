@@ -55,3 +55,49 @@ test("view counters don't make a new version, prices do, and bad character codes
   assert.notStrictEqual(P.comparable("Price $100"), P.comparable("Price $200"));
   assert.strictEqual(P.textOf("a &#99999999; b"), "a � b");
 });
+
+test("schedule wording, the due list, and the minute of slack before a check is due", () => {
+  assert.deepEqual(P.EVERY.map(P.everyText), ["every hour", "4 times a day", "once a day", "once a week"]);
+  assert.equal(P.everyText(12), "every 12 hours");
+  const now = new Date("2026-01-01T12:00:00Z");
+  const cd = { pageWatches: [
+    { id: "a", every: 1, lastChecked: "2026-01-01T11:00:30Z" },
+    { id: "b", every: 1, lastChecked: "2026-01-01T11:30:00Z" },
+    { id: "c", every: 0, lastChecked: "2026-01-01T00:00:00Z" },
+    { id: "d", lastChecked: "" }
+  ] };
+  assert.deepEqual(P.dueWatches(cd, now).map(w => w.id), ["a", "d"], "within a minute counts");
+  assert.equal(P.due({ every: 0, lastChecked: "2026-01-01T00:00:00Z" }, new Date("2026-01-02T00:00:00Z")), true, "a bad interval falls back to daily");
+  assert.equal(P.remove(cd, "zzz"), false);
+});
+
+test("a page back after being taken down, unchanged, still counts as news", () => {
+  const cd = {};
+  const { watch: w } = P.add(cd, { url: "https://example.com/q" });
+  P.record(w, { status: 200, text: "Hello" });
+  assert.equal(w.unseen, false, "the first copy isn't a change");
+  P.record(w, { status: 451 });
+  w.unseen = false;
+  assert.deepEqual(P.record(w, { status: 200, text: "Hello" }), { changed: false, back: true });
+  assert.equal(w.unseen, true);
+  assert.equal(w.versions.length, 1);
+});
+
+test("very long pages are cut, versions keep where they were fetched from, and missing versions say so", () => {
+  const cd = {};
+  const { watch: w } = P.add(cd, { url: "https://example.com/long" });
+  P.record(w, { status: 200, text: "x".repeat(P.MAX_TEXT + 50), title: "t".repeat(400), finalUrl: "https://example.com/long?r=1" });
+  assert.equal(w.versions[0].text.length, P.MAX_TEXT);
+  assert.equal(w.versions[0].title.length, 300);
+  assert.match(P.versionPage(w, 0), /^Web page: https:\/\/example\.com\/long\?r=1/);
+  assert.match(P.versionPage(w, 0), /from server IP unknown\nSHA-256 of the page as sent: not recorded/);
+  assert.equal(P.versionPage(w, 5), "");
+  assert.equal(P.changes(w), null, "one version has nothing to compare");
+});
+
+test("comments, hidden blocks and line breaks in the HTML", () => {
+  assert.equal(P.textOf("<!-- secret --><noscript>enable js</noscript>a<br>b<template>x</template><li>c</li>&unknown; &#x41;"), "a\nb\nc\n&unknown; A");
+  assert.equal(P.textOf(null), "");
+  assert.notEqual(P.comparable("Posted 3 minutes ago\nI paid"), P.comparable("Posted 3 minutes ago\nI never paid"));
+  assert.equal(P.comparable("Updated 2 hours ago"), P.comparable("Updated 5 hours ago"));
+});
