@@ -250,10 +250,13 @@
    * `nativeTools: false` (a provider that can't take tools) the tools are described in the prompt and the model
    * replies with one JSON object per step, {"tool": …, "args": {…}}, instead of tool calls.
    */
-  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true }) {
+  // extraTools: more tools in the same { type: "function", function } form, answered by runExtra(name, args);
+  // describeExtra(name, args) gives their progress line.
+  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true, extraTools = [], runExtra = null, describeExtra = null }) {
     const seen = new Map();
     const answerTool = fn(answer.name, answer.description, answer.schema.properties, answer.schema.required || Object.keys(answer.schema.properties));
-    const tools = [...TOOLS, answerTool];
+    const extraNames = new Set(extraTools.map(t => t.function.name));
+    const tools = [...TOOLS, ...extraTools, answerTool];
     const opening = [user, "", "Documents in the case:", JSON.stringify(list(caseData))];
     if (seed && seed.length) opening.push("", `Pages that mention it most (a start, not the only place to look): ${seed.join(", ")}`);
     const asJson = nativeTools ? "" : [
@@ -288,8 +291,11 @@
         const args = parseArgs(c.function && c.function.arguments);
         if (name === answer.name) return { answer: args, read: [...seen.values()], steps };
         steps++;
-        if (onStep) onStep(describe(name, args), name, args);
-        const result = runTool(caseData, name, args, seen);
+        const extra = extraNames.has(name) && runExtra;
+        if (onStep) onStep(extra && describeExtra ? describeExtra(name, args) : describe(name, args), name, args);
+        let result;
+        try { result = extra ? runExtra(name, args) : runTool(caseData, name, args, seen); }
+        catch (err) { result = { error: err.message || String(err) }; }
         if (c.viaText) messages.push({ role: "user", content: `Result of ${name}:\n${JSON.stringify(result)}` });
         else messages.push({ role: "tool", tool_call_id: c.id || `call_${steps}`, content: JSON.stringify(result) });
       }
