@@ -305,7 +305,7 @@
 
   // --- Withholding privileged documents -----------------------------------------------------------
 
-  const PRIVILEGE_BASES = ["Attorney-client privilege", "Work product", "Attorney-client privilege; work product", "Joint defense / common interest", "Other"];
+  const PRIVILEGE_BASES = ["Attorney-client privilege", "Work product", "Attorney-client privilege; work product", "Joint defense / common interest", "Personal identifiers (privacy rule)", "Other"];
 
   /**
    * An exhibit's privilege claim, or null when it is produced:

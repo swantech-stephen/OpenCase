@@ -86,6 +86,8 @@
     "Their answers and testimony against the evidence": "Sus respuestas y testimonios frente a las pruebas",
     "Privilege check": "Revisión de privilegios",
     "Flag documents that may be privileged": "Marcar documentos que pueden ser privilegiados",
+    "Find personal info": "Buscar datos personales",
+    "Black out SSNs, birth dates and account numbers": "Tachar números de Seguro Social, fechas de nacimiento y números de cuenta",
     "Their production": "Lo que ellos entregaron",
     "What they produced for our requests; deficiency letter": "Lo que entregaron para nuestras solicitudes; carta de deficiencias",
     "Free Law Project tools": "Herramientas de Free Law Project",
