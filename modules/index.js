@@ -61,6 +61,7 @@ import "./open-mock-trial-full.js";
 import "./open-mock-trial-you.js";
 import "./jury-selection.js";
 import "./open-jury-selection.js";
+import "./model-json.js";
 import "./extract-first-jsonobject.js";
 import "./fetch-cloud-case-payload.js";
 import "./filed-badge.js";
