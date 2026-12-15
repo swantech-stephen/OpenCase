@@ -1,0 +1,24 @@
+/* Witness statements (#364) */
+.ws { width: min(760px, 88vw); max-width: 100%; display: grid; gap: 12px; }
+.ws .field-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.ws-status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ws-badge { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 0.9em; }
+.ws-badge.is-sent { background: var(--surface-2); }
+.ws-badge.is-signed { border-color: var(--success, #067647); color: var(--success, #067647); font-weight: 600; }
+.ws-upload { cursor: pointer; }
+.ws-section > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.ws-questions, .ws-paragraphs { display: grid; gap: 10px; padding-left: 24px; margin: 8px 0; }
+.ws-questions li, .ws-paragraphs li { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: start; }
+.ws-q, .ws-links { grid-column: 1 / -1; }
+.ws-links { font-size: 0.85em; color: var(--text-muted); }
+.ws-paragraphs .ws-links { grid-column: 1; }
+.ws-add, .ws-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ws-add .field-input { flex: 1 1 220px; width: auto; }
+.ws-sworn { font-size: 0.9em; }
+.ws-unchecked { display: block; color: var(--warning, #b54708); }
+.ws-pick { display: grid; gap: 8px; min-width: min(420px, 80vw); }
+.ws-pick .btn { justify-content: space-between; display: flex; }
+.ws-questions, .ws-paragraphs { list-style: none; padding-left: 0; }
+.ws-paragraphs li { grid-template-columns: auto 1fr auto; }
+.ws-paragraphs .ws-links { grid-column: 2; }
+.ws-n { font-weight: 600; padding-top: 6px; }
