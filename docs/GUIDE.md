@@ -698,3 +698,14 @@ The list on the left shows how many things each exhibit still needs. The chat ag
 **File → App notifications** turns on reminders on that device: deadlines 7, 3 and 1 days ahead, new docket entries, and subagent work finishing while OpenCase is in the background. They come from the device itself; no push service is used.
 
 Browsers only install a page or show notifications from a secure address: `localhost` on the computer running OpenCase, or an `https` address. A phone reaching OpenCase over the Wi-Fi address (`http://192.168…`) can still use it in the browser, but can't install it. Signing out removes the offline copy.
+
+## Location history
+
+**Evidence → Import location history** reads Google Takeout's Location History (`Records.json`, a Semantic Location History month, or the whole Takeout `.zip`), the Timeline export from Google Maps on the phone (Settings → Location → Timeline → Export), or a GPX or KML track.
+
+- Pick the dates (the chronology's dates plus 45 days either side to start) and, if you like, a place name. The visits in those dates become one exhibit with a page per day, and the file is kept as the original with its fingerprint.
+- Tick visits to add them to the chronology; each fact cites the page for its day, like `#[Exhibit 7, Pg 3]`.
+- **Map** shows the places as small purple dots, and lists **Location history disagrees**: facts with a Location that the history puts somewhere else that day (or within an hour, if the fact has a time).
+- The chat agent can list visits, check the chronology against them, and add visits as facts.
+
+Location history shows where a phone reported being, not who was holding it. Check it against the other evidence before you rely on it.

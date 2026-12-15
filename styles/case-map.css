@@ -22,3 +22,5 @@ body.case-map-open { overflow: hidden; }
 .case-map .map-pin.is-current { outline: 3px solid #b3261e; }
 .case-map .map-popup button { margin-top: 6px; }
 @media (max-width: 720px) { .case-map .map-body { flex-direction: column; } .case-map .map-side { width: auto; max-height: 40vh; border-left: 0; border-top: 1px solid var(--border); } }
+.case-map .map-dot.is-place { background: #5b3a8a; }
+.case-map .map-history-note { font-size: 0.85rem; margin: 0.5rem 0; }
