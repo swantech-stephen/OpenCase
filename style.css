@@ -337,6 +337,7 @@
 @import "./styles/phone-layout.css";
 @import "./styles/ai-bench.css";
 @import "./styles/phone-search.css";
+@import "./styles/mailbox-import.css";
 @import "./styles/situations.css";
 @import "./styles/language.css";
 @import "./styles/doc-compare.css";
