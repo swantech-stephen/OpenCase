@@ -2182,6 +2182,79 @@ app.get('/api/docket/document', requireAuth, async (req, res) => {
   } finally { clearTimeout(timer); }
 });
 
+// Court forms (issue #311): read a fillable PDF's fields, fill it, and check its link for a newer version.
+// The blank form is kept as an original (POST /api/originals, or downloaded here from a link).
+let courtFormsPdfModule = null;
+function courtFormsPdf() {
+  if (!courtFormsPdfModule) {
+    try { courtFormsPdfModule = require('./modules/court-forms-pdf'); }
+    catch (err) { if (err.code === 'MODULE_NOT_FOUND') return null; throw err; }
+  }
+  return courtFormsPdfModule;
+}
+const COURT_FORM_MAX_BYTES = 25 * 1024 * 1024;
+async function courtFormBytes(req) {
+  const paths = originalPaths(req.caseOwnerId, String((req.body || {}).originalId || ''));
+  if (!paths) return null;
+  return fs.promises.readFile(paths.data).catch(() => null);
+}
+/** Downloads a form from an https link: { bytes, sha256, name } */
+async function downloadCourtForm(url) {
+  let u;
+  try { u = new URL(String(url || '')); } catch { throw Object.assign(new Error('That is not a web address.'), { status: 400 }); }
+  if (u.protocol !== 'https:') throw Object.assign(new Error('Only https:// links can be used.'), { status: 400 });
+  const r = await fetch(u.href, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw Object.assign(new Error(`The court's site answered HTTP ${r.status}.`), { status: 502 });
+  const bytes = Buffer.from(await r.arrayBuffer());
+  if (bytes.length > COURT_FORM_MAX_BYTES) throw Object.assign(new Error('That file is larger than 25 MB.'), { status: 413 });
+  if (bytes.slice(0, 5).toString('latin1') !== '%PDF-') throw Object.assign(new Error("That link isn't a PDF."), { status: 415 });
+  const name = cleanFileName(decodeURIComponent(u.pathname.split('/').pop() || 'form.pdf')) || 'form.pdf';
+  return { bytes, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), name: /\.pdf$/i.test(name) ? name : `${name}.pdf` };
+}
+app.post('/api/court-forms/fields', requireAuth, caseTarget, smallJson, async (req, res) => {
+  const P = courtFormsPdf();
+  if (!P) return res.status(503).json({ error: 'Court forms need the pdf-lib package. Run npm install, then restart.' });
+  const bytes = await courtFormBytes(req);
+  if (!bytes) return res.status(404).json({ error: 'The form file was not found.' });
+  try {
+    const out = await P.readFields(bytes);
+    if (!out.fields.length) return res.status(422).json({ error: "This PDF has no fillable fields. Look for the court's fillable version of the form." });
+    res.json(out);
+  } catch (err) { res.status(422).json({ error: `Couldn't read the form: ${err.message}` }); }
+});
+app.post('/api/court-forms/fill', requireAuth, caseTarget, express.json({ limit: '2mb' }), async (req, res) => {
+  const P = courtFormsPdf();
+  if (!P) return res.status(503).json({ error: 'Court forms need the pdf-lib package. Run npm install, then restart.' });
+  const bytes = await courtFormBytes(req);
+  if (!bytes) return res.status(404).json({ error: 'The form file was not found.' });
+  try {
+    const out = await P.fill(bytes, req.body.values || {}, { flatten: !!req.body.flatten });
+    res.set({ 'Content-Type': 'application/pdf', 'X-Skipped-Fields': encodeURIComponent(JSON.stringify(out.skipped)), 'Cache-Control': 'no-store' });
+    res.send(Buffer.from(out.bytes));
+  } catch (err) { res.status(422).json({ error: `Couldn't fill the form: ${err.message}` }); }
+});
+// Downloads a form from its link and keeps it as an original, like an upload
+app.post('/api/court-forms/download', requireAuth, caseTarget, smallJson, async (req, res) => {
+  if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add files to it.' });
+  try {
+    const got = await downloadCourtForm(req.body.url);
+    const id = crypto.randomUUID();
+    const paths = originalPaths(req.caseOwnerId, id);
+    await fs.promises.mkdir(paths.dir, { recursive: true });
+    const original = { id, name: got.name, type: 'application/pdf', size: got.bytes.length, sha256: got.sha256, lastModified: null, uploadedAt: new Date().toISOString() };
+    await fs.promises.writeFile(paths.data, got.bytes);
+    await fs.promises.writeFile(paths.meta, JSON.stringify(original));
+    res.json({ original });
+  } catch (err) { res.status(err.status || 502).json({ error: err.status ? err.message : `Couldn't download the form: ${err.message}` }); }
+});
+// Fetches the form's link again and returns its SHA-256, so the page can tell whether the court published a new version
+app.post('/api/court-forms/check', requireAuth, smallJson, async (req, res) => {
+  try {
+    const got = await downloadCourtForm(req.body.url);
+    res.json({ sha256: got.sha256, checkedAt: new Date().toISOString() });
+  } catch (err) { res.status(err.status || 502).json({ error: err.status ? err.message : `Couldn't reach the form's link: ${err.message}` }); }
+});
+
 // Filing package (issue #219): the document rendered by the server's Chromium (searchable text, its headings as
 // bookmarks), a cover sheet and the pages of each exhibit, page numbers, PDF/A-2b metadata, split under the size limit.
 // Loaded on first use, so the server still starts when pdf-lib isn't installed yet (only Prepare for filing needs it)

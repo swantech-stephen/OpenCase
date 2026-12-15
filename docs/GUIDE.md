@@ -520,6 +520,18 @@ A demonstrative only illustrates evidence already in the record; the court decid
 - **Build cards** makes three cards: your argument (a headline, the points with citations, and what you're asking the judge for), the questions the judge is likely to ask with short answers, and the exhibits to have ready.
 - Every citation must point to a real page in your case; any that don't are removed and counted. The cards are saved with the case.
 - **Print** prints the cards to take to court.
+## Court forms
+
+**New document → Court forms (fillable PDFs)** keeps your court's own forms with the case: civil cover sheets, summonses, financial affidavits, fee waivers, notices of hearing. Get the form from your court's or state's official website; OpenCase doesn't choose forms for you.
+
+- **Add a form:** pick the PDF you downloaded, or paste the https:// link to it and press Download. OpenCase records where it came from, the date and its SHA-256 fingerprint.
+- **Fill:** fields whose names match the case details (parties, case number, court, county, your name, address, phone and email) are filled in from the case and say so. A plain "Date" field gets today's date. Everything else is marked **fill in**. Check boxes are never ticked for you.
+- **Save draft** keeps what you typed with the case. **Save filled PDF** downloads the filled form; tick **Flatten** if your court wants forms that can't be edited.
+- **Check for a newer version** downloads the form's link again. If the court's file changed, the form is marked **Newer version published**: download it again before filing.
+- The chat agent can read a form's fields and save values into its draft. You save the PDF yourself.
+
+Only PDFs with fillable fields can be filled. For a scanned or flat form, look for the court's fillable version.
+
 ## Motion builder
 
 **Motions & trial → Motion builder** drafts a motion to compel, to dismiss, in limine, or for summary judgment from your case. Every fact in it cites a page in the case (citations that point at nothing are left out), and it may only cite the rules and statutes in your law library for that motion; any other law the AI writes is listed for you to check. The citation check runs on the draft, which opens in the editor. The agent can do the same with `draft_motion`. Always read and fix the draft before you file it.
