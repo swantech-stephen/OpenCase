@@ -21,6 +21,7 @@
   // Field-name patterns, tried in order. Field names in court PDFs look like "Plaintiff", "CaseNo", "Petitioner Name",
   // "topmostSubform[0].Page1[0].CaseNumber[0]" or "Attorney or Party Without Attorney Name". The first match wins.
   const RULES = [
+    ["", /^(court|clerk)('?s)?[ _-]*(address|street|city|zip|phone|tel|e-?mail|fax|date|time|room|hours)/i],
     // Another party's address, phone or email isn't in the case details: leave it for the person
     ["", /(plaintiff|defendant|petitioner|respondent|opposing|other[ _-]?party).*(addr|phone|tel|e-?mail|city|zip|street)/i],
     // A party's lawyer isn't the party: "Plaintiff's attorney" is left for the person
@@ -72,13 +73,23 @@
     oregon: "OR", pennsylvania: "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN", texas: "TX",
     utah: "UT", vermont: "VT", virginia: "VA", washington: "WA", "west virginia": "WV", wisconsin: "WI", wyoming: "WY" };
 
+  const ABBRS = new Set(Object.values(STATES));
   /** "123 Main St\nAtlanta, GA 30303", "123 Main St, Atlanta, GA 30303" or "…Atlanta, Georgia 30303" → { street, city, state, zip } */
   function splitAddress(address) {
     const lines = str(address).split(/\n|;/).map(s => s.trim()).filter(Boolean);
     const out = { street: str(address).trim(), city: "", state: "", zip: "" };
     const last = lines[lines.length - 1] || "";
-    const m = last.match(/^(.*?),?\s+([A-Za-z][A-Za-z .]*?)\.?\s+(\d{5}(?:-\d{4})?)$/);
-    const st = m && (/^[A-Z]{2}$/.test(m[2]) ? m[2] : STATES[m[2].toLowerCase().replace(/\s+/g, " ").trim()]);
+    // "<city>[,] <state> <zip>": the state is the last one to three words before the ZIP code ("West Virginia" before "Virginia")
+    let m = null, st = "";
+    const zm = last.match(/^(.*?)[\s,]+(\d{5}(?:-\d{4})?)$/);
+    if (zm) {
+      const words = zm[1].replace(/\.$/, "").split(/\s+/);
+      for (let k = Math.min(3, words.length); k >= 1 && !st; k--) {
+        const cand = words.slice(-k).join(" ").replace(/[.,]/g, "").trim();
+        const code = /^[A-Za-z]{2}$/.test(cand) && ABBRS.has(cand.toUpperCase()) ? cand.toUpperCase() : STATES[cand.toLowerCase()];
+        if (code) { st = code; m = [null, words.slice(0, -k).join(" "), code, zm[2]]; }
+      }
+    }
     if (m && st) {
       let city = m[1].replace(/,$/, "").trim(), street = lines.slice(0, -1).join(", ");
       // All on one line: the street is everything before the city's comma
@@ -95,7 +106,7 @@
   function caseValues(caseData, { today = new Date() } = {}) {
     const info = (caseData && caseData.caseInfo) || {};
     const j = Jurisdictions && Jurisdictions.forInfo ? Jurisdictions.forInfo(info) : null;
-    const weAreDefendant = caseData && caseData.partyRole === "DEFENDANT";
+    const weAreDefendant = !!caseData && str(caseData.partyRole).toUpperCase() === "DEFENDANT";
     const party = weAreDefendant ? info.defendant : info.plaintiff;
     const self = info.filingParty === "SELF" || !str(info.counselName).trim();
     const addr = splitAddress(info.filerAddress);

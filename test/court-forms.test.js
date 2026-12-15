@@ -89,3 +89,20 @@ test("addresses on one line or with the state spelled out are split", () => {
   assert.deepStrictEqual(CourtForms.splitAddress("Apt 4, 12 Oak Rd, New York, New York 10001"), { street: "Apt 4, 12 Oak Rd", city: "New York", state: "NY", zip: "10001" });
   assert.deepStrictEqual(CourtForms.splitAddress("PO Box 5"), { street: "PO Box 5", city: "", state: "", zip: "" });
 });
+
+test("addresses split when the state has no comma before it, a city has two words, or the state is spelled out", () => {
+  assert.deepStrictEqual(CourtForms.splitAddress("12 Oak Rd\nPeachtree City GA 30269"), { street: "12 Oak Rd", city: "Peachtree City", state: "GA", zip: "30269" });
+  assert.deepStrictEqual(CourtForms.splitAddress("1 A St, Kansas City, MO 64101"), { street: "1 A St", city: "Kansas City", state: "MO", zip: "64101" });
+  assert.deepStrictEqual(CourtForms.splitAddress("9 B Ave\nCharleston, West Virginia 25301"), { street: "9 B Ave", city: "Charleston", state: "WV", zip: "25301" });
+});
+
+test("the court's own address, phone and date boxes are left for the person, not filled with the filer's", () => {
+  ["Court Address", "Court Phone", "Clerk Phone", "Court Date", "CourtStreet"].forEach(name => assert.strictEqual(CourtForms.guessKey(name), "", name));
+  assert.strictEqual(CourtForms.guessKey("Court Name"), "court");
+});
+
+test("a defendant's own name fills the form whatever case the role is stored in", () => {
+  const values = CourtForms.caseValues({ partyRole: "defendant", caseInfo: { plaintiff: "Ann Lee", defendant: "Bo Diaz", filingParty: "SELF" } });
+  assert.strictEqual(values.filerName, "Bo Diaz");
+  assert.strictEqual(values.opposingName, "Ann Lee");
+});
