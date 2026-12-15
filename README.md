@@ -135,6 +135,7 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 - **Phone upload**: scan a QR code and photos from your phone become evidence
 - **Work together** with co-counsel or a helper, with comments and a record of who changed what
 - **Light and dark** themes, works on a phone
+- **Privacy & network**: see every outside host OpenCase talked to and why, and an **offline** switch that keeps everything on your computer and your network (a local AI model keeps working)
 
 ![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
 
