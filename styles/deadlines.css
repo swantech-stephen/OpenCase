@@ -43,3 +43,9 @@
 .deadlines-steps { margin: 6px 0; padding-left: 20px; font-size: 0.9em; }
 .deadlines-warning { margin: 4px 0; color: #c0392b; font-size: 0.9em; }
 .deadlines-item-head .deadline-left { white-space: normal; text-align: right; }
+#workspace .deadline-row > * { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  #workspace .deadline-row { grid-template-columns: minmax(0, 1fr) auto; }
+  #workspace .deadline-row .deadline-rule { grid-column: 1 / -1; }
+  #workspace .deadline-row .deadline-title { grid-column: 1 / -1; order: -1; font-weight: 600; }
+}
