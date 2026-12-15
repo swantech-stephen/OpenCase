@@ -320,6 +320,15 @@ The **Security** button at the top (accounts only):
 An administrator can require two-factor sign-in for every account on the Admin page. A server can also encrypt saved cases at rest (`CASE_ENCRYPTION`, see docs/DEVELOPMENT.md).
 
 
+## Privacy & network
+
+The **Online / Offline** badge at the top opens **Privacy & network**.
+
+- **Connections this session:** every outside host OpenCase talked to, why (AI, case law, public records, web capture, page libraries), how many requests, and how much was sent and received. Requests to this computer and your local network are listed separately.
+- **Offline mode:** OpenCase connects only to this computer and your local network. A local AI model keeps working, including LM Studio on another PC on your network. Cloud AI, case law search, public records, docket watch, web capture and judge research are switched off, and anything that tries to go out is blocked and listed. The setting is remembered when OpenCase restarts.
+- Only someone at the computer OpenCase runs on, or an admin, can change it.
+- The PDF, Word and zip readers load from the internet when the page opens. In offline mode they still load from your browser's cache if you've opened OpenCase before.
+
 ## Their production
 
 **Evidence → Their production** tracks the documents the other side produces for our requests for production:

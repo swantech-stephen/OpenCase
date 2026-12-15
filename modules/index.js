@@ -84,6 +84,8 @@ import "./status-badge.js";
 import "./stream-to-container.js";
 import "./value-was.js";
 import "./globals.js";
+import "./network-log.js";
+import "./privacy-network.js";
 import "./accept-draft.js";
 import "./action-group-html.js";
 import "./deemed-admitted-group-html.js";
