@@ -47,14 +47,23 @@
   }
 
   /** The names to look for: the name, its aliases, and the last name when it is distinctive enough */
-  function needles(person) {
+  const SURNAME_STOP = new Set("jr sr ii iii iv esq md phd the and llc inc corp company group bank city county state office department".split(" "));
+  function needles(person, caseData) {
     const names = [person.name, ...(person.aliases || [])].map(norm).filter(n => n.length >= 3);
+    // "Carol Diaz" is also "Diaz" (Ms. Diaz, DIAZ:) and "Diaz Carol" (Diaz, Carol), unless the case has another Diaz
+    const words = norm(person.name).split(" ").filter(w => !SURNAME_STOP.has(w));
+    if (words.length >= 2 && !person.organization && !/\b(llc|inc|corp|co|company|ltd|lp|llp|pc|pa|bank|city|county|state)\b/.test(norm(person.name))) {
+      const last = words[words.length - 1];
+      const shared = caseData && kept(caseData).some(p => p !== person && p.id !== person.id && norm(p.name).split(" ").includes(last));
+      if (last.length >= 4 && !shared) names.push(last);
+      names.push(`${last} ${words.slice(0, -1).join(" ")}`);
+    }
     return [...new Set(names)];
   }
   const mentionsText = (text, words) => { const t = ` ${norm(text)} `; return words.some(w => t.includes(` ${w} `)); };
 
   function mentions(caseData, person) {
-    const words = needles(person);
+    const words = needles(person, caseData);
     const out = { exhibits: [], events: [], discovery: [] };
     if (!words.length) return out;
     docs().exhibits(caseData).forEach(ex => {

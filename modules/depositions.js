@@ -131,7 +131,7 @@
     const facts = m.events.map(e => ({ ...e, status: str((caseData.timeline || [])[e.number - 1] && caseData.timeline[e.number - 1].status) }));
     const rank = s => (s === "Denied" ? 0 : s === "Objection" ? 1 : s === "Pending" || !s ? 2 : 3);
     facts.sort((a, b) => rank(a.status) - rank(b.status) || a.number - b.number);
-    const words = P.needles(person);
+    const words = P.needles(person, caseData);
     const testimony = [];
     transcripts(caseData).forEach(ex => {
       const own = words.some(w => ` ${str(ex.deposition.witness).toLowerCase().replace(/[^a-z0-9]+/g, " ")} `.includes(` ${w} `));
