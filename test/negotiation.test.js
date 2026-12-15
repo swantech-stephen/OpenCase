@@ -56,3 +56,13 @@ test("reads the offer, not a side figure, and understands millions", () => {
   assert.equal(N.offerIn("2 million dollars"), 200000000);
   assert.equal(N.offerIn("We can wait 5 days"), null);
 });
+
+test("an offer written with a dollar sign, commas or 'k' is read, and the outcome in any case", () => {
+  assert.strictEqual(N.normalizeReply({ reply: "We can do", offer: "$25,000", outcome: "Continue" }).offer, 2500000);
+  assert.strictEqual(N.normalizeReply({ reply: "x", offer: "$12,500.50", outcome: "continue" }).offer, 1250050);
+  assert.strictEqual(N.normalizeReply({ reply: "x", offer: "30k", outcome: "continue" }).offer, 3000000);
+  assert.strictEqual(N.normalizeReply({ reply: "x", offer: "none", outcome: "continue" }).offer, null);
+  assert.strictEqual(N.normalizeReply({ reply: "x", offer: 0, outcome: "Accepted" }).outcome, "accepted");
+  assert.strictEqual(N.normalizeReply({ reply: "x", offer: 0, outcome: "Walked away" }).outcome, "walked_away");
+  assert.strictEqual(N.normalizeReply('{"reply": "Fine.", "offer": 5000, "outcome": "accepted"}').offer, 500000);
+});
