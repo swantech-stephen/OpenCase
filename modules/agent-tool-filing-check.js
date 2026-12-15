@@ -23,7 +23,7 @@
       let applied = 0;
       if (args.accept_fixes && fixes.length) {
         const claim = ctx.claimEdit();
-        if (claim && claim.error) return ctx.fail(claim.error);
+        if (claim) return ctx.fail(claim);
         applied = fixes.filter(f => acceptFilingFinding(f, { quiet: true })).length;
         if (applied) { saveCaseState(); renderAll(); }
       }

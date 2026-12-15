@@ -17,7 +17,7 @@ AgentTools.register({
   run: async (args, ctx) => {
     let facts;
     try { facts = await splitStoryIntoFacts(args.story, { outside: ctx.inPool }); } catch (err) { return ctx.fail(err.message); }
-    if (args.accept && facts.length) { ctx.claimEdit(); addStoryFacts(facts); }
+    if (args.accept && facts.length) { { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); } addStoryFacts(facts); }
     return { result: { facts, added: !!(args.accept && facts.length) }, step: `${args.accept ? "Added" : "Found"} ${facts.length} fact${facts.length === 1 ? "" : "s"} in the story` };
   }
 });

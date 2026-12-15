@@ -32,7 +32,7 @@
       if (s.running) return ctx.fail("The phone search is still running.");
       const strong = [...s.suggestions, ...s.photos].filter(x => x.strength === "strong");
       if (!strong.length) return ctx.fail("No suggestion is marked strong.");
-      const blocked = ctx.claimEdit(); if (blocked && (blocked.error || typeof blocked === "string")) return ctx.fail(blocked.error || blocked);
+      const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
       strong.forEach(x => { x.checked = true; });
       const added = await addPhoneSearchPicks({ only: strong });
       return { result: { added: added.map(e => e.id) }, step: { text: `Added ${added.length} item${added.length === 1 ? "" : "s"} from the phone` } };

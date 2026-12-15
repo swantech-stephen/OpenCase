@@ -49,3 +49,10 @@ test("a defendant's walk-away is crossed by going above it", () => {
   assert.equal(N.crossed(cd, s), true);
   assert.ok(JSON.stringify(N.replyMessages(cd, s)).includes("lawyer for Ann Lee"));
 });
+
+test("reads the offer, not a side figure, and understands millions", () => {
+  assert.equal(N.offerIn("My offer is $45,000, that's 5k more"), 4500000);
+  assert.equal(N.offerIn("$1.5 million"), 150000000);
+  assert.equal(N.offerIn("2 million dollars"), 200000000);
+  assert.equal(N.offerIn("We can wait 5 days"), null);
+});

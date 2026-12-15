@@ -113,15 +113,23 @@
   function paragraphs(pages) {
     const { full, pageAt } = joinPages(pages);
     const marker = /(^|\n)[ \t]*(?:¶\s*)?(\d{1,3})\.[ \t]+(?=\S)/g;
+    const found = [];
+    let m;
+    while ((m = marker.exec(full))) found.push({ number: Number(m[2]), start: m.index + m[1].length, textStart: m.index + m[0].length });
+    // Numbers go up by one. A skipped number (1, 2, 3, 5, 6: a typo in the complaint) is allowed when the count
+    // carries on from the new number, so one typo doesn't cut off the rest of the complaint.
     const marks = [];
     let expect = null;
-    let m;
-    while ((m = marker.exec(full))) {
-      const n = Number(m[2]);
-      if (expect === null ? n !== 1 : n !== expect) continue;
-      marks.push({ number: n, start: m.index + m[1].length, textStart: m.index + m[0].length });
+    found.forEach((f, i) => {
+      const n = f.number;
+      if (expect === null ? n !== 1 : n !== expect) {
+        if (expect === null || n <= expect || n > expect + 3) return;
+        if (found.some(g => g.number === expect && g.start > f.start)) return;       // the missing one comes later
+        if (!found.slice(i + 1).some(g => g.number === n + 1)) return;                 // nothing follows it
+      }
+      marks.push(f);
       expect = n + 1;
-    }
+    });
 
     let headingLines = headingsBefore(full.slice(0, marks.length ? marks[0].start : 0));
     const out = [];

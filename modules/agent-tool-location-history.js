@@ -31,7 +31,7 @@ AgentTools.register({
     const keys = new Set(args.keys || []);
     const picked = all.filter(v => keys.has(keyOf(v)));
     if (!picked.length) return ctx.fail("None of those keys match an imported visit. Use action 'visits' to get the keys.");
-    ctx.claimEdit();
+    { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
     for (const v of picked) caseData.timeline.push(LocationHistory.toFact(v, v.exhibit));
     saveCaseState();
     renderAll();

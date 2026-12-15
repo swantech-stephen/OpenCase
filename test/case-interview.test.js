@@ -93,3 +93,12 @@ test("skip, finish, restart and the transcript", () => {
   assert.equal(s.turns.length, 1);
   assert.equal(s.toCollect[0].done, true);
 });
+
+test("answers in other scripts and with accents still build suggestions", () => {
+  const cd = caseData();
+  CI.answer(cd, "2025年3月3日，王伟拿走了我的车。Señor Núñez lo vio.");
+  const r = CI.record(cd, { question: "?", why: "", topic: "", finished: false, unclear: [], evidence: [], damages: [],
+    facts: [{ date: "2025-03-03", event: "王伟拿走了我的车。", quote: "王伟拿走了我的车", source: "firsthand" }],
+    people: [{ name: "Señor Núñez", role: "Witness", how: "lo vio" }] });
+  assert.deepEqual(r.added.map(x => x.kind), ["fact", "person"]);
+});

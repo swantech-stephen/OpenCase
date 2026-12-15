@@ -233,7 +233,7 @@
 
   /** JSON in a text reply ("```json {…} ```" or bare), or null. */
   function jsonIn(text) {
-    const t = str(text).replace(/```(?:json)?/gi, "").trim();
+    const t = str(text).replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "").replace(/^[\s\S]*<\/(?:think|thinking|reasoning)>/i, "").replace(/```(?:json)?/gi, "").trim();
     const start = t.indexOf("{");
     const end = t.lastIndexOf("}");
     if (start < 0 || end <= start) return null;

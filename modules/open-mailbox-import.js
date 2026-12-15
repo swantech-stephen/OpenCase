@@ -9,7 +9,7 @@
 window.mailboxImport = null; // { files, emails, convs, profile, suggestions, running, done, jobs, failed, notes, stopped, adding, reading }
 
 const mbEsc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-const mbWhen = at => String(at || "").replace("T", " ").slice(0, 16);
+const mbWhen = at => { const s = String(at || ""); const z = s.match(/([+-]\d{2}:\d{2})$/); return s.replace("T", " ").slice(0, 16) + (z ? ` (UTC${z[1]})` : ""); };
 const MB_CHUNK = 16 * 1024 * 1024;
 const MB_TEXT = 20000; // characters of each email kept while choosing
 
@@ -44,7 +44,7 @@ window.readMailbox = async function readMailbox(files) {
       const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer());
       if (/\.msg$/i.test(file.name)) {
         const e = EmailFiles.parse(file.name, bytes);
-        state.emails.push({ from: e.from, to: e.to, cc: e.cc, date: e.date, subject: e.subject, text: String(e.text || "").slice(0, MB_TEXT), attachments: (e.attachments || []).map(a => a.name), messageId: "", references: [], inReplyTo: "", file, start, end, msg: true });
+        state.emails.push({ from: e.from, to: e.to, cc: e.cc, date: e.date, local: e.local || "", subject: e.subject, text: String(e.text || "").slice(0, MB_TEXT), attachments: (e.attachments || []).map(a => a.name), messageId: "", references: [], inReplyTo: "", file, start, end, msg: true });
       } else {
         const e = MailboxImport.readEmail(bytes, { file, start, end });
         e.text = String(e.text || "").slice(0, MB_TEXT);
@@ -187,7 +187,7 @@ window.renderMailboxPanel = function renderMailboxPanel() {
     const head = x.thread !== lastThread ? `<h4 class="mailbox-thread">${mbEsc((s.subjects || {})[x.thread] || "(no subject)")} <button type="button" class="btn btn-sm" onclick="mailboxTickThread('${mbEsc(x.thread)}')">Tick this conversation</button></h4>` : "";
     lastThread = x.thread;
     return `${head}<div class="phone-search-item mailbox-item ${x.strength}">
-      <label><input type="checkbox" ${x.checked ? "checked" : ""} onchange="mailboxTick(${i}, this.checked)"> <span class="muted">${mbEsc(mbWhen(x.e.date))}</span> <strong>${mbEsc(x.e.from)}</strong> → ${mbEsc(x.e.to)}${x.strength !== "listed" ? ` · <span class="phone-search-strength">${mbEsc(x.strength)}</span>` : ""}</label>
+      <label><input type="checkbox" ${x.checked ? "checked" : ""} onchange="mailboxTick(${i}, this.checked)"> <span class="muted">${mbEsc(mbWhen(x.e.local || x.e.date))}</span> <strong>${mbEsc(x.e.from)}</strong> → ${mbEsc(x.e.to)}${x.strength !== "listed" ? ` · <span class="phone-search-strength">${mbEsc(x.strength)}</span>` : ""}</label>
       <p><strong>${mbEsc(x.e.subject || "(no subject)")}</strong>${x.e.attachments.length ? ` <span class="muted">· ${x.e.attachments.length} attachment${x.e.attachments.length === 1 ? "" : "s"}</span>` : ""}</p>
       ${x.reason ? `<p>${mbEsc(x.reason)}</p>` : ""}
       ${x.privilege ? `<p class="mailbox-privilege" role="note">May be privileged: ${mbEsc(x.privilege)}. Check before producing it.</p>` : ""}

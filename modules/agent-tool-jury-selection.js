@@ -28,7 +28,7 @@
     guide: "add_voir_dire_questions adds questions to the seat chart; never ask about race, religion or other protected traits.",
     run: async (args, ctx) => {
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const added = [
         ...(args.standard ? JurySelection.addQuestions(caseData, JurySelection.STANDARD, "standard") : []),
         ...(args.from_mock_trial ? JurySelection.addQuestions(caseData, JurySelection.fromMockTrial(caseData), "mock trial") : []),
@@ -55,7 +55,7 @@
     guide: "record_juror saves a seat's notes, answers or strike; a strike needs a reason about the case, never a protected trait.",
     run: async (args, ctx) => {
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const j = JurySelection.setJuror(caseData, args.seat, args);
       if (!j) return ctx.fail(`There is no seat ${args.seat}.`);
       saveCaseState();

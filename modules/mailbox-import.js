@@ -65,7 +65,7 @@
     const e = emailFiles().parseEml(eml);
     const th = threadHeaders(eml);
     return {
-      ...extra, from: e.from, to: e.to, cc: e.cc, date: e.date, subject: e.subject, text: e.text,
+      ...extra, from: e.from, to: e.to, cc: e.cc, date: e.date, local: e.local || "", subject: e.subject, text: e.text,
       attachments: (e.attachments || []).map(a => a.name), size: bytes.length, ...th
     };
   }
@@ -130,7 +130,7 @@
     const kw = new Set(profile.keywords);
     const nameWords = profile.people.flatMap(p => p.names.map(norm)).filter(n => n.length >= 3);
     return convs.map(t => {
-      const emails = t.emails.filter(e => inRange(profile, e.date));
+      const emails = t.emails.filter(e => inRange(profile, e.local || e.date));
       const who = new Set(); let hits = 0;
       emails.forEach(e => {
         peopleIn(profile, e).forEach(n => who.add(n));
@@ -139,13 +139,13 @@
         body.split(" ").forEach(w => { if (kw.has(w)) hits++; });
       });
       const why = [who.size ? `with ${[...who].join(", ")}` : "", hits ? `${hits} mention${hits === 1 ? "" : "s"} of the case's people or words` : ""].filter(Boolean).join("; ");
-      return { id: t.id, subject: t.subject, count: emails.length, total: t.emails.length, first: emails[0] ? emails[0].date : "", last: emails.length ? emails[emails.length - 1].date : "", score: who.size * 50 + hits, why, picked: Boolean(who.size || hits >= 3) };
+      return { id: t.id, subject: t.subject, count: emails.length, total: t.emails.length, first: emails[0] ? emails[0].local || emails[0].date : "", last: emails.length ? emails[emails.length - 1].local || emails[emails.length - 1].date : "", score: who.size * 50 + hits, why, picked: Boolean(who.size || hits >= 3) };
     }).filter(r => r.count && (all || r.picked)).sort((a, b) => b.score - a.score || str(b.last).localeCompare(str(a.last)));
   }
 
   /** Emails in the ticked conversations and date range, cut into subagent-sized batches (numbered from 1) */
   function batchesOf(profile, convs, size = BATCH) {
-    const list = convs.flatMap(t => t.emails.filter(e => inRange(profile, e.date)).map(e => ({ thread: t.id, e })));
+    const list = convs.flatMap(t => t.emails.filter(e => inRange(profile, e.local || e.date)).map(e => ({ thread: t.id, e })));
     const out = [];
     for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size).map((x, j) => ({ n: i + j + 1, ...x })));
     return out;
@@ -162,8 +162,9 @@
 
   const SYSTEM = "You help a person organize their own email for their court case. You do not give legal advice. You only point out which emails relate to the case, so the person can decide what to keep as evidence. Be inclusive of anything that could matter (admissions, promises, threats, payments, dates, agreements, denials, notices, or anything about the case's people or events), but skip newsletters, ads and mail that has nothing to do with the case.";
 
-  const when = at => str(at).replace("T", " ").slice(0, 16);
-  const lineOf = x => `[${x.n}] ${when(x.e.date)}\nFrom: ${str(x.e.from)}\nTo: ${str(x.e.to)}${x.e.cc ? `\nCc: ${x.e.cc}` : ""}\nSubject: ${str(x.e.subject)}${x.e.attachments.length ? `\nAttachments: ${x.e.attachments.join(", ")}` : ""}\n${str(x.e.text).replace(/\n{3,}/g, "\n\n").slice(0, SNIPPET)}`;
+  // "2025-03-03T21:30-05:00" -> "2025-03-03 21:30 (UTC-05:00)": the sender's own clock, with its zone
+  const when = at => { const s = str(at); const z = s.match(/([+-]\d{2}:\d{2})$/); return s.replace("T", " ").slice(0, 16) + (z ? ` (UTC${z[1]})` : ""); };
+  const lineOf = x => `[${x.n}] ${when(x.e.local || x.e.date)}\nFrom: ${str(x.e.from)}\nTo: ${str(x.e.to)}${x.e.cc ? `\nCc: ${x.e.cc}` : ""}\nSubject: ${str(x.e.subject)}${x.e.attachments.length ? `\nAttachments: ${x.e.attachments.join(", ")}` : ""}\n${str(x.e.text).replace(/\n{3,}/g, "\n\n").slice(0, SNIPPET)}`;
 
   function batchMessages(profile, batch) {
     return [
@@ -200,7 +201,7 @@
 
   /** A file name for the kept email: date and subject */
   function fileName(e) {
-    const day = str(e.date).slice(0, 10) || "undated";
+    const day = str(e.local || e.date).slice(0, 10) || "undated";
     const subj = baseSubject(e.subject).replace(/[^\w .,'()&-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 70) || "email";
     return `${day} ${subj}.eml`;
   }

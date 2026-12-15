@@ -428,6 +428,7 @@
 
   /** People who can be called as witnesses: everyone in People except counsel, plus the parties from the case details */
   const ALIAS = /^(?:a\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|fka|formerly known as|d\.?\s*\/?\s*b\.?\s*\/?\s*a\.?|dba|doing business as|n\.?\s*\/?\s*k\.?\s*\/?\s*a\.?|nka|now known as)\b\.?[\s:]*/i;
+  const BUSINESS = /^(?:inc|llc|l\.l\.c|llp|lp|l\.p|ltd|co|corp|corporation|company|pc|p\.c|pllc|n\.a)\.?$/i;
   const SUFFIX = /^(?:jr|sr|ii|iii|iv|v|esq|inc|llc|l\.l\.c|llp|lp|l\.p|ltd|co|corp|corporation|company|pc|p\.c|pllc|n\.a|md|m\.d|phd)\.?$/i;
 
   /**
@@ -439,10 +440,27 @@
     const parties = [];
     str(raw).split(/\s*;\s*/).forEach(group => {
       let current = null, aliasing = false;
-      group.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).map(t => clean(t).replace(/\.$/, (m, i, w) => SUFFIX.test(w) ? m : "")).filter(Boolean).forEach(tok => {
+      // Tokens with the separator before each: "," keeps listing aliases after an a/k/a; "and" / "&" starts a new party
+      const parts = group.split(/(\s*,\s*|\s+and\s+|\s*&\s*)/i);
+      const toks = [];
+      for (let i = 0; i < parts.length; i += 2) {
+        const tok = clean(parts[i]).replace(/\.$/, (m, at, w) => SUFFIX.test(w.split(/\s+/).pop()) ? m : "");
+        if (!tok) continue;
+        const sep = i ? (/,/.test(parts[i - 1]) ? "," : "and") : "";
+        // "Smith & Wesson Inc." and "Johnson and Johnson, Inc." are one company: join when a business suffix follows
+        const prev = toks[toks.length - 1];
+        const next = clean(parts[i + 2] || "");
+        if (prev && sep === "and" && !prev.alias && (BUSINESS.test(tok.split(/\s+/).pop()) || (/,/.test(parts[i + 1] || "") && BUSINESS.test(next)))) {
+          prev.text += ` ${/&/.test(parts[i - 1]) ? "&" : "and"} ${tok}`;
+          continue;
+        }
+        toks.push({ text: tok, sep, alias: ALIAS.test(tok) });
+      }
+      toks.forEach(({ text, sep }) => {
+        if (sep === "and") aliasing = false;
         // "John Smith a/k/a Moniker" with no comma: split it
-        const inline = tok.match(/^(.*?)\s+((?:a\.?\s*\/?\s*k\.?\s*\/?\s*a|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a|fka|d\.?\s*\/?\s*b\.?\s*\/?\s*a|dba|n\.?\s*\/?\s*k\.?\s*\/?\s*a|nka)\b\.?.*)$/i);
-        if (inline && inline[1]) { handle(inline[1]); handle(inline[2]); } else handle(tok);
+        const inline = text.match(/^(.*?)\s+((?:a\.?\s*\/?\s*k\.?\s*\/?\s*a|aka|also known as|f\.?\s*\/?\s*k\.?\s*\/?\s*a|fka|d\.?\s*\/?\s*b\.?\s*\/?\s*a|dba|n\.?\s*\/?\s*k\.?\s*\/?\s*a|nka)\b\.?.*)$/i);
+        if (inline && inline[1]) { handle(inline[1]); handle(inline[2]); } else handle(text);
       });
       function handle(tok) {
         if (ALIAS.test(tok)) {

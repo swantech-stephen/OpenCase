@@ -55,13 +55,28 @@
 
   const find = (caseData, id) => sessions(caseData).find(s => s.id === id) || null;
 
-  /** The dollar figure in what the person said, if any: "$40,000", "40k", "forty thousand" is left to the AI */
+  /** The dollar figure in what the person said, in cents, if any: "$40,000", "40k", "$1.5 million", "2 million dollars".
+   *  With several figures, the one right after offer/propose/settle/counter/accept/pay wins, else the first.
+   *  Words ("forty thousand") are left to the AI. */
+  const SCALE = { k: 1e3, thousand: 1e3, m: 1e6, mm: 1e6, million: 1e6 };
   function offerIn(text) {
     const t = str(text);
-    const k = /\$?\s?(\d+(?:\.\d+)?)\s?k\b/i.exec(t);
-    if (k) return Math.round(Number(k[1]) * 100000);
-    const m = /\$\s?\d[\d,]*(?:\.\d{1,2})?/.exec(t);
-    return m ? D().parseAmount(m[0]) : null;
+    const re = /(\$\s?)?(\d[\d,]*(?:\.\d+)?)\s?(k|thousand|mm|m|million)?\b(\s?dollars|\s?bucks)?/gi;
+    const found = [];
+    let m;
+    while ((m = re.exec(t))) {
+      const [all, dollar, num, scale, word] = m;
+      if (!dollar && !scale && !word) continue;          // a bare number ("5 days", "No. 3") isn't money
+      if (!dollar && scale && /^m$/i.test(scale) && !word) continue; // "5 m" is more likely metres or minutes
+      const n = Number(num.replace(/,/g, ""));
+      if (!Number.isFinite(n) || n <= 0) continue;
+      const value = Math.round(n * (scale ? SCALE[scale.toLowerCase()] : 1) * 100);
+      found.push({ at: m.index, end: m.index + all.length, value });
+    }
+    if (!found.length) return null;
+    const cue = /\b(offer(?:ing)?|propos(?:e|ing)|settle(?:ment)?|counter(?:offer)?|accept|take|pay|do|at)\b[^$\d]{0,24}$/i;
+    const cued = found.find(f => cue.test(t.slice(Math.max(0, f.at - 40), f.at)));
+    return (cued || found[0]).value;
   }
 
   function say(session, who, text, offer = null) {

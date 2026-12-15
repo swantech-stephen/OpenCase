@@ -36,7 +36,7 @@ AgentTools.register({
       return { result: { nextQuestion: r.question, toPinDown: r.why, finished: r.finished, suggested: r.added.map(brief) },
         step: `Interview: ${r.added.length} suggestion${r.added.length === 1 ? "" : "s"} from the answer` };
     }
-    if (!ctx.claimEdit()) return ctx.fail("The limit on changes for this message is reached.");
+    { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
     if (args.action === "add") {
       if (args.kind) {
         const n = interviewAcceptAll(args.kind === "all" ? undefined : args.kind);

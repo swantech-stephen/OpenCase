@@ -443,6 +443,8 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
           return { title: task.title, status, summary: summary || "", changes: sub.changes, ...(unknown.length ? { unknownTools: unknown } : {}) };
         } catch (err) {
           if (attempt >= 2 || run.stopped || job.stopped()) throw err;
+          // Starting over would make its changes a second time, so a subagent that already changed the case isn't retried
+          if (sub.changes.length) throw new Error(`${err.message || "AI error"} after ${sub.changes.length} change${sub.changes.length === 1 ? "" : "s"}; not retried, so they aren't made twice`);
           step(`${label}: ${err.message || "AI error"}; trying once more`, true);
         }
       }

@@ -46,6 +46,9 @@
   const due = (w, now = new Date()) => !w.lastChecked || now.getTime() - Date.parse(w.lastChecked) >= (Number(w.every) || DEFAULT_EVERY) * HOUR - 60 * 1000;
 
   const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  // A bad character code (&#99999999;) becomes the replacement character instead of throwing
+  const codePoint = n => (Number.isInteger(n) && n >= 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "\ufffd");
+
   /** The page's visible text: scripts, styles and tags dropped, entities decoded, blank lines squeezed */
   function textOf(html) {
     return str(html)
@@ -53,12 +56,17 @@
       .replace(/<(script|style|noscript|template|svg|head)\b[\s\S]*?<\/\1\s*>/gi, " ")
       .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article|\/header|\/footer|\/blockquote)\b[^>]*>/gi, "\n")
       .replace(/<[^>]+>/g, " ")
-      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITIES[e.toLowerCase()] ?? m))
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? codePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITIES[e.toLowerCase()] ?? m))
       .split("\n").map(l => l.replace(/[ \t ]+/g, " ").trim()).filter(Boolean).join("\n");
   }
 
-  // Compared without case, punctuation and runs of digits that change on every load (view counts, times)
-  const comparable = t => str(t).toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, " ").replace(/\s+/g, " ").trim();
+  // Compared without case or punctuation. Numbers count (a changed price or date matters), except on lines that are
+  // counters or clocks ("1,204 views", "updated 3 minutes ago"), which change on every load.
+  const NOISY = /\b(ago|views?|likes?|followers?|following|comments?|shares?|reactions?|retweets?|reposts?|seconds?|minutes?|hours?|online|visitors?|updated)\b/i;
+  const comparable = t => str(t).split("\n").map(l => {
+    const c = l.toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, " ");
+    return NOISY.test(l) ? c.replace(/\p{N}+/gu, "#") : c;
+  }).join(" ").replace(/\s+/g, " ").trim();
 
   /** Records one check. result: { at, status, finalUrl, ip, sha256, title, text } or { at, error }.
    *  Returns what happened: { first, changed, gone, back, failed } */

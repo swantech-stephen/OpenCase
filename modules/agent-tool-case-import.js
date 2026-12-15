@@ -16,7 +16,7 @@
       const fresh = r.items.filter(i => !i.duplicate);
       const preview = r.items.slice(0, 60).map(i => ({ ...i, keep: undefined }));
       if (!args.accept) return { result: { ok: true, kind: r.kind, found: r.items.length, alreadyInCase: r.items.length - fresh.length, preview }, step: `Read ${r.items.length} ${CaseImport.KIND_LABEL[r.kind]} (preview)` };
-      ctx.claimEdit();
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       const side = PartySide.normalizeSide("", PartySide.defaultSide("timeline", caseData.partyRole, "manual"));
       const out = CaseImport.apply(caseData, r.kind, fresh, { side, people: People });
       saveCaseState(); renderAll();

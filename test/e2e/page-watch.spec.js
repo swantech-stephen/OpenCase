@@ -59,7 +59,7 @@ test("watch a page: versions, what changed, taken down, add as exhibit", async (
   // The agent tool reads what changed
   const out = await page.evaluate(async () => {
     const w = caseData.pageWatches[0];
-    const r = await AgentTools.get("watch_web_page").run({ action: "changes", id: w.id }, { caseData, claimEdit: () => true, fail: e => ({ error: e }) });
+    const r = await AgentTools.get("watch_web_page").run({ action: "changes", id: w.id }, { caseData, claimEdit: () => null, fail: e => ({ error: e }) });
     return JSON.stringify(r.result || r);
   });
   expect(out).toContain("SOLD");

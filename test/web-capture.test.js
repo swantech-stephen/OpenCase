@@ -37,3 +37,9 @@ test("the record lists the capture details and every file's hash", () => {
   assert.strictEqual(W.fileName({ finalUrl: "https://www.ex.com/x", at: "2026-12-10T12:00:00.000Z" }, "pdf"), "Web capture ex.com 2026-12-10-12-00-00.pdf");
   assert.match(W.bookmarklet("https://opencase.example/"), /^javascript:.*"https:\/\/opencase\.example\/#capture="\+encodeURIComponent\(location\.href\)/);
 });
+
+test("IPv4 hidden inside IPv6 is judged as IPv4", () => {
+  const W = require("../modules/web-capture");
+  for (const ip of ["::ffff:7f00:1", "::ffff:a00:1", "::127.0.0.1", "64:ff9b::7f00:1", "[::ffff:192.168.1.1]", "fe80::1", "ff02::1", "::", "not-an-ip"]) assert.ok(W.isPrivateAddress(ip), ip);
+  for (const ip of ["::ffff:8.8.8.8", "2001:4860:4860::8888"]) assert.ok(!W.isPrivateAddress(ip), ip);
+});

@@ -104,3 +104,11 @@ test("recent: finished jobs are kept, newest first, with a failure's error; a st
   await pool.run(async () => 2, { label: "more" });
   assert.equal(pool.recent().length, 3);
 });
+
+test("outside jobs keep the limit in their own lane", async () => {
+  const pool = AgentPool.create({ limit: () => 2 });
+  let now = 0, peak = 0;
+  const work = () => pool.run(async () => { now++; peak = Math.max(peak, now); await new Promise(r => setTimeout(r, 5)); now--; }, { outside: true });
+  await pool.run(async () => Promise.all(Array.from({ length: 10 }, work)));
+  assert.equal(peak, 2);
+});

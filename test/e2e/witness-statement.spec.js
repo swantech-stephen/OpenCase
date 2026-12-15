@@ -52,7 +52,7 @@ test("interview a witness, draft paragraphs, make the declaration and attach the
   expect(draft.html).toContain("true and correct");
 
   // The agent tool reads it back
-  const out = await page.evaluate(async () => JSON.stringify((await AgentTools.get("witness_statement").run({ action: "read", person: "carol" }, { caseData, claimEdit: () => true, fail: e => ({ error: e }) })).result));
+  const out = await page.evaluate(async () => JSON.stringify((await AgentTools.get("witness_statement").run({ action: "read", person: "carol" }, { caseData, claimEdit: () => null, fail: e => ({ error: e }) })).result));
   expect(out).toContain("white truck");
   expect(out).toContain('"status":"signed"');
 });

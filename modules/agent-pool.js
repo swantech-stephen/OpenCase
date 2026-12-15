@@ -26,12 +26,15 @@
       return jobs.map(j => ({ id: j.id, label: j.label, group: j.group, state: j.state, queuedAt: j.queuedAt, startedAt: j.startedAt || null, detail: j.detail || "" }));
     }
 
+    // Two lanes with the same limit: ordinary jobs, and "outside" jobs started from inside a job that holds a
+    // slot (a subagent's own searches). The second lane can't wait on the first, so nothing waits for itself,
+    // and the limit still holds there: 40 searches from one subagent run `limit` at a time, not all at once.
     function pump() {
-      let running = jobs.filter(j => j.state === "running" && !j.outside).length;
+      const running = { false: 0, true: 0 };
+      jobs.forEach(j => { if (j.state === "running") running[j.outside]++; });
       for (const job of jobs) {
-        if (running >= cap()) break;
-        if (job.state !== "waiting") continue;
-        running++;
+        if (job.state !== "waiting" || running[job.outside] >= cap()) continue;
+        running[job.outside]++;
         start(job);
       }
     }
@@ -68,15 +71,16 @@
 
     /**
      * Queues `fn(ctx)` and resolves with what it returns. `label` names it in the panel, `group` lets a feature
-     * stop all of its jobs at once, `onStop` is called when the user stops it while it runs. `outside: true` runs it
-     * at once without taking a slot: for work started from inside a job that already holds one, which would
+     * stop all of its jobs at once, `onStop` is called when the user stops it while it runs. `outside: true` queues it
+     * in a lane of its own (same limit): for work started from inside a job that already holds a slot, which would
      * otherwise wait for itself.
      */
     function run(fn, { label = "Subagent", group = "", onStop = null, outside = false } = {}) {
       return new Promise((resolve, reject) => {
         const job = { id: ++seq, fn, label: String(label), group: String(group), onStop, outside: !!outside, state: "waiting", queuedAt: now(), resolve, reject, stopRequested: false };
         jobs.push(job);
-        if (job.outside) start(job); else { changed(); pump(); }
+        changed();
+        pump();
       });
     }
 

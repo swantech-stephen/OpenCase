@@ -291,3 +291,10 @@ test("each side is argued by a made-up lawyer, or our party pro se when chosen",
   assert.match(direct, /takes the stand in their own case/);
   assert.match(direct, /narrative form/);
 });
+
+test("parties: 'and' after an a/k/a starts a new party; companies with & stay whole", () => {
+  const M = require("../modules/mock-trial");
+  assert.deepStrictEqual(M.parseParties("John Smith a/k/a Johnny Smith and Mary Jones").map(p => p.name), ["John Smith", "Mary Jones"]);
+  assert.deepStrictEqual(M.parseParties("Smith & Wesson Inc.").map(p => p.name), ["Smith & Wesson Inc."]);
+  assert.deepStrictEqual(M.parseParties("Johnson and Johnson, Inc.").map(p => p.name), ["Johnson and Johnson, Inc."]);
+});

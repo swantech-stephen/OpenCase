@@ -29,7 +29,7 @@
         draftId = d.id;
       }
       const claim = ctx.claimEdit();
-      if (claim && claim.error) return ctx.fail(claim.error);
+      if (claim) return ctx.fail(claim);
       const out = await buildHearingCards(hearing, { draftId, outside: ctx.inPool });
       return {
         result: { hearing: `${hearing.date} ${hearing.title}`, motion: out.motionTitle || "(none)", ...out.cards },

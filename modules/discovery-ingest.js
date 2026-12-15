@@ -392,7 +392,8 @@
       const before = lead.trimEnd().slice(-1);
       if (m[1] !== m[1].toUpperCase() && before && !lead.includes("\n") && !/[.?!:;)"'_\]]/.test(before)) continue;
       const end = m.index + m[0].length;
-      markers.push({ type: "item", index: m.index, end, kind: labelKind(m[1]), number: Number(m[3]), admit: startsWithAdmit(full.slice(end, end + 40)) });
+      const lineStart = /(^|\n)[ \t]*$/.test(full.slice(Math.max(0, m.index - 40), m.index));
+      markers.push({ type: "item", index: m.index, end, kind: labelKind(m[1]), number: Number(m[3]), lineStart, admit: startsWithAdmit(full.slice(end, end + 40)) });
     }
     for (const m of full.matchAll(HEADING_RE)) {
       if (overlaps(m, "item") || overlaps(m, "response")) continue;
@@ -524,7 +525,10 @@
         const fromSection = sectionCertain && (section === "documentRequests" || section === "admissions");
         const kind = marker.kind || (fromSection ? section : genericKind);
         const prev = last[kind];
-        if (prev !== undefined && !(marker.number > prev && marker.number <= prev + 3)) return;
+        // Numbers go up. A label that starts its own line can skip ahead (supplemental responses to Nos. 1, 2, 7, 8);
+        // one inside a line may only be a little ahead, so a reference like "see No. 14" doesn't start a request.
+        const reach = marker.lineStart ? 200 : 3;
+        if (prev !== undefined && !(marker.number > prev && marker.number <= prev + reach)) return;
         open(marker, kind, Boolean(marker.kind) || fromSection);
       } else if (marker.type === "plain" && plain && section) {
         const prev = last[section] || 0;
@@ -933,6 +937,7 @@
     const by = P.normalizeSide(servedBy, P.theirSide(role));
     const list = caseData && Array.isArray(caseData[KINDS[kind].listKey]) ? caseData[KINDS[kind].listKey] : [];
     let last = 0;
+    const hits = [];
     for (let index = 0; index < list.length; index++) {
       const item = list[index];
       if (!item || typeof item !== "object" || P.sideOf(item, role) !== by) continue;
@@ -943,10 +948,14 @@
       last = n;
       if (n === number) {
         const response = str(item.response).trim();
-        return { index, text, response, awaiting: !response };
+        hits.push({ index, text, response, awaiting: !response });
       }
     }
-    return null;
+    // A second set restarts at No. 1, so the same number can be two requests: the one still awaiting a response
+    // is the likely one, and the choice is marked so the review doesn't tick it on its own.
+    if (!hits.length) return null;
+    const pick = hits.find(h => h.awaiting) || hits[0];
+    return hits.length > 1 ? { ...pick, ambiguous: true } : pick;
   }
 
   /**
@@ -967,6 +976,7 @@
           return { ...item, id: `ing-${i + 1}`, action: "add", selected: false, duplicateOf: "", duplicateIndex: -1, currentResponse: "", unmatched: true };
         }
         item = { ...item, text: match.text };
+        if (match.ambiguous && !match.awaiting) match = { ...match, byNumber: true };
       } else {
         match = findExisting(caseData, item.kind, item.text, { servedBy, number: item.number });
         // A request whose copy in the case was garbled by an earlier read doesn't match by wording, so fall back
@@ -1039,7 +1049,15 @@
       };
 
       if (proposal.action === "respond" || proposal.action === "replace") {
-        const item = list[proposal.duplicateIndex];
+        let item = list[proposal.duplicateIndex];
+        // The review's "Requests served by" decides whose request gets the response: if the match found earlier
+        // is the other side's (both sides often serve the same standard requests), use this side's copy instead.
+        const itemSide = item && typeof item === "object" ? P.normalizeSide(item.servedBy, null) : null;
+        if (itemSide && itemSide !== by) {
+          const mine = findExisting(caseData, kind, proposal.duplicateOf, { servedBy: by, number: proposal.number });
+          item = mine ? list[mine.index] : null;
+          if (item) proposal = { ...proposal, duplicateOf: existingText(kind, item) };
+        }
         const fits = response && item && typeof item === "object" && existingText(kind, item) === proposal.duplicateOf;
         if (fits && (proposal.action === "replace" || !str(item.response).trim())) {
           item.response = response;
