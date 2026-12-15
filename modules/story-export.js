@@ -90,7 +90,13 @@
    * Throws an Error with a message for the user when there are no events or no event has a place.
    */
   function buildStory(caseData, { now = new Date() } = {}) {
-    const events = (Array.isArray(caseData?.timeline) ? caseData.timeline : []).filter(e => e && (String(e.event || "").trim() || String(e.date || "").trim()));
+    const listed = (Array.isArray(caseData?.timeline) ? caseData.timeline : []).filter(e => e && (String(e.event || "").trim() || String(e.date || "").trim()));
+    // The story runs in date order, whatever order the chronology was entered in. An event without a date
+    // (or one that isn't a full date) stays right after the event before it.
+    const dateInput = isNode ? require("./date-input") : self.DateInput;
+    let carry = "";
+    const events = listed.map((e, i) => { const d = dateInput ? dateInput.iso(e.date) : ""; if (d) carry = d; return { e, i, key: carry }; })
+      .sort((a, b) => (a.key !== b.key ? (a.key < b.key ? -1 : 1) : a.i - b.i)).map(x => x.e);   // undated before the first date stay first
     if (!events.length) throw new Error("The chronology is empty. Add events before exporting a story.");
     const places = events.map(e => eventLocation(e, caseData));
     if (!places.some(Boolean)) {
