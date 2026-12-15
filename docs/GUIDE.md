@@ -655,3 +655,12 @@ Pick **Español** in the language menu at the top right. The menus, buttons and 
 - The chat agent can do the same with `translate_page`.
 
 Spanish is the first language. Others are added by writing a `modules/strings-<lang>.js` file like `strings-es.js` and adding the language to `I18n.LANGUAGES`.
+
+## Compare two documents
+
+**Evidence → Compare two documents** shows what changed between two versions of a contract, lease, policy or draft.
+
+- Pick the older and newer document (and page ranges if you like). Line breaks and repeated page headers are ignored; you can also ignore capital letters and punctuation.
+- Each change shows the words in both versions side by side, marked **changed**, **added**, **removed** or **moved**, with the page in each.
+- **Save as a fact** puts a change in the chronology, citing both pages, for example: *Exhibit 1 says "$500" where Exhibit 2 says "$650". #[Exhibit 1, Pg 1] #[Exhibit 2, Pg 1]*
+- No AI is needed. The chat agent can do the same with `compare_documents`.

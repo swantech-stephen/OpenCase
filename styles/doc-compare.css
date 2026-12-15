@@ -1,0 +1,23 @@
+/* Compare two documents (open-doc-compare.js) */
+.doc-compare .dc-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.doc-compare .dc-side { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; min-width: 0; }
+.doc-compare .dc-side select { width: 100%; }
+.doc-compare .dc-range input { width: 5em; display: inline-block; }
+.doc-compare .dc-only { margin-left: 12px; }
+.doc-compare .dc-head, .doc-compare .dc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.doc-compare .dc-head { font-weight: 600; border-bottom: 1px solid var(--border-strong); padding: 4px 0; }
+.doc-compare .dc-rows { max-height: 55vh; overflow: auto; }
+.doc-compare .dc-row { padding: 6px 0; border-bottom: 1px solid var(--border); word-break: break-word; }
+.doc-compare .dc-row .dc-actions { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+.doc-compare .dc-same { color: var(--text-muted); font-size: 0.9em; }
+.doc-compare del { background: var(--danger-bg); text-decoration: line-through; }
+.doc-compare ins { background: var(--success-bg); text-decoration: none; }
+.doc-compare .dc-moved ins, .doc-compare .dc-moved del { background: var(--accent-soft); }
+.doc-compare .dc-cite, .doc-compare .dc-note { color: var(--text-muted); font-size: 0.85em; }
+.doc-compare .dc-tag { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.04em; border: 1px solid var(--border-strong); border-radius: 999px; padding: 1px 8px; }
+@media (max-width: 700px) { .doc-compare .dc-pick, .doc-compare .dc-head, .doc-compare .dc-row { grid-template-columns: 1fr; } }
+dialog.doc-compare-dialog { width: min(1000px, 96vw); max-width: 96vw; }
+.doc-compare .dc-context { color: var(--text-muted); }
+.doc-compare .dc-row .dc-cite { margin-top: 2px; }
+.doc-compare .dc-range { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.doc-compare > label { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
