@@ -13,7 +13,7 @@
     plaintiff: "Plaintiff", defendant: "Defendant", caseNumber: "Case number", court: "Court", county: "County",
     state: "State (of the court)", judge: "Judge", date: "Today's date",
     filerName: "Your name", filerAddress: "Your street address", filerCity: "Your city", filerState: "Your state",
-    filerZip: "Your ZIP code", filerPhone: "Your phone", filerEmail: "Your email",
+    filerZip: "Your ZIP code", filerCityStateZip: "Your city, state and ZIP", filerPhone: "Your phone", filerEmail: "Your email",
     barNumber: "Bar number", firm: "Firm", opposingName: "Other side's name", serveOnName: "Serve on (name)",
     serveOnAddress: "Serve on (address)"
   };
@@ -23,6 +23,9 @@
   const RULES = [
     // Another party's address, phone or email isn't in the case details: leave it for the person
     ["", /(plaintiff|defendant|petitioner|respondent|opposing|other[ _-]?party).*(addr|phone|tel|e-?mail|city|zip|street)/i],
+    // A party's lawyer isn't the party: "Plaintiff's attorney" is left for the person
+    ["", /(plaintiff|defendant|petitioner|respondent)'?s?[ _-]*(attorney|counsel|lawyer)/i],
+    ["opposingName", /(opposing|adverse|other[ _-]?(side|party))/i],
     ["caseNumber", /(case|docket|civil[ _-]?action|file|cause|index)[ _.-]*(no|num|number|#)|^case$|caseno|civil[ _-]?action[ _-]?file/i],
     ["serveOnAddress", /serve[ _-]?on.*addr|served.*addr/i],
     ["serveOnName", /serve[ _-]?on|person[ _-]?served|served[ _-]?name/i],
@@ -30,6 +33,7 @@
     ["firm", /firm/i],
     ["filerEmail", /e-?mail/i],
     ["filerPhone", /phone|telephone|tel[ _.-]*no|^tel$/i],
+    ["filerCityStateZip", /city.*state.*zip|city.*zip/i],
     ["filerZip", /\bzip|postal/i],
     ["filerCity", /\bcity\b|^city/i],
     ["judge", /judge|magistrate|hon(orable)?\b/i],
@@ -60,17 +64,29 @@
     return "";
   }
 
-  /** "123 Main St\nAtlanta, GA 30303" → { street, city, state, zip } */
+  const STATES = { alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA", colorado: "CO", connecticut: "CT",
+    delaware: "DE", "district of columbia": "DC", florida: "FL", georgia: "GA", hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN",
+    iowa: "IA", kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD", massachusetts: "MA", michigan: "MI",
+    minnesota: "MN", mississippi: "MS", missouri: "MO", montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH",
+    "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC", "north dakota": "ND", ohio: "OH", oklahoma: "OK",
+    oregon: "OR", pennsylvania: "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN", texas: "TX",
+    utah: "UT", vermont: "VT", virginia: "VA", washington: "WA", "west virginia": "WV", wisconsin: "WI", wyoming: "WY" };
+
+  /** "123 Main St\nAtlanta, GA 30303", "123 Main St, Atlanta, GA 30303" or "…Atlanta, Georgia 30303" → { street, city, state, zip } */
   function splitAddress(address) {
     const lines = str(address).split(/\n|;/).map(s => s.trim()).filter(Boolean);
     const out = { street: str(address).trim(), city: "", state: "", zip: "" };
     const last = lines[lines.length - 1] || "";
-    const m = last.match(/^(.*?),?\s+([A-Z]{2})\.?\s+(\d{5}(?:-\d{4})?)$/);
-    if (m) {
-      out.city = m[1].replace(/,$/, "").trim();
-      out.state = m[2];
+    const m = last.match(/^(.*?),?\s+([A-Za-z][A-Za-z .]*?)\.?\s+(\d{5}(?:-\d{4})?)$/);
+    const st = m && (/^[A-Z]{2}$/.test(m[2]) ? m[2] : STATES[m[2].toLowerCase().replace(/\s+/g, " ").trim()]);
+    if (m && st) {
+      let city = m[1].replace(/,$/, "").trim(), street = lines.slice(0, -1).join(", ");
+      // All on one line: the street is everything before the city's comma
+      if (!street && city.includes(",")) { const at = city.lastIndexOf(","); street = city.slice(0, at).trim(); city = city.slice(at + 1).trim(); }
+      out.city = city;
+      out.state = st;
       out.zip = m[3];
-      out.street = lines.slice(0, -1).join(", ") || out.street;
+      out.street = street || out.street;
     }
     return out;
   }
@@ -92,7 +108,8 @@
       court, county: str(info.county), state: j ? str(j.name) : "", judge: str(info.judge),
       date: isNaN(d) ? "" : `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`,
       filerName: str(self ? party : info.counselName), filerAddress: addr.street, filerCity: addr.city,
-      filerState: addr.state, filerZip: addr.zip, filerPhone: str(info.filerPhone), filerEmail: str(info.filerEmail),
+      filerState: addr.state, filerZip: addr.zip,
+      filerCityStateZip: addr.city ? `${addr.city}, ${addr.state} ${addr.zip}` : "", filerPhone: str(info.filerPhone), filerEmail: str(info.filerEmail),
       barNumber: self ? "" : str(info.counselBarNumber), firm: self ? "" : str(info.counselFirm),
       opposingName: str(weAreDefendant ? info.plaintiff : info.defendant),
       serveOnName: str(info.serveOnName), serveOnAddress: str(info.serveOnAddress)
