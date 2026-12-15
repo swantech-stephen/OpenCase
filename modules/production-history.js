@@ -30,6 +30,9 @@
     return Array.isArray(caseData && caseData.productions) ? caseData.productions : [];
   }
 
+  // "DEF 9" before "DEF 10": Bates numbers compare by their numbers, not letter by letter
+  const natural = (a, b) => str(a).localeCompare(str(b), "en", { numeric: true, sensitivity: "base" });
+
   function record(caseData, { date, format, forRequests = false, servedTo = "", entries = [], index = "" } = {}) {
     if (!Array.isArray(caseData.productions)) caseData.productions = [];
     const number = caseData.productions.reduce((n, p) => Math.max(n, Number(p.number) || 0), 0) + 1;
@@ -41,7 +44,7 @@
     const ends = exhibits.map(e => e.batesEnd || e.batesStart).filter(Boolean);
     const production = {
       number, date: str(date), format: str(format), forRequests: Boolean(forRequests), servedTo: str(servedTo),
-      batesStart: starts.length ? starts.slice().sort()[0] : "", batesEnd: ends.length ? ends.slice().sort().pop() : "",
+      batesStart: starts.length ? starts.slice().sort(natural)[0] : "", batesEnd: ends.length ? ends.slice().sort(natural).pop() : "",
       exhibits, index: str(index)
     };
     caseData.productions.push(production);

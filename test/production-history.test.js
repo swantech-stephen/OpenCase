@@ -32,3 +32,14 @@ test("a produced exhibit whose pages or Bates numbers changed is flagged", () =>
   assert.equal(changes[0].production, 1);
   assert.match(changes[0].what, /2 pages then, 3 now; Bates P-1 – P-2 then, P-1 – P-3 now/);
 });
+
+test("a production's Bates range runs from the lowest number to the highest, not letter by letter", () => {
+  const cd = {};
+  const p = H.record(cd, { date: "2026-03-02", entries: [
+    { ex: { uid: "a" }, label: "Exhibit 1", batesStart: "DEF 9", batesEnd: "DEF 10", pages: [1, 2] },
+    { ex: { uid: "b" }, label: "Exhibit 2", batesStart: "DEF 11", batesEnd: "DEF 100", pages: [1] },
+    { ex: { uid: "c" }, label: "Exhibit 3", batesStart: "DEF 2", batesEnd: "DEF 8", pages: [1] }
+  ] });
+  assert.equal(p.batesStart, "DEF 2");
+  assert.equal(p.batesEnd, "DEF 100");
+});
