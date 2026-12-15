@@ -35,3 +35,22 @@ test("digest sorts overdue, upcoming and admissions; email lists them", () => {
   // A short window leaves the hearing out
   assert.ok(!Digest.build(sample(), { now, prefs: { days: 1 } }).upcoming.some(e => e.title === "Motion hearing"));
 });
+
+test("'today' is the computer's own day: at 9 pm in New York, a hearing today isn't overdue yet", () => {
+  const { execFileSync } = require("node:child_process");
+  const script = `
+    const D = require(${JSON.stringify(require.resolve("../modules/deadline-digest"))});
+    const c = { partyRole: "PLAINTIFF", caseInfo: {}, clerkCalendarEvents: [{ type: "Hearing", date: "2026-06-05", title: "Hearing today" }] };
+    const d = D.build(c, { now: new Date("2026-06-06T01:00:00Z"), prefs: { days: 7 } });
+    console.log(JSON.stringify([d.today, d.upcoming.map(e => e.title)]));`;
+  const out = JSON.parse(execFileSync(process.execPath, ["-e", script], { env: { ...process.env, TZ: "America/New_York" } }).toString());
+  assert.deepStrictEqual(out, ["2026-06-05", ["Hearing today"]]);
+});
+
+test("the subject's overdue count includes overdue requests for admission", () => {
+  const now = new Date("2026-08-01T12:00:00Z"); // long after the RFA served 2026-05-10 was due
+  const d = Digest.build(sample(), { now, prefs: { days: 7 } });
+  assert.ok(d.admissions.some(e => e.date < d.today));
+  const mail = Digest.email([{ caseData: sample(), digest: d }], { days: 7 });
+  assert.match(mail.subject, new RegExp(`, ${d.overdue.length + d.admissions.filter(e => e.date < d.today).length} overdue`));
+});

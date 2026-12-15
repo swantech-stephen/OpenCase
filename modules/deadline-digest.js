@@ -37,7 +37,8 @@
    */
   function build(caseData, { now = new Date(), prefs: p = DEFAULT_PREFS, me = "" } = {}) {
     const choice = prefs({ ...p, enabled: true });
-    const today = isoDay(now);
+    // today on this computer's clock: at 9 pm in New York it is already tomorrow in UTC
+    const today = isoDay(new Date(now.getTime() - now.getTimezoneOffset() * 60000));
     const until = addDays(today, choice.days);
     const all = calendar().events(caseData, { now });
     const isRfa = e => e.kind === "timeline";
@@ -64,7 +65,8 @@
     const withItems = cases.filter(c => c.digest && c.digest.total);
     if (!withItems.length) return null;
     const total = withItems.reduce((n, c) => n + c.digest.total, 0);
-    const overdue = withItems.reduce((n, c) => n + c.digest.overdue.length, 0);
+    // requests for admission that are overdue are listed on their own, but they're overdue all the same
+    const overdue = withItems.reduce((n, c) => n + c.digest.overdue.length + c.digest.admissions.filter(e => e.date < c.digest.today).length, 0);
     const mentions = withItems.reduce((n, c) => n + (c.digest.mentions || []).length, 0);
     const docket = withItems.reduce((n, c) => n + (c.digest.docket || []).length, 0);
     const due = total - mentions - docket;
