@@ -118,3 +118,17 @@ test("browse works without native tools: the model replies {tool, args} as JSON 
   assert.equal(sent[1].last.role, "user");
   assert.match(sent[1].last.content, /^Result of find_in_documents:/);
 });
+
+test("a search in the model's own words, not the page's, offers the closest pages", () => {
+  const r = DB.search(caseWithDocs(), "did they admit receiving the invoices");
+  assert.equal(r.total, 0);
+  assert.ok(r.closest.length >= 1);
+  assert.equal(r.closest[0].page, "Responses, Pg 2");
+  assert.match(r.closest[0].line, /Invoice #1042/);
+  assert.match(r.note, /exact words/);
+});
+
+test("an exact match gives no closest-pages list, and words on no page give none either", () => {
+  assert.equal(DB.search(caseWithDocs(), "Invoice #1042").closest, undefined);
+  assert.equal(DB.search(caseWithDocs(), "zebra helicopter").closest, undefined);
+});
