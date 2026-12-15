@@ -1,1 +1,3 @@
-.hidden { display: none !important; }
+/* The hidden attribute always hides. Without this, a rule that sets display (a .btn is inline-flex) wins over the
+   browser's own [hidden] { display: none }, and an element the code "hid" stays on screen. */
+[hidden] { display: none !important; }

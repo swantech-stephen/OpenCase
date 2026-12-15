@@ -1,5 +1,6 @@
 /* Explain this (issue #283): the button that follows a selection, and the explanation dialog */
 .explain-selection-btn { position: fixed; z-index: 2000; box-shadow: var(--shadow-lg); }
+.explain-selection-btn[hidden] { display: none !important; }
 .explain-this { display: grid; gap: 6px; max-width: 640px; }
 .explain-this h5 { margin: 10px 0 0; font-size: 0.95em; }
 .explain-this p { margin: 0; }
