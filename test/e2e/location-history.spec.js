@@ -38,3 +38,12 @@ test("import location history, add a visit as a fact, and see a conflict on the 
   const r = await page.evaluate(() => AgentTools.get("location_history").run({ action: "visits", from: "2025-03-01", to: "2025-03-01" }, { claimEdit() {}, fail: e => ({ error: e }) }));
   expect(r.result.visits).toEqual([{ key: "2025-03-01T08:00:00.000-05:00|33.749|-84.388", day: "2025-03-01", time: "08:00–17:00", place: "home", source: "Exhibit 1, Pg 1" }]);
 });
+
+test("the default range covers chronology dates written out, like Oct 12, 2025", async ({ page }) => {
+  await openApp(page);
+  const range = await page.evaluate(() => {
+    caseData.timeline = [{ date: "Oct 12, 2025", event: "A" }, { date: "2025-11-01", event: "B" }];
+    return locationDefaultRange();
+  });
+  expect(range).toEqual({ from: "2025-08-28", to: "2025-12-16" });
+});
