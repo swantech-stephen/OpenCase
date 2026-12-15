@@ -130,6 +130,7 @@
 
   /** Cleans the reply: citations that don't resolve in the case are dropped (and counted) */
   function normalize(raw, caseData) {
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = need("DocBrowser", "./doc-browser").jsonIn(raw); } }
     const r = raw && typeof raw === "object" ? raw : {};
     let dropped = 0;
     const ok = tag => { const good = !!refs().resolve(caseData, tag); if (!good) dropped++; return good; };

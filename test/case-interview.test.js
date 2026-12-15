@@ -140,3 +140,16 @@ test("a question's source and what was read are kept; focus and look-ups survive
   assert.equal(CI.state(cd).lookup, false);
   assert.equal(CI.setFocus(cd, "nonsense"), "");
 });
+
+test("a small model's loose reply is read the way it was meant", () => {
+  const cd = caseData();
+  CI.answer(cd, "Bob Ray and Carl Diaz were there. Bob took my car.");
+  const r = CI.record(cd, JSON.stringify({ question: "When?", why: "", topic: "", finished: "false", unclear: [], evidence: [], damages: [],
+    facts: [{ date: "2025-03-03T10:00:00Z", event: "Bob took my car.", quote: "Bob took my car", source: "First-hand" }],
+    people: [{ name: "Carl Diaz", role: "witness", how: "" }] }));
+  assert.equal(r.finished, false, '"finished": "false" doesn\'t end the interview');
+  assert.equal(r.question, "When?");
+  const fact = r.added.find(x => x.kind === "fact");
+  assert.deepEqual([fact.date, fact.source], ["2025-03-03", "firsthand"]);
+  assert.equal(r.added.find(x => x.kind === "person").role, "Witness");
+});
