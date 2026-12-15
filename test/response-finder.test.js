@@ -152,3 +152,18 @@ test("locateQuote finds the page a quote is on word for word, and nothing for a 
   assert.equal(RF.locateQuote(pages, "Defendant objects as vague. Subject to the objection, \"denied.\""), "A, Pg 2");
   assert.equal(RF.locateQuote(pages, "Defendant denies it."), "");
 });
+
+test("a response counts as word for word only when all of it is on the page, or runs onto the next page of the same document", () => {
+  const RF = require("../modules/response-finder");
+  const pages = [
+    { label: "Discovery 1, Pg 2", text: "RESPONSE TO REQUEST NO. 4: Defendant objects to this request as overly broad. Subject to and without waiving" },
+    { label: "Discovery 1, Pg 3", text: "the objection, Defendant will produce the lease." },
+    { label: "Discovery 2, Pg 1", text: "the objection, Defendant admits." }
+  ];
+  const whole = "Defendant objects to this request as overly broad. Subject to and without waiving the objection, Defendant will produce the lease.";
+  assert.strictEqual(RF.locateQuote(pages, whole), "Discovery 1, Pg 2");
+  // Same start, different ending: not what the filing says
+  assert.strictEqual(RF.locateQuote(pages, "Defendant objects to this request as overly broad. Subject to and without waiving the objection, Defendant will produce everything."), "");
+  // The next page of another document doesn't complete a quote
+  assert.strictEqual(RF.locateQuote(pages.slice(1), "will produce the lease. the objection, Defendant admits."), "");
+});

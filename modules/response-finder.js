@@ -286,14 +286,16 @@
     const flat = t => str(t).replace(/[“”]/g, "\"").replace(/[‘’]/g, "'").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
     const q = flat(quote);
     if (!q) return "";
-    const probe = q.length > 80 ? q.slice(0, 80) : q;
-    const ordered = [...(pages || [])].sort((a, b) => (b.label === prefer) - (a.label === prefer));
-    const hit = ordered.find(p => flat(p.text).includes(probe));
-    if (hit) return hit.label;
-    // A quote that runs onto the next page: its start is on one page
-    const start = q.slice(0, Math.min(40, q.length));
-    const run = q.length > 40 && ordered.find(p => flat(p.text).includes(start));
-    return run ? run.label : "";
+    const list = pages || [];
+    const texts = list.map(p => flat(p.text));
+    const order = list.map((p, i) => i).sort((a, b) => (list[b].label === prefer) - (list[a].label === prefer));
+    // The whole quote, not just its start, so a response reworded partway through isn't taken as the filing's
+    const at = order.find(i => texts[i].includes(q));
+    if (at !== undefined) return list[at].label;
+    // A quote that runs onto the next page: it starts on one page and ends on the next
+    const docOf = p => str(p && p.label).replace(/,\s*Pg\s*\d+$/i, "");
+    const run = order.find(i => i + 1 < list.length && docOf(list[i]) === docOf(list[i + 1]) && `${texts[i]} ${texts[i + 1]}`.includes(q));
+    return run !== undefined ? list[run].label : "";
   }
 
   /** Writes an accepted suggestion to the request, replacing what was there. Returns false if it is gone. */
