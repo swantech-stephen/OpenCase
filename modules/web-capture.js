@@ -22,7 +22,8 @@
     const m = a.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
     if (m) {
       const [x, y] = [Number(m[1]), Number(m[2])];
-      return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || x >= 224;
+      return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || x >= 224
+        || (x === 192 && y === 0 && Number(m[3]) === 0) || (x === 198 && (y === 18 || y === 19));   // IETF and benchmarking ranges
     }
     if (!a.includes(":")) return true;          // not an address we understand: refuse
     const groups = ipv6Groups(a);
@@ -34,6 +35,10 @@
       if (zeros(7) && groups[7] <= 1) return true; // :: and ::1
       return isPrivateAddress(v4());
     }
+    // 6to4 (2002::/16) carries an IPv4 address in its second and third groups; Teredo (2001:0::/32) tunnels to
+    // an address that can't be checked here, so it's refused
+    if (groups[0] === 0x2002) return isPrivateAddress(`${groups[1] >> 8}.${groups[1] & 255}.${groups[2] >> 8}.${groups[2] & 255}`);
+    if (groups[0] === 0x2001 && groups[1] === 0) return true;
     // Only global unicast (2000::/3) is public; everything else is local, private, multicast or reserved
     return (groups[0] & 0xe000) !== 0x2000;
   }
