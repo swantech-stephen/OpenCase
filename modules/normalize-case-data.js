@@ -7,6 +7,9 @@ window.normalizeCaseData = function normalizeCaseData() {
   migrateExhibitsToGroupedFormat();
   CaseDocs.migrate(caseData);
 
+  // The side is stored in capitals ("PLAINTIFF" / "DEFENDANT"); an imported file may spell it otherwise
+  caseData.partyRole = String(caseData.partyRole || "").trim().toUpperCase() === "DEFENDANT" ? "DEFENDANT" : "PLAINTIFF";
+
   if (!caseData.caseInfo) caseData.caseInfo = {};
   const info = caseData.caseInfo;
   // Cases saved before filing-party mode were all built for self-represented litigants;
