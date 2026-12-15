@@ -11,3 +11,4 @@
 .pn-actions { display: flex; gap: 6px; margin-top: 8px; }
 .pn-features ul { margin: 6px 0; }
 body.is-offline [data-needs-internet] { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 640px) { #networkStatus { min-height: 32px; } }
