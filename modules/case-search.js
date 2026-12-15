@@ -242,18 +242,37 @@
     if (q.length < MIN_QUERY) return out;
 
     const groups = new Map(AREAS.map(a => [a.id, { id: a.id, label: a.label, scope: a.scope, total: 0, hidden: 0, results: [] }]));
-    for (const entry of buildIndex(caseData)) {
+    const index = buildIndex(caseData);
+    collect(index, text => findAll(text, q, MAX_COUNT_PER_FIELD).map(at => [at, q.length]));
+    // Nothing has the exact phrase: the places that have every word of it, in any order, word endings ignored
+    const words = [...new Set(q.split(/[^a-z0-9#$.']+/).map(w => w.replace(/[.']+$/, "")).filter(w => w.length > 2 && !STOP.has(w)))].map(w => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w));
+    if (!out.total && words.length > 1) {
+      out.loose = true;
+      out.words = words;
+      collect(index, text => {
+        const low = text.toLowerCase();
+        const at = words.map(w => low.indexOf(w));
+        if (at.some(i => i < 0)) return [];
+        const first = Math.min(...at);
+        return [[first, words[at.indexOf(first)].length]];
+      });
+    }
+    out.groups = [...groups.values()].filter(g => g.total > 0);
+    return out;
+
+    function collect(entries, match) {
+      for (const entry of entries) {
       // Runs of whitespace and line breaks count as one space, like in the query
       const text = entry.text.replace(/\s+/g, " ");
-      const hits = findAll(text, q, MAX_COUNT_PER_FIELD);
+      const hits = match(text);
       const group = groups.get(entry.area);
-      hits.forEach((at, n) => {
+      hits.forEach(([at, length], n) => {
         group.total++;
         out.total++;
         if ((n < MAX_PER_FIELD || more[entry.area]) && group.results.length < (more[entry.area] || perGroup) && out.shown < limit) {
           group.results.push({
             area: entry.area, label: entry.label, field: entry.field,
-            snippet: makeSnippet(text, at, q.length), target: entry.target
+            snippet: makeSnippet(text, at, length), target: entry.target
           });
           out.shown++;
         } else {
@@ -261,10 +280,11 @@
           out.hidden++;
         }
       });
+      }
     }
-    out.groups = [...groups.values()].filter(g => g.total > 0);
-    return out;
   }
+
+  const STOP = new Set("the and for with from that this these those their there they them was were are been has have had not any all each which who what when where why how than then into upon about you your our".split(" "));
 
   return { AREAS, MIN_QUERY, DEFAULT_LIMIT, buildIndex, search, makeSnippet, htmlToText };
 });

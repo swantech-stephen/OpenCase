@@ -162,8 +162,8 @@ window.renderCaseSearchResults = function renderCaseSearchResults() {
     input.removeAttribute("aria-activedescendant");
     return;
   }
-  status.textContent = `${r.total} ${r.total === 1 ? "match" : "matches"} in ${r.groups.length} ${r.groups.length === 1 ? "area" : "areas"}`
-    + (r.hidden ? `, showing ${r.shown}` : "");
+  status.textContent = (r.loose ? `No exact match for “${state.query}”. ${r.total} ${r.total === 1 ? "place has" : "places have"} all of its words` : `${r.total} ${r.total === 1 ? "match" : "matches"}`)
+    + ` in ${r.groups.length} ${r.groups.length === 1 ? "area" : "areas"}` + (r.hidden ? `, showing ${r.shown}` : "");
 
   const frag = document.createDocumentFragment();
   let lastScope = "";
