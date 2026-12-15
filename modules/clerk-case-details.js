@@ -15,7 +15,29 @@
   const isNode = typeof module === "object" && module.exports;
   const ingest = () => (isNode ? require("./doc-ingest") : self.DocIngest);
 
-  const COURT_TYPES = ["Magistrate Court", "State Court", "Superior Court"];
+  const jurisdictions = () => (isNode ? require("./jurisdictions") : self.Jurisdictions);
+  const BASE_COURT_TYPES = ["Magistrate Court", "State Court", "Superior Court"];
+
+  /** Every court type the app's jurisdictions know (Georgia's when the list isn't loaded). */
+  function courtTypes() {
+    const J = jurisdictions();
+    const out = [...BASE_COURT_TYPES];
+    try {
+      if (J && J.list) J.list().forEach(({ id }) => (J.courtTypes(J.get(id)) || []).forEach(t => { if (t && !out.includes(t)) out.push(t); }));
+    } catch (e) { /* keep the base list */ }
+    return out;
+  }
+
+  /** A court type as the app spells it ("SUPERIOR COURT" → "Superior Court"; "Circuit Court Division" → "Circuit Court"). */
+  function matchCourtType(value) {
+    const v = str(value).toLowerCase().replace(/\s+/g, " ");
+    if (!v) return "";
+    const types = courtTypes();
+    return types.find(t => t.toLowerCase() === v)
+      || types.find(t => t.toLowerCase() === v.replace(/ division$/, ""))
+      || types.find(t => t.toLowerCase() === `${v} division`)
+      || "";
+  }
 
   /** caseInfo fields that can be synced, in display order. */
   const FIELDS = [
@@ -46,7 +68,7 @@
 
   const CASE_NO = /(?:civil\s+action\s+(?:file\s+)?no\.?|case\s+(?:no\.?|number|#)|docket\s+(?:no\.?|number)|file\s+no\.?)\s*[:#.]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]*)/i;
   const JUDGE = /\b(?:[Pp]residing\s+)?(?:(?:[Cc]hief\s+)?(?:[Jj]udge|JUDGE)|[Hh]on\.?|HON\.?|[Hh]onorable|HONORABLE)[ \t]+((?:[A-Z][A-Za-z.'-]+[ \t]+){0,3}[A-Z][A-Za-z'-]+)/;
-  const COURT_LINE = /\bin\s+the\s+((?:magistrate|state|superior)\s+court)\s+of\s+([A-Za-z .'-]+?)\s+county\b/i;
+  const COURT_LINE = /\bin\s+the\s+((?:magistrate|state|superior|circuit|county|district|chancery)\s+court(?:\s+division)?|court\s+of\s+common\s+pleas)\s+(?:of|for|in(?:\s+and\s+for)?)\s+(?:the\s+)?([A-Za-z .'-]+?)\s+county\b/i;
   const CAPTION = /([A-Z][^\n]{2,120}?)\s*,\s*\n?\s*(?:Plaintiffs?|Petitioners?)\s*,?\s*(?:\n\s*)*(?:v\.?|vs\.?|versus)\s*(?:\n\s*)*([A-Z][^\n]{2,120}?)\s*,\s*\n?\s*(?:Defendants?|Respondents?)\b/;
 
   function quoteAround(text, index, length) {
@@ -65,8 +87,10 @@
     };
     let m = COURT_LINE.exec(body);
     if (m) {
-      add("courtType", titleCase(m[1]), m.index, m[0].length);
-      add("county", `${titleCase(m[2].trim())} County`, m.index, m[0].length);
+      const type = matchCourtType(m[1].replace(/\s+/g, " "));
+      if (type) add("courtType", type, m.index, m[0].length);
+      const county = m[2].split(/\s+(?:in\s+and\s+for|for|of|in)\s+(?:the\s+)?/i).pop().trim();
+      add("county", `${titleCase(county)} County`, m.index, m[0].length);
     }
     m = CASE_NO.exec(body);
     if (m) add("caseNumber", m[1].trim(), m.index, m[0].length);
@@ -119,7 +143,7 @@
         schema: {
           type: "object",
           properties: {
-            courtType: cited(`One of: ${COURT_TYPES.join(", ")}. Empty when the document names a different court.`),
+            courtType: cited(`One of: ${courtTypes().join(", ")}. Empty when the document names a different court.`),
             county: cited("County name followed by the word County, e.g. Fulton County."),
             caseNumber: cited("Civil action file number / case number / docket number."),
             judge: cited("Presiding judge, e.g. Hon. Alex Smith."),
@@ -190,7 +214,7 @@
       value = field === "filerAddress" || field === "serveOnAddress" ? str(value).replace(/[ \t]*\n[ \t]*/g, "\n").slice(0, 300) : clip(value, 200);
       if (!value) return;
       if (field === "courtType") {
-        value = COURT_TYPES.find(t => t.toLowerCase() === value.toLowerCase());
+        value = matchCourtType(value);
         if (!value) return;
       }
       if (field === "filerEmail" && !looksLikeEmail(value)) return;
@@ -336,7 +360,7 @@
   }
 
   return {
-    COURT_TYPES, FIELDS, FIELD_LABELS,
+    get COURT_TYPES() { return courtTypes(); }, courtTypes, matchCourtType, FIELDS, FIELD_LABELS,
     rulesForPage, rulesForPages, buildSchema, buildMessages, chunkDocument,
     normalizeResult, combine, readDocument, equalValue, diff, applyChanges
   };
