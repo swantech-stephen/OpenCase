@@ -24,7 +24,10 @@
   const MAX_SUBAGENT_TASKS = 10;
   const SUBAGENTS_AT_ONCE = 3;
   const SUBAGENT_TOOL = "run_subagents";
-  const DEFAULT_LIMITS = { steps: MAX_TURNS.agent, edits: MAX_EDITS_PER_RUN, reanalyses: MAX_ACTIONS_PER_RUN, subagents: MAX_SUBAGENT_TASKS, parallel: SUBAGENTS_AT_ONCE };
+  // How many tools one request offers the model (agent-tool-router.js picks which); unlimited sends them all.
+  // A small self-hosted model can't hold, or choose well from, the full list.
+  const TOOLS_OFFERED = 16;
+  const DEFAULT_LIMITS = { steps: MAX_TURNS.agent, edits: MAX_EDITS_PER_RUN, reanalyses: MAX_ACTIONS_PER_RUN, subagents: MAX_SUBAGENT_TASKS, parallel: SUBAGENTS_AT_ONCE, tools: TOOLS_OFFERED };
 
   /** { steps, edits, reanalyses, subagents, parallel }: each a positive whole number, or Infinity for unlimited (saved as 0). A value
    *  missing or not a number takes the default. */
@@ -875,15 +878,18 @@
   ];
 
   /** The agent's instructions, with the limits the user set in AI settings. */
-  function systemAddendum(limits, extraLines = []) {
+  // keep(lines) -> lines: drops the lines about tools this request doesn't offer (ToolRouter.guideFor)
+  function systemAddendum(limits, extraLines = [], keep = null) {
     const l = normalizeLimits(limits);
     const reanalyze = l.reanalyses === Infinity ? "re-analyze as often as you need" : `re-analyze at most ${l.reanalyses} times`;
     const edits = l.edits === Infinity ? "make as many other changes as the task needs" : `make at most ${l.edits} other changes`;
     const line = `6. Per message you may ${reanalyze} (one exhibit at most ${MAX_REANALYSES_PER_EXHIBIT} times) and ${edits}.`;
     const most = l.subagents === Infinity ? "any number per call" : `at most ${l.subagents} per call; split more into several calls`;
     const sub = `6a. When several independent items each need careful reading (ten exhibits to describe, every request for production to match, each discovery document to check), use ${SUBAGENT_TOOL} with one task per item (${most}), each written so it stands alone, and give each the action tools it needs (tools) so it stays on its task. Then combine their summaries for the user. Do small or connected work yourself.`;
-    const extra = Array.isArray(extraLines) && extraLines.length ? ["More tools:", ...extraLines] : [];
-    return addendumLines.flatMap(x => (x === "LIMITS" ? [...extra, line] : x === "SUBAGENTS" ? [sub] : [x])).join("\n");
+    const more = typeof keep === "function" && Array.isArray(extraLines) ? keep(extraLines) : extraLines;
+    const extra = Array.isArray(more) && more.length ? ["More tools:", ...more] : [];
+    const lines = addendumLines.flatMap(x => (x === "LIMITS" ? [...extra, line] : x === "SUBAGENTS" ? [sub] : [x]));
+    return (typeof keep === "function" ? keep(lines) : lines).join("\n");
   }
   const SYSTEM_ADDENDUM = systemAddendum(DEFAULT_LIMITS);
 
