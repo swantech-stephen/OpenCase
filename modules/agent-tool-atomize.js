@@ -3,7 +3,7 @@
 // entry's "Split into atomic facts" button and its Add buttons.
 AgentTools.register({
   name: "atomize_testimony",
-  description: "Splits testimony in the chronology into atomic facts for requests for admission: each one sentence stating one thing (one person, one act, one time) that can be admitted or denied, taken only from the account's own words. fact: the entry's number in the chronology (from read_case_items, section timeline; testimony entries are marked [Testimony]); or all: true for every testimony entry not yet split. The facts are suggested under the entry for the person to add; accept: true adds them right away (only when the user asked you to add them).",
+  description: "Splits testimony in the chronology into atomic facts for requests for admission: drafted the way a trial lawyer does (one sentence, one thing, definite, names not pronouns, no guesses or feelings), then reviewed and tightened, taken only from the account's own words. It also returns questions to ask the person for details that would make the facts harder to deny. fact: the entry's number in the chronology (from read_case_items, section timeline; testimony entries are marked [Testimony]); or all: true for every testimony entry not yet split. The facts are suggested under the entry for the person to add; accept: true adds them right away (only when the user asked you to add them).",
   parameters: { type: "object", properties: {
     fact: { type: "integer", description: "The testimony entry's number in the chronology (1-based)" },
     all: { type: "boolean", description: "Every testimony entry with no atomic facts yet" },
@@ -30,7 +30,7 @@ AgentTools.register({
       const r = await atomizeTestimony(index(), { outside: ctx.inPool });
       if (r.error) { out.push({ fact: index() + 1, error: r.error }); continue; }
       suggested += r.suggested;
-      const row = { fact: index() + 1, suggested: r.suggested, facts: r.facts.map(f => ({ date: f.date, fact: f.event })) };
+      const row = { fact: index() + 1, suggested: r.suggested, facts: r.facts.map(f => ({ date: f.date, fact: f.event, ...(f.notes ? { check: f.notes } : {}) })), ...(r.gaps && r.gaps.length ? { askThePerson: r.gaps } : {}) };
       if (args.accept && r.suggested) { const a = acceptAtomicFacts(index()); if (!a.error) { added += a.added; row.added = a.added; } }
       out.push(row);
     }

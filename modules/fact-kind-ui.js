@@ -77,21 +77,35 @@ window.atomizeTestimony = async function atomizeTestimony(index, { outside = fal
   renderTimeline();
   const label = `Atomic facts · ${text.replace(/\s+/g, " ").slice(0, 40)}`;
   try {
+    // Each part: a draft, then (when the plain checks find a compound, vague or pronoun-laden fact) a review that
+    // splits and tightens the drafts. Both in one pool slot, and the parts side by side.
+    const ask = (messages, title) => streamFetchJSON({ model: MODEL_NAME, temperature: 0.1, response_format: FactKind.SCHEMA, messages }, title);
     const replies = await Promise.all(parts.map((part, i) => {
-      const run = () => streamFetchJSON({ model: MODEL_NAME, temperature: 0.1, response_format: FactKind.SCHEMA,
-        messages: FactKind.messages(part, { speaker: nameOf(ours), otherSide: nameOf(!ours), date: item.date, before: i ? parts[i - 1] : "", known }) }, "Split testimony");
+      const opts = { speaker: nameOf(ours), otherSide: nameOf(!ours), date: item.date, before: i ? parts[i - 1] : "", known };
+      const run = async () => {
+        const draft = await ask(FactKind.messages(part, opts), "Split testimony");
+        const drafts = FactKind.clean(draft, text);
+        const review = drafts.length ? FactKind.reviseMessages(part, drafts, opts) : null;
+        if (!review) return draft;
+        try {
+          const final = await ask(review, "Tighten atomic facts");
+          // The review stands only if it kept something that is really in the account
+          return FactKind.clean(final, text).length ? { facts: final.facts, gaps: [...(draft.gaps || []), ...(final.gaps || [])] } : draft;
+        } catch { return draft; }
+      };
       const job = window.agentPool ? agentPool.run(() => run(), { label: parts.length > 1 ? `${label} (${i + 1}/${parts.length})` : label, group: "atomize", outside }) : run();
       return Promise.resolve(job).then(r => ({ r }), error => ({ error }));
     }));
     const failed = replies.filter(x => x.error);
     if (failed.length === replies.length) throw failed[0].error;
     const facts = FactKind.clean({ facts: replies.flatMap(x => (x.r && Array.isArray(x.r.facts) ? x.r.facts : [])) }, text, known);
+    const gaps = FactKind.gapsOf(replies.map(x => x.r));
     // The entry may have moved while the AI worked; find it again by its id
     const now = (caseData.timeline || []).find(t => t && t.tid === tid);
     if (!now) return { error: "That testimony was removed while it was being split." };
-    const added = FactKind.suggest(now, facts);
+    const added = FactKind.suggest(now, facts, gaps);
     saveCaseState();
-    return { suggested: added.length, facts: added, ...(failed.length ? { partsFailed: failed.length } : {}) };
+    return { suggested: added.length, facts: added, gaps, ...(failed.length ? { partsFailed: failed.length } : {}) };
   } catch (err) {
     return { error: `Couldn't split the testimony: ${err.message || err}` };
   } finally {
@@ -137,8 +151,9 @@ window.testimonyToolsHtml = function testimonyToolsHtml(index, item) {
       ${waiting.length ? `<span class="row-actions"><button type="button" class="btn btn-sm btn-primary" onclick="acceptAtomicFacts(${index})">Add all ${waiting.length}</button><button type="button" class="btn btn-sm" onclick="dismissAtomicFact(${index})">Dismiss all</button></span>` : ""}
     </div>
     ${waiting.length ? `<ul class="atom-list">${waiting.map(a => `<li class="atom-sugg">
-      <div><strong>${esc(a.date || "No date")}</strong> ${esc(a.event)}<div class="atom-quote">“${esc(a.quote)}”</div></div>
+      <div><strong>${esc(a.date || "No date")}</strong> ${esc(a.event)}<div class="atom-quote">From: “${esc(a.quote)}”</div>${a.notes && a.notes.length ? `<div class="atom-note">Check before adding: ${esc(a.notes.join("; "))}.</div>` : ""}</div>
       <div class="atom-btns"><button type="button" class="btn btn-sm" onclick="acceptAtomicFacts(${index}, '${esc(a.id)}')">Add</button><button type="button" class="btn-action" onclick="dismissAtomicFact(${index}, '${esc(a.id)}')" aria-label="Dismiss this suggestion">✕</button></div>
     </li>`).join("")}</ul>` : ""}
+    ${waiting.length && Array.isArray(item.atomGaps) && item.atomGaps.length ? `<div class="atom-gaps"><strong>To make these harder to deny, add to your account and split again:</strong><ul>${item.atomGaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
   </div>`;
 };

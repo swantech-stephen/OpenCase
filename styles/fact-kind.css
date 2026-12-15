@@ -11,3 +11,6 @@
 #timelineList .atom-btns { display: flex; gap: 4px; flex-shrink: 0; }
 #timelineList #new-tl-testimony { width: 100%; resize: vertical; }
 .timeline-add-grid > .field:has(#new-tl-testimony) { grid-column: 1 / -1; }
+#timelineList .atom-note { font-size: 0.85em; color: #a15c00; margin-top: 2px; }
+#timelineList .atom-gaps { margin-top: 8px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius); font-size: 0.9em; }
+#timelineList .atom-gaps ul { margin: 4px 0 0; padding-left: 18px; }

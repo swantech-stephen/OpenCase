@@ -53,30 +53,66 @@
     json_schema: {
       name: "atomic_facts", strict: true,
       schema: {
-        type: "object", additionalProperties: false, required: ["facts"],
-        properties: { facts: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "fact", "quote"], properties: {
-          date: { type: "string", description: "YYYY-MM-DD, YYYY-MM or YYYY when the testimony gives it, else empty" },
-          fact: { type: "string", description: "One fact, one sentence, that can be admitted or denied" },
-          quote: { type: "string", description: "The words of the testimony this fact comes from, copied exactly" } } } } }
+        type: "object", additionalProperties: false, required: ["facts", "gaps"],
+        properties: {
+          facts: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "fact", "quote"], properties: {
+            date: { type: "string", description: "YYYY-MM-DD, YYYY-MM or YYYY when the account gives it, else empty" },
+            fact: { type: "string", description: "One request-for-admission fact: one sentence, one thing, definite, names not pronouns" },
+            quote: { type: "string", description: "The words of the account this fact rests on, copied exactly" } } } },
+          gaps: { type: "array", items: { type: "string" }, description: "Short questions to the person for details that would make the facts harder to deny: missing dates, names, exact words, amounts" }
+        }
       }
     }
   };
 
-  /** The request for one part of a testimony. speaker: whose account it is ("I" in the text). */
-  function messages(part, { speaker = "", otherSide = "", date = "", before = "", today = new Date().toISOString().slice(0, 10), known = [] } = {}) {
+  // A caption's "JOHN Q. SMITH" reads as "John Q. Smith" in a sentence
+  const niceName = name => { const n = str(name).trim(); return n && n === n.toUpperCase() && /[A-Z]{2}/.test(n) ? n.toLowerCase().replace(/(^|[\s\-'’.(])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Llc|Inc|Llp|Pc|Na|Ii|Iii|Usa)\b/g, m => m.toUpperCase()) : n; };
+
+  // How a seasoned litigator drafts requests for admission, as rules a small model can follow
+  const RULES = [
+    "You draft facts for requests for admission from a person's account, the way an experienced trial lawyer does: each fact so plain, narrow and definite that the other side can only admit it or deny it. You add nothing the account doesn't say, and you give no legal advice.",
+    "RULES FOR EVERY FACT:",
+    "1. ONE thing per fact. One actor, one act (or one statement, or one thing that existed), one time. If the account joins things with \"and\", \"then\", \"also\" or a list, write a separate fact for each. Never join two facts with \"and\".",
+    "2. Break an event into its steps, each its own fact, in order: that a thing or person was there; who was present; what each person did; what each person saw; what each person said. A denial of one step then leaves the others admitted.",
+    "3. Definite, not vague. Remove \"would\", \"would have\", \"could\", \"probably\", \"some\", \"sometimes\", \"multiple\", \"a lot\", \"etc.\", \"even\", \"very\", \"whatever\", \"wherever\". For something that happened repeatedly, write \"on more than one occasion\" (plus the period if the account gives one). For a count like \"about three times\", write \"on at least three occasions\".",
+    "4. No speculation. \"The cameras would have seen me\" is a guess about what cameras recorded; write only the solid facts under it (\"Security cameras were installed at the house.\" \"A security camera at the house faced the carport.\") and only those the account's words support.",
+    "5. Names, never pronouns: no \"I\", \"me\", \"my\", \"he\", \"she\", \"they\", \"her\", \"his\", \"their\". Repeat the name. Use a person's role once if the account gives it (\"Lillie, a child\").",
+    "6. Aim at what the other side did, saw, heard, said and knew, in the active voice: \"[Name] saw …\", \"[Name] told … that …\", \"[Name] was present when …\". People can't easily deny their own acts and words.",
+    "7. Conduct, not feelings or labels. Replace \"she was enthusiastic\", \"he was rude\", \"she loved it\" with what the person did or said, if the account gives it (\"[Name] encouraged [Name] to …\"). If it gives only the feeling, leave it out. No legal conclusions (\"breached\", \"negligent\", \"harassed\", \"consented\", \"illegal\").",
+    "8. Quote spoken or written words exactly when the account gives them: \"[Name] said, \\\"…\\\"\".",
+    "9. Each fact stands alone: say where and when inside the sentence whenever the account gives it. Short: under 30 words. No parentheses.",
+    "10. In quote, copy the exact words of the account the fact rests on.",
+    "In gaps, list up to five short questions for details that would make these facts harder to deny: the dates or period, a person's full name, exact words said, an amount, where a record is."
+  ];
+
+  const EXAMPLE = [
+    "EXAMPLE (a different case). Account by Maria Lopez; the other side is Dale Properties LLC:",
+    "\"The landlord's guy would come by sometimes and he saw the leak in the kitchen ceiling and said he'd fix it etc. but never did, I was really upset. I told Mr. Dale about it like three times in March.\"",
+    "Good facts:",
+    "- A person who worked for Dale Properties LLC came to Maria Lopez's apartment on more than one occasion.",
+    "- A person who worked for Dale Properties LLC saw a leak in the kitchen ceiling of Maria Lopez's apartment.",
+    "- A person who worked for Dale Properties LLC told Maria Lopez that he would fix the leak in the kitchen ceiling.",
+    "- The leak in the kitchen ceiling of Maria Lopez's apartment was not fixed.",
+    "- Maria Lopez told Mr. Dale about the leak in the kitchen ceiling in March.",
+    "- Maria Lopez told Mr. Dale about the leak in the kitchen ceiling on at least three occasions in March.",
+    "Left out: \"I was really upset\" (a feeling). Gaps: Which year, and which days in March? What is the worker's name? What were his exact words?",
+    "Bad fact (two things, a pronoun, vague): \"The landlord's guy would come by sometimes and he saw the leak.\""
+  ];
+
+  function context({ speaker = "", otherSide = "", date = "", today = new Date().toISOString().slice(0, 10) } = {}) {
+    const who = niceName(speaker), them = niceName(otherSide);
     return [
-      { role: "system", content: [
-        "You split a person's account into atomic facts for requests for admission. You add nothing and you give no legal advice.",
-        "An atomic fact is ONE sentence stating ONE thing: one person, one act or statement, one time and place. If a sentence in the account says two things, write two facts.",
-        "Each fact must stand on its own: use names, not \"he\", \"she\", \"they\" or \"I\"; put the date in the sentence when the account gives one.",
-        "Each fact must be something the other side can answer with \"admitted\" or \"denied\": what happened, who did or said it, when, where, how much. Quote spoken or written words exactly when the account does.",
-        "Leave out opinions, feelings, guesses, reasons, arguments and legal conclusions (\"breached\", \"negligent\", \"harassed\", \"illegal\"). State the plain event behind them if the account gives it; otherwise skip it.",
-        "Use only what the account says, in its own words where you can. For each fact, copy into quote the exact words of the account it comes from.",
-        speaker ? `The account is ${speaker}'s: "I", "me" and "my" mean ${speaker}.` : "",
-        otherSide ? `The other side is ${otherSide}.` : "",
-        `Today is ${today}. Use a date only when the account gives one${date ? ` (the entry is dated ${date})` : ""}; relative dates count from the last date given.`,
-        known.length ? "Skip facts already listed under \"Already in the chronology\"." : ""
-      ].filter(Boolean).join("\n") },
+      who ? `This account is ${who}'s: "I", "me" and "my" mean ${who}. Write "${who}".` : "",
+      them ? `The other side, who will answer these, is ${them}.${who ? ` When the account calls someone by a relation ("mom", "my landlord", "my boss") and that person is plainly ${them}, write "${them}".` : ""}` : "",
+      `Today is ${today}. Give a date only when the account gives one${date ? ` (this entry is dated ${date}; that is when it was written down unless the account says otherwise)` : ""}.`
+    ].filter(Boolean);
+  }
+
+  /** The drafting request for one part of a testimony. speaker: whose account it is ("I" in the text). */
+  function messages(part, opts = {}) {
+    const { before = "", known = [] } = opts;
+    return [
+      { role: "system", content: [...RULES, "", ...EXAMPLE, "", ...context(opts), known.length ? "Skip facts already listed under \"Already in the chronology\"." : ""].filter(x => x != null).join("\n") },
       { role: "user", content: [
         known.length ? `Already in the chronology:\n${known.slice(-30).map(k => `- ${str(k).slice(0, 160)}`).join("\n")}` : "",
         before ? `Just before this part, the account said (for names and dates only; don't make facts from it):\n…${str(before).slice(-400)}` : "",
@@ -85,6 +121,44 @@
     ];
   }
 
+  const LINT = [
+    [/\b(I|me|my|mine|myself|we|us|our|ours)\b/, "says \"I\", \"me\" or \"we\": use the name"],
+    [/\b(he|she|him|her|hers|his|they|them|their|theirs)\b/i, "uses a pronoun: repeat the name"],
+    [/\b(would have|could have|might have|may have|must have|would|could|might|probably|maybe|perhaps|seemed?|apparently)\b/i, "guesses or hedges (\"would\", \"could\", \"probably\"): state what definitely happened"],
+    [/\b(etc\.?|some|sometimes|multiple|several|a lot|lots of|many|often|usually|whatever|wherever|stuff|things|kind of|sort of|basically|really|very|even)\b/i, "vague wording (\"some\", \"multiple\", \"etc.\", \"even\"): make it definite, e.g. \"on more than one occasion\""],
+    [/[()]/, "has parentheses: say it in the sentence or leave it out"]
+  ];
+  const VERBISH = /\b(\w+ed|saw|said|told|went|came|took|gave|paid|made|did|was|were|had|got|left|met|knew|heard|sent|wrote|put|ran|kept|let|showed|taught)\b/gi;
+  /** What still makes a drafted fact easy to deny or object to, by plain checks. [] when it passes. */
+  function lint(fact) {
+    const t = str(fact).replace(/"[^"]*"|“[^”]*”/g, '""');   // words inside a quotation are the speaker's, not ours
+    const notes = LINT.filter(([re]) => re.test(t)).map(([, note]) => note);
+    const words = t.split(/\s+/).filter(Boolean).length;
+    if (words > 32) notes.push("too long: split it or cut it down");
+    // "A and B did X" is one fact; "A did X and B did Y" (or "did X and did Y") is two
+    const halves = t.split(/,?\s+(?:and|then|but|while|after which)\s+/i);
+    if (halves.length > 1 && halves.slice(1).some(h => (h.match(VERBISH) || []).length) && (halves[0].match(VERBISH) || []).length) notes.push("states two things: write a separate fact for each");
+    if (/;/.test(t)) notes.push("states two things: write a separate fact for each");
+    return [...new Set(notes)];
+  }
+
+  /**
+   * The second pass: the drafts go back with what the checks found in each, to be split and tightened.
+   * Returns null when there is nothing to fix.
+   */
+  function reviseMessages(part, drafts, opts = {}) {
+    const flagged = drafts.map(d => ({ ...d, notes: lint(d.event || d.fact) }));
+    if (!flagged.some(d => d.notes.length)) return null;
+    return [
+      { role: "system", content: [...RULES, "", ...context(opts), "",
+        "You are now the senior lawyer reviewing a junior's draft facts against the account. Return the final list.",
+        "Fix every problem noted under a draft: split a draft that states two things into separate facts, replace pronouns with names, replace guesses and vague words with what the account definitely says. If a draft can't be made definite from the account, drop it.",
+        "Keep drafts with no problems as they are. Every fact still needs its exact quote from the account. Add nothing the account doesn't say."].join("\n") },
+      { role: "user", content: `The account:\n${part}\n\nThe draft facts:\n${flagged.map((d, i) => `${i + 1}. ${d.event || d.fact}\n   quote: ${d.quote}${d.date ? `\n   date: ${d.date}` : ""}${d.notes.length ? `\n   PROBLEMS: ${d.notes.join("; ")}` : "\n   (no problems)"}`).join("\n")}` }
+    ];
+  }
+
+  const unquote = q => str(q).replace(/\s+/g, " ").trim().replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, "").trim();
   /** The model's facts for a testimony, kept only when their quote is really in it, without repeats */
   function clean(reply, testimony, existing = []) {
     const list = reply && Array.isArray(reply.facts) ? reply.facts : [];
@@ -92,24 +166,27 @@
     const seen = new Set(existing.map(e => norm(e)));
     return list.map(f => ({
       date: /^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(f.date).trim()) ? str(f.date).trim() : "",
-      event: str(f.fact || f.event).replace(/\s+/g, " ").trim().slice(0, 500),
-      quote: str(f.quote).replace(/\s+/g, " ").trim().slice(0, 600)
+      event: str(f.fact || f.event).replace(/\s+/g, " ").trim().replace(/^(please\s+)?admit that\s+/i, "").replace(/^[a-z]/, c => c.toUpperCase()).slice(0, 500),
+      quote: unquote(f.quote).slice(0, 600)
     })).filter(f => {
       const k = norm(f.event);
       if (!k || !f.quote || !said.includes(norm(f.quote)) || seen.has(k)) return false;
       seen.add(k);
       return true;
-    });
+    }).map(f => { const notes = lint(f.event); return notes.length ? { ...f, notes } : f; });
   }
 
+  const gapsOf = replies => [...new Set((Array.isArray(replies) ? replies : [replies]).flatMap(r => (r && Array.isArray(r.gaps) ? r.gaps : [])).map(g => str(g).replace(/\s+/g, " ").trim().slice(0, 200)).filter(Boolean))].slice(0, 8);
+
   /** Stores the suggestions on the testimony entry (replacing ones still waiting); returns those added */
-  function suggest(item, facts) {
+  function suggest(item, facts, gaps = null) {
     if (!isTestimony(item)) return [];
     if (!item.tid) item.tid = newId("tm");
     const kept = (Array.isArray(item.atoms) ? item.atoms : []).filter(a => a.status !== "pending");
     const have = new Set(kept.map(a => norm(a.event)));
-    const added = facts.filter(f => !have.has(norm(f.event))).map(f => ({ id: newId("at"), date: f.date, event: f.event, quote: f.quote, status: "pending" }));
+    const added = facts.filter(f => !have.has(norm(f.event))).map(f => ({ id: newId("at"), date: f.date, event: f.event, quote: f.quote, status: "pending", ...(f.notes && f.notes.length ? { notes: f.notes } : {}) }));
     item.atoms = [...kept, ...added];
+    if (Array.isArray(gaps)) { if (gaps.length) item.atomGaps = gaps; else delete item.atomGaps; }
     return added;
   }
 
@@ -143,5 +220,5 @@
   /** How many atomic facts in the chronology came from this testimony */
   const madeFrom = (caseData, item) => (item && item.tid ? (caseData.timeline || []).filter(t => t && t.fromTestimony === item.tid).length : 0);
 
-  return { KINDS, LABELS, TITLES, PART_SIZE, SCHEMA, kindOf, isTestimony, setKind, parts, messages, clean, suggest, pending, accept, dismiss, madeFrom };
+  return { KINDS, LABELS, TITLES, PART_SIZE, SCHEMA, kindOf, isTestimony, setKind, parts, messages, reviseMessages, lint, niceName, clean, gapsOf, suggest, pending, accept, dismiss, madeFrom };
 });
