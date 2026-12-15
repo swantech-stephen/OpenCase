@@ -122,6 +122,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       download.removeAttribute("href");
     }
 
+    buttons.translate.hidden = !String(page.rawText || "").trim();
     // Photo forensics (issue #216): exhibit photos, not scanned documents or recordings
     buttons.forensics.hidden = !(kind === "exhibit" && !page.media && page.imageBase64 && (/\.(jpe?g|png|heic|heif|webp|tiff?)$/i.test(page.sourceFile || page.original?.name || "") || /^image\//.test(page.original?.type || "")));
     stage.replaceChildren();
@@ -279,6 +280,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
   press(buttons.fit, fitToWindow);
   press(buttons.rotate, rotate);
   press(buttons.forensics, () => openPhotoForensics(src.item, view.index, src.title));
+  press(buttons.translate, () => openPageTranslation(src.item, view.index, src.title));
   buttons.close.addEventListener("click", () => closeViewer());
 
   attachPageViewerGestures(stage, {

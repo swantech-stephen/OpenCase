@@ -644,3 +644,14 @@ Chronology facts have no id, so if you both edit the same fact, both versions ar
 ### Comments and @mentions
 
 Each exhibit, chronology fact, claim and discovery request has a comment button. Comment on it, or on one page of an exhibit, and type `@` plus someone's email (or pick them from **Mention**) to ask them something. They see it under **Actions required**, and in their reminder email if they get one, until the thread is resolved. **File → Comments** lists every thread. Comments are saved with the case but aren't included in exports, productions or court documents. Files added to a shared case are stored with the case, under the owner's storage. **Recent changes** in People with access lists each save, who made it and what it added or removed.
+
+## Languages
+
+Pick **Español** in the language menu at the top right. The menus, buttons and guides switch to Spanish, and the chat answers in Spanish. Your choice is remembered on this computer.
+
+- **Your case stays as you wrote it.** Facts, documents, names and quotes are never changed.
+- **Papers for court stay in English**, the court's language. The New document menu says so when another language is on.
+- **Translate a page (unofficial):** in the page viewer, press the translate button to see a page's text beside a translation. It's kept with the page and marked unofficial; the original is the record, so file and quote the original. If the page's text changes, the translation is marked out of date.
+- The chat agent can do the same with `translate_page`.
+
+Spanish is the first language. Others are added by writing a `modules/strings-<lang>.js` file like `strings-es.js` and adding the language to `I18n.LANGUAGES`.

@@ -13,7 +13,8 @@ window.fetchExplanation = async function fetchExplanation(text, { source = "", o
     role: ctx.activeRole.toLowerCase(),
     jurisdiction: ctx.jurisdiction && ctx.jurisdiction.name,
     today: DiscoveryResponse.todayIso(),
-    source
+    source,
+    language: (I18n.LANGUAGES.find(l => l.id === currentLanguage()) || {}).ai || ""
   });
   const run = () => streamFetchJSON({
     model: MODEL_NAME, temperature: 0, messages,
