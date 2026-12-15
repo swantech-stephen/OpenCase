@@ -38,3 +38,49 @@ test("ELA differences, search links, frame captions, saved records", () => {
   assert.match(r, /mean difference 3\.14/);
   assert.match(r, /opencase 1, exifr 7\.1\.3/);
 });
+
+test("a gap under a day is in hours; an hour or less isn't flagged; a file older than the photo is", () => {
+  const hours = F.warnings({ dateTaken: "2024-03-01T10:00:00Z", dateModified: "2024-03-01T05:00:00Z", make: "Canon" });
+  assert.match(hours[0].text, /5 hours earlier/);
+  const close = F.warnings({ dateTaken: "2024-03-01T10:00:00Z", dateModified: "2024-03-01T10:45:00Z", make: "Canon", gps: {} });
+  assert.deepStrictEqual(close.map(x => x.kind), []);
+  const older = F.warnings({ dateTaken: "2024-03-10T10:00:00Z", make: "Canon", gps: {} }, { fileModified: "2024-03-01T00:00:00Z" });
+  assert.deepStrictEqual(older.map(x => x.kind), ["date-conflict"]);
+  assert.match(older[0].text, /earlier than the date the photo says it was taken/);
+  assert.match(F.warnings({ dateTaken: "2024-03-01T00:00:00Z", dateModified: "2024-03-02T00:00:00Z", make: "Canon", gps: {} })[0].text, /1 day later/);
+});
+
+test("missing pieces: no camera with a date, a camera with no date, unreadable dates", () => {
+  assert.deepStrictEqual(F.warnings({ dateTaken: "2024-03-01T10:00:00Z" }).map(x => `${x.kind}/${x.level}`), ["stripped/info"]);
+  assert.deepStrictEqual(F.warnings({ model: "Pixel 8", gps: {} }).map(x => `${x.kind}/${x.level}`), ["stripped/medium"]);
+  assert.deepStrictEqual(F.warnings({ dateTaken: "not a date", dateModified: "also not", make: "Canon", gps: {} }).map(x => x.kind), ["stripped"]);
+  assert.match(F.warnings(null, { fileName: "photo.jpg" })[0].text, /a messaging or social media app/);
+  assert.match(F.warnings({}, { fileName: "FB_IMG_1712345.jpg" })[0].text, /saved from Facebook/);
+  assert.match(F.warnings({}, { fileName: "IMG-20240301-WA0003.jpg" })[0].text, /saved from WhatsApp/);
+  assert.match(F.warnings({}, { fileName: "received_from_facebook.jpg" })[0].text, /saved from Facebook/);
+});
+
+test("editors are found by name in any case; unknown software isn't an editor", () => {
+  assert.strictEqual(F.editorOf("GIMP 2.10"), "gimp");
+  assert.strictEqual(F.editorOf("Snapseed"), "snapseed");
+  assert.strictEqual(F.editorOf("HDR+ 1.0.540104767zd"), "");
+  assert.strictEqual(F.editorOf(null), "");
+});
+
+test("ELA on arrays of different lengths, an empty image, and bright differences capped at 255", () => {
+  const d = F.elaDiff(new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 255]), new Uint8ClampedArray([200, 0, 0, 255]));
+  assert.deepStrictEqual([...d.pixels], [255, 0, 0, 255]);
+  assert.strictEqual(F.elaDiff(new Uint8ClampedArray(0), new Uint8ClampedArray(0)).mean, 0);
+});
+
+test("frame captions past an hour, bad times, a non-web image URL, and the empty report", () => {
+  assert.strictEqual(F.frameCaption(3725, "long.mov"), "Frame at 1:02:05 of long.mov");
+  assert.strictEqual(F.frameCaption("x"), "Frame at 0:00 of the recording");
+  assert.strictEqual(F.frameCaption(-5, "a.mp4"), "Frame at 0:00 of a.mp4");
+  assert.strictEqual(F.searchLinks("data:image/png;base64,AAA")[0].url, "https://lens.google.com/");
+  assert.strictEqual(F.report({}), "");
+  assert.strictEqual(F.record(null, {}), null);
+  const ex = {};
+  F.record(ex, { page: 2, at: "T" });
+  assert.match(F.report(ex), /Exhibit, Pg 3: checked T\n- No warnings\.\nTools: opencase 1$/);
+});

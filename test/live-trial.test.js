@@ -60,3 +60,44 @@ test("exhibit status follows the log, and the day report lists exhibits, objecti
   assert.match(r, /Dana Smith\n {4}11:30 {2}Admitted signing the form/);
   assert.match(LiveTrial.dayReport(c, "2026-06-01"), /None offered\.[\s\S]*No notes\./);
 });
+
+test("with nobody marked as a witness, everyone but counsel and organizations may testify", () => {
+  const c = { people: [] };
+  People.add(c, { name: "Ann", role: "Other" });
+  People.add(c, { name: "Law Firm LLP", role: "Organization" });
+  People.add(c, { name: "Lee Law", role: "Counsel" });
+  assert.deepStrictEqual(LiveTrial.witnesses(c).map(p => p.name), ["Ann"]);
+  assert.deepStrictEqual(LiveTrial.checklist(c, "no-such-person"), []);
+});
+
+test("an objection not on the list is kept by its own words; an empty one is refused", () => {
+  const c = {};
+  const o = LiveTrial.logObjection(c, { objection: "Improper impeachment", ruling: "overruled", note: "  judge allowed it " });
+  assert.strictEqual(o.text, "Our objection: Improper impeachment, overruled. judge allowed it");
+  assert.strictEqual(o.objection, "Improper impeachment");
+  assert.strictEqual(LiveTrial.logObjection(c, { objection: "" }), null);
+  assert.strictEqual(LiveTrial.logObjection(c, {}), null);
+  assert.strictEqual(c.trialNotes.length, 1);
+});
+
+test("long notes are cut, ids are unique, and notes come back in time order", () => {
+  const c = {};
+  const late = LiveTrial.addNote(c, { text: "second", now: new Date(2026, 0, 1, 12) });
+  const early = LiveTrial.addNote(c, { text: "x".repeat(5000), now: new Date(2026, 0, 1, 9) });
+  assert.strictEqual(early.text.length, 4000);
+  assert.notStrictEqual(late.id, early.id);
+  assert.deepStrictEqual(LiveTrial.notes(c).map(n => n.text.slice(0, 6)), ["xxxxxx", "second"]);
+  assert.strictEqual(LiveTrial.dayOf(new Date(2026, 0, 9, 23, 59)), "2026-01-09");
+});
+
+test("days come from the exhibit log as well as notes, without repeats", () => {
+  const c = { trialNotes: [{ day: "2026-05-04", at: "x" }], trialLog: [{ at: new Date(2026, 4, 4, 9).toISOString() }, { at: new Date(2026, 4, 6, 9).toISOString() }] };
+  assert.deepStrictEqual(LiveTrial.days(c), ["2026-05-06", "2026-05-04"]);
+  assert.deepStrictEqual(LiveTrial.days({}), []);
+});
+
+test("notes not tied to a witness are grouped under General", () => {
+  const c = makeCase();
+  LiveTrial.addNote(c, { text: "Judge took a recess", now: new Date(2026, 4, 4, 14, 0) });
+  assert.match(LiveTrial.dayReport(c, "2026-05-04"), /General\n {4}14:00 {2}Judge took a recess/);
+});
