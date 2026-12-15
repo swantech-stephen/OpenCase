@@ -134,3 +134,12 @@ test("searches people, damages lines and case board notes, and labels discovery 
   assert.deepEqual(byArea.board[0].target, { area: "board", id: "c9" });
   assert.equal(byArea.documentRequests[0].label, "Request No. 7");
 });
+
+test("no exact phrase: the places that have all of its words, in any order, are shown and marked loose", () => {
+  const cd = { timeline: [{ event: "The landlord refused to repair the leaking roof in April.", date: "2025-04-01" }], interrogatories: [], documentRequests: [] };
+  assert.equal(S.search(cd, "leaking roof").loose, undefined);
+  const r = S.search(cd, "roof leaks landlord");
+  assert.equal(r.loose, true);
+  assert.equal(r.total, 1);
+  assert.equal(S.search(cd, "roof zebra").total, 0);
+});
