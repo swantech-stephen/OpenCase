@@ -37,7 +37,7 @@ window.renderClerkCalendar = function renderClerkCalendar() {
 
   const monthStr = String(month + 1).padStart(2, '0');
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const monthName = firstDay.toLocaleString('default', { month: 'long', year: 'numeric' });
+  const monthName = firstDay.toLocaleString(uiLocale(), { month: 'long', year: 'numeric' });
 
   // 1. Build Visual Calendar Grid HTML
   let gridHtml = `
@@ -90,7 +90,7 @@ window.renderClerkCalendar = function renderClerkCalendar() {
       const originalIndex = events.indexOf(evt);
       const isDeadline = evt.type === 'Deadline';
       const badgeColor = isDeadline ? 'var(--danger-solid)' : 'var(--accent)';
-      const formattedDate = evt.date ? new Date(evt.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'No date';
+      const formattedDate = evt.date ? new Date(evt.date + 'T00:00:00').toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : 'No date';
       const details = [formattedDate, evt.time ? ClerkDates.formatTime(evt.time) : '', evt.location || '', evt.notes || ''].filter(Boolean);
 
       return `

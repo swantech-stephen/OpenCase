@@ -77,7 +77,7 @@ window.answerCardHtml = function answerCardHtml() {
         : `<p class="exhibit-note is-empty">No description yet.</p>`}
       ${answer.attorneyDescription ? `<p class="exhibit-note"><strong>Attorney notes:</strong> ${esc(answer.attorneyDescription)}</p>` : ""}
       ${answer.description ? `<p class="exhibit-note"><strong>Summary:</strong> ${esc(answer.description)}</p>` : ""}
-      ${answer.readAt ? `<p class="exhibit-note">Last read ${esc(new Date(answer.readAt).toLocaleString())}</p>` : ""}
+      ${answer.readAt ? `<p class="exhibit-note">Last read ${esc(new Date(answer.readAt).toLocaleString(uiLocale()))}</p>` : ""}
       <div class="pages-container">
         ${pagesHtml}
       </div>

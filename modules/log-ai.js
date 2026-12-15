@@ -8,7 +8,7 @@ window.logAI = function logAI(action, reasoning) {
   entry.innerHTML = `
     <div class="log-title">${esc(action)}</div>
     <div class="log-reasoning">${esc(reasoning)}</div>
-    <div class="log-time">${new Date().toLocaleTimeString()}</div>
+    <div class="log-time">${new Date().toLocaleTimeString(uiLocale())}</div>
   `;
   logDiv.prepend(entry);
 }

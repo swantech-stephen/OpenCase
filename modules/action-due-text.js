@@ -4,7 +4,7 @@ window.actionDueDate = function actionDueDate(day) {
   const date = new Date(`${day}T00:00:00Z`);
   return Number.isNaN(date.getTime())
     ? String(day)
-    : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    : date.toLocaleDateString(uiLocale(), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** "Overdue by 3 days (due Oct 1, 2026)", "Due today", "Due in 5 days (Nov 9, 2026)" or "Due Dec 3, 2026" */
