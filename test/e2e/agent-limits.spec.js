@@ -14,6 +14,7 @@ test("AI settings set the agent's limits; a run stops at a lowered limit and run
   await expect(page.locator("#agentLimit-steps")).toHaveValue("30");
   await page.fill("#agentLimit-edits", "2");
   await page.locator("#aiSettingsForm").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0); // saving is async; typing in the chat waits for the dialog to close
   expect(await page.evaluate(() => agentLimits().edits)).toBe(2);
 
   const events = n => Array.from({ length: n }, (_, i) => ["add_timeline_event", { date: `May ${i + 1}, 2026`, event: `Event ${i + 1}`, exhibits: [] }]);
@@ -37,6 +38,7 @@ test("AI settings set the agent's limits; a run stops at a lowered limit and run
   await expect(page.locator("#agentLimit-edits")).toBeDisabled();
   await page.check("#agentLimitOff-steps");
   await page.locator("#aiSettingsForm").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0); // saving is async; typing in the chat waits for the dialog to close
   expect(await page.evaluate(() => { const l = agentLimits(); return [l.edits === Infinity, l.steps === Infinity, l.reanalyses]; })).toEqual([true, true, 6]);
   await page.evaluate(() => { caseData.timeline = []; });
   model.script = (toolResults, body) => {

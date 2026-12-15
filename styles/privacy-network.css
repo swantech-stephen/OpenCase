@@ -1,0 +1,14 @@
+/* Privacy & network panel and offline badge (privacy-network.js) */
+.app-dialog:has(.pn) { width: min(760px, calc(100vw - 32px)); }
+#networkStatus { border: 0; cursor: pointer; color: inherit; font: inherit; font-size: 0.78rem; }
+.pn-switch { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.pn-h { margin: 16px 0 4px; font-size: 1rem; }
+.pn-count { margin: 0 0 8px; color: var(--text-muted); }
+.pn-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.pn-table th, .pn-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.pn-table .pn-local { color: var(--text-muted); }
+.pn-table .pn-blocked td:first-child::after { content: " ⛔"; }
+.pn-actions { display: flex; gap: 6px; margin-top: 8px; }
+.pn-features ul { margin: 6px 0; }
+body.is-offline [data-needs-internet] { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 640px) { #networkStatus { min-height: 32px; } }
