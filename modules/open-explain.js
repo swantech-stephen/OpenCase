@@ -56,22 +56,31 @@ window.explainText = async function explainText(text, { source = "" } = {}) {
   content.className = "explain-this";
   const done = openDialog({ title: "Explain this", content, actions: [{ label: "Close", value: null }] });
   const quoted = clean.length > 400 ? `${clean.slice(0, 399)}…` : clean;
-  content.innerHTML = `<blockquote class="explain-quote">${esc(quoted)}</blockquote><p class="explain-wait" role="status">Reading it…</p>`;
+  const clipped = clean.length > ExplainText.MAX_TEXT ? `<p class="field-hint">That's a long selection: only the first ${ExplainText.MAX_TEXT.toLocaleString()} characters are explained.</p>` : "";
+  content.innerHTML = `<blockquote class="explain-quote">${esc(quoted)}</blockquote>${clipped}<p class="explain-wait" role="status">Reading it…</p>`;
   if (!aiAvailable) {
-    content.querySelector(".explain-wait").textContent = "Explain this needs an AI model. Connect one in AI settings.";
+    content.querySelector(".explain-wait").innerHTML = `Explain this needs an AI model. <button type="button" class="btn btn-small" data-explain-settings>Open AI settings</button>`;
+    content.querySelector("[data-explain-settings]").addEventListener("click", () => openAiSettings());
     return done;
   }
   let result;
-  try {
-    result = await fetchExplanation(clean, { source });
-  } catch (err) {
-    content.querySelector(".explain-wait").textContent = `Couldn't explain it: ${err.message || err}`;
-    return done;
+  for (;;) {
+    try {
+      result = await fetchExplanation(clean, { source });
+      break;
+    } catch (err) {
+      if (!content.isConnected) return done;
+      const wait = content.querySelector(".explain-wait");
+      wait.innerHTML = `Couldn't explain it: ${esc(err.message || String(err))} <button type="button" class="btn btn-small" data-explain-retry>Try again</button>`;
+      await new Promise(resolve => wait.querySelector("[data-explain-retry]").addEventListener("click", resolve, { once: true }));
+      wait.textContent = "Reading it…";
+    }
   }
+  if (!content.isConnected) return done; // closed while it was reading
   let deadline = result.deadline;
   const render = () => {
     content.innerHTML = `
-      <blockquote class="explain-quote">${esc(quoted)}</blockquote>
+      <blockquote class="explain-quote">${esc(quoted)}</blockquote>${clipped}
       <h5>What it says</h5><p>${esc(result.plain || "No explanation came back.")}</p>
       ${result.forYou ? `<h5>What it means for you</h5><p>${esc(result.forYou)}</p>` : ""}
       ${result.mustDo.length ? `<h5>What you must do</h5><ul>${result.mustDo.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
@@ -97,6 +106,9 @@ window.explainText = async function explainText(text, { source = "" } = {}) {
 };
 
 // --- The Explain button that follows a text selection -----------------------------------------------------
+// One button, shown next to a selection of at least EXPLAIN_MIN_CHARS characters. It hides when the selection
+// goes, on a click elsewhere, on scroll or resize, on Escape, and once pressed; a selection that was dismissed
+// doesn't bring it back until the selection changes.
 
 /** Where the selected text came from: the open page viewer's exhibit, a draft, or the workspace */
 function explainSourceOf(node) {
@@ -107,6 +119,8 @@ function explainSourceOf(node) {
   return title ? title.textContent.trim().slice(0, 120) : "";
 }
 
+const explainSel = { dismissed: "", timer: 0 };
+
 function explainSelectionButton() {
   let btn = document.getElementById("explainSelectionBtn");
   if (btn) return btn;
@@ -115,7 +129,7 @@ function explainSelectionButton() {
   btn.id = "explainSelectionBtn";
   btn.className = "btn btn-small btn-primary explain-selection-btn";
   btn.textContent = "Explain";
-  btn.title = "Explain the selected text in plain words";
+  btn.title = "Explain the selected text in plain words (Esc to hide)";
   btn.hidden = true;
   // Keep the selection when the button is pressed
   btn.addEventListener("mousedown", e => e.preventDefault());
@@ -123,35 +137,49 @@ function explainSelectionButton() {
     const sel = window.getSelection();
     const text = String(sel || "").trim();
     const source = explainSourceOf(sel && sel.anchorNode);
-    btn.hidden = true;
+    hideExplainSelection(true);
     explainText(text, { source });
   });
   return btn;
 }
 
+/** Hides the button; `dismiss` keeps it hidden for the current selection */
+window.hideExplainSelection = function hideExplainSelection(dismiss = false) {
+  const btn = document.getElementById("explainSelectionBtn");
+  if (dismiss) explainSel.dismissed = String(window.getSelection() || "").trim();
+  if (btn) btn.hidden = true;
+};
+
 window.updateExplainSelection = function updateExplainSelection() {
   const sel = window.getSelection();
   const text = String(sel || "").trim();
-  const btn = explainSelectionButton();
+  if (text !== explainSel.dismissed) explainSel.dismissed = "";
   const anchor = sel && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
-  // Not in form fields, the chat box or the explanation itself
-  const skip = !anchor || anchor.closest("input, textarea, .explain-this, .explain-selection-btn");
-  if (text.length < EXPLAIN_MIN_CHARS || skip || !sel.rangeCount) { btn.hidden = true; return; }
+  // Not in form fields, the chat box, the explanation itself, or a dialog that has closed
+  const skip = !anchor || !anchor.isConnected || anchor.closest("input, textarea, select, .explain-this, .explain-selection-btn, dialog:not([open])");
+  if (text.length < EXPLAIN_MIN_CHARS || skip || !sel.rangeCount || explainSel.dismissed) { hideExplainSelection(); return; }
   const rect = sel.getRangeAt(sel.rangeCount - 1).getBoundingClientRect();
-  if (!rect || (!rect.width && !rect.height)) { btn.hidden = true; return; }
-  // Inside an open dialog so it sits above it
+  if (!rect || (!rect.width && !rect.height) || rect.bottom < 0 || rect.top > window.innerHeight) { hideExplainSelection(); return; }
+  const btn = explainSelectionButton();
+  // Inside an open dialog so it sits above it (a modal dialog is drawn over everything else)
   const host = anchor.closest("dialog[open]") || document.body;
   if (btn.parentElement !== host) host.appendChild(btn);
   btn.hidden = false;
-  const top = Math.min(window.innerHeight - 40, rect.bottom + 6);
+  const below = rect.bottom + 6;
+  const top = below + 36 > window.innerHeight ? Math.max(4, rect.top - 38) : below;
   const left = Math.max(8, Math.min(window.innerWidth - 100, rect.right - 60));
   btn.style.top = `${top}px`;
   btn.style.left = `${left}px`;
 };
 
-document.addEventListener("mouseup", () => setTimeout(updateExplainSelection, 0));
-document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") updateExplainSelection(); });
-document.addEventListener("selectionchange", () => {
-  const btn = document.getElementById("explainSelectionBtn");
-  if (btn && !btn.hidden && !String(window.getSelection() || "").trim()) btn.hidden = true;
-});
+const scheduleExplainSelection = (wait = 120) => {
+  clearTimeout(explainSel.timer);
+  explainSel.timer = setTimeout(updateExplainSelection, wait);
+};
+// selectionchange covers the mouse, the keyboard and a long-press on a phone; mouseup shows it without the wait
+document.addEventListener("selectionchange", () => scheduleExplainSelection());
+document.addEventListener("mouseup", () => scheduleExplainSelection(0));
+document.addEventListener("mousedown", e => { if (!e.target.closest || !e.target.closest(".explain-selection-btn")) hideExplainSelection(); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideExplainSelection(true); });
+window.addEventListener("scroll", () => hideExplainSelection(), true);
+window.addEventListener("resize", () => hideExplainSelection());

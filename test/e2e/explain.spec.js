@@ -43,7 +43,24 @@ test("select an order, explain it, enter the service date and add the deadline t
   await select(0, ORDER.length);
   const btn = page.locator("#explainSelectionBtn");
   await expect(btn).toBeVisible();
+  // It goes away: on Escape (and stays away for that selection), on a click elsewhere, and on scroll
+  await page.keyboard.press("Escape");
+  await expect(btn).toBeHidden();
+  await page.evaluate(() => document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })));
+  await page.waitForTimeout(200);
+  await expect(btn).toBeHidden();
+  await select(0, ORDER.length - 1);
+  await expect(btn).toBeVisible();
+  await page.mouse.click(5, 300);
+  await expect(btn).toBeHidden();
+  await select(0, ORDER.length);
+  await expect(btn).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+  await expect(btn).toBeHidden();
+  await select(0, ORDER.length);
+  await expect(btn).toBeVisible();
   await btn.click();
+  await expect(btn).toBeHidden();
 
   const dlg = page.locator(".app-dialog", { hasText: "Explain this" });
   await expect(dlg).toContainText("The judge ordered you to answer");
@@ -63,6 +80,8 @@ test("select an order, explain it, enter the service date and add the deadline t
   expect(events).toHaveLength(1);
   expect(events[0]).toMatchObject({ date: "2026-03-20", type: "Deadline", title: "Deadline: File a response to the motion to compel", sourceQuote: "within fourteen (14) days after service of this Order" });
   await dlg.getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(300);
+  await expect(btn).toBeHidden(); // the selection it explained doesn't bring it back
 
   // The agent's tools: the same explanation, counted from the date it's given, and the calendar entry
   const out = await page.evaluate(async order => {
