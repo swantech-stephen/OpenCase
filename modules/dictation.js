@@ -46,7 +46,7 @@
     }
   };
 
-  function storyMessages(story, caseData = {}, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function storyMessages(story, caseData = {}, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const info = caseData.caseInfo || {};
     const known = (Array.isArray(caseData.timeline) ? caseData.timeline : []).slice(-40).map(e => `- ${str(e.date)}: ${str(e.event).replace(/#\[[^\]]*\]/g, "").slice(0, 160)}`).join("\n");
     return [

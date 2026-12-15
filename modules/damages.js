@@ -69,7 +69,7 @@
     const fromSetting = isoDay(interest.from);
     const from = [isoDay(line.date), fromSetting].filter(Boolean).sort().pop();
     if (!from) return 0;
-    const to = isoDay(interest.to) || isoDay(today) || new Date().toISOString().slice(0, 10);
+    const to = isoDay(interest.to) || isoDay(today) || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const days = Math.max(0, Math.round((dayMs(to) - dayMs(from)) / DAY_MS));
     return Math.round(line.amount * (rate / 100) * (days / 365));
   }

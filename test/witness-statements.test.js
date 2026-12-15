@@ -79,3 +79,17 @@ test("answers alone (no tidied paragraphs yet) already show the statement backin
     "paragraph 3: the declaration's first paragraph is the standard one, then one per answer");
   assert.equal(W.declaration(cd, s).paragraphs[1], "I saw it happen.");
 });
+
+test("a status date is the local day, not tomorrow's UTC date late in the evening", () => {
+  const { execFileSync } = require("child_process");
+  const out = execFileSync(process.execPath, ["-e", `
+    const real = Date.now; Date.now = () => Date.UTC(2026, 2, 3, 2, 30); // 9:30 pm Mar 2 in New York
+    const RealDate = Date;
+    global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [Date.now()])); } static now() { return RealDate.UTC(2026, 2, 3, 2, 30); } };
+    const W = require(${JSON.stringify(require("path").join(__dirname, "..", "modules", "witness-statements"))});
+    const s = { status: "draft" }; W.setStatus(s, "signed");
+    console.log(JSON.stringify(s));
+  `], { env: { ...process.env, TZ: "America/New_York" } }).toString();
+  assert.match(out, /2026-03-02/);
+  assert.doesNotMatch(out, /2026-03-03/);
+});

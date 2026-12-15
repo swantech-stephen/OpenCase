@@ -2,7 +2,7 @@
 // service and the notice to the other parties, keeps objections, and files what comes back as tagged evidence.
 // The logic is in subpoenas.js.
 const spEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const spToday = () => new Date().toISOString().slice(0, 10);
+const spToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 /** Adds or edits a subpoena */
 window.saveSubpoena = function saveSubpoena(fields, id = null) {
