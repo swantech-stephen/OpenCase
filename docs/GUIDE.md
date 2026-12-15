@@ -417,6 +417,17 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - Each subpoena shows where it stands: not served, served, overdue, objections received, produced or closed.
 - The chat agent can list them and draft new ones for you to review.
 
+## Plugins
+
+**Case → Plugins** lists the installed plugins, what each one adds (agent tools, jurisdictions, document templates) and what it can reach (the case, your AI model, the internet).
+
+- A new plugin starts turned off. Tick **Turned on**, then reload OpenCase.
+- Turning a plugin off, or removing it, keeps anything it added to your cases.
+- Installing, turning on and removing are done on the computer OpenCase runs on, or by an admin. Install from a folder, or from the web address of a plugin's `plugin.json`.
+- Plugins run inside OpenCase with the same access as its own features, so only use plugins from people you trust.
+
+To write one, see docs/PLUGINS.md. `plugins/example-word-count` is a small example to copy.
+
 ## Incident journal
 
 **Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.

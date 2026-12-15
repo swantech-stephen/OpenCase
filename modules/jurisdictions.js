@@ -633,8 +633,29 @@
   /** With the article: "a Georgia civil case", "an Alabama civil case" */
   const aCase = (j) => `${/^[aeiou]/i.test(j.adjective) ? "an" : "a"} ${caseDescription(j)}`;
 
+  /**
+   * Adds a jurisdiction from a plugin (issue #314): { id, name, base?, rules?, ... }. `base` names a built-in
+   * jurisdiction to copy (courts, captions, rules) so a plugin only gives what differs. Its rule values count as
+   * unchecked unless the plugin marks them checked. Returns { jurisdiction } or { error }.
+   */
+  function addJurisdiction(def, { plugin = "" } = {}) {
+    const id = str(def && def.id).trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9-]{1,11}$/.test(id)) return { error: "A jurisdiction id is 2–12 capital letters, numbers or dashes." };
+    if (find(id)) return { error: `${id} is already a jurisdiction.` };
+    const base = def.base ? find(def.base) : null;
+    if (def.base && !base) return { error: `There's no jurisdiction ${def.base} to copy.` };
+    const j = { ...(base || {}), ...def, id, rules: { ...((base && base.rules) || {}), ...(def.rules || {}) }, plugin: str(plugin) };
+    delete j.base;
+    if (!str(j.name).trim()) return { error: "A jurisdiction needs a name." };
+    if (!Array.isArray(j.courtTypes) || !j.courtTypes.length) return { error: `${id} needs courtTypes, or a base jurisdiction to copy them from.` };
+    for (const [k, v] of Object.entries(def.rules || {})) if (v && typeof v === "object" && !Array.isArray(v) && !("checked" in v)) j.rules[k] = { ...v, checked: false };
+    JURISDICTIONS[id] = j;
+    ORDER.push(id);
+    return { jurisdiction: j };
+  }
+
   return {
-    DEFAULT_ID, NEUTRAL_RULES, DEFAULT_RESPONSE_DAYS, JURISDICTIONS, ALL_STATES,
+    DEFAULT_ID, NEUTRAL_RULES, DEFAULT_RESPONSE_DAYS, JURISDICTIONS, ALL_STATES, addJurisdiction,
     isChecked, ruleSource, coverage,
     find, get, forInfo, forCase, isSet, list,
     courtTypes, courtFor, validCourtType, allowsJury, courtCaps, headerLines, usesDistrict, fileNoLabel,

@@ -676,6 +676,24 @@
   const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting, certificateOfService];
 
   const list = () => TEMPLATES.slice();
+
+  /**
+   * Adds a template from a plugin (issue #314): the same shape as the built-in ones (id, phase, title, description,
+   * format, needs, inputs, docTitle, sections with build(c)). Returns { template } or { error }.
+   */
+  function addTemplate(def, { plugin = "" } = {}) {
+    const id = str(def && def.id);
+    if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(id)) return { error: "A template id is lowercase letters, numbers and dashes." };
+    if (TEMPLATES.some(t => t.id === id)) return { error: `There's already a template ${id}.` };
+    if (!PHASES.some(p => p.id === def.phase)) return { error: `phase must be one of ${PHASES.map(p => p.id).join(", ")}.` };
+    if (!["letter", "agreement", "filing"].includes(def.format)) return { error: "format must be letter, agreement or filing." };
+    if (!str(def.title)) return { error: "A template needs a title." };
+    if (!Array.isArray(def.sections) || !def.sections.length || def.sections.some(s => !s || !s.id || typeof s.build !== "function")) return { error: "sections must each have an id and build(c)." };
+    const template = { needs: [], inputs: [], ai: null, description: "", ...def, plugin: str(plugin) };
+    if (typeof template.docTitle !== "function") { const t = str(def.title).toUpperCase(); template.docTitle = () => t; }
+    TEMPLATES.push(template);
+    return { template };
+  }
   const get = (id) => TEMPLATES.find(t => t.id === id) || null;
 
   /** [{ phase, templates }] in phase order, skipping phases with no templates */
@@ -794,7 +812,7 @@
 
   return {
     PHASES, TEMPLATES, REQUIREMENTS, FEE_ARRANGEMENTS,
-    list, get, byPhase, render, missingFields, aiRequest, parseAiResult, documentTitle, isFederal, rules,
+    list, get, addTemplate, byPhase, render, missingFields, aiRequest, parseAiResult, documentTitle, isFederal, rules,
     SERVED_DOCUMENTS, SERVICE_METHODS, serviceList, longDate
   };
 });

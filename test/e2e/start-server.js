@@ -12,7 +12,10 @@ Object.assign(process.env, {
   JWT_SECRET: "e2e-only",
   AI_KEY_SECRET: "e2e-only",
   NODE_ENV: "development",
+  // A copy of the repo's plugins (#314), so tests can install and remove plugins without touching the repo
+  OPENCASE_PLUGINS_DIR: path.join(dir, "plugins"),
 });
+fs.cpSync(path.join(__dirname, "..", "..", "plugins"), process.env.OPENCASE_PLUGINS_DIR, { recursive: true });
 // A tiny SMTP sink for the reminder emails (#180): it accepts every message and writes it to mail.log in the data
 // folder; its path goes in a file in the temp folder, where email-reminders.spec.js finds it
 const net = require("net");
