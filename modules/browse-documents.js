@@ -15,13 +15,14 @@ window.aiToolCall = async function aiToolCall(messages, tools, { signal = null }
 
 async function aiToolCallOnce(messages, tools, signal) {
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
-    const content = await window.cloudChat({ messages, temperature: 0.1 }, { signal });
+    const content = await window.cloudChat({ messages, temperature: 0.1 }, { signal, title: "Browse the documents" });
     return { role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content) };
   }
   const timeout = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(AiRetry.FIRST_TOKEN_MS) : null;
   const both = [signal, timeout].filter(Boolean);
   const sig = both.length > 1 && typeof AbortSignal.any === "function" ? AbortSignal.any(both) : both[0];
   let res, text;
+  const started = Date.now();
   try {
     res = await lmStudioFetch("/chat/completions", {
       method: "POST",
@@ -40,6 +41,8 @@ async function aiToolCallOnce(messages, tools, signal) {
   if (!res.ok) throw Object.assign(new Error(`AI model returned HTTP ${res.status}: ${text.slice(0, 200)}`), { status: res.status });
   let data;
   try { data = JSON.parse(text); } catch { throw new Error("The AI model's reply couldn't be read."); }
+  { const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+    recordAiUsage({ title: "Browse the documents", provider: "lmstudio", messages, reply: (msg && (msg.content || JSON.stringify(msg.tool_calls || ""))) || "", usage: data && data.usage && { in: data.usage.prompt_tokens, out: data.usage.completion_tokens }, ms: Date.now() - started }); }
   return (data && data.choices && data.choices[0] && data.choices[0].message) || { role: "assistant", content: "" };
 }
 

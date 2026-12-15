@@ -1,0 +1,9 @@
+/* AI usage meter in AI settings (issue #366) */
+.ai-usage { margin: 0.75rem 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; }
+.ai-usage > summary { cursor: pointer; font-weight: 600; }
+.ai-usage-total { margin: 0.5rem 0; }
+.ai-usage-table-wrap { max-height: 14rem; overflow: auto; margin-bottom: 0.5rem; }
+.ai-usage-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.ai-usage-table th, .ai-usage-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); }
+.ai-usage-table td:nth-child(n+3), .ai-usage-table th:nth-child(n+3) { text-align: right; white-space: nowrap; }
+.ai-usage textarea { font-family: var(--font-mono, monospace); }

@@ -17,7 +17,7 @@ window.cloudFetchJSON = async function cloudFetchJSON(payload, actionTitle, opts
       logDiv.prepend(streamEntry);
     }
     try {
-      const content = await cloudChat({ ...payload, messages }, { signal });
+      const content = await cloudChat({ ...payload, messages }, { signal, title: actionTitle });
       if (streamEntry) streamEntry.querySelector(".stream-text").textContent = content;
       try {
         return parseModelJSON(String(content || ""));

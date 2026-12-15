@@ -398,8 +398,17 @@
     }
   }
 
-  /** One chat call. Resolves with the answer text; throws AIError with a user-ready message. */
-  async function callProvider({ provider, settings, apiKey, payload, fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  /** Tokens the provider reports for a reply: { in, out }, or null when it sends none (AI usage meter, #366) */
+  function usageOf(provider, json) {
+    if (!json || typeof json !== "object") return null;
+    if (provider === "anthropic" && json.usage) return { in: json.usage.input_tokens || 0, out: json.usage.output_tokens || 0 };
+    if (provider === "gemini" && json.usageMetadata) return { in: json.usageMetadata.promptTokenCount || 0, out: json.usageMetadata.candidatesTokenCount || 0 };
+    if (json.usage && (json.usage.prompt_tokens != null || json.usage.completion_tokens != null)) return { in: json.usage.prompt_tokens || 0, out: json.usage.completion_tokens || 0 };
+    return null;
+  }
+
+  /** One chat call. Resolves with the answer text; throws AIError with a user-ready message. onUsage gets the tokens. */
+  async function callProvider({ provider, settings, apiKey, payload, fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS, onUsage = null }) {
     if (!PROVIDERS[provider]) throw new AIError(`Unknown AI provider: ${provider}`, { code: "bad_request", status: 400 });
     let req = buildRequest(provider, settings, apiKey, payload);
     let json;
@@ -414,6 +423,7 @@
         throw err;
       }
     }
+    if (onUsage) { try { onUsage(usageOf(provider, json)); } catch { /* the meter never breaks a call */ } }
     return parseResponse(provider, json);
   }
 
@@ -446,6 +456,6 @@
     PROVIDERS, CLOUD_PROVIDERS, AIError, lmStudioBase,
     cleanSchema, toGeminiSchema,
     buildRequest, buildModelsRequest, parseResponse, parseModels,
-    errorFromResponse, callProvider, testConnection
+    errorFromResponse, callProvider, testConnection, usageOf
   };
 });

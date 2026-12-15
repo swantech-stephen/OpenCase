@@ -2042,8 +2042,9 @@ app.post(AI_CHAT_PATH, requireAuth, aiChatJson, async (req, res) => {
     }
 
     const payload = { messages: p.messages, temperature: p.temperature, response_format: p.response_format };
-    const content = await AIProviders.callProvider({ provider, settings, apiKey: key, payload });
-    res.json({ content, provider, model: settings.model || AIProviders.PROVIDERS[provider].defaultModel });
+    let usage = null;
+    const content = await AIProviders.callProvider({ provider, settings, apiKey: key, payload, onUsage: u => { usage = u; } });
+    res.json({ content, provider, model: settings.model || AIProviders.PROVIDERS[provider].defaultModel, usage });
   } catch (err) {
     sendAiError(res, err);
   }
