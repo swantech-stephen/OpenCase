@@ -118,3 +118,76 @@ test("browse works without native tools: the model replies {tool, args} as JSON 
   assert.equal(sent[1].last.role, "user");
   assert.match(sent[1].last.content, /^Result of find_in_documents:/);
 });
+
+function bigCase(pageCount, text = n => `Page ${n} text.`) {
+  return { documents: [{ id: "Exhibit 1", tags: ["exhibit"], fileName: "texts.pdf", pages: Array.from({ length: pageCount }, (_, i) => ({ rawText: text(i + 1) })) }] };
+}
+
+test("find takes a ref, an exhibit number, a file name, or a citation with its page, and lists the documents when it can't", () => {
+  const c = caseWithDocs();
+  assert.equal(DB.find(c, "exhibit 1").ref, "Exhibit 1");
+  assert.equal(DB.find(c, "1").ref, "Exhibit 1");
+  assert.equal(DB.find(c, "Exhibit 1, Pg 3").ref, "Exhibit 1");
+  assert.equal(DB.find(c, "ACME-RESPONSES.PDF").kind, "discovery");
+  assert.equal(DB.find(c, "acme-resp").kind, "discovery", "part of the file name");
+  assert.equal(DB.find(c, ""), null);
+  assert.match(DB.outline(c, "Exhibit 9").error, /No document "Exhibit 9"\. Documents: .*Exhibit 1/);
+});
+
+test("pages can be asked for as a list, a range string or from/to; pages that don't exist are skipped", () => {
+  const c = bigCase(10);
+  const labels = args => DB.read(c, "Exhibit 1", args).read.map(p => p.label.replace("Exhibit 1, Pg ", ""));
+  assert.deepEqual(labels({ pages: "3-5, 8" }), ["3", "4", "5", "8"]);
+  assert.deepEqual(labels({ pages: [2, 2, 99] }), ["2"]);
+  assert.deepEqual(labels({ from: 9, to: 20 }), ["9", "10"]);
+  assert.deepEqual(labels({}), ["1"]);
+  const none = DB.read(c, "Exhibit 1", { pages: [50] });
+  assert.match(none.error, /No such page\. Exhibit 1 has 10 pages\./);
+});
+
+test("reading stops before the text gets too long and says which page to read next", () => {
+  const c = bigCase(5, () => "x".repeat(5000));
+  const r = DB.read(c, "Exhibit 1", { pages: "1-5" });
+  assert.equal(r.read.length, 2);
+  assert.ok(r.text.length <= DB.MAX_READ_CHARS);
+  assert.equal(r.more, "Stopped after 2 pages to keep this short. Read page 3 next.");
+  const huge = DB.read(bigCase(1, () => "y".repeat(30000)), "Exhibit 1", { pages: [1] });
+  assert.ok(huge.text.length <= DB.MAX_READ_CHARS + 2, "one huge page is clipped, not skipped");
+  assert.match(DB.read(bigCase(1, () => ""), "Exhibit 1", { pages: [1] }).text, /a scan not read yet/);
+});
+
+test("a long document is outlined 40 pages at a time", () => {
+  const out = DB.outline(bigCase(55), "Exhibit 1");
+  assert.equal(out.pages.length, 40);
+  assert.match(out.more, /Outline again from page 41/);
+  const rest = DB.outline(bigCase(55), "Exhibit 1", { from: 41 });
+  assert.deepEqual([rest.pages[0].page, rest.pages.at(-1).page, rest.more], [41, 55, undefined]);
+});
+
+test("search matches all the words on a line in any order, caps the hits, and can stay in one document", () => {
+  const c = bigCase(40, n => `Line about the lease renewal ${n}\nother words`);
+  const all = DB.search(c, "renewal lease");
+  assert.equal(all.total, 40);
+  assert.equal(all.hits.length, 30);
+  assert.match(all.more, /10 more lines match/);
+  assert.equal(DB.search(c, "\"lease renewal 7\"").hits[0].page, "Exhibit 1, Pg 7");
+  assert.match(DB.search(c, "  ").error, /Give the words/);
+  assert.match(DB.search(c, "lease", { ref: "Exhibit 5" }).error, /No document/);
+  assert.equal(DB.search(caseWithDocs(), "admitted", { ref: "Exhibit 1" }).total, 0);
+});
+
+test("the tools record every page read, and an unknown tool is an error the model can read", () => {
+  const seen = new Map();
+  const r = DB.runTool(caseWithDocs(), "read_pages", { document: "Responses", pages: [2] }, seen);
+  assert.ok(!("read" in r), "the page list stays out of what the model sees");
+  assert.deepEqual([...seen.keys()], ["Responses, Pg 2"]);
+  assert.match(DB.runTool(caseWithDocs(), "delete_everything", {}, seen).error, /Unknown tool/);
+  assert.ok(DB.runTool(caseWithDocs(), "list_documents", { kind: "exhibit" }).documents.every(d => d.kind === "exhibit"));
+});
+
+test("a number in a search matches that number only", () => {
+  const c = bigCase(1, () => "REQUEST NO. 4: Admit A.\nREQUEST NO. 40: Admit B.\nREQUEST NO. 14: Admit C.");
+  assert.deepEqual(DB.search(c, "REQUEST NO. 4").hits.map(h => h.line), ["REQUEST NO. 4: Admit A."]);
+  assert.deepEqual(DB.search(c, "no. 40 request").hits.map(h => h.line), ["REQUEST NO. 40: Admit B."]);
+  assert.equal(DB.search(c, "admit").total, 3);
+});
