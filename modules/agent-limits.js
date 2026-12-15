@@ -13,4 +13,6 @@ window.setAgentLimits = function setAgentLimits(limits) {
   const stored = {};
   Object.keys(l).forEach(k => { stored[k] = l[k] === Infinity ? 0 : l[k]; });
   try { localStorage.setItem(AGENT_LIMITS_KEY, JSON.stringify(stored)); } catch {}
+  // A raised "at the same time" starts waiting subagents now, not when a running one finishes
+  if (window.agentPool && typeof agentPool.refresh === "function") agentPool.refresh();
 };
