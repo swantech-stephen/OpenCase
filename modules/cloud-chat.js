@@ -1,6 +1,8 @@
 // Function Module: cloudChat
 /** Sends a chat payload through the server, which adds the saved key. Resolves with the answer text. */
-window.cloudChat = async function cloudChat(payload, { signal = null } = {}) {
+window.cloudChat = async function cloudChat(payload, { signal = null, title = "Chat" } = {}) {
+  await aiUsageCheckCap();
+  const started = Date.now();
   let res;
   try {
     res = await fetch("/api/ai/chat", {
@@ -24,5 +26,6 @@ window.cloudChat = async function cloudChat(payload, { signal = null } = {}) {
     e.status = res.status;
     throw e;
   }
+  recordAiUsage({ title, provider: data.provider, model: data.model, messages: payload.messages, reply: data.content, usage: data.usage, ms: Date.now() - started });
   return data.content;
 }

@@ -1,0 +1,7 @@
+/* Import a mailbox (#365): reuses the Search a phone panel; these are the email-only parts */
+.mailbox-scope .mailbox-threads { max-height: 40vh; overflow: auto; display: flex; flex-direction: column; gap: 0.35rem; }
+.mailbox-scope .mailbox-threads label { display: block; }
+.mailbox-pick label { display: block; margin: 0.5rem 0; }
+.mailbox-panel .mailbox-thread { margin: 1rem 0 0.35rem; font-size: 0.95rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.mailbox-panel .mailbox-privilege { color: var(--warning, #9a5b00); font-weight: 600; }
+.mailbox-panel .mailbox-body { white-space: pre-wrap; max-height: 18rem; overflow: auto; font: inherit; font-size: 0.85rem; background: var(--surface-2, var(--surface)); padding: 0.5rem; border-radius: var(--radius); }

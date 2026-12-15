@@ -358,7 +358,7 @@ window.mtFullHtml = function mtFullHtml(t) {
       <label class="mt-check"><input type="checkbox" ${f.pause ? "checked" : ""} onchange="mockTrialUI.trial.full.pause = this.checked" ${busy}> Pause after each stage</label>
       <div class="mt-actions">
         <button type="button" class="btn btn-primary" onclick="mockTrialFullRun()" ${busy || !claims.length ? "disabled" : ""}>Start the trial</button>
-        <span class="muted">${f.you ? "About one AI call per question, objection and exhibit, plus the jury." : (f.thorough !== false ? `At least ${MockTrial.estimateFullCalls({ jurors: f.size, witnesses: nWitnesses, oursWritten: written, thorough: true })} AI calls; as many more as the examinations need.` : `About ${MockTrial.estimateFullCalls({ jurors: f.size, witnesses: nWitnesses, oursWritten: written })} AI calls.`)}</span>
+        <span class="muted">${f.you ? "About one AI call per question, objection and exhibit, plus the jury." : (f.thorough !== false ? `At least ${MockTrial.estimateFullCalls({ jurors: f.size, witnesses: nWitnesses, oursWritten: written, thorough: true })} AI calls; as many more as the examinations need.` : `About ${MockTrial.estimateFullCalls({ jurors: f.size, witnesses: nWitnesses, oursWritten: written })} AI calls.`)}${aiUsageEstimateText("Mock trial", MockTrial.estimateFullCalls({ jurors: f.size, witnesses: nWitnesses, oursWritten: written, thorough: f.thorough !== false }))}</span>
       </div>
     </div>`;
   }
