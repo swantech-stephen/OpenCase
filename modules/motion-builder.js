@@ -100,7 +100,7 @@
     sets.forEach(([k, label]) => (caseData[k] || []).forEach((r, i) => {
       if (!r || (r.servedBy && str(r.servedBy).toUpperCase() !== ours)) return;
       const resp = str(r.response || r.answer).trim();
-      const weak = !resp || /\bobject/i.test(resp) && !/\b(subject to|without waiving)\b[\s\S]*\b(see|attached|produced|answer|yes|no|admit|deny|den(y|ies))\b/i.test(resp) || /\b(will supplement|to be produced|investigation continues|unknown at this time)\b/i.test(resp);
+      const weak = !resp || /\bobject/i.test(resp) && !/\b(subject to|without waiving)\b[\s\S]*\b(see|attached|produced|produces|answers?|answered|states?|responds?|yes|no|admits?|deny|denies|denied)\b/i.test(resp) || /\b(will supplement|to be produced|investigation continues|unknown at this time)\b/i.test(resp);
       if (weak && out.length < max) out.push(`${label} No. ${r.number || i + 1}: ${clip(r.request || r.text || r.question, 300)}\n  Response: ${resp ? clip(resp, 300) : "(no response)"}`);
     }));
     return out;

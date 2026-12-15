@@ -44,3 +44,13 @@ test("the prompt asks for the rule, not a worked-out date, and names the reader'
   assert.match(m[0].content, /Never work out the date yourself/);
   assert.match(m[1].content, /From: O\.C\.G\.A\./);
 });
+
+test("a calendar event isn't made without a date, and the disclaimer stays plain", () => {
+  assert.equal(E.calendarEvent(null), null);
+  assert.equal(E.addToCalendar({}, null), false);
+  assert.ok(E.DISCLAIMER.length > 20);
+  assert.doesNotMatch(E.DISCLAIMER, /legal advice from OpenCase/i);
+  const out = E.normalize({ plain: "", forYou: "", mustDo: "not a list", terms: null, deadline: null }, "text");
+  assert.deepEqual(out.mustDo, []);
+  assert.equal(out.deadline, null);
+});
