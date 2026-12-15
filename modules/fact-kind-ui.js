@@ -69,7 +69,7 @@ window.atomizeTestimony = async function atomizeTestimony(index, { outside = fal
   const role = caseData.partyRole, info = caseData.caseInfo || {};
   const ours = PartySide.isOurs(item, role);
   const plaintiffIsUs = PartySide.ourSide(role) === "PLAINTIFF";
-  const nameOf = us => String((us === plaintiffIsUs ? info.plaintiff : info.defendant) || "").split(/,|\ba\/?k\/?a\b/i)[0].trim();
+  const nameOf = us => String((us === plaintiffIsUs ? info.plaintiff : info.defendant) || "").replace(/["“][^"“”]*["”]/g, " ").split(/,|;|\b(?:a\.?\/?\s?k\.?\/?\s?a|f\.?\/?\s?k\.?\/?\s?a|d\.?\/?\s?b\.?\/?\s?a)\b\.?|\balso known as\b/i)[0].replace(/\s+/g, " ").trim();
   const text = String(item.event);
   const parts = FactKind.parts(text);
   const known = (caseData.timeline || []).filter(t => t && t !== item && !FactKind.isTestimony(t)).map(t => t.event);

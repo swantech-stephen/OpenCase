@@ -90,8 +90,9 @@
   /** The clerk calendar's events */
   function clerkEvents(caseData) {
     const list = Array.isArray(caseData?.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [];
+    const seen = new Map(); // two events alike in every part still need different UIDs, or calendars keep only one
     return list.filter(e => e && ISO.test(str(e.date))).map(e => ({
-      uid: `clerk-${hash(`${e.type}|${e.date}|${e.sourceDocId || ""}|${e.title}`)}`,
+      uid: (base => { const n = (seen.get(base) || 0) + 1; seen.set(base, n); return n > 1 ? `${base}-${n}` : base; })(`clerk-${hash(`${e.type}|${e.date}|${e.sourceDocId || ""}|${e.title}`)}`),
       date: e.date,
       time: /^\d{2}:\d{2}$/.test(str(e.time)) ? e.time : "",
       title: str(e.title) || str(e.type) || "Court date",

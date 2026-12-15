@@ -55,7 +55,7 @@
   /** A subject without Re:/Fwd: prefixes, for keeping a conversation together */
   function baseSubject(subject) {
     let s = str(subject).trim();
-    for (let i = 0; i < 10; i++) { const t = s.replace(/^\s*(re|fw|fwd|aw|sv|vs|antw|rv|tr)\s*(\[\d+\])?\s*:\s*/i, ""); if (t === s) break; s = t; }
+    for (let i = 0; i < 10; i++) { const t = s.replace(/^\s*(re|fw|fwd|aw|sv|vs|antw|rv|tr|external)\s*(\[\d+\])?\s*:\s*/i, "").replace(/^\s*\[(ext|external|caution[^\]]*|warning[^\]]*|spam|suspected spam)\]\s*/i, ""); if (t === s) break; s = t; }
     return s.replace(/\s+/g, " ").trim();
   }
 

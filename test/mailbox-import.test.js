@@ -76,3 +76,9 @@ test("flags a lawyer or privilege wording before anything is added", () => {
   assert.match(M.privilegeHint({ from: "x@y.com", to: "z@w.com", text: "This is attorney-client privileged." }), /attorney-client/);
   assert.equal(M.privilegeHint({ from: "bob@example.com", to: "ann@example.com", text: "Here's a draft" }), "");
 });
+
+test("a mail system's [EXT] / EXTERNAL: tag doesn't split one conversation", () => {
+  const B = require("../modules/mailbox-import").baseSubject;
+  for (const s of ["[EXT] Re: Lease", "RE: [EXT] Lease", "EXTERNAL: RE: Lease", "[CAUTION: outside sender] Fwd: Lease"]) assert.equal(B(s), "Lease", s);
+  assert.equal(B("[Case 24-1] Lease"), "[Case 24-1] Lease", "other bracketed words are part of the subject");
+});
