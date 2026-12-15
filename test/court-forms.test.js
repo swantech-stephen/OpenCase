@@ -71,3 +71,21 @@ test("reads and fills a real fillable PDF", async () => {
   const flat = await CourtFormsPdf.fill(bytes, { Plaintiff: "Ann Lee" }, { flatten: true });
   assert.equal((await PDFDocument.load(flat.bytes)).getForm().getFields().length, 0);
 });
+
+test("the other side's name and a party's lawyer aren't filled with yours; city-state-ZIP fields get all three", () => {
+  assert.strictEqual(CourtForms.guessKey("Opposing party name"), "opposingName");
+  assert.strictEqual(CourtForms.guessKey("Other Party"), "opposingName");
+  assert.strictEqual(CourtForms.guessKey("Plaintiff's Attorney"), "");
+  assert.strictEqual(CourtForms.guessKey("Plaintiff Name"), "plaintiff");
+  assert.strictEqual(CourtForms.guessKey("City State Zip"), "filerCityStateZip");
+  assert.strictEqual(CourtForms.guessKey("City"), "filerCity");
+});
+
+test("addresses on one line or with the state spelled out are split", () => {
+  const want = { street: "123 Main St", city: "Atlanta", state: "GA", zip: "30303" };
+  assert.deepStrictEqual(CourtForms.splitAddress("123 Main St\nAtlanta, GA 30303"), want);
+  assert.deepStrictEqual(CourtForms.splitAddress("123 Main St, Atlanta, GA 30303"), want);
+  assert.deepStrictEqual(CourtForms.splitAddress("123 Main St\nAtlanta, Georgia 30303"), want);
+  assert.deepStrictEqual(CourtForms.splitAddress("Apt 4, 12 Oak Rd, New York, New York 10001"), { street: "Apt 4, 12 Oak Rd", city: "New York", state: "NY", zip: "10001" });
+  assert.deepStrictEqual(CourtForms.splitAddress("PO Box 5"), { street: "PO Box 5", city: "", state: "", zip: "" });
+});
