@@ -32,7 +32,7 @@ test("AI calls are counted, priced and held to the monthly cap", async ({ page }
   expect(await call).toBe("stopped");
 
   // AI settings shows the month's totals and the price table
-  await page.evaluate(() => openAiSettings());
+  await page.evaluate(() => { openAiSettings(); });
   const dlg = page.locator("dialog").filter({ has: page.locator("#aiUsage") });
   await dlg.locator("#aiUsage > summary").click();
   await expect(dlg.locator(".ai-usage-total")).toContainText("2 AI calls");
