@@ -15,6 +15,7 @@ window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle, op
 async function lmStudioJSONOnce(payload, actionTitle, signal, attempt) {
   payload.stream = true;
   payload.model = activeAiModel();
+  const started = Date.now();
 
   let res;
   try {
@@ -75,6 +76,7 @@ async function lmStudioJSONOnce(payload, actionTitle, signal, attempt) {
     streamEntry?.querySelector(".pulse-dot")?.remove();
   }
   if (streamContentEl) streamContentEl.textContent = fullContent;
+  recordAiUsage({ title: actionTitle, provider: "lmstudio", model: payload.model, messages: payload.messages, reply: fullContent, ms: Date.now() - started });
 
   try {
     return parseModelJSON(fullContent);

@@ -73,6 +73,17 @@ window.openAiSettings = async function openAiSettings() {
           <label class="agent-limit-unlimited"><input id="agentLimitOff-${k}" type="checkbox"> Unlimited</label>
         </div>`).join("")}
       </fieldset>
+      <details id="aiUsage" class="ai-usage">
+        <summary>Usage and cost</summary>
+        <div id="aiUsageBody" class="ai-usage-body">${aiUsageHtml()}</div>
+        <label class="field-label" for="aiPrices">Prices per million tokens, one model or provider per line (model = in / out)</label>
+        <textarea id="aiPrices" class="field-input" rows="3" spellcheck="false" placeholder="gpt-4o = 2.50 / 10&#10;anthropic = 3 / 15"></textarea>
+        <p class="panel-hint">Check your provider's price page; prices change. LM Studio runs on your own computers and costs nothing.</p>
+        <label class="field-label" for="aiCap">Monthly spending cap in dollars (blank for none)</label>
+        <input id="aiCap" class="field-input" type="number" min="0" step="0.01" inputmode="decimal">
+        <p class="panel-hint">When this month's AI use reaches the cap, OpenCase asks before sending more to a cloud provider.</p>
+        <button type="button" id="aiUsageReset" class="btn">Reset the counts</button>
+      </details>
       <details id="aiBench" class="ai-bench">
         <summary>Tested models</summary>
         <div id="aiBenchBody" class="ai-bench-body"><p class="panel-hint">Loading…</p></div>
@@ -129,6 +140,14 @@ window.openAiSettings = async function openAiSettings() {
     if (!btn) return;
     btn.closest(".lm-server-row").remove();
     syncServerRows();
+  });
+  $("aiPrices").value = aiUsagePricesText();
+  $("aiCap").value = aiUsageCap() || "";
+  $("aiPrices").addEventListener("change", () => { setAiUsageSettings({ prices: $("aiPrices").value }); $("aiUsageBody").innerHTML = aiUsageHtml(); });
+  $("aiUsageReset").addEventListener("click", async () => {
+    if (!(await confirmDialog({ title: "Reset the AI usage counts?", message: "This month's and earlier months' counts are cleared on this computer.", confirmLabel: "Reset", danger: true }))) return;
+    resetAiUsage();
+    $("aiUsageBody").innerHTML = aiUsageHtml();
   });
   $("aiAutoRun").checked = aiAutoRunEnabled();
   $("ocrAuto").checked = ocrAutoEnabled();
@@ -294,6 +313,7 @@ window.openAiSettings = async function openAiSettings() {
           chosen[k] = $(`agentLimitOff-${k}`).checked ? 0 : ($(`agentLimit-${k}`).value || ChatAgent.DEFAULT_LIMITS[k]);
         });
         setAgentLimits(chosen);
+        setAiUsageSettings({ prices: $("aiPrices").value, cap: $("aiCap").value });
         try {
           await saveAiSettings(draft);
           notify("AI settings saved.", "success");
