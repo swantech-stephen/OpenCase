@@ -12,7 +12,7 @@ window.cloudFetchJSON = async function cloudFetchJSON(payload, actionTitle, opts
       streamEntry.innerHTML = `
         <div class="log-title">${esc(actionTitle)}${n > 1 ? ` <span class="muted">(try ${n})</span>` : ""} <span class="pulse-dot muted">(waiting for ${esc(activeAiLabel())}…)</span></div>
         <div class="stream-text"></div>
-        <div class="log-time">${new Date().toLocaleTimeString()}</div>
+        <div class="log-time">${new Date().toLocaleTimeString(uiLocale())}</div>
       `;
       logDiv.prepend(streamEntry);
     }

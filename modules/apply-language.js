@@ -7,7 +7,7 @@
 const LANGUAGE_KEY = "opencase-language";
 const LANG_ATTRS = ["placeholder", "title", "aria-label"];
 // Where the person's own words and the case's papers are shown: never translated
-const LANG_SKIP = "script, style, textarea, input, [contenteditable], [data-no-translate], .chat-msg-content, .doc-preview, .page-text, .draft-body, #documentPreview, .output-content, pre, code";
+const LANG_SKIP = "script, style, textarea, input, [contenteditable], [data-no-translate], .chat-msg-content, .timeline-event, .discovery-text, .page-source, #matterTitle, .doc-preview, .page-text, .draft-body, #documentPreview, .output-content, pre, code";
 const langOriginal = new WeakMap();   // text node -> its English text
 let langObserver = null;
 
@@ -110,4 +110,39 @@ window.renderLanguagePicker = function renderLanguagePicker() {
   picker.innerHTML = I18n.LANGUAGES.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
   picker.value = currentLanguage();
   picker.onchange = () => setLanguage(picker.value);
+};
+
+/** The locale for dates and numbers shown on the screen (court papers keep en-US) */
+window.uiLocale = function uiLocale() {
+  return currentLanguage() === "es" ? "es-US" : "en-US";
+};
+
+/**
+ * A developer report (issue #353): the English text under root that has no translation in `lang`.
+ * Skips what is never translated (case content, papers, hidden menus' own skip list) and text without letters.
+ * Returns [{ text, where }], one per distinct string.
+ */
+window.untranslatedText = function untranslatedText(root = document.body, lang = currentLanguage()) {
+  const seen = new Map();
+  const add = (text, el, kind) => {
+    const t = String(text || "").replace(/\s+/g, " ").trim();
+    if (!/[A-Za-z]{2}/.test(t) || seen.has(t)) return;
+    if (I18n.lookup(t, lang) != null) return;
+    const where = el ? (el.id ? `#${el.id}` : (el.className && typeof el.className === "string" ? `${el.tagName.toLowerCase()}.${el.className.split(/\s+/)[0]}` : el.tagName.toLowerCase())) : "";
+    seen.set(t, { text: t, where: kind ? `${where} [${kind}]` : where });
+  };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: n => (n.nodeType === 1 && n.matches(LANG_SKIP) && !n.matches("input, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+  });
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.nodeType === 3) {
+      const parent = n.parentElement;
+      if (!parent || langSkipped(parent) || langOriginal.has(n)) continue;
+      add(n.nodeValue, parent);
+    } else {
+      for (const a of LANG_ATTRS) if (n.hasAttribute(a) && !n.hasAttribute(`data-en-${a}`)) add(n.getAttribute(a), n, a);
+    }
+  }
+  return [...seen.values()];
 };

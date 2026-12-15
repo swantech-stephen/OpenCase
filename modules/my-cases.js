@@ -20,7 +20,7 @@ window.openMyCases = async function openMyCases() {
     if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
     return out;
   };
-  const saved = c => (c.updatedAt ? `saved ${new Date(CloudVersions.timeOf(c.updatedAt)).toLocaleString()}` : "not saved to the cloud yet");
+  const saved = c => (c.updatedAt ? `saved ${new Date(CloudVersions.timeOf(c.updatedAt)).toLocaleString(uiLocale())}` : "not saved to the cloud yet");
   const row = c => c.id === editing ? `<li data-id="${Number(c.id)}">
       <input type="text" class="field-input" name="rename" value="${esc(c.name)}" aria-label="Case name" placeholder="Blank uses the parties' names">
       <span class="my-cases-actions">
