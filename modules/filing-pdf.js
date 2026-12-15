@@ -29,9 +29,18 @@ function addBookmark(doc, title, pageRef) {
   doc.catalog.set(PDFName.of("PageMode"), PDFName.of("UseOutlines"));
 }
 
+/** A line the standard font can encode: curly quotes, dashes and accents become their plain forms so a search still finds them */
+function searchableLine(line) {
+  return String(line)
+    .replace(/[\u2018\u2019\u201A\u2032]/g, "'").replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u2026/g, "...").replace(/[\u00A0\u2000-\u200A\u202F]/g, " ")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ");
+}
+
 /** Invisible text (rendering mode 3) over a scanned page, so it can be searched and copied */
 function addTextLayer(doc, page, text, font) {
-  const lines = String(text || "").split(/\r?\n/).map(l => l.replace(/[^\x20-\x7E]/g, " ")).filter(l => l.trim()).slice(0, 400);
+  const lines = String(text || "").split(/\r?\n/).map(searchableLine).filter(l => l.trim()).slice(0, 400);
   if (!lines.length) return;
   const { height } = page.getSize();
   const size = 9;
@@ -135,4 +144,4 @@ async function build(opts, limitBytes) {
   return out;
 }
 
-module.exports = { build, buildOne, addBookmark };
+module.exports = { build, buildOne, addBookmark, searchableLine };
