@@ -25,7 +25,7 @@ test("interview builds the case from answers, only what's added goes in, and the
     return route.fulfill({ status: 200, contentType: "text/event-stream", body: `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(content) } }] })}\n\ndata: [DONE]\n\n` });
   });
   await openApp(page);
-  await page.evaluate(() => startEmptyCase());
+  await page.evaluate(() => { startEmptyCase(); CaseInterview.setLookup(caseData, false); });
 
   page.evaluate(() => { openCaseInterview(); });
   const dlg = page.locator(".app-dialog", { hasText: "Case interview" });
@@ -75,4 +75,51 @@ test("interview builds the case from answers, only what's added goes in, and the
     return { q: read.result.question, next: ans.result.nextQuestion, suggested: ans.result.suggested.length, add: add.result, facts: caseData.timeline.length };
   });
   expect(r).toEqual({ q: "When exactly did Bob take the car, and where were you?", next: "What did Bob say when he took it?", suggested: 1, add: "Added 1 to the case.", facts: 2 });
+});
+
+test("interviewer reads the case before asking, and starts from what's in it", async ({ page }) => {
+  test.setTimeout(90_000);
+  const bodies = [];
+  await page.route(/localhost:1234/, async route => {
+    if (route.request().url().endsWith("/models")) return route.fulfill({ status: 200, contentType: "application/json", body: '{"data":[{"id":"google/gemma-4-e4b"}]}' });
+    const body = route.request().postDataJSON();
+    bodies.push(body);
+    const turn = bodies.length;
+    const msg = turn === 1
+      ? { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "read_case_items", arguments: JSON.stringify({ section: "interrogatories" }) } }] }
+      : { role: "assistant", content: null, tool_calls: [{ id: "c2", type: "function", function: { name: "ask_next_question", arguments: JSON.stringify({
+          question: "Their response to Interrogatory No. 1 says Wolf was at home all day on April 6. Where did you see him that day?",
+          why: "where Wolf was", topic: "April 6", basedOn: "Their response to Interrogatory No. 1", finished: false,
+          facts: [], people: [], evidence: [], damages: [], unclear: ["Where Wolf was on April 6"] }) } }] };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: msg }] }) });
+  });
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    caseData.timeline = [{ date: "2026-04-06", event: "The straw house fell.", status: "Pending" }];
+    caseData.interrogatories = [{ text: "State where you were on April 6, 2026.", response: "At home all day." }];
+    saveCaseState();
+  });
+
+  page.evaluate(() => { openCaseInterview(); });
+  const dlg = page.locator(".app-dialog", { hasText: "Case interview" });
+  await expect(dlg.locator("[data-lookup]")).toBeChecked();
+  await dlg.locator("[data-focus]").selectOption("their-discovery");
+  await dlg.getByRole("button", { name: "Start from what's in the case" }).click();
+  await expect(dlg.locator(".ci-turn.is-q").last()).toContainText("Their response to Interrogatory No. 1");
+  await expect(dlg.locator(".ci-based")).toContainText("Their response to Interrogatory No. 1");
+  await expect(dlg.getByRole("button", { name: "Start from what's in the case" })).toBeHidden();
+
+  // It started with the whole case and the focus, and the look-up returned the response
+  const first = bodies[0];
+  expect(first.stream).toBe(false);
+  expect(first.tools.map(t => t.function.name)).toEqual(expect.arrayContaining(["read_case_items", "read_pages", "ask_next_question"]));
+  expect(first.messages[0].content).toContain("Go over this first: the other side's answers and responses to discovery");
+  expect(first.messages[1].content).toContain("The straw house fell.");
+  expect(first.messages[1].content).toContain("PERSON: (Start from what's already in the case");
+  const toolResult = bodies[1].messages.find(m => m.role === "tool");
+  expect(toolResult.content).toContain("At home all day.");
+  // Nothing went into the case on its own
+  expect(await page.evaluate(() => caseData.timeline.length)).toBe(1);
+  expect(await page.evaluate(() => caseData.interview.focus)).toBe("their-discovery");
 });

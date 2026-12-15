@@ -102,3 +102,41 @@ test("answers in other scripts and with accents still build suggestions", () => 
     people: [{ name: "Señor Núñez", role: "Witness", how: "lo vio" }] });
   assert.deepEqual(r.added.map(x => x.kind), ["fact", "person"]);
 });
+
+test("the interviewer starts from the whole case, cut to fit, and can read the rest", () => {
+  const cd = { caseInfo: { plaintiff: "Ann", defendant: "Bob" },
+    timeline: Array.from({ length: 3000 }, (_, i) => ({ date: "2026-01-01", event: `Fact number ${i + 1} about the fence and the payments made that week` })),
+    interrogatories: [{ text: "Where were you on April 6?", response: "At home all day." }] };
+  CI.setFocus(cd, "their-discovery");
+  const req = CI.lookupRequest(cd);
+  assert.ok(req.user.includes("Interrogatory No. 1: Where were you on April 6? [Response: At home all day.]"));
+  assert.ok(req.user.includes("Fact number 1 "));
+  assert.ok(/more facts? not shown/.test(req.user) && req.user.includes("read_case_items"));
+  assert.ok(req.user.length < 40000);
+  assert.ok(req.system.includes("Go over this first: the other side's answers"));
+  assert.ok(req.system.includes("Never tell the person what claims they have"));
+  assert.deepEqual(req.extraTools.map(t => t.function.name), ["read_case_items"]);
+  const r = req.runExtra("read_case_items", { section: "timeline", query: "number 2999" });
+  assert.equal(r.matched, 1);
+  assert.ok(r.items[0].includes("Fact number 2999"));
+  assert.ok(req.describeExtra("read_case_items", { section: "timeline" }).includes("chronology"));
+  // Without look-ups, the summary doesn't point at a tool it can't call
+  assert.ok(!CI.messages(cd)[1].content.includes("read_case_items"));
+});
+
+test("a question's source and what was read are kept; focus and look-ups survive a restart", () => {
+  const cd = {};
+  CI.answer(cd, "He took my car.");
+  const r = CI.record(cd, { question: "Their answer says you lent it. Did you?", why: "consent", topic: "The car", basedOn: "Answer, Pg 3",
+    facts: [], people: [], evidence: [], damages: [], unclear: [], finished: false, _read: ["Answer, Pg 3"] });
+  assert.equal(r.basedOn, "Answer, Pg 3");
+  const q = CI.lastQuestion(CI.state(cd));
+  assert.equal(q.basedOn, "Answer, Pg 3");
+  assert.deepEqual(q.read, ["Answer, Pg 3"]);
+  CI.setFocus(cd, "gaps");
+  CI.setLookup(cd, false);
+  CI.restart(cd);
+  assert.equal(CI.state(cd).focus, "gaps");
+  assert.equal(CI.state(cd).lookup, false);
+  assert.equal(CI.setFocus(cd, "nonsense"), "");
+});
