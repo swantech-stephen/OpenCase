@@ -167,3 +167,17 @@ test("a response counts as word for word only when all of it is on the page, or 
   // The next page of another document doesn't complete a quote
   assert.strictEqual(RF.locateQuote(pages.slice(1), "will produce the lease. the objection, Defendant admits."), "");
 });
+
+test("the pages-sent fallback only offers a response that is word for word on one of them", () => {
+  const pages = [
+    { label: "Discovery 1, Pg 1", text: "REQUEST NO. 2: Admit the roof leaked.\nRESPONSE: Denied as stated." },
+    { label: "Discovery 1, Pg 2", text: "REQUEST NO. 3: Admit you were paid.\nRESPONSE: Admitted." }
+  ];
+  const real = RF.verifiedReply('```json\n{"found": true, "response": "Denied as stated.", "status": "Denied", "page": "Pg 1", "reason": ""}\n```', "admissions", pages);
+  assert.deepEqual([real.found, real.response, real.page], [true, "Denied as stated.", "Discovery 1, Pg 1"]);
+  const thought = RF.verifiedReply('<think>it is on page 2</think>{"found": true, "response": "Admitted.", "status": "", "page": "", "reason": ""}', "admissions", pages);
+  assert.deepEqual([thought.found, thought.page, thought.status], [true, "Discovery 1, Pg 2", "Admitted"]);
+  const madeUp = RF.verifiedReply({ found: true, response: "Admitted that the roof leaked.", status: "Admitted", page: "Discovery 1, Pg 1", reason: "" }, "admissions", pages);
+  assert.equal(madeUp.found, false);
+  assert.match(madeUp.reason, /word for word/);
+});
