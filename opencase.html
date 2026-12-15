@@ -29,7 +29,7 @@
     <div class="app-bar-status">
       <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
       <button type="button" id="networkStatus" class="status-chip is-ok" onclick="openPrivacyNetwork()" title="Privacy & network">Online</button>
-      <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model">AI: checking…</span>
+      <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model" onclick="if (!aiAvailable) openAiSettings()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && !aiAvailable) { event.preventDefault(); openAiSettings(); }">AI: checking…</span>
       <button type="button" class="btn account-only" onclick="openAiSettings()">AI settings</button>
       <button type="button" class="btn account-only" onclick="openAccountSecurity()">Security</button>
     </div>

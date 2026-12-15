@@ -44,15 +44,16 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
   `;
   html += `
     <div class="timeline-add-box discovery-add-box">
-      ${sideSelect(`new-dsc-side-${kind}`, PartySide.defaultSide(kind, role, "manual"), "Served by")}
-      <div class="field discovery-field">
-        <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
-        <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
-      </div>
-      ${servedOnField(`new-dsc-served-${kind}`, "")}
-      <div class="exhibit-toolbar">
+      <div class="discovery-add-main">
+        <div class="field discovery-field">
+          <label class="field-label" for="new-dsc-${kind}">New ${esc(set.noun)}: ${esc(set.textLabel.toLowerCase())}</label>
+          <textarea id="new-dsc-${kind}" class="field-input" rows="2" placeholder="${esc(set.textPlaceholder)}"></textarea>
+        </div>
         <button type="button" class="btn btn-primary" onclick="addDiscoveryItem('${kind}')">${icon("plus")} Add ${esc(set.noun)}</button>
       </div>
+      ${addMoreOptions(kind, `
+        ${sideSelect(`new-dsc-side-${kind}`, PartySide.defaultSide(kind, role, "manual"), "Served by")}
+        ${servedOnField(`new-dsc-served-${kind}`, "")}`, "Who served it, date served")}
     </div>
   `;
 

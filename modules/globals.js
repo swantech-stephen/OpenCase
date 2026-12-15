@@ -234,6 +234,7 @@ window.discoveryDraftRunning = {};
 window.responseDraftRunning = {};
 
 // Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
+window.addMoreOpen = {};         // which add forms have More options open: { timeline: true, … }
 window.factKindFilter = "all";   // the chronology's kind filter: all, atomic, testimony or plain
 window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };
 

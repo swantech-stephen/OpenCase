@@ -530,6 +530,7 @@ import "./agent-tool-registry.js";
 import "./agent-tool-router.js";
 import "./fact-kind.js";
 import "./fact-kind-ui.js";
+import "./add-more-options.js";
 import "./agent-tool-atomize.js";
 import "./agent-context.js";
 import "./model-context.js";
