@@ -656,6 +656,12 @@ Pick **Español** in the language menu at the top right. The menus, buttons and 
 
 Spanish is the first language. Others are added by writing a `modules/strings-<lang>.js` file like `strings-es.js` and adding the language to `I18n.LANGUAGES`.
 
+## Lawyer consult packet
+
+If you can afford an hour with a lawyer, **Case → Lawyer consult packet** helps you use it well. Write your questions (and reorder them), say what you hope to get out of the meeting, and tick the key exhibits. The packet puts your questions first, then the case details, claims, upcoming deadlines, open discovery problems, the key exhibits with the pages your chronology cites, and the chronology.
+
+**Print or save as PDF** opens it for printing; **Download zip with cited pages** adds those pages as images or text. The packet states facts and questions only; it gives no opinions. **Ask the agent to suggest questions** has the chat agent add questions, marked "suggested", for you to edit or remove.
+
 ## Deposition practice
 
 **Evidence → Deposition practice** (or **Practice depo** on a person in People) lets you rehearse being deposed. Pick the person and who's asking: the other side's lawyer, or your own side preparing. The AI asks one question at a time, using what the case file says about the person; you type the answers, and can mark an objection (form, or an instruction not to answer for privilege).
