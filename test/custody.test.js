@@ -46,3 +46,56 @@ test("declarations: kind, hashes and the court's rule", () => {
   assert.strictEqual(Custody.suggestedKind({ pages: [{ original: { id: "x", type: "image/jpeg" } }] }), "personal");
   assert.match(Custody.declaration({}, { id: "Exhibit 9", pages: [] }, "personal").paragraphs.join(" "), /your court's rule/);
 });
+
+test("originals are listed once even when several pages share a file", () => {
+  const o = { id: "o1", name: "a.pdf" };
+  assert.deepStrictEqual(Custody.originalsOf({ pages: [{ original: o }, { original: o }, {}, null, { original: { id: "o2", name: "b.pdf" } }] }).map(x => x.id), ["o1", "o2"]);
+  assert.deepStrictEqual(Custody.originalsOf(null), []);
+});
+
+test("phone, message, email and forensic history; a withheld production says so", () => {
+  const ex = {
+    id: "Exhibit 4", uid: "u4",
+    pages: [{ original: { id: "o", name: "chat.txt", size: 3 * 1048576, sha256: H, uploadedAt: "2026-02-01T00:00:00Z", lastModified: "2026-01-15T12:00:00Z" } }],
+    messageImport: { count: 120, kind: "WhatsApp", participants: ["Ann", "Bob"], sha256: H },
+    phoneSource: { at: "2026-01-31T00:00:00Z", where: "iPhone backup", path: "Media/x", reason: "names Bob" },
+    emailAttachments: [{}, {}],
+    forensics: [{ at: "2026-02-02T00:00:00Z", page: 0, warnings: ["edited"] }]
+  };
+  const c = { productions: [{ number: 2, date: "2026-03-01", exhibits: [{ key: "u4", withheld: true, batesStart: "P-1", batesEnd: "P-1" }] }] };
+  const ev = Custody.events(c, ex);
+  const whats = ev.map(e => e.what);
+  assert.strictEqual(whats[0], "File last modified (as reported by the device it came from)");
+  assert.ok(whats.includes("Taken from a phone (Search a phone)"));
+  assert.ok(whats.some(w => /Original file received \(message export\)/.test(w)));
+  assert.match(ev.find(e => e.what === "Messages imported").detail, /120 messages, WhatsApp, between Ann, Bob/);
+  assert.match(ev.find(e => /Original file/.test(e.what)).detail, /3\.0 MB/);
+  assert.match(ev.find(e => /Email attachments/.test(e.what)).detail, /^2 attachments$/);
+  assert.match(ev.find(e => /Forensic/.test(e.what)).detail, /page 1, 1 warning$/);
+  const w = ev.find(e => /Withheld/.test(e.what));
+  assert.match(w.what, /production 2 as privileged/);
+  assert.strictEqual(w.detail, "Bates P-1");
+  assert.strictEqual(w.sha256, "");
+  // Another exhibit's production isn't listed
+  assert.ok(!Custody.events(c, { ...ex, uid: "other" }).some(e => /production/.test(e.what)));
+});
+
+test("a check without a checksum, or against a file with none, isn't a match", () => {
+  const ex = {};
+  assert.strictEqual(Custody.recordCheck(ex, { original: { name: "a", sha256: "" }, sha256: "" }).ok, false);
+  assert.strictEqual(Custody.recordCheck(ex, { original: null, sha256: H }).ok, false);
+  assert.strictEqual(ex.custody.length, 2);
+});
+
+test("a messages declaration and a personal one with the file's hash; no unfilled rule left in a federal case", () => {
+  const msg = { id: "Exhibit 5", userDescription: "Texts with Bob.", messageImport: { count: 12, kind: "iMessage" }, pages: [{ original: { id: "o", name: "t.txt", sha256: H } }] };
+  const d = Custody.declaration({}, msg);
+  assert.strictEqual(d.kind, "electronic");
+  assert.match(d.paragraphs.join(" "), /Exhibit 5 \(Texts with Bob\) was created from an export of 12 messages made with the iMessage/);
+  assert.match(d.paragraphs.join(" "), /its SHA-256 hash value/);
+  const photo = Custody.declaration({ caseInfo: { jurisdiction: "US" } }, { id: "Exhibit 6", pages: [{ original: { id: "p", type: "image/png", sha256: H } }] });
+  assert.strictEqual(photo.kind, "personal");
+  assert.match(photo.paragraphs.join(" "), new RegExp(`hash value, recorded when it was added to my case file, is ${H}`));
+  assert.match(photo.rule, /901\(b\)\(1\)/);
+  assert.doesNotMatch(photo.paragraphs.join(" "), /your court's rule/);
+});
