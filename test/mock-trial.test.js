@@ -346,3 +346,14 @@ test("the jury room's lookups see the testimony and admitted exhibits only", () 
   assert.doesNotMatch(read.text, /before/, "only the admitted page");
   if (ex[1]) assert.match(room.run("read_exhibit", { exhibit: ex[1].id }).error, /wasn't admitted/);
 });
+
+test("any trial request is fitted to the model, shortening the longest message and keeping its start and end", () => {
+  const msgs = [{ role: "system", content: "You are the judge." }, { role: "user", content: `CASE FILE START ${"x".repeat(50000)} TESTIMONY END` }];
+  assert.equal(M.fitMessages(msgs, 0), msgs);
+  assert.equal(M.fitMessages(msgs, 100000), msgs);
+  const fit = M.fitMessages(msgs, 20000);
+  assert.equal(fit[0].content, "You are the judge.");
+  assert.ok(fit[1].content.length + fit[0].content.length <= 20000);
+  assert.match(fit[1].content, /^CASE FILE START/);
+  assert.match(fit[1].content, /TESTIMONY END$/);
+});

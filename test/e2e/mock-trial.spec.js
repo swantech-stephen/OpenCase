@@ -375,3 +375,38 @@ test("full trial: jurors look things up in the jury room, and one whose full rep
   const ballots = await page.evaluate(() => mockTrialUI.trial.ballots.map(b => b.first && b.first.votes.every(v => v.finding)));
   expect(ballots.every(Boolean)).toBe(true);
 });
+
+test("full trial, thorough, on a small model: every request fits the context LM Studio reports", async ({ page }) => {
+  const sizes = [];
+  await fakeModel(page);
+  await page.route(/localhost:1234\/api\/v0\/models/, route => route.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ data: [{ id: "google/gemma-4-12b-qat", state: "loaded", loaded_context_length: 8192, max_context_length: 131072 }] }) }));
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    sizes.push(body.messages.reduce((n, m) => n + String(m.content || "").length, 0));
+    if (body.tools) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "" } }] }) });
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    let out = {};
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "Members of the jury." };
+    else if (name === "mock_trial_examination") out = { exchanges: [{ question: "Q?", objection: "", sustained: false, ruling: "", answer: "A." }], offers: [], done: true, remaining: [] };
+    else if (name === "mock_trial_question") out = { question: "Q?", answer: "A.", done: true };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    else if (name === "mock_trial_ballot") out = { votes: ["Count 1", "Count 2", "Count 3", "Count 4"].map(c => ({ claim: c, finding: "proven", confidence: 4, reason: "ok" })), persuasive: [], weak: [], thoughts: "" };
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  // A big case file: thousands of facts
+  await page.evaluate(() => { for (let i = 0; i < 3000; i++) caseData.timeline.push({ date: "2024-01-01", event: `The wolf circled the straw house, visit number ${i}, and was seen by a neighbor.` }); saveCaseState(); });
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await expect(ui.locator("#mtFullThorough")).toBeChecked();
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 120000 });
+  // 8192 tokens, less room for the reply, at about 3.5 characters a token
+  const budget = await page.evaluate(() => AgentContext.budget(8192));
+  expect(sizes.length).toBeGreaterThan(5);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(budget);
+});
