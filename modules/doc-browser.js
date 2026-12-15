@@ -129,7 +129,8 @@
       if (m) for (let n = +m[1]; n <= Math.min(+m[2], +m[1] + 60); n++) add(n);
       else add(parseInt(p, 10));
     });
-    if (!out.length) {
+    // Pages asked for that don't exist read nothing (never page 1 instead); from/to applies only when no pages were named
+    if (!out.length && !parts.length) {
       const a = Math.max(1, parseInt(from, 10) || 1);
       const b = Math.min(total, parseInt(to, 10) || a);
       for (let n = a; n <= b; n++) add(n);
@@ -169,7 +170,10 @@
   function search(caseData, query, { ref, max = MAX_HITS } = {}) {
     const q = str(query).toLowerCase().replace(/[“”"]/g, "").trim();
     if (!q) return { error: "Give the words to look for." };
-    const terms = q.split(/\s+/).filter(t => t.length > 1);
+    // Every word counts, numbers too ("REQUEST NO. 4" must not match No. 1–40); a number matches as a whole number
+    const terms = q.split(/\s+/).map(t => t.replace(/^[^\w#$]+|[^\w%]+$/g, "")).filter(t => t.length > 1 || /\d/.test(t));
+    const has = (low, t) => (/^\d+$/.test(t) ? new RegExp(`(^|\\D)${t}(\\D|$)`).test(low) : low.includes(t));
+    const exact = low => { let i = low.indexOf(q); while (i >= 0) { if (!/\d/.test(q.slice(-1)) || !/\d/.test(low[i + q.length] || "")) return true; i = low.indexOf(q, i + 1); } return false; };
     let docs = documents(caseData);
     if (ref) { const d = find(caseData, ref); if (!d) return notFound(caseData, ref); docs = [d]; }
     const hits = [];
@@ -178,7 +182,7 @@
       d.doc.pages.forEach((pg, i) => {
         lines(pageText(pg)).forEach(l => {
           const low = l.toLowerCase();
-          if (!(low.includes(q) || (terms.length > 1 && terms.every(t => low.includes(t))))) return;
+          if (!(exact(low) || (terms.length > 1 && terms.every(t => has(low, t))))) return;
           total++;
           if (hits.length < max) hits.push({ page: `${d.ref}, Pg ${i + 1}`, line: clip(l, 200) });
         });
