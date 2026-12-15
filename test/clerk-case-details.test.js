@@ -77,3 +77,27 @@ test("when documents disagree the majority wins and the other value is listed", 
   assert.equal(changes[0].to, "Hon. Z W");
   assert.equal(changes[0].alternatives[0].value, "Hon. X Y");
 });
+
+test("courts outside Georgia are read too, spelled the way the app lists them", () => {
+  const read = (text) => Object.fromEntries(C.rulesForPages([{ page: 1, text }]).map(c => [c.field, c.value]));
+  let got = read("IN THE CIRCUIT COURT OF THE THIRTEENTH JUDICIAL CIRCUIT IN AND FOR HILLSBOROUGH COUNTY, FLORIDA");
+  assert.equal(got.courtType, "Circuit Court");
+  assert.equal(got.county, "Hillsborough County");
+  got = read("IN THE COURT OF COMMON PLEAS FOR RICHLAND COUNTY");
+  assert.equal(got.courtType, "Court of Common Pleas");
+  assert.equal(got.county, "Richland County");
+  got = read("IN THE GENERAL COURT OF JUSTICE\nIN THE SUPERIOR COURT DIVISION OF WAKE COUNTY");
+  assert.equal(got.courtType, "Superior Court Division");
+  assert.equal(got.county, "Wake County");
+  got = read("IN THE CHANCERY COURT FOR DAVIDSON COUNTY, TENNESSEE");
+  assert.equal(got.courtType, "Chancery Court");
+});
+
+test("an AI reply naming a court the app knows is kept; an unknown court is dropped", () => {
+  const p = [{ page: 1, text: "IN THE COUNTY COURT IN AND FOR ORANGE COUNTY, FLORIDA" }];
+  const keep = C.normalizeResult({ courtType: { value: "county court", quote: "IN THE COUNTY COURT", page: 1 } }, p);
+  assert.equal(keep.find(c => c.field === "courtType").value, "County Court");
+  const drop = C.normalizeResult({ courtType: { value: "Water Court", quote: "IN THE COUNTY COURT", page: 1 } }, p);
+  assert.equal(drop.find(c => c.field === "courtType"), undefined);
+  assert.match(JSON.stringify(C.buildSchema()), /Circuit Court/);
+});
