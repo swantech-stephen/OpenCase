@@ -15,6 +15,8 @@ import "./depo-practice.js";
 import "./open-depo-practice.js";
 import "./consult-packet.js";
 import "./open-consult-packet.js";
+import "./app-notify.js";
+import "./pwa-setup.js";
 import "./clerk-icons.js";
 import "./ai-retry.js";
 import "./cloud-chat.js";

@@ -6,6 +6,10 @@
   <title>OpenCase</title>
   <script>try{var t=localStorage.getItem('opencase-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1f3a5f">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
@@ -170,6 +174,8 @@
               <button type="button" class="menu-item account-only" onclick="openSharedCases()">Cases shared with me</button>
               <button type="button" class="menu-item" onclick="openAllComments()">Comments</button>
               <button type="button" class="menu-item account-only" onclick="openEmailReminders()">Email reminders</button>
+              <button type="button" class="menu-item" onclick="openAppNotifications()">App notifications</button>
+              <button type="button" class="menu-item" onclick="installApp()">Install as an app</button>
               <button type="button" class="menu-item" onclick="openCaseHistory()">History (undo earlier changes)</button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" onclick="exportCaseBackup()">Download full backup (case and original files)</button>

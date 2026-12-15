@@ -1304,6 +1304,10 @@ app.get('/', (req, res) => {
   }
 });
 app.use('/styles', express.static(path.join(__dirname, 'styles')));
+// Installable app (issue #350): the manifest, its icons and the service worker are public, like the login page
+app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').sendFile(path.join(__dirname, 'manifest.webmanifest')));
+app.get('/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').type('application/javascript').sendFile(path.join(__dirname, 'sw.js')));
+app.use('/icons', express.static(path.join(__dirname, 'icons')));
 // No-account demo (issue #56): the workspace with a fictional demo case, linked from the sales page.
 // The cookie only unlocks the front-end files (see requireAuthOrShare); every /api route still needs an account,
 // and the page saves nothing (modules/demo-workspace.js).
