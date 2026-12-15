@@ -709,3 +709,9 @@ Browsers only install a page or show notifications from a secure address: `local
 - The chat agent can list visits, check the chronology against them, and add visits as facts.
 
 Location history shows where a phone reported being, not who was holding it. Check it against the other evidence before you rely on it.
+
+## Speak instead of typing
+
+- **Dictate:** click into any text box (the chat, the journal, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to OpenCase (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, OpenCase offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
+- **Case → Tell your story:** say (or type) what happened in your own words, then **Split into facts**. The AI separates it into dated facts in your words, each checked against what you said; tick the ones to add to the chronology.
+- **Read aloud:** the 🔊 under each chat reply, and the speaker button in the page viewer, read the text with a voice installed on your device. Press again to stop.

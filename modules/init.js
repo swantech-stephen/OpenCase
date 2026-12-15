@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 // The chosen language (#310): nothing runs in English
 document.addEventListener("DOMContentLoaded", () => { renderLanguagePicker(); if (currentLanguage() !== "en") setLanguage(currentLanguage()); });
 document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
+document.addEventListener("DOMContentLoaded", () => setupDictationButton());
 
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
   const button = e.currentTarget;
