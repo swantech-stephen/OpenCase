@@ -1,0 +1,95 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const CI = require("../modules/case-interview");
+
+const caseData = () => ({ caseInfo: { plaintiff: "Ann Lee", defendant: "Bob Ray" }, timeline: [], people: [] });
+
+test("starts with the open question and records answers and the next question", () => {
+  const cd = caseData();
+  const s = CI.state(cd);
+  assert.equal(s.turns.length, 1);
+  assert.equal(CI.lastQuestion(s).text, CI.FIRST_QUESTION);
+  assert.ok(CI.answer(cd, "  ").error);
+  assert.ok(CI.answer(cd, "On March 3, 2025 Bob took my car and paid me $500 of the $2,000 he owed. Carl Diaz saw it.").ok);
+  const r = CI.record(cd, {
+    question: "Where were you when Bob took the car?", why: "where", topic: "The car", finished: false,
+    facts: [
+      { date: "2025-03-03", event: "Bob took my car.", quote: "Bob took my car", source: "firsthand" },
+      { date: "2025-03-04", event: "Bob crashed it.", quote: "he crashed it", source: "told" }   // not in the answers
+    ],
+    people: [{ name: "Carl Diaz", role: "Witness", how: "Saw Bob take the car" }, { name: "Bob Ray", role: "Party", how: "x" }],
+    evidence: [{ what: "Bank record of the $500", whoHas: "Me", forFact: "the partial payment" }],
+    damages: [{ description: "Money still owed", amount: "$1,500", date: "" }, { description: "Nothing", amount: "", date: "" }],
+    unclear: ["Was the $2,000 a loan or a sale?"]
+  });
+  assert.equal(r.question, "Where were you when Bob took the car?");
+  assert.deepEqual(r.added.map(x => x.kind), ["fact", "person", "person", "evidence", "damage"]);
+  assert.ok(!r.added.some(x => x.event === "Bob crashed it."), "a fact not in the person's words is dropped");
+  assert.deepEqual(s.unclear, ["Was the $2,000 a loan or a sale?"]);
+  assert.equal(s.turns.length, 3);
+});
+
+test("people already in the case and repeated suggestions aren't suggested again", () => {
+  const cd = caseData();
+  cd.people.push({ id: "p1", name: "Bob Ray", role: "Party", aliases: [] });
+  CI.answer(cd, "Bob Ray and Carl Diaz were there. Bob took my car.");
+  const reply = { question: "When?", why: "", topic: "", finished: false, unclear: [], evidence: [], damages: [],
+    facts: [{ date: "", event: "Bob took my car.", quote: "Bob took my car", source: "firsthand" }],
+    people: [{ name: "Bob Ray", role: "Party", how: "" }, { name: "Carl Diaz", role: "Witness", how: "" }] };
+  const first = CI.record(cd, reply);
+  assert.deepEqual(first.added.map(x => x.name || x.event), ["Bob took my car.", "Carl Diaz"]);
+  const again = CI.record(cd, reply);
+  assert.equal(again.added.length, 0);
+});
+
+test("accepting adds each kind to the right place; dismissing doesn't", () => {
+  const cd = caseData();
+  CI.answer(cd, "Bob told me he sold it. I paid $300 to rent a car. Carl Diaz saw it. I have the text.");
+  const r = CI.record(cd, { question: "What did the text say?", why: "", topic: "", finished: false, unclear: [],
+    facts: [{ date: "2025-03-05", event: "Bob said he sold my car.", quote: "Bob told me he sold it", source: "told" }],
+    people: [{ name: "Carl Diaz", role: "Witness", how: "Saw it" }],
+    evidence: [{ what: "The text from Bob", whoHas: "Me", forFact: "that he sold it" }],
+    damages: [{ description: "Rental car", amount: "$300", date: "" }] });
+  for (const x of r.added) assert.ok(CI.accept(cd, x.id).ok, x.kind);
+  assert.equal(cd.timeline.length, 1);
+  assert.match(cd.timeline[0].event, /sold my car\. \(I was told this\.\)/);
+  assert.equal(cd.people[0].name, "Carl Diaz");
+  assert.equal(cd.damages.lines[0].amount, 30000);
+  assert.equal(CI.state(cd).toCollect[0].what, "The text from Bob");
+  assert.ok(CI.accept(cd, r.added[0].id).error, "can't add twice");
+  assert.equal(CI.pending(cd).length, 0);
+  CI.answer(cd, "Also Dee Fox called me.");
+  const r2 = CI.record(cd, { question: "When?", why: "", topic: "", finished: false, unclear: [], facts: [], evidence: [], damages: [],
+    people: [{ name: "Dee Fox", role: "Witness", how: "" }] });
+  assert.ok(CI.dismiss(cd, r2.added[0].id));
+  assert.equal(cd.people.length, 1);
+});
+
+test("the prompt asks one detailed question at a time and forbids legal advice", () => {
+  const cd = caseData();
+  cd.timeline.push({ date: "2025-01-01", event: "We signed the deal." });
+  CI.answer(cd, "It started in January.");
+  const [sys, user] = CI.messages(cd, { today: "2025-06-01" });
+  assert.match(sys.content, /ONE short, plain question/);
+  assert.match(sys.content, /word for word/);
+  assert.match(sys.content, /how the person knows/);
+  assert.match(sys.content, /Never tell the person what claims they have/);
+  assert.match(sys.content, /Ann Lee v\. Bob Ray/);
+  assert.match(user.content, /We signed the deal/);
+  assert.match(user.content, /PERSON: It started in January\./);
+});
+
+test("skip, finish, restart and the transcript", () => {
+  const cd = caseData();
+  CI.skip(cd, true);
+  assert.equal(CI.state(cd).turns[1].text, "I don't know.");
+  const r = CI.record(cd, { question: "", why: "", topic: "", finished: true, unclear: [], facts: [], people: [], evidence: [], damages: [] });
+  assert.ok(r.finished);
+  assert.match(r.question, /Thank you/);
+  assert.match(CI.transcript(cd), /^Q: Tell me what happened[\s\S]*A: I don't know\.[\s\S]*Q: Thank you/);
+  CI.state(cd).toCollect.push({ id: "c1", what: "Receipt", done: false });
+  assert.ok(CI.setCollected(cd, "c1"));
+  const s = CI.restart(cd);
+  assert.equal(s.turns.length, 1);
+  assert.equal(s.toCollect[0].done, true);
+});
