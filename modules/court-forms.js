@@ -177,7 +177,7 @@
     const id = "form-" + (forms.reduce((n, f) => Math.max(n, Number(str(f.id).replace(/\D/g, "")) || 0), 0) + 1);
     const form = {
       id, title: str(title).trim() || str(original.name).replace(/\.pdf$/i, "") || "Court form",
-      sourceUrl: str(sourceUrl).trim(), downloadedAt: str(downloadedAt) || new Date().toISOString().slice(0, 10),
+      sourceUrl: str(sourceUrl).trim(), downloadedAt: str(downloadedAt) || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
       state: str(state), original: { id: original.id, sha256: original.sha256 || "", name: original.name || "", size: original.size || 0 },
       fields: fields.map(f => ({ name: f.name, type: f.type, options: f.options || [], maxLength: f.maxLength || 0, tooltip: f.tooltip || "" })),
       values: {}, check: null

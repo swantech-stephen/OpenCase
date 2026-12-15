@@ -106,3 +106,13 @@ test("a defendant's own name fills the form whatever case the role is stored in"
   assert.strictEqual(values.filerName, "Bo Diaz");
   assert.strictEqual(values.opposingName, "Ann Lee");
 });
+
+test("a form downloaded on a US evening is recorded on that day, not UTC's next one", () => {
+  const { execFileSync } = require("node:child_process");
+  const script = `const RealDate = Date; const fixed = new RealDate(2026, 0, 9, 21, 30).getTime();
+    global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
+    const C = require("./modules/court-forms"); const cd = {};
+    process.stdout.write(C.add(cd, { title: "Form", original: { id: "o1" } }).downloadedAt);`;
+  const out = execFileSync(process.execPath, ["-e", script], { cwd: require("node:path").join(__dirname, ".."), env: { ...process.env, TZ: "America/New_York" } }).toString();
+  assert.strictEqual(out, "2026-01-09");
+});
