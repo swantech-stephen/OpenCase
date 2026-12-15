@@ -656,6 +656,14 @@ Pick **Español** in the language menu at the top right. The menus, buttons and 
 
 Spanish is the first language. Others are added by writing a `modules/strings-<lang>.js` file like `strings-es.js` and adding the language to `I18n.LANGUAGES`.
 
+## Deposition practice
+
+**Evidence → Deposition practice** (or **Practice depo** on a person in People) lets you rehearse being deposed. Pick the person and who's asking: the other side's lawyer, or your own side preparing. The AI asks one question at a time, using what the case file says about the person; you type the answers, and can mark an objection (form, or an instruction not to answer for privilege).
+
+**End and review** goes through your answers and points out ones that conflict with the record (quoting the earlier statement and where it is), volunteer more than asked, state a guess as a fact, or don't answer the question. It's coaching on giving clear, truthful answers, not on what the facts should be.
+
+Practice sessions are saved under past sessions and are never mixed with real deposition transcripts. The chat agent can open practice for a person or review a session.
+
 ## Exhibit foundations
 
 **Motions and trial → Exhibit foundations** goes through each exhibit and shows what the evidence rules ask for before it can be admitted. It's general information about the rules, not legal advice; check your court's rules.
