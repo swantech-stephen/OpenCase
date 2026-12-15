@@ -408,6 +408,16 @@ The QR code uses this computer's network address, even if you opened OpenCase at
 - **Proof of service** prints a proof filled in from the record. Many courts require their own form, and the rules say who may serve papers: check before you file.
 - The chat agent can read returns and certificates of service in your documents and record them.
 
+## Subpoenas
+
+**Deadlines → Subpoenas** tracks subpoenas for records or testimony from people outside the case: a bank, a phone company, an employer, a witness.
+
+- **Draft** fills in a subpoena from the record (caption, who it's for, the documents, where and when). Courts have their own forms and rules on who may issue one, notice to the other parties, fees and the recipient's rights: copy it onto your court's form and check those rules first.
+- **Record service** adds it to Service of papers. **Log notice to parties** adds the notice to the correspondence log.
+- **Add produced records** files what comes back as exhibits tagged with the subpoena, such as `Subpoena SP1`, so it's easy to find and cite.
+- Each subpoena shows where it stands: not served, served, overdue, objections received, produced or closed.
+- The chat agent can list them and draft new ones for you to review.
+
 ## Incident journal
 
 **Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.
