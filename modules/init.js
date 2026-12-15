@@ -15,6 +15,8 @@ document.addEventListener("DOMContentLoaded", () => loadNetworkState());
 // Enabled plugins load after the app's own modules (issue #314)
 document.addEventListener("DOMContentLoaded", () => loadPlugins());
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
+// The chosen language (#310): nothing runs in English
+document.addEventListener("DOMContentLoaded", () => { renderLanguagePicker(); if (currentLanguage() !== "en") setLanguage(currentLanguage()); });
 document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
 
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {

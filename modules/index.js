@@ -2,6 +2,11 @@
 // Ensures every module in /modules is loaded in dependency order
 import "./action-due-text.js";
 import "./apply-theme.js";
+import "./i18n.js";
+import "./strings-es.js";
+import "./apply-language.js";
+import "./page-translate.js";
+import "./open-page-translation.js";
 import "./clerk-icons.js";
 import "./ai-retry.js";
 import "./cloud-chat.js";
@@ -537,6 +542,7 @@ import './open-phone-search.js';
 import './agent-tool-phone-search.js';
 import './agent-tool-efiling.js';
 import './agent-tool-situations.js';
+import './agent-tool-translate.js';
 import './agent-tool-court-forms.js';
 import './agent-tool-case-import.js';
 import './agent-tool-appeals.js';

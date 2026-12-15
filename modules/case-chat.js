@@ -431,7 +431,7 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     try {
       for (let attempt = 1; ; attempt++) {
         const thread = [
-          { role: "system", content: systemPrompt + "\n" + ChatAgent.subagentAddendum({ ...task, tools: only }, i, tasks.length) },
+          { role: "system", content: systemPrompt + "\n" + (I18n.aiLine(currentLanguage(), { papers: true }) ? I18n.aiLine(currentLanguage(), { papers: true }) + "\n" : "") + ChatAgent.subagentAddendum({ ...task, tools: only }, i, tasks.length) },
           { role: "user", content: task.instructions }
         ];
         try {
@@ -501,6 +501,7 @@ Instructions:
 3. Use your read-only tools (get_exhibit, get_discovery_item, get_answer, get_timeline, get_case_overview, search_case) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
 4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
 5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent")) : ""}`;
+    const languageLine = I18n.aiLine(currentLanguage(), { papers: true });
 
     // Agent steps are shown to the user only; the model gets the tool results within its own run
     const recentHistory = caseData.chatMessages.slice(0, -1).filter(m => !m.kind) /* steps and undo offers are not conversation */.slice(-7).map(m => ({
@@ -509,7 +510,7 @@ Instructions:
     }));
 
     const thread = [
-      { role: "system", content: systemPrompt },
+      { role: "system", content: languageLine ? `${systemPrompt}\n${languageLine}` : systemPrompt },
       ...recentHistory,
       { role: "user", content: text }
     ];

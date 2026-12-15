@@ -53,7 +53,7 @@
     }
   };
 
-  function buildMessages(text, { role = "", jurisdiction = "", today = "", source = "" } = {}) {
+  function buildMessages(text, { role = "", jurisdiction = "", today = "", source = "", language = "" } = {}) {
     const clipped = str(text).slice(0, MAX_TEXT);
     const who = role ? `The reader is the ${role} in the case${jurisdiction ? `, in ${jurisdiction}` : ""}.` : jurisdiction ? `The case is in ${jurisdiction}.` : "";
     return [
@@ -67,7 +67,8 @@
           "Deadline: report one only when the text sets it. For a stated date give it as YYYY-MM-DD. For 'within 14 days after service' give amount 14, unit day, direction 1, and what it is counted from;",
           "give startDate only when the text states that date. Never work out the date yourself. Copy the words that set it into quote, exactly.",
           "If the text sets no deadline, kind is none.",
-          today ? `Today is ${today}.` : ""
+          today ? `Today is ${today}.` : "",
+          language ? `Write plain, mustDo and the term meanings in ${language}, for a reader of ${language}; keep quote in the text's own words.` : ""
         ].filter(Boolean).join(" ")
       },
       { role: "user", content: `${source ? `From: ${source}\n` : ""}Text to explain:\n"""\n${clipped}\n"""` }

@@ -1,0 +1,113 @@
+// Puts the chosen language on the screen (issue #310). The page is written in English; in another language every
+// text node and every placeholder, title and aria-label whose English is in the strings file (I18n) is swapped for
+// its translation, and a MutationObserver does the same for whatever the app draws later. The English is kept, so
+// switching back restores it. Nothing in the case is changed: case content (facts, documents, drafts, chat replies)
+// is left as written, and papers for court stay in the court's language. In English nothing runs at all.
+
+const LANGUAGE_KEY = "opencase-language";
+const LANG_ATTRS = ["placeholder", "title", "aria-label"];
+// Where the person's own words and the case's papers are shown: never translated
+const LANG_SKIP = "script, style, textarea, input, [contenteditable], [data-no-translate], .chat-msg-content, .doc-preview, .page-text, .draft-body, #documentPreview, .output-content, pre, code";
+const langOriginal = new WeakMap();   // text node -> its English text
+let langObserver = null;
+
+window.currentLanguage = function currentLanguage() {
+  try { return localStorage.getItem(LANGUAGE_KEY) || "en"; } catch { return "en"; }
+};
+
+/** A string for code that builds text (alerts, toasts): its translation, or the English */
+window.tr = function tr(text) {
+  return I18n.translate(text, currentLanguage());
+};
+
+const langSkipped = el => !!(el && el.closest && el.closest(LANG_SKIP));
+
+function langTextNode(node, lang) {
+  const parent = node.parentElement;
+  if (!parent || langSkipped(parent)) return;
+  const now = node.nodeValue;
+  let english = langOriginal.get(node);
+  // The app wrote new text into this node since it was translated: that text is the English now
+  if (english !== undefined && now !== node.__langOut) english = undefined;
+  if (english === undefined) english = now;
+  if (!/[A-Za-z]/.test(english)) return;
+  const out = lang === "en" ? null : I18n.lookup(english, lang);
+  if (out == null) {
+    if (langOriginal.has(node) && now !== english) node.nodeValue = english;
+    langOriginal.delete(node);
+    return;
+  }
+  const lead = english.match(/^\s*/)[0];
+  const trail = english.match(/\s*$/)[0];
+  const value = lead + out + trail;
+  langOriginal.set(node, english);
+  node.__langOut = value;
+  if (now !== value) node.nodeValue = value;
+}
+
+function langAttrs(el, lang) {
+  if (langSkipped(el) && !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+  for (const a of LANG_ATTRS) {
+    if (!el.hasAttribute(a)) continue;
+    const key = `data-en-${a}`;
+    const english = el.getAttribute(key) ?? el.getAttribute(a);
+    const out = lang === "en" ? null : I18n.lookup(english, lang);
+    if (out == null) {
+      if (el.hasAttribute(key)) { el.setAttribute(a, el.getAttribute(key)); el.removeAttribute(key); }
+      continue;
+    }
+    if (!el.hasAttribute(key)) el.setAttribute(key, english);
+    if (el.getAttribute(a) !== out) el.setAttribute(a, out);
+  }
+}
+
+/** Translates (or restores) everything under root */
+window.translateTree = function translateTree(root, lang = currentLanguage()) {
+  if (!root) return;
+  if (root.nodeType === 3) { langTextNode(root, lang); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9) return;
+  if (root.nodeType === 1) { if (root.closest && root.closest(LANG_SKIP) && root.matches && !root.matches("input, textarea")) return; langAttrs(root, lang); }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: n => (n.nodeType === 1 && n.matches(LANG_SKIP) && !n.matches("input, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+  });
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.nodeType === 3) langTextNode(n, lang);
+    else langAttrs(n, lang);
+  }
+};
+
+function langObserve(lang) {
+  if (langObserver) { langObserver.disconnect(); langObserver = null; }
+  if (lang === "en" || typeof MutationObserver !== "function") return;
+  langObserver = new MutationObserver(records => {
+    for (const r of records) {
+      if (r.type === "characterData") langTextNode(r.target, lang);
+      else if (r.type === "attributes") langAttrs(r.target, lang);
+      else r.addedNodes.forEach(node => translateTree(node, lang));
+    }
+  });
+  langObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: LANG_ATTRS });
+}
+
+/** Shows the app in `lang` ("en", "es") and remembers the choice on this computer */
+window.setLanguage = function setLanguage(lang) {
+  document.querySelectorAll(".court-language-note").forEach(n => { n.hidden = (lang || "en") === "en"; });
+  if (!I18n.LANGUAGES.some(l => l.id === lang)) lang = "en";
+  try { localStorage.setItem(LANGUAGE_KEY, lang); } catch {}
+  document.documentElement.lang = lang;
+  const picker = document.getElementById("languageSelect");
+  if (picker && picker.value !== lang) picker.value = lang;
+  langObserve("en");               // stop watching while the page is rewritten
+  translateTree(document.body, lang);
+  langObserve(lang);
+};
+
+/** Fills the language picker in the top bar */
+window.renderLanguagePicker = function renderLanguagePicker() {
+  const picker = document.getElementById("languageSelect");
+  if (!picker) return;
+  picker.innerHTML = I18n.LANGUAGES.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
+  picker.value = currentLanguage();
+  picker.onchange = () => setLanguage(picker.value);
+};
