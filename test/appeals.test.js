@@ -79,3 +79,9 @@ test("the brief counts words against the limit, flags citations past the record 
   assert.equal(r.uncited.length, 1);
   assert.match(Appeals.briefHtml(c), /Brief of Appellant[\s\S]*Certificate of compliance/);
 });
+
+test("page ranges typed with spaces around the dash keep every page", () => {
+  assert.deepEqual(Appeals.parsePages("1 - 3, 5"), [1, 2, 3, 5]);
+  assert.deepEqual(Appeals.parsePages("2 – 4"), [2, 3, 4]);
+  assert.deepEqual(Appeals.parsePages("7—8 10"), [7, 8, 10]);
+});

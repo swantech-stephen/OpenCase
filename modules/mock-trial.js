@@ -484,9 +484,12 @@
     const nums = [];
     const add = n => { n = Math.trunc(Number(n)); if (n >= 1 && (!count || n <= count) && !nums.includes(n)) nums.push(n); };
     if (Array.isArray(value)) value.forEach(add);
-    else str(value).split(/[,;\s]+/).forEach(part => {
-      const m = part.match(/^(\d+)\s*[-–]\s*(\d+)$/);
-      if (m) { for (let n = Number(m[1]); n <= Math.min(Number(m[2]), Number(m[1]) + 500); n++) add(n); } else if (part) add(part);
+    else str(value).replace(/\s*[-–—]\s*/g, "-").split(/[,;\s]+/).forEach(part => {
+      const m = part.match(/^(\d+)-(\d+)$/);
+      if (m) {
+        const lo = Math.min(Number(m[1]), Number(m[2])), hi = Math.max(Number(m[1]), Number(m[2]));
+        for (let n = lo; n <= Math.min(hi, lo + 500); n++) add(n);
+      } else if (part) add(part);
     });
     nums.sort((a, b) => a - b);
     return count && nums.length >= count ? [] : nums;

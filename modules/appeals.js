@@ -90,8 +90,8 @@
     const s = String(text ?? "").trim();
     if (!s || /^all$/i.test(s)) return null;
     const out = [];
-    s.split(/[,;\s]+/).forEach(part => {
-      const m = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(part);
+    s.replace(/\s*[-–—]\s*/g, "-").split(/[,;\s]+/).forEach(part => {
+      const m = /^(\d+)(?:-(\d+))?$/.exec(part);
       if (!m) return;
       const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
       for (let n = Math.min(a, b); n <= Math.max(a, b) && out.length < 5000; n++) if (n >= 1 && !out.includes(n)) out.push(n);

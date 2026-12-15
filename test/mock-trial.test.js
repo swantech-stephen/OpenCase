@@ -357,3 +357,8 @@ test("any trial request is fitted to the model, shortening the longest message a
   assert.match(fit[1].content, /^CASE FILE START/);
   assert.match(fit[1].content, /TESTIMONY END$/);
 });
+
+test("pages offered as '3 - 5' or backwards keep every page in the range", () => {
+  assert.deepStrictEqual(M.parsePages("3 - 5, 9", 20), [3, 4, 5, 9]);
+  assert.deepStrictEqual(M.parsePages("6–4", 20), [4, 5, 6]);
+});
