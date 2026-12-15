@@ -1,0 +1,22 @@
+/* Court forms window (open-court-forms.js) */
+.app-dialog:has(.cf) { width: min(860px, calc(100vw - 32px)); }
+.cf-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cf-add .field-input { flex: 1 1 260px; }
+.cf-or { color: var(--text-muted); }
+.cf-status:empty { display: none; }
+.cf-status[data-kind="error"] { color: var(--danger, #b42318); }
+.cf-list { display: grid; gap: 8px; margin-top: 8px; }
+.cf-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); display: grid; gap: 6px; }
+.cf-meta { color: var(--text-muted); font-size: 0.9em; }
+.cf-badge { display: inline-block; border-radius: var(--radius); padding: 2px 8px; font-size: 0.9em; }
+.cf-warn { background: color-mix(in srgb, var(--dot-warn) 18%, transparent); border-left: 3px solid var(--dot-warn); }
+.cf-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cf-flat { font-size: 0.9em; display: inline-flex; gap: 4px; align-items: center; }
+.cf-editor { border-top: 1px solid var(--border); padding-top: 8px; display: grid; gap: 8px; }
+.cf-fields { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+.cf-field { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr 200px; gap: 8px; align-items: center; padding: 2px 4px; border-radius: var(--radius); }
+.cf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; }
+.cf-from { color: var(--text-muted); font-size: 0.85em; }
+.cf-empty { background: color-mix(in srgb, var(--dot-warn) 8%, transparent); }
+.cf-todo { color: var(--text); font-weight: 600; }
+@media (max-width: 640px) { .cf-field { grid-template-columns: 1fr; } }
