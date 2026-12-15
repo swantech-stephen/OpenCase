@@ -233,6 +233,7 @@ import "./witness-statements.js";
 import "./open-witness-statement.js";
 import "./case-interview.js";
 import "./open-case-interview.js";
+import "./date-input.js";
 import "./experts.js";
 import "./open-experts.js";
 import "./public-records.js";

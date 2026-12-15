@@ -137,11 +137,13 @@
     const name = `${str(ex.sourceFile)} ${str(ex.name)} ${str(ex.userDescription)}`.toLowerCase();
     const first = (ex.pages || [])[0] || {};
     if (first.media || /\.(mp3|m4a|wav|ogg|mp4|mov|webm|avi)\b/i.test(name)) return "recording";
-    if (/statement|invoice|estimate|quote|receipt|medical|bill|payroll|ledger|records? of/.test(name)) return "business";
-    if (/certified|court record|docket|police report|deed|recorded/.test(name)) return "public";
-    if (/contract|agreement|lease|letter|signed|promissory|note\b/.test(name)) return "signed";
-    if (/summary|chart|spreadsheet/.test(name)) return "summary";
-    if (/text|sms|imessage|whatsapp|messages?|chat/.test(name)) return "messages";
+    // Whole words only: "Billy" isn't a bill, "context" isn't a text; a witness's statement isn't a business record
+    if (/\b(witness|written|sworn|recorded|voluntary) statements?\b|\b(affidavit|declaration)s?\b/.test(name)) return "other";
+    if (/\b(statements?|invoices?|estimates?|quotes?|receipts?|medical|bills?|billing|payroll|ledgers?|records? of)\b/.test(name)) return "business";
+    if (/\b(certified|court records?|docket|police reports?|deeds?|recorded)\b/.test(name)) return "public";
+    if (/\b(contracts?|agreements?|leases?|letters?|signed|promissory notes?)\b/.test(name)) return "signed";
+    if (/\b(summary|summaries|charts?|spreadsheets?)\b/.test(name)) return "summary";
+    if (/\b(texts?|sms|imessages?|whatsapp|messages?|chats?)\b/.test(name)) return "messages";
     if (first.imageBase64 || /\.(jpe?g|png|heic|heif|webp|gif|tiff?)\b/i.test(name)) return "photo";
     return "other";
   }

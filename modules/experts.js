@@ -15,7 +15,7 @@
   const board = () => (isNode ? require("./case-board") : self.CaseBoard);
   const str = v => (v == null ? "" : String(v));
   const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const iso = v => { const s = str(v).trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ""; };
+  const iso = v => (isNode ? require("./date-input") : self.DateInput).iso(v);   // 3/3/2026, March 3, 2026…
   const lines = v => (Array.isArray(v) ? v : str(v).split(/\n+/)).map(t => str(t).replace(/^\s*(\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);
 
   const list = caseData => (Array.isArray(caseData.experts) ? caseData.experts : (caseData.experts = []));

@@ -43,7 +43,7 @@
   const kindOf = id => KINDS.find(k => k.id === id) || KINDS[KINDS.length - 1];
 
   const list = caseData => (Array.isArray(caseData.service) ? caseData.service : (caseData.service = []));
-  const isoOf = v => { const s = str(v).trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ""; };
+  const isoOf = v => ((typeof module === "object" && module.exports) ? require("./date-input") : self.DateInput).iso(v);   // 3/3/2026, March 3, 2026…
 
   function clean(fields) {
     const kind = kindOf(fields.kind).id;

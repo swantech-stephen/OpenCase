@@ -58,3 +58,11 @@ test("prep card lists opinions, reliance and earlier testimony", () => {
   assert.match(html, /Transcript Exhibit 1 \(2024-05-01\)/);
   assert.match(html, /Exhibit 2, pages 1 names them/);
 });
+
+test("dates read from a report in the usual written forms are kept", () => {
+  const c = {};
+  const d = Experts.setDeadlines(c, { ours: "March 3, 2026", theirs: "4/15/2026", rebuttal: "1st May 2026" });
+  assert.deepStrictEqual([d.ours, d.theirs, d.rebuttal], ["2026-03-03", "2026-04-15", "2026-05-01"]);
+  assert.strictEqual(Experts.setDeadlines(c, { ours: "sometime in spring" }).ours, "");
+  assert.strictEqual(Experts.setDeadlines(c, { ours: "2026-13-01" }).ours, "");
+});

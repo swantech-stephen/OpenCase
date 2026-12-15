@@ -12,7 +12,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const str = v => (v == null ? "" : String(v));
   const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const iso = v => { const s = str(v).trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ""; };
+  const iso = v => ((typeof module === "object" && module.exports) ? require("./date-input") : self.DateInput).iso(v);   // 3/3/2026, March 3, 2026…
   const KINDS = { documents: "Documents", testimony: "Testimony", both: "Documents and testimony" };
   const list = caseData => (Array.isArray(caseData.subpoenas) ? caseData.subpoenas : (caseData.subpoenas = []));
   const find = (caseData, id) => list(caseData).find(s => str(s.id).toLowerCase() === str(id).trim().toLowerCase()) || null;
