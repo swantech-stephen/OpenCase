@@ -1,0 +1,231 @@
+// Tool routing for the chat agent, so a small self-hosted model can run it.
+// The agent has over a hundred tools; their schemas alone are far bigger than a small model's context, and a small
+// model picks badly from a long list. pick() chooses the few that fit the request (a small core, the tools the
+// message or a skill names, and the best matches by words), and find_tools lets the model load any other by
+// describing what it needs. Also the repairs a small model's replies need: a tool call written as text
+// (textToolCalls), a misspelled tool name (repairName), a result too big to send back (clipResult) and the same
+// call made twice (sameCall). Pure: shared with Node tests.
+//
+//   ToolRouter.pick({ text, recent, tools, skills, max }) -> { tools, names, hidden }
+//   ToolRouter.search(query, tools, skills, limit) -> [{ name, about }]
+//   ToolRouter.FIND_TOOL / CORE / guideFor(lines, names, allNames)
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ToolRouter = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const str = v => (v == null ? "" : String(v));
+  const FIND = "find_tools";
+  // Always offered: enough to read the case and its documents, and to hand work out
+  const CORE = ["get_case_overview", "read_case_items", "search_case", "get_exhibit", "get_discovery_item", "list_documents", "read_pages", "find_in_documents", "get_action_items", "run_subagents"];
+  const DEFAULT_MAX = 16;
+  const MAX_RESULT = 14000;   // characters of one tool result sent back to the model
+
+  const STOP = new Set("a an and are as at be but by can do for from get has have how i if in into is it its me my of on or our out so that the their them then there these this to up us use was we what when which who will with you your all any each every please need want make made".split(" "));
+  const stem = w => (w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w);
+  const words = text => str(text).toLowerCase().replace(/[_\-/]+/g, " ").split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
+
+  const nameOf = t => str(t && t.function && t.function.name);
+  const aboutOf = t => str(t && t.function && t.function.description);
+  const firstSentence = text => { const s = str(text).replace(/\s+/g, " ").trim(); const m = s.match(/^.{20,220}?[.:;](?=\s|$)/); return (m ? m[0] : s.slice(0, 220)).trim(); };
+
+  const FIND_TOOL = {
+    type: "function",
+    function: {
+      name: FIND,
+      description: "Finds more tools. You are shown only some of the tools; when none of them does what you need, describe it in a few words (\"black out social security numbers\", \"draft a motion\", \"deposition outline\") and the matching tools are added for you to call next.",
+      parameters: { type: "object", properties: { need: { type: "string", description: "What you want to do, in a few words" } }, required: ["need"] }
+    }
+  };
+
+  /** Each tool with the words that find it: its name (heaviest), its description, and the skills that use it */
+  function index(tools, skills) {
+    const bySkill = new Map();
+    (Array.isArray(skills) ? skills : []).forEach(s => (s.tools || []).forEach(n => {
+      bySkill.set(n, `${bySkill.get(n) || ""} ${str(s.label)} ${str(s.description)} ${str(s.group)}`);
+    }));
+    const docs = tools.map(t => {
+      const name = nameOf(t);
+      const bag = new Map();
+      const add = (text, weight) => words(text).forEach(w => bag.set(w, Math.max(bag.get(w) || 0, weight)));
+      add(aboutOf(t), 1);
+      add(bySkill.get(name), 2);
+      add(name, 4);
+      return { name, tool: t, bag };
+    });
+    const df = new Map();
+    docs.forEach(d => d.bag.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)));
+    const idf = w => Math.log(1 + docs.length / (df.get(w) || 1));
+    return { docs, idf };
+  }
+
+  function scoreAll(ix, queryWords) {
+    const q = new Map();
+    queryWords.forEach(([w, weight]) => q.set(w, Math.max(q.get(w) || 0, weight)));
+    return ix.docs.map(d => {
+      let s = 0;
+      q.forEach((weight, w) => { const hit = d.bag.get(w); if (hit) s += hit * weight * ix.idf(w); });
+      return { name: d.name, tool: d.tool, score: s };
+    });
+  }
+
+  /** Tools matching a few words, best first, for find_tools */
+  function search(query, tools, skills, limit = 8) {
+    const list = (Array.isArray(tools) ? tools : []).filter(t => nameOf(t) && nameOf(t) !== FIND);
+    const exact = new Set(list.map(nameOf).filter(n => new RegExp(`\\b${n}\\b`).test(str(query))));
+    const ix = index(list, skills);
+    return scoreAll(ix, words(query).map(w => [w, 1]))
+      .map(x => (exact.has(x.name) ? { ...x, score: x.score + 1000 } : x))
+      .filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, limit)
+      .map(x => ({ name: x.name, about: firstSentence(aboutOf(x.tool)), tool: x.tool }));
+  }
+
+  /**
+   * The tools to offer for a request. max: how many (Infinity or 0: all of them, and no find_tools).
+   * text: the user's message; recent: earlier messages, newest last (they count for less, so "continue" still works).
+   */
+  function pick({ text = "", recent = [], tools = [], skills = [], max = DEFAULT_MAX, core = CORE, must = [] } = {}) {
+    const all = (Array.isArray(tools) ? tools : []).filter(t => nameOf(t) && nameOf(t) !== FIND);
+    if (!(max > 0) || max === Infinity || all.length <= max) return { tools: all, names: all.map(nameOf), hidden: 0 };
+    const byName = new Map(all.map(t => [nameOf(t), t]));
+    const chosen = [];
+    const take = n => { if (byName.has(n) && !chosen.includes(n) && chosen.length < max) chosen.push(n); };
+    const said = [str(text), ...[...recent].reverse().slice(0, 3).map(str)];
+    (Array.isArray(must) ? must : []).forEach(take);
+    // 1. Tools named outright (a skill button's prompt names its tools), newest message first
+    said.forEach(s => all.forEach(t => { if (new RegExp(`\\b${nameOf(t)}\\b`).test(s)) take(nameOf(t)); }));
+    // 2. A skill whose own prompt this is
+    (Array.isArray(skills) ? skills : []).forEach(s => { if (s.prompt && str(text).trim() === str(s.prompt).trim()) (s.tools || []).forEach(take); });
+    // 3. The core, then the best matches by words
+    const coreRoom = Math.max(0, Math.min(core.length, max - chosen.length - Math.min(6, max - chosen.length)));
+    const ix = index(all, skills);
+    const q = [];
+    said.forEach((s, i) => words(s).forEach(w => q.push([w, i === 0 ? 1 : 0.4 / i])));
+    const ranked = scoreAll(ix, q).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+    core.slice(0, coreRoom).forEach(take);
+    ranked.forEach(x => take(x.name));
+    core.forEach(take);
+    all.forEach(t => { if (chosen.length < Math.min(max, core.length)) take(nameOf(t)); });
+    // In the order the full list has them, so the request looks the same from turn to turn (and caches)
+    const keep = new Set(chosen);
+    const picked = all.filter(t => keep.has(nameOf(t)));
+    return { tools: [...picked, FIND_TOOL], names: picked.map(nameOf), hidden: all.length - picked.length };
+  }
+
+  /**
+   * The instruction lines worth sending: a line about tools is kept only when one of its tools is offered; a line
+   * that names no tool always stays.
+   */
+  function guideFor(lines, names, allNames) {
+    const offered = new Set(names);
+    const known = (Array.isArray(allNames) ? allNames : []).filter(n => n && !offered.has(n));
+    if (!known.length) return lines;
+    const mentions = (line, list) => list.some(n => new RegExp(`\\b${n}\\b`).test(line));
+    const offeredList = [...offered];
+    return lines.filter(line => !mentions(line, known) || mentions(line, offeredList));
+  }
+
+  // --- Repairs -------------------------------------------------------------------------------------
+
+  const squash = s => str(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  function distance(a, b) {
+    if (a === b) return 0;
+    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let last = prev[0];
+      prev[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const keep = prev[j];
+        prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, last + (a[i - 1] === b[j - 1] ? 0 : 1));
+        last = keep;
+      }
+    }
+    return prev[b.length];
+  }
+
+  /** The real tool a misspelled name means ("getExhibit", "functions.get_exhibit", "get_exhibits"), or null */
+  function repairName(name, names) {
+    const list = Array.isArray(names) ? names : [];
+    const raw = str(name).trim();
+    if (!raw) return null;
+    if (list.includes(raw)) return raw;
+    const bare = squash(raw.replace(/^(functions?|tools?|default_api)[.:/]/i, ""));
+    if (!bare) return null;
+    const same = list.filter(n => squash(n) === bare);
+    if (same.length === 1) return same[0];
+    let best = null, bestD = Infinity, tie = false;
+    list.forEach(n => {
+      const d = distance(bare, squash(n));
+      if (d < bestD) { best = n; bestD = d; tie = false; } else if (d === bestD) tie = true;
+    });
+    return best && !tie && bestD <= Math.max(1, Math.floor(bare.length / 6)) ? best : null;
+  }
+
+  /** The names closest to a wrong one, for the error the model reads */
+  function nearest(name, names, limit = 4) {
+    const bare = squash(name);
+    return (Array.isArray(names) ? names : []).map(n => [n, distance(bare, squash(n)) - (squash(n).includes(bare) || bare.includes(squash(n)) ? 6 : 0)])
+      .sort((a, b) => a[1] - b[1]).slice(0, limit).map(x => x[0]);
+  }
+
+  function jsonObjects(text) {
+    const out = [];
+    const s = str(text);
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] !== "{") continue;
+      let depth = 0, inStr = false, esc = false;
+      for (let j = i; j < s.length; j++) {
+        const c = s[j];
+        if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+        if (c === '"') inStr = true;
+        else if (c === "{") depth++;
+        else if (c === "}") { depth--; if (!depth) { try { out.push(JSON.parse(s.slice(i, j + 1))); i = j; } catch {} break; } }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Tool calls a model wrote as text instead of making them: <tool_call>{…}</tool_call>, ```json {…}```, or a bare
+   * {"name": …, "arguments": {…}} (also "tool"/"function" and "args"/"parameters"). Only names in `names` (after
+   * repair) count, so ordinary JSON in an answer isn't mistaken for a call.
+   */
+  function textToolCalls(content, names) {
+    const text = str(content).replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "");
+    if (!text.includes("{")) return [];
+    const calls = [];
+    jsonObjects(text).forEach(o => {
+      const list = Array.isArray(o.tool_calls) ? o.tool_calls : [o];
+      list.forEach(c => {
+        if (!c || typeof c !== "object") return;
+        const f = c.function && typeof c.function === "object" ? c.function : c;
+        const rawName = typeof f.name === "string" ? f.name : typeof c.tool === "string" ? c.tool : typeof c.function === "string" ? c.function : typeof c.tool_name === "string" ? c.tool_name : "";
+        const name = repairName(rawName, names);
+        if (!name) return;
+        let args = f.arguments ?? f.args ?? f.parameters ?? c.arguments ?? c.args ?? c.parameters ?? c.input ?? {};
+        if (typeof args === "string") { try { args = JSON.parse(args); } catch { args = {}; } }
+        calls.push({ id: `text_${calls.length + 1}`, type: "function", function: { name, arguments: JSON.stringify(args && typeof args === "object" ? args : {}) } });
+      });
+    });
+    return calls;
+  }
+
+  /** A tool result as the text sent back, cut to a size a small model can take, saying so when cut */
+  function clipResult(result, max = MAX_RESULT) {
+    let text;
+    try { text = JSON.stringify(result); } catch { text = str(result); }
+    if (text == null) text = "null";
+    if (text.length <= max) return text;
+    return `${text.slice(0, max)}… [cut: ${text.length - max} more characters. Ask for less at a time (fewer pages, a narrower query, or from/limit).]`;
+  }
+
+  const callKey = call => `${str(call && call.function && call.function.name)}:${squash(str(call && call.function && call.function.arguments))}`;
+  /** True when this exact call (same tool, same arguments) was already made `times` times in this run */
+  function sameCall(seen, call, times = 2) {
+    const k = callKey(call);
+    const n = (seen.get(k) || 0) + 1;
+    seen.set(k, n);
+    return n > times;
+  }
+
+  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, pick, guideFor, repairName, nearest, textToolCalls, clipResult, sameCall };
+});

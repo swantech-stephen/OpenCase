@@ -527,6 +527,7 @@ import "./judge-research.js";
 import "./open-judge-research.js";
 import "./agent-pool.js";
 import "./agent-tool-registry.js";
+import "./agent-tool-router.js";
 import "./subagent-panel.js";
 import "./agent-tool-find-responses.js";
 import "./agent-tool-propose-responses.js";
