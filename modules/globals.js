@@ -234,6 +234,7 @@ window.discoveryDraftRunning = {};
 window.responseDraftRunning = {};
 
 // Which side each list shows: "all", "ours" or "theirs" (see party-side.js)
+window.factKindFilter = "all";   // the chronology's kind filter: all, atomic, testimony or plain
 window.sideFilters = { timeline: "all", counts: "all", interrogatories: "all", documentRequests: "all" };
 
 // Ctrl+F case search (see case-search-widget.js): whether the panel is open, what was typed and its results

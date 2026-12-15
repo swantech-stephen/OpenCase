@@ -26,7 +26,7 @@
     if (section === "counts") return (c.counts || []).map((x, i) =>
       `Count ${i + 1}: ${x.title || "Untitled"} - ${x.description || ""} (Answer/Defense: ${x.answer || "None"})`);
     if (section === "timeline") return (c.timeline || []).map((t, i) =>
-      `- [${i + 1}] ${t.date || "Undated"}: ${typeof t === "object" ? (t.event || "") : t} [Status: ${t.status || "Pending"}] [Filed: ${t.filed ? "Yes" : "No"}]`);
+      `- [${i + 1}] ${t.date || "Undated"}: ${t && t.kind === "testimony" ? "[Testimony, to split into atomic facts] " : t && t.kind === "atomic" ? "[Atomic] " : ""}${typeof t === "object" ? (t.event || "") : t} [Status: ${t.status || "Pending"}] [Filed: ${t.filed ? "Yes" : "No"}]`);
     if (section === "exhibits") return (exhibits || c.exhibits || []).map((ex, i) => {
       const tags = tagsOf ? tagsOf(ex) : [];
       return `- Exhibit ${i + 1} (${ex.id}): ${ex.userDescription || ex.description || "No description"} [Bates: ${ex.batesStart || "N/A"} - ${ex.batesEnd || "N/A"}]${tags.length ? ` [Tags: ${tags.join(", ")}]` : ""}`;

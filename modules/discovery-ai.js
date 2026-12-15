@@ -131,7 +131,7 @@
     // Numbered the way the requests for admission number them: items without an event are skipped, and
     // so are events the other side asserted, which are not in our requests
     const facts = [];
-    side().filterBySide(caseData.timeline, "ours", caseData.partyRole).forEach(item => {
+    side().filterBySide(caseData.timeline, "ours", caseData.partyRole).filter(item => !(item && item.kind === "testimony")).forEach(item => {
       const event = item && typeof item === "object" ? str(item.event || item.description) : str(item);
       if (!event) return;
       facts.push({
