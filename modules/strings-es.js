@@ -1069,7 +1069,13 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Offers of judgment": "Ofertas de sentencia",
+    "Rule 68 offers, the deadline to accept, and what they can shift": "Ofertas de la Regla 68, el plazo para aceptar y lo que pueden trasladar",
+    "Log an offer of judgment": "Registrar una oferta de sentencia",
+    "Draft an acceptance": "Redactar una aceptación",
+    "Draft the offer": "Redactar la oferta",
+    "The result, to compare": "El resultado, para comparar"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "offers-of-judgment", group: "At trial", label: "Offers of judgment", tools: ["list_offers_of_judgment", "log_offer_of_judgment"],
+      description: "Logs formal offers of judgment (Rule 68, O.C.G.A. § 9-11-68) with the last day to accept on the calendar, drafts an offer or acceptance, and shows what the rule could shift once there's a result.",
+      prompt: "Use list_offers_of_judgment to show the offers of judgment, the last day to accept each and, if there's a result, what the rule could shift. If I tell you about a new offer, log it with log_offer_of_judgment." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
