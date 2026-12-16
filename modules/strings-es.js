@@ -1441,7 +1441,15 @@
     "Labels already used on the sheet": "Etiquetas ya usadas en la hoja",
     "Model context size in tokens (leave empty to read it from LM Studio; type it for a cloud model or when LM Studio doesn't say)": "Tamaño de contexto del modelo en tokens (déjelo vacío para leerlo de LM Studio; escríbalo para un modelo en la nube o si LM Studio no lo indica)",
     "For example 8192": "Por ejemplo 8192",
-    "The model's context size isn't known, so requests use the usual sizes. Type it below if you know it.": "No se conoce el tamaño de contexto del modelo, así que las solicitudes usan los tamaños habituales. Escríbalo abajo si lo sabe."
+    "The model's context size isn't known, so requests use the usual sizes. Type it below if you know it.": "No se conoce el tamaño de contexto del modelo, así que las solicitudes usan los tamaños habituales. Escríbalo abajo si lo sabe.",
+    "Previous sentence": "Oración anterior",
+    "Next sentence": "Oración siguiente",
+    "Reading speed": "Velocidad de lectura",
+    "Pause": "Pausa",
+    "Resume": "Continuar",
+    "Sentence {n} of {total}": "Oración {n} de {total}",
+    "Select some text first, or open a document.": "Primero seleccione un texto o abra un documento.",
+    "Read the draft aloud (Alt+Shift+R)": "Leer el borrador en voz alta (Alt+Mayús+R)"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
