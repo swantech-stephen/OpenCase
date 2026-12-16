@@ -255,7 +255,7 @@
     { id: "witness-statement", group: "People, depositions and damages", label: "Witness statements", tools: ["witness_statement"],
       description: "Records what a witness says, against questions drawn from the facts that mention them, and turns it into a declaration to sign.",
       prompt: "Take down [Carol Diaz]'s statement: [she saw the truck hit the fence on May 2]. Then make her declaration." },
-    { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
+    { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["get_people", "propose_people"],
       description: "Finds the witnesses, counsel and others the documents name, with what they know, for you to keep.",
       prompt: "Find the people and organizations the case documents name, with their role and what they know, and propose them for the People list." },
     { id: "records-vs-testimony", group: "People, depositions and damages", label: "Check records against testimony", tools: ["check_person_records"],
