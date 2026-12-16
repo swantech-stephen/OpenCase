@@ -8,5 +8,6 @@
 .unavailable-dates .ud-add .ud-reason { flex: 2 1 200px; }
 .unavailable-dates .ud-list, .unavailable-dates .ud-conflicts { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
 .unavailable-dates .ud-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.unavailable-dates .ud-conflicts li { padding: 8px 10px; border-left: 3px solid var(--danger, #b42318); background: var(--surface); border-radius: var(--radius); }
+.unavailable-dates .ud-conflicts li { padding: 8px 10px; border-left: 3px solid var(--danger); background: var(--surface); border-radius: var(--radius); }
 .unavailable-dates .ud-paragraph { padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.unavailable-dates .notice-error, .hp-away { color: var(--danger); background: var(--danger-bg); padding: 6px 10px; border-radius: var(--radius); }

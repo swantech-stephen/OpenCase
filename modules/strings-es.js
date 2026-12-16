@@ -1079,7 +1079,12 @@
     "Days you're away; warns when a hearing or deadline lands on one": "Días en que no estará; avisa cuando una audiencia o un plazo cae en uno",
     "Draft the paragraph": "Redactar el párrafo",
     "Conflicts": "Conflictos",
-    "Reason (private)": "Motivo (privado)"
+    "Reason (private)": "Motivo (privado)",
+    "Deposition designations": "Designaciones de deposición",
+    "Page:line parts to read at trial, counters, objections and a reading script": "Partes por página:línea para leer en el juicio, contradesignaciones, objeciones y un guion de lectura",
+    "Draft our designations": "Redactar nuestras designaciones",
+    "Draft counter-designations": "Redactar contradesignaciones",
+    "Draft reading script": "Redactar guion de lectura"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

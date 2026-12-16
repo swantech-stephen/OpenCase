@@ -1,0 +1,22 @@
+/* Deposition designations (#565) */
+.app-dialog:has(.depo-designations) { width: min(820px, 96vw); }
+.depo-designations .dd-intro { color: var(--text-muted); margin-top: 0; }
+.depo-designations .dd-pick { display: flex; flex-direction: column; gap: 4px; max-width: 360px; margin-bottom: 10px; }
+.depo-designations .dd-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+.depo-designations .dd-add label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; flex: 1 1 90px; margin: 0; }
+.depo-designations .dd-add .dd-side-pick { flex: 1 1 150px; }
+.depo-designations .dd-add .dd-purpose { flex: 3 1 220px; }
+.depo-designations .dd-add .field-input { width: 100%; }
+.depo-designations .dd-add .btn { flex: 0 0 auto; }
+.depo-designations .dd-list { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.depo-designations .dd-item { padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
+.depo-designations .dd-item.dd-theirs { border-left-color: var(--text-muted); }
+.depo-designations .dd-item.is-struck .dd-text { text-decoration: line-through; color: var(--text-muted); }
+.depo-designations .dd-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.depo-designations .dd-head .btn { margin-left: auto; }
+.depo-designations .dd-side { font-size: 0.8em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.depo-designations .dd-text { margin: 6px 0; font-size: 0.9em; }
+.depo-designations .dd-ruling { display: flex; flex-wrap: wrap; gap: 8px; }
+.depo-designations .dd-ruling label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85em; flex: 1 1 160px; }
+.depo-designations .dd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.depo-designations .notice-error { color: var(--danger); background: var(--danger-bg); padding: 6px 10px; border-radius: var(--radius); }
