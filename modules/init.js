@@ -65,6 +65,8 @@ document.getElementById("pleadingModal")?.addEventListener("close", () => {
 document.getElementById("draftsList")?.addEventListener("click", (e) => {
   const openBtn = e.target.closest("[data-open-draft]");
   if (openBtn) return openDraft(openBtn.dataset.openDraft);
+  const orderBtn = e.target.closest("[data-proposed-order]");
+  if (orderBtn) { const out = draftProposedOrder(orderBtn.dataset.proposedOrder); if (out.error) notify(out.error, "error"); return; }
   const deleteBtn = e.target.closest("[data-delete-draft]");
   if (deleteBtn) confirmDeleteDraft(deleteBtn.dataset.deleteDraft);
 });

@@ -1,0 +1,8 @@
+/* Discovery plan / Rule 26(f) report (#482) */
+.dp .dp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.5rem 1rem; }
+.dp .dp-grid label, .dp details label { display: flex; flex-direction: column; gap: 0.25rem; }
+.dp textarea { width: 100%; box-sizing: border-box; }
+.dp .dp-dates { width: 100%; border-collapse: collapse; }
+.dp .dp-dates td { padding: 0.25rem 0.5rem 0.25rem 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.dp .dp-note, .dp .dp-missing { background: var(--warning-bg); color: var(--warning); padding: 0.5rem 0.75rem; border-radius: var(--radius); }
+.dp .dp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }

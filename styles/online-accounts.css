@@ -1,0 +1,18 @@
+/* Online accounts (#460) */
+.app-dialog:has(.oa) { width: min(820px, calc(100vw - 32px)); }
+.oa { display: flex; flex-direction: column; gap: 10px; }
+.oa .oa-search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.oa .oa-search label { flex-basis: 100%; }
+.oa .oa-search input { flex: 1 1 220px; width: auto; }
+.oa .oa-search button { flex: 0 0 auto; width: auto; }
+.oa .oa-cands { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
+.oa .oa-site-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 12px; padding: 6px 0; font-size: 0.9rem; }
+.oa .oa-check h3 { margin: 6px 0; font-size: 1rem; }
+.oa .oa-results { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.oa .oa-results li { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; overflow-wrap: anywhere; }
+.oa .oa-tag { font-size: 0.75rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+.oa .oa-found { border-color: var(--success); }
+.oa .oa-found .oa-tag { color: var(--success); border-color: var(--success); }
+.oa .oa-missing { opacity: 0.7; }
+.oa .oa-how { color: var(--text-muted); font-size: 0.85rem; flex-basis: 100%; }
+.oa .oa-buttons { display: flex; gap: 6px; flex-wrap: wrap; }

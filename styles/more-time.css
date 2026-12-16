@@ -1,0 +1,13 @@
+/* Ask for more time (more-time.js) */
+.more-time { display: grid; gap: 12px; max-width: 640px; }
+.more-time .mt-intro { margin: 0; color: var(--text); }
+.more-time .mt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.more-time .mt-list li { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
+.more-time .mt-list li.mt-late { border-left: 4px solid var(--danger, #b42318); }
+.more-time .mt-dates { color: var(--text-muted, var(--text)); }
+.more-time .mt-reason { font-size: 0.92em; }
+.more-time .mt-row-actions, .more-time .mt-grant { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.more-time .mt-row-actions label, .more-time .mt-grant label { display: inline-flex; gap: 4px; align-items: center; }
+.more-time .mt-form { border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 8px; padding: 10px 12px; }
+.more-time .mt-form label { display: grid; gap: 4px; }
+.more-time .mt-form select, .more-time .mt-form input, .more-time .mt-form textarea { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; }
