@@ -1,6 +1,6 @@
 // AI settings → Tested models: the AI test bench's best model for each feature on this computer (issue #309).
 // onUse({ provider, model }) fills the provider and model fields; nothing is saved until the user presses Save.
-window.renderAiBenchSuggestions = async function renderAiBenchSuggestions(el, onUse) {
+window.renderAiBenchSuggestions = async function renderAiBenchSuggestions(el, onUse, onUseForJob = null) {
   if (!el) return;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const none = `<p class="panel-hint">No test results on this computer yet. The test bench runs each AI feature on fictional cases with known right answers and scores each model you try: run <code>npm run eval -- --model &lt;id&gt;</code> once per model (see <code>dev tools/README.md</code>).</p>`;
@@ -21,10 +21,14 @@ window.renderAiBenchSuggestions = async function renderAiBenchSuggestions(el, on
           <th scope="row">${esc(f.feature)}</th>
           <td><strong>${esc(f.best.model)}</strong> <span class="panel-hint">${esc(providerName(f.best.provider))} · ${esc(pct(f.best))}</span></td>
           <td class="panel-hint">${f.tried.slice(1, 4).map(t => `${esc(t.model)} (${esc(pct(t))})`).join("; ") || "none"}</td>
-          <td><button type="button" class="btn btn-sm ai-bench-use" data-i="${i}" aria-label="Use ${esc(f.best.model)}">Use</button></td>
+          <td><button type="button" class="btn btn-sm ai-bench-use" data-i="${i}" aria-label="Use ${esc(f.best.model)}">Use</button>${onUseForJob && f.best.provider === "lmstudio" && window.JobModels && JobModels.fromBench(f.feature) ? ` <button type="button" class="btn btn-sm ai-bench-job" data-i="${i}" aria-label="Pick ${esc(f.best.model)} for ${esc(f.feature)}">For this job</button>` : ""}</td>
         </tr>`).join("")}
       </tbody>
     </table>`;
+  el.querySelectorAll(".ai-bench-job").forEach(btn => btn.addEventListener("click", () => {
+    const f = data.features[Number(btn.dataset.i)];
+    onUseForJob({ job: JobModels.fromBench(f.feature), model: f.best.model });
+  }));
   el.querySelectorAll(".ai-bench-use").forEach(btn => btn.addEventListener("click", () => {
     const best = data.features[Number(btn.dataset.i)].best;
     if (typeof onUse === "function") onUse({ provider: best.provider, model: best.model });

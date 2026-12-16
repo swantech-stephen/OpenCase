@@ -9,14 +9,14 @@
  * Tried again like every AI call (AiRetry); `signal` cuts it off, and a reply taking longer than AiRetry's
  * first-token wait counts as a stall.
  */
-window.aiToolCall = async function aiToolCall(messages, tools, { signal = null } = {}) {
-  if (window.cloudProviderConfigured && window.cloudProviderConfigured()) return AiRetry.withRetry(() => aiToolCallOnce(messages, tools, signal), { messages, signal, onRetry: text => aiRetryNote("Looking through the documents", text) });
+window.aiToolCall = async function aiToolCall(messages, tools, { signal = null, job = "browse" } = {}) {
+  if (window.cloudProviderConfigured && window.cloudProviderConfigured()) return AiRetry.withRetry(() => aiToolCallOnce(messages, tools, signal, job), { messages, signal, onRetry: text => aiRetryNote("Looking through the documents", text) });
   // A document search grows with every page read: fit it to the model, and send it shorter if the model refuses it
   const note = text => aiRetryNote("Looking through the documents", text);
-  return sendFitted(messages, fitted => AiRetry.withRetry(() => aiToolCallOnce(fitted, tools, signal), { messages: fitted, signal, onRetry: note }), { tools, note });
+  return sendFitted(messages, fitted => AiRetry.withRetry(() => aiToolCallOnce(fitted, tools, signal, job), { messages: fitted, signal, onRetry: note }), { tools, note });
 };
 
-async function aiToolCallOnce(messages, tools, signal) {
+async function aiToolCallOnce(messages, tools, signal, job = "browse") {
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
     const content = await window.cloudChat({ messages, temperature: 0.1 }, { signal, title: "Browse the documents" });
     return { role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content) };
@@ -30,7 +30,7 @@ async function aiToolCallOnce(messages, tools, signal) {
     res = await lmStudioFetch("/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: activeAiModel(), messages, ...(tools ? { tools, tool_choice: "auto" } : {}), temperature: 0.1, stream: false }),
+      body: JSON.stringify({ model: jobModelFor("Browse the documents", job), messages, ...(tools ? { tools, tool_choice: "auto" } : {}), temperature: 0.1, stream: false }),
       ...(sig ? { signal: sig } : {})
     });
     text = await res.text();
@@ -50,12 +50,12 @@ async function aiToolCallOnce(messages, tools, signal) {
 }
 
 /** DocBrowser.browse() with the model in AI settings. Same options, minus `call` and `caseData`; `signal` stops it. */
-window.browseDocuments = function browseDocuments({ signal = null, ...options } = {}) {
+window.browseDocuments = function browseDocuments({ signal = null, job = "browse", ...options } = {}) {
   const cloud = !!(window.cloudProviderConfigured && window.cloudProviderConfigured());
   // Search by meaning when an embedding model is set (meaning-search.js): a small model then starts from the
   // pages closest to what it's looking for instead of guessing titles
   const meaning = typeof meaningAvailable === "function" && meaningAvailable()
     ? (query, { ref } = {}) => meaningSearch(query, { ref, signal }).catch(err => ({ error: err.message || String(err) }))
     : null;
-  return DocBrowser.browse({ caseData, call: (messages, tools) => aiToolCall(messages, tools, { signal }), nativeTools: !cloud, meaning, ...options });
+  return DocBrowser.browse({ caseData, call: (messages, tools) => aiToolCall(messages, tools, { signal, job }), nativeTools: !cloud, meaning, ...options });
 };

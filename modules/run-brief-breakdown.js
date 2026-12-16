@@ -22,7 +22,7 @@ window.runBriefBreakdown = async function runBriefBreakdown(ref, { onProgress = 
     messages: BriefBreakdown.extractMessages(briefPages, { title }),
     temperature: 0.1,
     response_format: { type: "json_schema", json_schema: { name: "brief_claims", strict: true, schema: BriefBreakdown.EXTRACT_SCHEMA } }
-  }, `Reading ${found.ref}`);
+  }, `Reading ${found.ref}`, { job: "brief" });
   run.claims = BriefBreakdown.acceptClaims(reply, briefPages);
   if (!run.claims.length) { BriefBreakdown.save(caseData, run); saveCaseState(); return run; }
   onProgress(`Found ${run.claims.length} claims. Checking each one…`, run);

@@ -1,0 +1,4 @@
+/* AI settings → Model for each job */
+.ai-jobs .ai-jobs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.5rem 1rem; }
+.ai-jobs .ai-job { margin: 0; }
+.ai-jobs .ai-job .field-label .panel-hint { display: block; margin: 0; font-weight: normal; }

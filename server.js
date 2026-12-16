@@ -8,6 +8,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const AIProviders = require('./modules/ai-providers');
 const LmStudioPool = require('./modules/lm-studio-pool');
+const JobModels = require('./modules/job-models');
 const FreeLaw = require('./modules/freelaw');
 const CaseMembers = require('./modules/case-members');
 const DemoCases = require('./modules/demo-cases');
@@ -1987,6 +1988,9 @@ function cleanAiConfig(input) {
       // A second reading confirms what the AI read before it's suggested (#453): on/off, and the model that checks
       if (src.secondCheck === 'on') entry.secondCheck = 'on';
       if (typeof src.checkModel === 'string' && src.checkModel.trim()) entry.checkModel = src.checkModel.trim().slice(0, 200);
+      // Model for each job: which loaded model does which kind of AI work
+      const jobs = JobModels.clean(src.jobModels);
+      if (Object.keys(jobs).length) entry.jobModels = Object.fromEntries(Object.entries(jobs).map(([k, v]) => [k, v.slice(0, 200)]));
       // More LM Studio servers, each with how many requests it takes at once
       const pool = LmStudioPool.clean(src);
       if (pool.parallel !== undefined) entry.parallel = pool.parallel;
