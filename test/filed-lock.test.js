@@ -85,6 +85,8 @@ test("filed flag on interrogatories and requests for production survives loading
     Jurisdictions: require("../modules/jurisdictions"),
     PrecedentSearch: require("../modules/precedent-search"),
     CaseDocs: require("../modules/case-documents"),
+    ProductionExport: require("../modules/production-export"),
+    Damages: require("../modules/damages"),
     migrateClaimToCounts() {},
     migrateExhibitsToGroupedFormat() {},
     caseHasContent: () => true,
