@@ -39,13 +39,15 @@ async function playbookBatches(step, run, outside, onPart) {
 /**
  * Runs a playbook. Returns { id, rows, text, changed } or { error }. onUpdate() is called as steps move.
  */
-window.runPlaybook = async function runPlaybook(id, { outside = false, onUpdate = () => {} } = {}) {
-  const pb = Playbooks.byId(id);
+window.runPlaybook = async function runPlaybook(id, { outside = false, onUpdate = () => {}, values = null } = {}) {
+  const pb = Playbooks.find(id);
   if (!pb) return { error: `No playbook "${id}". Use one of: ${Playbooks.list().map(p => p.id).join(", ")}.` };
+  id = pb.id;
   if (playbookRun) return { error: "A playbook is already running." };
   // A playbook suggests; it isn't held to the chat's per-message cap on changes
   const run = ChatAgent.createRun("agent", { ...agentLimits(), edits: 0 });
-  const steps = Playbooks.plan(id, caseData, { ai: !!window.aiAvailable, today: DiscoveryResponse.todayIso() });
+  const steps = Playbooks.plan(id, caseData, { ai: !!window.aiAvailable, today: DiscoveryResponse.todayIso(), values });
+  if (pb.routine && steps.length && steps.every(s => s.skip)) return { error: steps[0].skip };
   const rows = steps.map(s => ({ id: s.id, label: s.label, state: s.skip ? "skipped" : "waiting", text: s.skip || "", attention: false, review: s.review || null }));
   playbookRun = { id, run, rows, stopped: false };
   holdCaseHistory(`the playbook "${pb.label}"`);
@@ -84,6 +86,8 @@ window.runPlaybook = async function runPlaybook(id, { outside = false, onUpdate 
   return { id, rows, text, changed, stopped: run.stopped };
 };
 
+window.playbookRunning = () => !!playbookRun;
+
 window.stopPlaybook = function stopPlaybook() {
   if (!playbookRun) return;
   playbookRun.run.stopped = true;
@@ -112,25 +116,32 @@ function playbookRowsHtml(pbId, rows, running) {
 window.openPlaybooks = async function openPlaybooks(startId = "") {
   const box = document.createElement("div");
   box.className = "playbooks";
-  const state = { open: startId || "", last: null };
+  const state = { open: startId || "", last: null, values: {} };
+  const docOptions = () => DiscoveryAudit.listDocuments(caseData).map(d => d.label);
   const render = () => {
     const running = playbookRun;
     box.innerHTML = `
       <p class="muted">A playbook works through the whole case in a set order and ends with a short brief. What it finds waits for you to accept; anything it changed is one step in History, so Undo takes it back.</p>
+      <div class="pb-record"><button type="button" class="btn btn-sm" data-record>${window.routineRecording ? "Recording… stop it with the bar at the bottom" : "Record a routine"}</button>
+        <span class="muted">Press the buttons you always press for a new document; save them as your own playbook to run on the next one.</span></div>
       ${Playbooks.list().map(pb => {
         const isRunning = running && running.id === pb.id;
         const saved = caseData.playbookBriefs && caseData.playbookBriefs[pb.id];
         const rows = isRunning ? running.rows : state.last && state.last.id === pb.id ? state.last.rows : saved ? saved.rows : null;
-        const plan = Playbooks.plan(pb.id, caseData, { ai: !!window.aiAvailable, today: DiscoveryResponse.todayIso() });
-        const blocked = plan.every(s => s.skip);
+        const vals = state.values[pb.id] || {};
+        const plan = Playbooks.plan(pb.id, caseData, { ai: !!window.aiAvailable, today: DiscoveryResponse.todayIso(), values: vals });
+        const blocked = plan.every(s => s.skip) && !(pb.routine && (pb.slots || []).length);
+        const docs = docOptions();
+        const slotsHtml = pb.routine && (pb.slots || []).length ? `<div class="pb-slots">${pb.slots.map(sl => `<label>Run on the ${esc(sl.name)}
+            <select class="field-input" data-slot="${esc(sl.name)}"><option value="">Choose…</option>${docs.map(d => `<option${vals[sl.name] === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`).join("")}</div>` : "";
         return `<section class="pb-card${isRunning ? " is-running" : ""}" data-pb="${esc(pb.id)}">
           <div class="pb-head">
-            <div><h3>${esc(pb.label)}${pb.ai ? ` <span class="badge">uses AI</span>` : ""}</h3><p class="muted">${esc(pb.description)}</p></div>
+            <div><h3>${esc(pb.label)}${pb.ai ? ` <span class="badge">uses AI</span>` : ""}${pb.routine ? ` <span class="badge">yours</span>` : ""}</h3><p class="muted">${esc(pb.description)}</p>${slotsHtml}</div>
             ${isRunning ? `<button type="button" class="btn" data-stop>Stop</button>` : `<button type="button" class="btn btn-primary" data-run="${esc(pb.id)}" ${running || blocked ? "disabled" : ""} ${blocked ? `title="${esc(plan[0].skip)}"` : ""}>Run</button>`}
           </div>
           ${rows ? `${!isRunning && saved && !(state.last && state.last.id === pb.id) ? `<p class="muted pb-when">Last run ${esc(new Date(saved.at).toLocaleString())}</p>` : ""}${playbookRowsHtml(pb.id, rows, isRunning)}`
             : `<ul class="pb-plan">${plan.map(s => `<li class="${s.skip ? "is-skip" : ""}">${esc(s.label)}${s.skip ? ` <span class="muted">· ${esc(s.skip)}</span>` : ""}</li>`).join("")}</ul>`}
-          ${rows && !isRunning ? `<div class="pb-foot"><button type="button" class="btn btn-sm" data-copy="${esc(pb.id)}">Copy the brief</button></div>` : ""}
+          ${(rows && !isRunning) || pb.routine ? `<div class="pb-foot">${rows && !isRunning ? `<button type="button" class="btn btn-sm" data-copy="${esc(pb.id)}">Copy the brief</button>` : ""}${pb.routine && !isRunning ? `<button type="button" class="btn btn-sm btn-danger" data-delete-routine="${esc(pb.id)}">Delete routine</button>` : ""}</div>` : ""}
         </section>`;
       }).join("")}`;
   };
@@ -139,7 +150,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
     if (!b) return;
     if (b.dataset.run) {
       const id = b.dataset.run;
-      const out = await runPlaybook(id, { onUpdate: render });
+      const out = await runPlaybook(id, { onUpdate: render, values: state.values[id] || {} });
       if (out.error) notify(out.error, "error");
       else {
         state.last = out;
@@ -147,6 +158,10 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
         notify(out.stopped ? "Playbook stopped." : look ? `Done: ${look} thing${look === 1 ? "" : "s"} to look at.` : "Done: nothing needs you right now.", out.stopped ? "info" : "success");
       }
       render();
+    } else if (b.hasAttribute("data-record")) {
+      if (!window.routineRecording) { startRoutineRecording(); b.closest("dialog").close(); }
+    } else if (b.dataset.deleteRoutine) {
+      if (deleteRoutine(b.dataset.deleteRoutine)) render();
     } else if (b.hasAttribute("data-stop")) { stopPlaybook(); b.disabled = true; b.textContent = "Stopping…"; }
     else if (b.dataset.review) playbookReview(b.closest("[data-pb]").dataset.pb, b.dataset.review);
     else if (b.dataset.copy) {
@@ -155,6 +170,13 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
       try { await navigator.clipboard.writeText(Playbooks.brief(id, rows.filter(r => r.text))); notify("Brief copied.", "success"); }
       catch { notify("Couldn't copy.", "error"); }
     }
+  });
+  box.addEventListener("change", ev => {
+    const sel = ev.target.closest("select[data-slot]");
+    if (!sel) return;
+    const id = sel.closest("[data-pb]").dataset.pb;
+    state.values[id] = { ...(state.values[id] || {}), [sel.dataset.slot]: sel.value };
+    render();
   });
   render();
   await openDialog({ title: "Work the case", content: box, actions: [{ label: "Close", value: "close" }] });

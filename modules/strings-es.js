@@ -1479,7 +1479,21 @@
     "Your facts that may support it": "Sus hechos que podrían apoyarla",
     "Add as counterclaim": "Agregar como contrademanda",
     "Open the proof chart": "Abrir el cuadro de pruebas",
-    "None yet.": "Ninguna todavía."
+    "None yet.": "Ninguna todavía.",
+    "Record a routine": "Grabar una rutina",
+    "Press the buttons you repeat for each new document, then save them as your own playbook": "Pulse los botones que repite con cada documento nuevo y guárdelos como su propio plan de trabajo",
+    "Press the buttons you always press for a new document; save them as your own playbook to run on the next one.": "Pulse los botones que siempre usa con un documento nuevo; guárdelos como su propio plan para usarlo con el siguiente.",
+    "Recording a routine": "Grabando una rutina",
+    "Press the buttons you want to repeat": "Pulse los botones que quiere repetir",
+    "Stop and review": "Detener y revisar",
+    "Save the routine": "Guardar la rutina",
+    "Save routine": "Guardar rutina",
+    "Discard": "Descartar",
+    "These are the steps you pressed. Each runs again through the same tool. Remove any you don't want.": "Estos son los pasos que pulsó. Cada uno se repite con la misma herramienta. Quite los que no quiera.",
+    "Delete routine": "Eliminar rutina",
+    "yours": "suya",
+    "Choose…": "Elegir…",
+    "Recording… stop it with the bar at the bottom": "Grabando… deténgalo con la barra de abajo"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
