@@ -249,6 +249,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "trial-notebook", group: "At trial", label: "Build my trial notebook", tools: ["trial_notebook"],
+      description: "Assembles the trial binder (proof for each claim, witness outlines, exhibits and foundation, objections, damages, key dates) and lists what still needs work.",
+      prompt: "Use trial_notebook to list what still needs work before trial, grouped by claims, witnesses and exhibits, with the most important first. Then ask whether to save the notebook as a draft (save: true)." },
     { id: "pretrial-order", group: "At trial", label: "Get the pretrial order ready", tools: ["pretrial_order", "list_stipulations"],
       description: "Checks which parts of the pretrial order the case already fills (claims, defenses, stipulations, contested issues, witnesses, exhibits) and what's missing, then drafts it with the gaps marked.",
       prompt: "Check the pretrial order with pretrial_order and tell me, in plain words, which parts are ready and what I still need to add and where. Then ask whether to draft it." },
