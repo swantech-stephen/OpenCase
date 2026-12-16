@@ -19,6 +19,7 @@ window.renderAllNow = function renderAllNow() {
   renderDrafts();
   renderWorkspaceTabs();
   if (window.renderCaseChat) renderCaseChat();
+  if (window.renderUserQuestionsBadge) renderUserQuestionsBadge();
   applyAiAvailability();
   updateCaseHash();
   saveCaseState();
