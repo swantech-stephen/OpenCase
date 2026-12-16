@@ -1,0 +1,10 @@
+/* Big document sweep (#594): the page viewer's Sweep dialog */
+.doc-sweep-dialog { width: min(720px, 94vw); max-height: 86vh; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); padding: 0; }
+.doc-sweep-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.doc-sweep-form { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; }
+.doc-sweep-form h2 { margin: 0; font-size: 1.15rem; }
+.doc-sweep-form textarea { width: 100%; resize: vertical; font: inherit; }
+.doc-sweep-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.doc-sweep-status { font-size: 0.9rem; color: var(--text-muted, var(--text)); min-height: 1.2em; }
+.doc-sweep-list { margin: 0; padding-left: 1.2em; overflow: auto; max-height: 48vh; display: flex; flex-direction: column; gap: 10px; }
+.doc-sweep-item blockquote { margin: 4px 0 6px; padding-left: 10px; border-left: 3px solid var(--border-strong); font-size: 0.92rem; }
