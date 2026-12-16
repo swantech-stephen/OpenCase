@@ -52,5 +52,10 @@ async function aiToolCallOnce(messages, tools, signal) {
 /** DocBrowser.browse() with the model in AI settings. Same options, minus `call` and `caseData`; `signal` stops it. */
 window.browseDocuments = function browseDocuments({ signal = null, ...options } = {}) {
   const cloud = !!(window.cloudProviderConfigured && window.cloudProviderConfigured());
-  return DocBrowser.browse({ caseData, call: (messages, tools) => aiToolCall(messages, tools, { signal }), nativeTools: !cloud, ...options });
+  // Search by meaning when an embedding model is set (meaning-search.js): a small model then starts from the
+  // pages closest to what it's looking for instead of guessing titles
+  const meaning = typeof meaningAvailable === "function" && meaningAvailable()
+    ? (query, { ref } = {}) => meaningSearch(query, { ref, signal }).catch(err => ({ error: err.message || String(err) }))
+    : null;
+  return DocBrowser.browse({ caseData, call: (messages, tools) => aiToolCall(messages, tools, { signal }), nativeTools: !cloud, meaning, ...options });
 };

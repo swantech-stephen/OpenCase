@@ -435,6 +435,8 @@ import "./submit-exhibit-action.js";
 import "./suggest-discovery-responses.js";
 import "./doc-browser.js";
 import "./browse-documents.js";
+import "./meaning-index.js";
+import "./meaning-search.js";
 import "./find-item-response.js";
 import "./list-order.js";
 import "./list-order-select.js";

@@ -74,6 +74,19 @@ window.openAiSettings = async function openAiSettings() {
           <label class="agent-limit-unlimited"><input id="agentLimitOff-${k}" type="checkbox"> Unlimited</label>
         </div>`).join("")}
       </fieldset>
+      <details id="aiMeaning" class="ai-usage ai-meaning">
+        <summary>Search by meaning</summary>
+        <p class="panel-hint">Finds pages by what they mean, not only their exact words, for the search box, Find response and the agents. It needs an embedding model loaded in LM Studio (for example nomic-embed-text or bge-small), even when a cloud provider does the rest. Page text stays on your LM Studio computers; the index is kept in this browser.</p>
+        <label class="field">
+          <span class="field-label">Embedding model (blank turns it off)</span>
+          <input id="aiEmbedModel" class="field-input" type="text" list="aiEmbedList" autocomplete="off" spellcheck="false" placeholder="text-embedding-nomic-embed-text-v1.5">
+          <datalist id="aiEmbedList"></datalist>
+        </label>
+        <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center; margin-top: 0;">
+          <button type="button" id="aiMeaningUpdate" class="btn">Index this case now</button>
+          <span id="aiMeaningStatus" class="panel-hint" role="status" style="margin: 0;"></span>
+        </div>
+      </details>
       <details id="aiUsage" class="ai-usage">
         <summary>Usage and cost</summary>
         <div id="aiUsageBody" class="ai-usage-body">${aiUsageHtml()}</div>
@@ -104,6 +117,36 @@ window.openAiSettings = async function openAiSettings() {
   const $ = (id) => dialog.querySelector("#" + id);
   const providerEl = $("aiProvider"), modelEl = $("aiModel"), keyEl = $("aiKey"), urlEl = $("aiBaseUrl");
   const resultEl = $("aiTestResult");
+  // Search by meaning: the embedding model, kept with the LM Studio settings whichever provider is chosen
+  const embedEl = $("aiEmbedModel");
+  embedEl.value = (draft.config.lmstudio && draft.config.lmstudio.embedModel) || "";
+  const meaningStatusEl = $("aiMeaningStatus");
+  const showMeaningStatus = async () => {
+    if (!meaningAvailable()) { meaningStatusEl.textContent = embedEl.value.trim() ? "Save to turn it on." : "Off."; return; }
+    const p = window.meaningState.progress;
+    if (p && p.running) { meaningStatusEl.textContent = `Indexing: ${p.done} of ${p.total} passages.`; return; }
+    const st = await meaningStatus().catch(() => null);
+    meaningStatusEl.textContent = st ? (st.missing ? `${st.indexed} of ${st.total} passages indexed.` : `All ${st.total} passages indexed.`) + (p && p.error ? ` Last try: ${p.error}` : "") : "";
+  };
+  $("aiMeaning").addEventListener("toggle", async () => {
+    if (!$("aiMeaning").open) return;
+    showMeaningStatus();
+    try {
+      const base = AIProviders.lmStudioBase((draft.config.lmstudio && draft.config.lmstudio.baseUrl) || "");
+      const res = await fetch(base + "/models", { signal: AbortSignal.timeout(4000) });
+      const models = AIProviders.parseModels("lmstudio", await res.json());
+      const embeds = models.filter(m => /embed|bge|gte|e5-|minilm/i.test(m));
+      $("aiEmbedList").innerHTML = (embeds.length ? embeds : models).map(m => `<option value="${esc(m)}"></option>`).join("");
+    } catch { /* LM Studio not running: the field still takes a typed name */ }
+  });
+  $("aiMeaningUpdate").addEventListener("click", () => {
+    if (!meaningAvailable()) { meaningStatusEl.textContent = "Pick an embedding model and save first."; return; }
+    updateMeaningIndex().then(showMeaningStatus);
+    showMeaningStatus();
+  });
+  const stopMeaningListen = onMeaningProgress(() => { if (dialog.isConnected) showMeaningStatus(); });
+  dialog.addEventListener("close", stopMeaningListen);
+
   renderAiBenchSuggestions($("aiBenchBody"), ({ provider, model }) => {
     if (providerEl.querySelector(`option[value="${provider}"]`)) { providerEl.value = provider; providerEl.dispatchEvent(new Event("change")); }
     modelEl.value = model;
@@ -314,6 +357,7 @@ window.openAiSettings = async function openAiSettings() {
       done = true;
       if (value === "save") {
         readFields();
+        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim() };
         setAiAutoRun($("aiAutoRun").checked);
         setOcrAuto($("ocrAuto").checked);
         const chosen = {};

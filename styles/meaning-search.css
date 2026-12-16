@@ -1,0 +1,27 @@
+/* Search by meaning (#450): the indexing bar and the search box toggle */
+.meaning-progress {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 560px);
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.85rem;
+}
+.meaning-progress-text { flex: 1 1 auto; min-width: 0; }
+.meaning-progress-meter { flex: 0 0 120px; height: 8px; }
+#caseSearch .case-search-meaning { white-space: nowrap; }
+#caseSearch .case-search-meaning[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--surface);
+  border-color: var(--accent);
+}

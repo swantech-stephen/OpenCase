@@ -1,4 +1,4 @@
-// Agent tools: list_documents, outline_document, read_pages, find_in_documents. The chat agent looks through the
+// Agent tools: list_documents, outline_document, read_pages, find_in_documents, search_meaning. The chat agent looks through the
 // case's documents the way a person does (DocBrowser, doc-browser.js): list them by title, skim one's headings
 // page by page, read the pages it picks, and search all of them for exact words. Read-only, so they are offered
 // in Ask mode too. A person does the same in the Documents list and the page viewer.
@@ -38,5 +38,26 @@
       ...(t.guide ? { guide: t.guide } : {}),
       run: async (args) => t.run(args || {})
     });
+  });
+
+  // search_meaning: pages close in meaning to a question (issue #450). Needs an embedding model in AI settings;
+  // without one it says so, and find_in_documents still works.
+  const meaning = DocBrowser.MEANING_TOOL.function;
+  AgentTools.register({
+    name: "search_meaning",
+    description: `${meaning.description} Needs search by meaning on in AI settings.`,
+    parameters: meaning.parameters,
+    edits: false,
+    subagents: true,
+    guide: DocBrowser.MEANING_GUIDE,
+    run: async (args) => {
+      const a = args || {};
+      if (!meaningAvailable()) {
+        const r = { error: "Search by meaning is off (no embedding model in AI settings). Use find_in_documents for exact words." };
+        return { result: r, step: { text: "Search by meaning is off" } };
+      }
+      const r = await meaningSearch(a.query, { ref: a.document });
+      return { result: r, step: { text: `Searched by meaning for “${a.query}”: ${plural(r.hits.length, "page")}${r.missing ? ` (${r.missing} passages still indexing)` : ""}` } };
+    }
   });
 })();
