@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Procedural history": "Historia procesal",
+    "What was filed, served, heard and ordered, with citations": "Lo presentado, notificado, oído y ordenado, con citas",
     "Every request, response and fact against what was filed": "Cada solicitud, respuesta y hecho frente a lo presentado ante el tribunal",
     "People": "Personas",
     "Parties, witnesses and counsel": "Partes, testigos y abogados",

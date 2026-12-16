@@ -189,6 +189,7 @@
     const cites = list => (list.length ? ` ${list.map(esc).join(" ")}` : "");
     return [
       motion.introduction ? p(motion.introduction) : "",
+      motion.history || "",
       motion.facts.length ? `<h3 style="text-align:center">STATEMENT OF FACTS</h3>${motion.facts.map((f, i) => `<p style="text-indent:0.5in">${i + 1}. ${esc(f.text)}${cites(f.cites)}</p>`).join("")}` : "",
       motion.argument.length ? `<h3 style="text-align:center">ARGUMENT AND CITATION OF AUTHORITY</h3>${motion.argument.map((a, i) => `${a.heading ? `<h4>${String.fromCharCode(65 + (i % 26))}. ${esc(a.heading)}</h4>` : ""}${a.paragraphs.map(p).join("")}`).join("")}` : "",
       motion.relief ? `<h3 style="text-align:center">CONCLUSION</h3>${p(motion.relief)}` : ""
