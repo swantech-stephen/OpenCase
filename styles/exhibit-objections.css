@@ -1,0 +1,13 @@
+/* Objections to their exhibits (#481) */
+.xo .xo-list { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.75rem; }
+.xo .xo-row { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; background: var(--surface); }
+.xo .xo-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.xo .xo-remove { margin-left: auto; }
+.xo .xo-link { display: block; margin: 0.5rem 0; }
+.xo .xo-link select { max-width: 100%; }
+.xo .xo-grounds { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.xo .xo-ground { border-left: 3px solid var(--border); padding-left: 0.5rem; }
+.xo .xo-ground.is-strong { border-left-color: var(--warning); }
+.xo .xo-plain { margin: 0.25rem 0; font-size: 0.875em; color: var(--text-muted); }
+.xo textarea { width: 100%; box-sizing: border-box; }
+.xo .xo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }

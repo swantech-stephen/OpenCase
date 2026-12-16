@@ -258,6 +258,10 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "exhibit-objections", group: "At trial", label: "Objections to their exhibits", tools: ["exhibit_objections", "set_exhibit_objection"],
+      description: "Goes through the other side's exhibit list: what could be objected to on each (authentication, hearsay, not produced in discovery…), with the rule and a reason.",
+      prompt: "Go through their exhibit list with exhibit_objections and tell me, for each exhibit, the objections worth considering and why. Don't tick any I haven't agreed to." },
+
     { id: "trial-notebook", group: "At trial", label: "Build my trial notebook", tools: ["trial_notebook"],
       description: "Assembles the trial binder (proof for each claim, witness outlines, exhibits and foundation, objections, damages, key dates) and lists what still needs work.",
       prompt: "Use trial_notebook to list what still needs work before trial, grouped by claims, witnesses and exhibits, with the most important first. Then ask whether to save the notebook as a draft (save: true)." },

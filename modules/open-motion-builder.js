@@ -50,7 +50,7 @@ window.draftMotion = async function draftMotion(kind, { focus = "", outside = fa
   return { draft, title: draft.title, against: theirs && { ref: theirs.ref, title: theirs.title, arguments: theirs.arguments.length, brokenDown: theirs.brokenDown }, deadline, facts: motion.facts.length, sections: motion.argument.length, dropped: motion.dropped, droppedFacts: motion.droppedFacts, unoffered: motion.unoffered, check };
 };
 
-window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = "") {
+window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = "", focus = "") {
   const content = document.createElement("div");
   content.className = "motion-builder";
   const kinds = Object.entries(MotionBuilder.MOTIONS);
@@ -96,6 +96,7 @@ window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = ""
   their.addEventListener("change", showTheirs);
   if (againstRef && [...their.options].some(o => o.value === againstRef)) their.value = againstRef;
   if (startKind && MotionBuilder.MOTIONS[startKind]) sel.value = startKind;
+  if (focus) content.querySelector("[data-mb-focus]").value = focus;
   sel.addEventListener("change", show);
   show();
   const status = content.querySelector("[data-mb-status]");
