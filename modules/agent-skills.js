@@ -118,6 +118,10 @@
       description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
       prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
 
+    { id: "respond-motion", group: "Review the case", label: "Respond to their motion", tools: ["break_down_brief", "draft_motion"],
+      description: "Breaks down the other side's motion, checks each argument against the record, then drafts a response answering them in order, with the response deadline.",
+      prompt: "Break down the other side's latest motion with break_down_brief, then draft our response with draft_motion (motion: respond, against: that document), and tell me the response deadline and what to check." },
+
     { id: "clip-recording", group: "Review the case", label: "Clip a recording", tools: ["clip_recording"],
       description: "Clips part of an audio or video exhibit, with captions from its transcript, as a new exhibit with a certificate.",
       prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
