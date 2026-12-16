@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "trial-brief", group: "At trial", label: "Write the trial brief", tools: ["trial_brief", "draft_trial_brief"],
+      description: "Shows what the trial brief would be built from and what's missing, then drafts it citing only the record.",
+      prompt: "Check what my trial brief is missing, then draft it." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

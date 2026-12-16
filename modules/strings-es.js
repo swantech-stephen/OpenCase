@@ -1069,7 +1069,17 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Trial brief": "Escrito para el juicio",
+    "Claims, proof, witnesses and exhibits, with the gaps": "Reclamos, pruebas, testigos y pruebas documentales, con lo que falta",
+    "Write the trial brief": "Redactar el escrito para el juicio",
+    "Draft the trial brief": "Redactar el escrito para el juicio",
+    "Before you file": "Antes de presentar",
+    "Theory of the case": "Teoría del caso",
+    "Issues of law": "Cuestiones de derecho",
+    "What you ask the court for": "Lo que pide al tribunal",
+    "What the brief is built from": "De qué se compone el escrito",
+    "Open the case board": "Abrir el tablero del caso"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
