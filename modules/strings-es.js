@@ -1072,7 +1072,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Examination outlines": "Guiones de interrogatorio",
+    "Direct and cross for each witness, from the record": "Interrogatorio directo y contrainterrogatorio para cada testigo, a partir del expediente",
+    "Outline a direct or cross": "Preparar un interrogatorio directo o un contrainterrogatorio",
+    "Builds a direct or cross examination outline for a witness from the record, each question citing where it comes from, with impeachment from contradictions.": "Prepara un guion de interrogatorio directo o contrainterrogatorio para un testigo a partir del expediente, con la fuente de cada pregunta y la impugnación basada en contradicciones.",
+    "Build my cross examination outline for [witness] and tell me what's thin.": "Prepara mi guion de contrainterrogatorio para [testigo] y dime qué está flojo.",
+    "Direct": "Directo",
+    "Cross": "Contrainterrogatorio",
+    "Print": "Imprimir"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

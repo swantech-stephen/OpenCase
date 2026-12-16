@@ -238,6 +238,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "exam-outlines", group: "At trial", label: "Outline a direct or cross", tools: ["examination_outline", "edit_examination_outline"],
+      description: "Builds a direct or cross examination outline for a witness from the record, each question citing where it comes from, with impeachment from contradictions.",
+      prompt: "Build my cross examination outline for [witness] and tell me what's thin." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
