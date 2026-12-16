@@ -1,6 +1,8 @@
 // Fee waiver (#499): the window with the income and expenses form, the numbers against the poverty guidelines, the
 // draft affidavit or declaration, and the court's answer. The logic is in fee-waiver.js.
-const fwLawId = () => { try { return Jurisdictions.forCase(caseData).id || ""; } catch { return ""; } };
+/** The jurisdiction whose fee waiver law applies ("US", "GA", …) */
+window.feeWaiverLaw = function feeWaiverLaw() { try { return Jurisdictions.forCase(caseData).id || ""; } catch { return ""; } };
+const fwLawId = () => feeWaiverLaw();
 
 /** Saves the fee waiver fields (merged with what's saved) and keeps the pay-by date on the calendar */
 window.saveFeeWaiver = function saveFeeWaiver(fields, { render = true } = {}) {

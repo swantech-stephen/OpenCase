@@ -27,4 +27,7 @@ test("fee waiver form shows the numbers and drafts the affidavit", async ({ page
   const out = await page.evaluate(() => AgentTools.get("save_fee_waiver").run({ household: 1, expenses: { food: 300 } }, { claimEdit: () => null, fail: e => ({ error: e }) }));
   expect(out.result.numbers.monthlyExpenses).toBe(1500);
   expect(out.result.numbers.household).toBe(1);
+  const read = await page.evaluate(() => AgentTools.get("fee_waiver_numbers").run({}));
+  expect(read.result.numbers.monthlyIncome).toBe(2000);
+  expect(read.result.law.name).toBeTruthy();
 });

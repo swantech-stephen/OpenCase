@@ -10,7 +10,7 @@
     guide: "fee_waiver_numbers shows the saved fee waiver numbers against the poverty guideline.",
     run: async () => {
       const f = FeeWaiver.clean(caseData.feeWaiver || {});
-      return { result: { saved: !!caseData.feeWaiver, fields: f, numbers: FeeWaiver.numbers(f), summary: FeeWaiver.summary(f), law: FeeWaiver.lawOf(fwLawId()) } };
+      return { result: { saved: !!caseData.feeWaiver, fields: f, numbers: FeeWaiver.numbers(f), summary: FeeWaiver.summary(f), law: FeeWaiver.lawOf(feeWaiverLaw()) } };
     }
   });
   AgentTools.register({
