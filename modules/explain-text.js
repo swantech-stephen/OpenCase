@@ -100,13 +100,14 @@
       deadline: null
     };
     const d = r.deadline && typeof r.deadline === "object" ? r.deadline : null;
-    if (!d || !["date", "counted"].includes(d.kind)) return out;
+    const kind = d ? str(d.kind).trim().toLowerCase() : "";
+    if (!d || !["date", "counted"].includes(kind)) return out;
     const source = squash(text);
     const quote = str(d.quote).trim();
     const quoted = quote && source.includes(squash(quote)) ? quote : "";
     const inText = iso => dates().findDates(str(text)).some(f => f.iso === iso);
     const deadline = {
-      kind: d.kind,
+      kind,
       what: str(d.what).trim() || "Deadline",
       quote: quoted,
       date: "",
@@ -114,7 +115,7 @@
       from: str(d.from).trim(),
       startDate: ISO.test(str(d.startDate)) && inText(d.startDate) ? d.startDate : ""
     };
-    if (d.kind === "date") {
+    if (kind === "date") {
       // A stated date counts only when the text has it
       if (!ISO.test(str(d.date)) || !inText(d.date)) return out;
       deadline.date = d.date;
@@ -125,9 +126,10 @@
       const said = new RegExp(`\\b${amount}\\b`).test(str(text)) || (typeof dates().wordsToNumber === "function" && str(text).split(/[^A-Za-z-]+/).some(w => dates().wordsToNumber(w) === amount));
       if (!said || !quoted) return out;
       deadline.amount = amount;
-      deadline.unit = ["day", "week", "month"].includes(d.unit) ? d.unit : "day";
-      deadline.business = d.business === true;
-      deadline.direction = Number(d.direction) === -1 ? -1 : 1;
+      const unit = str(d.unit).trim().toLowerCase().replace(/s$/, "");
+      deadline.unit = ["day", "week", "month"].includes(unit) ? unit : "day";
+      deadline.business = d.business === true || /^(true|yes|1)$/i.test(str(d.business).trim());
+      deadline.direction = Number(d.direction) < 0 || /^(before|-)/i.test(str(d.direction).trim()) ? -1 : 1;
     }
     out.deadline = countDeadline(deadline);
     return out;

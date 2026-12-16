@@ -231,7 +231,7 @@
     const ours = partyRole === "DEFENDANT" ? raw.defendantSide : raw.plaintiffSide;
     const theirs = partyRole === "DEFENDANT" ? raw.plaintiffSide : raw.defendantSide;
     if (ours && typeof ours === "object") {
-      if (ours.representedByAttorney === true) {
+      if (ours.representedByAttorney === true || /^(true|yes)$/i.test(String(ours.representedByAttorney == null ? "" : ours.representedByAttorney).trim())) {
         push("counselName", ours.name, ours.quote, ours.page);
         push("counselBarNumber", ours.barNumber, ours.quote, ours.page);
         push("counselFirm", ours.firm, ours.quote, ours.page);
