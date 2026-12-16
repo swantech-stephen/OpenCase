@@ -253,6 +253,17 @@
     const afterRuling = typeof module === "object" && module.exports ? require("./after-ruling") : self.AfterRuling;
     if (afterRuling && Array.isArray(caseData.rulings) && caseData.rulings.length) afterRuling.deadlineEntries(caseData).forEach(e => push(e));
 
+    // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
+    const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
+    if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
+      out.forEach((e, i) => {
+        const a = bankruptcy.adjust(e, caseData, today);
+        if (a === e) return;
+        const daysLeft = a.paused ? null : daysBetween(today, a.due);
+        out[i] = { ...a, daysLeft, level: a.paused ? null : warnLevel(daysLeft), when: a.paused ? "paused (bankruptcy stay)" : whenText(daysLeft) };
+      });
+    }
+
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 
