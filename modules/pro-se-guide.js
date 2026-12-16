@@ -190,7 +190,7 @@
     const soon = localDay(new Date(now).getTime() + 21 * 864e5);
     events(c, now).filter(e => !/^response-/.test(str(e.uid)) && e.date >= today && e.date <= soon).slice(0, 2).forEach(e => {
       const hearing = /hearing|trial|conference|calendar|appear/i.test(e.title);
-      steps.push({ id: `event-${e.uid || e.date}`, due: e.date, urgent: true, title: `${e.title}: ${fmt(e.date)}${e.time ? ` at ${e.time}` : ""}`, detail: hearing ? "Plan to arrive early, with copies of everything you'll refer to." : "Put it on your calendar and leave time to finish before the day.", action: hearing ? { label: "Hearing checklist", fn: "openProSeChecklist", arg: "hearing" } : null });
+      steps.push({ id: `event-${e.uid || e.date}`, due: e.date, urgent: true, title: `${e.title}: ${fmt(e.date)}${e.time ? ` at ${e.time}` : ""}`, detail: hearing ? "Plan to arrive early, with copies of everything you'll refer to." : "Put it on your calendar and leave time to finish before the day.", action: hearing ? { label: "Court day kit", fn: "openCourtDayKit", arg: e.date } : null });
     });
 
     // New docket entries nobody has reviewed (#218); urgent when one sets a response date

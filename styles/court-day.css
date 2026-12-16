@@ -1,0 +1,10 @@
+/* Court day kit (#506) */
+.app-dialog:has(.court-day) { width: min(760px, calc(100vw - 32px)); }
+.court-day .cdk-controls { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+.court-day .cdk-controls label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; font-size: 0.9rem; }
+.court-day .court-day-kit h1 { font-size: 1.15rem; margin: 0 0 2px; }
+.court-day .court-day-kit h2 { font-size: 0.95rem; margin: 14px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--border); }
+.court-day .court-day-kit ul, .court-day .court-day-kit ol { margin: 4px 0; padding-left: 20px; }
+.court-day .court-day-kit .cdk-bring { list-style: none; padding-left: 0; }
+.court-day .cdk-case, .court-day .cdk-note { color: var(--text-muted); font-size: 0.85rem; }
+.court-day .cdk-when { margin: 2px 0 6px; }

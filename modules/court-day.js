@@ -1,0 +1,158 @@
+// Court day kit (#506): the day before a hearing or trial, one printable page for a self-represented person: where to
+// go and when to arrive, what to bring (copies of the exhibits, the motion and response, the prep cards), and what
+// usually happens, in plain words. General information only; the court's own website has its rules.
+//
+//   CourtDay.kit(caseData, hearing, { today }) -> { hearing, kind, daysLeft, where, bring, happens, manners, check }
+//   CourtDay.html(kit, { caseTitle })            -> printable HTML
+//   CourtDay.next(caseData, { today, date })     -> the next hearing on or after date (or today)
+// Pure logic, no DOM code; shared with Node.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.CourtDay = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const isNode = typeof module === "object" && module.exports;
+  const need = (name, file) => { try { return isNode ? require(file) : self[name]; } catch { return null; } };
+  const prep = () => need("HearingPrep", "./hearing-prep");
+  const trialEx = () => need("TrialExhibits", "./trial-exhibits");
+  const str = v => (v == null ? "" : String(v)).trim();
+  const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const DAY = 864e5;
+  const days = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+  const pretty = d => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : d);
+  const URL_RE = /https?:\/\/[^\s<>"')]+/i;
+  const REMOTE_RE = /\b(zoom|webex|teams|video|remote|virtual|by phone|telephonic)\b/i;
+  const STOP = new Set(["motion", "hearing", "for", "the", "to", "of", "on", "and", "a", "an", "re", "in", "plaintiff's", "defendant's", "s"]);
+  const words = t => str(t).toLowerCase().split(/[^a-z']+/).filter(w => w.length > 2 && !STOP.has(w));
+
+  /** "09:00" or "9:00 AM" minus 30 minutes, in the same style; "" when the time can't be read */
+  function arriveBy(time) {
+    const m = str(time).match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
+    if (!m) return "";
+    let h = Number(m[1]) % 12 + (m[3] && /pm/i.test(m[3]) ? 12 : 0);
+    if (!m[3]) h = Number(m[1]);
+    let mins = h * 60 + Number(m[2]) - 30;
+    if (mins < 0) mins = 0;
+    const H = Math.floor(mins / 60), M = String(mins % 60).padStart(2, "0");
+    return m[3] ? `${H % 12 || 12}:${M} ${H >= 12 ? "PM" : "AM"}` : `${String(H).padStart(2, "0")}:${M}`;
+  }
+
+  function kindOf(hearing) {
+    const t = `${str(hearing.type)} ${str(hearing.title)}`;
+    if (/trial/i.test(t)) return "trial";
+    if (/conference|status|scheduling|pretrial|pre-trial/i.test(t)) return "conference";
+    return "motion";
+  }
+
+  const HAPPENS = {
+    motion: [
+      "The clerk or bailiff calls your case by name. Walk up to the table or podium when it's called.",
+      "The person who filed the motion usually speaks first, then the other side responds, then the person who filed it may reply briefly.",
+      "The judge may interrupt with questions. Stop and answer the question asked, then go back to your point.",
+      "The judge may rule from the bench, or take it under advisement and send a written order later.",
+      "Write down anything the judge orders and any new dates before you leave."
+    ],
+    conference: [
+      "The judge talks with both sides about where the case stands: discovery, deadlines, settlement, and the trial date.",
+      "Be ready to say what discovery is left, how long you need, and any dates you can't make.",
+      "The judge may set new deadlines. Write them down; a written order usually follows."
+    ],
+    trial: [
+      "Before it starts, the judge may handle last questions, such as objections to exhibits or witnesses.",
+      "Opening statements: each side says what the evidence will show. The plaintiff goes first.",
+      "The plaintiff calls witnesses and offers exhibits; the defendant may cross-examine each witness. Then the defendant does the same.",
+      "To use an exhibit: show it to the other side, ask the witness what it is, then ask the judge to admit it.",
+      "Closing arguments: each side explains how the evidence proves its case.",
+      "The judge (or jury) decides, at the end or later in writing."
+    ]
+  };
+  const MANNERS = [
+    "Call the judge \"Your Honor.\" Stand when the judge enters or leaves and when you speak, unless told otherwise.",
+    "Speak to the judge, not to the other side. Don't interrupt; you'll get your turn.",
+    "If you don't understand something, it's fine to say so and ask the judge to explain the procedure.",
+    "Turn your phone off or to silent before you go in."
+  ];
+  const SECURITY = "Expect a security screening like an airport's: no knives, scissors or weapons. Some courts limit phones and cameras, so check before you go.";
+
+  /** Drafts that look like the motion or the response for this hearing */
+  function papers(caseData, hearing) {
+    const drafts = (Array.isArray(caseData && caseData.drafts) ? caseData.drafts : []).filter(d => d && str(d.title));
+    const filings = drafts.filter(d => /motion|response|opposition|reply|brief|memorandum|notice of hearing/i.test(d.title) && !/proposed order/i.test(d.title));
+    const want = new Set(words(hearing.title));
+    const match = want.size ? filings.filter(d => words(d.title).some(w => want.has(w))) : [];
+    return (match.length ? match : filings).slice(0, 6).map(d => str(d.title));
+  }
+
+  function exhibitsFor(caseData, hearing, kind) {
+    const out = [];
+    const P = prep();
+    const saved = P && P.saved(caseData, hearing);
+    if (saved && saved.cards && Array.isArray(saved.cards.exhibits)) saved.cards.exhibits.forEach(e => out.push(str(e.ref).replace(/^#\[|\]$/g, "")));
+    const T = trialEx();
+    if (kind === "trial" && T) { try { T.list(caseData).forEach(x => out.push(`${x.label}: ${str(x.ex.title || x.ex.description || x.ex.fileName || x.ex.name)}`)); } catch {} }
+    return [...new Set(out.filter(Boolean))].slice(0, 40);
+  }
+
+  function kit(caseData, hearing, { today = "" } = {}) {
+    const kind = kindOf(hearing);
+    const loc = str(hearing.location);
+    const link = (`${loc} ${str(hearing.notes)}`.match(URL_RE) || [""])[0];
+    const remote = !!link || REMOTE_RE.test(`${loc} ${hearing.notes}`);
+    const place = str(loc.replace(URL_RE, "")).replace(/[,;\s]+$/, "");
+    const P = prep();
+    const hasCards = !!(P && P.saved(caseData, hearing));
+    const filed = papers(caseData, hearing);
+    const exhibits = exhibitsFor(caseData, hearing, kind);
+    const bring = [
+      "A photo ID",
+      "A pen and a notepad",
+      ...(filed.length ? [`Three copies (the court, the other side, you) of: ${filed.join("; ")}`] : ["Three copies (the court, the other side, you) of the motion, the response and any reply"]),
+      ...(exhibits.length ? [`Three copies of each exhibit you'll use: ${exhibits.join("; ")}`] : ["Three copies of each exhibit you'll use, marked with its exhibit number"]),
+      ...(hasCards ? ["Your hearing prep cards"] : []),
+      "The notice or order that set this date, and your calendar for picking new dates"
+    ];
+    const check = [
+      "Check the court's website or call the clerk to confirm the date, time and room haven't changed.",
+      ...(remote ? ["Test the video link, camera and microphone the day before; join a few minutes early from a quiet place."] : []),
+      ...(hasCards ? [] : ["Make hearing prep cards (Hearing prep) so you have your points and answers on paper."])
+    ];
+    return {
+      hearing, kind,
+      daysLeft: today && hearing.date ? days(today, hearing.date) : null,
+      where: { place, mapUrl: place && !remote ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : "", link, remote, arrive: remote ? "" : arriveBy(hearing.time), security: remote ? "" : SECURITY },
+      bring, happens: HAPPENS[kind].slice(), manners: MANNERS.slice(), check
+    };
+  }
+
+  /** The next hearing on or after date (or today); with no date, the soonest from today */
+  function next(caseData, { today = "", date = "" } = {}) {
+    const P = prep();
+    if (!P) return null;
+    const list = P.hearings(caseData, { today: date || today });
+    return list[0] || null;
+  }
+
+  function html(k, { caseTitle = "" } = {}) {
+    const h = k.hearing;
+    const when = `${pretty(h.date)}${h.time ? ` at ${h.time}` : ""}`;
+    const li = a => a.map(t => `<li>${esc(t)}</li>`).join("");
+    return `<div class="court-day-kit">
+      <h1>${esc(h.title)}</h1>
+      ${caseTitle ? `<p class="cdk-case">${esc(caseTitle)}</p>` : ""}
+      <p class="cdk-when"><strong>${esc(when)}</strong>${k.daysLeft != null && k.daysLeft >= 0 ? ` · ${k.daysLeft === 0 ? "today" : k.daysLeft === 1 ? "tomorrow" : `in ${k.daysLeft} days`}` : ""}</p>
+      <h2>Where</h2>
+      <ul>
+        ${k.where.place ? `<li>${esc(k.where.place)}${k.where.mapUrl ? ` (<a href="${esc(k.where.mapUrl)}" target="_blank" rel="noopener">map</a>)` : ""}</li>` : "<li>Add the courthouse and room to the calendar entry.</li>"}
+        ${k.where.link ? `<li>Video link: <a href="${esc(k.where.link)}" target="_blank" rel="noopener">${esc(k.where.link)}</a></li>` : ""}
+        ${k.where.arrive ? `<li>Arrive by ${esc(k.where.arrive)}, 30 minutes early, to get through security and find the room.</li>` : k.where.remote ? "" : "<li>Arrive 30 minutes early to get through security and find the room.</li>"}
+        ${k.where.security ? `<li>${esc(k.where.security)}</li>` : ""}
+      </ul>
+      <h2>Bring</h2><ul class="cdk-bring">${k.bring.map(t => `<li><span class="cdk-box" aria-hidden="true">☐</span> ${esc(t)}</li>`).join("")}</ul>
+      <h2>What usually happens</h2><ol>${li(k.happens)}</ol>
+      <h2>In the courtroom</h2><ul>${li(k.manners)}</ul>
+      <h2>Before you go</h2><ul>${li(k.check)}</ul>
+      <p class="cdk-note">General information, not legal advice. Courts differ; check your court's website or ask the clerk or a self-help center.</p>
+    </div>`;
+  }
+
+  return { arriveBy, kindOf, kit, next, html };
+});
