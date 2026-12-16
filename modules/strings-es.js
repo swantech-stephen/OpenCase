@@ -1363,7 +1363,13 @@
     "Questions only I can answer": "Preguntas que solo yo puedo contestar",
     "No questions waiting.": "No hay preguntas pendientes.",
     "Your answer, in your own words": "Su respuesta, en sus propias palabras",
-    "Questions the AI asked you": "Preguntas que le hizo la IA"
+    "Questions the AI asked you": "Preguntas que le hizo la IA",
+    "Page digests": "Resúmenes de páginas",
+    "A short summary of every page, so the AI finds pages fast": "Un breve resumen de cada página, para que la IA encuentre páginas rápido",
+    "Write digests": "Escribir resúmenes",
+    "Summarize every page": "Resumir cada página",
+    "Model for digests (LM Studio)": "Modelo para los resúmenes (LM Studio)",
+    "Blank: the chat model": "En blanco: el modelo del chat"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
