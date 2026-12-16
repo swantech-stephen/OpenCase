@@ -18,6 +18,7 @@ window.renderDrafts = function renderDrafts() {
       </div>
       <span class="row-actions">
         <button type="button" class="btn" data-open-draft="${esc(d.id)}">Open</button>
+        ${ProposedOrder.isMotion(d) && !ProposedOrder.orderFor(caseData, d) ? `<button type="button" class="btn" data-proposed-order="${esc(d.id)}" title="Draft the order the judge would sign if the motion is granted">Proposed order</button>` : ""}
         <button type="button" class="btn btn-icon btn-danger" data-delete-draft="${esc(d.id)}" title="Delete">${icon("trash", `Delete ${d.title}`)}</button>
       </span>
     </li>

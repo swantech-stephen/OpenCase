@@ -37,7 +37,10 @@
       { id: "signature", ok: /respectfully submitted|\/s\/\s*\S|signature|pro se|attorney for/i.test(t), label: "Signature block", detail: "Name, address, phone and email under \"Respectfully submitted\", or /s/ for e-filing." },
       { id: "service", ok: /certificate of service/i.test(t), label: "Certificate of service", detail: "States how and when each other party was served." }
     ];
-    if (motion) list.push({ id: "proposed-order", ok: /proposed order/i.test(t), manual: !/proposed order/i.test(t), label: "Proposed order", detail: "Many courts want a proposed order with a motion. File it as its own document if yours does." });
+    // A proposed order in the text, or its own draft in Drafts (#479)
+    const orderDraft = (Array.isArray(caseData.drafts) ? caseData.drafts : []).some(d => d && str(d.title).replace(/\s*\(\d+\)$/, "") === `Proposed Order on ${str(title).replace(/\s*\(\d+\)$/, "")}`);
+    const hasOrder = /proposed order/i.test(t) || orderDraft;
+    if (motion) list.push({ id: "proposed-order", ok: hasOrder, manual: !hasOrder, label: "Proposed order", detail: "Many courts want a proposed order with a motion. File it as its own document if yours does." });
     return list;
   }
 
