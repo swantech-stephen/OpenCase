@@ -1358,7 +1358,12 @@
     "Issues of law": "Cuestiones de derecho",
     "What you ask the court for": "Lo que pide al tribunal",
     "What the brief is built from": "De qué se compone el escrito",
-    "Open the case board": "Abrir el tablero del caso"
+    "Open the case board": "Abrir el tablero del caso",
+    "Questions for you": "Preguntas para usted",
+    "Questions only I can answer": "Preguntas que solo yo puedo contestar",
+    "No questions waiting.": "No hay preguntas pendientes.",
+    "Your answer, in your own words": "Su respuesta, en sus propias palabras",
+    "Questions the AI asked you": "Preguntas que le hizo la IA"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

@@ -124,6 +124,8 @@ window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseConte
     `\nINTERROGATORIES (${(caseData.interrogatories || []).length}):\n${lists.interrogatories}`,
     `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${lists.documentRequests}`,
     earlierAnswers ? `\nEARLIER ANSWERS FROM THE USER:\n${earlierAnswers}` : "",
+    // What the user answered on Questions for you (#545): don't ask again
+    window.UserQuestions && UserQuestions.counts(caseData).answered ? `\nTHE USER'S ANSWERS TO YOUR QUESTIONS:\n${UserQuestions.contextBlock(caseData, { budget: Math.min(3000, Math.floor(budget / 8)) })}` : "",
     // Case memory and what the person already said (#451), the parts that fit this message first
     window.Testimony ? `\n${Testimony.contextBlock(caseData, { query, budget: Math.min(6000, Math.floor(budget / 5)) })}` : ""
   ].filter(s => s && s.trim()).join("\n");
