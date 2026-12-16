@@ -237,6 +237,10 @@
     const experts = typeof module === "object" && module.exports ? require("./experts") : self.Experts;
     if (experts && caseData.expertDeadlines) experts.deadlineEntries(caseData).forEach(e => push({ servedOn: "", method: "", ...e }));
 
+    // Agency replies to public records requests, and appeal windows (records-requests.js)
+    const records = typeof module === "object" && module.exports ? require("./records-requests") : self.RecordsRequests;
+    if (records && Array.isArray(caseData.recordsRequests) && caseData.recordsRequests.length) records.deadlineEntries(caseData).forEach(e => push(e));
+
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 
