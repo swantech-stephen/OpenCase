@@ -349,6 +349,7 @@ window.mtFullHtml = function mtFullHtml(t) {
         <label class="mt-check"><input type="radio" name="mtYou" value="you" ${f.you ? "checked" : ""} onchange="mockTrialFullYou(true)" ${busy}> <span><strong>You</strong>: practice being the attorney. You pick your strikes, give your opening and closing, question the witnesses, offer exhibits and object to theirs; the AI plays the judge, the other side and the witnesses.</span></label>
       </div>
       <h3>${f.you ? "Prepared in advance (optional)" : "Your side (optional)"}</h3>
+      ${typeof Speeches !== "undefined" && (Speeches.state(caseData).opening.text.trim() || Speeches.state(caseData).closing.text.trim()) ? `<p><button type="button" class="btn" onclick="mockTrialUseSpeeches()" ${busy}>Use my saved opening and closing</button></p>` : ""}
       <label class="mt-label" for="mtFullOpening">Your opening statement <span class="muted">(leave empty and ${f.you ? "you give it when your turn comes" : "the AI gives it"})</span></label>
       <textarea id="mtFullOpening" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.opening = this.value" ${busy}>${mtEsc(f.ours.opening)}</textarea>
       <label class="mt-label" for="mtFullClosing">Your closing argument <span class="muted">(leave empty and ${f.you ? "you give it when your turn comes" : "the AI argues it from the trial record"})</span></label>
@@ -385,3 +386,13 @@ window.mtFullHtml = function mtFullHtml(t) {
     ${mtResultsHtml(t)}
   </div>`;
 }
+
+/** Fill the full trial's opening and closing from the ones written in Opening and closing (#543) */
+window.mockTrialUseSpeeches = function mockTrialUseSpeeches() {
+  const t = mockTrialUI.trial;
+  if (!t || !t.full) return;
+  const s = Speeches.state(caseData);
+  if (s.opening.text.trim()) t.full.ours.opening = s.opening.text;
+  if (s.closing.text.trim()) t.full.ours.closing = s.closing.text;
+  renderMockTrial();
+};
