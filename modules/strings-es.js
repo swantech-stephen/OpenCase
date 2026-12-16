@@ -1300,7 +1300,15 @@
     "Log service": "Registrar la notificación",
     "Print the kit": "Imprimir el kit",
     "After judgment: collecting": "Después del fallo: cobrar",
-    "It's a small claims case": "Es un caso de reclamos menores"
+    "It's a small claims case": "Es un caso de reclamos menores",
+    "Court rules": "Reglas del tribunal",
+    "Court rules check": "Verificar reglas del tribunal",
+    "Page limits, font and what the judge's standing order requires": "Límites de páginas, tipo de letra y lo que exige la orden del juez",
+    "Your court's rules": "Las reglas de su tribunal",
+    "Read them from a document": "Leerlas de un documento",
+    "Find rules in it": "Buscar reglas en él",
+    "Add a rule by hand": "Añadir una regla a mano",
+    "Add the rule": "Añadir la regla"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
