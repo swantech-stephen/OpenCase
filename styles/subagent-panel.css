@@ -61,3 +61,8 @@
 #subagentPanel .subagent-failed .subagent-label { white-space: normal; }
 #subagentPanel .subagent-error { display: block; font-size: 0.8rem; color: var(--danger, #b42318); }
 #subagentPanel .subagent-foot { display: flex; gap: 6px; justify-content: flex-end; }
+/* Jobs a reload cut off (run-journal-ui.js) */
+#subagentPanel.has-cut:not(.has-failed) .subagent-dot { background: var(--warning, #b54708); animation: none; }
+#subagentPanel .subagent-head:has(+ .subagent-cut) { color: var(--warning, #b54708); }
+#subagentPanel .subagent-cut li { display: flex; align-items: center; gap: 6px; }
+#subagentPanel .subagent-cut .subagent-label { flex: 1; white-space: normal; }

@@ -63,21 +63,28 @@ function fcIndexOf(f) {
  * Runs the check. Resolves { findings, checked, unread, stopped, note }. `outside` runs the AI reads without
  * waiting for a pool slot (for a tool called from inside a subagent).
  */
-window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KINDS, outside = false } = {}) {
+window.runFilingCheck = async function runFilingCheck({ kinds = FilingCheck.KINDS, outside = false, skip = [] } = {}) {
   // One check at a time: a second one (another subagent, say) waits for the first, then checks its own lists
   while (window.filingCheckRun) await window.filingCheckRun.catch(() => {});
-  const run = fcRun(kinds, outside);
+  const run = fcRun(kinds, outside, skip);
   window.filingCheckRun = run;
   try { return await run; } finally { if (window.filingCheckRun === run) window.filingCheckRun = null; }
 };
 
-async function fcRun(kinds, outside) {
-  const items = FilingCheck.items(caseData, kinds);
+/** An item's key in the run journal: its list and wording, so a resumed check finds it after the list changed */
+const fcDoneKey = (kind, item) => `${kind}:${fcTextOf(kind, item).slice(0, 160)}`;
+
+async function fcRun(kinds, outside, skip = []) {
   const listOf = kind => caseData[DiscoveryResponse.KINDS[kind].listKey];
+  // Resuming a check a reload cut off: the items it finished keep their findings and aren't read again
+  const skipped = new Set(skip);
+  if (skipped.size) restoreFilingCheckFindings();
+  const wasDone = f => f.item && skipped.has(fcDoneKey(f.kind, f.item));
+  const items = FilingCheck.items(caseData, kinds).filter(({ kind, index }) => !skipped.has(fcDoneKey(kind, listOf(kind)[index])));
   const tag = f => ({ ...f, item: listOf(f.kind)[f.index], label: FilingCheck.itemLabel(caseData, f.kind, f.index) });
   const findings = FilingCheck.ruleChecks(caseData, kinds).map(tag);
-  // Findings on lists this run doesn't check stay waiting for review
-  const kept = filingCheckFindings.filter(f => !kinds.includes(f.kind));
+  // Findings on lists this run doesn't check stay waiting for review, and so do those of items a resumed run skips
+  const kept = filingCheckFindings.filter(f => !kinds.includes(f.kind) || (wasDone(f) && !findings.some(g => g.item === f.item && g.field === f.field && g.proposed === f.proposed)));
   findings.unshift(...kept);
   window.filingCheckFindings = findings;
   const state = window.filingCheckState = { total: items.length, done: 0, running: true, stopped: false, unread: 0 };
@@ -92,6 +99,8 @@ async function fcRun(kinds, outside) {
     note = "There are no filed documents with text to compare against. Upload the complaint, the answer and the discovery documents first.";
     state.done = state.total;
   } else {
+    const jid = typeof journalBegin === "function" ? journalBegin("check-filings", { kinds }, "Check against filings") : null;
+    if (jid) skipped.forEach(k => journalProgress(jid, k));
     await Promise.all(items.map(({ kind, index }) => {
       const item = listOf(kind)[index];
       const label = FilingCheck.itemLabel(caseData, kind, index);
@@ -129,10 +138,13 @@ async function fcRun(kinds, outside) {
           if (!job.stopped()) findings.push(tag({ kind, index: listOf(kind).indexOf(item), field: "check", question: true, reason: `Couldn't check it: ${err && err.message ? err.message : "AI error"}` }));
         } finally {
           state.done++;
+          // Each finished item is kept, so a reload loses at most the ones being read
+          if (jid && !job.stopped()) { journalProgress(jid, fcDoneKey(kind, item)); saveFilingCheckFindings(); }
           fcNotify();
         }
       }, { label: `Check · ${label}`, group: "filing-check", outside, onStop: () => { state.stopped = true; } });
     }));
+    if (jid) journalEnd(jid);
   }
   state.running = false;
   state.note = note;
