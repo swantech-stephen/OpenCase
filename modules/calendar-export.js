@@ -10,6 +10,8 @@
   const isNode = typeof module === "object" && module.exports;
   const actionItems = () => (isNode ? require("./get-action-items") : self.ActionItems);
   const clerkDates = () => (isNode ? require("./clerk-dates") : self.ClerkDates);
+  // The last day to file each count (#449); absent in a page that didn't load it
+  const limitationEvents = caseData => { try { const L = isNode ? require("./limitations") : self.Limitations; return L ? L.events(caseData) : []; } catch { return []; } };
 
   const str = v => (v == null ? "" : String(v));
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -114,6 +116,7 @@
   function buildIcs(caseData, { now = new Date(), appUrl = "" } = {}) {
     const responses = responseEvents(caseData, now);
     const clerk = clerkEvents(caseData);
+    const limits = limitationEvents(caseData);
     const title = caseTitle(caseData);
     const key = caseKey(caseData);
     // Increases with every export, so calendars that compare versions take the newer copy
@@ -126,7 +129,7 @@
       "METHOD:PUBLISH",
       `X-WR-CALNAME:${escapeText(`OpenCase: ${title}`)}`,
     ];
-    for (const e of [...responses, ...clerk].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+    for (const e of [...responses, ...clerk, ...limits].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
       const description = [`Case: ${title}`, e.description, appUrl ? `Open the case in OpenCase: ${appUrl}` : ""].filter(Boolean).join("\n\n");
       lines.push(
         "BEGIN:VEVENT",
@@ -150,12 +153,12 @@
       );
     }
     lines.push("END:VCALENDAR");
-    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length, responses: responses.length, clerk: clerk.length };
+    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length, responses: responses.length, clerk: clerk.length, limitations: limits.length };
   }
 
   /** Every dated event, soonest first: our response deadlines and the clerk calendar (used by the email digest) */
   function events(caseData, { now = new Date() } = {}) {
-    return [...responseEvents(caseData, now), ...clerkEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
   }
 
   return { escapeText, fold, caseKey, caseTitle, buildIcs, events };
