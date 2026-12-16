@@ -1,1 +1,2 @@
-.editor-header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+/* The buttons wrap to a second row rather than squeeze the document's title out of the header */
+.editor-header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 1 auto; min-width: 0; }
