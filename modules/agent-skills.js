@@ -223,6 +223,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "trial-notebook", group: "At trial", label: "Build my trial notebook", tools: ["trial_notebook"],
+      description: "Assembles the trial binder (proof for each claim, witness outlines, exhibits and foundation, objections, damages, key dates) and lists what still needs work.",
+      prompt: "Use trial_notebook to list what still needs work before trial, grouped by claims, witnesses and exhibits, with the most important first. Then ask whether to save the notebook as a draft (save: true)." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
