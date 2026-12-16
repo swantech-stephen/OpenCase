@@ -45,3 +45,35 @@ test("record keeps the other reading, and useOther swaps them", () => {
   const none = { ...a, check: SecondCheck.record(a, { found: false, reason: "Not here" }) };
   assert.equal(SecondCheck.useOther(none), none);
 });
+
+test("reading the answer twice marks each change agreed or not, and the second reading can be taken", () => {
+  const AI = require("../modules/answer-ingest");
+  const first = { timeline: [
+    { number: 1, status: "Admitted", quote: "Defendant admits the allegations of Paragraph 4.", page: 2 },
+    { number: 2, status: "Denied", quote: "Denied.", page: 3 }
+  ], counts: [{ number: 1, response: "Denied.", quote: "Defendant denies Count I.", page: 5, defenses: [] }], generalDefenses: [] };
+  const second = { timeline: [
+    { number: 1, status: "Admitted", quote: "Defendant admits the allegations of Paragraph 4.", page: 2 },
+    { number: 2, status: "Objection", quote: "Defendant objects that Paragraph 5 is vague.", page: 3 }
+  ], counts: [], generalDefenses: [] };
+  SecondCheck.checkAnswer(first, second, { model: "checker" });
+  assert.equal(first.timeline[0].check.agreed, true);
+  assert.equal(first.timeline[1].check.agreed, false);
+  assert.equal(first.timeline[1].check.other.status, "Objection");
+  assert.equal(first.counts[0].check.agreed, false);
+  assert.match(first.counts[0].check.why, /no response/);
+
+  const caseData = { timeline: [{ event: "A", status: "Pending" }, { event: "B", status: "Pending" }], counts: [] };
+  const tRefs = [{ number: 1, index: 0, event: "A" }, { number: 2, index: 1, event: "B" }];
+  const changes = AI.proposeChanges(caseData, { timeline: first.timeline.map(e => ({ ...e, alternatives: [] })), counts: [], generalDefenses: [] }, { tRefs, cRefs: [], includeCounts: false });
+  assert.equal(changes[1].check.agreed, false);
+  const picked = AI.useOtherReading(changes[1]);
+  assert.equal(picked.toStatus, "Objection");
+  assert.equal(picked.page, 3);
+  assert.match(picked.toResponse, /Answer, Pg 3: "Defendant objects/);
+  assert.equal(picked.check.picked, true);
+  assert.equal(picked.check.other.status, "Denied");
+  assert.equal(AI.useOtherReading(picked), picked);
+  AI.applyChanges(caseData, [picked], [picked.id]);
+  assert.equal(caseData.timeline[1].status, "Objection");
+});

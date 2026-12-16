@@ -71,5 +71,21 @@
     return { ...check.other, check: { ...check, picked: true, other: { found: true, response: str(first.response), status: str(first.status), page: str(first.page), reason: str(first.reason) } } };
   }
 
-  return { settings, overlap, compare, record, useOther };
+  /**
+   * Reading the answer twice: puts `check` on each timeline and count entry of the first reading, comparing it with
+   * the second reading's entry for the same request. Entries are { number, status?, response?, quote, page }.
+   */
+  function checkAnswer(first, second, { model = "" } = {}) {
+    const asReading = (e, kind) => e ? { found: true, status: kind === "timeline" ? str(e.status) : "", response: str(e.quote || e.response), page: e.page ? `Answer, Pg ${e.page}` : "Answer" }
+      : { found: false, reason: "The second reading found no response to this." };
+    ["timeline", "counts"].forEach(kind => {
+      ((first && first[kind]) || []).forEach(entry => {
+        const other = ((second && second[kind]) || []).find(e => e.number === entry.number);
+        entry.check = record(asReading(entry, kind), asReading(other, kind), { model });
+      });
+    });
+    return first;
+  }
+
+  return { settings, overlap, compare, record, useOther, checkAnswer };
 });
