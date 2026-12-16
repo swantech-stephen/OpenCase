@@ -9,6 +9,14 @@ window.courtDayKitFor = function courtDayKitFor(date = "") {
   return h ? CourtDay.kit(caseData, h, { today: cdkToday() }) : null;
 };
 
+/** Ticks or unticks one thing to bring for a hearing (saved with the case) */
+window.tickCourtDayItem = function tickCourtDayItem(key, item, on) {
+  const h = HearingPrep.hearings(caseData).find(x => x.key === key);
+  if (!h) return;
+  CourtDay.setTick(caseData, h, item, on);
+  saveCaseState();
+};
+
 /** The kit in a new window, to print */
 window.printCourtDayKit = function printCourtDayKit(key) {
   const h = HearingPrep.hearings(caseData).find(x => x.key === key);
@@ -38,9 +46,15 @@ window.openCourtDayKit = async function openCourtDayKit(date = "") {
         <label>Hearing <select class="field-input" data-cdk-pick>${list.map((h, i) => `<option value="${i}"${h.key === picked.key ? " selected" : ""}>${esc(DiscoveryResponse.formatDate(h.date))}${h.time ? ` ${esc(h.time)}` : ""}: ${esc(h.title)}</option>`).join("")}</select></label>
         <button type="button" class="btn btn-primary" data-cdk-print>Print</button>
         ${HearingPrep.saved(caseData, picked) ? "" : `<button type="button" class="btn" data-cdk-prep>Make prep cards</button>`}
-      </div>${CourtDay.html(CourtDay.kit(caseData, picked, { today: cdkToday() }), { caseTitle: cdkCaseTitle() })}`;
+      </div>${CourtDay.html(CourtDay.kit(caseData, picked, { today: cdkToday() }), { caseTitle: cdkCaseTitle(), tickable: true })}`;
   };
-  content.addEventListener("change", ev => { if (ev.target.matches("[data-cdk-pick]")) { picked = list[Number(ev.target.value)]; render(); } });
+  content.addEventListener("change", ev => {
+    if (ev.target.matches("[data-cdk-pick]")) { picked = list[Number(ev.target.value)]; render(); }
+    if (ev.target.matches("[data-cdk-tick]")) {
+      const kit = CourtDay.kit(caseData, picked, { today: cdkToday() });
+      tickCourtDayItem(picked.key, kit.bring[Number(ev.target.dataset.cdkTick)], ev.target.checked);
+    }
+  });
   content.addEventListener("click", ev => {
     if (ev.target.closest("[data-cdk-print]")) return printCourtDayKit(picked.key);
     if (ev.target.closest("[data-cdk-prep]")) { content.closest("dialog")?.close(); return openHearingPrep(); }

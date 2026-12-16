@@ -19,6 +19,11 @@ test("a hearing's court day kit opens from Next steps and prints", async ({ page
   await expect(kit).not.toContainText("Summary Judgment");
   await expect(kit).toContainText("in 2 days");
   await expect(kit.locator("a", { hasText: "map" })).toHaveAttribute("href", /Room%204D/);
+  // Ticks are saved with the case and shown again (#557)
+  await kit.locator(".cdk-tick", { hasText: "A photo ID" }).locator("input").check();
+  expect(await page.evaluate(() => Object.values(caseData.courtDay)[0].checked)).toEqual(["A photo ID"]);
+  await expect(kit).toContainText("Three copies (the court, the other side, you) of: Motion to Compel Discovery");
+  if (process.env.SHOT) await page.locator("dialog[open]").screenshot({ path: process.env.SHOT });
   await page.screenshot({ path: test.info().outputPath("court-day.png") });
   const [popup] = await Promise.all([page.waitForEvent("popup"), kit.locator("[data-cdk-print]").click()]);
   await expect(popup.locator("h1")).toHaveText("Hearing: Motion to Compel");
