@@ -6,3 +6,4 @@ test-results
 playwright-report
 eval-results
 test/stress/results.json
+_site
