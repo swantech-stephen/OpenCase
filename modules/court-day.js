@@ -82,14 +82,41 @@
     return (match.length ? match : filings).slice(0, 6).map(d => str(d.title));
   }
 
+  /** Who gets a copy: the judge, each other side, the witness at trial, and you */
+  function copyPlan(caseData, kind) {
+    let others = 1;
+    const S = need("ServiceLog", "./service-log");
+    try { if (S) others = Math.max(1, S.otherParties(caseData).length); } catch {}
+    const who = ["the court", ...(others > 1 ? Array.from({ length: others }, (_, i) => `other side ${i + 1}`) : ["the other side"]), ...(kind === "trial" ? ["the witness"] : []), "you"];
+    return { count: who.length, who };
+  }
+  const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const copiesText = (n, who) => `${NUM[n] ? NUM[n][0].toUpperCase() + NUM[n].slice(1) : n} copies (${who.join(", ")})`;
+
+  /** Ticks saved for a hearing (caseData.courtDay[key].checked, by item text) */
+  const ticks = (caseData, hearing) => new Set((caseData && caseData.courtDay && caseData.courtDay[hearing.key] && caseData.courtDay[hearing.key].checked) || []);
+  function setTick(caseData, hearing, item, on) {
+    if (!caseData.courtDay || typeof caseData.courtDay !== "object") caseData.courtDay = {};
+    const e = caseData.courtDay[hearing.key] || (caseData.courtDay[hearing.key] = { checked: [] });
+    const set = new Set(e.checked || []);
+    if (on) set.add(str(item)); else set.delete(str(item));
+    e.checked = [...set];
+    return e;
+  }
+
   function exhibitsFor(caseData, hearing, kind) {
     const out = [];
     const P = prep();
     const saved = P && P.saved(caseData, hearing);
     if (saved && saved.cards && Array.isArray(saved.cards.exhibits)) saved.cards.exhibits.forEach(e => out.push(str(e.ref).replace(/^#\[|\]$/g, "")));
-    const T = trialEx();
-    if (kind === "trial" && T) { try { T.list(caseData).forEach(x => out.push(`${x.label}: ${str(x.ex.title || x.ex.description || x.ex.fileName || x.ex.name)}`)); } catch {} }
     return [...new Set(out.filter(Boolean))].slice(0, 40);
+  }
+
+  /** The trial exhibits, each to bring as the original plus copies */
+  function trialExhibits(caseData, kind) {
+    const T = trialEx();
+    if (kind !== "trial" || !T) return [];
+    try { return T.list(caseData).map(x => `${x.label}: ${str(x.ex.userDescription || x.ex.title || x.ex.description || x.ex.fileName || x.ex.name)}`.replace(/: $/, "")); } catch { return []; }
   }
 
   function kit(caseData, hearing, { today = "" } = {}) {
@@ -102,11 +129,16 @@
     const hasCards = !!(P && P.saved(caseData, hearing));
     const filed = papers(caseData, hearing);
     const exhibits = exhibitsFor(caseData, hearing, kind);
+    const trialList = trialExhibits(caseData, kind);
+    const copies = copyPlan(caseData, kind);
+    const sets = copiesText(copies.count, copies.who);
     const bring = [
       "A photo ID",
       "A pen and a notepad",
-      ...(filed.length ? [`Three copies (the court, the other side, you) of: ${filed.join("; ")}`] : ["Three copies (the court, the other side, you) of the motion, the response and any reply"]),
-      ...(exhibits.length ? [`Three copies of each exhibit you'll use: ${exhibits.join("; ")}`] : ["Three copies of each exhibit you'll use, marked with its exhibit number"]),
+      ...(filed.length ? [`${sets} of: ${filed.join("; ")}`] : [`${sets} of the motion, the response and any reply`]),
+      ...trialList.map(t => `${t}: the original, pre-marked, plus ${sets.toLowerCase()}`),
+      ...(trialList.length ? [`The trial exhibit list: ${sets.toLowerCase()}`] : []),
+      ...(exhibits.length ? [`${sets} of each exhibit you'll use: ${exhibits.join("; ")}`] : trialList.length ? [] : [`${sets} of each exhibit you'll use, marked with its exhibit number`]),
       ...(hasCards ? ["Your hearing prep cards"] : []),
       "The notice or order that set this date, and your calendar for picking new dates"
     ];
@@ -119,7 +151,7 @@
       hearing, kind,
       daysLeft: today && hearing.date ? days(today, hearing.date) : null,
       where: { place, mapUrl: place && !remote ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : "", link, remote, arrive: remote ? "" : arriveBy(hearing.time), security: remote ? "" : SECURITY },
-      bring, happens: HAPPENS[kind].slice(), manners: MANNERS.slice(), check
+      copies, bring, done: [...ticks(caseData, hearing)].filter(t => bring.includes(t)), happens: HAPPENS[kind].slice(), manners: MANNERS.slice(), check
     };
   }
 
@@ -131,7 +163,7 @@
     return list[0] || null;
   }
 
-  function html(k, { caseTitle = "" } = {}) {
+  function html(k, { caseTitle = "", tickable = false } = {}) {
     const h = k.hearing;
     const when = `${pretty(h.date)}${h.time ? ` at ${h.time}` : ""}`;
     const li = a => a.map(t => `<li>${esc(t)}</li>`).join("");
@@ -146,7 +178,10 @@
         ${k.where.arrive ? `<li>Arrive by ${esc(k.where.arrive)}, 30 minutes early, to get through security and find the room.</li>` : k.where.remote ? "" : "<li>Arrive 30 minutes early to get through security and find the room.</li>"}
         ${k.where.security ? `<li>${esc(k.where.security)}</li>` : ""}
       </ul>
-      <h2>Bring</h2><ul class="cdk-bring">${k.bring.map(t => `<li><span class="cdk-box" aria-hidden="true">☐</span> ${esc(t)}</li>`).join("")}</ul>
+      <h2>Bring</h2><ul class="cdk-bring">${k.bring.map((t, i) => {
+        const on = (k.done || []).includes(t);
+        return tickable ? `<li><label class="cdk-tick"><input type="checkbox" data-cdk-tick="${i}"${on ? " checked" : ""}> <span>${esc(t)}</span></label></li>` : `<li><span class="cdk-box" aria-hidden="true">${on ? "☑" : "☐"}</span> ${esc(t)}</li>`;
+      }).join("")}</ul>
       <h2>What usually happens</h2><ol>${li(k.happens)}</ol>
       <h2>In the courtroom</h2><ul>${li(k.manners)}</ul>
       <h2>Before you go</h2><ul>${li(k.check)}</ul>
@@ -154,5 +189,5 @@
     </div>`;
   }
 
-  return { arriveBy, kindOf, kit, next, html };
+  return { arriveBy, kindOf, copyPlan, kit, next, html, setTick };
 });
