@@ -488,6 +488,7 @@
     "Witness statements": "Declaraciones de testigos",
     "Interview notes to a declaration the witness can sign": "De las notas de la entrevista a una declaración que el testigo puede firmar",
     "Statement": "Declaración",
+    "Accounts": "Cuentas",
     "Whose statement?": "¿De quién es la declaración?",
     "Mark sent": "Marcar como enviada",
     "Attach signed copy": "Adjuntar la copia firmada",
