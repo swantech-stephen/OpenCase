@@ -1016,7 +1016,7 @@
         ...item,
         id: `ing-${i + 1}`,
         action: respond ? "respond" : replace ? "replace" : "add",
-        selected: !match || respond || replace,
+        selected: (!match || respond || replace) && !(item.check && !item.check.agreed && !item.check.failed),
         sameNumber: loose,
         duplicateOf: match ? match.text : "",
         duplicateIndex: match ? match.index : -1,

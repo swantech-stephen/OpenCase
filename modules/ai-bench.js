@@ -26,7 +26,9 @@
           provider, model, at: str(run.at),
           pct: Math.round((100 * Number(f.score || 0)) / Number(f.total)),
           perCall: Number(f.calls) > 0 ? Math.round((10 * Number(f.seconds || 0)) / Number(f.calls)) / 10 : null,
-          badJson: Number(f.badJson || 0)
+          badJson: Number(f.badJson || 0),
+          // How often its reading would be "Confirmed" against the right one (Second reading, #453), when measured
+          agreePct: Number(f.checked) > 0 ? Math.round((100 * Number(f.agree || 0)) / Number(f.checked)) : null
         };
         if (!latest.has(feature)) latest.set(feature, new Map());
         const byModel = latest.get(feature);

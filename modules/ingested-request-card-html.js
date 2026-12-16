@@ -13,6 +13,13 @@ window.ingestedRequestCardHtml = function ingestedRequestCardHtml(proposal, idx,
   if (proposal.unmatched) flags.push(`This document gives only the response to No. ${proposal.number}, and the case has no request with that number from that side to fill in. Ingest the requests first, or type the request's text here and select it to add both.`);
   if (proposal.textFound === false) flags.push("This wording isn't in the document word for word. Check it against the page before adding.");
 
+  const c = proposal.check;
+  const checkHtml = !c ? "" : c.failed ? `<span class="ingest-check is-failed">${esc(c.why)}</span>`
+    : c.agreed ? `<span class="ingest-check is-agreed" title="${esc(c.model ? `Checked by ${c.model}` : "")}">✓ Confirmed by 2 models</span>`
+    : `<span class="ingest-check is-disagreed"><strong>The second reading disagrees. ${esc(c.why)}</strong>
+        ${c.other && c.other.found ? `<span class="ingest-other">“${esc(clipText(c.other.text, 400))}”${c.other.response ? ` Response: “${esc(clipText(c.other.response, 300))}”` : ""} <cite>${esc(c.other.page)}</cite></span>
+          <button type="button" class="btn btn-sm" data-use-other="${idx}">Use this reading instead</button>` : ""}
+        <span class="muted">Check the page before you add it${c.model ? ` · checked by ${esc(c.model)}` : ""}.</span></span>`;
   const sourceLabel = { rules: "Found by its numbering", both: "Found by its numbering, confirmed by AI", ai: "Found by AI" }[proposal.source] || "";
   const kindOptions = DiscoveryIngest.KIND_NAMES
     .map(kind => `<option value="${kind}" ${kind === proposal.kind ? "selected" : ""}>${esc(DiscoveryIngest.KINDS[kind].label)}</option>`)
@@ -35,6 +42,7 @@ window.ingestedRequestCardHtml = function ingestedRequestCardHtml(proposal, idx,
         ${proposal.response ? `
           <label class="field-label" for="ingest-response-${idx}">Response in the document</label>
           <textarea id="ingest-response-${idx}" class="field-input" rows="2" data-f="response">${esc(proposal.response)}</textarea>` : ""}
+        ${checkHtml}
         ${flags.map(flag => `<span class="ingest-flag">${esc(flag)}</span>`).join("")}
       </div>
     </div>`;
