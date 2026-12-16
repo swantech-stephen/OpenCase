@@ -1,0 +1,89 @@
+{
+  "task": "agent-find-responses",
+  "model": "scripted (no model: the task's expected calls)",
+  "provider": "",
+  "nativeTools": true,
+  "recordedAt": "2026-12-16T23:49:27.636Z",
+  "score": 9,
+  "total": 9,
+  "replies": [
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "list_documents",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "read_pages",
+            "arguments": "{\"document\":\"Defendant's Answers\",\"pages\":[1,2]}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c3",
+          "type": "function",
+          "function": {
+            "name": "propose_response",
+            "arguments": "{\"request\":\"Interrogatory 1\",\"response\":\"Lena Crest, Property Manager, with the assistance of counsel.\",\"source\":\"Defendant's Answers, Pg 1\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c4",
+          "type": "function",
+          "function": {
+            "name": "propose_response",
+            "arguments": "{\"request\":\"Interrogatory 2\",\"response\":\"Lena Crest, who received the invoices, and Marcus Dell, who inspected the grounds in June 2026.\",\"source\":\"Defendant's Answers, Pg 1\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c5",
+          "type": "function",
+          "function": {
+            "name": "propose_response",
+            "arguments": "{\"request\":\"Interrogatory 3\",\"response\":\"Defendant objects that this interrogatory is overbroad and unduly burdensome.\",\"source\":\"Defendant's Answers, Pg 2\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "f6",
+          "type": "function",
+          "function": {
+            "name": "finish",
+            "arguments": "{\"done\":true,\"summary\":\"Done.\"}"
+          }
+        }
+      ]
+    }
+  ]
+}

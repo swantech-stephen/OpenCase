@@ -7,6 +7,8 @@
 //   npm run eval -- --mock                 no model: replies with the expected answers, to check the scoring
 //   npm run eval -- --agent --model <id>   whole agent tasks (#590): tools, reading, acting and stopping, scored on
 //                                          the end state; --text-tools for models without native tool calls
+//   npm run eval -- --agent --record       also save each task's replies to test/fixtures/agent-replays/<model>/,
+//                                          which npm test replays through the current loop (#595)
 //
 // Each task runs a feature's real pipeline (the same module code the app uses) on fictional fixtures with known
 // right answers, scores what comes back and writes a Markdown report to eval-results/ (git-ignored).
@@ -47,6 +49,7 @@ const apiKey = process.env.OPENCASE_EVAL_API_KEY || "";
 const runs = Math.max(1, Number(option("runs", 1)) || 1);
 const only = option("only", "");
 const AGENT = process.argv.includes("--agent");
+const RECORD = process.argv.includes("--record");
 const TEXT_TOOLS = process.argv.includes("--text-tools") || !["lmstudio", "openai", "custom"].includes(provider);
 
 // --- Talking to the model --------------------------------------------------------------------------
@@ -431,9 +434,19 @@ const AGENT_TASKS = AgentBench.TASKS.map(t => ({
   feature: AgentBench.FEATURE,
   what: t.what,
   async run() {
-    const call = MOCK ? AgentBench.scriptedCall(t, { bad: MOCK_BAD }) : agentCall;
-    const outcome = await AgentBench.runTask(t, async (m, tools) => (MOCK ? (calls++, call(m, tools)) : call(m, tools)), { nativeTools: !TEXT_TOOLS });
+    const base = MOCK ? AgentBench.scriptedCall(t, { bad: MOCK_BAD }) : agentCall;
+    const rec = AgentBench.recorder(async (m, tools) => (MOCK ? (calls++, base(m, tools)) : base(m, tools)));
+    const outcome = await AgentBench.runTask(t, rec.call, { nativeTools: !TEXT_TOOLS });
     const s = AgentBench.score(t, outcome);
+    if (RECORD) {
+      const who = MOCK ? "scripted" : String(settings.model || provider).replace(/[^\w.-]+/g, "_");
+      const dir = path.join(__dirname, "..", "test", "fixtures", "agent-replays", who);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, `${t.id}.json`), JSON.stringify({
+        task: t.id, model: MOCK ? "scripted (no model: the task's expected calls)" : settings.model || "", provider: MOCK ? "" : provider,
+        nativeTools: !TEXT_TOOLS, recordedAt: new Date().toISOString(), score: s.score, total: s.total, replies: rec.replies
+      }, null, 2) + "\n");
+    }
     return { ...s, finished: outcome.finished ? 1 : 0, requests: outcome.requests, notes: `${outcome.requests} request(s), ${outcome.changes.length} change(s)${outcome.finished ? "" : ", never finished"}` };
   },
 }));

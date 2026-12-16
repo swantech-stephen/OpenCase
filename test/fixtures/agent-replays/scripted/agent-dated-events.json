@@ -1,0 +1,76 @@
+{
+  "task": "agent-dated-events",
+  "model": "scripted (no model: the task's expected calls)",
+  "provider": "",
+  "nativeTools": true,
+  "recordedAt": "2026-12-16T23:49:27.637Z",
+  "score": 9,
+  "total": 9,
+  "replies": [
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "read_pages",
+            "arguments": "{\"document\":\"Exhibit 2\",\"pages\":[1,2]}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "add_timeline_event",
+            "arguments": "{\"date\":\"2026-03-03\",\"event\":\"Plaintiff and Defendant signed the Landscaping Services Agreement.\",\"source\":\"Exhibit 2\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c3",
+          "type": "function",
+          "function": {
+            "name": "add_timeline_event",
+            "arguments": "{\"date\":\"2026-04-30\",\"event\":\"Plaintiff sent Invoice #1042 for $9,700.\",\"source\":\"Exhibit 2\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c4",
+          "type": "function",
+          "function": {
+            "name": "add_timeline_event",
+            "arguments": "{\"date\":\"2026-07-15\",\"event\":\"Plaintiff delivered a written demand for five unpaid invoices.\",\"source\":\"Exhibit 2\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "f5",
+          "type": "function",
+          "function": {
+            "name": "finish",
+            "arguments": "{\"done\":true,\"summary\":\"Done.\"}"
+          }
+        }
+      ]
+    }
+  ]
+}
