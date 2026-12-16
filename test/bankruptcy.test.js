@@ -48,3 +48,11 @@ test("deadline list shows the stay", () => {
   assert.equal(during.level, null);
   assert.equal(during.when, "paused (bankruptcy stay)");
 });
+
+test("reading never changes the case", () => {
+  const B = require("../modules/bankruptcy");
+  const c = { caseInfo: {} };
+  B.activeStay(c, "2026-01-01");
+  B.adjust({ due: "2026-02-01", servedOn: "2026-01-01" }, c, "2026-01-05");
+  assert.strictEqual("bankruptcy" in c, false);
+});

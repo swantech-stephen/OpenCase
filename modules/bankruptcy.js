@@ -31,7 +31,11 @@
     caseData.bankruptcy = b;
     return b;
   }
-  const filings = caseData => state(caseData).filings;
+  // Reading never changes the case (a render that wrote here would make a pop-out window save its older copy)
+  const filings = caseData => {
+    const b = caseData && caseData.bankruptcy;
+    return b && typeof b === "object" && Array.isArray(b.filings) ? b.filings.filter(f => f && typeof f === "object") : [];
+  };
 
   function add(caseData, f = {}) {
     const filing = { debtor: str(f.debtor).slice(0, 160), court: str(f.court).slice(0, 160), number: str(f.number).slice(0, 60),
@@ -40,7 +44,7 @@
     if (!ISO.test(filing.filedOn)) return { error: "Enter the date the bankruptcy was filed." };
     const n = filings(caseData).reduce((m, x) => Math.max(m, Number(str(x.id).replace(/\D/g, "")) || 0), 0) + 1;
     filing.id = `BK${n}`;
-    filings(caseData).push(filing);
+    state(caseData).filings.push(filing);
     return { filing };
   }
 
