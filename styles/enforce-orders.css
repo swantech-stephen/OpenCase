@@ -1,0 +1,21 @@
+/* Enforce a court order (#544) */
+.app-dialog:has(.en) { width: min(920px, 96vw); }
+.en .en-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: end; margin: 6px 0; }
+.en .en-grid label, .en .en-pick { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.en .en-check { flex-direction: row !important; align-items: center; gap: 6px; display: flex; }
+.en .en-order-box { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 6px; }
+.en .en-req { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; background: var(--surface); }
+.en .en-violated, .en .en-partial { border-left-color: var(--danger, #b42318); }
+.en .en-complied { border-left-color: var(--success, #067647); }
+.en .en-req-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.en .en-req-head .en-status { width: auto; margin-left: auto; }
+.en .en-due { color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.en .en-viol { margin: 6px 0 0; padding-left: 1.2em; }
+.en .en-noproof { color: var(--danger, #b42318); }
+.en .en-x { border: 0; background: none; cursor: pointer; color: var(--text-muted, var(--text)); min-width: 28px; min-height: 28px; font-size: 1.1em; }
+.en .en-x:hover, .en .en-x:focus-visible { color: var(--danger, #b42318); }
+.en .en-gaps { border-left: 4px solid var(--warning, #b54708); padding: 4px 12px; margin: 10px 0; background: var(--surface); }
+.en .en-ready { color: var(--success, #067647); font-weight: 600; }
+.en .en-kind { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.en .en-kind .en-days { width: 6em; }
+.en details > summary { cursor: pointer; margin: 6px 0; }
