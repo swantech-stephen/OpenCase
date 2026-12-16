@@ -97,6 +97,12 @@ window.openAiSettings = async function openAiSettings() {
           <datalist id="aiCheckList"></datalist>
         </label>
       </details>
+      <details id="aiLearn" class="ai-usage ai-learn">
+        <summary>Learn from my choices</summary>
+        <p class="panel-hint">Each time you accept or dismiss a suggestion from Find response or Check against filings, it's remembered with this case. The next request sends the closest answers you accepted as examples, and the ones you dismissed as mistakes to avoid. Small models get noticeably better with a few examples. Examples from one case never go with another case's requests.</p>
+        <label class="ai-auto-run"><input id="aiLearnOn" type="checkbox"> <span>Use my earlier choices as examples</span></label>
+        <div id="aiLearnBody">${learnFromChoicesHtml()}</div>
+      </details>
       <details id="aiUsage" class="ai-usage">
         <summary>Usage and cost</summary>
         <div id="aiUsageBody" class="ai-usage-body">${aiUsageHtml()}</div>
@@ -131,6 +137,13 @@ window.openAiSettings = async function openAiSettings() {
   const embedEl = $("aiEmbedModel");
   embedEl.value = (draft.config.lmstudio && draft.config.lmstudio.embedModel) || "";
   $("aiSecondOn").checked = !!(draft.config.lmstudio && draft.config.lmstudio.secondCheck === "on");
+  $("aiLearnOn").checked = learnFromChoicesOn();
+  $("aiLearnBody").addEventListener("click", e => {
+    if (!e.target.closest("#aiLearnForget")) return;
+    FeedbackMemory.clear(caseData);
+    saveCaseState();
+    $("aiLearnBody").innerHTML = learnFromChoicesHtml();
+  });
   $("aiCheckModel").value = (draft.config.lmstudio && draft.config.lmstudio.checkModel) || "";
   $("aiSecond").addEventListener("toggle", async () => {
     if (!$("aiSecond").open) return;
@@ -380,6 +393,7 @@ window.openAiSettings = async function openAiSettings() {
         readFields();
         draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim(), secondCheck: $("aiSecondOn").checked ? "on" : "off", checkModel: $("aiCheckModel").value.trim() };
         setAiAutoRun($("aiAutoRun").checked);
+        setLearnFromChoices($("aiLearnOn").checked);
         setOcrAuto($("ocrAuto").checked);
         const chosen = {};
         Object.keys(ChatAgent.DEFAULT_LIMITS).forEach(k => {

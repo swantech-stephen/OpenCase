@@ -452,6 +452,8 @@ import "./limitations.js";
 import "./open-limitations.js";
 import "./night-shift.js";
 import "./second-check.js";
+import "./feedback-memory.js";
+import "./learn-from-choices.js";
 import "./night-shift-run.js";
 import "./find-item-response.js";
 import "./list-order.js";

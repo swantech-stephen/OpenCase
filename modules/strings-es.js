@@ -1068,7 +1068,10 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Learn from my choices": "Aprender de mis decisiones",
+    "Use my earlier choices as examples": "Usar mis decisiones anteriores como ejemplos",
+    "Forget this case's choices": "Olvidar las decisiones de este caso"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
