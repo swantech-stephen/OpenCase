@@ -249,6 +249,9 @@
     // The bill of costs after judgment (bill-of-costs.js, #534)
     const costs = typeof module === "object" && module.exports ? require("./bill-of-costs") : self.BillOfCosts;
     if (costs && caseData.billOfCosts) costs.deadlineEntries(caseData).forEach(e => push(e));
+    // Motions to reconsider, for a new trial or for relief (reconsideration.js, #532)
+    const recon = typeof module === "object" && module.exports ? require("./reconsideration") : self.Reconsideration;
+    if (recon && caseData.reconsideration) recon.deadlineEntries(caseData).forEach(e => push(e));
     // The time limit to file each count (limitations.js, #449)
     const limitations = typeof module === "object" && module.exports ? require("./limitations") : self.Limitations;
     if (limitations && Array.isArray(caseData.counts) && caseData.counts.some(c => c && c.limitations)) limitations.deadlineEntries(caseData).forEach(e => push(e));
