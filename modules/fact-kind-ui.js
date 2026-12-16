@@ -71,6 +71,9 @@ window.atomizeTestimony = async function atomizeTestimony(index, { outside = fal
   const plaintiffIsUs = PartySide.ourSide(role) === "PLAINTIFF";
   const nameOf = us => String((us === plaintiffIsUs ? info.plaintiff : info.defendant) || "").replace(/["“][^"“”]*["”]/g, " ").split(/,|;|\b(?:a\.?\/?\s?k\.?\/?\s?a|f\.?\/?\s?k\.?\/?\s?a|d\.?\/?\s?b\.?\/?\s?a)\b\.?|\balso known as\b/i)[0].replace(/\s+/g, " ").trim();
   const text = String(item.event);
+  // The parties are "Plaintiff" and "Defendant" in the facts, as in a filed request for admission
+  const parties = [FactKind.party(info.plaintiff, "Plaintiff"), FactKind.party(info.defendant, "Defendant")].filter(Boolean);
+  const roleOf = us => { const side = us === plaintiffIsUs ? "Plaintiff" : "Defendant"; return parties.some(p => p.label === side) ? side : ""; };
   const parts = FactKind.parts(text);
   const known = (caseData.timeline || []).filter(t => t && t !== item && !FactKind.isTestimony(t)).map(t => t.event);
   atomizing.add(tid);
@@ -81,16 +84,16 @@ window.atomizeTestimony = async function atomizeTestimony(index, { outside = fal
     // splits and tightens the drafts. Both in one pool slot, and the parts side by side.
     const ask = (messages, title) => streamFetchJSON({ model: MODEL_NAME, temperature: 0.1, response_format: FactKind.SCHEMA, messages }, title);
     const replies = await Promise.all(parts.map((part, i) => {
-      const opts = { speaker: nameOf(ours), otherSide: nameOf(!ours), date: item.date, before: i ? parts[i - 1] : "", known };
+      const opts = { speaker: nameOf(ours), otherSide: nameOf(!ours), speakerRole: roleOf(ours), otherRole: roleOf(!ours), date: item.date, before: i ? parts[i - 1] : "", known };
       const run = async () => {
         const draft = await ask(FactKind.messages(part, opts), "Split testimony");
-        const drafts = FactKind.clean(draft, text);
+        const drafts = FactKind.clean(draft, text, [], { parties });
         const review = drafts.length ? FactKind.reviseMessages(part, drafts, opts) : null;
         if (!review) return draft;
         try {
           const final = await ask(review, "Tighten atomic facts");
           // The review stands only if it kept something that is really in the account
-          return FactKind.clean(final, text).length ? { facts: final.facts, gaps: [...(draft.gaps || []), ...(final.gaps || [])] } : draft;
+          return FactKind.clean(final, text, [], { parties }).length ? { facts: final.facts, gaps: [...(draft.gaps || []), ...(final.gaps || [])] } : draft;
         } catch { return draft; }
       };
       const job = window.agentPool ? agentPool.run(() => run(), { label: parts.length > 1 ? `${label} (${i + 1}/${parts.length})` : label, group: "atomize", outside }) : run();
@@ -98,14 +101,15 @@ window.atomizeTestimony = async function atomizeTestimony(index, { outside = fal
     }));
     const failed = replies.filter(x => x.error);
     if (failed.length === replies.length) throw failed[0].error;
-    const facts = FactKind.clean({ facts: replies.flatMap(x => (x.r && Array.isArray(x.r.facts) ? x.r.facts : [])) }, text, known);
+    const offered = replies.flatMap(x => (x.r && Array.isArray(x.r.facts) ? x.r.facts : []));
+    const facts = FactKind.clean({ facts: offered }, text, known, { parties });
     const gaps = FactKind.gapsOf(replies.map(x => x.r));
     // The entry may have moved while the AI worked; find it again by its id
     const now = (caseData.timeline || []).find(t => t && t.tid === tid);
     if (!now) return { error: "That testimony was removed while it was being split." };
     const added = FactKind.suggest(now, facts, gaps);
     saveCaseState();
-    return { suggested: added.length, facts: added, gaps, ...(failed.length ? { partsFailed: failed.length } : {}) };
+    return { suggested: added.length, facts: added, gaps, offered: offered.length, ...(failed.length ? { partsFailed: failed.length } : {}) };
   } catch (err) {
     return { error: `Couldn't split the testimony: ${err.message || err}` };
   } finally {
@@ -118,7 +122,9 @@ window.atomizeTestimony = async function atomizeTestimony(index, { outside = fal
 window.splitTestimony = async function splitTestimony(index) {
   const r = await atomizeTestimony(index);
   if (r.error) notify(r.error, "error");
-  else if (!r.suggested) notify("No new atomic facts found in that testimony.", "info");
+  else if (!r.suggested) notify(r.offered
+    ? `The AI drafted ${r.offered} fact${r.offered === 1 ? "" : "s"}, but none could be matched to the words of the testimony or all are already in the chronology. Press Split again, or try a larger model.`
+    : "No new atomic facts found in that testimony.", "info");
   else notify(`${r.suggested} atomic fact${r.suggested === 1 ? "" : "s"} suggested under the testimony${r.partsFailed ? ` (${r.partsFailed} part${r.partsFailed === 1 ? "" : "s"} couldn't be read; press Split again)` : ""}.`, "success");
 };
 
