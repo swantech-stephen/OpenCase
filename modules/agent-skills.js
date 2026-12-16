@@ -221,6 +221,10 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "exhibit-objections", group: "At trial", label: "Objections to their exhibits", tools: ["exhibit_objections", "set_exhibit_objection"],
+      description: "Goes through the other side's exhibit list: what could be objected to on each (authentication, hearsay, not produced in discovery…), with the rule and a reason.",
+      prompt: "Go through their exhibit list with exhibit_objections and tell me, for each exhibit, the objections worth considering and why. Don't tick any I haven't agreed to." },
+
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

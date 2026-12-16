@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Objections to their exhibits": "Objeciones a sus pruebas",
+    "Plan objections to each of their exhibits and draft them": "Planifique objeciones a cada una de sus pruebas y redáctelas",
     "Respond to their motion": "Responder a su moción",
     "Answer their motion argument by argument, with the response deadline": "Responda a su moción argumento por argumento, con el plazo de respuesta",
     "Draft the response": "Redactar la respuesta",
