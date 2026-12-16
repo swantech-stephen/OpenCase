@@ -31,6 +31,8 @@
   const STOP = new Set("the and that this with from your you for have has was were are any all each which what when where their there them they shall state identify describe please document documents request admit".split(" "));
 
   const str = (v) => String(v == null ? "" : v).trim();
+  // true, "true", "yes" (a small model may write a yes/no as text; "false" must stay false)
+  const yes = (v) => v === true || /^(true|yes|y|1)$/i.test(String(v == null ? "" : v).trim());
   const words = (text) => (str(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter(w => !STOP.has(w));
 
   /** The list key, text and status values for a kind ("admissions" are chronology items). */
@@ -270,7 +272,7 @@
     if (!r || typeof r !== "object") return { found: false, reason: "The AI gave no answer." };
     const response = str(r.response);
     const reason = str(r.reason).slice(0, 300);
-    if (!r.found || !response) return { found: false, reason: reason || "No response to this request was found." };
+    if (!yes(r.found) || !response) return { found: false, reason: reason || "No response to this request was found." };
     const label = pages.map(p => p.label).find(l => l.toLowerCase() === str(r.page).toLowerCase()) || "";
     const statuses = kindInfo(kind).statuses;
     let status = statuses.find(s => s.toLowerCase() === str(r.status).toLowerCase());
