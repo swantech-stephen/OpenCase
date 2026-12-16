@@ -1074,7 +1074,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Enforce a court order": "Hacer cumplir una orden judicial",
+    "They aren't following an order: log it, then a motion to enforce or for contempt": "No cumplen una orden: regístrelo y luego una moción para hacerla cumplir o por desacato",
+    "When the other side ignores a court order: lists what it required, logs what they didn't do with the proof, and drafts a motion to enforce or for contempt with a proposed order.": "Cuando la otra parte no cumple una orden judicial: enumera lo que exigía, registra lo que no hicieron con las pruebas y redacta una moción para hacerla cumplir o por desacato, con una propuesta de orden.",
+    "They haven't done what the court ordered in [the order]. Help me log it and draft a motion to enforce.": "No han hecho lo que el tribunal ordenó en [la orden]. Ayúdame a registrarlo y a redactar una moción para hacerla cumplir.",
+    "Draft the motion and proposed order": "Redactar la moción y la propuesta de orden",
+    "Add the order": "Agregar la orden",
+    "Log it": "Registrarlo",
+    "Stop tracking this order": "Dejar de seguir esta orden"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
