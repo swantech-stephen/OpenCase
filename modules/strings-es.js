@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Collect a judgment": "Cobrar una sentencia",
+    "Balance with interest and payments; liens, garnishment, renewal": "Saldo con intereses y pagos; gravámenes, embargo, renovación",
     "Public records requests": "Solicitudes de registros públicos",
     "FOIA and open-records requests to police and agencies": "Solicitudes FOIA y de registros públicos a la policía y agencias",
     "Amend a pleading": "Enmendar un escrito",
