@@ -1262,7 +1262,15 @@
     "Check it": "Revisarla",
     "Designated documents": "Documentos designados",
     "Mark as designated by them": "Marcar como designado por ellos",
-    "Filing under seal": "Presentación bajo sello"
+    "Filing under seal": "Presentación bajo sello",
+    "Rule 11 check": "Revisión de la Regla 11",
+    "Rule 11 and frivolous filings": "Regla 11 y escritos frívolos",
+    "Safe-harbor letter, then the motion if they don't withdraw": "Carta de puerto seguro y luego la moción si no lo retiran",
+    "New notice about their filing": "Nuevo aviso sobre su escrito",
+    "Add notice": "Añadir aviso",
+    "Served today": "Notificado hoy",
+    "Draft the motion": "Redactar la moción",
+    "They withdrew it": "Lo retiraron"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
