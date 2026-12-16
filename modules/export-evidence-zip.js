@@ -543,8 +543,10 @@ window.stampOriginalPdf = async function stampOriginalPdf(bytes, stamps) {
     const doc = await PDFDocument.load(bytes);
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const size = ProductionExport.STAMP_SIZE;
-    doc.getPages().forEach((page, i) => {
-      const text = ProductionExport.latin1(stamps[i] || "");
+    // stamps: an array (index i is page i + 1's stamp) or a function (index, pageCount) => stamp
+    const all = doc.getPages();
+    all.forEach((page, i) => {
+      const text = ProductionExport.latin1((typeof stamps === "function" ? stamps(i, all.length) : stamps[i]) || "");
       if (!text) return;
       const { x: left, y: bottom, width } = page.getCropBox();
       const w = font.widthOfTextAtSize(text, size) + 8;

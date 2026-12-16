@@ -244,6 +244,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "exhibit-stickers", group: "At trial", label: "Mark the trial exhibits", tools: ["exhibit_stickers"],
+      description: "Prints exhibit stickers (P-1 with the case number) for a label sheet, and downloads each trial exhibit stamped with its number.",
+      prompt: "Mark my trial exhibits: list them with exhibit_stickers, then print the stickers (two per exhibit) and download the stamped copies with page numbers." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
