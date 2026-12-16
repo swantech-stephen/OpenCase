@@ -246,6 +246,9 @@
     // Responses to amended pleadings (amend-pleading.js)
     const amend = typeof module === "object" && module.exports ? require("./amend-pleading") : self.AmendPleading;
     if (amend && Array.isArray(caseData.amendments) && caseData.amendments.length) amend.deadlineEntries(caseData).forEach(e => push(e));
+    // The bill of costs after judgment (bill-of-costs.js, #534)
+    const costs = typeof module === "object" && module.exports ? require("./bill-of-costs") : self.BillOfCosts;
+    if (costs && caseData.billOfCosts) costs.deadlineEntries(caseData).forEach(e => push(e));
     // The time limit to file each count (limitations.js, #449)
     const limitations = typeof module === "object" && module.exports ? require("./limitations") : self.Limitations;
     if (limitations && Array.isArray(caseData.counts) && caseData.counts.some(c => c && c.limitations)) limitations.deadlineEntries(caseData).forEach(e => push(e));

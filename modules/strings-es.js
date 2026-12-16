@@ -1326,7 +1326,13 @@
     "Draft notice of the filing": "Redactar el aviso de la presentación",
     "Proof of claim checklist": "Lista para la prueba de reclamo",
     "Record the stay ended": "Registrar el fin de la suspensión",
-    "Deadlines moved after the stay": "Plazos movidos después de la suspensión"
+    "Deadlines moved after the stay": "Plazos movidos después de la suspensión",
+    "Bill of costs": "Cuenta de costas",
+    "After winning: claim filing, service and transcript costs on time": "Después de ganar: reclamar a tiempo las costas de presentación, notificación y transcripciones",
+    "Draft the bill of costs": "Redactar la cuenta de costas",
+    "Usually allowed": "Normalmente permitido",
+    "Usually not": "Normalmente no",
+    "Missing": "Falta"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
