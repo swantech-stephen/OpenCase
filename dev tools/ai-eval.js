@@ -18,6 +18,7 @@ const DemoCases = require("../modules/demo-cases");
 const CaseDocs = require("../modules/case-documents");
 const ResponseFinder = require("../modules/response-finder");
 const FilingCheck = require("../modules/filing-check");
+const SecondCheck = require("../modules/second-check");
 const BriefBreakdown = require("../modules/brief-breakdown");
 const MotionBuilder = require("../modules/motion-builder");
 const MockTrial = require("../modules/mock-trial");
@@ -245,7 +246,7 @@ const TASKS = [
         ["interrogatories", 0, { found: true, response: "John Roofer, on April 9, and Amy Adjuster of Peach State Insurance, on April 20.", status: "Answered", page: "Defendant's Responses, Pg 3" }],
         ["documentRequests", 0, { found: false, response: "", status: "Pending", page: "" }],
       ];
-      let score = 0, total = 0;
+      let score = 0, total = 0, agree = 0;
       const misses = [];
       for (const [kind, index, want] of cases) {
         const pages = ResponseFinder.candidatePages(c, kind, index);
@@ -253,6 +254,8 @@ const TASKS = [
         const raw = await ask(ResponseFinder.buildMessages(c, kind, index, pages), ResponseFinder.buildSchema(kind), mock);
         const got = ResponseFinder.normalizeReply(raw, kind, pages);
         const name = `${kind} ${index + 1}`;
+        // Agreement as Second reading counts it (#453): would this reading be "Confirmed" against the right one?
+        if (SecondCheck.compare(got, want).agree) agree++;
         total += 1;
         if (!want.found) {
           if (got.found) misses.push(`${name}: has no response, but the model gave "${got.response.slice(0, 60)}"`); else score++;
@@ -266,7 +269,7 @@ const TASKS = [
         if (ResponseFinder.locateQuote(pages, got.response, got.page) === want.page) score++; else misses.push(`${name}: quote is not on ${want.page}`);
         if (/^Denied\.?$/i.test(got.response) && kind === "admissions" && index === 0) misses.push(`${name}: took our own response`);
       }
-      return { score, total, misses };
+      return { score, total, misses, agree, checked: cases.length };
     },
   },
   // --- Check against filings: fixes only from quotes on the page, and nothing to fix when it already matches ----
@@ -421,6 +424,7 @@ async function main() {
   for (const r of rows) {
     const f = features[r.feature] || (features[r.feature] = { score: 0, total: 0, seconds: 0, calls: 0, badJson: 0 });
     f.score += r.score; f.total += r.total; f.seconds += r.seconds; f.calls += r.calls; f.badJson += r.badJson || 0;
+    if (r.checked) { f.agree = (f.agree || 0) + (r.agree || 0); f.checked = (f.checked || 0) + r.checked; }
   }
   console.log(`\nBy feature:\n${Object.entries(features).map(([name, f]) => `  ${name}: ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%), ${(f.seconds / Math.max(1, f.calls)).toFixed(1)}s per call`).join("\n")}`);
   console.log(`\nOverall ${score}/${total}.`);
@@ -437,9 +441,9 @@ async function main() {
     "",
     "## By feature",
     "",
-    "| Feature | Score | Seconds per call | Replies that weren't JSON |",
-    "|---|---|---|---|",
-    ...Object.entries(features).map(([name, f]) => `| ${name} | ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%) | ${(f.seconds / Math.max(1, f.calls)).toFixed(1)} | ${f.badJson} |`),
+    "| Feature | Score | Agrees with the right reading | Seconds per call | Replies that weren't JSON |",
+    "|---|---|---|---|---|",
+    ...Object.entries(features).map(([name, f]) => `| ${name} | ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%) | ${f.checked ? `${f.agree}/${f.checked} (${Math.round((100 * f.agree) / f.checked)}%)` : "n/a"} | ${(f.seconds / Math.max(1, f.calls)).toFixed(1)} | ${f.badJson} |`),
     "",
     "## What each task checks",
     "",
