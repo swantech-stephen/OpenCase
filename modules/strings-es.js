@@ -1069,7 +1069,16 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Protective order": "Orden de protección",
+    "Confidentiality order, designations, filing under seal": "Orden de confidencialidad, designaciones, presentación bajo sello",
+    "Draft a stipulated order": "Redactar una orden acordada",
+    "Draft the order": "Redactar la orden",
+    "Check their proposed order": "Revisar la orden que proponen",
+    "Check it": "Revisarla",
+    "Designated documents": "Documentos designados",
+    "Mark as designated by them": "Marcar como designado por ellos",
+    "Filing under seal": "Presentación bajo sello"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
