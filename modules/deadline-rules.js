@@ -237,6 +237,10 @@
     const experts = typeof module === "object" && module.exports ? require("./experts") : self.Experts;
     if (experts && caseData.expertDeadlines) experts.deadlineEntries(caseData).forEach(e => push({ servedOn: "", method: "", ...e }));
 
+    // Responses to amended pleadings (amend-pleading.js)
+    const amend = typeof module === "object" && module.exports ? require("./amend-pleading") : self.AmendPleading;
+    if (amend && Array.isArray(caseData.amendments) && caseData.amendments.length) amend.deadlineEntries(caseData).forEach(e => push(e));
+
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 
