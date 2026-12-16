@@ -113,5 +113,20 @@
   /** Whether a fix still waits for the person to pick between two readings (so "Accept all" leaves it) */
   const unsettled = f => Boolean(f && f.check && !f.check.agreed && !f.check.failed && !f.check.picked);
 
-  return { settings, overlap, compare, record, useOther, checkAnswer, checkFindings, useOtherFinding, unsettled };
+  /**
+   * A discovery document read twice: puts `check` on each request of the first reading, comparing its wording and
+   * response with the second reading's request of the same kind and number. Items are { kind, number, text, response, page }.
+   */
+  function checkItems(first, second, { model = "" } = {}) {
+    const asReading = it => ({ found: true, status: "", response: `${str(it.text)} ${str(it.response)}`, page: it.page ? `Pg ${it.page}` : "" });
+    (first || []).forEach(it => {
+      const other = (second || []).find(o => o.kind === it.kind && String(o.number) === String(it.number));
+      const c = record(asReading(it), other ? asReading(other) : { found: false, reason: "The second reading didn't find this request." }, { model });
+      if (!c.agreed && other) c.other = { found: true, text: str(other.text), response: str(other.response), page: other.page ? `Pg ${other.page}` : "" };
+      it.check = c;
+    });
+    return first;
+  }
+
+  return { settings, overlap, compare, record, useOther, checkAnswer, checkFindings, useOtherFinding, unsettled, checkItems };
 });

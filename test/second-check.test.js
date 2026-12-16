@@ -101,3 +101,25 @@ test("filing-check fixes read twice: agreement, disagreement, picking the second
   SecondCheck.checkFindings(none, [], {});
   assert.match(none[0].check.why, /no response|found nothing/i);
 });
+
+test("a discovery document read twice: same request agrees, different wording or a missing one doesn't", () => {
+  const first = [
+    { kind: "interrogatories", number: 1, text: "Identify every person who inspected the roof.", response: "John Roofer.", page: 1 },
+    { kind: "interrogatories", number: 2, text: "State the date of the leak.", response: "April 3.", page: 1 },
+    { kind: "admissions", number: 1, text: "Admit the gutters were clogged.", response: "", page: 2 }
+  ];
+  const second = [
+    { kind: "interrogatories", number: 1, text: "Identify every person who inspected the roof.", response: "John Roofer.", page: 1 },
+    { kind: "interrogatories", number: 2, text: "State every date the roof leaked and who saw it.", response: "Unknown at this time.", page: 1 }
+  ];
+  SecondCheck.checkItems(first, second, { model: "checker" });
+  assert.equal(first[0].check.agreed, true);
+  assert.equal(first[1].check.agreed, false);
+  assert.equal(first[1].check.other.text, "State every date the roof leaked and who saw it.");
+  assert.equal(first[1].check.other.response, "Unknown at this time.");
+  assert.equal(first[2].check.agreed, false);
+  assert.match(first[2].check.why, /second reading found no response|didn't/);
+  const DI = require("../modules/discovery-ingest");
+  const props = DI.toProposals(first.map(it => ({ ...it, textFound: true })), { interrogatories: [], documentRequests: [], timeline: [], partyRole: "PLAINTIFF" }, "DEFENDANT");
+  assert.deepEqual(props.map(p => p.selected), [true, false, false]);
+});
