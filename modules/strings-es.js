@@ -1064,7 +1064,30 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Take a deposition": "Tomar una declaración (deposición)",
+    "The notice, the checklist and the date on the calendar": "El aviso, la lista de pasos y la fecha en el calendario",
+    "Plan depositions": "Planear deposiciones",
+    "Suggests who to depose and why, adds each with its date, place and topics, drafts the Notice of Deposition, and lists what each still needs (a subpoena, the court reporter, notice time).": "Sugiere a quién tomar declaración y por qué, agrega cada una con su fecha, lugar y temas, redacta el aviso de deposición y muestra lo que falta en cada una (una citación, el taquígrafo, el plazo del aviso).",
+    "New deposition": "Nueva deposición",
+    "Who": "Quién",
+    "Who they are": "Quiénes son",
+    "Draft the notice": "Redactar el aviso",
+    "Add deposition": "Agregar deposición",
+    "Notice served": "Aviso entregado",
+    "Reporter": "Taquígrafo",
+    "A witness outside the case": "Un testigo fuera del caso",
+    "A company or agency": "Una empresa o agencia",
+    "By video (remote)": "Por video (a distancia)",
+    "Place or video link": "Lugar o enlace de video",
+    "Recorded by": "Grabada por",
+    "Time": "Hora",
+    "Topics, one per line": "Temas, uno por línea",
+    "Documents to bring, one per line (optional)": "Documentos que debe traer, uno por línea (opcional)",
+    "Planned": "Planeada",
+    "Noticed": "Avisada",
+    "Taken": "Tomada",
+    "Cancelled": "Cancelada"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

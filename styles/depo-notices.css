@@ -1,0 +1,17 @@
+/* Take a deposition (depo-notices.js) */
+.depo-notices { display: grid; gap: 12px; max-width: 660px; }
+.depo-notices .dn-intro { margin: 0; }
+.depo-notices .dn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.depo-notices .dn-list > li { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
+.depo-notices .dn-meta { color: var(--text-muted, var(--text)); }
+.depo-notices .dn-check { list-style: none; margin: 0; padding: 0; font-size: 0.92em; display: grid; gap: 2px; }
+.depo-notices .dn-check li.ok span { color: var(--success, #067647); }
+.depo-notices .dn-check li.todo span { color: var(--danger, #b42318); }
+.depo-notices .dn-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.depo-notices .dn-row-actions label { display: inline-flex; gap: 4px; align-items: center; }
+.depo-notices .dn-form { border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 8px; padding: 10px 12px; }
+.depo-notices .dn-form > label { display: grid; gap: 4px; }
+.depo-notices .dn-form input:not([type="checkbox"]), .depo-notices .dn-form select, .depo-notices .dn-form textarea { width: 100%; box-sizing: border-box; min-width: 0; }
+.depo-notices .dn-form label:has(> input[type="checkbox"]) { display: flex; gap: 6px; align-items: center; }
+.depo-notices .dn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.depo-notices .dn-two label { display: grid; gap: 4px; }
