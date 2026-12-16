@@ -530,7 +530,8 @@
         page: entry.page,
         quoteFound: entry.quoteFound !== false,
         alternatives: (entry.alternatives || []).map(alt => ({ status: alt.status, quote: alt.quote, page: alt.page })),
-        overwrites: fromStatus !== "Pending" && fromStatus !== entry.status
+        overwrites: fromStatus !== "Pending" && fromStatus !== entry.status,
+        ...(entry.check ? { check: entry.check } : {})
       });
     });
 
@@ -556,7 +557,8 @@
           page: entry.page,
           quoteFound: entry.quoteFound !== false,
           alternatives: [],
-          overwrites: fromAnswer !== ""
+          overwrites: fromAnswer !== "",
+          ...(entry.check ? { check: entry.check } : {})
         });
       });
 
@@ -625,6 +627,23 @@
    * returns the checked, merged result. A chunk that fails is recorded in `failures`; the others still count.
    * `onProgress(done, total)` is called after each chunk.
    */
+  /**
+   * A timeline change after the person picks the second reading (#453): its position, quote and page become the
+   * change, and the first reading is kept under `check.other`. Counts and changes without a second reading stay.
+   */
+  function useOtherReading(change) {
+    const c = change && change.check;
+    if (!change || change.kind !== "timeline" || !c || !c.other || !c.other.found || c.picked) return change;
+    const pageNum = Number((str(c.other.page).match(/pg\.?\s*(\d+)/i) || [])[1]) || null;
+    const entry = { status: c.other.status, quote: c.other.response, page: pageNum };
+    return {
+      ...change, toStatus: entry.status, quote: entry.quote, page: entry.page, quoteFound: true, alternatives: [],
+      toResponse: mergeNote(change.fromResponse, responseNote(entry)),
+      overwrites: change.fromStatus !== "Pending" && change.fromStatus !== entry.status,
+      check: { ...c, picked: true, other: { found: true, status: change.toStatus, response: str(change.quote), page: change.page ? `Answer, Pg ${change.page}` : "Answer" } }
+    };
+  }
+
   async function readAnswer({ jurisdiction, pages, timeline, counts, includeCounts = true, include, ask, maxChars, onProgress, paragraphOf }) {
     const tRefs = timelineRefs(timeline, include);
     // Facts without their own complaint paragraph can still be linked to one (by wording, from the complaint)
@@ -680,6 +699,6 @@
     timelineRefs, countRefs, buildSchema, buildMessages,
     normalizeResult, mergeResults, locateQuote, verifyQuotes,
     responseNote, mergeNote, proposeChanges, applyChanges, readAnswer,
-    paragraphRefs, classifyResponse, paragraphResponses
+    paragraphRefs, classifyResponse, paragraphResponses, useOtherReading
   };
 });

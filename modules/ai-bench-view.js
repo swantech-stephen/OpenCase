@@ -11,9 +11,9 @@ window.renderAiBenchSuggestions = async function renderAiBenchSuggestions(el, on
   } catch { data = null; }
   if (!data || !Array.isArray(data.features) || !data.features.length) { el.innerHTML = none; return; }
   const providerName = (p) => (window.AIProviders && AIProviders.PROVIDERS && AIProviders.PROVIDERS[p] && AIProviders.PROVIDERS[p].label) || p;
-  const pct = (t) => `${t.pct}%${t.perCall != null ? `, ${t.perCall}s per call` : ""}`;
+  const pct = (t) => `${t.pct}%${t.agreePct != null ? `, agrees ${t.agreePct}%` : ""}${t.perCall != null ? `, ${t.perCall}s per call` : ""}`;
   el.innerHTML = `
-    <p class="panel-hint">From ${data.runs} test bench run${data.runs === 1 ? "" : "s"} on this computer. Scores are on fictional test cases; they show how carefully a model follows instructions, not that its work on your case is right, so check what the AI suggests.</p>
+    <p class="panel-hint">From ${data.runs} test bench run${data.runs === 1 ? "" : "s"} on this computer. Scores are on fictional test cases; they show how carefully a model follows instructions, not that its work on your case is right, so check what the AI suggests. "Agrees" is how often its reading matched the right one the way Second reading compares them; a model that agrees often makes a good checking model.</p>
     <table class="ai-bench-table">
       <thead><tr><th scope="col">Feature</th><th scope="col">Best tested model</th><th scope="col">Others tried</th><th scope="col"><span class="visually-hidden">Use</span></th></tr></thead>
       <tbody>${data.features.map((f, i) => `

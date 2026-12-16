@@ -20,3 +20,10 @@ test("each feature's best model: highest score, then fastest; a model's latest r
   assert.ok(!by.Bad);
   assert.deepEqual(AIBench.suggest(undefined), { features: [], runs: 0 });
 });
+
+test("the agreement rate (Second reading's comparison) is reported when the run measured it", () => {
+  const out = AIBench.suggest([{ at: "2026-12-05", model: "m", features: { "Find response": { score: 8, total: 10, agree: 3, checked: 4, seconds: 4, calls: 4 }, "Ingest": { score: 1, total: 1 } } }]);
+  const by = Object.fromEntries(out.features.map(f => [f.feature, f]));
+  assert.equal(by["Find response"].best.agreePct, 75);
+  assert.equal(by.Ingest.best.agreePct, null);
+});
