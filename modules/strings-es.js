@@ -1064,7 +1064,24 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Ask for more time": "Pedir más tiempo",
+    "An extension of a deadline or a hearing moved, with the motion and proposed order": "Una prórroga de un plazo o el cambio de fecha de una audiencia, con la moción y la orden propuesta",
+    "Lists your open deadlines and hearings, and drafts a motion for an extension or a continuance with a proposed order, and the letter asking the other side to agree.": "Muestra sus plazos y audiencias pendientes, y redacta una moción de prórroga o de aplazamiento con una orden propuesta, y la carta que pide a la otra parte que esté de acuerdo.",
+    "Ask them to agree": "Pedirles que estén de acuerdo",
+    "Draft the motion": "Redactar la moción",
+    "Move the date": "Cambiar la fecha",
+    "Which date": "Qué fecha",
+    "New date you ask for": "Nueva fecha que pide",
+    "Why you need it": "Por qué la necesita",
+    "New request": "Nueva solicitud",
+    "Not asked yet": "Aún no se ha preguntado",
+    "Asked, waiting": "Preguntado, esperando",
+    "They agree": "Están de acuerdo",
+    "They oppose": "Se oponen",
+    "No reply": "Sin respuesta",
+    "Granted to": "Concedida hasta",
+    "They": "Ellos"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
