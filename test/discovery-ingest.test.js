@@ -489,3 +489,11 @@ test("a reply that names kinds and numbers loosely still reads every request", (
   assert.deepEqual(out.items.map(i => [i.kind, i.number]), [["admissions", 3], ["interrogatories", 4], ["documentRequests", 5]]);
   assert.deepEqual(D.normalizeReply(JSON.stringify(reply), pages).items.length, 3, "a reply still in text form is read");
 });
+
+test("a reply wrapped in prose and a code fence, with a trailing comma, is read", () => {
+  const fence = o => "Sure! Here is the JSON:\n```json\n" + JSON.stringify(o, null, 2).replace(/\n}$/, ",\n}") + "\n```";
+  const pages = [{ page: 1, text: "REQUEST NO. 1: Admit that you received the notice dated July 15, 2026. RESPONSE: Denied." }];
+  const out = D.normalizeReply(fence({ servedBy: "PLAINTIFF", items: [{ kind: "admission", number: 1, text: "Admit that you received the notice dated July 15, 2026.", response: "Denied.", page: "Page 1" }] }), pages);
+  assert.equal(out.items.length, 1);
+  assert.equal(out.items[0].page, 1);
+});

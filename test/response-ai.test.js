@@ -224,3 +224,10 @@ test("a proposal numbered 'No. 2' or with a status worded 'Denies' is still read
   ] }), { kind: "admissions", ctx, list });
   assert.deepEqual(result.items.map(i => [i.number, i.status]), [[1, "Admitted"], [2, "Denied"], [3, "Objection"]]);
 });
+
+test("a reply wrapped in prose and a code fence is read", () => {
+  const fence = o => "Sure! Here is the JSON:\n```json\n" + JSON.stringify(o, null, 2).replace(/\n}$/, ",\n}") + "\n```";
+  const ctx = A.buildContext(sampleCase());
+  const list = [{ number: 1, index: 1, text: "Who saw you?" }];
+  assert.equal(A.normalizeReply(fence(reply(rog(1))), { kind: "interrogatories", ctx, list }).items.length, 1);
+});

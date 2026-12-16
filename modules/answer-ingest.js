@@ -376,7 +376,8 @@
    */
   function normalizeResult(raw, { tRefs, cRefs }) {
     const result = { timeline: [], counts: [], generalDefenses: [] };
-    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
+    // A small model may wrap its JSON in a code fence or prose, or leave a trailing comma
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = (function (t) { const r = (typeof module === "object" && module.exports ? require("./model-json") : self.ModelJSON).read(t); return r && r.value && typeof r.value === "object" ? r.value : null; })(raw); } }
     if (!raw || typeof raw !== "object") return result;
 
     const tNumbers = new Set(tRefs.map(ref => ref.number));

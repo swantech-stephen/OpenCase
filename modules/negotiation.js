@@ -136,7 +136,8 @@
   /** A reply from the model -> { reply, offer (cents or null), outcome } */
   function normalizeReply(raw) {
     let r = raw;
-    if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = null; } }
+    // A small model may wrap its JSON in a code fence or prose, or leave a trailing comma
+    if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = (function (t) { const r = (typeof module === "object" && module.exports ? require("./model-json") : self.ModelJSON).read(t); return r && r.value && typeof r.value === "object" ? r.value : null; })(r); } }
     r = r && typeof r === "object" ? r : {};
     // 25000, "25000", "$25,000", "$25,000.50", "25k", "$1.5 million"
     const m = /(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|mm|million)?\b/i.exec(str(r.offer));

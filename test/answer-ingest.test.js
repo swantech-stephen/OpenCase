@@ -528,3 +528,11 @@ test("normalizeResult reads paragraph numbers and statuses a small model words l
   assert.deepEqual(result.timeline.map(t => [t.number, t.status, t.page]), [[1, "Admitted", 1], [2, "Denied", 2], [4, "Objection", 3]],
     "a mixed answer isn't guessed at");
 });
+
+test("normalizeResult reads a reply wrapped in prose and a code fence", () => {
+  const fence = o => "Sure! Here is the JSON:\n```json\n" + JSON.stringify(o, null, 2).replace(/\n}$/, ",\n}") + "\n```";
+  const caseData = sampleCase();
+  const refs = { tRefs: AI.timelineRefs(caseData.timeline), cRefs: AI.countRefs(caseData.counts) };
+  const out = AI.normalizeResult(fence({ timeline: [{ number: 1, status: "Admitted", quote: "q1", page: 1 }], counts: [] }), refs);
+  assert.deepEqual(out.timeline.map(t => t.number), [1]);
+});
