@@ -209,7 +209,8 @@
   function normalizeReply(raw, { kind, ctx, list }) {
     const allowed = statusesFor(kind);
     const result = { items: [], skipped: 0 };
-    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
+    // A small model may wrap its JSON in a code fence or prose, or leave a trailing comma
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = (function (t) { const r = (typeof module === "object" && module.exports ? require("./model-json") : self.ModelJSON).read(t); return r && r.value && typeof r.value === "object" ? r.value : null; })(raw); } }
     const entries = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : [];
     const seen = new Set();
     // "Admitted", "admit", "Admits"; "Objects", "objection"; "Answer"

@@ -72,3 +72,10 @@ test("an offer written in millions is read as millions", () => {
   assert.equal(N.normalizeReply({ reply: "x", offer: "2M", outcome: "continue" }).offer, 200000000);
   assert.equal(N.normalizeReply({ reply: "x", offer: "25k", outcome: "continue" }).offer, 2500000);
 });
+
+test("a reply wrapped in prose and a code fence is read", () => {
+  const fence = o => "Sure! Here is the JSON:\n```json\n" + JSON.stringify(o, null, 2).replace(/\n}$/, ",\n}") + "\n```";
+  const r = N.normalizeReply(fence({ reply: "We can do ten.", offer: 10000, outcome: "continue" }));
+  assert.equal(r.reply, "We can do ten.");
+  assert.equal(r.offer, 1000000);
+});
