@@ -139,6 +139,9 @@
       description: "Ingests the complaint into facts and counts, then reads the answer against them; you review each step.",
       prompt: "Ingest the complaint, then read the answer, and tell me which facts were admitted, which were denied and which are still pending." },
 
+    { id: "limitations", group: "Review the case", label: "Time limits to file", tools: ["limitations_check"],
+      description: "Shows the period listed for each claim in your jurisdiction, with the statute, the last day to file counted from when it arose, and what can move that date.",
+      prompt: "Use limitations_check to show the time limit to file each of my claims. Ask me when each one arose if it isn't recorded, and list what I should look into." },
     { id: "check-filings", group: "Discovery", label: "Check against the filings", chip: true, tools: ["check_filings"],
       description: "Compares every request, response and complaint fact with the filed documents and asks you about anything that doesn't match or make sense.",
       prompt: "Check the case against the filed documents. Tell me what doesn't match, ask me about anything that doesn't make sense, and don't change anything until I say so." },
