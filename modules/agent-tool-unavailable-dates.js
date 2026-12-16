@@ -18,7 +18,7 @@ AgentTools.register({
 
 AgentTools.register({
   name: "add_unavailable_dates",
-  description: "Add a date or range I can't make (unavailable, away, work, travel, medical) so hearings, depositions and deadlines on it are flagged. Or remove one by id.",
+  description: "Mark a date or range I can't make (unavailable, out of town, away, work, travel, medical) so hearings, depositions and deadlines on it are flagged. Or remove one by id.",
   parameters: { type: "object", properties: {
     from: { type: "string", description: "First day, YYYY-MM-DD" },
     to: { type: "string", description: "Last day, YYYY-MM-DD (same as from for one day)" },
