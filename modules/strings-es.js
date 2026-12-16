@@ -1283,7 +1283,14 @@
     "Lost evidence (spoliation)": "Pruebas perdidas (expoliación)",
     "What they were asked to keep and didn't; the motion or jury instruction": "Lo que se les pidió conservar y no conservaron; la moción o la instrucción al jurado",
     "Draft the jury instruction": "Redactar la instrucción al jurado",
-    "Ask the court for": "Pedir al tribunal"
+    "Ask the court for": "Pedir al tribunal",
+    "Judicial notice": "Conocimiento judicial",
+    "Prove court records, weather and map facts without a witness": "Probar registros judiciales, clima y mapas sin testigo",
+    "Use for a fact": "Usar para un hecho",
+    "Add the fact": "Añadir el hecho",
+    "Draft the request": "Redactar la solicitud",
+    "Facts to ask about": "Hechos a solicitar",
+    "Sources in your case": "Fuentes en su caso"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
