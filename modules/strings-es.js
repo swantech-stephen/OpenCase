@@ -1340,7 +1340,15 @@
     "Draft the motion": "Redactar la moción",
     "Draft a proposed order": "Redactar una orden propuesta",
     "Grounds": "Motivos",
-    "Ready to draft.": "Listo para redactar."
+    "Ready to draft.": "Listo para redactar.",
+    "Motions in limine": "Mociones in limine",
+    "Before trial: ask the judge to keep evidence out, or let it in": "Antes del juicio: pedir al juez que excluya pruebas o que las admita",
+    "Found in the case": "Encontrado en el caso",
+    "Add a topic": "Agregar un tema",
+    "Add topic": "Agregar tema",
+    "Topics": "Temas",
+    "Print the rulings": "Imprimir las decisiones",
+    "Discovery closed on": "El descubrimiento cerró el"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
