@@ -48,6 +48,10 @@
       const ps = ex.phoneSource;
       push(ps.at, "Taken from a phone (Search a phone)", [ps.where, ps.path ? `file ${ps.path}` : "", ps.reason ? `found because: ${ps.reason}` : ""].filter(Boolean).join(" · "), ps.sha256);
     }
+    if (ex && ex.recordsRequest) {
+      const rr = ex.recordsRequest;
+      push(rr.at, "Received from a public agency (records request)", [rr.agency, `request ${rr.id}`, rr.sentOn ? `sent ${rr.sentOn}` : "", rr.law ? `under ${rr.law}` : ""].filter(Boolean).join(" · "), rr.sha256);
+    }
     if (ex && Array.isArray(ex.emailAttachments) && ex.emailAttachments.length) push(originalsOf(ex)[0] && originalsOf(ex)[0].uploadedAt, "Email attachments saved as their own exhibits", `${ex.emailAttachments.length} attachment${ex.emailAttachments.length === 1 ? "" : "s"}`);
     (ex && ex.forensics || []).forEach(f => push(f.at, "Forensic check of the file", `page ${Number(f.page) + 1}${(f.warnings || []).length ? `, ${f.warnings.length} warning${f.warnings.length === 1 ? "" : "s"}` : ", no warnings"}`, f.sha256));
     const key = keyOf(ex);

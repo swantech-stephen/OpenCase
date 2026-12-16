@@ -673,7 +673,63 @@
     { id: "good-faith-letter", title: "Good Faith Letter (USCR 6.4)", handler: "generateGoodFaithLetter", description: "Conferral letter about overdue discovery responses." }
   ].map(t => ({ ...t, phase: "discovery", format: "existing", needs: [], inputs: [], ai: null, sections: [] }));
 
-  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting, certificateOfService];
+  // Initial disclosures (issue #457): built from People, the exhibits, the damages calculator and the insurance the
+  // person types. generate-court-document.js puts InitialDisclosures.build(caseData) in data.disclosures.
+  const disclosureMoney = cents => `$${(Math.abs(Number(cents) || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const initialDisclosures = {
+    id: "initial-disclosures",
+    phase: "discovery",
+    title: "Initial Disclosures",
+    description: "People with information, documents by category, a damages computation and insurance, drafted from the case. Later additions raise a reminder to supplement.",
+    format: "filing",
+    certificateOfService: true,
+    needs: ["caseNumber"],
+    inputs: [
+      { id: "insurance", label: "Insurance that may cover a judgment (company, policy number, limits)", multiline: true, prefill: "disclosures.insurance", hint: "Leave blank if none; it's kept with the case for next time" }
+    ],
+    ai: null,
+    docTitle: (ctx) => `${(ctx.activeRole || "Plaintiff").toUpperCase()}'S INITIAL DISCLOSURES`,
+    intro: (c) => c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} makes the following initial disclosures${c.federal ? " under Fed. R. Civ. P. 26(a)(1)" : ` under ${c.bracket("the court's rule requiring initial disclosures")}`}. These disclosures are based on the information reasonably available at this time and will be supplemented as required.`),
+    sections: [
+      {
+        id: "people", heading: "A. Individuals Likely to Have Discoverable Information",
+        build: (c) => {
+          const list = (c.data.disclosures && c.data.disclosures.people) || [];
+          if (!list.length) return c.w.p(c.bracket("name, address and telephone number of each individual likely to have discoverable information, and the subjects of that information"));
+          return list.map(p => c.w.numbered(`<strong>${c.esc(p.name)}</strong>${p.organization ? `, ${c.esc(p.organization)}` : ""} (${c.esc(p.role.toLowerCase())}). Contact: ${p.contact ? c.esc(p.contact) : c.bracket("address and telephone number")}. Subjects: ${p.subjects ? c.esc(p.subjects) : c.bracket("subjects of the information")}.`)).join("");
+        }
+      },
+      {
+        id: "documents", heading: "B. Documents, Electronically Stored Information and Tangible Things",
+        build: (c) => {
+          const list = (c.data.disclosures && c.data.disclosures.documents) || [];
+          const where = `in the possession, custody or control of ${c.val(c.ctx.activeParty, c.ctx.activeRole)}, which may be used to support its claims or defenses, by category`;
+          if (!list.length) return c.w.p(`The following documents are ${where}: ${c.bracket("description by category and location")}.`);
+          return c.w.p(`The following documents are ${where}. Copies are available for inspection or will be produced on request.`)
+            + list.map(d => c.w.numbered(`<strong>${c.esc(d.category)}</strong> (${d.count} ${d.count === 1 ? "item" : "items"}${d.bates ? `, Bates ${c.esc(d.bates)}` : ""}): ${c.esc(d.items.slice(0, 12).join("; "))}${d.items.length > 12 ? `; and ${d.items.length - 12} more` : ""}.`)).join("");
+        }
+      },
+      {
+        id: "damages", heading: "C. Computation of Damages",
+        build: (c) => {
+          const d = c.data.disclosures && c.data.disclosures.damages;
+          if (!d) return c.w.p(`${c.bracket("each category of damages claimed, the computation of each, and the documents on which each computation is based")}.`);
+          return c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} computes its damages as follows, based on the documents cited for each item:`)
+            + d.byCategory.map(cat => c.w.numbered(`<strong>${c.esc(cat.category)}</strong>: ${disclosureMoney(cat.amount)}. ${c.esc(d.lines.filter(l => l.category === cat.category).map(l => `${l.description}${l.date ? ` (${l.date})` : ""}, ${disclosureMoney(l.amount)}${l.cite ? `, see ${l.cite}` : ""}`).join("; "))}.`)).join("")
+            + c.w.p(`Total: ${disclosureMoney(d.principal)}${d.interest ? `, plus prejudgment interest of ${disclosureMoney(d.interest)} to date, for ${disclosureMoney(d.total)}` : ""}. ${c.val(c.ctx.activeParty, c.ctx.activeRole)} reserves the right to supplement this computation.`);
+        }
+      },
+      {
+        id: "insurance", heading: "D. Insurance Agreements",
+        build: (c) => {
+          const text = str(c.inputs.insurance) || str(c.data.disclosures && c.data.disclosures.insurance);
+          return c.w.p(text ? c.esc(text) : `${c.val(c.ctx.activeParty, c.ctx.activeRole)} is not aware of any insurance agreement under which an insurance business may be liable to satisfy all or part of a possible judgment in this action, or to indemnify or reimburse payments made to satisfy the judgment.`);
+        }
+      }
+    ]
+  };
+
+  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting, initialDisclosures, certificateOfService];
 
   const list = () => TEMPLATES.slice();
 
