@@ -8,7 +8,7 @@ window.renderDeadlines = function renderDeadlines() {
 
   const listEl = document.getElementById("deadlinesList");
   if (listEl) {
-    listEl.innerHTML = open.length
+    listEl.innerHTML = (window.bankruptcyBanner?.() || "") + (open.length
       ? open.slice(0, 6).map(d => `
         <div class="deadline-row ${tone(d)}">
           <span class="deadline-when">${esc(d.due ? DeadlineRules.pretty(d.due) : "Date unknown")}</span>
@@ -16,7 +16,7 @@ window.renderDeadlines = function renderDeadlines() {
           <span class="deadline-left">${esc(d.when)}</span>
           ${d.rule ? `<span class="deadline-rule muted">${esc(d.rule)}</span>` : ""}
         </div>`).join("") + (open.length > 6 ? `<p class="muted">and ${open.length - 6} more.</p>` : "")
-      : `<p class="muted">No deadlines yet. They start when you enter the date a paper was served on you: the complaint (in Deadlines), or the date served on their discovery.</p>`;
+      : `<p class="muted">No deadlines yet. They start when you enter the date a paper was served on you: the complaint (in Deadlines), or the date served on their discovery.</p>`);
   }
 
   const banner = document.getElementById("deadlineBanner");

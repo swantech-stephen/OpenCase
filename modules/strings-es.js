@@ -1069,7 +1069,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Bankruptcy stay": "Suspensión por bancarrota",
+    "A party filed bankruptcy: pause deadlines, notify the court, file a claim": "Una parte se declaró en bancarrota: pausar plazos, avisar al tribunal, presentar un reclamo",
+    "Record a bankruptcy filing": "Registrar una bancarrota",
+    "Record the filing": "Registrar la presentación",
+    "Draft notice of the filing": "Redactar el aviso de la presentación",
+    "Proof of claim checklist": "Lista para la prueba de reclamo",
+    "Record the stay ended": "Registrar el fin de la suspensión",
+    "Deadlines moved after the stay": "Plazos movidos después de la suspensión"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
