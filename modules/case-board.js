@@ -416,15 +416,19 @@
   function elementStatus(caseData, elementKey) {
     const board = boardOf(caseData);
     const card = cardOf(board, "element", elementKey);
-    const result = { status: "none", support: [], against: [], admitted: [] };
+    const result = { status: "none", support: [], against: [], admitted: [], asked: [] };
     if (!card) return result;
     const byId = id => board.cards.find(c => c.id === id);
     const eventOf = c => (c && c.type === "event" ? events(caseData).find(e => e.uid === c.key) : null);
+    // Our request still waiting on an answer is asked, not proof (#576): an unanswered interrogatory or request for
+    // production, or a request for admission drafted for this gap that they haven't answered
+    const itemOf = c => (c && (c.type === "interrogatory" || c.type === "request") ? listOf(caseData, c.type === "interrogatory" ? "interrogatories" : "documentRequests").find(i => i.id === c.key) : null);
+    const waiting = c => { const it = itemOf(c); if (it) return !str(it.response).trim(); const e = eventOf(c); return !!(e && e.fromGap && (!e.status || e.status === "Pending")); };
     board.links.filter(l => !l.proposed && (l.to === card.id || l.from === card.id)).forEach(l => {
       const other = byId(l.to === card.id ? l.from : l.to);
       if (!other || other.type === "count") return;
       if (l.type === "contradicts") result.against.push(other);
-      else if (l.type === "proves" || l.type === "supports") result.support.push(other);
+      else if (l.type === "proves" || l.type === "supports") (waiting(other) ? result.asked : result.support).push(other);
     });
     // A fact both sides stipulated to counts as admitted (#478)
     const stipulated = e => !!(e && e.uid && Array.isArray(caseData.stipulations) && caseData.stipulations.some(s => s && s.factUid === e.uid));
@@ -464,6 +468,7 @@
           exhibits: group("exhibit"),
           facts: group("event"),
           discovery: [...group("interrogatory"), ...group("request")],
+          asked: s.asked.map(label),
           notes: group("note"),
           against: s.against.map(label)
         };
@@ -474,6 +479,7 @@
 
   /** A next step for a gap, to close it before trial. */
   function gapAdvice(element) {
+    if (element.status === "none" && element.asked && element.asked.length) return `Asked in discovery (${element.asked.length}); waiting for their response. This updates when it comes in.`;
     if (element.status === "none") return "Nothing proves this yet: connect evidence, or serve a request for admission to pin it down.";
     if (element.status === "disputed") return element.against.length
       ? "Something cuts against this: find more evidence, or plan how to meet the contradiction."

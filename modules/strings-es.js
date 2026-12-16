@@ -1449,7 +1449,23 @@
     "Resume": "Continuar",
     "Sentence {n} of {total}": "Oración {n} de {total}",
     "Select some text first, or open a document.": "Primero seleccione un texto o abra un documento.",
-    "Read the draft aloud (Alt+Shift+R)": "Leer el borrador en voz alta (Alt+Mayús+R)"
+    "Read the draft aloud (Alt+Shift+R)": "Leer el borrador en voz alta (Alt+Mayús+R)",
+    "Discovery from the gaps": "Descubrimiento para los huecos",
+    "Requests aimed at the elements nothing proves yet, within the court's limits": "Solicitudes dirigidas a los elementos que nada prueba todavía, dentro de los límites del tribunal",
+    "Discovery for the gaps…": "Descubrimiento para los huecos…",
+    "Suggest admission requests, interrogatories and document requests aimed at the elements nothing proves yet": "Sugerir solicitudes de admisión, interrogatorios y solicitudes de documentos dirigidos a los elementos que nada prueba todavía",
+    "Discovery for the gaps": "Descubrimiento para los huecos",
+    "Suggest from templates": "Sugerir con plantillas",
+    "Draft from the facts with AI": "Redactar con IA a partir de los hechos",
+    "Add to discovery": "Agregar al descubrimiento",
+    "Dismiss": "Descartar",
+    "Suggest for this element": "Sugerir para este elemento",
+    "Admission requests": "Solicitudes de admisión",
+    "Document requests": "Solicitudes de documentos",
+    "Admission request": "Solicitud de admisión",
+    "Interrogatory": "Interrogatorio",
+    "Document request": "Solicitud de documentos",
+    "Asked, waiting:": "Preguntado, en espera:"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
