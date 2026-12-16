@@ -9,6 +9,7 @@ test("big jobs are planned first, small ones are not", () => {
   assert.ok(AgentPlan.isLarge("go through the whole production"));
   assert.ok(!AgentPlan.isLarge("what is the date of Exhibit 2?"));
   assert.ok(!AgentPlan.isLarge("add a fact that the payment was late"));
+  assert.ok(!AgentPlan.isLarge("Read every page of the long letter"));
 });
 
 test("clean keeps known tools, matches documents to labels and drops empty steps", () => {

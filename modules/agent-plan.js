@@ -17,9 +17,10 @@
   const MAX_STEPS = 12;
   const STEP_TOOL = "run_plan_step";
 
-  // "check every response", "all 300 pages", "each exhibit", "the whole case": jobs that touch many things
+  // "check every response", "all 300 pages", "each exhibit", "the whole case": jobs that touch many things.
+  // "Every page of the letter" is one document, read in one run, so pages alone don't make a job big.
   const BIG = [
-    /\b(every|each|all)\s+(of\s+(the|our|their)\s+)?(\w+\s+){0,2}(response|request|interrogator|admission|exhibit|document|page|fact|witness|event|count|claim|item|filing|text|message|photo|email)/i,
+    /\b(every|each|all)\s+(of\s+(the|our|their)\s+)?(\w+\s+){0,2}(response|request|interrogator|admission|exhibit|document|fact|witness|event|count|claim|item|filing|text|message|photo|email)/i,
     /\b(whole|entire)\s+(case|record|file|production|discovery|chronology|timeline)\b/i,
     /\ball\s+\d{2,}\b|\b\d{2,}\s+(pages|documents|exhibits|responses|requests|messages|texts|photos|emails)\b/i,
     /\b(go through|work through|comb through|review)\s+(everything|all)\b/i,
