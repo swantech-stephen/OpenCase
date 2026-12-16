@@ -28,6 +28,8 @@
   const MAX_PAGES = 4;
   const MAX_PAGE_CHARS = 8000;
   const str = (v) => String(v == null ? "" : v).trim();
+  // true, "true", "yes" (a small model may write a yes/no as text; "false" must stay false)
+  const yes = (v) => v === true || /^(true|yes|y|1)$/i.test(String(v == null ? "" : v).trim());
   const STOP = new Set("the and that this with from your you for have has was were are any all each which what when where their there them they shall state identify describe please document documents request admit".split(" "));
   const words = (text) => (str(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter(w => !STOP.has(w));
 
@@ -234,14 +236,18 @@
    */
   function findingsFromReply(caseData, kind, index, raw, pages) {
     let r = raw;
-    if (typeof r === "string") { try { r = JSON.parse(r); } catch { return [{ kind, index, field: "check", question: true, reason: "The AI's reply couldn't be read." }]; } }
+    if (typeof r === "string") {
+      const read = (typeof module === "object" && module.exports ? require("./model-json") : self.ModelJSON).read(r);
+      r = read && read.value && typeof read.value === "object" ? read.value : null;
+      if (!r) return [{ kind, index, field: "check", question: true, reason: "The AI's reply couldn't be read." }];
+    }
     if (!r || typeof r !== "object") return [];
     const item = listOf(caseData, kind)[index] || {};
     const out = [];
     const pageOf = (label) => pages.find(p => p.label.toLowerCase() === str(label).toLowerCase());
     const check = (part, field, current) => {
       const q = r[part];
-      if (!q || !q.found) return;
+      if (!q || typeof q !== "object" || !yes(q.found)) return;
       const filed = str(q.filed).replace(/^\s*(?:response|answer)\s*:\s*/i, "");
       if (!filed) return;
       // The page it names; a small model often names it loosely ("Pg 2"), so else the page shown to it that holds the quote

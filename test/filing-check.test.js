@@ -98,3 +98,16 @@ test("a quote counts when the page split one of its words with a hyphen at a lin
   assert.ok(FC.onPage("a well-known fact", "a well-known fact"));
   assert.ok(!FC.onPage("Defendant denied the delivery.", "RESPONSE: Defendant admit-\nted the delivery."));
 });
+
+test("found written as text: \"false\" is no fix, \"true\" is, and a fenced reply is read", () => {
+  const c = base();
+  const pages = FC.pagesFor(c, "admissions", 0);
+  const reply = found => ({
+    request: { found, filed: "Admit that you received Invoice #1042 on March 3.", page: "Defendant's Responses, Pg 1" },
+    response: { found: false, filed: "", page: "" }, problem: ""
+  });
+  assert.deepEqual(FC.findingsFromReply(c, "admissions", 0, reply("false"), pages), []);
+  assert.equal(FC.findingsFromReply(c, "admissions", 0, reply("true"), pages).length, 1);
+  const fenced = "Here it is:\n```json\n" + JSON.stringify(reply(true)) + "\n```";
+  assert.equal(FC.findingsFromReply(c, "admissions", 0, fenced, pages).length, 1);
+});

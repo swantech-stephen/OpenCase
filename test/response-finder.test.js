@@ -181,3 +181,9 @@ test("the pages-sent fallback only offers a response that is word for word on on
   assert.equal(madeUp.found, false);
   assert.match(madeUp.reason, /word for word/);
 });
+
+test("found: \"false\" as text is not a find", () => {
+  const pages = [{ label: "Defendant's Responses, Pg 2", text: "…" }];
+  assert.equal(RF.normalizeReply({ found: "false", response: "Denied.", status: "Denied", page: "Defendant's Responses, Pg 2" }, "admissions", pages).found, false);
+  assert.equal(RF.normalizeReply({ found: "yes", response: "Denied.", status: "Denied", page: "Defendant's Responses, Pg 2" }, "admissions", pages).found, true);
+});
