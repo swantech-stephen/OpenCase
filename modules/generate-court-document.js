@@ -44,6 +44,9 @@ window.generateCourtDocument = async function generateCourtDocument(templateId) 
     pleadingPaper: PleadingPaperLayout.requiredBy(ctx),
     ai: {}
   };
+  if (template.id === "request-for-entry-of-default" || template.id === "motion-for-default-judgment") {
+    data.defaultJudgment = DefaultJudgment.draftData(caseData, { labelOf: typeof journalExhibitLabel === "function" ? journalExhibitLabel : () => "" });
+  }
   if (template.id === "initial-disclosures") {
     const st = InitialDisclosures.state(caseData);
     if (String(answers.values.insurance || "").trim()) st.insurance = String(answers.values.insurance).trim();
