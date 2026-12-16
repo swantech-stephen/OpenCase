@@ -87,5 +87,31 @@
     return first;
   }
 
-  return { settings, overlap, compare, record, useOther, checkAnswer };
+  /**
+   * Check against filings read twice: puts `check` on each fix of the first reading (not on questions), comparing
+   * it with the second reading's fix to the same field. Fixes are { field, proposed, status?, page }.
+   */
+  function checkFindings(first, second, { model = "" } = {}) {
+    const asReading = f => f ? { found: true, status: str(f.status), response: str(f.proposed), page: str(f.page) }
+      : { found: false, reason: "The second reading found nothing to change here." };
+    (first || []).forEach(f => {
+      if (f.question) return;
+      const other = (second || []).find(g => !g.question && g.field === f.field);
+      f.check = record(asReading(f), asReading(other), { model });
+    });
+    return first;
+  }
+
+  /** A filing-check fix after the person picks the second reading: its words, page and status become the fix */
+  function useOtherFinding(f) {
+    const c = f && f.check;
+    if (!c || !c.other || !c.other.found || c.picked) return f;
+    return { ...f, proposed: c.other.response, page: c.other.page, ...(c.other.status ? { status: c.other.status } : {}),
+      check: { ...c, picked: true, other: { found: true, response: str(f.proposed), status: str(f.status), page: str(f.page) } } };
+  }
+
+  /** Whether a fix still waits for the person to pick between two readings (so "Accept all" leaves it) */
+  const unsettled = f => Boolean(f && f.check && !f.check.agreed && !f.check.failed && !f.check.picked);
+
+  return { settings, overlap, compare, record, useOther, checkAnswer, checkFindings, useOtherFinding, unsettled };
 });

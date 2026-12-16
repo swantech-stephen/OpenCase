@@ -77,3 +77,27 @@ test("reading the answer twice marks each change agreed or not, and the second r
   AI.applyChanges(caseData, [picked], [picked.id]);
   assert.equal(caseData.timeline[1].status, "Objection");
 });
+
+test("filing-check fixes read twice: agreement, disagreement, picking the second, and what Accept all leaves", () => {
+  const first = [
+    { field: "text", proposed: "Admit that you received Invoice 1042.", page: "Requests, Pg 1" },
+    { field: "response", proposed: "Denied.", status: "Denied", page: "Responses, Pg 2" },
+    { field: "check", question: true, reason: "Number differs." }
+  ];
+  const second = [
+    { field: "text", proposed: "Admit that you received Invoice 1042.", page: "Requests, Pg 1" },
+    { field: "response", proposed: "Admitted.", status: "Admitted", page: "Responses, Pg 2" }
+  ];
+  SecondCheck.checkFindings(first, second, { model: "checker" });
+  assert.equal(first[0].check.agreed, true);
+  assert.equal(first[1].check.agreed, false);
+  assert.equal(first[2].check, undefined);
+  assert.equal(SecondCheck.unsettled(first[0]), false);
+  assert.equal(SecondCheck.unsettled(first[1]), true);
+  const picked = SecondCheck.useOtherFinding(first[1]);
+  assert.deepEqual([picked.proposed, picked.status, picked.check.other.response], ["Admitted.", "Admitted", "Denied."]);
+  assert.equal(SecondCheck.unsettled(picked), false);
+  const none = [{ field: "response", proposed: "Denied.", page: "R, Pg 1" }];
+  SecondCheck.checkFindings(none, [], {});
+  assert.match(none[0].check.why, /no response|found nothing/i);
+});
