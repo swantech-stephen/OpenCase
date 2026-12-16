@@ -11,7 +11,7 @@ AgentTools.register({
   guide: "initial_disclosures: what the initial disclosures would list and what's new since they were drafted. Point the user to Documents → Initial Disclosures to draft them.",
   run: async (args, ctx) => {
     if (typeof args.insurance === "string" && args.insurance.trim()) {
-      ctx.claimEdit();
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       InitialDisclosures.state(caseData).insurance = args.insurance.trim().slice(0, 2000);
       saveCaseState();
     }

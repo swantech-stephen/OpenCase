@@ -29,7 +29,7 @@ test("draft initial disclosures from the case, then get reminded to supplement",
   const step = await page.evaluate(() => ProSeGuide.nextSteps(caseData, { limit: 0 }).find(s => s.id === "supplement-disclosures"));
   expect(step.detail).toContain("1 person (Eve Moss)");
 
-  const tool = await page.evaluate(() => AgentTools.get("initial_disclosures").run({}, { claimEdit() {} }));
+  const tool = await page.evaluate(() => AgentTools.get("initial_disclosures").run({}, { claimEdit() { return ""; } }));
   expect(tool.result.added_since.people).toEqual(["Eve Moss"]);
   expect(tool.result.insurance).toContain("Acme Mutual");
 
