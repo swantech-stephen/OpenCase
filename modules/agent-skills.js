@@ -241,6 +241,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "proposed-findings", group: "At trial", label: "Proposed findings and conclusions", tools: ["proposed_findings", "draft_proposed_findings"],
+      description: "Builds proposed findings of fact and conclusions of law from the proof chart, lists what isn't proved yet, and drafts the document.",
+      prompt: "Build my proposed findings of fact and conclusions of law, tell me what isn't proved yet, then draft the document." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

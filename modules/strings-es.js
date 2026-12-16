@@ -1074,7 +1074,14 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Proposed findings and conclusions": "Hechos probados y conclusiones de derecho propuestos",
+    "Findings of fact and conclusions of law from your proof chart, for a bench trial or hearing": "Hechos probados y conclusiones de derecho a partir de su cuadro de pruebas, para un juicio sin jurado o una audiencia",
+    "Create the draft": "Crear el borrador",
+    "Not proved yet": "Aún no probado",
+    "Every element of your claims has something proving it.": "Cada elemento de sus reclamaciones tiene algo que lo prueba.",
+    "Open the case board": "Abrir el tablero del caso",
+    "Builds proposed findings of fact and conclusions of law from the proof chart, lists what isn't proved yet, and drafts the document.": "Prepara los hechos probados y conclusiones de derecho propuestos a partir del cuadro de pruebas, indica lo que aún no está probado y redacta el documento."
   };
   if (I18n) I18n.register("es", ES);
   return ES;
