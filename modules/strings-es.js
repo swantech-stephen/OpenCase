@@ -1270,7 +1270,16 @@
     "Add notice": "Añadir aviso",
     "Served today": "Notificado hoy",
     "Draft the motion": "Redactar la moción",
-    "They withdrew it": "Lo retiraron"
+    "They withdrew it": "Lo retiraron",
+    "Settlement agreement": "Acuerdo de conciliación",
+    "Write the agreement, or check the one they sent": "Redacte el acuerdo o revise el que le enviaron",
+    "Write ours": "Redactar el nuestro",
+    "Check theirs": "Revisar el suyo",
+    "Draft the agreement": "Redactar el acuerdo",
+    "Check it": "Revisarlo",
+    "Who pays": "Quién paga",
+    "Who is paid": "A quién se paga",
+    "Paid by": "Pagar a más tardar"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

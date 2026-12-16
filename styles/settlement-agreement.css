@@ -1,0 +1,10 @@
+/* Settlement agreement (#523) */
+.sa-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.sa-tab.is-active { background: var(--primary, var(--text)); color: var(--surface); }
+.sa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; }
+.sa-grid label, .sa .sa-other { display: grid; gap: 4px; }
+.sa-checks { display: grid; gap: 4px; margin: 10px 0; }
+.sa .sa-checks label { display: flex; gap: 6px; align-items: center; }
+.sa-pane { display: grid; gap: 8px; }
+.sa-pane[hidden] { display: none; }
+.sa-flag-list { padding-left: 20px; display: grid; gap: 6px; }
