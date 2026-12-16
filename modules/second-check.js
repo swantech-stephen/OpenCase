@@ -71,5 +71,62 @@
     return { ...check.other, check: { ...check, picked: true, other: { found: true, response: str(first.response), status: str(first.status), page: str(first.page), reason: str(first.reason) } } };
   }
 
-  return { settings, overlap, compare, record, useOther };
+  /**
+   * Reading the answer twice: puts `check` on each timeline and count entry of the first reading, comparing it with
+   * the second reading's entry for the same request. Entries are { number, status?, response?, quote, page }.
+   */
+  function checkAnswer(first, second, { model = "" } = {}) {
+    const asReading = (e, kind) => e ? { found: true, status: kind === "timeline" ? str(e.status) : "", response: str(e.quote || e.response), page: e.page ? `Answer, Pg ${e.page}` : "Answer" }
+      : { found: false, reason: "The second reading found no response to this." };
+    ["timeline", "counts"].forEach(kind => {
+      ((first && first[kind]) || []).forEach(entry => {
+        const other = ((second && second[kind]) || []).find(e => e.number === entry.number);
+        entry.check = record(asReading(entry, kind), asReading(other, kind), { model });
+      });
+    });
+    return first;
+  }
+
+  /**
+   * Check against filings read twice: puts `check` on each fix of the first reading (not on questions), comparing
+   * it with the second reading's fix to the same field. Fixes are { field, proposed, status?, page }.
+   */
+  function checkFindings(first, second, { model = "" } = {}) {
+    const asReading = f => f ? { found: true, status: str(f.status), response: str(f.proposed), page: str(f.page) }
+      : { found: false, reason: "The second reading found nothing to change here." };
+    (first || []).forEach(f => {
+      if (f.question) return;
+      const other = (second || []).find(g => !g.question && g.field === f.field);
+      f.check = record(asReading(f), asReading(other), { model });
+    });
+    return first;
+  }
+
+  /** A filing-check fix after the person picks the second reading: its words, page and status become the fix */
+  function useOtherFinding(f) {
+    const c = f && f.check;
+    if (!c || !c.other || !c.other.found || c.picked) return f;
+    return { ...f, proposed: c.other.response, page: c.other.page, ...(c.other.status ? { status: c.other.status } : {}),
+      check: { ...c, picked: true, other: { found: true, response: str(f.proposed), status: str(f.status), page: str(f.page) } } };
+  }
+
+  /** Whether a fix still waits for the person to pick between two readings (so "Accept all" leaves it) */
+  const unsettled = f => Boolean(f && f.check && !f.check.agreed && !f.check.failed && !f.check.picked);
+
+  /**
+   * A discovery document read twice: puts `check` on each request of the first reading, comparing its wording and
+   * response with the second reading's request of the same kind and number. Items are { kind, number, text, response, page }.
+   */
+  function checkItems(first, second, { model = "" } = {}) {
+    const asReading = it => ({ found: true, status: "", response: `${str(it.text)} ${str(it.response)}`, page: it.page ? `Pg ${it.page}` : "" });
+    (first || []).forEach(it => {
+      const other = (second || []).find(o => o.kind === it.kind && String(o.number) === String(it.number));
+      const c = record(asReading(it), other ? asReading(other) : { found: false, reason: "The second reading didn't find this request." }, { model });
+      if (!c.agreed && other) c.other = { found: true, text: str(other.text), response: str(other.response), page: other.page ? `Pg ${other.page}` : "" };
+      it.check = c;
+    });
+    return first;
+  }
+
+  return { settings, overlap, compare, record, useOther, checkAnswer, checkFindings, useOtherFinding, unsettled, checkItems };
 });
