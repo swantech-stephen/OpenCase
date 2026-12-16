@@ -53,6 +53,7 @@ window.renderCaseChat = function renderCaseChat() {
         : `<span class="chat-memory-state">${note.status === "kept" ? "Kept in Case memory" : "Dismissed"}</span>`;
       return `<div class="chat-memory-offer"><span><strong>Remember?</strong> ${esc(note.text)}</span> ${state}</div>`;
     }
+    if (msg.kind === "plan") return typeof renderChatPlan === "function" ? renderChatPlan(msg) : "";
     if (msg.kind === "undo-offer") {
       return `<div class="chat-undo-offer"><span>${esc(msg.text || "")}</span> <button type="button" class="btn btn-action" onclick="undoAgentRun(${Number(msg.historyAt) || 0})">Undo the agent's changes</button></div>`;
     }
@@ -504,7 +505,7 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     const label = `Subagent ${i + 1}/${tasks.length} · ${task.title}`;
     const only = (task.tools || []).filter(n => known.has(n));
     const unknown = (task.tools || []).filter(n => !known.has(n));
-    const pool = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length ? only : null });
+    const pool = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length || task.exact ? only : null, exact: !!task.exact });
     // Each subagent is offered the tools that fit its own task; it can load others with find_tools
     let subTokens = 0;
     try { subTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
@@ -545,6 +546,51 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     .then(r => r || { title: task.title, status: "not started: stopped before its turn", changes: [] })));
   return { subagents: results };
 }
+
+/** The agent's (or chat's) instructions for a run, given the names of the tools offered */
+function chatPromptFor(run, caseContext, poolNames) {
+  const isAgent = run.mode === "agent";
+  return names => {
+    const keep = lines => ToolRouter.guideFor(lines, names, poolNames);
+    const readTools = ["get_exhibit", "get_discovery_item", "get_answer", "get_timeline", "get_case_overview", "search_case"].filter(n => names.includes(n));
+    const routed = names.length < poolNames.length
+      ? `\nYou are shown the ${names.length} tools that fit this request, out of ${poolNames.length}. When you need to do something none of them does, call find_tools with a few words for it and the right tools are added.`
+      : "";
+    return `You are OpenCase AI, an expert litigation assistant and co-counsel.
+You are helping the user litigate the following case:
+
+${caseContext}
+
+Instructions:
+1. Provide accurate, clear, and actionable legal and litigation assistance.
+2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
+3. Use your read-only tools (${readTools.join(", ") || "the ones you are given"}) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
+4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
+5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
+  };
+}
+
+/** Sets run.promptFor for work that runs without a chat message of its own (a plan's steps, #575) */
+async function planRunPrompt(run, text) {
+  let contextTokens = 0;
+  try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
+  const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET), query: text });
+  const registered = AgentTools.schemas("agent");
+  const poolNames = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions }).map(t => t.function.name);
+  run.promptFor = chatPromptFor(run, caseContext, poolNames);
+  return run.promptFor(poolNames);
+}
+
+/**
+ * Runs one step of a plan as its own subagent, with only the action tools the step names (exact: none when it
+ * names none). task: { title, instructions, tools }. Returns { title, status, summary, changes } or { status: "failed", error }.
+ */
+window.runPlanStep = async function runPlanStep(task, { run, statusText = null } = {}) {
+  const systemPrompt = await planRunPrompt(run, `${task.title}\n${task.instructions}`);
+  const out = await runSubagents({ tasks: [{ ...task, exact: true }] }, { run, statusText, systemPrompt });
+  if (out.error) return { title: task.title, status: "failed", error: out.error, changes: [] };
+  return out.subagents[0];
+};
 
 window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   if (e && e.preventDefault) e.preventDefault();
@@ -588,26 +634,16 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     const registered = AgentTools.schemas(run.mode);
     const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
     const poolNames = pool.map(t => t.function.name);
+    // Plan first (#575): a big job gets a plan to edit and run instead of starting at once
+    if (isAgent && typeof planFirstFor === "function" && planFirstFor(text)) {
+      if (statusText) statusText.textContent = "Writing a plan…";
+      caseData.chatMessages.push(await makeChatPlan(text, { caseContext, pool, signal: run.abort && run.abort.signal }));
+      saveCaseState();
+      return;
+    }
     const earlier = caseData.chatMessages.slice(0, -1).filter(m => m.role === "user" && !m.kind).slice(-3).map(m => m.text);
     const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, skills: AgentSkills.list(), max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(contextTokens)) });
-    const promptFor = names => {
-      const keep = lines => ToolRouter.guideFor(lines, names, poolNames);
-      const readTools = ["get_exhibit", "get_discovery_item", "get_answer", "get_timeline", "get_case_overview", "search_case"].filter(n => names.includes(n));
-      const routed = names.length < poolNames.length
-        ? `\nYou are shown the ${names.length} tools that fit this request, out of ${poolNames.length}. When you need to do something none of them does, call find_tools with a few words for it and the right tools are added.`
-        : "";
-      return `You are OpenCase AI, an expert litigation assistant and co-counsel.
-You are helping the user litigate the following case:
-
-${caseContext}
-
-Instructions:
-1. Provide accurate, clear, and actionable legal and litigation assistance.
-2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
-3. Use your read-only tools (${readTools.join(", ") || "the ones you are given"}) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
-4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
-    };
+    const promptFor = chatPromptFor(run, caseContext, poolNames);
     run.promptFor = promptFor;
     const systemPrompt = promptFor(picked.names);
     const languageLine = I18n.aiLine(currentLanguage(), { papers: true });
@@ -672,3 +708,4 @@ window.settleMemoryNote = function settleMemoryNote(id, keep) {
   renderCaseChat();
   if (typeof renderTestimonyPanel === "function") renderTestimonyPanel();
 };
+window.setChatRunning = setChatRunning;

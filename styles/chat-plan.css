@@ -1,0 +1,24 @@
+/* Plan first (#575): the switch, and the plan card in the chat */
+#chatWidgetPanel .chat-plan-first { display: none; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+#chatWidgetPanel.is-agent .chat-plan-first { display: flex; }
+#chatWidgetPanel .chat-plan-first select { width: auto; padding: 2px 6px; font-size: 0.85rem; }
+
+.chat-plan { border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); padding: 10px 12px; margin: 8px 0; }
+.chat-plan-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.chat-plan-request { margin: 4px 0 8px; font-style: italic; color: var(--text-muted, var(--text)); }
+.chat-plan .plan-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.chat-plan .plan-step { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.chat-plan .plan-step.is-running { border-color: var(--accent, var(--border-strong)); }
+.chat-plan .plan-step.is-done { opacity: 0.85; }
+.chat-plan .plan-step.is-failed, .chat-plan .plan-step.is-stopped { border-color: var(--danger, #b42318); }
+.chat-plan .plan-step-head { display: flex; align-items: flex-end; gap: 6px; }
+.chat-plan .plan-step-head .plan-field { flex: 1; }
+.chat-plan .plan-num { font-weight: 700; min-width: 1.4em; padding-bottom: 4px; }
+.chat-plan .plan-state { font-size: 0.8rem; font-weight: 600; padding-bottom: 4px; }
+.chat-plan .plan-step.is-failed .plan-state { color: var(--danger, #b42318); }
+.chat-plan .plan-step-actions { display: flex; gap: 2px; padding-bottom: 2px; }
+.chat-plan .plan-step-actions button { min-width: 28px; min-height: 28px; }
+.chat-plan .plan-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }
+.chat-plan .plan-field input, .chat-plan .plan-field textarea { font: inherit; font-size: 0.85rem; padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; box-sizing: border-box; }
+.chat-plan .plan-result { margin: 2px 0 0; font-size: 0.85rem; }
+.chat-plan-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

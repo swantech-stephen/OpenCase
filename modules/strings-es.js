@@ -1493,7 +1493,21 @@
     "Delete routine": "Eliminar rutina",
     "yours": "suya",
     "Choose…": "Elegir…",
-    "Recording… stop it with the bar at the bottom": "Grabando… deténgalo con la barra de abajo"
+    "Recording… stop it with the bar at the bottom": "Grabando… deténgalo con la barra de abajo",
+    "Plan first": "Planear primero",
+    "For big jobs": "Para trabajos grandes",
+    "Always": "Siempre",
+    "Never": "Nunca",
+    "Run plan": "Ejecutar el plan",
+    "Run the rest": "Ejecutar el resto",
+    "Add a step": "Agregar un paso",
+    "Save as a routine": "Guardar como rutina",
+    "Retry this step": "Reintentar este paso",
+    "Tools it may use": "Herramientas que puede usar",
+    "Documents it reads": "Documentos que lee",
+    "What it does": "Qué hace",
+    "Plan a big job first": "Planear primero un trabajo grande",
+    "Before a big job the agent shows a numbered plan: edit, reorder or remove steps, then press Run plan": "Antes de un trabajo grande, el agente muestra un plan numerado: edite, reordene o quite pasos y luego pulse Ejecutar el plan"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

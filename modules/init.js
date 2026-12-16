@@ -13,6 +13,7 @@ setupDropZone(null, discoveryInput, 'discovery');
 document.addEventListener("DOMContentLoaded", () => { window.caseStateReady = Promise.resolve().then(() => loadCaseState()).catch(() => {}); });
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
+document.addEventListener("DOMContentLoaded", () => { const sel = document.getElementById("chatPlanFirst"); if (sel && typeof planFirstSetting === "function") sel.value = planFirstSetting(); });
 // Enabled plugins load after the app's own modules (issue #314), and after the saved case: a plugin that writes
 // its data as it loads would otherwise have it replaced when the case arrives
 document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadPlugins()));

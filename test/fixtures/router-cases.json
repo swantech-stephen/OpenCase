@@ -117,5 +117,6 @@
   {"text": "plan which witnesses to call on which trial day", "tools": ["witness_call_sheet"]},
   {"text": "what discovery should I send to prove the elements nothing proves yet?", "tools": ["suggest_discovery_for_gaps"]},
   {"text": "can I countersue the plaintiff? what counterclaims do my facts support?", "tools": ["suggest_counterclaims"]},
-  {"text": "run my new evidence routine on Exhibit 14", "tools": ["run_playbook"]}
+  {"text": "run my new evidence routine on Exhibit 14", "tools": ["run_playbook"]},
+  {"text": "run one step of my saved plan with only its tools", "tools": ["run_plan_step"]}
 ]
