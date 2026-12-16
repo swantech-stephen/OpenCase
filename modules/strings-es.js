@@ -1220,7 +1220,17 @@
     "Court day kit": "Kit para el día en la corte",
     "Where to go, what to bring and what happens, on one page": "Adónde ir, qué llevar y qué pasa, en una página",
     "Court tomorrow": "Corte mañana",
-    "Make prep cards": "Hacer tarjetas de preparación"
+    "Make prep cards": "Hacer tarjetas de preparación",
+    "Fee waiver": "Exención de tarifas",
+    "Ask to file without paying court fees you can't afford": "Pida presentar sin pagar tarifas judiciales que no puede costear",
+    "Monthly income": "Ingresos mensuales",
+    "Necessary monthly expenses": "Gastos mensuales necesarios",
+    "What you own": "Lo que posee",
+    "Public benefits you receive": "Beneficios públicos que recibe",
+    "People in your household": "Personas en su hogar",
+    "The court's answer": "La respuesta del tribunal",
+    "Draft the affidavit": "Redactar la declaración jurada",
+    "Draft the declaration": "Redactar la declaración"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
