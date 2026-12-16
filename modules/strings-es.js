@@ -1402,7 +1402,17 @@
     "Not proved yet": "Aún no probado",
     "Every element of your claims has something proving it.": "Cada elemento de sus reclamaciones tiene algo que lo prueba.",
     "Open the case board": "Abrir el tablero del caso",
-    "Builds proposed findings of fact and conclusions of law from the proof chart, lists what isn't proved yet, and drafts the document.": "Prepara los hechos probados y conclusiones de derecho propuestos a partir del cuadro de pruebas, indica lo que aún no está probado y redacta el documento."
+    "Builds proposed findings of fact and conclusions of law from the proof chart, lists what isn't proved yet, and drafts the document.": "Prepara los hechos probados y conclusiones de derecho propuestos a partir del cuadro de pruebas, indica lo que aún no está probado y redacta el documento.",
+    "Serve them another way": "Notificarles de otra manera",
+    "Can't find them to serve? Log each try and ask for publication, email or posting": "¿No los encuentra para notificarles? Anote cada intento y pida notificar por edicto, correo electrónico o fijación",
+    "Can't serve them": "No puedo notificarles",
+    "Logs each try to serve the other side and each search for their address, checks whether that looks diligent enough to ask the court, and drafts the motion to serve them by publication, email or posting.": "Anota cada intento de notificar a la otra parte y cada búsqueda de su dirección, revisa si parece suficientemente diligente para pedirlo al tribunal y redacta la moción para notificarles por edicto, correo electrónico o fijación.",
+    "Is it enough to ask the court?": "¿Es suficiente para pedirlo al tribunal?",
+    "Log a try": "Anotar un intento",
+    "Add the try": "Agregar el intento",
+    "Log a search": "Anotar una búsqueda",
+    "Add the search": "Agregar la búsqueda",
+    "Draft the motion, declaration and order": "Redactar la moción, la declaración y la orden"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

@@ -273,6 +273,9 @@
     // Dates a court order set for the other side to comply (enforce-orders.js, #544)
     const enforce = typeof module === "object" && module.exports ? require("./enforce-orders") : self.EnforceOrders;
     if (enforce && Array.isArray(caseData.orderEnforcement) && caseData.orderEnforcement.length) enforce.deadlineEntries(caseData).forEach(e => push(e));
+    // Serving the complaint in time (alt-service.js, #554)
+    const altService = typeof module === "object" && module.exports ? require("./alt-service") : self.AltService;
+    if (altService && caseData.altService && caseData.altService.complaintFiledOn) altService.deadlineEntries(caseData).forEach(e => push(e));
 
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
