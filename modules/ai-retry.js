@@ -39,12 +39,12 @@
    * The messages for a second ask after a reply that wasn't valid JSON: the bad reply (cut short), then a
    * note saying only the JSON is wanted.
    */
-  function jsonNudge(messages, reply) {
+  function jsonNudge(messages, reply, note = "") {
     const text = String(reply || "").trim();
     return [
       ...(Array.isArray(messages) ? messages : []),
       { role: "assistant", content: text.length > 4000 ? text.slice(0, 4000) + "…" : (text || "(empty reply)") },
-      { role: "user", content: "That reply wasn't valid JSON, so it couldn't be read. Reply again with only the JSON object the instructions ask for: no other text, no Markdown fences, every string closed and quotes inside strings escaped." }
+      { role: "user", content: note || "That reply wasn't valid JSON, so it couldn't be read. Reply again with only the JSON object the instructions ask for: no other text, no Markdown fences, every string closed and quotes inside strings escaped." }
     ];
   }
 
@@ -65,10 +65,12 @@
         if (isStop(err) || (signal && signal.aborted)) throw isStop(err) ? err : stopped();
         if (badJson(err) && !nudged) {
           nudged = true;
-          onRetry("The reply wasn't valid JSON; asking again");
-          msgs = jsonNudge(messages, err.reply);
+          onRetry(err.schemaNote ? "The reply didn't match what was asked for; asking again with what was wrong" : "The reply wasn't valid JSON; asking again");
+          msgs = jsonNudge(messages, err.reply, err.schemaNote || "");
           continue;
         }
+        // Asked again and still not a perfect fit: the repaired first reading is better than nothing (#556)
+        if (badJson(err) && nudged && err.fallback !== undefined) return err.fallback;
         if (transient(err) && waits < delays.length) {
           const ms = delays[waits++];
           onRetry(`${err.message || "AI error"}; trying again in ${Math.round(ms / 1000)}s`);

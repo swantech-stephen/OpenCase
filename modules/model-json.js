@@ -109,5 +109,135 @@
     return s.json == null ? String(text == null ? "" : text) : s.json;
   }
 
-  return { parse, read, firstJSON, withoutThinking };
+  // --- Checking a reply against the feature's schema (#556) ------------------------------------------
+  // Small models often send JSON that is nearly right: "admitted" for "Admitted", "3" for 3, one object where
+  // a list belongs, "Status" for "status", a missing list. check() fixes what can be fixed without guessing
+  // at meaning and names what can't, so the model can be asked again with exactly what was wrong.
+
+  /** The JSON schema inside a request's response_format, or null */
+  function schemaOf(responseFormat) {
+    const rf = responseFormat && typeof responseFormat === "object" ? responseFormat : null;
+    if (!rf) return null;
+    const s = (rf.json_schema && rf.json_schema.schema) || rf.schema || null;
+    return s && typeof s === "object" ? s : null;
+  }
+
+  const typesOf = schema => {
+    if (!schema || typeof schema !== "object") return [];
+    if (Array.isArray(schema.type)) return schema.type;
+    if (schema.type) return [schema.type];
+    if (schema.properties) return ["object"];
+    if (schema.items) return ["array"];
+    if (Array.isArray(schema.enum)) return [];
+    return [];
+  };
+  const kindOf = v => v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
+  const fits = (v, t) => t === "integer" ? Number.isInteger(v) : t === "number" ? typeof v === "number" && isFinite(v) : kindOf(v) === t;
+  const loose = s => String(s).trim().toLowerCase().replace(/[\s_-]+/g, " ");
+  const show = v => { const t = JSON.stringify(v); return t === undefined ? String(v) : t.length > 60 ? t.slice(0, 57) + "…" : t; };
+  const at = (path, key) => typeof key === "number" ? `${path || "reply"}[${key}]` : path ? `${path}.${key}` : key;
+
+  /** Tries to turn `v` into type `t` safely; returns { ok, value, note } */
+  function coerce(v, t) {
+    if (fits(v, t)) return { ok: true, value: v };
+    if ((t === "number" || t === "integer") && typeof v === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) {
+      const n = Number(v);
+      if (t === "number" || Number.isInteger(n)) return { ok: true, value: n, note: "a number written as text" };
+    }
+    if (t === "integer" && typeof v === "number" && Number.isInteger(Math.round(v)) && Math.abs(v - Math.round(v)) < 1e-9) return { ok: true, value: Math.round(v) };
+    if (t === "boolean" && typeof v === "string") {
+      const w = v.trim().toLowerCase();
+      if (w === "true" || w === "yes") return { ok: true, value: true, note: "yes/no written as text" };
+      if (w === "false" || w === "no") return { ok: true, value: false, note: "yes/no written as text" };
+    }
+    if (t === "string" && (typeof v === "number" || typeof v === "boolean")) return { ok: true, value: String(v), note: "text written as a number" };
+    if (t === "null" && typeof v === "string" && /^\s*(null|none|n\/a)?\s*$/i.test(v)) return { ok: true, value: null, note: "an empty value" };
+    return { ok: false };
+  }
+
+  function walk(v, schema, path, out) {
+    if (!schema || typeof schema !== "object" || schema === true) return v;
+    const branches = schema.anyOf || schema.oneOf;
+    if (Array.isArray(branches) && branches.length) {
+      let first = null;
+      for (const b of branches) {
+        const trial = { repairs: [], problems: [] };
+        const value = walk(v, b, path, trial);
+        if (!trial.problems.length) { out.repairs.push(...trial.repairs); return value; }
+        if (!first) first = trial;
+      }
+      out.problems.push(...first.problems);
+      return v;
+    }
+    let types = typesOf(schema);
+    if (types.length && !types.some(t => fits(v, t))) {
+      let fixed = null;
+      for (const t of types) { const c = coerce(v, t); if (c.ok) { fixed = c; break; } }
+      if (!fixed && types.includes("array") && v != null && kindOf(v) !== "array") {
+        const item = { repairs: [], problems: [] };
+        const one = walk(v, schema.items, at(path, 0), item);
+        if (!item.problems.length) { fixed = { ok: true, value: [one], note: "one item where a list belongs" }; out.repairs.push(...item.repairs); }
+      }
+      if (!fixed && types.includes("array") && v == null) fixed = { ok: true, value: [], note: "an empty list left out" };
+      if (!fixed) { out.problems.push(`${path || "the reply"} must be ${types.join(" or ")} (got ${show(v)})`); return v; }
+      if (fixed.note) out.repairs.push(`${path || "reply"}: ${fixed.note}`);
+      v = fixed.value;
+    }
+    if (Array.isArray(schema.enum) && schema.enum.length && !schema.enum.some(e => e === v)) {
+      const match = typeof v === "string" ? schema.enum.find(e => typeof e === "string" && loose(e) === loose(v)) : undefined;
+      if (match !== undefined) { out.repairs.push(`${path || "reply"}: "${v}" read as "${match}"`); v = match; }
+      else { out.problems.push(`${path || "the reply"} must be one of ${schema.enum.map(show).join(", ")} (got ${show(v)})`); return v; }
+    }
+    if (Array.isArray(v)) {
+      if (schema.items) v = v.map((x, i) => walk(x, schema.items, at(path, i), out));
+      if (Number(schema.minItems) > v.length) out.problems.push(`${path || "the reply"} needs at least ${schema.minItems} item(s) (got ${v.length})`);
+      return v;
+    }
+    if (v && typeof v === "object" && schema.properties) {
+      const props = schema.properties;
+      const o = { ...v };
+      // A key in the wrong case or with spaces ("Status", "page number") is the field the schema means
+      for (const k of Object.keys(o)) {
+        if (k in props) continue;
+        const want = Object.keys(props).find(p => !(p in o) && loose(p) === loose(k));
+        if (want) { o[want] = o[k]; delete o[k]; out.repairs.push(`${at(path, k)} read as ${want}`); }
+      }
+      for (const k of Object.keys(props)) {
+        if (k in o) { o[k] = walk(o[k], props[k], at(path, k), out); continue; }
+        const req = Array.isArray(schema.required) && schema.required.includes(k);
+        if (!req) continue;
+        const p = props[k] || {};
+        const pt = typesOf(p);
+        if ("default" in p) { o[k] = p.default; out.repairs.push(`${at(path, k)}: left out, filled with its default`); }
+        else if (pt.includes("array")) { o[k] = []; out.repairs.push(`${at(path, k)}: left out, read as an empty list`); }
+        else if (pt.includes("null")) { o[k] = null; out.repairs.push(`${at(path, k)}: left out, read as empty`); }
+        else out.problems.push(`${at(path, k)} is missing`);
+      }
+      return o;
+    }
+    if (typeof v === "string" && v !== v.trim() && !/\n/.test(v) && types.includes("string") && v.trim()) {
+      return v.trim();   // stray spaces round a short value; text with line breaks is left exactly as written
+    }
+    return v;
+  }
+
+  /**
+   * Checks `value` against `schema` and repairs what is safe. Returns { value, repairs, problems }: `value`
+   * is a repaired copy (the input is not changed), `repairs` says what was fixed, `problems` what wasn't.
+   */
+  function check(value, schema) {
+    const out = { repairs: [], problems: [] };
+    if (!schema || typeof schema !== "object") return { value, ...out };
+    const copy = value === undefined ? value : JSON.parse(JSON.stringify(value));
+    const fixed = walk(copy, schema, "", out);
+    return { value: fixed, repairs: out.repairs, problems: [...new Set(out.problems)].slice(0, 12) };
+  }
+
+  /** The note to send the model when its reply didn't fit: what was wrong, field by field */
+  function schemaNote(problems) {
+    const list = (problems || []).slice(0, 12).map(p => `- ${p}`).join("\n");
+    return `That JSON didn't match what was asked for:\n${list}\nReply again with only the corrected JSON object: same content, every field the instructions ask for, values exactly as listed.`;
+  }
+
+  return { parse, read, firstJSON, withoutThinking, schemaOf, check, schemaNote };
 });

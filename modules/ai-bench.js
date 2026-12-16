@@ -27,6 +27,9 @@
           pct: Math.round((100 * Number(f.score || 0)) / Number(f.total)),
           perCall: Number(f.calls) > 0 ? Math.round((10 * Number(f.seconds || 0)) / Number(f.calls)) / 10 : null,
           badJson: Number(f.badJson || 0),
+          // Of its replies, how many needed a safe fix and how many the app would ask again for (#556)
+          fixedPct: Number(f.calls) > 0 && f.repaired != null ? Math.round((100 * Number(f.repaired || 0)) / Number(f.calls)) : null,
+          retryPct: Number(f.calls) > 0 && f.mismatched != null ? Math.round((100 * Number(f.mismatched || 0)) / Number(f.calls)) : null,
           // How often its reading would be "Confirmed" against the right one (Second reading, #453), when measured
           agreePct: Number(f.checked) > 0 ? Math.round((100 * Number(f.agree || 0)) / Number(f.checked)) : null
         };

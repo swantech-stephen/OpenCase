@@ -19,14 +19,7 @@ window.cloudFetchJSON = async function cloudFetchJSON(payload, actionTitle, opts
     try {
       const content = await cloudChat({ ...payload, messages }, { signal, title: actionTitle });
       if (streamEntry) streamEntry.querySelector(".stream-text").textContent = content;
-      try {
-        return parseModelJSON(String(content || ""));
-      } catch (err) {
-        const e = new Error(`The AI's reply wasn't valid JSON (${err.message}).`);
-        e.badJson = true;
-        e.reply = content;
-        throw e;
-      }
+      return readModelReply(content, payload.response_format, payload.model || activeAiModel());
     } finally {
       streamEntry?.querySelector(".pulse-dot")?.remove();
     }

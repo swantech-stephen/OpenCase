@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const AIProviders = require("../modules/ai-providers");
+const ModelJSON = require("../modules/model-json");
 const DocIngest = require("../modules/answer-ingest");
 const DiscoveryIngest = require("../modules/discovery-ingest");
 const ClerkDatesAI = require("../modules/clerk-dates-ai");
@@ -56,6 +57,8 @@ function parseJson(text) {
 
 let calls = 0;
 let badJson = 0;
+let repaired = 0;     // replies that needed a safe fix to fit the schema (#556)
+let mismatched = 0;   // replies that still didn't fit after fixing: the app would ask again
 async function ask(messages, responseFormat, mockReply) {
   calls++;
   if (MOCK_BAD) return spoil(structuredClone(mockReply));
@@ -64,7 +67,16 @@ async function ask(messages, responseFormat, mockReply) {
     provider, settings, apiKey, timeoutMs: 300000,
     payload: { messages, temperature: 0.1, response_format: responseFormat },
   });
-  try { return parseJson(text); } catch (err) { badJson++; throw err; }
+  let value;
+  try { value = parseJson(text); } catch (err) {
+    const r = ModelJSON.read(text);
+    if (!r) { badJson++; throw err; }
+    value = r.value;
+  }
+  const checked = ModelJSON.check(value, ModelJSON.schemaOf(responseFormat));
+  if (checked.repairs.length) repaired++;
+  if (checked.problems.length) mismatched++;
+  return checked.value;
 }
 /** --mock-bad: a careless model. Quotes reworded, yes and no swapped, statuses wrong, so every task must lose points */
 function spoil(v, key = "") {
@@ -409,9 +421,11 @@ async function main() {
       const started = Date.now();
       calls = 0;
       badJson = 0;
+      repaired = 0;
+      mismatched = 0;
       let out;
       try { out = await task.run(); } catch (err) { out = { score: 0, total: 1, misses: [`error: ${err.message}`] }; }
-      const row = { ...task, run: r, ...out, seconds: (Date.now() - started) / 1000, calls, badJson };
+      const row = { ...task, run: r, ...out, seconds: (Date.now() - started) / 1000, calls, badJson, repaired, mismatched };
       if (badJson) row.misses = [...row.misses, `${badJson} reply(ies) weren't valid JSON`];
       rows.push(row);
       console.log(`${row.score === row.total ? "PASS" : "MISS"} ${task.id}${runs > 1 ? ` #${r}` : ""}: ${row.score}/${row.total} in ${row.seconds.toFixed(1)}s${row.misses.length ? `\n     ${row.misses.join("\n     ")}` : ""}${row.notes ? `\n     (${row.notes})` : ""}`);
@@ -422,8 +436,9 @@ async function main() {
   const total = rows.reduce((n, r) => n + r.total, 0);
   const features = {};
   for (const r of rows) {
-    const f = features[r.feature] || (features[r.feature] = { score: 0, total: 0, seconds: 0, calls: 0, badJson: 0 });
+    const f = features[r.feature] || (features[r.feature] = { score: 0, total: 0, seconds: 0, calls: 0, badJson: 0, repaired: 0, mismatched: 0 });
     f.score += r.score; f.total += r.total; f.seconds += r.seconds; f.calls += r.calls; f.badJson += r.badJson || 0;
+    f.repaired += r.repaired || 0; f.mismatched += r.mismatched || 0;
     if (r.checked) { f.agree = (f.agree || 0) + (r.agree || 0); f.checked = (f.checked || 0) + r.checked; }
   }
   console.log(`\nBy feature:\n${Object.entries(features).map(([name, f]) => `  ${name}: ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%), ${(f.seconds / Math.max(1, f.calls)).toFixed(1)}s per call`).join("\n")}`);
@@ -441,9 +456,9 @@ async function main() {
     "",
     "## By feature",
     "",
-    "| Feature | Score | Agrees with the right reading | Seconds per call | Replies that weren't JSON |",
-    "|---|---|---|---|---|",
-    ...Object.entries(features).map(([name, f]) => `| ${name} | ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%) | ${f.checked ? `${f.agree}/${f.checked} (${Math.round((100 * f.agree) / f.checked)}%)` : "n/a"} | ${(f.seconds / Math.max(1, f.calls)).toFixed(1)} | ${f.badJson} |`),
+    "| Feature | Score | Agrees with the right reading | Seconds per call | Replies that weren't JSON | Fixed automatically | Would be asked again |",
+    "|---|---|---|---|---|---|---|",
+    ...Object.entries(features).map(([name, f]) => `| ${name} | ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%) | ${f.checked ? `${f.agree}/${f.checked} (${Math.round((100 * f.agree) / f.checked)}%)` : "n/a"} | ${(f.seconds / Math.max(1, f.calls)).toFixed(1)} | ${f.badJson} | ${f.repaired} | ${f.mismatched} |`),
     "",
     "## What each task checks",
     "",

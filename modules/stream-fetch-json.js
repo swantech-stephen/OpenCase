@@ -80,14 +80,7 @@ async function lmStudioJSONOnce(payload, actionTitle, signal, attempt, model = "
   if (streamContentEl) streamContentEl.textContent = fullContent;
   recordAiUsage({ title: actionTitle, provider: "lmstudio", model: payload.model, messages: payload.messages, reply: fullContent, ms: Date.now() - started });
 
-  try {
-    return parseModelJSON(fullContent);
-  } catch (err) {
-    const e = new Error(`The AI's reply wasn't valid JSON (${err.message}).`);
-    e.badJson = true;
-    e.reply = fullContent;
-    throw e;
-  }
+  return readModelReply(fullContent, payload.response_format, payload.model);
 }
 
 /** A line in the AI log saying a call is being tried again, and why. */
