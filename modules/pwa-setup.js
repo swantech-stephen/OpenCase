@@ -10,7 +10,8 @@ window.addEventListener("appinstalled", () => { pwaState.installed = true; pwaSt
 /** Registers the service worker where the browser allows one (https, or this computer) */
 window.registerAppWorker = async function registerAppWorker() {
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return null;
-  if (navigator.webdriver && !window.__allowServiceWorker) return null;  // automated tests route the CDN themselves
+  if (navigator.webdriver && !window.__allowServiceWorker) return null;
+  if (window.STATIC_DEMO) return null;  // the GitHub Pages demo has no /sw.js at the site root  // automated tests route the CDN themselves
   try {
     pwaState.registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     return pwaState.registration;

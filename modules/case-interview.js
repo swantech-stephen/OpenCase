@@ -18,6 +18,7 @@
   const People = () => need("People", "./people");
   const Damages = () => need("Damages", "./damages");
   const Ctx = () => need("CaseContext", "./case-context");
+  const Said = () => need("Testimony", "./testimony");
   const str = v => (v == null ? "" : String(v));
   const clip = (v, n) => { const s = str(v).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
   // Letters and digits of any script, accents dropped, so "Núñez" and Chinese or Arabic answers compare properly
@@ -125,7 +126,11 @@
     const earlier = s.turns.length > maxTurns ? s.turns.length - maxTurns : 0;
     const convo = s.turns.slice(earlier).map(t => `${t.role === "q" ? "INTERVIEWER" : "PERSON"}: ${t.text}`).join("\n\n");
     const pendingFacts = s.suggestions.filter(x => x.kind === "fact" && x.status !== "dismissed").map(x => `- ${x.event}`).join("\n");
+    // What the person said in the chat or wrote in Tell your story, and their Case memory (#451)
+    const lastAnswer = [...s.turns].reverse().find(t => t.role === "a");
+    const said = Said() ? Said().contextBlock(caseData, { query: lastAnswer ? lastAnswer.text : "", budget: Math.floor(budget / 4), skipInterview: true }).replace(/read them with read_my_statements/, "they are on My statements") : "";
     return [
+      said,
       summary ? `What the case has so far:\n${summary}` : "",
       people ? `People already in the case:\n${people}` : "",
       pendingFacts ? `Already suggested from this interview:\n${pendingFacts}` : "",

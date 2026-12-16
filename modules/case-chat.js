@@ -8,7 +8,7 @@ window.renderCaseChat = function renderCaseChat() {
   }
 
   // Every renderAll reaches here; a long thread is only rebuilt when it or the mode changed (issue #70)
-  const renderKey = `${currentChatMode()}|${caseData.chatMessages.length}|${CaseHash.hashString(JSON.stringify(caseData.chatMessages))}`;
+  const renderKey = `${currentChatMode()}|${caseData.chatMessages.length}|${CaseHash.hashString(JSON.stringify(caseData.chatMessages))}|${(caseData.caseMemory || []).map(n => n.status[0]).join("")}`;
   if (container.dataset.renderKey === renderKey && !document.getElementById("chatStreamingBubble")) return;
   container.dataset.renderKey = renderKey;
 
@@ -44,6 +44,15 @@ window.renderCaseChat = function renderCaseChat() {
       return `<div class="chat-step${msg.failed ? " is-failed" : ""}"><span class="chat-step-text">${esc(msg.text || "")}</span>${ref}</div>`;
     }
     // After an agent run that changed the case (issue #94): its changes are one History entry
+    // A note the agent wants to keep in Case memory (#451): never kept until the person says so
+    if (msg.kind === "memory-offer") {
+      const note = (caseData.caseMemory || []).find(n => n.id === msg.noteId);
+      if (!note) return "";
+      const state = note.status === "pending"
+        ? `<button type="button" class="btn btn-sm btn-primary" onclick="settleMemoryNote('${esc(note.id)}', true)">Keep</button> <button type="button" class="btn btn-sm" onclick="settleMemoryNote('${esc(note.id)}', false)">Dismiss</button>`
+        : `<span class="chat-memory-state">${note.status === "kept" ? "Kept in Case memory" : "Dismissed"}</span>`;
+      return `<div class="chat-memory-offer"><span><strong>Remember?</strong> ${esc(note.text)}</span> ${state}</div>`;
+    }
     if (msg.kind === "undo-offer") {
       return `<div class="chat-undo-offer"><span>${esc(msg.text || "")}</span> <button type="button" class="btn btn-action" onclick="undoAgentRun(${Number(msg.historyAt) || 0})">Undo the agent's changes</button></div>`;
     }
@@ -89,7 +98,7 @@ window.clearCaseChat = async function clearCaseChat() {
   renderCaseChat();
 };
 
-window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseContext.BUDGET } = {}) {
+window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseContext.BUDGET, query = "" } = {}) {
   const info = caseData.caseInfo || {};
   const role = caseData.partyRole || "PLAINTIFF";
   // Each list is cut to its share of a model-sized budget on a very large case (CaseContext); the agent reads the rest
@@ -114,8 +123,10 @@ window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseConte
     `\nEXHIBITS / EVIDENCE:\n${lists.exhibits}`,
     `\nINTERROGATORIES (${(caseData.interrogatories || []).length}):\n${lists.interrogatories}`,
     `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${lists.documentRequests}`,
-    earlierAnswers ? `\nEARLIER ANSWERS FROM THE USER:\n${earlierAnswers}` : ""
-  ].filter(Boolean).join("\n");
+    earlierAnswers ? `\nEARLIER ANSWERS FROM THE USER:\n${earlierAnswers}` : "",
+    // Case memory and what the person already said (#451), the parts that fit this message first
+    window.Testimony ? `\n${Testimony.contextBlock(caseData, { query, budget: Math.min(6000, Math.floor(budget / 5)) })}` : ""
+  ].filter(s => s && s.trim()).join("\n");
 };
 
 /**
@@ -542,6 +553,10 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   run.abort = typeof AbortController === "function" ? new AbortController() : null;
   const isAgent = run.mode === "agent";
   caseChatRun = run;
+  // What the person tells the chat about what happened goes on My statements, word for word (#451). Saved
+  // before the agent's History step, so undoing the agent's changes doesn't take back what the person said.
+  const said = window.Testimony ? Testimony.record(caseData, text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
+  if (said && isAgent && caseHistory) { clearTimeout(saveCaseTimer); try { await writeCaseToBrowser(); } catch {} }
   // Everything the agent changes in this run is one step in History, so it can be undone at once
   if (isAgent) holdCaseHistory("the agent's changes");
 
@@ -562,7 +577,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     // The case summary takes about a third of a small model's context; the agent reads the rest with its tools
     let contextTokens = 0;
     try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
-    const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET) });
+    const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET), query: text });
     // The tools for this request: all of them when AI settings says so, else the ones that fit what was asked
     const registered = AgentTools.schemas(run.mode);
     const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
@@ -642,4 +657,12 @@ Instructions:
     saveCaseState();
     renderCaseChat();
   }
+};
+/** Keep or dismiss a note the agent proposed for Case memory (#451) */
+window.settleMemoryNote = function settleMemoryNote(id, keep) {
+  const out = Testimony.setNote(caseData, id, { status: keep ? "kept" : "dismissed" });
+  if (out.error) return notify(out.error, "error");
+  saveCaseState();
+  renderCaseChat();
+  if (typeof renderTestimonyPanel === "function") renderTestimonyPanel();
 };

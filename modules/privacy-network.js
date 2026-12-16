@@ -54,6 +54,7 @@ window.showNetworkState = function showNetworkState() {
 };
 
 window.loadNetworkState = async function loadNetworkState() {
+  if (window.STATIC_DEMO) return null;  // no server behind the GitHub Pages demo
   try {
     const res = await fetch("/api/network", { credentials: "same-origin" });
     if (!res.ok) return null;

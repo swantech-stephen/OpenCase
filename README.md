@@ -141,7 +141,7 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 
 ## Try it
 
-Open `/demo` on any OpenCase server to explore a full fictional case with no account. Nothing is saved. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
+**[Open the live demo](https://swantech-stephen.github.io/OpenCase/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every OpenCase server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
 
 ## Get started
 
