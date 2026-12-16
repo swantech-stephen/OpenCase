@@ -89,7 +89,7 @@ window.openAiSettings = async function openAiSettings() {
       </details>
       <details id="aiSecond" class="ai-usage ai-second">
         <summary>Second reading</summary>
-        <p class="panel-hint">Small models misread documents. With this on, what Find response reads is read again, with a fresh prompt, before it's suggested: when both readings agree it shows "Confirmed by 2 models"; when they don't, you see both, with their pages, and pick one. Each suggestion costs one more AI request.</p>
+        <p class="panel-hint">Small models misread documents. With this on, what Find response, Read the answer and Check against filings read is read again, with a fresh prompt, before it's suggested: when both readings agree it shows "Confirmed by 2 models"; when they don't, you see both, with their pages, and pick one. Each suggestion costs one more AI request.</p>
         <label class="ai-auto-run"><input id="aiSecondOn" type="checkbox"> <span>Check what was read with a second reading</span></label>
         <label class="field">
           <span class="field-label">Model that checks (LM Studio; blank uses the same model)</span>

@@ -44,6 +44,23 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
       }
     });
 
+    // A second reading (#453, AI settings → Second reading): the checking model reads the document again, and each
+    // request says whether the two readings agree. Requests the numbering found alone are certain and not checked.
+    const check = SecondCheck.settings(aiSettings);
+    if (check.on && aiAvailable && result.usedAI) {
+      const model = check.model || (typeof activeAiModel === "function" ? activeAiModel() : MODEL_NAME);
+      logAI("Ingesting Discovery", `${name}: a second model (${model}) is reading it again to check.`);
+      try {
+        const second = await DiscoveryIngest.readDocument({ pages, docName: doc.name || name,
+          ask: (messages, responseFormat) => streamFetchJSON({ model, messages, temperature: 0, response_format: responseFormat }, `Second reading of ${name} (${model})`, { model: check.model }) });
+        if (!second.usedAI) throw (second.failures[0] && second.failures[0].error) || new Error("no reply");
+        SecondCheck.checkItems(result.items.filter(it => it.source !== "rules"), second.items, { model });
+      } catch (err) {
+        const failed = { failed: true, why: `The second reading failed: ${err && err.message ? err.message : "AI error"}`, model };
+        result.items.filter(it => it.source !== "rules").forEach(it => { it.check = failed; });
+      }
+    }
+
     const warnings = [];
     if (!aiAvailable) warnings.push("No AI model is connected, so these were found by their numbering alone. Connect one in AI settings to have it look for requests the numbering missed.");
     else if (result.failures.length) {

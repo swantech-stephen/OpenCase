@@ -673,6 +673,75 @@
     { id: "good-faith-letter", title: "Good Faith Letter (USCR 6.4)", handler: "generateGoodFaithLetter", description: "Conferral letter about overdue discovery responses." }
   ].map(t => ({ ...t, phase: "discovery", format: "existing", needs: [], inputs: [], ai: null, sections: [] }));
 
+  // Default (issue #454): generate-court-document.js puts DefaultJudgment.draftData(caseData) in data.defaultJudgment
+  const dfMoney = cents => `$${(Math.abs(Number(cents) || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const dfServiceLines = (c) => {
+    const d = c.data.defaultJudgment || {};
+    const list = d.served || [];
+    if (!list.length) return [`${c.val(c.ctx.opposingParty, c.ctx.opposingRole)} was served with the Summons and Complaint on ${c.bracket("date of service")}.`];
+    return list.map(s => `${c.esc(s.party)} was served with the Summons and Complaint on ${c.esc(s.onText)}${s.proof ? `, as shown by the return of service (${c.esc(s.proof)})` : `, as shown by the return of service ${c.bracket("filed on date / attached as Exhibit")}`}.`);
+  };
+  const dfDeadline = (c) => {
+    const d = c.data.defaultJudgment || {};
+    return `The time to answer expired on ${d.dueText ? c.esc(d.dueText) : c.bracket("date the answer was due")}, and no answer or other responsive pleading has been filed or served.`;
+  };
+  const dfMilitary = (c) => `${c.bracket("Based on a search of the Department of Defense SCRA website on (date), a copy attached,")} ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)} is not in military service. ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)} is not a minor or an incompetent person ${c.bracket("confirm")}.`;
+  const requestForEntryOfDefault = {
+    id: "request-for-entry-of-default",
+    phase: "pleadings",
+    title: "Request for Entry of Default",
+    description: "Asks the clerk to enter the other side's default after they missed the answer deadline, from the service log and the deadline.",
+    format: "filing",
+    certificateOfService: true,
+    needs: ["caseNumber"],
+    inputs: [],
+    ai: null,
+    docTitle: (ctx) => `${(ctx.activeRole || "Plaintiff").toUpperCase()}'S REQUEST FOR ENTRY OF DEFAULT`,
+    intro: (c) => c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} asks the Clerk to enter the default of ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)}${(c.data.defaultJudgment || {}).entryCite ? ` under ${c.esc(c.data.defaultJudgment.entryCite)}` : ""}, and states:`),
+    sections: [
+      { id: "facts", heading: "", build: (c) => [...dfServiceLines(c), dfDeadline(c), dfMilitary(c)].map(t => c.w.numbered(t)).join("") }
+    ]
+  };
+  const motionForDefaultJudgment = {
+    id: "motion-for-default-judgment",
+    phase: "pleadings",
+    title: "Motion for Default Judgment",
+    description: "Asks for judgment against a party in default, with the service, the missed deadline and a damages summary from the damages calculator.",
+    format: "filing",
+    certificateOfService: true,
+    needs: ["caseNumber"],
+    inputs: [],
+    ai: null,
+    docTitle: (ctx) => `${(ctx.activeRole || "Plaintiff").toUpperCase()}'S MOTION FOR DEFAULT JUDGMENT`,
+    intro: (c) => c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} moves for judgment by default against ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)}${(c.data.defaultJudgment || {}).judgmentCite ? ` under ${c.esc(c.data.defaultJudgment.judgmentCite)}` : ""}, and states:`),
+    sections: [
+      {
+        id: "facts", heading: "",
+        build: (c) => {
+          const d = c.data.defaultJudgment || {};
+          const lines = [...dfServiceLines(c), dfDeadline(c)];
+          lines.push(d.automatic ? `Under ${c.esc(d.entryCite)}, the case went into default when the answer was not filed, and the time to open the default as a matter of right has passed.` : `The Clerk entered the default of ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)} on ${c.bracket("date default was entered")}.`);
+          lines.push(dfMilitary(c));
+          return lines.map(t => c.w.numbered(t)).join("");
+        }
+      },
+      {
+        id: "damages", heading: "Damages",
+        build: (c) => {
+          const d = (c.data.defaultJudgment || {}).damages;
+          if (!d) return c.w.p(`${c.bracket("the amount claimed, how it is computed, and the documents that support it")}`);
+          return c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} is owed the following, supported by the exhibits cited:`)
+            + d.lines.map(l => c.w.numbered(`${c.esc(l.category)}: ${c.esc(l.description)}, ${dfMoney(l.amount)}${l.cite ? ` (${c.esc(l.cite)})` : ""}.`)).join("")
+            + c.w.p(`Total: ${dfMoney(d.principal)}${d.interest ? `, plus prejudgment interest of ${dfMoney(d.interest)}, for ${dfMoney(d.total)}` : ""}. Any amount that is not a sum certain will be proved at a hearing if the Court requires one.`);
+        }
+      },
+      {
+        id: "relief", heading: "Relief requested",
+        build: (c) => c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} asks the Court to enter judgment by default against ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)}${(c.data.defaultJudgment || {}).damages ? ` in the amount of ${dfMoney(c.data.defaultJudgment.damages.total)}` : ""}, plus court costs, and any further relief the Court finds just.`)
+      }
+    ]
+  };
+
   // Initial disclosures (issue #457): built from People, the exhibits, the damages calculator and the insurance the
   // person types. generate-court-document.js puts InitialDisclosures.build(caseData) in data.disclosures.
   const disclosureMoney = cents => `$${(Math.abs(Number(cents) || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -729,7 +798,7 @@
     ]
   };
 
-  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting, initialDisclosures, certificateOfService];
+  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, requestForEntryOfDefault, motionForDefaultJudgment, motionToDismiss, ...discoveryExisting, initialDisclosures, certificateOfService];
 
   const list = () => TEMPLATES.slice();
 

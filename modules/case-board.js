@@ -42,7 +42,7 @@
   const LINK_IDS = LINK_TYPES.map(t => t.id);
 
   const STATUSES = {
-    admitted: { label: "Admitted", help: "a fact connected to it is admitted" },
+    admitted: { label: "Admitted", help: "a fact connected to it is admitted or stipulated" },
     supported: { label: "Supported", help: "evidence connected to it, nothing against it" },
     disputed: { label: "Disputed", help: "something contradicts it, or a fact proving it is denied" },
     none: { label: "No proof yet", help: "nothing connected proves it" }
@@ -426,7 +426,9 @@
       if (l.type === "contradicts") result.against.push(other);
       else if (l.type === "proves" || l.type === "supports") result.support.push(other);
     });
-    const statusOf = c => str((eventOf(c) || {}).status);
+    // A fact both sides stipulated to counts as admitted (#478)
+    const stipulated = e => !!(e && e.uid && Array.isArray(caseData.stipulations) && caseData.stipulations.some(s => s && s.factUid === e.uid));
+    const statusOf = c => { const e = eventOf(c); return stipulated(e) ? "Admitted" : str((e || {}).status); };
     result.admitted = result.support.filter(c => statusOf(c) === "Admitted");
     const denied = result.support.filter(c => statusOf(c) === "Denied");
     if (result.admitted.length) result.status = "admitted";
