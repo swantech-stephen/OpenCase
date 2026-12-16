@@ -138,9 +138,10 @@
     let r = raw;
     if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = null; } }
     r = r && typeof r === "object" ? r : {};
-    // 25000, "25000", "$25,000", "$25,000.50", "25k"
-    const m = /(\d[\d,]*(?:\.\d+)?)\s*(k|thousand)?\b/i.exec(str(r.offer));
-    const dollars = typeof r.offer === "number" ? r.offer : m ? Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1) : NaN;
+    // 25000, "25000", "$25,000", "$25,000.50", "25k", "$1.5 million"
+    const m = /(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|mm|million)?\b/i.exec(str(r.offer));
+    const scale = m && m[2] ? (/^(m|mm|million)$/i.test(m[2]) ? 1e6 : 1000) : 1;
+    const dollars = typeof r.offer === "number" ? r.offer : m ? Number(m[1].replace(/,/g, "")) * scale : NaN;
     const outcome = str(r.outcome).toLowerCase().replace(/[\s-]+/g, "_");
     return {
       reply: str(r.reply).trim() || "…",

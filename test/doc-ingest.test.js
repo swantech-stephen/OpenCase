@@ -83,3 +83,13 @@ test("a request whose first words end a page isn't matched to a page that merely
   const pages = [{ page: 1, text: "Produce every document relating to the lease, as defined above, is a phrase used below." }, { page: 2, text: "REQUEST 9: Produce every document relating to the lease" }];
   assert.equal(D.locateQuote("Produce every document relating to the lease and its renewals.", pages), 2);
 });
+
+test("normalizeResult reads numbers and pages written as labels", () => {
+  const DI = require("../modules/doc-ingest");
+  const out = DI.normalizeResult({
+    timeline: [{ number: "No. 3", status: "Admitted", quote: "Admitted.", page: "Page 2" }, { number: "3.5", status: "Denied", quote: "x", page: 1 }],
+    counts: [{ number: "Count 1", response: "Denied", defenses: [], quote: "Denied.", page: 1 }]
+  }, { tRefs: [{ number: 3 }], cRefs: [{ number: 1 }], docType: "answer" });
+  assert.deepEqual(out.timeline.map(t => [t.number, t.page]), [[3, 2]]);
+  assert.deepEqual(out.counts.map(c => c.number), [1]);
+});

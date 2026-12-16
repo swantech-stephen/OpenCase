@@ -66,3 +66,9 @@ test("an offer written with a dollar sign, commas or 'k' is read, and the outcom
   assert.strictEqual(N.normalizeReply({ reply: "x", offer: 0, outcome: "Walked away" }).outcome, "walked_away");
   assert.strictEqual(N.normalizeReply('{"reply": "Fine.", "offer": 5000, "outcome": "accepted"}').offer, 500000);
 });
+
+test("an offer written in millions is read as millions", () => {
+  assert.equal(N.normalizeReply({ reply: "x", offer: "$1.5 million", outcome: "continue" }).offer, 150000000);
+  assert.equal(N.normalizeReply({ reply: "x", offer: "2M", outcome: "continue" }).offer, 200000000);
+  assert.equal(N.normalizeReply({ reply: "x", offer: "25k", outcome: "continue" }).offer, 2500000);
+});
