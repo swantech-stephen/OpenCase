@@ -650,6 +650,8 @@ import "./fact-kind-ui.js";
 import "./add-more-options.js";
 import "./playbooks.js";
 import "./run-playbook.js";
+import "./routines.js";
+import "./record-routine.js";
 import "./agent-tool-contradictions.js";
 import "./agent-tool-playbook.js";
 import "./agent-tool-atomize.js";

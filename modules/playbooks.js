@@ -4,7 +4,8 @@
 // is a tool a person can also press as a button; steps that suggest changes leave them for the person to accept.
 // Pure (no DOM): the runner is run-playbook.js, and tests load this with require().
 //
-//   Playbooks.list() / byId(id) / plan(id, caseData, { ai }) -> steps with why any is skipped
+//   Playbooks.list() / byId(id) / find(idOrName) / plan(id, caseData, { ai, values }) -> steps with why any is skipped
+//   Playbooks.setCustom(routines) -> adds the person's recorded routines (routines.js) to the list
 //   Playbooks.line(step, outcome) -> the brief's line for a finished step / brief(id, rows) -> text
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -62,8 +63,19 @@
     }
   ];
 
-  const list = () => PLAYBOOKS.map(p => ({ ...p, steps: p.steps.slice() }));
-  const byId = id => PLAYBOOKS.find(p => p.id === id) || null;
+  // Routines the person recorded (routines.js), saved in this browser and set here by record-routine.js
+  let custom = [];
+  const setCustom = items => { custom = Array.isArray(items) ? items.filter(p => p && p.id && Array.isArray(p.steps)) : []; };
+  const all = () => [...PLAYBOOKS, ...custom];
+  const list = () => all().map(p => ({ ...p, steps: p.steps.slice() }));
+  const byId = id => all().find(p => p.id === id) || null;
+  /** A playbook by id or by its name ("my new-evidence routine") */
+  const find = wanted => {
+    const w = str(wanted).trim().toLowerCase().replace(/^(my|the)\s+/, "").replace(/\s+(routine|playbook)$/, "");
+    if (!w) return null;
+    return byId(str(wanted).trim()) || all().find(p => p.label.toLowerCase() === w)
+      || all().find(p => p.label.toLowerCase().replace(/\s+(routine|playbook)$/, "") === w) || all().find(p => w.length >= 3 && p.label.toLowerCase().includes(w)) || null;
+  };
 
   /** What the case has, for deciding which steps apply */
   function facts(caseData, { today = "" } = {}) {
@@ -82,11 +94,19 @@
   }
 
   /** The steps of a playbook for this case, each with skip: "" or why it won't run */
-  function plan(id, caseData, { ai = true, today = "" } = {}) {
+  function plan(id, caseData, { ai = true, today = "", values = null } = {}) {
     const pb = byId(id);
     if (!pb) return [];
     const f = facts(caseData, { today });
-    return pb.steps.map(s => ({ ...s, skip: s.ai && !ai ? "Needs an AI model: connect one in AI settings." : s.needs && !f[s.needs] ? (s.none || "Nothing to do.") : "" }));
+    const R = pb.routine ? need("Routines", "./routines") : null;
+    return pb.steps.map(s => {
+      let args = s.args, skip = s.ai && !ai ? "Needs an AI model: connect one in AI settings." : s.needs && !f[s.needs] ? (s.none || "Nothing to do.") : "";
+      if (R && !skip) {
+        const filled = R.fill(s.args, values || {});
+        if (filled.error) skip = filled.error; else args = filled.args;
+      }
+      return { ...s, args, skip };
+    });
   }
 
   const SUMMARY = {
@@ -134,5 +154,5 @@
     return [`${head}:`, ...arr(rows).map(r => `- ${r.label}: ${r.text}`)].join("\n");
   }
 
-  return { PLAYBOOKS, list, byId, facts, plan, line, brief };
+  return { PLAYBOOKS, setCustom, list, byId, find, facts, plan, line, brief };
 });
