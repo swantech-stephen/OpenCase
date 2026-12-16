@@ -464,7 +464,136 @@
   };
   for (const [id, rules] of Object.entries(APPEAL_RULES)) if (JURISDICTIONS[id]) Object.assign(JURISDICTIONS[id].rules, rules);
 
-  const ORDER = ["GA", "FL", "AL", "SC", "TN", "CA", "NC", "TX", "VA", "US"];
+  // --- The other states, entered from memory (issue #315) --------------------------------------------
+  // One row each: court and heading, the answer period and rule, the discovery rules and any interrogatory cap.
+  // Every value here is `checked: false` until someone reads the rule text at the listed source: the app shows
+  // the "check the rule" note wherever it uses one, and the coverage report lists them. A value that isn't known
+  // with reasonable confidence is left null, so the neutral fallback applies instead of a guess.
+  //   [id, name, adjective, statutePrefix, rulesName, rulePrefix (for 33/34/36), court, heading lines,
+  //    { answer: [days, cite], int: limit, response: days, cites: { interrogatories, rfp, rfa }, location, district, note }, source]
+  const MEMORY_STATES = [
+    ["AK", "Alaska", "Alaska", "Alaska Stat. §", "Alaska Rules of Civil Procedure", "Alaska R. Civ. P.", "Superior Court",
+      ["IN THE SUPERIOR COURT FOR THE STATE OF ALASKA", "AT {COUNTY}"], { answer: [20, "Alaska R. Civ. P. 12(a)"], int: 30, location: ["Court location", "e.g. Anchorage", ""] }, "https://courts.alaska.gov/rules/"],
+    ["AZ", "Arizona", "Arizona", "A.R.S. §", "Arizona Rules of Civil Procedure", "Ariz. R. Civ. P.", "Superior Court",
+      ["IN THE SUPERIOR COURT OF THE STATE OF ARIZONA", "IN AND FOR THE COUNTY OF {COUNTY}"], { answer: [20, "Ariz. R. Civ. P. 12(a)"], int: 40 }, "https://www.azcourts.gov/rules"],
+    ["AR", "Arkansas", "Arkansas", "Ark. Code Ann. §", "Arkansas Rules of Civil Procedure", "Ark. R. Civ. P.", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF {COUNTY} COUNTY, ARKANSAS"], { answer: [30, "Ark. R. Civ. P. 12(a)"] }, "https://www.arcourts.gov/rules-and-administrative-orders"],
+    ["CO", "Colorado", "Colorado", "C.R.S. §", "Colorado Rules of Civil Procedure", "C.R.C.P.", "District Court",
+      ["DISTRICT COURT, {COUNTY} COUNTY, COLORADO"], { answer: [21, "C.R.C.P. 12(a)"], int: 30, cites: { interrogatories: "C.R.C.P. 33; C.R.C.P. 26(b)(2)" } }, "https://www.coloradojudicial.gov/"],
+    ["CT", "Connecticut", "Connecticut", "Conn. Gen. Stat. §", "Connecticut Practice Book", "Conn. Practice Book §", "Superior Court",
+      ["SUPERIOR COURT", "JUDICIAL DISTRICT OF {COUNTY}"], { answer: null, cites: { interrogatories: "Conn. Practice Book § 13-2", rfp: "Conn. Practice Book § 13-9", rfa: "Conn. Practice Book § 13-22" }, location: ["Judicial district", "e.g. Hartford", ""], note: "Pleadings follow the return date under the Practice Book; no answer period is on record." }, "https://www.jud.ct.gov/pb.htm"],
+    ["DE", "Delaware", "Delaware", "Del. Code Ann. tit.", "Superior Court Civil Rules", "Del. Super. Ct. Civ. R.", "Superior Court",
+      ["IN THE SUPERIOR COURT OF THE STATE OF DELAWARE"], { answer: [20, "Del. Super. Ct. Civ. R. 12(a)"] }, "https://courts.delaware.gov/rules/"],
+    ["DC", "District of Columbia", "District of Columbia", "D.C. Code §", "Superior Court Rules of Civil Procedure", "D.C. Super. Ct. R. Civ. P.", "Superior Court",
+      ["SUPERIOR COURT OF THE DISTRICT OF COLUMBIA", "CIVIL DIVISION"], { answer: [21, "D.C. Super. Ct. R. Civ. P. 12(a)"], location: null }, "https://www.dccourts.gov/superior-court/rules"],
+    ["HI", "Hawaii", "Hawaii", "Haw. Rev. Stat. §", "Hawaii Rules of Civil Procedure", "Haw. R. Civ. P.", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF THE {DISTRICT} CIRCUIT", "STATE OF HAWAII"], { answer: [20, "Haw. R. Civ. P. 12(a)"], location: ["Island or county", "e.g. Oahu", ""], district: ["Circuit", "e.g. First"] }, "https://www.courts.state.hi.us/legal_references/rules/rulesOfCourt"],
+    ["ID", "Idaho", "Idaho", "Idaho Code §", "Idaho Rules of Civil Procedure", "I.R.C.P.", "District Court",
+      ["IN THE DISTRICT COURT OF THE {DISTRICT} JUDICIAL DISTRICT OF THE STATE OF IDAHO", "IN AND FOR THE COUNTY OF {COUNTY}"], { answer: [21, "I.R.C.P. 12(a)"] }, "https://isc.idaho.gov/rules"],
+    ["IL", "Illinois", "Illinois", "ILCS", "Illinois Supreme Court Rules", "Ill. S. Ct. R.", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF {COUNTY} COUNTY, ILLINOIS"], { answer: [30, "Ill. S. Ct. R. 101(d), 181(a)"], int: 30, response: 28, cites: { interrogatories: "Ill. S. Ct. R. 213", rfp: "Ill. S. Ct. R. 214", rfa: "Ill. S. Ct. R. 216" }, district: null }, "https://www.illinoiscourts.gov/rules/supreme-court-rules"],
+    ["IN", "Indiana", "Indiana", "Ind. Code §", "Indiana Rules of Trial Procedure", "Ind. Trial Rule", "Circuit Court",
+      ["STATE OF INDIANA", "IN THE {COURT} OF {COUNTY} COUNTY"], { answer: [20, "Ind. Trial Rule 6(C)"], courts: ["Superior Court"] }, "https://www.in.gov/courts/rules/"],
+    ["IA", "Iowa", "Iowa", "Iowa Code §", "Iowa Rules of Civil Procedure", "Iowa R. Civ. P.", "District Court",
+      ["IN THE IOWA DISTRICT COURT FOR {COUNTY} COUNTY"], { answer: [20, "Iowa R. Civ. P. 1.303(1)"], int: 30, cites: { interrogatories: "Iowa R. Civ. P. 1.509", rfp: "Iowa R. Civ. P. 1.512", rfa: "Iowa R. Civ. P. 1.510" } }, "https://www.iowacourts.gov/iowa-courts/court-rules"],
+    ["KS", "Kansas", "Kansas", "K.S.A.", "Kansas Code of Civil Procedure", "K.S.A. 60-2", "District Court",
+      ["IN THE DISTRICT COURT OF {COUNTY} COUNTY, KANSAS"], { answer: [21, "K.S.A. 60-212(a)"], int: 30, cites: { interrogatories: "K.S.A. 60-233", rfp: "K.S.A. 60-234", rfa: "K.S.A. 60-236" } }, "https://www.kscourts.gov/Rules-Orders"],
+    ["KY", "Kentucky", "Kentucky", "KRS", "Kentucky Rules of Civil Procedure", "Ky. CR", "Circuit Court",
+      ["COMMONWEALTH OF KENTUCKY", "{COUNTY} CIRCUIT COURT"], { answer: [20, "Ky. CR 12.01"], cites: { interrogatories: "Ky. CR 33", rfp: "Ky. CR 34", rfa: "Ky. CR 36" } }, "https://www.kycourts.gov/Legal-Resources/Rules-of-Procedure"],
+    ["LA", "Louisiana", "Louisiana", "La. R.S.", "Louisiana Code of Civil Procedure", "La. C.C.P. art.", "District Court",
+      ["{DISTRICT} JUDICIAL DISTRICT COURT FOR THE PARISH OF {COUNTY}", "STATE OF LOUISIANA"], { answer: [21, "La. C.C.P. art. 1001"], int: 35, cites: { interrogatories: "La. C.C.P. art. 1457", rfp: "La. C.C.P. art. 1461", rfa: "La. C.C.P. art. 1466" }, location: ["Parish", "e.g. Orleans", " Parish"], district: ["Judicial district", "e.g. Civil District Court / 19th"] }, "https://www.lasc.org/"],
+    ["ME", "Maine", "Maine", "Me. Rev. Stat. tit.", "Maine Rules of Civil Procedure", "Me. R. Civ. P.", "Superior Court",
+      ["STATE OF MAINE", "{COUNTY}, ss.", "SUPERIOR COURT"], { answer: [20, "Me. R. Civ. P. 12(a)"], int: 30 }, "https://www.courts.maine.gov/rules/"],
+    ["MD", "Maryland", "Maryland", "Md. Code Ann.", "Maryland Rules", "Md. Rule", "Circuit Court",
+      ["IN THE CIRCUIT COURT FOR {COUNTY}, MARYLAND"], { answer: [30, "Md. Rule 2-321(a)"], int: 30, cites: { interrogatories: "Md. Rule 2-421", rfp: "Md. Rule 2-422", rfa: "Md. Rule 2-424" }, location: ["County (or Baltimore City)", "e.g. Montgomery County", ""] }, "https://www.mdcourts.gov/rules"],
+    ["MA", "Massachusetts", "Massachusetts", "Mass. Gen. Laws ch.", "Massachusetts Rules of Civil Procedure", "Mass. R. Civ. P.", "Superior Court",
+      ["COMMONWEALTH OF MASSACHUSETTS", "{COUNTY}, ss.", "SUPERIOR COURT"], { answer: [20, "Mass. R. Civ. P. 12(a)"], int: 30, response: 45 }, "https://www.mass.gov/law-library/massachusetts-rules-of-civil-procedure"],
+    ["MI", "Michigan", "Michigan", "MCL", "Michigan Court Rules", "MCR 2.", "Circuit Court",
+      ["STATE OF MICHIGAN", "IN THE CIRCUIT COURT FOR THE COUNTY OF {COUNTY}"], { answer: [21, "MCR 2.108(A)(1)"], int: 20, response: 28, cites: { interrogatories: "MCR 2.309", rfp: "MCR 2.310", rfa: "MCR 2.312" } }, "https://www.courts.michigan.gov/rules-administrative-orders-and-jury-instructions/"],
+    ["MN", "Minnesota", "Minnesota", "Minn. Stat. §", "Minnesota Rules of Civil Procedure", "Minn. R. Civ. P.", "District Court",
+      ["STATE OF MINNESOTA", "COUNTY OF {COUNTY}", "DISTRICT COURT", { text: "{DISTRICT} JUDICIAL DISTRICT", optional: true }], { answer: [21, "Minn. R. Civ. P. 12.01"], int: 50, cites: { interrogatories: "Minn. R. Civ. P. 33.01", rfp: "Minn. R. Civ. P. 34.01", rfa: "Minn. R. Civ. P. 36.01" } }, "https://www.revisor.mn.gov/court_rules/"],
+    ["MS", "Mississippi", "Mississippi", "Miss. Code Ann. §", "Mississippi Rules of Civil Procedure", "Miss. R. Civ. P.", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF {COUNTY} COUNTY, MISSISSIPPI"], { answer: [30, "Miss. R. Civ. P. 12(a)"], int: 30, courts: ["Chancery Court"] }, "https://courts.ms.gov/research/rules/rules.php"],
+    ["MO", "Missouri", "Missouri", "Mo. Rev. Stat. §", "Missouri Supreme Court Rules", "Mo. Sup. Ct. R.", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF {COUNTY} COUNTY, MISSOURI"], { answer: [30, "Mo. Sup. Ct. R. 55.25(a)"], int: 25, cites: { interrogatories: "Mo. Sup. Ct. R. 57.01", rfp: "Mo. Sup. Ct. R. 58.01", rfa: "Mo. Sup. Ct. R. 59.01" } }, "https://www.courts.mo.gov/page.jsp?id=46"],
+    ["MT", "Montana", "Montana", "Mont. Code Ann. §", "Montana Rules of Civil Procedure", "Mont. R. Civ. P.", "District Court",
+      ["MONTANA {DISTRICT} JUDICIAL DISTRICT COURT, {COUNTY} COUNTY"], { answer: [21, "Mont. R. Civ. P. 12(a)"], int: 50 }, "https://courts.mt.gov/"],
+    ["NE", "Nebraska", "Nebraska", "Neb. Rev. Stat. §", "Nebraska Court Rules of Discovery and Pleading", "Neb. Ct. R. Disc. § 6-3", "District Court",
+      ["IN THE DISTRICT COURT OF {COUNTY} COUNTY, NEBRASKA"], { answer: [30, "Neb. Ct. R. Pldg. § 6-1112(a)"], int: 50, cites: { interrogatories: "Neb. Ct. R. Disc. § 6-333", rfp: "Neb. Ct. R. Disc. § 6-334", rfa: "Neb. Ct. R. Disc. § 6-336" } }, "https://supremecourt.nebraska.gov/supreme-court-rules"],
+    ["NV", "Nevada", "Nevada", "NRS", "Nevada Rules of Civil Procedure", "NRCP", "District Court",
+      ["DISTRICT COURT", "{COUNTY} COUNTY, NEVADA"], { answer: [21, "NRCP 12(a)"], int: 40 }, "https://nvcourts.gov/supreme/rules"],
+    ["NH", "New Hampshire", "New Hampshire", "RSA", "Rules of the Superior Court", "N.H. Super. Ct. R.", "Superior Court",
+      ["THE STATE OF NEW HAMPSHIRE", "{COUNTY}, SS.", "SUPERIOR COURT"], { answer: null, cites: { interrogatories: null, rfp: null, rfa: null }, note: "The answer period runs from the return date under the Superior Court Rules; none is on record." }, "https://www.courts.nh.gov/rules-and-orders"],
+    ["NJ", "New Jersey", "New Jersey", "N.J.S.A.", "New Jersey Court Rules", "N.J. Ct. R.", "Superior Court",
+      ["SUPERIOR COURT OF NEW JERSEY", "LAW DIVISION: {COUNTY} COUNTY"], { answer: [35, "N.J. Ct. R. 4:6-1(a)"], response: 60, cites: { interrogatories: "N.J. Ct. R. 4:17", rfp: "N.J. Ct. R. 4:18", rfa: "N.J. Ct. R. 4:22" } }, "https://www.njcourts.gov/attorneys/rules-of-court"],
+    ["NM", "New Mexico", "New Mexico", "NMSA 1978, §", "Rules of Civil Procedure for the District Courts", "Rule 1-0", "District Court",
+      ["STATE OF NEW MEXICO", "COUNTY OF {COUNTY}", { text: "{DISTRICT} JUDICIAL DISTRICT COURT", optional: true }], { answer: [30, "Rule 1-012(A) NMRA"], int: 50, cites: { interrogatories: "Rule 1-033 NMRA", rfp: "Rule 1-034 NMRA", rfa: "Rule 1-036 NMRA" } }, "https://nmonesource.com/nmos/nmra/en/nav_date.do"],
+    ["NY", "New York", "New York", "N.Y.", "Civil Practice Law and Rules", "CPLR", "Supreme Court",
+      ["SUPREME COURT OF THE STATE OF NEW YORK", "COUNTY OF {COUNTY}"], { answer: [20, "CPLR 320(a)"], response: 20, answerNote: "20 days when the summons was delivered to the defendant in person; 30 days for other kinds of service.", cites: { interrogatories: "CPLR 3130", rfp: "CPLR 3120", rfa: "CPLR 3123" } }, "https://www.nysenate.gov/legislation/laws/CVP"],
+    ["ND", "North Dakota", "North Dakota", "N.D.C.C. §", "North Dakota Rules of Civil Procedure", "N.D.R.Civ.P.", "District Court",
+      ["STATE OF NORTH DAKOTA", "COUNTY OF {COUNTY}", "IN DISTRICT COURT", { text: "{DISTRICT} JUDICIAL DISTRICT", optional: true }], { answer: [21, "N.D.R.Civ.P. 12(a)"], int: 50 }, "https://www.ndcourts.gov/legal-resources/rules"],
+    ["OH", "Ohio", "Ohio", "Ohio Rev. Code §", "Ohio Rules of Civil Procedure", "Ohio Civ.R.", "Court of Common Pleas",
+      ["IN THE COURT OF COMMON PLEAS", "{COUNTY} COUNTY, OHIO"], { answer: [28, "Ohio Civ.R. 12(A)(1)"], int: 40, response: 28 }, "https://www.supremecourt.ohio.gov/laws-court-rules/rules-of-practice-and-procedure/"],
+    ["OK", "Oklahoma", "Oklahoma", "Okla. Stat. tit.", "Oklahoma Pleading and Discovery Codes", "12 O.S. §", "District Court",
+      ["IN THE DISTRICT COURT OF {COUNTY} COUNTY", "STATE OF OKLAHOMA"], { answer: [20, "12 O.S. § 2012(A)"], int: 30, cites: { interrogatories: "12 O.S. § 3233", rfp: "12 O.S. § 3234", rfa: "12 O.S. § 3236" } }, "https://www.oscn.net/applications/oscn/index.asp?ftdb=STOKST12"],
+    ["OR", "Oregon", "Oregon", "ORS", "Oregon Rules of Civil Procedure", "ORCP", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF THE STATE OF OREGON", "FOR THE COUNTY OF {COUNTY}"], { answer: [30, "ORCP 7 C(2)"], cites: { interrogatories: null, rfp: "ORCP 43", rfa: "ORCP 45" }, note: "Oregon has no interrogatories rule; use requests for production and admission." }, "https://www.oregonlegislature.gov/bills_laws/Pages/orcp.aspx"],
+    ["PA", "Pennsylvania", "Pennsylvania", "Pa. Stat. §", "Pennsylvania Rules of Civil Procedure", "Pa.R.C.P.", "Court of Common Pleas",
+      ["IN THE COURT OF COMMON PLEAS OF {COUNTY} COUNTY, PENNSYLVANIA"], { answer: [20, "Pa.R.C.P. 1026(a)"], cites: { interrogatories: "Pa.R.C.P. 4005", rfp: "Pa.R.C.P. 4009.1", rfa: "Pa.R.C.P. 4014" } }, "https://www.pacodeandbulletin.gov/Display/pacode?titleNumber=231"],
+    ["RI", "Rhode Island", "Rhode Island", "R.I. Gen. Laws §", "Superior Court Rules of Civil Procedure", "R.I. Super. R. Civ. P.", "Superior Court",
+      ["STATE OF RHODE ISLAND", "{COUNTY}, SC.", "SUPERIOR COURT"], { answer: [20, "R.I. Super. R. Civ. P. 12(a)"], int: 30, response: 40 }, "https://www.courts.ri.gov/Courts/SupremeCourt/Pages/Rules%20and%20Orders.aspx"],
+    ["SD", "South Dakota", "South Dakota", "SDCL §", "South Dakota Rules of Civil Procedure", "SDCL 15-6-", "Circuit Court",
+      ["STATE OF SOUTH DAKOTA", "COUNTY OF {COUNTY}", "IN CIRCUIT COURT", { text: "{DISTRICT} JUDICIAL CIRCUIT", optional: true }], { answer: [30, "SDCL 15-6-12(a)"], int: 50, cites: { interrogatories: "SDCL 15-6-33", rfp: "SDCL 15-6-34", rfa: "SDCL 15-6-36" } }, "https://ujs.sd.gov/"],
+    ["UT", "Utah", "Utah", "Utah Code §", "Utah Rules of Civil Procedure", "Utah R. Civ. P.", "District Court",
+      ["IN THE {DISTRICT} JUDICIAL DISTRICT COURT", "{COUNTY} COUNTY, STATE OF UTAH"], { answer: [21, "Utah R. Civ. P. 12(a)"], note: "Utah caps discovery by tier (Utah R. Civ. P. 26(c)(5)), so no single interrogatory limit is on record." }, "https://www.utcourts.gov/en/legal-help/legal-help/procedures/rules.html"],
+    ["VT", "Vermont", "Vermont", "Vt. Stat. Ann. tit.", "Vermont Rules of Civil Procedure", "V.R.C.P.", "Superior Court",
+      ["STATE OF VERMONT", "SUPERIOR COURT, CIVIL DIVISION", "{COUNTY} UNIT"], { answer: [21, "V.R.C.P. 12(a)"] }, "https://www.vermontjudiciary.org/court-rules"],
+    ["WA", "Washington", "Washington", "RCW", "Superior Court Civil Rules", "CR", "Superior Court",
+      ["IN THE SUPERIOR COURT OF THE STATE OF WASHINGTON", "IN AND FOR THE COUNTY OF {COUNTY}"], { answer: [20, "CR 12(a)"], answerNote: "60 days when served outside Washington." }, "https://www.courts.wa.gov/court_rules/"],
+    ["WV", "West Virginia", "West Virginia", "W. Va. Code §", "West Virginia Rules of Civil Procedure", "W. Va. R. Civ. P.", "Circuit Court",
+      ["IN THE CIRCUIT COURT OF {COUNTY} COUNTY, WEST VIRGINIA"], { answer: [20, "W. Va. R. Civ. P. 12(a)"] }, "https://www.courtswv.gov/legal-community/court-rules"],
+    ["WI", "Wisconsin", "Wisconsin", "Wis. Stat. §", "Wisconsin Rules of Civil Procedure", "Wis. Stat. § 804.", "Circuit Court",
+      ["STATE OF WISCONSIN", "CIRCUIT COURT", "{COUNTY} COUNTY"], { answer: [20, "Wis. Stat. § 802.06(1)"], int: 25, cites: { interrogatories: "Wis. Stat. § 804.08", rfp: "Wis. Stat. § 804.09", rfa: "Wis. Stat. § 804.11" } }, "https://www.wicourts.gov/"],
+    ["WY", "Wyoming", "Wyoming", "Wyo. Stat. §", "Wyoming Rules of Civil Procedure", "W.R.C.P.", "District Court",
+      ["IN THE DISTRICT COURT OF {COUNTY} COUNTY, WYOMING", { text: "{DISTRICT} JUDICIAL DISTRICT", optional: true }], { answer: [21, "W.R.C.P. 12(a)"] }, "https://www.courts.state.wy.us/court-rules/"]
+  ];
+
+  function memoryState([id, name, adjective, statutePrefix, rulesName, prefix, courtName, lines, o, source]) {
+    const num = (n) => /-$/.test(prefix) ? `${prefix}${n}` : `${prefix} ${n}`;
+    const cites = { interrogatories: num(33), rfp: num(34), rfa: num(36), ...(o.cites || {}) };
+    const usesDistrict = lines.some(l => /\{DISTRICT\}/.test(typeof l === "string" ? l : l.text));
+    const loc = o.location === null ? null : (o.location || ["County", "e.g. Main", " County"]);
+    const district = o.district === null ? null : (o.district || ["Judicial district", "e.g. Ninth"]);
+    const courts = [court(courtName, lines), ...((o.courts || []).map(c => court(c, lines)))];
+    return {
+      id, name, adjective, lawName: `${adjective} law`, kind: "state",
+      locationLabel: loc ? loc[0] : "Location", locationPlaceholder: loc ? loc[1] : "", locationSuffix: loc ? loc[2] : "",
+      districtLabel: usesDistrict && district ? district[0] : null,
+      ...(usesDistrict && district ? { districtPlaceholder: district[1] } : {}),
+      courtTypes: courts, defaultCourtType: courtName,
+      caption: { fileNoLabel: "CASE NO.:" },
+      barLabel: "Bar No.",
+      statutePrefix,
+      rules: {
+        name: rulesName,
+        answer: o.answer ? { cite: o.answer[1], days: o.answer[0], checked: false, ...(o.answerNote ? { note: o.answerNote } : {}) } : { cite: null, days: null },
+        interrogatories: { cite: cites.interrogatories, limit: o.int || null, checked: false },
+        rfp: { cite: cites.rfp, limit: null, checked: false },
+        rfa: { cite: cites.rfa, limit: null, checked: false },
+        rfaDeemed: { cite: cites.rfa, checked: false },
+        discoveryResponse: { days: o.response || 30, checked: false }
+      },
+      pleading: { lawsuitFees: null, punitiveDamages: null, litigationExpenses: null, affirmativeDefenses: null },
+      conferral: null,
+      sources: [source],
+      fromMemory: true,
+      verification: `Entered from memory, not yet checked against the rule text.${o.note ? ` ${o.note}` : ""}`
+    };
+  }
+  for (const row of MEMORY_STATES) if (!JURISDICTIONS[row[0]]) JURISDICTIONS[row[0]] = memoryState(row);
+
+  // Georgia first (the default), then every other state and DC by name, then the federal courts
+  const ORDER = ["GA", ...Object.keys(JURISDICTIONS).filter(id => id !== "GA" && id !== "US").sort((x, y) => JURISDICTIONS[x].name.localeCompare(JURISDICTIONS[y].name)), "US"];
 
   // Every state, DC and the federal courts, for the coverage report: the ones not in JURISDICTIONS yet are missing
   const ALL_STATES = [

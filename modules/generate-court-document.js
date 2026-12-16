@@ -44,6 +44,14 @@ window.generateCourtDocument = async function generateCourtDocument(templateId) 
     pleadingPaper: PleadingPaperLayout.requiredBy(ctx),
     ai: {}
   };
+  if (template.id === "request-for-entry-of-default" || template.id === "motion-for-default-judgment") {
+    data.defaultJudgment = DefaultJudgment.draftData(caseData, { labelOf: typeof journalExhibitLabel === "function" ? journalExhibitLabel : () => "" });
+  }
+  if (template.id === "initial-disclosures") {
+    const st = InitialDisclosures.state(caseData);
+    if (String(answers.values.insurance || "").trim()) st.insurance = String(answers.values.insurance).trim();
+    data.disclosures = InitialDisclosures.build(caseData);
+  }
 
   if (answers.useAi) {
     try {
@@ -65,4 +73,5 @@ window.generateCourtDocument = async function generateCourtDocument(templateId) 
   const html = DocTemplates.render(template, ctx, data, courtDocumentChrome());
   createDraft(template.id, template.title, html);
   if (template.id === "certificate-of-service") await recordServiceDate(answers.values);
+  if (template.id === "initial-disclosures") { InitialDisclosures.record(caseData); saveCaseState(); }
 }

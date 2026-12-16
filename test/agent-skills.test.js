@@ -15,7 +15,9 @@ test("every agent action tool has a skill, and every skill names real tools", ()
   const actions = [...ChatAgent.ACTION_TOOLS.map(t => t.function.name), ...registered];
   const used = new Set(S.list().flatMap(s => s.tools));
   assert.deepEqual(actions.filter(a => !used.has(a)), [], "action tools without a skill");
-  assert.deepEqual([...used].filter(t => !actions.includes(t)), [], "skills naming tools that don't exist");
+  // A skill may also name read tools (modules/tools.js), so the router offers them with it
+  const reads = [...fs.readFileSync(path.join(dir, "tools.js"), "utf8").matchAll(/\bname: "([a-z_]+)"/g)].map(m => m[1]);
+  assert.deepEqual([...used].filter(t => !actions.includes(t) && !reads.includes(t)), [], "skills naming tools that don't exist");
 });
 
 test("skills are unique, grouped, and fill-in prompts mark the part to fill", () => {
