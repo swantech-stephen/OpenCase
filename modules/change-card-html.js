@@ -32,7 +32,14 @@ window.changeCardHtml = function changeCardHtml(change, idx) {
       </div>`;
   }
 
-  const checked = !change.overwrites && (change.quoteFound || !change.quote);
+  const c = change.check;
+  const checkHtml = !c ? "" : c.failed ? `<span class="ingest-check is-failed">${esc(c.why)}</span>`
+    : c.agreed ? `<span class="ingest-check is-agreed" title="${esc(c.model ? `Checked by ${c.model}` : "")}">✓ Confirmed by 2 models</span>`
+    : `<span class="ingest-check is-disagreed"><strong>${c.picked ? "You picked the second reading. The first said:" : `The second reading disagrees. ${esc(c.why)}`}</strong>
+        ${c.other && c.other.found ? `<span class="ingest-other">${c.other.status ? `${statusBadge(c.other.status)} ` : ""}“${esc(c.other.response)}” <cite>${esc(c.other.page)}</cite></span>
+          ${!c.picked && change.kind === "timeline" ? `<button type="button" class="btn btn-sm" data-use-other="${idx}">Use this reading instead</button>` : ""}` : ""}
+        <span class="muted">Check the page before you accept${c.model ? ` · checked by ${esc(c.model)}` : ""}.</span></span>`;
+  const checked = !change.overwrites && (change.quoteFound || !change.quote) && !(c && !c.agreed && !c.failed && !c.picked);
   return `
     <label class="ingest-change">
       <input type="checkbox" data-change="${idx}" ${checked ? "checked" : ""}>
@@ -40,6 +47,7 @@ window.changeCardHtml = function changeCardHtml(change, idx) {
         <span class="ingest-title"><strong>${esc(change.label)}</strong> ${esc(change.subject)}</span>
         ${rows}
         ${change.kind === "count" && change.quote ? `<blockquote class="ingest-quote">“${esc(change.quote)}”${change.page ? ` <cite>Answer, Pg ${change.page}</cite>` : ""}</blockquote>` : ""}
+        ${checkHtml}
         ${flags.map(flag => `<span class="ingest-flag">${esc(flag)}</span>`).join("")}
       </span>
     </label>`;

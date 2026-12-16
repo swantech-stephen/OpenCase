@@ -1,0 +1,25 @@
+/* Trial notebook (issue #490) */
+.trial-notebook { display: grid; gap: 12px; max-width: 760px; }
+.trial-notebook .tn-intro { margin: 0; color: var(--text-muted, var(--text)); }
+.trial-notebook .tn-pick { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
+.trial-notebook .tn-pick label { display: inline-flex; gap: 6px; align-items: center; }
+.trial-notebook .tn-gaps { border: 1px solid var(--warning-border, var(--border-strong)); background: var(--warning-bg, var(--surface)); border-radius: var(--radius); padding: 8px 12px; }
+.trial-notebook .tn-gaps ul { margin: 6px 0 0; padding-left: 20px; }
+.trial-notebook .tn-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.trial-notebook .tn-preview { border-top: 1px solid var(--border); padding-top: 8px; }
+.tn-book .tn-table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+.tn-book .tn-table th, .tn-book .tn-table td { border: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.tn-book .tn-note, .tn-book .tn-none { color: var(--text-muted, var(--text)); font-style: italic; }
+.tn-book .tn-check { list-style: none; padding-left: 4px; }
+.tn-book .tn-num { display: inline-block; min-width: 1.6em; text-align: center; border: 1px solid var(--border-strong); border-radius: var(--radius); margin-right: 6px; }
+.tn-book .tn-lines { height: 30vh; background: repeating-linear-gradient(transparent 0 27px, var(--border) 27px 28px); }
+#trialNotebookPrint { display: none; }
+@media print {
+  body.printing-trial-notebook > *:not(#trialNotebookPrint) { display: none !important; }
+  body.printing-trial-notebook #trialNotebookPrint { display: block; color: #000; background: #fff; }
+  body.printing-trial-notebook .tn-tab { break-after: page; }
+}
+.trial-notebook .tn-preview h1 { font-size: 1.15rem; margin: 8px 0; }
+.trial-notebook .tn-preview h2 { font-size: 1.05rem; margin: 14px 0 6px; }
+.trial-notebook .tn-preview h3 { font-size: 0.95rem; }
+.trial-notebook .tn-preview .tn-tab { border-top: 1px dashed var(--border); padding-top: 6px; }

@@ -17,6 +17,7 @@ window.renderCaseInfo = function renderCaseInfo() {
         <select id="info-jurisdiction" class="field-input" onchange="setJurisdiction(this.value)">
           ${Jurisdictions.list().map(j => `<option value="${esc(j.id)}" ${jurisdiction.id === j.id ? "selected" : ""}>${esc(j.name)}</option>`).join("")}
         </select>
+        ${jurisdiction.fromMemory ? `<p class="field-hint jurisdiction-unchecked">${esc(jurisdiction.name)}'s court rules here were entered from memory and haven't been checked yet. Deadlines and limits say so where they use them. Check them against <a href="${esc(jurisdiction.sources[0])}" target="_blank" rel="noopener">the official rules</a>.</p>` : ""}
       </div>
       <div class="field">
         <label class="field-label" for="info-courtType">Court</label>

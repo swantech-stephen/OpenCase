@@ -28,15 +28,29 @@ window.reviewAnswerChanges = async function reviewAnswerChanges(changes, warning
     </div>
   `;
 
-  const boxes = [...wrap.querySelectorAll("input[data-change]")];
+  const allBoxes = () => [...wrap.querySelectorAll("input[data-change]")];
   const counter = wrap.querySelector(".ingest-count");
   const updateCount = () => {
+    const boxes = allBoxes();
     const n = boxes.filter(b => b.checked).length;
     counter.textContent = `${n} of ${boxes.length} selected`;
   };
-  boxes.forEach(box => box.addEventListener("change", updateCount));
-  wrap.querySelector('[data-ingest="all"]').addEventListener("click", () => { boxes.forEach(b => { b.checked = true; }); updateCount(); });
-  wrap.querySelector('[data-ingest="none"]').addEventListener("click", () => { boxes.forEach(b => { b.checked = false; }); updateCount(); });
+  wrap.addEventListener("change", ev => { if (ev.target.matches("input[data-change]")) updateCount(); });
+  wrap.querySelector('[data-ingest="all"]').addEventListener("click", () => { allBoxes().forEach(b => { b.checked = true; }); updateCount(); });
+  wrap.querySelector('[data-ingest="none"]').addEventListener("click", () => { allBoxes().forEach(b => { b.checked = false; }); updateCount(); });
+  // A second reading that disagrees (#453): the person can take it instead of the first
+  wrap.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-use-other]");
+    if (!b) return;
+    ev.preventDefault();
+    const i = Number(b.dataset.useOther);
+    changes[i] = AnswerIngest.useOtherReading(changes[i]);
+    const card = b.closest(".ingest-change");
+    card.outerHTML = changeCardHtml(changes[i], i);
+    const box = wrap.querySelector(`input[data-change="${i}"]`);
+    if (box) box.checked = true;
+    updateCount();
+  });
   updateCount();
 
   const choice = await openDialog({
@@ -49,6 +63,6 @@ window.reviewAnswerChanges = async function reviewAnswerChanges(changes, warning
   });
   if (choice !== "apply") return null;
 
-  const acceptedIds = boxes.filter(b => b.checked).map(b => changes[Number(b.dataset.change)].id);
+  const acceptedIds = allBoxes().filter(b => b.checked).map(b => changes[Number(b.dataset.change)].id);
   return AnswerIngest.applyChanges(caseData, changes, acceptedIds);
 }
