@@ -83,6 +83,7 @@
           accepted++;
         } else {
           responseFinderJobs.set(item, { kind, state: "found", suggestion, agent: 0 });
+          if (typeof keepFoundResponse === "function") keepFoundResponse(item, kind, suggestion);
         }
         proposed.push({ number: r.number, page });
       }

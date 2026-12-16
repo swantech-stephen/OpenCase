@@ -218,6 +218,15 @@
       if (s && s.applies && s.missed && !s.closed) {
         const next = s.steps.find(x => x.id !== "wait" && !x.done);
         if (next) steps.push({ id: "default", urgent: true, title: `They didn't answer by ${fmt(s.due)}: ${next.title.charAt(0).toLowerCase()}${next.title.slice(1)}`, detail: `${next.detail}${next.cite ? ` (${next.cite}; check the rule)` : ""}`, action: { label: "Default steps", fn: "openDefaultJudgment" } });
+    // People or documents added since the initial disclosures were drafted (#457)
+    const disclosures = optional("InitialDisclosures", "./initial-disclosures");
+    if (disclosures && typeof disclosures.whatsNew === "function") {
+      let fresh = null;
+      try { fresh = disclosures.whatsNew(c); } catch {}
+      if (fresh && fresh.any) {
+        const what = [fresh.people.length ? `${fresh.people.length} ${fresh.people.length === 1 ? "person" : "people"} (${fresh.people.slice(0, 3).join(", ")}${fresh.people.length > 3 ? ", …" : ""})` : "",
+          fresh.documents.length ? `${fresh.documents.length} document${fresh.documents.length === 1 ? "" : "s"} (${fresh.documents.slice(0, 3).join(", ")}${fresh.documents.length > 3 ? ", …" : ""})` : ""].filter(Boolean).join(" and ");
+        steps.push({ id: "supplement-disclosures", title: "Supplement your disclosures?", detail: `Since your initial disclosures were drafted, the case gained ${what}. Disclosures generally have to be kept up to date; drafting them again lists everything now in the case.`, action: { label: "Draft disclosures again", fn: "generateCourtDocument", arg: "initial-disclosures" } });
       }
     }
 

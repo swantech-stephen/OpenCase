@@ -22,6 +22,7 @@ window.draftMotion = async function draftMotion(kind, { focus = "", outside = fa
   const reply = window.agentPool ? await agentPool.run(() => run(), { label: `Motion builder · ${m.title}`, group: "motion-builder", outside }) : await run();
   if (!reply) throw new Error("No draft came back.");
   const motion = MotionBuilder.normalize(reply, caseData, offered);
+  motion.history = ProceduralHistory.html(caseData, proceduralHistoryOpts({ esc }));
   const title = m.title.toUpperCase();
   const html = `
     ${docCourtHeader(ctx)}

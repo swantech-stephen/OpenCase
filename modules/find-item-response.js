@@ -19,6 +19,29 @@ function rfRerender(kind) {
  * "none" | "error", suggestion?, reason? }) when it's done, or null when there is nothing to search. `outside`
  * runs it without a pool slot, for a caller that already holds one (a chat subagent).
  */
+/**
+ * The item's search or suggestion. A found suggestion is also kept on the item (item.foundResponse), so it is
+ * still waiting under the request after the page reloads (a night shift's results, say) until accepted or dismissed.
+ */
+function rfJob(item) {
+  if (!item || typeof item !== "object") return null;
+  const job = responseFinderJobs.get(item);
+  if (job) return job;
+  const kept = item.foundResponse;
+  if (!kept || !kept.suggestion || !kept.suggestion.response) return null;
+  const restored = { kind: kept.kind || "", state: "found", suggestion: kept.suggestion, agent: 0, restored: true };
+  responseFinderJobs.set(item, restored);
+  return restored;
+}
+window.findResponseJob = rfJob;
+
+/** Keeps (or with null, drops) the suggestion on the item itself */
+window.keepFoundResponse = function keepFoundResponse(item, kind, suggestion) {
+  if (!item || typeof item !== "object") return;
+  if (suggestion) item.foundResponse = { kind, suggestion, at: new Date().toISOString() };
+  else delete item.foundResponse;
+};
+
 window.findItemResponse = function findItemResponse(category, idx, { outside = false } = {}) {
   const kind = rfKind(category);
   const item = rfList(kind)[idx];
@@ -48,6 +71,7 @@ async function rfRun(item, job) {
   const finish = (patch) => {
     if (responseFinderJobs.get(item) !== job) return; // dismissed while it ran
     Object.assign(job, patch);
+    if (patch.state === "found") { keepFoundResponse(item, kind, patch.suggestion); saveCaseState(); }
     rfRerender(kind);
   };
   try {
@@ -69,7 +93,7 @@ async function rfRun(item, job) {
     // The AI looks through the documents itself: lists them, skims and reads the ones it picks
     const browsed = await rfBrowse(kind, idx, job, pages, lead).catch(err => ({ error: err }));
     if (job.stopped) { finish({ state: "none", reason: "Stopped." }); return; }
-    if (browsed.found) { finish({ state: "found", suggestion: browsed.found }); return; }
+    if (browsed.found) { finish({ state: "found", suggestion: await rfSecondReading(kind, idx, job, browsed.found, pages) }); return; }
     if (browsed.none) { finish({ state: "none", reason: browsed.none, searched: browsed.searched }); return; }
     // The model couldn't browse (no tool use, or an error): send it the likeliest pages instead
     job.activity = "";
@@ -84,9 +108,39 @@ async function rfRun(item, job) {
       ? `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}`
       : `Finding the response to "${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 50)}${ResponseFinder.kindInfo(kind).textOf(item).length > 50 ? "…" : ""}"`, { signal: job.signal });
     const found = ResponseFinder.verifiedReply(reply, kind, pages);
-    finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
+    finish(found.found ? { state: "found", suggestion: await rfSecondReading(kind, idx, job, found, pages) } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
   } catch (err) {
     finish({ state: job.stopped ? "none" : "error", reason: job.stopped ? "Stopped." : (err && err.message ? err.message : "AI error") });
+  }
+}
+
+/**
+ * A second reading (#453, AI settings → Second reading): a second model (or the same one, with a fresh prompt)
+ * reads the page the first one quoted, and the likeliest pages, for the same request. The suggestion comes back
+ * with `check`: confirmed when the two agree, or both readings for the person to pick from. A failed check leaves
+ * the suggestion as it was, saying so.
+ */
+async function rfSecondReading(kind, idx, job, first, likely) {
+  const cfg = SecondCheck.settings(aiSettings);
+  if (!cfg.on || job.stopped) return first;
+  job.activity = "a second model is checking what was read";
+  rfRerender(kind);
+  const all = ResponseFinder.allPages(caseData);
+  const cited = all.find(p => p.label === first.page);
+  const pages = [...(cited ? [cited] : []), ...likely.filter(p => !cited || p.label !== cited.label)].slice(0, 4);
+  const model = cfg.model || (typeof activeAiModel === "function" ? activeAiModel() : MODEL_NAME);
+  try {
+    const reply = await streamFetchJSON({
+      model,
+      messages: ResponseFinder.buildMessages(caseData, kind, idx, pages),
+      temperature: 0,
+      response_format: ResponseFinder.buildSchema(kind)
+    }, `Second reading (${model})`, { signal: job.signal, model: cfg.model });
+    const second = ResponseFinder.verifiedReply(reply, kind, pages);
+    return { ...first, check: SecondCheck.record(first, second, { model }) };
+  } catch (err) {
+    if (job.stopped) return first;
+    return { ...first, check: { failed: true, why: `The second reading failed: ${err && err.message ? err.message : "AI error"}`, model } };
   }
 }
 
@@ -131,7 +185,7 @@ async function rfBrowse(kind, idx, job, likely, lead) {
 window.acceptFoundResponse = function acceptFoundResponse(category, idx) {
   const kind = rfKind(category);
   const item = rfList(kind)[idx];
-  const job = item && responseFinderJobs.get(item);
+  const job = rfJob(item);
   if (!job || job.state !== "found") return;
   if (item.filed) { notify("This one is marked as filed. Unlock it first to change its response.", "error"); return; }
   ResponseFinder.apply(caseData, kind, idx, job.suggestion);
@@ -146,12 +200,44 @@ window.dismissFoundResponse = function dismissFoundResponse(category, idx) {
   const item = rfList(kind)[idx];
   if (!item) return;
   responseFinderJobs.delete(item);
+  if (item.foundResponse) { keepFoundResponse(item, kind, null); saveCaseState(); }
   rfRerender(kind);
 };
 
+/** The person picks the second reading over the first (they disagreed). */
+window.useSecondReading = function useSecondReading(category, idx) {
+  const kind = rfKind(category);
+  const item = rfList(kind)[idx];
+  const job = item && responseFinderJobs.get(item);
+  if (!job || job.state !== "found") return;
+  job.suggestion = SecondCheck.useOther(job.suggestion);
+  keepFoundResponse(item, kind, job.suggestion);
+  saveCaseState();
+  rfRerender(kind);
+};
+
+/** The second reading's result, under a suggestion */
+function rfCheckHtml(category, idx, s) {
+  const c = s && s.check;
+  if (!c) return "";
+  if (c.failed) return `<div class="find-response-check is-failed">${esc(c.why)}</div>`;
+  if (c.agreed) return `<div class="find-response-check is-agreed" title="${esc(c.model ? `Checked by ${c.model}` : "")}">${icon("check")} Confirmed by 2 models</div>`;
+  const o = c.other || {};
+  return `<div class="find-response-check is-disagreed">
+      <div><strong>${c.picked ? "You picked the second reading. The first one said:" : "The second reading disagrees."}</strong> ${c.picked ? "" : esc(c.why)}</div>
+      ${o.found ? `<div class="find-response-other">
+        <div class="find-response-head"><span class="badge">${esc(category === "timeline" ? (TIMELINE_STATUS_LABELS[o.status] || o.status) : o.status)}</span>
+        ${o.page ? `<span class="find-response-muted">from</span> ${exhibitTagHtml(o.page)}` : ""}</div>
+        <div class="find-response-text">${esc(o.response)}</div>
+        ${c.picked ? "" : `<button type="button" class="btn btn-sm" onclick="useSecondReading('${category}', ${idx})">Use this reading instead</button>`}
+      </div>` : `<div class="find-response-muted">${esc(o.reason || "")}</div>`}
+      <div class="find-response-muted">Check the page before you accept${c.model ? ` · checked by ${esc(c.model)}` : ""}.</div>
+    </div>`;
+}
+
 /** The magnifier button in an item's row actions. */
 window.findResponseButtonHtml = function findResponseButtonHtml(category, idx, item) {
-  const job = item && typeof item === "object" ? responseFinderJobs.get(item) : null;
+  const job = rfJob(item);
   const busy = job && (job.state === "queued" || job.state === "running");
   const what = category === "timeline" ? "this request for admission" : "this request";
   return `<button type="button" class="btn-action btn-icon find-response-btn ${busy ? "is-busy" : ""}" onclick="findItemResponse('${category}', ${idx})" ${busy ? "disabled" : ""} title="Find the response to ${what} in the case's documents">${icon("search", "Find response")}</button>`;
@@ -159,7 +245,7 @@ window.findResponseButtonHtml = function findResponseButtonHtml(category, idx, i
 
 /** The search's progress or its suggestion, under the item. */
 window.findResponseHtml = function findResponseHtml(category, idx, item) {
-  const job = item && typeof item === "object" ? responseFinderJobs.get(item) : null;
+  const job = rfJob(item);
   if (!job) return "";
   const close = `<button type="button" class="btn-action btn-icon" onclick="dismissFoundResponse('${category}', ${idx})" title="Dismiss">✕</button>`;
   if (job.state === "queued") return `<div class="find-response is-waiting" role="status"><span class="find-response-dot"></span> Waiting for a free subagent…</div>`;
@@ -179,6 +265,7 @@ window.findResponseHtml = function findResponseHtml(category, idx, item) {
       </div>
       <div class="find-response-text">${esc(s.response)}</div>
       ${s.reason ? `<div class="find-response-muted">${esc(s.reason)}</div>` : ""}
+      ${rfCheckHtml(category, idx, s)}
       ${current && current !== s.response ? `<div class="find-response-muted">Replaces: ${esc(current.length > 200 ? current.slice(0, 200) + "…" : current)}</div>` : ""}
       <div class="find-response-actions">
         <button type="button" class="btn btn-primary" onclick="acceptFoundResponse('${category}', ${idx})">${icon("check")} Accept</button>
