@@ -19,6 +19,29 @@ function rfRerender(kind) {
  * "none" | "error", suggestion?, reason? }) when it's done, or null when there is nothing to search. `outside`
  * runs it without a pool slot, for a caller that already holds one (a chat subagent).
  */
+/**
+ * The item's search or suggestion. A found suggestion is also kept on the item (item.foundResponse), so it is
+ * still waiting under the request after the page reloads (a night shift's results, say) until accepted or dismissed.
+ */
+function rfJob(item) {
+  if (!item || typeof item !== "object") return null;
+  const job = responseFinderJobs.get(item);
+  if (job) return job;
+  const kept = item.foundResponse;
+  if (!kept || !kept.suggestion || !kept.suggestion.response) return null;
+  const restored = { kind: kept.kind || "", state: "found", suggestion: kept.suggestion, agent: 0, restored: true };
+  responseFinderJobs.set(item, restored);
+  return restored;
+}
+window.findResponseJob = rfJob;
+
+/** Keeps (or with null, drops) the suggestion on the item itself */
+window.keepFoundResponse = function keepFoundResponse(item, kind, suggestion) {
+  if (!item || typeof item !== "object") return;
+  if (suggestion) item.foundResponse = { kind, suggestion, at: new Date().toISOString() };
+  else delete item.foundResponse;
+};
+
 window.findItemResponse = function findItemResponse(category, idx, { outside = false } = {}) {
   const kind = rfKind(category);
   const item = rfList(kind)[idx];
@@ -48,6 +71,7 @@ async function rfRun(item, job) {
   const finish = (patch) => {
     if (responseFinderJobs.get(item) !== job) return; // dismissed while it ran
     Object.assign(job, patch);
+    if (patch.state === "found") { keepFoundResponse(item, kind, patch.suggestion); saveCaseState(); }
     rfRerender(kind);
   };
   try {
@@ -131,7 +155,7 @@ async function rfBrowse(kind, idx, job, likely, lead) {
 window.acceptFoundResponse = function acceptFoundResponse(category, idx) {
   const kind = rfKind(category);
   const item = rfList(kind)[idx];
-  const job = item && responseFinderJobs.get(item);
+  const job = rfJob(item);
   if (!job || job.state !== "found") return;
   if (item.filed) { notify("This one is marked as filed. Unlock it first to change its response.", "error"); return; }
   ResponseFinder.apply(caseData, kind, idx, job.suggestion);
@@ -146,12 +170,13 @@ window.dismissFoundResponse = function dismissFoundResponse(category, idx) {
   const item = rfList(kind)[idx];
   if (!item) return;
   responseFinderJobs.delete(item);
+  if (item.foundResponse) { keepFoundResponse(item, kind, null); saveCaseState(); }
   rfRerender(kind);
 };
 
 /** The magnifier button in an item's row actions. */
 window.findResponseButtonHtml = function findResponseButtonHtml(category, idx, item) {
-  const job = item && typeof item === "object" ? responseFinderJobs.get(item) : null;
+  const job = rfJob(item);
   const busy = job && (job.state === "queued" || job.state === "running");
   const what = category === "timeline" ? "this request for admission" : "this request";
   return `<button type="button" class="btn-action btn-icon find-response-btn ${busy ? "is-busy" : ""}" onclick="findItemResponse('${category}', ${idx})" ${busy ? "disabled" : ""} title="Find the response to ${what} in the case's documents">${icon("search", "Find response")}</button>`;
@@ -159,7 +184,7 @@ window.findResponseButtonHtml = function findResponseButtonHtml(category, idx, i
 
 /** The search's progress or its suggestion, under the item. */
 window.findResponseHtml = function findResponseHtml(category, idx, item) {
-  const job = item && typeof item === "object" ? responseFinderJobs.get(item) : null;
+  const job = rfJob(item);
   if (!job) return "";
   const close = `<button type="button" class="btn-action btn-icon" onclick="dismissFoundResponse('${category}', ${idx})" title="Dismiss">✕</button>`;
   if (job.state === "queued") return `<div class="find-response is-waiting" role="status"><span class="find-response-dot"></span> Waiting for a free subagent…</div>`;

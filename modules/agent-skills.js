@@ -142,6 +142,9 @@
       description: "Ingests the complaint into facts and counts, then reads the answer against them; you review each step.",
       prompt: "Ingest the complaint, then read the answer, and tell me which facts were admitted, which were denied and which are still pending." },
 
+    { id: "night-shift", group: "Review the case", label: "Night shift", tools: ["night_shift", "night_shift_report"],
+      description: "Queues the long AI jobs (find responses, check against filings, contradictions, board connections) to run while you're away, and reads the morning report.",
+      prompt: "Start the night shift with every job that can run, stopping at [07:00]. In the morning, read me the night shift report." },
     { id: "check-filings", group: "Discovery", label: "Check against the filings", chip: true, tools: ["check_filings"],
       description: "Compares every request, response and complaint fact with the filed documents and asks you about anything that doesn't match or make sense.",
       prompt: "Check the case against the filed documents. Tell me what doesn't match, ask me about anything that doesn't make sense, and don't change anything until I say so." },

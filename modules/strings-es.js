@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Night shift": "Turno de noche",
+    "Queue the long AI jobs to run while you're away": "Deja en cola los trabajos largos de IA para que se hagan mientras no estás",
     "My statements": "Mis declaraciones",
     "Everything you've told it about what happened, word for word, so you never repeat yourself": "Todo lo que has contado sobre lo que pasó, palabra por palabra, para que nunca tengas que repetirlo",
     "Every request, response and fact against what was filed": "Cada solicitud, respuesta y hecho frente a lo presentado ante el tribunal",
