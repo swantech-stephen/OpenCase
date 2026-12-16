@@ -1,0 +1,16 @@
+/* Protective orders (#502) */
+.pto section { margin-bottom: 16px; }
+.pto h3 { font-size: 1rem; margin: 0 0 6px; }
+.pto label { display: grid; gap: 4px; }
+.pto .pto-boxes { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
+.pto .pto-boxes label, .pto .pto-check { display: flex; gap: 6px; align-items: flex-start; }
+.pto .pto-boxes .pto-wide { grid-column: 1 / -1; display: grid; }
+.pto-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 6px 0; }
+.pto-row label { flex: 1 1 180px; }
+.pto textarea { width: 100%; }
+.pto-flags { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.pto-flags .pto-warn::marker { color: var(--danger, #b42318); }
+.pto-list { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.pto-badge { display: inline-block; font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.pto-seal { border: 1px solid var(--danger, #b42318); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 12px; }
+.pto-seal ul { margin: 4px 0 0; padding-left: 18px; }

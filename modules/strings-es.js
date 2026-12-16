@@ -1253,7 +1253,16 @@
     "Order form": "Formulario de pedido",
     "Ordered today": "Pedido hoy",
     "Add the transcript": "Añadir la transcripción",
-    "No transcript orders yet.": "Todavía no hay pedidos de transcripción."
+    "No transcript orders yet.": "Todavía no hay pedidos de transcripción.",
+    "Protective order": "Orden de protección",
+    "Confidentiality order, designations, filing under seal": "Orden de confidencialidad, designaciones, presentación bajo sello",
+    "Draft a stipulated order": "Redactar una orden acordada",
+    "Draft the order": "Redactar la orden",
+    "Check their proposed order": "Revisar la orden que proponen",
+    "Check it": "Revisarla",
+    "Designated documents": "Documentos designados",
+    "Mark as designated by them": "Marcar como designado por ellos",
+    "Filing under seal": "Presentación bajo sello"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

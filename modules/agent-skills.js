@@ -182,6 +182,9 @@
       description: "Drafts the Rule 26(f) report from the case: claims, what discovery is needed, proposed dates, ESI and privilege; logs the conference.",
       prompt: "Show me the discovery plan with discovery_plan: the proposed dates and the subjects of discovery, what's still missing, then draft the report." },
 
+    { id: "protective-order", group: "Discovery", label: "Confidentiality order", tools: ["protective_order_status", "draft_protective_order", "mark_their_designation"],
+      description: "Draft a stipulated protective order, check theirs, track designations and filing under seal.",
+      prompt: "Use protective_order_status to see whether a protective (confidentiality) order is proposed or entered, what is designated by each side, and which drafts cite a designated document and may need filing under seal. To check the other side's proposed order, pass its text to mark_their_designation as theirOrderText and explain each flag in plain words. To draft one, ask what kinds of documents need protecting and who should see them, then use draft_protective_order. This is information, not legal advice." },
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
       prompt: "Ingest [Discovery 1]." },
