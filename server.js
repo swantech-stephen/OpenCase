@@ -1489,6 +1489,41 @@ app.post('/api/capture', requireAuth, async (req, res) => {
   res.json({ capture, files: files.map(f => ({ name: f.name, type: f.type, base64: f.bytes.toString('base64') })) });
 });
 
+// --- Online accounts (#460) ---
+// Checks the public sites in modules/online-accounts.js for an account under one username or email: only the sites
+// the person turned on, one at a time with a pause between, no logins, a short timeout, and only when they press
+// Search. Addresses come only from the site list, so nothing else on the network can be reached this way.
+const OnlineAccounts = require('./modules/online-accounts');
+const onlineBusy = new Set();
+app.post('/api/online-accounts', requireAuth, async (req, res) => {
+  const username = OnlineAccounts.cleanUsername(req.body && req.body.username);
+  if (!username) return res.status(400).json({ error: 'Give a username (letters, numbers, . _ -) or an email address.' });
+  const key = String(req.user && req.user.id || req.ip);
+  if (onlineBusy.has(key)) return res.status(429).json({ error: 'A search is already running; wait for it to finish.' });
+  onlineBusy.add(key);
+  const hash = OnlineAccounts.EMAIL.test(username) ? crypto.createHash('md5').update(username.trim().toLowerCase()).digest('hex') : '';
+  const sites = OnlineAccounts.sitesFor(username, Array.isArray(req.body.sites) ? req.body.sites.map(String) : undefined);
+  const results = [];
+  try {
+    for (const s of sites) {
+      const u = OnlineAccounts.urls(s, username, hash);
+      if (s.check === 'link') { results.push({ site: s.id, name: s.name, url: u.profile, status: 0, ...OnlineAccounts.classify(s) }); continue; }
+      let status = 0, body = '', error = '';
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 8000);
+      try {
+        const r = await fetch(u.check, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OpenCase account check)', Accept: 'text/html,application/json;q=0.9,*/*;q=0.8' }, redirect: 'follow', signal: ctrl.signal });
+        status = r.status;
+        if (s.check === 'present' || s.check === 'absent') body = (await r.text()).slice(0, 300000);
+        else r.body && r.body.cancel && r.body.cancel().catch(() => {});
+      } catch (err) { error = err.name === 'AbortError' ? 'no answer within 8 seconds' : err.message; }
+      finally { clearTimeout(timer); }
+      results.push({ site: s.id, name: s.name, url: u.profile, status, ...OnlineAccounts.classify(s, { status, body, error }) });
+      await new Promise(r => setTimeout(r, 300));
+    }
+  } finally { onlineBusy.delete(key); }
+  res.json({ username, at: new Date().toISOString(), results });
+});
+
 // --- Add photos from a phone (issue #204) ---
 // The workspace opens a short-lived upload link (shown as a QR code). The phone needs no account: the link's
 // token is the only key, it lasts 30 minutes, and it only accepts files. Files wait here in memory until the
