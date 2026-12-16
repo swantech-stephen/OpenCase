@@ -1069,7 +1069,16 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "End the case": "Terminar el caso",
+    "Dismissal, settlement close-out, close the case": "Desistimiento, cierre del acuerdo, cerrar el caso",
+    "Ways to end the case": "Formas de terminar el caso",
+    "Draft the dismissal": "Redactar el desistimiento",
+    "Settlement close-out": "Cierre del acuerdo",
+    "Close the case": "Cerrar el caso",
+    "Mark the case closed": "Marcar el caso como cerrado",
+    "Reopen the case": "Reabrir el caso",
+    "Draft it": "Redactarlo"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

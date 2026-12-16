@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "end-case", group: "At trial", label: "End the case", tools: ["end_case_status", "draft_dismissal", "update_case_close_out"],
+      description: "Dismissal options, a dismissal draft and the settlement close-out checklist.",
+      prompt: "Use end_case_status to see how this case can end and what the settlement close-out checklist still needs. Explain the options in plain words with the rule, ask whether the dismissal is with or without prejudice and whether it covers the whole case, then use draft_dismissal. Use update_case_close_out to tick what is done and, only when the person says so, to close the case. This is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
