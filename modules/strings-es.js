@@ -1245,7 +1245,15 @@
     "Close the case": "Cerrar el caso",
     "Mark the case closed": "Marcar el caso como cerrado",
     "Reopen the case": "Reabrir el caso",
-    "Draft it": "Redactarlo"
+    "Draft it": "Redactarlo",
+    "Transcripts": "Transcripciones",
+    "Order hearing and deposition transcripts, track them": "Pedir transcripciones de audiencias y deposiciones y darles seguimiento",
+    "New transcript order": "Nuevo pedido de transcripción",
+    "Add order": "Añadir pedido",
+    "Order form": "Formulario de pedido",
+    "Ordered today": "Pedido hoy",
+    "Add the transcript": "Añadir la transcripción",
+    "No transcript orders yet.": "Todavía no hay pedidos de transcripción."
   };
   if (I18n) I18n.register("es", ES);
   return ES;
