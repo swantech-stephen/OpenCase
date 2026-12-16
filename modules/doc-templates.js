@@ -738,6 +738,10 @@
       {
         id: "relief", heading: "Relief requested",
         build: (c) => c.w.p(`${c.val(c.ctx.activeParty, c.ctx.activeRole)} asks the Court to enter judgment by default against ${c.val(c.ctx.opposingParty, c.ctx.opposingRole)}${(c.data.defaultJudgment || {}).damages ? ` in the amount of ${dfMoney(c.data.defaultJudgment.damages.total)}` : ""}, plus court costs, and any further relief the Court finds just.`)
+      }
+    ]
+  };
+
   // Initial disclosures (issue #457): built from People, the exhibits, the damages calculator and the insurance the
   // person types. generate-court-document.js puts InitialDisclosures.build(caseData) in data.disclosures.
   const disclosureMoney = cents => `$${(Math.abs(Number(cents) || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -794,8 +798,7 @@
     ]
   };
 
-  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, requestForEntryOfDefault, motionForDefaultJudgment, motionToDismiss, ...discoveryExisting, certificateOfService];
-  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, motionToDismiss, ...discoveryExisting, initialDisclosures, certificateOfService];
+  const TEMPLATES = [retainer, litigationHold, preservationLetter, caseEvaluation, complaint, answer, summonsRequest, proofOfService, requestForEntryOfDefault, motionForDefaultJudgment, motionToDismiss, ...discoveryExisting, initialDisclosures, certificateOfService];
 
   const list = () => TEMPLATES.slice();
 

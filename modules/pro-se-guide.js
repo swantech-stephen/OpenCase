@@ -218,6 +218,9 @@
       if (s && s.applies && s.missed && !s.closed) {
         const next = s.steps.find(x => x.id !== "wait" && !x.done);
         if (next) steps.push({ id: "default", urgent: true, title: `They didn't answer by ${fmt(s.due)}: ${next.title.charAt(0).toLowerCase()}${next.title.slice(1)}`, detail: `${next.detail}${next.cite ? ` (${next.cite}; check the rule)` : ""}`, action: { label: "Default steps", fn: "openDefaultJudgment" } });
+      }
+    }
+
     // People or documents added since the initial disclosures were drafted (#457)
     const disclosures = optional("InitialDisclosures", "./initial-disclosures");
     if (disclosures && typeof disclosures.whatsNew === "function") {
