@@ -1069,7 +1069,17 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Fee waiver": "Exención de tarifas",
+    "Ask to file without paying court fees you can't afford": "Pida presentar sin pagar tarifas judiciales que no puede costear",
+    "Monthly income": "Ingresos mensuales",
+    "Necessary monthly expenses": "Gastos mensuales necesarios",
+    "What you own": "Lo que posee",
+    "Public benefits you receive": "Beneficios públicos que recibe",
+    "People in your household": "Personas en su hogar",
+    "The court's answer": "La respuesta del tribunal",
+    "Draft the affidavit": "Redactar la declaración jurada",
+    "Draft the declaration": "Redactar la declaración"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

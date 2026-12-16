@@ -1,0 +1,14 @@
+/* Fee waiver (#499) */
+.app-dialog:has(.fee-waiver) { width: min(820px, calc(100vw - 32px)); }
+.fee-waiver { display: flex; flex-direction: column; gap: 10px; }
+.fee-waiver label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.fee-waiver fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; margin: 0; }
+.fee-waiver legend { font-weight: 600; padding: 0 4px; }
+.fee-waiver .fw-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.fee-waiver .fw-row > label { flex: 1 1 170px; }
+.fee-waiver .fw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.fee-waiver .fw-benefits { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.fee-waiver .fw-check { flex-direction: row; align-items: center; gap: 6px; }
+.fee-waiver .fw-summary { border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: var(--radius); padding: 8px 12px; }
+.fee-waiver .fw-summary ul { margin: 4px 0; padding-left: 18px; }
+.fee-waiver .fw-actions { display: flex; gap: 8px; flex-wrap: wrap; }
