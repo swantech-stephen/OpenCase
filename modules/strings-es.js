@@ -107,6 +107,8 @@
     "Check against filings": "Comparar con lo presentado",
     "They didn't answer": "No contestaron",
     "Default steps when the answer deadline passed": "Pasos de rebeldía cuando venció el plazo para contestar",
+    "Amend a pleading": "Enmendar un escrito",
+    "Edit the filed complaint, redline it, and move the case to match": "Edite la demanda presentada, compare los cambios y actualice el caso",
     "Procedural history": "Historia procesal",
     "What was filed, served, heard and ordered, with citations": "Lo presentado, notificado, oído y ordenado, con citas",
     "Time limit to file": "Plazo para presentar",
