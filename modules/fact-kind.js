@@ -76,7 +76,7 @@
     "2. Break an event into its steps, each its own fact, in order: that a thing or person was there; who was present; what each person did; what each person saw; what each person said. A denial of one step then leaves the others admitted.",
     "3. Definite, not vague. Remove \"would\", \"would have\", \"could\", \"probably\", \"some\", \"sometimes\", \"multiple\", \"a lot\", \"etc.\", \"even\", \"very\", \"whatever\", \"wherever\". For something that happened repeatedly, write \"on more than one occasion\" (plus the period if the account gives one). For a count like \"about three times\", write \"on at least three occasions\".",
     "4. No speculation. \"The cameras would have seen me\" is a guess about what cameras recorded; write only the solid facts under it (\"Security cameras were installed at the house.\" \"A security camera at the house faced the carport.\") and only those the account's words support.",
-    "5. Names, never pronouns: no \"I\", \"me\", \"my\", \"he\", \"she\", \"they\", \"her\", \"his\", \"their\". Repeat the name. Use a person's role once if the account gives it (\"Lillie, a child\").",
+    "5. Names, never pronouns: no \"I\", \"me\", \"my\", \"he\", \"she\", \"they\", \"her\", \"his\", \"their\". Call a party \"Plaintiff\" or \"Defendant\" when told which one they are; call anyone else by name. Repeat it each time. Use a person's role once if the account gives it (\"Lillie, a child\").",
     "6. Aim at what the other side did, saw, heard, said and knew, in the active voice: \"[Name] saw …\", \"[Name] told … that …\", \"[Name] was present when …\". People can't easily deny their own acts and words.",
     "7. Conduct, not feelings or labels. Replace \"she was enthusiastic\", \"he was rude\", \"she loved it\" with what the person did or said, if the account gives it (\"[Name] encouraged [Name] to …\"). If it gives only the feeling, leave it out. No legal conclusions (\"breached\", \"negligent\", \"harassed\", \"consented\", \"illegal\").",
     "8. Quote spoken or written words exactly when the account gives them: \"[Name] said, \\\"…\\\"\".",
@@ -99,11 +99,13 @@
     "Bad fact (two things, a pronoun, vague): \"The landlord's guy would come by sometimes and he saw the leak.\""
   ];
 
-  function context({ speaker = "", otherSide = "", date = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
+  function context({ speaker = "", otherSide = "", speakerRole = "", otherRole = "", date = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const who = niceName(speaker), them = niceName(otherSide);
+    // A party is "Plaintiff" or "Defendant" in the facts, as in a filed request for admission; others keep their names
+    const me = speakerRole && who ? speakerRole : who, other = otherRole && them ? otherRole : them;
     return [
-      who ? `This account is ${who}'s: "I", "me" and "my" mean ${who}. Write "${who}".` : "",
-      them ? `The other side, who will answer these, is ${them}.${who ? ` When the account calls someone by a relation ("mom", "my landlord", "my boss") and that person is plainly ${them}, write "${them}".` : ""}` : "",
+      who ? (me !== who ? `This account is ${me}'s (${who}): "I", "me" and "my" mean ${me}. Write "${me}", never the name ${who}.` : `This account is ${who}'s: "I", "me" and "my" mean ${who}. Write "${who}".`) : "",
+      them ? `The other side, who will answer these, is ${other !== them ? `${other} (${them}). Write "${other}", never the name ${them}.` : `${them}.`}${who ? ` When the account calls someone by a relation ("mom", "my landlord", "my boss") and that person is plainly ${them}, write "${other}".` : ""}` : "",
       `Today is ${today}. Give a date only when the account gives one${date ? ` (this entry is dated ${date}; that is when it was written down unless the account says otherwise)` : ""}.`
     ].filter(Boolean);
   }
@@ -158,17 +160,71 @@
     ];
   }
 
+  // Words that say nothing about which sentence a fact came from
+  const STOP = new Set("a an the and or but of to in on at by for with from into onto over under about as is was were be been being am are has have had do did does not no that this these those it its he she him her his hers they them their i me my we us our you your who whom which what when where while then there here so if than too also just".split(" "));
+  const stem = w => { let t = w.toLowerCase().replace(/[^a-z0-9]/g, ""); t = t.replace(/(ings?|ed|es|s)$/, ""); return t.length > 5 ? t.slice(0, 5) : t; };
+  const wordsOf = (text, skip) => str(text).split(/[^A-Za-z0-9'’]+/).map(w => w.replace(/['’]s?$/, "")).filter(w => w && !STOP.has(w.toLowerCase()) && !skip.has(w.toLowerCase())).map(stem).filter(w => w.length > 1);
+  const sentencesOf = text => str(text).split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+  /**
+   * The sentence of the account a fact rests on, when the model left the quote out or paraphrased it: the one that
+   * holds most of the fact's words (party names and roles don't count, being everywhere). "" when none holds enough.
+   */
+  function support(fact, quote, testimony, names = []) {
+    const skip = new Set(["plaintiff", "defendant", "plaintiffs", "defendants", ...names.flatMap(n => str(n).toLowerCase().split(/\s+/))]);
+    const best = (want, min, ratio) => {
+      if (want.length < min) return "";
+      let top = "", score = 0;
+      sentencesOf(testimony).forEach(s => {
+        const have = new Set(wordsOf(s, skip));
+        const hit = want.filter(w => have.has(w)).length;
+        if (hit >= min && hit / want.length >= ratio && hit / want.length > score) { score = hit / want.length; top = s; }
+      });
+      return top;
+    };
+    // A quote that isn't word for word still counts when nearly all its words are in one sentence; an empty quote
+    // is found from the fact's own words
+    return str(quote).trim() ? best([...new Set(wordsOf(quote, skip))], 2, 0.8) : best([...new Set(wordsOf(fact, skip))], 2, 0.5);
+  }
+
+  /**
+   * Party names to "Plaintiff" / "Defendant" in a fact. parties: [{ label, names: [full name, aliases…] }]. A side with
+   * several parties (or none named) is left as written.
+   */
+  function withRoles(text, parties = []) {
+    let out = str(text);
+    (parties || []).forEach(p => {
+      if (!p || !p.label) return;
+      [...new Set((p.names || []).map(n => niceName(n).replace(/\s+/g, " ").trim()).filter(n => n.length > 2))].sort((a, b) => b.length - a.length).forEach(n => {
+        const re = new RegExp(`(^|[^A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+")}(?![A-Za-z])`, "gi");
+        out = out.replace(re, (m, pre) => pre + p.label);
+      });
+    });
+    return out.replace(new RegExp(`\\b(${(parties || []).map(p => p && p.label).filter(Boolean).join("|") || "$^"}) \\1\\b`, "g"), "$1");
+  }
+
+  /** The caption's party for one side, as { label, names } for withRoles; null when the side names several parties */
+  function party(caption, label) {
+    const raw = str(caption).trim();
+    if (!raw || !label) return null;
+    const parts = raw.replace(/["“”]/g, ",").split(/,|;|\b(?:a\.?\/?\s?k\.?\/?\s?a|f\.?\/?\s?k\.?\/?\s?a|d\.?\/?\s?b\.?\/?\s?a)\b\.?|\balso known as\b/i).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (!parts.length || /\band\b|&|\bet al\b/i.test(parts[0])) return null;
+    return { label, names: parts };
+  }
+
   const unquote = q => str(q).replace(/\s+/g, " ").trim().replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, "").trim();
   /** The model's facts for a testimony, kept only when their quote is really in it, without repeats */
-  function clean(reply, testimony, existing = []) {
+  function clean(reply, testimony, existing = [], { parties = [] } = {}) {
     const list = reply && Array.isArray(reply.facts) ? reply.facts : [];
     const said = norm(testimony);
     const seen = new Set(existing.map(e => norm(e)));
-    return list.map(f => ({
-      date: /^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(f.date).trim()) ? str(f.date).trim() : "",
-      event: str(f.fact || f.event).replace(/\s+/g, " ").trim().replace(/^(please\s+)?admit that\s+/i, "").replace(/^[a-z]/, c => c.toUpperCase()).slice(0, 500),
-      quote: unquote(f.quote).slice(0, 600)
-    })).filter(f => {
+    const names = (parties || []).flatMap(p => (p && p.names) || []);
+    return list.map(f => {
+      const event = withRoles(str(f.fact || f.event).replace(/\s+/g, " ").trim().replace(/^(please\s+)?admit that\s+/i, "").replace(/^[a-z]/, c => c.toUpperCase()), parties).slice(0, 500);
+      let quote = unquote(f.quote).slice(0, 600);
+      // Small models often leave the quote out or put it in their own words: find the sentence it rests on instead
+      if (!quote || !said.includes(norm(quote))) quote = support(event, quote, testimony, names).slice(0, 600);
+      return { date: /^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(f.date).trim()) ? str(f.date).trim() : "", event, quote };
+    }).filter(f => {
       const k = norm(f.event);
       if (!k || !f.quote || !said.includes(norm(f.quote)) || seen.has(k)) return false;
       seen.add(k);
@@ -220,5 +276,5 @@
   /** How many atomic facts in the chronology came from this testimony */
   const madeFrom = (caseData, item) => (item && item.tid ? (caseData.timeline || []).filter(t => t && t.fromTestimony === item.tid).length : 0);
 
-  return { KINDS, LABELS, TITLES, PART_SIZE, SCHEMA, kindOf, isTestimony, setKind, parts, messages, reviseMessages, lint, niceName, clean, gapsOf, suggest, pending, accept, dismiss, madeFrom };
+  return { KINDS, LABELS, TITLES, PART_SIZE, SCHEMA, kindOf, isTestimony, setKind, parts, messages, reviseMessages, lint, niceName, support, withRoles, party, clean, gapsOf, suggest, pending, accept, dismiss, madeFrom };
 });

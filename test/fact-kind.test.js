@@ -118,3 +118,31 @@ test("accepted facts go right after their testimony, tagged atomic, and a second
   assert.ok(F.accept(cd, 1).error);
   assert.ok(F.accept(cd, 0).error);
 });
+
+test("a small model's facts with empty quotes and N/A dates are kept, tied to the sentence they rest on", () => {
+  const account = "The cameras in the house would have seen me entering and leaving and walking around the carport with seeds (getting them out of my car etc.) otherwise, mom saw me and I showed her and even planted some in front of her.";
+  const parties = [F.party("ANN LEE", "Plaintiff"), F.party("BOB RAY, AKA \"Bobby\", Robert Ray", "Defendant")];
+  const facts = F.clean({ facts: [
+    { date: "N/A", fact: "Ann Lee entered the house.", quote: "" },
+    { date: "N/A", fact: "Ann Lee walked around the carport with seeds.", quote: "" },
+    { date: "N/A", fact: "Bobby saw Ann Lee plant seeds.", quote: "mom saw me and I showed her and planted some" },
+    { date: "N/A", fact: "Bob Ray signed the lease.", quote: "" },
+    { date: "N/A", fact: "Bob Ray had no right to the house.", quote: "he had no right" }
+  ] }, account, [], { parties });
+  assert.deepEqual(facts.map(f => f.event), [
+    "Plaintiff entered the house.",
+    "Plaintiff walked around the carport with seeds.",
+    "Defendant saw Plaintiff plant seeds."
+  ]);
+  assert.ok(facts.every(f => f.date === "" && account.includes(f.quote)));
+});
+
+test("party names become Plaintiff and Defendant, aliases too; a side with several parties keeps its names", () => {
+  const p = [F.party("ANN LEE", "Plaintiff"), F.party("Bob Ray a/k/a Bobby", "Defendant")];
+  assert.equal(F.withRoles("Bobby told ANN LEE's sister that Bob Ray owned the car.", p), "Defendant told Plaintiff's sister that Defendant owned the car.");
+  assert.equal(F.party("Bob Ray and Sue Ray", "Defendant"), null);
+  assert.equal(F.withRoles("Bobbyann came over.", p), "Bobbyann came over.");
+  const sys = F.messages("x", { speaker: "ANN LEE", otherSide: "BOB RAY", speakerRole: "Plaintiff", otherRole: "Defendant" })[0].content;
+  assert.match(sys, /"I", "me" and "my" mean Plaintiff\. Write "Plaintiff", never the name Ann Lee/);
+  assert.match(sys, /is Defendant \(Bob Ray\)\. Write "Defendant"/);
+});
