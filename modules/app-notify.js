@@ -11,6 +11,7 @@
   const calendar = () => (isNode ? require("./calendar-export") : self.CalendarExport);
   const str = v => (v == null ? "" : String(v));
   const BUCKETS = [1, 3, 7];
+  const LONG_BUCKETS = [1, 3, 7, 30, 90];
   const DAY = 86400000;
   // The day on this computer's calendar (UTC would make an evening reminder count from tomorrow)
   const isoDay = d => { const t = new Date(d); return isNaN(t) ? "" : new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -24,8 +25,10 @@
     try { events = calendar().events(caseData, { now }); } catch { events = []; }
     events.forEach(e => {
       const left = daysBetween(today, e.date);
-      if (left < 0 || left > 7) return;
-      const bucket = BUCKETS.find(b => left <= b);
+      // A time limit to file a claim (#449) warns from 90 days out: 90, 30 and 7 days, then 3 and 1
+      const buckets = str(e.uid).startsWith("limitations-") ? LONG_BUCKETS : BUCKETS;
+      if (left < 0 || left > buckets[buckets.length - 1]) return;
+      const bucket = buckets.find(b => left <= b);
       const key = `deadline:${e.uid || `${e.date}:${e.title}`}:${bucket}`;
       if (seen.has(key)) return;
       seen.add(key);
@@ -44,5 +47,5 @@
   /** Keeps the list of shown keys from growing forever: only the newest */
   const trim = (sent, max = 500) => sent.slice(-max);
 
-  return { BUCKETS, due, trim };
+  return { BUCKETS, LONG_BUCKETS, due, trim };
 });

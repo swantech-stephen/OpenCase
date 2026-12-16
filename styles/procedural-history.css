@@ -1,0 +1,8 @@
+/* Procedural history panel (issue #458) */
+.ph-dialog { max-width: 720px; }
+.ph-dialog .ph-steps { margin: 10px 0; padding-left: 22px; display: grid; gap: 8px; }
+.ph-dialog .ph-steps li { line-height: 1.5; }
+.ph-dialog .ph-steps li.is-missing { background: var(--warning-bg); border-radius: var(--radius); padding: 2px 6px; }
+.ph-dialog .ph-source { display: inline-block; font-size: 0.75rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; margin-right: 6px; }
+.ph-dialog .ph-warn { color: var(--warning); }
+.ph-dialog .ph-actions { display: flex; gap: 8px; flex-wrap: wrap; }

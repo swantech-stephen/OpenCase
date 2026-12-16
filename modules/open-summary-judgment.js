@@ -60,6 +60,7 @@ window.makeSummaryJudgmentDraft = function makeSummaryJudgmentDraft(chosen) {
   const note = text => `<p style="background: #fff3bf; padding: 2px 6px;">[Drafting note: ${esc(text)}]</p>`;
   const html = `<div data-template="summary-judgment" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
+    ${ProceduralHistory.html(caseData, proceduralHistoryOpts({ esc }))}
     <p style="text-indent: 36pt;">${esc(party)} states that there is no genuine dispute as to the following material facts, each supported by the record cited.</p>
     <ol>${chosen.map(f => `<li style="margin-bottom: 8px;">${esc(f.text)}${f.cites.length ? ` (${esc(f.cites.join("; "))}.)` : ""}</li>`).join("")}</ol>
     <h3 style="text-align: center;">ARGUMENT OUTLINE</h3>
