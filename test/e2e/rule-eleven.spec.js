@@ -13,7 +13,7 @@ test("Rule 11 check flags an uncited fact in the open draft", async ({ page }, i
   await expect(dlg).toContainText("never returned the deposit");
   await expect(dlg).not.toContainText("sent the plaintiff a text message");
   await page.screenshot({ path: info.outputPath("rule11-check.png") });
-  const r = await page.evaluate(async () => AgentTools.get("rule11_check_draft").run({}, { claimEdit: () => null, fail: e => ({ error: e }) }));
+  const r = await page.evaluate(async () => AgentTools.get("rule_eleven_check").run({}, { claimEdit: () => null, fail: e => ({ error: e }) }));
   expect(r.result.unsupported.length).toBe(2);
 });
 
@@ -34,6 +34,6 @@ test("safe-harbor notice: serve the letter, calendar the date, draft the motion"
   await dlg.getByRole("button", { name: "Draft the motion" }).click();
   await page.waitForFunction(() => caseData.drafts[0] && /Rule 11/.test(caseData.drafts[0].title));
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
-  const r = await page.evaluate(async () => AgentTools.get("rule11_safe_harbor").run({ action: "withdrawn", id: "S1" }, { claimEdit: () => null, fail: e => ({ error: e }) }));
+  const r = await page.evaluate(async () => AgentTools.get("rule_eleven_safe_harbor").run({ action: "withdrawn", id: "S1" }, { claimEdit: () => null, fail: e => ({ error: e }) }));
   expect(r.result.ok).toBe(true);
 });

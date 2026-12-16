@@ -1,11 +1,11 @@
 // Agent tools for Rule 11 (#522), the same as Rule 11 check in the document editor and the Rule 11 window.
 (function () {
   AgentTools.register({
-    name: "rule11_check_draft",
+    name: "rule_eleven_check",
     description: "Checks a draft before filing, Rule 11 style: lists factual statements with no evidence cited (and not marked on information and belief), requests that name no rule, and whether its case citations were checked. Defaults to the open or newest draft.",
     parameters: { type: "object", properties: { draft: { type: "string", description: "Draft id or title" } } },
     edits: false,
-    guide: "rule11_check_draft finds unsupported facts and requests in a draft before it is filed.",
+    guide: "rule_eleven_check finds unsupported facts and requests in a draft before it is filed.",
     run: async (args, ctx) => {
       const d = args.draft ? (caseData.drafts || []).find(x => x.id === args.draft || String(x.title).toLowerCase() === String(args.draft).toLowerCase()) : null;
       if (args.draft && !d) return ctx.fail ? ctx.fail(`No draft "${args.draft}".`) : { error: `No draft "${args.draft}".` };
@@ -15,7 +15,7 @@
     }
   });
   AgentTools.register({
-    name: "rule11_safe_harbor",
+    name: "rule_eleven_safe_harbor",
     description: "Works on a safe-harbor notice (Rule 11, or O.C.G.A. § 9-15-14 in Georgia) about one of their filings with no basis: add one (filing, reasons), mark the letter served (logs it and calendars the 21-day safe harbor), mark it withdrawn, or draft the motion for sanctions. Nothing is sent or filed.",
     parameters: { type: "object", properties: {
       action: { type: "string", enum: ["add", "served", "withdrawn", "draft_motion"] },
@@ -25,7 +25,7 @@
       details: { type: "string" }, date: { type: "string", description: "YYYY-MM-DD served" } }, required: ["action"] },
     edits: true,
     subagents: false,
-    guide: "rule11_safe_harbor records a safe-harbor notice about their filing and drafts the motion; it sends nothing.",
+    guide: "rule_eleven_safe_harbor records a safe-harbor notice about their filing and drafts the motion; it sends nothing.",
     run: async (args, ctx) => {
       { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       if (args.action === "add") {
