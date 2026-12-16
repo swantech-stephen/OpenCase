@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "limine", group: "At trial", label: "Motions in limine", tools: ["motions_in_limine", "draft_motion_in_limine"],
+      description: "Before trial: keep their evidence out, or get ours ruled in.",
+      prompt: "Use motions_in_limine to see topics already added and ones found in the case. Go through each suggestion with the person, ask about anything else they expect (a prior conviction, old disputes, insurance, settlement talks, a witness they never disclosed), add the topics that fit with draft_motion_in_limine (each with why and record cites), then draft the motion and a proposed order. After the hearing, record each ruling. Remind them to check the court's deadline for these motions and to still object at trial. This is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

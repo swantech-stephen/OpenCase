@@ -1,0 +1,16 @@
+/* Motions in limine (#501) */
+.app-dialog:has(.ml) { width: min(980px, calc(100vw - 32px)); }
+.ml { display: grid; gap: 10px; }
+.ml h4 { margin: 6px 0 0; }
+.ml-closed { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ml-closed input { width: auto; }
+.ml-suggest { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.ml-suggest .btn { margin-top: 4px; }
+.ml-form { display: grid; gap: 6px; margin-top: 6px; }
+.ml-form .btn { justify-self: start; }
+.ml-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.ml-table th, .ml-table td { border-bottom: 1px solid var(--border); padding: 6px; text-align: left; vertical-align: top; }
+.ml-table td .field-input { margin-bottom: 4px; }
+.ml-issue { color: var(--warning, #b26a00); }
+.ml-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) { .ml-table { display: block; overflow-x: auto; } }

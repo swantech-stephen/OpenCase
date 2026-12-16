@@ -1069,7 +1069,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Motions in limine": "Mociones in limine",
+    "Before trial: ask the judge to keep evidence out, or let it in": "Antes del juicio: pedir al juez que excluya pruebas o que las admita",
+    "Found in the case": "Encontrado en el caso",
+    "Add a topic": "Agregar un tema",
+    "Add topic": "Agregar tema",
+    "Topics": "Temas",
+    "Print the rulings": "Imprimir las decisiones",
+    "Discovery closed on": "El descubrimiento cerró el"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

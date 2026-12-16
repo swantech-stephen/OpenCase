@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const L = require("../modules/limine");
+const CaseDocs = require("../modules/case-documents");
+
+test("suggests topics from unanswered requests, late productions and their filings", () => {
+  const c = { caseInfo: { jurisdiction: "GA" }, partyRole: "PLAINTIFF", documents: [] };
+  CaseDocs.add(c, { name: "Answer.pdf", pages: [{ rawText: "Defendant denies the allegations. Plaintiff was arrested in 2019 for disorderly conduct. Plaintiff owes money." }] }, "answer");
+  CaseDocs.add(c, { name: "Late emails.pdf", pages: [{ rawText: "x" }] }, "exhibit");
+  CaseDocs.exhibits(c)[0].uid = "u-late";
+  c.theirProductions = [{ id: "p1", date: "2026-05-10", label: "Supplemental production", keys: ["u-late"] }];
+  L.state(c).discoveryClosedOn = "2026-04-30";
+  const s = L.suggest(c);
+  const late = s.find(t => t.ground === "late-disclosure");
+  assert.ok(late);
+  assert.match(late.why, /after discovery closed on 2026-04-30/);
+  assert.deepStrictEqual(late.cites, ["Exhibit 1"]);
+  const ch = s.find(t => t.ground === "character");
+  assert.ok(ch);
+  assert.match(ch.why, /arrested in 2019/);
+  assert.ok(!s.some(t => /owes money/.test(t.why)));
+  const r = L.add(c, ch);
+  assert.ok(r.motion);
+  assert.ok(!L.suggest(c).some(t => t.ground === "character" && t.what === ch.what));
+  assert.match(L.add(c, ch).error, /already/);
+});
+
+test("drafts an omnibus motion with the rule for each ground, a proposed order, and tracks rulings", () => {
+  const c = { caseInfo: { jurisdiction: "US" } };
+  assert.match(L.add(c, { ground: "nope", what: "x" }).error, /Unknown ground/);
+  assert.match(L.add(c, { ground: "insurance", what: "" }).error, /what evidence/);
+  L.add(c, { ground: "insurance", what: "That Acme is insured", why: "Their witness list names the adjuster.", cites: "Exhibit 4" });
+  L.add(c, { ground: "admit", what: "The repair invoice", why: "Business record.", cites: ["Exhibit 2"] });
+  const ms = L.list(c);
+  assert.strictEqual(ms[1].direction, "admit");
+  assert.deepStrictEqual(L.check(ms[0]), []);
+  const html = L.body(c, { filer: "Jane Doe" });
+  assert.match(html, /Fed\. R\. Evid\. 411/);
+  assert.match(html, /To admit: The repair invoice/);
+  assert.match(html, /Exhibit 4/);
+  assert.match(L.body({ caseInfo: { jurisdiction: "GA" }, limine: c.limine }), /24-4-411/);
+  assert.match(L.proposedOrder(c), /Excluded: That Acme is insured/);
+  assert.match(L.rule(c, "ML1", { result: "maybe" }).error, /Unknown ruling/);
+  L.rule(c, "ML1", { result: "granted", date: "2027-01-10", notes: "No mention of insurance." });
+  assert.match(L.rulingsHtml(c), /Granted \(2027-01-10\)/);
+  assert.ok(L.remove(c, "ML2"));
+  assert.strictEqual(L.list(c).length, 1);
+  const empty = {};
+  L.list(empty); L.suggest(empty); L.rulingsHtml(empty);
+  assert.strictEqual("limine" in empty, false);
+});
