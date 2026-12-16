@@ -431,6 +431,7 @@ import "./depo-designations.js";
 import "./open-depo-designations.js";
 import "./unavailable-dates.js";
 import "./open-unavailable-dates.js";
+import "./model-profile.js";
 import "./page-watch.js";
 import "./open-page-watch.js";
 import "./message-import.js";

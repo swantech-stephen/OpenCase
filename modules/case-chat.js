@@ -316,6 +316,8 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
   // its full thread). When it isn't known, the conversation is only shortened after the model says it was too big.
   let contextTokens = 0;
   try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
+  // A tool's result is cut to what the model's window can take (#574)
+  const resultChars = ModelProfile.profile(contextTokens).resultChars;
   let room = 0, toldShort = false;
   const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
   // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
@@ -455,7 +457,7 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
         role: "tool",
         tool_call_id: call.id,
         name: toolName,
-        content: ToolRouter.clipResult(result)
+        content: ToolRouter.clipResult(result, resultChars)
       });
     }
 
@@ -504,7 +506,9 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     const unknown = (task.tools || []).filter(n => !known.has(n));
     const pool = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length ? only : null });
     // Each subagent is offered the tools that fit its own task; it can load others with find_tools
-    const picked = ToolRouter.pick({ text: `${task.title}\n${task.instructions}`, tools: pool, skills: AgentSkills.list ? AgentSkills.list() : [], max: run.limits.tools, must: only, core: ToolRouter.CORE.filter(n => n !== ChatAgent.SUBAGENT_TOOL) });
+    let subTokens = 0;
+    try { subTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
+    const picked = ToolRouter.pick({ text: `${task.title}\n${task.instructions}`, tools: pool, skills: AgentSkills.list ? AgentSkills.list() : [], max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(subTokens)), must: only, core: ToolRouter.CORE.filter(n => n !== ChatAgent.SUBAGENT_TOOL) });
     const tools = picked.tools;
     const sub = { index: i, total: tasks.length, title: task.title, label, progress, changes: [], stopped: job.stopped, signal: job.signal };
     logAI("Agent", `${label}: started`);
@@ -585,7 +589,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
     const poolNames = pool.map(t => t.function.name);
     const earlier = caseData.chatMessages.slice(0, -1).filter(m => m.role === "user" && !m.kind).slice(-3).map(m => m.text);
-    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, skills: AgentSkills.list(), max: run.limits.tools });
+    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, skills: AgentSkills.list(), max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(contextTokens)) });
     const promptFor = names => {
       const keep = lines => ToolRouter.guideFor(lines, names, poolNames);
       const readTools = ["get_exhibit", "get_discovery_item", "get_answer", "get_timeline", "get_case_overview", "search_case"].filter(n => names.includes(n));
