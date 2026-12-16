@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "judicial-notice", group: "At trial", label: "Judicial notice", tools: ["judicial_notice_status", "add_judicial_notice_fact"],
+      description: "Prove court records, weather and map facts without a witness.",
+      prompt: "Use judicial_notice_status to find court records, government sources, official weather records and maps among the exhibits. For each, suggest one narrow fact it proves and which chronology facts it covers; with the person's agreement, add it with add_judicial_notice_fact, then draft the request (draft: true). If a source is only a screenshot, suggest capturing the official page first. This is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
