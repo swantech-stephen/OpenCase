@@ -20,7 +20,8 @@ window.findContradictions = async function findContradictions(onProgress, { outs
     temperature: 0.1,
     response_format: Contradictions.SCHEMA
   }, `Finding contradictions${batches.length > 1 ? ` (${i + 1} of ${batches.length})` : ""}`);
-  await Promise.all(batches.map((batch, i) => {
+  const jid = typeof journalBegin === "function" ? journalBegin("contradictions", {}, "Find contradictions") : null;
+  try { await Promise.all(batches.map((batch, i) => {
     const work = window.agentPool
       ? agentPool.run(() => one(batch, i), { label: `Contradictions · part ${i + 1} of ${batches.length}`, group: "contradictions", outside })
       : one(batch, i);
@@ -29,11 +30,12 @@ window.findContradictions = async function findContradictions(onProgress, { outs
       const out = Contradictions.accept(caseData, reply, list);
       added.push(...out.added);
       dropped.push(...out.dropped);
+      if (out.added.length) saveCaseState();   // kept as it comes, so a reload loses only the parts being read
     }, err => {
       failed++;
       if (batches.length === 1) throw err;
     }).finally(() => { done++; if (onProgress) onProgress(done, batches.length); });
-  }));
+  })); } finally { if (jid) journalEnd(jid); }
   if (added.length) saveCaseState();
   return { added, dropped, batches: batches.length, failed };
 };

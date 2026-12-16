@@ -122,6 +122,7 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
       say(`Subagent ${n} done: ${out.added.length} suggested`);
     };
     const group = `board:${cardId}`;
+    run.jid = typeof journalBegin === "function" ? journalBegin("board-suggest", { cardId }, "Suggest connections") : null;
     await Promise.all(batches.map((batch, i) => agentPool.run(job => work(batch, i, job.signal), {
       label: `Board · ${BoardSuggest.refOf(caseData, CaseBoard.boardOf(caseData).cards.find(x => x.id === cardId)) || "card"} (${i + 1}/${batches.length})`,
       group, outside, onStop: () => { run.stopped = true; }
@@ -132,6 +133,7 @@ window.caseBoardSuggestConnections = async function caseBoardSuggestConnections(
     say(`Stopped: ${err.message || err}`, { state: "error" });
     totals.error = err.message || String(err);
   } finally {
+    if (run.jid) journalEnd(run.jid);
     delete caseBoardSuggestRuns[cardId];
     // The tag step may have re-rendered while a subagent was mid-bubble: keep the main bubble showing
     caseBoardRedrawBubble(cardId);

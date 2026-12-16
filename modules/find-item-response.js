@@ -53,7 +53,9 @@ window.findItemResponse = function findItemResponse(category, idx, { outside = f
   rfRerender(kind);
   const number = ResponseFinder.numberOf(caseData, kind, idx);
   const what = number ? `${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}` : `"${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 40)}…"`;
+  const jid = typeof journalBegin === "function" ? journalBegin("find-response", { category, idx, text: ResponseFinder.kindInfo(kind).textOf(item).slice(0, 160) }, `Find response · ${what}`) : null;
   job.promise = agentPool.run(ctx => { job.signal = ctx.signal; return rfRun(item, job); }, { label: `Find response · ${what}`, group: "find-response", outside, onStop: () => { job.stopped = true; } })
+    .finally(() => { if (jid) journalEnd(jid); })
     .then(() => {
       // Stopped before its turn: forget it, so the button works again
       if (responseFinderJobs.get(item) === job && job.state === "queued") { responseFinderJobs.delete(item); rfRerender(kind); return null; }
@@ -272,4 +274,14 @@ window.findResponseHtml = function findResponseHtml(category, idx, item) {
         <button type="button" class="btn" onclick="dismissFoundResponse('${category}', ${idx})">Dismiss</button>
       </div>
     </div>`;
+};
+
+/** Picks a Find response cut off by a reload back up (run-journal-ui.js): finds the item again by its wording */
+window.resumeFindResponse = function resumeFindResponse({ category, idx, text = "" } = {}) {
+  const kind = rfKind(category);
+  const list = rfList(kind);
+  const textOf = x => { try { return String(ResponseFinder.kindInfo(kind).textOf(x) || "").slice(0, 160); } catch { return ""; } };
+  let i = list[idx] && (!text || textOf(list[idx]) === text) ? idx : list.findIndex(x => text && textOf(x) === text);
+  if (i < 0 || !list[i] || list[i].foundResponse) return Promise.resolve(null);
+  return findItemResponse(category, i);
 };

@@ -132,6 +132,7 @@ window.startAppFeatures = function startAppFeatures() {
   watchPoolForNotifications();
   checkAppNotifications();
   if (typeof resumeNightShift === "function") setTimeout(() => resumeNightShift(), 3000);
+  if (typeof offerInterruptedRuns === "function") setTimeout(() => offerInterruptedRuns(), 3500);
   setInterval(() => checkAppNotifications(), 60 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkAppNotifications(); });
   const action = new URLSearchParams(location.search).get("action");
