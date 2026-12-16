@@ -1,0 +1,9 @@
+/* Lost evidence / spoliation (#521) */
+.spol-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.spol-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; display: grid; gap: 6px; }
+.spol-row { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.spol-row label, .spol .spol-intent { display: grid; gap: 4px; flex: 1 1 180px; }
+.spol-remedies { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; display: grid; gap: 4px; margin-top: 10px; }
+.spol .spol-remedies label { display: flex; gap: 6px; align-items: flex-start; }
+.spol-gaps { padding-left: 20px; color: var(--warning-text, var(--text)); }
+.spol-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

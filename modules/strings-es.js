@@ -1075,7 +1075,11 @@
     "New preservation letter": "Nueva carta de conservación",
     "No preservation letters yet.": "Todavía no hay cartas de conservación.",
     "What to ask them to keep": "Qué pedirles que guarden",
-    "Add letter": "Agregar carta"
+    "Add letter": "Agregar carta",
+    "Lost evidence (spoliation)": "Pruebas perdidas (expoliación)",
+    "What they were asked to keep and didn't; the motion or jury instruction": "Lo que se les pidió conservar y no conservaron; la moción o la instrucción al jurado",
+    "Draft the jury instruction": "Redactar la instrucción al jurado",
+    "Ask the court for": "Pedir al tribunal"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
