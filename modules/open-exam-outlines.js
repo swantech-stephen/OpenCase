@@ -97,7 +97,7 @@ window.openExamOutlines = function openExamOutlines(personId) {
       draw();
     };
     wrap.querySelector(".eo-add-btn").addEventListener("click", add);
-    wrap.querySelector(".eo-add-text").addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+    wrap.querySelector(".eo-add-text").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
   };
 
   openDialog({
