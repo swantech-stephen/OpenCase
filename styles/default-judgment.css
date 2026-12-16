@@ -1,0 +1,14 @@
+/* Default path panel (issue #454) */
+.dj-dialog { max-width: 720px; }
+.dj-dialog .dj-steps { padding-left: 22px; display: grid; gap: 10px; margin: 10px 0; }
+.dj-dialog .dj-steps li p { margin: 4px 0; }
+.dj-dialog .dj-steps li.is-done { color: var(--text-muted); }
+.dj-dialog .dj-steps li.is-not-needed { color: var(--text-muted); text-decoration: line-through; }
+.dj-dialog .dj-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dj-dialog .dj-tag { font-size: 0.75rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; text-decoration: none; display: inline-block; }
+.dj-dialog .dj-cite { color: var(--text-muted); }
+.dj-dialog .dj-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dj-dialog .dj-row label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.dj-dialog .dj-missed { color: var(--warning); font-weight: 600; }
+.dj-dialog .dj-closed { color: var(--text-muted); }
+.dj-dialog .dj-check { display: flex; gap: 6px; align-items: center; }

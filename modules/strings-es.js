@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "They didn't answer": "No contestaron",
+    "Default steps when the answer deadline passed": "Pasos de rebeldía cuando venció el plazo para contestar",
     "My statements": "Mis declaraciones",
     "Everything you've told it about what happened, word for word, so you never repeat yourself": "Todo lo que has contado sobre lo que pasó, palabra por palabra, para que nunca tengas que repetirlo",
     "Every request, response and fact against what was filed": "Cada solicitud, respuesta y hecho frente a lo presentado ante el tribunal",
