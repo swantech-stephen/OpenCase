@@ -1074,7 +1074,11 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Court day checklist": "Lista para el día en la corte",
+    "What to bring, copies of each exhibit, and when to arrive": "Qué llevar, copias de cada prueba y a qué hora llegar",
+    "What to bring to court": "Qué llevar a la corte",
+    "Print checklist": "Imprimir la lista"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

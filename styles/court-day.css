@@ -1,0 +1,10 @@
+/* Court day checklist (#557) */
+.app-dialog:has(.cd) { width: min(720px, 96vw); }
+.cd-pick { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
+.cd-progress { font-weight: 600; margin: 8px 0; }
+.cd-section h3 { margin: 12px 0 4px; font-size: 1rem; }
+.cd-section ul { list-style: none; padding: 0; margin: 0; }
+.cd-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid var(--border); cursor: pointer; min-height: 44px; }
+.cd-item input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.cd-item small { display: block; color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; }
+.cd-done > span { color: var(--text-muted); text-decoration: line-through; }

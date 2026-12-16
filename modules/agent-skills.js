@@ -241,6 +241,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "court-day", group: "At trial", label: "What to bring to court", tools: ["court_day_checklist"],
+      description: "Lists what to bring for the next hearing or trial day: copies of each exhibit for the judge, the other side and you, the papers, and when to arrive.",
+      prompt: "Use court_day_checklist for my next hearing or trial date. Tell me when to arrive, which exhibits to copy and how many, and anything still missing (exhibits not picked, papers not drafted). Offer to draft the printable checklist." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
