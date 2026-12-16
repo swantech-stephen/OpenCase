@@ -367,6 +367,7 @@ import "./citation-check.js";
 import "./check-citations.js";
 import "./web-capture.js";
 import "./capture-web-page.js";
+import "./model-profile.js";
 import "./page-watch.js";
 import "./open-page-watch.js";
 import "./message-import.js";

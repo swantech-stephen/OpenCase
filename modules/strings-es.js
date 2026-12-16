@@ -1131,7 +1131,10 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Model context size in tokens (leave empty to read it from LM Studio; type it for a cloud model or when LM Studio doesn't say)": "Tamaño de contexto del modelo en tokens (déjelo vacío para leerlo de LM Studio; escríbalo para un modelo en la nube o si LM Studio no lo indica)",
+    "For example 8192": "Por ejemplo 8192",
+    "The model's context size isn't known, so requests use the usual sizes. Type it below if you know it.": "No se conoce el tamaño de contexto del modelo, así que las solicitudes usan los tamaños habituales. Escríbalo abajo si lo sabe."
   };
   if (I18n) I18n.register("es", ES);
   return ES;
