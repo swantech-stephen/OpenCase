@@ -24,7 +24,9 @@
     other: "Other"
   };
 
-  const list = caseData => (Array.isArray(caseData.stipulations) ? caseData.stipulations : (caseData.stipulations = []));
+  // Reading never changes the case: a render that wrote an empty list would make a pop-out window save its older copy
+  const list = caseData => (Array.isArray(caseData && caseData.stipulations) ? caseData.stipulations : []);
+  const ensure = caseData => (Array.isArray(caseData.stipulations) ? caseData.stipulations : (caseData.stipulations = []));
   const facts = caseData => (Array.isArray(caseData.timeline) ? caseData.timeline : []).filter(e => e && typeof e === "object");
   const newUid = () => `ev-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   function uidOf(fact) { if (!fact.uid) fact.uid = newUid(); return fact.uid; }
@@ -49,7 +51,7 @@
     if (list(caseData).some(s => s.text.toLowerCase() === c.text.toLowerCase())) return { error: "That stipulation is already on the list." };
     const n = list(caseData).reduce((m, s) => Math.max(m, Number(str(s.id).replace(/\D/g, "")) || 0), 0) + 1;
     const entry = { id: `ST${n}`, ...c, added: now.toISOString().slice(0, 10) };
-    list(caseData).push(entry);
+    ensure(caseData).push(entry);
     return { entry };
   }
 

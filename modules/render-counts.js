@@ -84,8 +84,10 @@ window.renderCounts = function renderCounts() {
             <div class="discovery-text">${description}</div>
             ${item.answer.trim() ? `<div class="discovery-response"><strong>${theirs ? "Your answer" : "Their answer"}:</strong> ${esc(item.answer)}</div>` : ""}
             ${sourceTagsHtml(item)}
+            ${typeof limitationLineHtml === "function" ? limitationLineHtml(idx) : ""}
           </div>
           <span class="row-actions">
+            <button type="button" class="btn-action btn-icon" onclick="openLimitations(${idx})" title="Time limit to file">${icon("clock", "Time limit to file")}</button>
             <button type="button" class="btn-action btn-icon ${item.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('counts', ${idx})" title="${item.filed ? `Unlock filed ${label}` : `Mark ${label} as filed (locks against accidental edits)`}">${icon(item.filed ? "lock" : "unlock", item.filed ? "Unlock" : "Lock")}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, -1)" ${up < 0 ? "disabled" : ""} title="Move up">${icon("up", `Move ${label} up`)}</button>
             <button type="button" class="btn-action btn-icon" onclick="moveCount(${idx}, 1)" ${down < 0 ? "disabled" : ""} title="Move down">${icon("down", `Move ${label} down`)}</button>

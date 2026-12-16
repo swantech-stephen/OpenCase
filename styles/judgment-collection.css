@@ -1,0 +1,21 @@
+/* Collect a judgment (#455) */
+.app-dialog:has(.jc) { width: min(820px, calc(100vw - 32px)); }
+.jc { display: flex; flex-direction: column; gap: 10px; }
+.jc h3 { margin: 8px 0 0; font-size: 1rem; }
+.jc .jc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.jc .jc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.jc .jc-grid .jc-wide { grid-column: 1 / -1; }
+.jc .jc-balance { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.jc .jc-balance > div { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; background: var(--surface); }
+.jc .jc-balance span { font-size: 0.8rem; color: var(--text-muted); }
+.jc .jc-balance strong { font-size: 1.15rem; }
+.jc .jc-balance > div:first-child { border-color: var(--accent-border); background: var(--accent-soft); }
+.jc .jc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.jc .jc-table th, .jc .jc-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.jc .jc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.jc .jc-row label { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-size: 0.85rem; }
+.jc .jc-steps { padding-left: 20px; margin: 0; }
+.jc .jc-steps li { margin-bottom: 10px; }
+.jc .jc-steps li p { margin: 2px 0 6px; }
+.jc .jc-steps li.is-done > strong::after { content: " ✓"; color: var(--success); }
+.jc .jc-cite { color: var(--text-muted); }

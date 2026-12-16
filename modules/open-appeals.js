@@ -88,7 +88,7 @@ window.openAppeal = async function openAppeal() {
         ${check.badCites.length ? `<p class="ap-warn">Citations past the end of the record: ${check.badCites.map(c => apEsc(`${c.text} (${c.section})`)).join(", ")}.</p>` : ""}
         ${check.uncited.length ? `<div class="ap-warn">Facts with no record citation:<ul>${check.uncited.map(u => `<li>${apEsc(u.paragraph)}</li>`).join("")}</ul></div>` : ""}
         ${Appeals.SECTIONS.map(s => `<label class="ap-sec">${apEsc(s.label)}<textarea class="field-input" rows="${s.id === "argument" ? 8 : 4}" data-sec="${s.id}">${apEsc(st.brief[s.id] || "")}</textarea></label>`).join("")}
-        <div class="ap-actions"><button type="button" class="btn btn-sm ap-check">Check the brief</button><button type="button" class="btn btn-sm ap-print-brief">Print the brief</button></div>
+        <div class="ap-actions"><button type="button" class="btn btn-sm ap-fill-history" title="Adds the procedural history, with its citations, to the statement of the case">Add the procedural history</button><button type="button" class="btn btn-sm ap-check">Check the brief</button><button type="button" class="btn btn-sm ap-print-brief">Print the brief</button></div>
       </section>`;
   };
   const readBrief = () => wrap.querySelectorAll("[data-sec]").forEach(t => { a().brief[t.dataset.sec] = t.value; });
@@ -104,6 +104,14 @@ window.openAppeal = async function openAppeal() {
     if (ev.target.closest(".ap-up")) { Appeals.moveInRecord(caseData, uid, -1); return done(); }
     if (ev.target.closest(".ap-down")) { Appeals.moveInRecord(caseData, uid, 1); return done(); }
     if (ev.target.closest(".ap-remove")) { Appeals.removeFromRecord(caseData, uid); return done(); }
+    if (ev.target.closest(".ap-fill-history")) {
+      readBrief();
+      const text = ProceduralHistory.text(caseData, proceduralHistoryOpts());
+      if (!text) { notify("Nothing to build the procedural history from yet: link the docket, record filings or log service.", "info"); return; }
+      const b = a().brief;
+      b.statement = [String(b.statement || "").trim(), text].filter(Boolean).join("\n\n");
+      return done();
+    }
     if (ev.target.closest(".ap-save-record")) {
       readBrief();
       const docs = Appeals.documents(caseData);

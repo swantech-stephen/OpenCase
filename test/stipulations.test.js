@@ -66,3 +66,10 @@ test("a stipulated fact counts as admitted in the proof chart", () => {
   ST.add(data, { text: "Agreed.", source: "correspondence", factUid: fact.uid });
   assert.equal(B.elementStatus(data, element.id).status, "admitted");
 });
+
+test("reading never changes the case", () => {
+  const S = require("../modules/stipulations");
+  const c = { timeline: [{ uid: "e1", event: "x", status: "Admitted" }] };
+  S.list(c); S.isStipulated(c, c.timeline[0]); S.forFact(c, c.timeline[0]); S.summary && S.summary(c);
+  assert.strictEqual("stipulations" in c, false);
+});
