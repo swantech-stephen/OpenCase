@@ -1069,7 +1069,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Court rules": "Reglas del tribunal",
+    "Court rules check": "Verificar reglas del tribunal",
+    "Page limits, font and what the judge's standing order requires": "Límites de páginas, tipo de letra y lo que exige la orden del juez",
+    "Your court's rules": "Las reglas de su tribunal",
+    "Read them from a document": "Leerlas de un documento",
+    "Find rules in it": "Buscar reglas en él",
+    "Add a rule by hand": "Añadir una regla a mano",
+    "Add the rule": "Añadir la regla"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

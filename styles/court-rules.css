@@ -1,0 +1,12 @@
+/* Court rules (#529) */
+.cr { display: grid; gap: 8px; max-width: 760px; }
+.cr-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.cr-list, .cr-sugg, .cr-results { padding-left: 1.1rem; display: grid; gap: 6px; }
+.cr-results { list-style: none; padding-left: 0; }
+.cr-results li { padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.cr-results .cr-bad { border-color: var(--danger, #c62828); }
+.cr-results .cr-ok { border-color: var(--success, #2e7d32); }
+.cr-mark { font-weight: 700; }
+.cr-quote { display: block; color: var(--text-muted, var(--text)); font-size: 0.9em; margin: 2px 0; }
+.cr-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
