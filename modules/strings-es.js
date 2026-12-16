@@ -1465,7 +1465,21 @@
     "Admission request": "Solicitud de admisión",
     "Interrogatory": "Interrogatorio",
     "Document request": "Solicitud de documentos",
-    "Asked, waiting:": "Preguntado, en espera:"
+    "Asked, waiting:": "Preguntado, en espera:",
+    "Counterclaims": "Contrademandas",
+    "When you're the defendant: claims of your own to raise with the answer": "Si usted es el demandado: sus propias reclamaciones para presentar con la contestación",
+    "Claims of your own you might bring against the plaintiff (or someone else), from the facts in your chronology. These are possibilities to look into, not legal advice.": "Reclamaciones propias que podría presentar contra el demandante (u otra persona), a partir de los hechos de su cronología. Son posibilidades para investigar, no asesoría legal.",
+    "When:": "Cuándo:",
+    "Check the rule": "Verificar la regla",
+    "Your counterclaims": "Sus contrademandas",
+    "Possible counterclaims": "Posibles contrademandas",
+    "Suggest from my facts with AI": "Sugerir con IA a partir de mis hechos",
+    "Reading your facts…": "Leyendo sus hechos…",
+    "Usually needs proven": "Normalmente hay que probar",
+    "Your facts that may support it": "Sus hechos que podrían apoyarla",
+    "Add as counterclaim": "Agregar como contrademanda",
+    "Open the proof chart": "Abrir el cuadro de pruebas",
+    "None yet.": "Ninguna todavía."
   };
   if (I18n) I18n.register("es", ES);
   return ES;

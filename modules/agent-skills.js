@@ -74,6 +74,10 @@
     { id: "service", group: "Review the case", label: "Check service", tools: ["list_service", "record_service"],
       description: "Records how each paper was served from the returns and certificates of service, dates the papers so their deadlines count, and lists what service is missing.",
       prompt: "Check service in this case: read any return of service, affidavit of service or certificate of service in the documents, record each one, then tell me which parties or papers still have no recorded service." },
+    { id: "counterclaims", group: "Review the case", label: "Claims I can bring back", tools: ["suggest_counterclaims", "add_counterclaim"],
+      description: "When you're the defendant: claims of your own your facts may support (counterclaims), what each needs proven, and whether they must be raised with the answer.",
+      prompt: "I'm the defendant. Which counterclaims might my facts support against the plaintiff, what would each need proven, and when do I have to raise them? Use suggest_counterclaims." },
+
     { id: "default", group: "Review the case", label: "They never answered", tools: ["default_judgment"],
       description: "Checks whether the answer deadline passed with no answer, and walks through entry of default, the military-service affidavit and the default judgment.",
       prompt: "Check whether the other side is in default with default_judgment: when their answer was due, whether it came, and the next default step with its rule. Tell me which draft to make and remind me to check the rules." },
