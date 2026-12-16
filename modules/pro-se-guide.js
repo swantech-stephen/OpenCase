@@ -210,6 +210,18 @@
       action: { label: "Correspondence", fn: "openCorrespondence" }
     }));
 
+    // People or documents added since the initial disclosures were drafted (#457)
+    const disclosures = optional("InitialDisclosures", "./initial-disclosures");
+    if (disclosures && typeof disclosures.whatsNew === "function") {
+      let fresh = null;
+      try { fresh = disclosures.whatsNew(c); } catch {}
+      if (fresh && fresh.any) {
+        const what = [fresh.people.length ? `${fresh.people.length} ${fresh.people.length === 1 ? "person" : "people"} (${fresh.people.slice(0, 3).join(", ")}${fresh.people.length > 3 ? ", …" : ""})` : "",
+          fresh.documents.length ? `${fresh.documents.length} document${fresh.documents.length === 1 ? "" : "s"} (${fresh.documents.slice(0, 3).join(", ")}${fresh.documents.length > 3 ? ", …" : ""})` : ""].filter(Boolean).join(" and ");
+        steps.push({ id: "supplement-disclosures", title: "Supplement your disclosures?", detail: `Since your initial disclosures were drafted, the case gained ${what}. Disclosures generally have to be kept up to date; drafting them again lists everything now in the case.`, action: { label: "Draft disclosures again", fn: "generateCourtDocument", arg: "initial-disclosures" } });
+      }
+    }
+
     // Their deficient answers to your discovery (#274), when the tracker is present
     const tracker = optional("Deficiencies", "./deficiencies");
     if (tracker && typeof tracker.deficient === "function") {
