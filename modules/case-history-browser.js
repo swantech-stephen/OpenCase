@@ -7,7 +7,8 @@
 window.caseHistoryKey = () => `${caseStorageKey}:opencase-history`;
 
 /** The case's hash for History, leaving out the chat thread */
-window.caseHistoryHash = data => CaseHash.compute({ ...data, chatMessages: [] });
+// The chat and Case memory notes still waiting for Keep (#451) are conversation, not changes to the case
+window.caseHistoryHash = data => CaseHash.compute({ ...data, chatMessages: [], ...(Array.isArray(data.caseMemory) ? { caseMemory: data.caseMemory.filter(n => n && n.status !== "pending") } : {}) });
 
 window.loadCaseHistory = async function loadCaseHistory() {
   let stored = [];
