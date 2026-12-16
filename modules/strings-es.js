@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Collect a judgment": "Cobrar una sentencia",
+    "Balance with interest and payments; liens, garnishment, renewal": "Saldo con intereses y pagos; gravámenes, embargo, renovación",
     "Night shift": "Turno de noche",
     "Queue the long AI jobs to run while you're away": "Deja en cola los trabajos largos de IA para que se hagan mientras no estás",
     "My statements": "Mis declaraciones",
