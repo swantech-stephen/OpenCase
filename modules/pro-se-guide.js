@@ -141,7 +141,8 @@
   };
 
   /** What to do next, most urgent first: [{ id, title, detail, due, urgent, action }] — at most `limit` */
-  function nextSteps(caseData, { now = new Date(), limit = 6 } = {}) {
+  function nextSteps(caseData, opts = {}) {
+    const { now = new Date(), limit = 6 } = opts;
     const c = caseData || {};
     const info = c.caseInfo || {};
     const steps = [];
@@ -210,6 +211,17 @@
       action: { label: "Correspondence", fn: "openCorrespondence" }
     }));
 
+    // The other side never answered the complaint (#454)
+    const dj = optional("DefaultJudgment", "./default-judgment");
+    if (dj && typeof dj.status === "function") {
+      let s = null;
+      try { s = dj.status(c, { today }); } catch {}
+      if (s && s.applies && s.missed && !s.closed) {
+        const next = s.steps.find(x => x.id !== "wait" && !x.done);
+        if (next) steps.push({ id: "default", urgent: true, title: `They didn't answer by ${fmt(s.due)}: ${next.title.charAt(0).toLowerCase()}${next.title.slice(1)}`, detail: `${next.detail}${next.cite ? ` (${next.cite}; check the rule)` : ""}`, action: { label: "Default steps", fn: "openDefaultJudgment" } });
+      }
+    }
+
     // People or documents added since the initial disclosures were drafted (#457)
     const disclosures = optional("InitialDisclosures", "./initial-disclosures");
     if (disclosures && typeof disclosures.whatsNew === "function") {
@@ -228,6 +240,19 @@
       let bad = [];
       try { bad = tracker.deficient(c, { today, readOnly: true }); } catch {}
       if (bad.length && !gaps.length) steps.push({ id: "deficient", title: `${bad.length} of their discovery answers ${bad.length === 1 ? "is" : "are"} incomplete or evasive`, detail: "Write to them listing what's missing. If they still don't fix it, OpenCase drafts a motion to compel with each request and answer quoted.", action: { label: "Discovery deficiencies", fn: "openDeficiencies" } });
+    }
+
+    // Interpreter or accessibility requests still to send for a hearing coming up (#492); on the Spanish screen,
+    // a note that an interpreter can be requested when none has been
+    const access = optional("CourtAccess", "./court-access");
+    if (access && typeof access.due === "function") {
+      const pending = access.due(c, { today, within: 21 });
+      if (pending.length) {
+        const r = pending[0];
+        steps.push({ id: "court-access", urgent: !!r.date, due: r.date, title: `Send the ${access.kindOf(r.kind).label.toLowerCase()} request${r.date ? ` before ${fmt(r.date)}` : ""}`, detail: `For ${r.who}. Courts need time to arrange it, so send it to the court's ADA or interpreter coordinator now${pending.length > 1 ? `, with the ${pending.length - 1} other request${pending.length === 2 ? "" : "s"}` : ""}.`, action: { label: "Interpreter and access", fn: "openCourtAccess" } });
+      } else if (opts.lang === "es" && !access.list(c).some(r => r.kind === "interpreter")) {
+        steps.push({ id: "court-access-es", title: "Need an interpreter in court?", detail: "Many courts provide a Spanish interpreter for parties and witnesses when asked ahead of time. OpenCase drafts the request.", action: { label: "Interpreter and access", fn: "openCourtAccess" } });
+      }
     }
 
     // Elements of your claims that nothing proves yet, or that are in dispute (the proof chart)

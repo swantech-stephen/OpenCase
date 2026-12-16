@@ -40,6 +40,18 @@ window.restoreFilingCheckFindings = function restoreFilingCheckFindings() {
   return filingCheckFindings;
 };
 
+/** The second reading's result on a fix */
+function fcCheckHtml(f) {
+  const c = f && f.check;
+  if (!c) return "";
+  if (c.failed) return `<div class="ingest-check is-failed">${esc(c.why)}</div>`;
+  if (c.agreed) return `<div class="ingest-check is-agreed" title="${esc(c.model ? `Checked by ${c.model}` : "")}">✓ Confirmed by 2 models</div>`;
+  const o = c.other || {};
+  return `<div class="ingest-check is-disagreed"><strong>${c.picked ? "You picked the second reading. The first said:" : `The second reading disagrees. ${esc(c.why)}`}</strong>
+    ${o.found ? `<span class="ingest-other">“${esc(o.response)}”${o.status ? ` <em>(${esc(o.status)})</em>` : ""} <cite>${esc(o.page)}</cite></span>` : `<span class="muted">${esc(o.reason || "")}</span>`}
+    <span class="muted">Check the page before you accept${c.model ? ` · checked by ${esc(c.model)}` : ""}.</span></div>`;
+}
+
 /** Where a finding's item is now (the list may have changed since), or -1. */
 function fcIndexOf(f) {
   const list = caseData[DiscoveryResponse.KINDS[f.kind].listKey] || [];
@@ -115,7 +127,10 @@ async function fcRun(kinds, outside, skip = []) {
             if (job.stopped()) return;
           }
           if (!pages.length) { state.unread++; return; }
-          FilingCheck.findingsFromReply(caseData, kind, idx, reply, pages)
+          const read = FilingCheck.findingsFromReply(caseData, kind, idx, reply, pages);
+          await fcSecondReading(kind, idx, label, read, pages, likely, job);
+          if (job.stopped()) return;
+          read
             // The rules already said it: don't say it twice
             .filter(f => !findings.some(g => g.item === item && g.field === f.field && g.proposed === f.proposed))
             .forEach(f => findings.push(tag(f)));
@@ -162,6 +177,32 @@ async function fcBrowse(kind, idx, likely, job) {
   return { reply: out.answer, pages: out.read.filter(p => filed.has(p.label.toLowerCase())) };
 }
 
+/**
+ * A second reading (#453, AI settings → Second reading): the checking model reads the pages the fixes came from,
+ * with a fresh request, and each fix says whether the two readings agree. Questions aren't checked.
+ */
+async function fcSecondReading(kind, idx, label, read, pages, likely, job) {
+  const cfg = SecondCheck.settings(aiSettings);
+  if (!cfg.on || !read.some(f => !f.question) || job.stopped()) return;
+  const model = cfg.model || (typeof activeAiModel === "function" ? activeAiModel() : MODEL_NAME);
+  const cited = new Set(read.map(f => f.page).filter(Boolean));
+  const all = [...pages, ...likely];
+  const checkPages = [...all.filter(p => cited.has(p.label)), ...all.filter(p => !cited.has(p.label))]
+    .filter((p, i, a) => a.findIndex(q => q.label === p.label) === i).slice(0, 4);
+  try {
+    const reply = await streamFetchJSON({
+      model,
+      messages: FilingCheck.buildMessages(caseData, kind, idx, checkPages),
+      temperature: 0,
+      response_format: FilingCheck.buildSchema()
+    }, `Second reading of ${label} (${model})`, { signal: job.signal, model: cfg.model });
+    SecondCheck.checkFindings(read, FilingCheck.findingsFromReply(caseData, kind, idx, reply, checkPages), { model });
+  } catch (err) {
+    if (job.stopped()) return;
+    read.filter(f => !f.question).forEach(f => { f.check = { failed: true, why: `The second reading failed: ${err && err.message ? err.message : "AI error"}`, model }; });
+  }
+}
+
 window.stopFilingCheck = function stopFilingCheck() {
   if (filingCheckState) filingCheckState.stopped = true;
   agentPool.stopGroup("filing-check");
@@ -202,10 +243,12 @@ window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
         ${filingCheckFindings.map((f, i) => `<li class="filing-check-item${f.question ? " is-question" : ""}" data-i="${i}">
           <div class="filing-check-head"><strong>${esc(f.label || "")}</strong> <span class="filing-check-field">${esc(f.question ? "Question" : fieldName[f.field] || f.field)}</span></div>
           <div class="filing-check-why">${esc(f.reason || "")}</div>
+          ${fcCheckHtml(f)}
           ${!f.question && f.current !== undefined ? `<div class="filing-check-diff"><div class="filing-check-old"><span>Now</span> ${esc(f.current || "(empty)")}</div><div class="filing-check-new"><span>Filed</span> ${esc(f.proposed)}${f.status && f.field === "response" ? ` <em>(${esc(f.status)})</em>` : ""}</div></div>` : ""}
           <div class="filing-check-actions">
             ${f.page ? `<button type="button" class="btn btn-small" data-act="page" title="Open the filed page">${esc(f.page)}</button>` : ""}
             ${f.question ? "" : `<button type="button" class="btn btn-small btn-primary" data-act="accept">Accept</button>`}
+            ${SecondCheck.unsettled(f) && f.check.other && f.check.other.found ? `<button type="button" class="btn btn-small" data-act="other">Use the second reading</button>` : ""}
             <button type="button" class="btn btn-small" data-act="dismiss">Dismiss</button>
           </div>
         </li>`).join("")}
@@ -220,6 +263,10 @@ window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
     const f = filingCheckFindings[Number(b.closest("[data-i]").dataset.i)];
     if (!f) return;
     if (b.dataset.act === "page") { goToExhibitRef(f.page); return; }
+    if (b.dataset.act === "other") {
+      const i = filingCheckFindings.indexOf(f);
+      filingCheckFindings[i] = SecondCheck.useOtherFinding(f);
+    }
     if (b.dataset.act === "accept") {
       if (!acceptFilingFinding(f)) return;
       saveCaseState();
@@ -242,11 +289,12 @@ window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
   fcListeners.delete(render);
   if (choice === "again") return openFilingCheck({ rerun: true, kinds });
   if (choice === "all") {
-    const fixes = filingCheckFindings.filter(f => !f.question);
+    const fixes = filingCheckFindings.filter(f => !f.question && !SecondCheck.unsettled(f));
+    const left = filingCheckFindings.filter(f => !f.question && SecondCheck.unsettled(f)).length;
     const n = fixes.filter(f => acceptFilingFinding(f, { quiet: true })).length;
     saveFilingCheckFindings();
     if (n) renderAll();
-    notify(n ? `${n} fix${n === 1 ? "" : "es"} accepted.` : "No fixes to accept.");
+    notify(`${n ? `${n} fix${n === 1 ? "" : "es"} accepted.` : "No fixes to accept."}${left ? ` ${left} where the two readings disagree ${left === 1 ? "is" : "are"} left for you to pick.` : ""}`);
   }
   if (run && filingCheckState && filingCheckState.running) notify("The check keeps running; open Check against filings again to see what it finds.");
   return run;

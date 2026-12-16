@@ -138,6 +138,7 @@ window.renderTimeline = function renderTimeline() {
               ${sideBadge(t)}
               ${FactKind.isTestimony(t) ? "" : responseBadge("timeline", t)}
               ${filedBadge(t)}
+              ${typeof t === "object" && Stipulations.isStipulated(caseData, t) ? `<span class="badge badge-stipulated" title="Both sides agree to this fact (Stipulations)">Stipulated</span>` : ""}
             </div>
             <span class="row-actions">
               <button type="button" class="btn-action btn-icon ${t.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('timeline', ${idx})" title="${t.filed ? "Unlock filed event" : "Mark as filed (locks against accidental edits)"}">${icon(t.filed ? "lock" : "unlock", t.filed ? "Unlock" : "Lock")}</button>

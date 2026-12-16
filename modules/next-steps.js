@@ -43,7 +43,7 @@ window.renderNextSteps = function renderNextSteps() {
   if (hidden) { list.innerHTML = ""; return; }
 
   const stage = ProSeGuide.stage(caseData);
-  const all = ProSeGuide.nextSteps(caseData, { limit: 0 });
+  const all = ProSeGuide.nextSteps(caseData, { limit: 0, lang: typeof currentLanguage === "function" ? currentLanguage() : "en" });
   const steps = nextStepsShowAll ? all : all.slice(0, 6);
   list.innerHTML = `
     <p class="next-steps-stage"><strong>Where you are: ${esc(stage.label)}.</strong> ${ProSeGuide.annotate(stage.about)}</p>
