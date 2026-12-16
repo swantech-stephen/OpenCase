@@ -1430,7 +1430,15 @@
     "Page:line parts to read at trial, counters, objections and a reading script": "Partes por página:línea para leer en el juicio, contradesignaciones, objeciones y un guion de lectura",
     "Draft our designations": "Redactar nuestras designaciones",
     "Draft counter-designations": "Redactar contradesignaciones",
-    "Draft reading script": "Redactar guion de lectura"
+    "Draft reading script": "Redactar guion de lectura",
+    "Exhibit stickers": "Etiquetas de pruebas",
+    "Print stickers and download trial exhibits stamped with their numbers": "Imprimir etiquetas y descargar las pruebas del juicio selladas con su número",
+    "Print stickers": "Imprimir etiquetas",
+    "Download stamped copies": "Descargar copias selladas",
+    "Stamped copies": "Copias selladas",
+    "Label sheet": "Hoja de etiquetas",
+    "Stickers per exhibit": "Etiquetas por prueba",
+    "Labels already used on the sheet": "Etiquetas ya usadas en la hoja"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
