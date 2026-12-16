@@ -1074,7 +1074,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Witness logistics": "Logística de testigos",
+    "Who comes to trial and when, their letters and the call sheet": "Quién viene al juicio y cuándo, sus cartas y la lista de llamada",
+    "Plan witnesses for trial": "Planificar testigos para el juicio",
+    "Draft the call sheet": "Redactar la lista de llamada",
+    "Not confirmed": "No confirmado",
+    "Mark confirmed today": "Marcar confirmado hoy",
+    "Coming on their own": "Viene por su cuenta",
+    "Needs a subpoena": "Necesita citación"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

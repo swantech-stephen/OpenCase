@@ -1,0 +1,18 @@
+/* Witness logistics (#555) */
+.app-dialog:has(.wl) { width: min(860px, 96vw); }
+.wl-trial, .wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; margin: 8px 0; }
+.wl-trial label, .wl-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.wl-wide { grid-column: span 2; }
+.wl-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 10px; }
+.wl-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.wl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wl-role, .wl-when { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.wl-badge { font-size: 0.78rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.wl-ok { color: var(--success, var(--text)); }
+.wl-warn { color: var(--warning, var(--danger, var(--text))); font-weight: 600; }
+.wl-flags { margin: 4px 0 0; font-size: 0.85rem; color: var(--danger, var(--text)); }
+.wl-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wl-preview pre, .wl-sheet { white-space: pre-wrap; font-size: 0.85rem; }
+.wl-empty { font-style: italic; }
+.wl-slot { background: var(--warning-bg, transparent); }
+@media (max-width: 600px) { .wl-wide { grid-column: span 1; } }

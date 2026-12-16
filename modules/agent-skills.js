@@ -241,6 +241,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "witness-logistics", group: "At trial", label: "Plan witnesses for trial", tools: ["witness_call_sheet", "plan_witness"],
+      description: "Checks who is coming to trial, when and how, flags anyone not confirmed or still needing a subpoena, and drafts a plain letter to each witness.",
+      prompt: "Read the witness plan with witness_call_sheet. List each witness with their day and time and anything flagged (not confirmed, no subpoena, no contact). Suggest an order and how long each is likely on the stand, and ask me before setting anything with plan_witness. Offer to draft each friendly witness's letter." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
