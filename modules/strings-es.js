@@ -1189,6 +1189,8 @@
     "Why the other side isn't harmed": "Por qué la otra parte no se perjudica",
     "Ready to draft.": "Lista para redactar.",
     "Draft the motion": "Redactar la moción",
+    "Ask for a hearing": "Pedir una audiencia",
+    "Request oral argument on a motion, then notice of the hearing": "Pedir argumentos orales sobre una moción y luego avisar de la audiencia",
     "Ask for more time": "Pedir más tiempo",
     "An extension of a deadline or a hearing moved, with the motion and proposed order": "Una prórroga de un plazo o el cambio de fecha de una audiencia, con la moción y la orden propuesta",
     "Lists your open deadlines and hearings, and drafts a motion for an extension or a continuance with a proposed order, and the letter asking the other side to agree.": "Muestra sus plazos y audiencias pendientes, y redacta una moción de prórroga o de aplazamiento con una orden propuesta, y la carta que pide a la otra parte que esté de acuerdo.",
