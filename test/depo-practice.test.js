@@ -117,3 +117,16 @@ test("when we're the defendant (stored as DEFENDANT), the other side's questions
     assert.match(D.questionMessages(cd, s)[0].content, /counsel for the plaintiff \(Ann Lee\), the other side/, role);
   }
 });
+
+test("a small model's loose reply: 'done' as text, 'Turn 1' and 'Conflict' are read as meant", () => {
+  assert.equal(D.isDone({ done: "false" }), false);
+  assert.equal(D.isDone({ done: "true" }), true);
+  assert.equal(D.isDone({ done: true }), true);
+  assert.equal(D.isDone(null), false);
+  const cd = caseData();
+  const s = D.start(cd, cd.people[0]);
+  D.addQuestion(s, { question: "When?", topic: "", done: false });
+  D.answer(s, "April");
+  const r = D.storeReview(s, { summary: "x", findings: [{ turn: "Turn 1", kind: "Conflict", note: "n", earlier: "", cite: "" }] });
+  assert.deepEqual(r.findings.map(f => [f.turn, f.kind]), [[1, "conflict"]]);
+});

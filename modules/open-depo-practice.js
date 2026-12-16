@@ -14,7 +14,7 @@ window.depoNextQuestion = async function depoNextQuestion(sessionId, { outside =
   const s = DepoPractice.find(caseData, sessionId);
   if (!s) throw new Error("No such practice session.");
   const reply = await depoAsk(DepoPractice.questionMessages(caseData, s), "depo_question", `Deposition practice: ${s.personName}`, outside);
-  const turn = reply && reply.done && s.turns.length >= 3 ? null : DepoPractice.addQuestion(s, reply);
+  const turn = DepoPractice.isDone(reply) && s.turns.length >= 3 ? null : DepoPractice.addQuestion(s, reply);
   saveCaseState();
   return turn;
 };

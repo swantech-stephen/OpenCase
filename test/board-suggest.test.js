@@ -105,3 +105,19 @@ test("the prompt lists every candidate in order and asks for one answer each", (
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(m[1].content, new RegExp(`Decide for each of these ${c.length} cards`));
 });
+
+test("accept: a small model's loose answers are read as meant", () => {
+  const d = jack();
+  const f5 = factCard(d, 4);
+  exCard(d, 0); exCard(d, 1); exCard(d, 2);
+  const c = S.candidates(d, f5.id);
+  assert.deepEqual(c.map(x => x.ref), ["Exhibit 1", "Exhibit 2", "Exhibit 3"]);
+  const r = S.accept(d, f5.id, c, [
+    { card: "#[Exhibit 1]", connect: "false", direction: "from", type: "supports", pages: "", reason: "Unrelated" },
+    { card: "Exhibit B", connect: "yes", direction: "To", type: "Contradiction", pages: "", reason: "Cuts against it" },   // answered in place of Exhibit 2
+    { card: "Exhibit 3", connect: true, direction: "TO", type: "Supports", pages: "", reason: "Backs it" }
+  ]);
+  assert.deepEqual(r.declined, ["Exhibit 1"], '"connect": "false" is a no');
+  assert.deepEqual(r.added.map(a => [a.ref, a.type, a.outgoing]).sort(), [["Exhibit 2", "contradicts", false], ["Exhibit 3", "supports", false]]);
+  assert.deepEqual(r.missing, []);
+});

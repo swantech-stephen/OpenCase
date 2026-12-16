@@ -112,7 +112,7 @@
       out.push({
         id: `c${out.length + 1}`,
         quote,
-        type: c.type === "law" ? "law" : "fact",
+        type: /^\s*law/i.test(str(c.type)) ? "law" : "fact",
         page,
         cites: (Array.isArray(c.cites) ? c.cites : []).map(x => str(x).trim()).filter(Boolean).slice(0, 8),
         status: "unchecked"
@@ -149,7 +149,9 @@
 
   /** A subagent's verdict, kept only when its quote is word for word on a record page it read (not the brief). */
   function acceptCheck(answer, read, briefRef) {
-    const a = answer && typeof answer === "object" ? answer : {};
+    const a = answer && typeof answer === "object" ? { ...answer } : {};
+    // "Supported", "Not in record", "not-in-record" → the schema's words
+    a.verdict = str(a.verdict).trim().toLowerCase().replace(/[\s-]+/g, "_");
     const record = (read || []).filter(p => !str(p.label).startsWith(`${briefRef},`));
     const note = str(a.note).trim();
     if (a.verdict === "supported" || a.verdict === "contradicted") {
