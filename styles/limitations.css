@@ -1,0 +1,18 @@
+/* Claims → Time limits to file (open-limitations.js) */
+.lim { display: flex; flex-direction: column; gap: 12px; }
+.lim .lim-count { border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.lim .lim-count.is-ok { border-left-color: var(--success); }
+.lim .lim-count.is-90 { border-left-color: var(--warning); }
+.lim .lim-count.is-30, .lim .lim-count.is-7, .lim .lim-count.is-passed { border-left-color: var(--danger); }
+.lim .lim-count h3 { margin: 0 0 8px; font-size: 1rem; }
+.lim .lim-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; }
+.lim .lim-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; color: var(--text-muted); }
+.lim .lim-result p { margin: 8px 0 0; }
+.lim .lim-unchecked { color: var(--warning); font-size: 0.9em; }
+.lim .lim-warn { color: var(--danger); font-weight: 600; }
+.lim .lim-flags { margin-top: 8px; font-size: 0.92em; }
+.lim .lim-flags ul { margin: 6px 0 0; padding-left: 20px; }
+.lim-line { margin-top: 6px; font-size: 0.9em; }
+.lim-line .btn-link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; }
+.lim-line.is-90 .btn-link { color: var(--warning); }
+.lim-line.is-30 .btn-link, .lim-line.is-7 .btn-link, .lim-line.is-passed .btn-link { color: var(--danger); font-weight: 600; }

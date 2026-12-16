@@ -145,6 +145,8 @@ window.setupDictationButton = function setupDictationButton() {
 /** A spoken (or typed) story → suggested facts [{ date, event, quote }] (the same function the agent tool calls) */
 window.splitStoryIntoFacts = async function splitStoryIntoFacts(story, { outside = false } = {}) {
   if (!String(story || "").trim()) throw new Error(tr("Tell or type the story first."));
+  // The story as the person told it goes on My statements before it is split (#451)
+  if (window.Testimony && Testimony.record(caseData, story, { source: "story", force: true })) saveCaseState();
   const label = tr("Splitting your story into facts");
   const run = () => streamFetchJSON({
     model: MODEL_NAME, temperature: 0.2, messages: Dictation.storyMessages(story, caseData),
