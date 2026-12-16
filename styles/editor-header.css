@@ -8,4 +8,4 @@
   border-bottom: 1px solid var(--border);
 }
 
-.editor-header h2 { margin: 0; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-header h2 { margin: 0; font-size: 1rem; min-width: min(12em, 30%); flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
