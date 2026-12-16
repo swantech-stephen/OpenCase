@@ -1,0 +1,10 @@
+/* Interpreter and accessibility requests (issue #492) */
+.court-access { display: grid; gap: 12px; max-width: 640px; }
+.court-access .ca-intro { margin: 0; }
+.court-access .ca-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.court-access .ca-list li { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: grid; gap: 6px; }
+.court-access .ca-who, .court-access .ca-date { color: var(--text-muted, var(--text)); }
+.court-access .ca-row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.court-access .ca-form { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
+.court-access .ca-form label { display: grid; gap: 4px; }
+.court-access .ca-form .field-hint { margin: 0; }

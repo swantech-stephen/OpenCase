@@ -110,3 +110,19 @@ test("good arguments are left alone, and missing required ones are named with wh
   // A parameter isn't renamed onto one that was also given
   assert.deepEqual(R.repairArgs(schema, { exhibit_id: "a", exhibitId: "b", kind: "admissions" }).args, { exhibit_id: "a", exhibitId: "b", kind: "admissions" });
 });
+
+test("a message that fits a skill brings that skill's tools even when many tools share its words", () => {
+  // Twenty tools all about witnesses crowd the word matches; the "Find people" skill still wins on its label
+  const crowd = Array.from({ length: 20 }, (_, i) => mk(`witness_tool_${i}`, `Witness witnesses witness list number ${i}.`));
+  const all = [...tools, mk("get_people", "Lists the people in the case."), mk("propose_people", "Proposes people the documents name."), ...crowd];
+  const sk = [
+    ...skills,
+    { label: "Find people", description: "Finds the witnesses, counsel and others the documents name, with what they know.", tools: ["get_people", "propose_people"] },
+    ...crowd.map((t, i) => ({ label: `Report ${i}`, description: "Lists witnesses for the pretrial order.", tools: [t.function.name] }))
+  ];
+  const p = R.pick({ text: "find the witnesses", tools: all, skills: sk, max: 16 });
+  assert.ok(p.names.includes("get_people") && p.names.includes("propose_people"), p.names.join(", "));
+  assert.ok(p.names.includes("search_case"), "the core keeps its room");
+  assert.deepEqual(R.skillMatches("find the witnesses", sk).map(m => m.skill.label), ["Find people"]);
+  assert.deepEqual(R.skillMatches("nothing like it zzz", sk), []);
+});
