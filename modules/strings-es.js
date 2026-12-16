@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Public records requests": "Solicitudes de registros públicos",
+    "FOIA and open-records requests to police and agencies": "Solicitudes FOIA y de registros públicos a la policía y agencias",
     "Amend a pleading": "Enmendar un escrito",
     "Edit the filed complaint, redline it, and move the case to match": "Edite la demanda presentada, compare los cambios y actualice el caso",
     "Procedural history": "Historia procesal",

@@ -237,6 +237,9 @@
     const experts = typeof module === "object" && module.exports ? require("./experts") : self.Experts;
     if (experts && caseData.expertDeadlines) experts.deadlineEntries(caseData).forEach(e => push({ servedOn: "", method: "", ...e }));
 
+    // Agency replies to public records requests, and appeal windows (records-requests.js)
+    const records = typeof module === "object" && module.exports ? require("./records-requests") : self.RecordsRequests;
+    if (records && Array.isArray(caseData.recordsRequests) && caseData.recordsRequests.length) records.deadlineEntries(caseData).forEach(e => push(e));
     // Responses to amended pleadings (amend-pleading.js)
     const amend = typeof module === "object" && module.exports ? require("./amend-pleading") : self.AmendPleading;
     if (amend && Array.isArray(caseData.amendments) && caseData.amendments.length) amend.deadlineEntries(caseData).forEach(e => push(e));
