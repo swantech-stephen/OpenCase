@@ -1066,7 +1066,16 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Missed requests for admission": "Solicitudes de admisión no contestadas",
+    "Answer them late and ask to withdraw the deemed admissions": "Contéstelas tarde y pida retirar las admisiones presuntas",
+    "Finds their requests for admission you didn't answer in time, helps you answer each, and drafts the motion to withdraw the deemed admissions with your answers attached.": "Encuentra las solicitudes de admisión que no contestó a tiempo, le ayuda a contestar cada una y redacta la moción para retirar las admisiones presuntas con sus respuestas adjuntas.",
+    "Answer them and draft the motion": "Contestarlas y redactar la moción",
+    "Why the answers were late": "Por qué las respuestas llegaron tarde",
+    "Why the case should be decided on the real facts": "Por qué el caso debe decidirse con los hechos reales",
+    "Why the other side isn't harmed": "Por qué la otra parte no se perjudica",
+    "Ready to draft.": "Lista para redactar.",
+    "Draft the motion": "Redactar la moción"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
