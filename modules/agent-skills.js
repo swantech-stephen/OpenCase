@@ -118,6 +118,10 @@
       description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
       prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
 
+    { id: "proposed-order", group: "Review the case", label: "Draft a proposed order", tools: ["draft_proposed_order"],
+      description: "Drafts the proposed order to go with a motion draft: the relief it asks for, granted, with the judge's signature line.",
+      prompt: "Draft the proposed order for my latest motion draft with draft_proposed_order, and tell me what to check in its wording." },
+
     { id: "clip-recording", group: "Review the case", label: "Clip a recording", tools: ["clip_recording"],
       description: "Clips part of an audio or video exhibit, with captions from its transcript, as a new exhibit with a certificate.",
       prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },

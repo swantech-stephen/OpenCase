@@ -105,6 +105,7 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Proposed order": "Orden propuesta",
     "Time limit to file": "Plazo para presentar",
     "Time limits to file": "Plazos para presentar",
     "Each claim's listed period, from the date it arose": "El plazo indicado para cada reclamo, desde la fecha en que surgió",

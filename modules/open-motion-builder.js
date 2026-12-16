@@ -79,10 +79,18 @@ window.openMotionBuilder = function openMotionBuilder(startKind) {
         out.unoffered.length ? `Check these: the AI cited law that isn't in your library: ${out.unoffered.join("; ")}.` : "",
         out.check && out.check.findings && out.check.findings.length ? `The citation check found ${out.check.findings.length} thing${out.check.findings.length === 1 ? "" : "s"} to look at.` : ""
       ].filter(Boolean);
-      status.innerHTML = `<p><strong>${esc(out.title)}</strong> is in your drafts.</p>${notes.map(n => `<p class="mb-note">${esc(n)}</p>`).join("")}`;
+      status.innerHTML = `<p><strong>${esc(out.title)}</strong> is in your drafts.</p>${notes.map(n => `<p class="mb-note">${esc(n)}</p>`).join("")}
+        <p class="mb-note">Most courts want a proposed order filed with a motion. <button type="button" class="btn btn-sm" data-mb-order="${esc(out.draft.id)}">Draft the proposed order</button></p>`;
     } catch (err) {
       status.textContent = `Couldn't draft: ${err.message}`;
     } finally { e.target.disabled = false; }
+  });
+  content.addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-mb-order]");
+    if (!btn) return;
+    const r = draftProposedOrder(btn.dataset.mbOrder);
+    if (r.error) notify(r.error, "error");
+    else btn.replaceWith(Object.assign(document.createElement("strong"), { textContent: `${r.draft.title} is in your drafts.` }));
   });
   return openDialog({ title: "Motion builder", content, actions: [{ label: "Close", value: null }] });
 };
