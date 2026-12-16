@@ -26,13 +26,22 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     actions.className = "demo-banner-actions";
     const signUp = document.createElement("a");
     signUp.className = "btn btn-primary";
-    signUp.href = "/login.html#register";
-    signUp.textContent = "Create an account";
     const exit = document.createElement("a");
     exit.className = "btn";
-    exit.href = "/";
-    exit.textContent = "Exit demo";
-    actions.append(signUp, exit);
+    if (window.STATIC_DEMO) {
+      // GitHub Pages: there is no server to sign up on, so point at the project to run your own copy
+      signUp.href = "https://github.com/swantech-stephen/OpenCase#readme";
+      signUp.textContent = "Get OpenCase (free)";
+      signUp.target = "_blank";
+      signUp.rel = "noopener";
+      actions.append(signUp);
+    } else {
+      signUp.href = "/login.html#register";
+      signUp.textContent = "Create an account";
+      exit.href = "/";
+      exit.textContent = "Exit demo";
+      actions.append(signUp, exit);
+    }
     banner.append(text, actions);
     document.querySelector(".app-bar")?.after(banner);
   }
