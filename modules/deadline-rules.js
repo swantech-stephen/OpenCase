@@ -237,6 +237,10 @@
     const experts = typeof module === "object" && module.exports ? require("./experts") : self.Experts;
     if (experts && caseData.expertDeadlines) experts.deadlineEntries(caseData).forEach(e => push({ servedOn: "", method: "", ...e }));
 
+    // The time limit to file each count (limitations.js, #449)
+    const limitations = typeof module === "object" && module.exports ? require("./limitations") : self.Limitations;
+    if (limitations && Array.isArray(caseData.counts) && caseData.counts.some(c => c && c.limitations)) limitations.deadlineEntries(caseData).forEach(e => push(e));
+
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 

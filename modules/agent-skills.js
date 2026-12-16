@@ -142,6 +142,9 @@
       description: "Ingests the complaint into facts and counts, then reads the answer against them; you review each step.",
       prompt: "Ingest the complaint, then read the answer, and tell me which facts were admitted, which were denied and which are still pending." },
 
+    { id: "limitations", group: "Review the case", label: "Time limits to file", tools: ["limitations_check"],
+      description: "Shows the period listed for each claim in your jurisdiction, with the statute, the last day to file counted from when it arose, and what can move that date.",
+      prompt: "Use limitations_check to show the time limit to file each of my claims. Ask me when each one arose if it isn't recorded, and list what I should look into." },
     { id: "night-shift", group: "Review the case", label: "Night shift", tools: ["night_shift", "night_shift_report"],
       description: "Queues the long AI jobs (find responses, check against filings, contradictions, board connections) to run while you're away, and reads the morning report.",
       prompt: "Start the night shift with every job that can run, stopping at [07:00]. In the morning, read me the night shift report." },
