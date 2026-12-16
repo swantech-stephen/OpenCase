@@ -1072,7 +1072,13 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Page digests": "Resúmenes de páginas",
+    "A short summary of every page, so the AI finds pages fast": "Un breve resumen de cada página, para que la IA encuentre páginas rápido",
+    "Write digests": "Escribir resúmenes",
+    "Summarize every page": "Resumir cada página",
+    "Model for digests (LM Studio)": "Modelo para los resúmenes (LM Studio)",
+    "Blank: the chat model": "En blanco: el modelo del chat"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

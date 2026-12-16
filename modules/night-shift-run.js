@@ -56,6 +56,13 @@ window.NIGHT_SHIFT_RUNNERS = {
     }
     return { found: suggested, summary: `${done} of ${cards.length} cards: ${suggested} suggested connection${suggested === 1 ? "" : "s"} (dashed on the board) and ${tags} from #tags.` };
   },
+  "page-digests": async () => {
+    const before = PageDigests.status(caseData);
+    if (!before.total) return { status: "skipped", summary: "No pages with text yet." };
+    if (!before.left) return { status: "skipped", summary: `All ${before.total} pages already have a digest.` };
+    const out = await buildPageDigests();
+    return { found: out.written, summary: `${out.done} of ${out.total} pages have a digest${out.failed ? `; ${out.failed} couldn't be done` : ""}.` };
+  },
   "meaning-index": async () => {
     if (typeof meaningAvailable !== "function" || !meaningAvailable()) return { status: "skipped", summary: "No embedding model is set in AI settings → Search by meaning." };
     const st = await updateMeaningIndex();
@@ -72,6 +79,7 @@ function nsStopWork() {
   try { agentPool.stopGroup("contradictions"); } catch {}
   try { CaseBoard.boardOf(caseData).cards.forEach(c => { if (caseBoardSuggestRuns[c.id]) caseBoardStopSuggesting(c.id); }); } catch {}
   try { if (typeof stopMeaningIndex === "function") stopMeaningIndex(); } catch {}
+  try { if (typeof stopPageDigests === "function" && pageDigestState.running) stopPageDigests(); } catch {}
 }
 
 /** Runs the queued jobs one after another. One run at a time; a second call joins it. */

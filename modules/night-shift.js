@@ -19,6 +19,7 @@
     "check-filings": { label: "Check against filings", detail: "Compares every request, response and complaint fact with the filed documents, word for word." },
     "contradictions": { label: "Find contradictions", detail: "Compares the other side's statements with each other and with the evidence." },
     "board-connections": { label: "Suggest connections on the case board", detail: "Runs Suggest connections on every card on the case board." },
+    "page-digests": { label: "Page digests", detail: "Writes a short digest of every page, so agents find the right page in one step." },
     "meaning-index": { label: "Index for search by meaning", detail: "Prepares every page for search by meaning (needs an embedding model in AI settings)." }
   };
   const ORDER = Object.keys(JOBS);

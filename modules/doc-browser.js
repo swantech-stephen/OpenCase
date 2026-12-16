@@ -17,6 +17,9 @@
   const finder = () => (isNode ? require("./response-finder") : self.ResponseFinder);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
   const modelJson = () => (isNode ? require("./model-json") : self.ModelJSON);
+  // Page digests (#546): a short summary of each page written in the background, shown when there is one
+  const digests = () => (isNode ? require("./page-digests") : self.PageDigests || null);
+  const digestOf = (caseData, pg) => { const D = digests(); return D ? D.digestOf(caseData, pageText(pg)) : ""; };
 
   const MAX_READ_CHARS = 12000;   // page text returned in one read
   const MAX_OUTLINE_PAGES = 40;   // pages outlined in one call
@@ -71,7 +74,7 @@
         ...(d.doc.userDesc || d.doc.description ? { description: clip(d.doc.userDesc || d.doc.description, 160) } : {}),
         ...(from.side ? { from: `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}` } : {}),
         pages: d.doc.pages.length,
-        opening: clip(pageText(d.doc.pages[0]), 140)
+        ...(digestOf(caseData, d.doc.pages[0]) ? { firstPage: digestOf(caseData, d.doc.pages[0]) } : { opening: clip(pageText(d.doc.pages[0]), 140) })
       };
     });
   }
@@ -114,7 +117,8 @@
     for (let n = first; n <= last; n++) {
       const ls = lines(pageText(d.doc.pages[n - 1]));
       const heads = ls.filter(isHead).slice(0, MAX_HEADS).map(l => clip(l, 90));
-      pages.push({ page: n, ...(heads.length ? { headings: heads } : {}), starts: ls.length ? clip(ls.join(" "), 120) : "(no text: a scan not read yet)" });
+      const digest = digestOf(caseData, d.doc.pages[n - 1]);
+      pages.push({ page: n, ...(digest ? { digest } : {}), ...(heads.length ? { headings: heads } : {}), starts: ls.length ? clip(ls.join(" "), digest ? 60 : 120) : "(no text: a scan not read yet)" });
     }
     const out = { ref: d.ref, title: titleOf(d.doc), pageCount: total, pages };
     if (last < total) out.more = `Outlined pages ${first}–${last}. Outline again from page ${last + 1} for the rest.`;
@@ -206,6 +210,12 @@
         out.closest = closest;
         out.note = "No line has those exact words. These pages share the most of them; read_pages to check, or search again with words from a page.";
       }
+      const D = digests();
+      const byDigest = D ? D.search(caseData, q, { max: 6, ref: ref ? docs[0].ref : "" }) : [];
+      if (byDigest.length) {
+        out.digests = byDigest.map(h => ({ page: `${h.ref}, Pg ${h.page}`, digest: h.digest }));
+        if (!out.note) out.note = "No line has those exact words. These pages' digests mention them; read_pages to check.";
+      }
     }
     return out;
   }
@@ -258,7 +268,7 @@
   const GUIDE = [
     "You can look through the case's documents like files on a disk. Documents come in many formats, so don't guess where things are: look.",
     "1. list_documents to see what there is. 2. outline_document on the likely ones to see what is on each page. 3. read_pages on the pages that look right, and the next page when a passage runs on. find_in_documents finds exact words in every document at once.",
-    "Read the page before you quote it. Only quote words from pages you have read."
+    "A page's digest (when there is one) is a short summary to help you choose pages; it is not evidence. Read the page before you quote it. Only quote words from pages you have read."
   ].join("\n");
 
   /** Runs one browse tool. `seen` collects every page read, keyed by label. */
