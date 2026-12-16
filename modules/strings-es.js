@@ -1069,7 +1069,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Rule 11 check": "Revisión de la Regla 11",
+    "Rule 11 and frivolous filings": "Regla 11 y escritos frívolos",
+    "Safe-harbor letter, then the motion if they don't withdraw": "Carta de puerto seguro y luego la moción si no lo retiran",
+    "New notice about their filing": "Nuevo aviso sobre su escrito",
+    "Add notice": "Añadir aviso",
+    "Served today": "Notificado hoy",
+    "Draft the motion": "Redactar la moción",
+    "They withdrew it": "Lo retiraron"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
