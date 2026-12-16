@@ -66,3 +66,9 @@ test("a quote that runs onto the next page is found on the page it starts on", (
   assert.strictEqual(B.locate(pages, "so the claim fails"), "Brief, Pg 4");
   assert.strictEqual(B.locate(pages, "The landlord fixed the leak in a day"), "");
 });
+
+test("a small model's verdict words ('Contradicted', 'Not in record') are read as meant", () => {
+  const read = [{ label: "Exhibit 4, Pg 1", text: "Bank statement. March 14: payment of $2,400 to Acme Roofing, invoice 1042." }];
+  assert.equal(B.acceptCheck({ verdict: "Contradicted", page: "Exhibit 4, Pg 1", quote: "March 14: payment of $2,400 to Acme Roofing", note: "" }, read, "Discovery 3").status, "contradicted");
+  assert.equal(B.acceptCheck({ verdict: "Not in record", page: "", quote: "", note: "" }, read, "Discovery 3").status, "not_in_record");
+});

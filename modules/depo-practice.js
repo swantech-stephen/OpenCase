@@ -140,14 +140,23 @@
     t.a = t.objection === "privilege" ? "" : str(text).trim();
     return t;
   }
+  /** Whether the examiner said it's finished: true or "yes", never the text "false" */
+  function isDone(reply) {
+    const v = reply && reply.done;
+    return typeof v === "boolean" ? v : /^\s*(?:true|yes|y|done)\b/i.test(String(v == null ? "" : v));
+  }
+
   function storeReview(s, reply) {
     const n = s.turns.length;
+    // A small model writes "Turn 3" and "Guess"; read them as meant
+    const turnOf = v => Number((/\d+/.exec(String(v == null ? "" : v)) || [])[0]);
+    const kindOf = v => Object.keys(KINDS).find(k => k === String(v == null ? "" : v).trim().toLowerCase());
     const findings = (reply && Array.isArray(reply.findings) ? reply.findings : [])
-      .filter(f => f && KINDS[f.kind] && Number(f.turn) >= 1 && Number(f.turn) <= n)
-      .map(f => ({ turn: Number(f.turn), kind: f.kind, note: clip(f.note, 600), earlier: clip(f.earlier, 800), cite: clip(f.cite, 120) }));
+      .filter(f => f && typeof f === "object" && kindOf(f.kind) && turnOf(f.turn) >= 1 && turnOf(f.turn) <= n)
+      .map(f => ({ turn: turnOf(f.turn), kind: kindOf(f.kind), note: clip(f.note, 600), earlier: clip(f.earlier, 800), cite: clip(f.cite, 120) }));
     s.review = { summary: clip(reply && reply.summary, 1200), findings, at: new Date().toISOString() };
     return s.review;
   }
 
-  return { NOTE, OBJECTIONS, KINDS, QUESTION_SCHEMA, REVIEW_SCHEMA, list, find, start, personOf, record, questionMessages, reviewMessages, addQuestion, answer, storeReview, transcriptText };
+  return { NOTE, OBJECTIONS, KINDS, QUESTION_SCHEMA, REVIEW_SCHEMA, list, find, start, personOf, record, questionMessages, reviewMessages, addQuestion, answer, storeReview, isDone, transcriptText };
 });

@@ -173,6 +173,15 @@
     ];
   }
 
+  // A small model writes "connect": "false", "direction": "To" and "type": "Contradiction"; read them as meant
+  const yes = v => (typeof v === "boolean" ? v : /^\s*(?:true|yes|y|connect(?:ed)?)\b/i.test(str(v)));
+  const toward = v => /^\s*to\b/i.test(str(v));
+  const linkType = v => {
+    const t = str(v).trim().toLowerCase();
+    const ids = B().LINK_TYPES.map(x => x.id);
+    return ids.find(id => id === t) || ids.find(id => t.length >= 5 && (t.startsWith(id.slice(0, 6)) || id.startsWith(t))) || t;
+  };
+
   const norm = s => str(s).toLowerCase().replace(/\s+/g, " ").replace(/^(our|their) /, "").replace(/[.\s]+$/, "").trim();
 
   /**
@@ -184,17 +193,22 @@
     const card = b.boardOf(caseData).cards.find(c => c.id === cardId);
     const self = refOf(caseData, card);
     const byRef = new Map();
-    (Array.isArray(decisions) ? decisions : []).forEach(d => { if (d && d.card) byRef.set(norm(d.card), d); });
+    const list = (Array.isArray(decisions) ? decisions : []).filter(d => d && typeof d === "object");
+    list.forEach(d => { if (d.card) byRef.set(norm(d.card).replace(/^#\[|\]$/g, ""), d); });   // "#[Exhibit 3]" too
+    // Asked to answer every card in order: when it answered exactly as many, an unmatched answer is taken by place
+    const key = r => norm(r).replace(/^#\[|\]$/g, "");
+    const asked = new Set(batch.map(c => key(c.ref)));
+    const byPlace = list.length === batch.length;
     const out = { added: [], declined: [], missing: [], errors: [] };
-    batch.forEach(c => {
-      const d = byRef.get(norm(c.ref));
+    batch.forEach((c, i) => {
+      const d = byRef.get(key(c.ref)) || (byPlace && !asked.has(key(list[i].card)) ? list[i] : null);
       if (!d) { out.missing.push(c); return; }
-      if (!d.connect) { out.declined.push(c.ref); return; }
-      const outgoing = d.direction !== "to";
-      const r = b.linkRefs(caseData, { from: outgoing ? self : c.ref, to: outgoing ? c.ref : self, type: d.type, note: clip(d.reason, 300), pages: d.pages || "" });
+      if (!yes(d.connect)) { out.declined.push(c.ref); return; }
+      const outgoing = !toward(d.direction);
+      const r = b.linkRefs(caseData, { from: outgoing ? self : c.ref, to: outgoing ? c.ref : self, type: linkType(d.type), note: clip(d.reason, 300), pages: d.pages || "" });
       if (r.status === "error") {
         // Pages that don't fit are dropped rather than losing the suggestion
-        const retry = b.linkRefs(caseData, { from: outgoing ? self : c.ref, to: outgoing ? c.ref : self, type: d.type, note: clip(d.reason, 300) });
+        const retry = b.linkRefs(caseData, { from: outgoing ? self : c.ref, to: outgoing ? c.ref : self, type: linkType(d.type), note: clip(d.reason, 300) });
         if (retry.status === "error") { out.errors.push(`${c.ref}: ${retry.error}`); return; }
         out.added.push({ ref: c.ref, cardId: c.cardId, type: retry.type, outgoing, status: retry.status });
         return;
