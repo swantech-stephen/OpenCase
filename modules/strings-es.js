@@ -1207,7 +1207,10 @@
     "They oppose": "Se oponen",
     "No reply": "Sin respuesta",
     "Granted to": "Concedida hasta",
-    "They": "Ellos"
+    "They": "Ellos",
+    "Learn from my choices": "Aprender de mis decisiones",
+    "Use my earlier choices as examples": "Usar mis decisiones anteriores como ejemplos",
+    "Forget this case's choices": "Olvidar las decisiones de este caso"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
