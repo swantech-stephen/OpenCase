@@ -1072,7 +1072,17 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Opening and closing": "Alegato de apertura y de cierre",
+    "Your opening statement and closing argument, built from your proof": "Su alegato de apertura y su alegato final, a partir de sus pruebas",
+    "Write my opening and closing": "Escribir mis alegatos de apertura y de cierre",
+    "Builds a plain-language opening statement and closing argument from your own proof, with a reading time; the closing argues only what came into evidence.": "Prepara un alegato de apertura y un alegato final en lenguaje sencillo a partir de sus propias pruebas, con el tiempo de lectura; el alegato final solo usa lo que se admitió como prueba.",
+    "Build my opening statement and closing argument from the record, about 5 minutes each, and tell me what's missing.": "Prepara mis alegatos de apertura y final a partir del expediente, de unos 5 minutos cada uno, y dime qué falta.",
+    "Opening statement": "Alegato de apertura",
+    "Closing argument": "Alegato final",
+    "Use my saved opening and closing": "Usar mis alegatos guardados",
+    "Reword with AI": "Reformular con IA",
+    "Read it to me": "Léamelo"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

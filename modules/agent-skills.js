@@ -238,6 +238,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "opening-closing", group: "At trial", label: "Write my opening and closing", tools: ["opening_closing", "write_opening_closing"],
+      description: "Builds a plain-language opening statement and closing argument from your own proof, with a reading time; the closing argues only what came into evidence.",
+      prompt: "Build my opening statement and closing argument from the record, about 5 minutes each, and tell me what's missing." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
