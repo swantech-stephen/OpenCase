@@ -1,0 +1,17 @@
+/* Serve them another way (#554) */
+.app-dialog:has(.alts) { width: min(820px, 96vw); }
+.alts h4 { margin: 14px 0 6px; }
+.alts .alts-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
+.alts .alts-row label { display: inline-flex; flex-direction: column; gap: 4px; }
+.alts .alts-checks { list-style: none; margin: 0; padding: 0; }
+.alts .alts-checks li { padding: 2px 0; }
+.alts .alts-checks li.is-ok { color: var(--text); }
+.alts .alts-checks li.is-missing { color: var(--text-muted); }
+.alts .alts-verdict { font-weight: 600; }
+.alts .alts-ok { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px 10px; }
+.alts .alts-list { margin: 0 0 6px; padding-left: 18px; }
+.alts .alts-add { display: flex; flex-wrap: wrap; gap: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px; margin: 0 0 6px; }
+.alts .alts-add .field-input { flex: 1 1 140px; min-width: 0; }
+.alts .alts-add input[type="date"], .alts .alts-add input[type="time"] { flex: 0 0 auto; width: auto; }
+.alts .alts-error:empty { display: none; }
+.alts .alts-draft { margin-top: 10px; }
