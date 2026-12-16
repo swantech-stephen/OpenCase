@@ -10,6 +10,36 @@ window.filingCheckState = null;    // { total, done, running, stopped } while a 
 const fcListeners = new Set();
 const fcNotify = () => fcListeners.forEach(fn => { try { fn(); } catch { /* a closed dialog */ } });
 
+const fcTextOf = (kind, item) => { try { return item ? String(ResponseFinder.kindInfo(kind).textOf(item) || "") : ""; } catch { return ""; } };
+
+/**
+ * Keeps the findings still to review on the case (caseData.filingCheckPending), so they are there after the page
+ * reloads (a night shift's results, say). Each remembers its item's wording to find it again.
+ */
+window.saveFilingCheckFindings = function saveFilingCheckFindings() {
+  const kept = filingCheckFindings.map(({ item, ...f }) => ({ ...f, text: fcTextOf(f.kind, item) }));
+  if (kept.length) caseData.filingCheckPending = kept;
+  else delete caseData.filingCheckPending;
+  saveCaseState();
+};
+
+/** Brings back the findings kept on the case, each tied to its item again (ones whose item is gone are dropped) */
+window.restoreFilingCheckFindings = function restoreFilingCheckFindings() {
+  if (filingCheckFindings.length || (filingCheckState && filingCheckState.running)) return filingCheckFindings;
+  const kept = Array.isArray(caseData.filingCheckPending) ? caseData.filingCheckPending : [];
+  window.filingCheckFindings = kept.map(f => {
+    const info = DiscoveryResponse.KINDS[f.kind];
+    if (!info) return null;
+    const list = caseData[info.listKey] || [];
+    let item = list[f.index];
+    if (!item || (f.text && fcTextOf(f.kind, item) !== f.text)) item = list.find(x => fcTextOf(f.kind, x) === f.text);
+    if (!item) return null;
+    const { text, ...rest } = f;
+    return { ...rest, item, index: list.indexOf(item) };
+  }).filter(Boolean);
+  return filingCheckFindings;
+};
+
 /** Where a finding's item is now (the list may have changed since), or -1. */
 function fcIndexOf(f) {
   const list = caseData[DiscoveryResponse.KINDS[f.kind].listKey] || [];
@@ -95,6 +125,7 @@ async function fcRun(kinds, outside) {
   const order = k => FilingCheck.KINDS.indexOf(k);
   findings.sort((a, b) => order(a.kind) - order(b.kind) || fcIndexOf(a) - fcIndexOf(b) || (a.question ? 1 : 0) - (b.question ? 1 : 0));
   fcNotify();
+  saveFilingCheckFindings();
   const own = findings.filter(f => kinds.includes(f.kind));
   return { findings: own, checked: items.length, unread: state.unread, stopped: state.stopped, note };
 }
@@ -141,6 +172,7 @@ window.acceptFilingFinding = function acceptFilingFinding(f, { quiet = false } =
  * findings; left out, it shows them when some still wait (from the agent, say) and runs a new check otherwise.
  */
 window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
+  restoreFilingCheckFindings();
   if (rerun === undefined) rerun = !filingCheckFindings.length && !(filingCheckState && filingCheckState.running);
   const box = document.createElement("div");
   box.className = "filing-check";
@@ -182,6 +214,7 @@ window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
       renderAll();
     }
     if (b.dataset.act === "dismiss") window.filingCheckFindings = filingCheckFindings.filter(g => g !== f);
+    saveFilingCheckFindings();
     render();
   });
   const run = rerun ? runFilingCheck(kinds ? { kinds } : {}) : null;
@@ -199,7 +232,8 @@ window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
   if (choice === "all") {
     const fixes = filingCheckFindings.filter(f => !f.question);
     const n = fixes.filter(f => acceptFilingFinding(f, { quiet: true })).length;
-    if (n) { saveCaseState(); renderAll(); }
+    saveFilingCheckFindings();
+    if (n) renderAll();
     notify(n ? `${n} fix${n === 1 ? "" : "es"} accepted.` : "No fixes to accept.");
   }
   if (run && filingCheckState && filingCheckState.running) notify("The check keeps running; open Check against filings again to see what it finds.");

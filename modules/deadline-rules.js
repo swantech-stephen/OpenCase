@@ -240,6 +240,9 @@
     // Responses to amended pleadings (amend-pleading.js)
     const amend = typeof module === "object" && module.exports ? require("./amend-pleading") : self.AmendPleading;
     if (amend && Array.isArray(caseData.amendments) && caseData.amendments.length) amend.deadlineEntries(caseData).forEach(e => push(e));
+    // The time limit to file each count (limitations.js, #449)
+    const limitations = typeof module === "object" && module.exports ? require("./limitations") : self.Limitations;
+    if (limitations && Array.isArray(caseData.counts) && caseData.counts.some(c => c && c.limitations)) limitations.deadlineEntries(caseData).forEach(e => push(e));
 
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
