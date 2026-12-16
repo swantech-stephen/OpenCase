@@ -1069,7 +1069,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Transcripts": "Transcripciones",
+    "Order hearing and deposition transcripts, track them": "Pedir transcripciones de audiencias y deposiciones y darles seguimiento",
+    "New transcript order": "Nuevo pedido de transcripción",
+    "Add order": "Añadir pedido",
+    "Order form": "Formulario de pedido",
+    "Ordered today": "Pedido hoy",
+    "Add the transcript": "Añadir la transcripción",
+    "No transcript orders yet.": "Todavía no hay pedidos de transcripción."
   };
   if (I18n) I18n.register("es", ES);
   return ES;

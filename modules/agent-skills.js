@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "transcripts", group: "At trial", label: "Order transcripts", tools: ["list_transcript_orders", "add_transcript_order"],
+      description: "Hearing and deposition transcripts: order, track and what an appeal needs.",
+      prompt: "Use list_transcript_orders to see transcript orders, past hearings with no transcript, and, after a notice of appeal, the deadline to order transcripts and the hearings the record needs. Use add_transcript_order to record an order for the person to send to the court reporter; nothing is sent. Remind them to add the transcript in the Transcripts window when it arrives so it can be quoted by page and line." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
