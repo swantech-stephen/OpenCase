@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "reconsideration", group: "At trial", label: "Ask the judge to reconsider", tools: ["reconsideration", "draft_reconsideration"],
+      description: "After a bad ruling or verdict: the short deadline, the grounds that fit, and the motion.",
+      prompt: "Use reconsideration to see any motions already started. Ask which ruling or verdict, when it was entered and what it says. Explain the kinds (reconsider, alter or amend, new trial, relief from judgment), their deadlines and how each may change the appeal deadline. Help the person pick grounds that fit, each tied to the record (the ruling's own words, exhibits, transcript cites), then use draft_reconsideration to draft the motion and a proposed order. Remind them to check the rule. This is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

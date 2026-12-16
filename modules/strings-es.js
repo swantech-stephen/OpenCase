@@ -1069,7 +1069,15 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Ask the judge to reconsider": "Pedir al juez que reconsidere",
+    "Reconsideration, new trial or relief: the short deadline and the grounds": "Reconsideración, nuevo juicio o anulación: el plazo corto y los motivos",
+    "Start a motion": "Iniciar una moción",
+    "Add ground": "Agregar motivo",
+    "Draft the motion": "Redactar la moción",
+    "Draft a proposed order": "Redactar una orden propuesta",
+    "Grounds": "Motivos",
+    "Ready to draft.": "Listo para redactar."
   };
   if (I18n) I18n.register("es", ES);
   return ES;
