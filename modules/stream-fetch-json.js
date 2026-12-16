@@ -3,19 +3,20 @@
 // the key); LM Studio is streamed into the AI log as it writes. A dropped connection, a busy server or a model
 // that goes quiet is tried again, and a reply that isn't valid JSON is asked for once more (AiRetry,
 // ai-retry.js). `opts.signal` (a subagent's, from the pool) cuts the request off when the user stops it.
+// `opts.model` asks LM Studio for another loaded model (the second reading's checker, #453).
 window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle, opts = {}) {
   if (aiSettings.provider !== "lmstudio") return cloudFetchJSON(payload, actionTitle, opts);
   const { signal = null } = opts;
   // Every request is cut to fit the loaded model's context first, and sent shorter once if the model refuses it
-  return sendFitted(payload.messages, fitted => AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n),
+  return sendFitted(payload.messages, fitted => AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n, opts.model),
     { messages: fitted, signal, onRetry: text => aiRetryNote(actionTitle, text) }),
     { extra: payload.response_format, note: text => aiRetryNote(actionTitle, text) });
 };
 
 /** One try: send, stream the reply into the AI log, and read its JSON. */
-async function lmStudioJSONOnce(payload, actionTitle, signal, attempt) {
+async function lmStudioJSONOnce(payload, actionTitle, signal, attempt, model = "") {
   payload.stream = true;
-  payload.model = activeAiModel();
+  payload.model = model || activeAiModel();
   const started = Date.now();
 
   let res;

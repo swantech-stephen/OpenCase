@@ -1,0 +1,32 @@
+/* My statements and Case memory (#451) */
+.app-dialog:has(.ts) { width: min(760px, calc(100vw - 32px)); }
+.ts { display: grid; gap: 10px; min-width: 0; }
+.ts-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ts-bar .field-input { flex: 1 1 220px; }
+.ts-new { display: grid; gap: 8px; }
+.ts-new[open] { padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ts-new summary { list-style: none; display: inline-block; }
+.ts-new summary::-webkit-details-marker { display: none; }
+.ts-label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; margin: 8px 0; }
+.ts-heading { margin: 6px 0 0; font-size: 1rem; display: flex; gap: 8px; align-items: center; }
+.ts-count { font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-muted); }
+.ts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 45vh; overflow: auto; }
+.ts-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); }
+.ts-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.8rem; color: var(--text-muted); }
+.ts-source { font-weight: 600; }
+.ts-question { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+.ts-text { margin: 6px 0; overflow-wrap: anywhere; }
+.ts-actions { display: flex; gap: 8px; margin-top: 4px; }
+.ts-item .ts-edit-text { width: 100%; }
+.ts-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ts-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ts-note.is-pending { border-style: dashed; border-color: var(--border-strong); }
+.ts-note-text { flex: 1 1 240px; overflow-wrap: anywhere; }
+.ts-note-edit { flex: 1 1 240px; }
+.ts-note-source, .ts-note-ask { font-size: 0.8rem; color: var(--text-muted); }
+.ts-empty { color: var(--text-muted); }
+
+/* The agent's proposed note, in the chat */
+#chatMessages .chat-memory-offer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+#chatMessages .chat-memory-offer > span:first-child { flex: 1 1 200px; overflow-wrap: anywhere; }
+#chatMessages .chat-memory-state { font-size: 0.8rem; color: var(--text-muted); }

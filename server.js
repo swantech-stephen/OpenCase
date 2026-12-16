@@ -1949,6 +1949,9 @@ function cleanAiConfig(input) {
     if (id === 'lmstudio') {
       // The embedding model for search by meaning (#450), loaded in LM Studio
       if (typeof src.embedModel === 'string' && src.embedModel.trim()) entry.embedModel = src.embedModel.trim().slice(0, 200);
+      // A second reading confirms what the AI read before it's suggested (#453): on/off, and the model that checks
+      if (src.secondCheck === 'on') entry.secondCheck = 'on';
+      if (typeof src.checkModel === 'string' && src.checkModel.trim()) entry.checkModel = src.checkModel.trim().slice(0, 200);
       // More LM Studio servers, each with how many requests it takes at once
       const pool = LmStudioPool.clean(src);
       if (pool.parallel !== undefined) entry.parallel = pool.parallel;
