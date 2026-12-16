@@ -1,0 +1,19 @@
+/* Examination outlines (#542) */
+.app-dialog:has(.eo) { width: min(900px, 96vw); }
+.eo .eo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
+.eo .eo-kind { display: inline-flex; gap: 4px; }
+.eo .eo-count { margin-left: auto; color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.eo .eo-topic { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; background: var(--surface); }
+.eo .eo-topic h4 { margin: 0 0 4px; }
+.eo .eo-topic h4 small, .eo .eo-src { color: var(--text-muted, var(--text)); font-weight: normal; font-size: 0.85em; }
+.eo .eo-impeach { border-left: 4px solid var(--danger, #b42318); }
+.eo ol { margin: 0; padding-left: 1.4em; }
+.eo li { margin: 4px 0; }
+.eo li label { display: inline; cursor: pointer; }
+.eo li.eo-done span { text-decoration: line-through; opacity: 0.65; }
+.eo .eo-src { margin-left: 6px; }
+.eo .eo-x { border: 0; background: none; color: var(--text-muted, var(--text)); cursor: pointer; font-size: 1.1em; padding: 0 6px; min-width: 28px; min-height: 28px; }
+.eo .eo-x:hover, .eo .eo-x:focus-visible { color: var(--danger, #b42318); }
+.eo .eo-note { font-style: italic; font-size: 0.9em; margin-left: 1.6em; }
+.eo .eo-add { display: grid; grid-template-columns: minmax(120px, 1fr) 3fr auto; gap: 6px; margin: 12px 0; }
+@media (max-width: 600px) { .eo .eo-add { grid-template-columns: 1fr; } }
