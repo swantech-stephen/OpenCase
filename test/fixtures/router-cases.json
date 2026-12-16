@@ -114,5 +114,6 @@
   {"text": "outline my cross examination of the landlord", "tools": ["examination_outline"]},
   {"text": "write my opening statement and closing argument", "tools": ["opening_closing"]},
   {"text": "draft proposed findings of fact and conclusions of law", "tools": ["proposed_findings"]},
-  {"text": "plan which witnesses to call on which trial day", "tools": ["witness_call_sheet"]}
+  {"text": "plan which witnesses to call on which trial day", "tools": ["witness_call_sheet"]},
+  {"text": "what discovery should I send to prove the elements nothing proves yet?", "tools": ["suggest_discovery_for_gaps"]}
 ]

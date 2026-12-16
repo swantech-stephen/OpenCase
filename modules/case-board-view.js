@@ -83,6 +83,7 @@ window.renderCaseBoard = function renderCaseBoard() {
           </select></label>
           <button type="button" class="btn" onclick="caseBoardUI.focus=null; renderCaseBoard()">Show all</button>` : ""}` : `
         <button type="button" class="btn" onclick="printProofChart()">${icon("file")} Print / save as PDF</button>
+        <button type="button" class="btn" onclick="openDiscoveryGaps()" title="Suggest admission requests, interrogatories and document requests aimed at the elements nothing proves yet">Discovery for the gaps…</button>
         <button type="button" class="btn" onclick="closeCaseBoard(); openSummaryJudgment()" title="Draft a statement of undisputed material facts and an argument outline from this chart">Summary judgment…</button>`}
       ${popOutButtonHtml("case-board")}
       <button type="button" class="btn board-close" onclick="closeCaseBoard()">Close</button>
@@ -866,7 +867,7 @@ window.proofChartHtml = function proofChartHtml() {
           <tbody>${c.elements.map(e => `<tr class="status-${e.status}">
             <th scope="row">${esc(e.text)}</th>
             <td><span class="board-badge status-${e.status}">${esc(CaseBoard.STATUSES[e.status].label)}</span></td>
-            <td>${list(e.admissions)}</td><td>${list(e.exhibits)}</td><td>${list(e.facts)}</td><td>${list(e.discovery)}</td><td>${list(e.against)}</td>
+            <td>${list(e.admissions)}</td><td>${list(e.exhibits)}</td><td>${list(e.facts)}</td><td>${list(e.discovery)}${(e.asked || []).length ? `<p class="board-asked muted">Asked, waiting:</p>${list(e.asked)}` : ""}</td><td>${list(e.against)}</td>
             <td>${esc(CaseBoard.gapAdvice(e)) || `<span class="muted">—</span>`}</td></tr>`).join("")}</tbody>
         </table>` : `<p class="muted">No elements yet. On the board, use <strong>Element</strong> or <strong>Usual elements</strong> on this claim's card.</p>`}
       </section>`).join("")}`;

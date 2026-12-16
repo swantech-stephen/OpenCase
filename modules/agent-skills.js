@@ -244,6 +244,10 @@
       description: "Lists the documents recorded as filed (from the file-stamped copies attached in E-file), what isn't filed yet, and the court's e-filing sites.",
       prompt: "What have we filed so far, what drafts haven't been filed yet, and where do I e-file in this court?" },
 
+    { id: "discovery-gaps", group: "Discovery", label: "Discovery for the gaps", tools: ["suggest_discovery_for_gaps"],
+      description: "Finds the elements nothing proves yet and suggests admission requests, interrogatories and document requests aimed at each, within the court's limits.",
+      prompt: "Which elements of my claims does nothing prove yet? Suggest discovery requests aimed at each one, within the court's limits, for me to review." },
+
     { id: "deficiencies", group: "Discovery", label: "Find deficient responses", tools: ["list_deficiencies", "rate_deficiency", "draft_deficiency_documents"],
       description: "Rates their responses to your requests (incomplete, evasive, objections only, no response) and drafts the letter and motion to compel.",
       prompt: "Go through their responses to our discovery requests and suggest which are incomplete, evasive or objections only, with what's missing in each." },
