@@ -100,11 +100,19 @@ async function rfBrowse(kind, idx, job, likely, lead) {
     ? `\n\nA lead, not an answer: ${lead.page} appears to respond to Complaint ¶${(lead.reason.match(/¶(\d+)/) || [])[1] || "?"}: "${lead.response.slice(0, 400)}". That paragraph was matched to this fact automatically and may be the wrong one. Read the complaint's paragraph and the answer yourself, and use it only if that paragraph really is this fact.`
     : "";
   const schema = ResponseFinder.buildSchema(kind).json_schema.schema;
+  // With search by meaning on, the pages closest to the request in meaning are offered as a start too
+  let near = [];
+  if (typeof meaningAvailable === "function" && meaningAvailable()) {
+    const info = ResponseFinder.kindInfo(kind);
+    const item = (caseData[info.listKey] || [])[idx];
+    const asked = item ? info.textOf(item) : "";
+    if (asked) near = await meaningSearch(asked, { max: 3, signal: job.signal }).then(r => r.hits.map(h => h.page)).catch(() => []);
+  }
   const out = await browseDocuments({
     signal: job.signal,
     system: system.content.replace(/\nReply with JSON only\.$/, ""),
     user: user.content.trim() + hint,
-    seed: [...new Set([...(lead && lead.page !== "Answer" ? [lead.page] : []), ...likely.map(p => p.label)])],
+    seed: [...new Set([...(lead && lead.page !== "Answer" ? [lead.page] : []), ...likely.map(p => p.label), ...near])],
     answer: { name: "give_response", description: "Gives the response you found, copied word for word, or found: false when no document has it.", schema },
     stopped: () => !!job.stopped,
     onStep: (text) => { job.activity = text; rfRerender(kind); }

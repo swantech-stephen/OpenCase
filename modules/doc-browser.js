@@ -35,11 +35,12 @@
   function documents(caseData) {
     const S = store();
     const out = [];
-    const add = (doc, ref, kind) => { if (doc && Array.isArray(doc.pages) && doc.pages.length) out.push({ ref, kind, doc }); };
+    // index: its place among its kind, as the page viewer takes it
+    const add = (doc, ref, kind, index = 0) => { if (doc && Array.isArray(doc.pages) && doc.pages.length) out.push({ ref, kind, doc, index }); };
     add(S.complaint ? S.complaint(caseData) : null, "Complaint", "complaint");
     add(S.answer(caseData), "Answer", "answer");
-    S.discovery(caseData).forEach((doc, i) => add(doc, refs().discoveryLabel(doc, i), "discovery"));
-    S.exhibits(caseData).forEach((doc, i) => add(doc, str(doc.id) || `Exhibit ${i + 1}`, "exhibit"));
+    S.discovery(caseData).forEach((doc, i) => add(doc, refs().discoveryLabel(doc, i), "discovery", i));
+    S.exhibits(caseData).forEach((doc, i) => add(doc, str(doc.id) || `Exhibit ${i + 1}`, "exhibit", i));
     return out;
   }
 
@@ -249,6 +250,11 @@
       { query: { type: "string", description: "Words that would appear on the page, e.g. \"REQUEST FOR ADMISSION NO. 4\" or a phrase from the request." }, document: { type: "string", description: "Only this document." } }, ["query"])
   ];
 
+  // Offered only when search by meaning is on (an embedding model is set, meaning-search.js)
+  const MEANING_TOOL = fn("search_meaning", "Finds the pages closest in MEANING to a question or description, even when they use other words (\"when did they first know about the leak\"). Returns the best pages with a line from each. Start here when you don't know the document's exact words, then read_pages.",
+    { query: { type: "string", description: "What you're looking for, in plain words." }, document: { type: "string", description: "Only this document." } }, ["query"]);
+  const MEANING_GUIDE = "search_meaning finds pages by what they mean, not their exact words: use it first when you're not sure how the document words it, then read_pages on the best hits.";
+
   const GUIDE = [
     "You can look through the case's documents like files on a disk. Documents come in many formats, so don't guess where things are: look.",
     "1. list_documents to see what there is. 2. outline_document on the likely ones to see what is on each page. 3. read_pages on the pages that look right, and the next page when a passage runs on. find_in_documents finds exact words in every document at once.",
@@ -276,6 +282,7 @@
     if (name === "outline_document") return `skimming ${str(a.document)}`;
     if (name === "read_pages") return `reading ${str(a.document)}, Pg ${(Array.isArray(a.pages) ? a.pages : [a.pages]).filter(x => x != null).join(", ")}`;
     if (name === "find_in_documents") return `searching for “${clip(a.query, 40)}”`;
+    if (name === "search_meaning") return `searching by meaning for “${clip(a.query, 40)}”`;
     return name;
   }
 
@@ -317,11 +324,14 @@
   // extraTools: more tools in the same { type: "function", function } form, answered by runExtra(name, args);
   // describeExtra(name, args) gives their progress line.
   // documents: false offers only the extra tools (the mock trial's jury room can't see the case file).
-  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true, extraTools = [], runExtra = null, describeExtra = null, documents: withDocs = true }) {
+  // meaning(query, { ref }) resolves with meaningSearch()'s { hits, missing, note }: when given, search_meaning is
+  // offered beside the other document tools.
+  async function browse({ caseData, call, system, user, answer, maxSteps = MAX_STEPS, seed, onStep, stopped, nativeTools = true, extraTools = [], runExtra = null, describeExtra = null, documents: withDocs = true, meaning = null }) {
     const seen = new Map();
     const answerTool = fn(answer.name, answer.description, answer.schema.properties, answer.schema.required || Object.keys(answer.schema.properties));
     const extraNames = new Set(extraTools.map(t => t.function.name));
-    const tools = [...(withDocs ? TOOLS : []), ...extraTools, answerTool];
+    const byMeaning = withDocs && typeof meaning === "function";
+    const tools = [...(withDocs ? TOOLS : []), ...(byMeaning ? [MEANING_TOOL] : []), ...extraTools, answerTool];
     const opening = withDocs ? [user, "", "Documents in the case:", JSON.stringify(list(caseData))] : [user];
     if (seed && seed.length) opening.push("", `Pages that mention it most (a start, not the only place to look): ${seed.join(", ")}`);
     const asJson = nativeTools ? "" : [
@@ -331,7 +341,7 @@
       `The result of each comes back as the next message. Finish with {"tool": "${answer.name}", "args": {${Object.keys(answer.schema.properties).map(k => `"${k}": …`).join(", ")}}}.`
     ].join("\n");
     const messages = [
-      { role: "system", content: `${system}\n\n${withDocs ? `${GUIDE}\n` : ""}When you are sure, call ${answer.name} with the result. If you have looked and it isn't there, call ${answer.name} saying so.${asJson}` },
+      { role: "system", content: `${system}\n\n${withDocs ? `${GUIDE}\n${byMeaning ? `${MEANING_GUIDE}\n` : ""}` : ""}When you are sure, call ${answer.name} with the result. If you have looked and it isn't there, call ${answer.name} saying so.${asJson}` },
       { role: "user", content: opening.join("\n") }
     ];
     let steps = 0;
@@ -359,7 +369,10 @@
         const extra = extraNames.has(name) && runExtra;
         if (onStep) onStep(extra && describeExtra ? describeExtra(name, args) : describe(name, args), name, args);
         let result;
-        try { result = extra ? runExtra(name, args) : runTool(caseData, name, args, seen); }
+        try {
+          if (byMeaning && name === "search_meaning") result = await meaning(args.query, { ref: args.document });
+          else result = extra ? await runExtra(name, args) : runTool(caseData, name, args, seen);
+        }
         catch (err) { result = { error: err.message || String(err) }; }
         if (c.viaText) messages.push({ role: "user", content: `Result of ${name}:\n${JSON.stringify(result)}` });
         else messages.push({ role: "tool", tool_call_id: c.id || `call_${steps}`, content: JSON.stringify(result) });
@@ -368,5 +381,5 @@
     return { answer: null, read: [...seen.values()], steps };
   }
 
-  return { MAX_READ_CHARS, MAX_STEPS, TOOLS, GUIDE, documents, titleOf, list, find, outline, read, search, runTool, describe, browse, jsonIn };
+  return { MAX_READ_CHARS, MAX_STEPS, TOOLS, GUIDE, MEANING_TOOL, MEANING_GUIDE, documents, titleOf, list, find, outline, read, search, runTool, describe, browse, jsonIn };
 });

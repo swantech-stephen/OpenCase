@@ -37,7 +37,20 @@ window.caseSearchPanel = function caseSearchPanel() {
   close.setAttribute("aria-label", "Close search");
   close.textContent = "×";
   close.addEventListener("click", () => closeCaseSearch());
-  bar.append(input, close);
+  // Search by meaning (#450): shown when an embedding model is set in AI settings
+  const meaning = document.createElement("button");
+  meaning.type = "button";
+  meaning.className = "btn-action case-search-meaning";
+  meaning.textContent = "By meaning";
+  meaning.title = "Find pages by what they mean, not only their exact words";
+  meaning.setAttribute("aria-pressed", "false");
+  meaning.addEventListener("click", () => {
+    state.meaning = !state.meaning;
+    meaning.setAttribute("aria-pressed", String(state.meaning));
+    input.focus();
+    runCaseSearch();
+  });
+  bar.append(input, meaning, close);
 
   const status = document.createElement("div");
   status.id = "caseSearchStatus";
@@ -73,7 +86,7 @@ window.caseSearchPanel = function caseSearchPanel() {
     }
   });
 
-  state.panel = { root: panel, input, status, results };
+  state.panel = { root: panel, input, status, results, meaning };
   return state.panel;
 };
 
@@ -99,6 +112,9 @@ window.openCaseSearch = function openCaseSearch() {
   if (!state.open) state.returnFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
   state.open = true;
   panel.root.classList.remove("hidden");
+  const byMeaning = typeof meaningAvailable === "function" && meaningAvailable();
+  panel.meaning.hidden = !byMeaning;
+  if (!byMeaning) state.meaning = false;
 
   // Start from the selected text, like a browser's find does
   const picked = String(window.getSelection ? window.getSelection() : "").trim();
@@ -126,9 +142,53 @@ window.runCaseSearch = function runCaseSearch() {
   const { input } = caseSearchPanel();
   if (input.value.trim() !== state.query) state.more = {};
   state.query = input.value.trim();
+  if (state.meaning) return runCaseMeaningSearch();
   state.results = CaseSearch.search(window.caseData, state.query, { perGroupById: state.more });
   state.selected = 0;
   renderCaseSearchResults();
+};
+
+/** The search box in By meaning mode: pages close in meaning to what is typed, best first. */
+window.runCaseMeaningSearch = async function runCaseMeaningSearch() {
+  const state = window.caseSearchState;
+  const { results: box, status, input } = caseSearchPanel();
+  const query = state.query;
+  const ticket = (state.meaningTicket = (state.meaningTicket || 0) + 1);
+  box.textContent = "";
+  state.rows = [];
+  state.results = null;
+  input.removeAttribute("aria-activedescendant");
+  if (query.length < 3) { status.textContent = "Describe what you're looking for, in your own words."; return; }
+  status.textContent = "Searching by meaning…";
+  let out;
+  try { out = await meaningSearch(query, { max: 15 }); }
+  catch (err) { if (ticket === state.meaningTicket) status.textContent = err.message || String(err); return; }
+  if (ticket !== state.meaningTicket || !state.meaning) return;
+  status.textContent = out.hits.length
+    ? `${out.hits.length} ${out.hits.length === 1 ? "page" : "pages"} close in meaning to “${query}”.${out.missing ? ` ${out.missing} passages are still being indexed.` : ""}`
+    : out.note || "Nothing close in meaning.";
+  const frag = document.createDocumentFragment();
+  out.hits.forEach(hit => {
+    const index = state.rows.length;
+    state.rows.push({ meaningHit: hit });
+    const row = document.createElement("div");
+    row.className = "case-search-row";
+    row.id = `caseSearchRow${index}`;
+    row.dataset.result = String(index);
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", "false");
+    const where = document.createElement("span");
+    where.className = "case-search-where";
+    where.textContent = hit.page;
+    const snippet = document.createElement("span");
+    snippet.className = "case-search-snippet";
+    snippet.textContent = hit.line;
+    row.append(where, snippet);
+    frag.appendChild(row);
+  });
+  box.appendChild(frag);
+  state.selected = 0;
+  selectCaseSearchResult(0, true);
 };
 
 /** Shows more of one area's results, which are capped at first */
@@ -235,7 +295,8 @@ window.selectCaseSearchResult = function selectCaseSearchResult(index, quiet) {
 window.activateCaseSearchResult = function activateCaseSearchResult() {
   const state = window.caseSearchState;
   const result = state.rows[state.selected];
-  if (result) goToSearchResult(result, state.query);
+  if (result && result.meaningHit) openMeaningHit(result.meaningHit);
+  else if (result) goToSearchResult(result, state.query);
 };
 
 window.handleCaseSearchKey = function handleCaseSearchKey(e) {
