@@ -25,7 +25,9 @@ window.printPreservationLetter = function printPreservationLetter(id) {
   if (!w) return notify("Allow pop-ups to print the letter.", "error");
   const info = caseData.caseInfo || {};
   const from = (() => { try { return docSignerLines(getDocumentContext()); } catch { return []; } })();
-  const signer = Array.isArray(from) ? from : String(from || "").split(/<br\s*\/?>|\n/).map(s => s.replace(/<[^>]+>/g, "").trim()).filter(Boolean);
+  // docSignerLines gives HTML; the letter escapes its lines, so pass plain text
+  const plain = h => { const d = document.createElement("div"); d.innerHTML = String(h || ""); return d.textContent.trim(); };
+  const signer = (Array.isArray(from) ? from : String(from || "").split(/<br\s*\/?>|\n/)).map(plain).filter(Boolean);
   const body = PreservationLetters.letterHtml(caseData, l, { from: signer, caseName: info.caseName || [info.plaintiff, info.defendant].filter(Boolean).join(" v. "), caseNumber: info.caseNumber || "", today: plToday() });
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Preservation letter ${plEsc(l.id)}</title><style>
     body { font-family: Georgia, serif; font-size: 12pt; line-height: 1.5; margin: 1in; color: #111; }

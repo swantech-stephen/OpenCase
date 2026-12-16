@@ -5,6 +5,7 @@ const { test, expect, openApp } = require("./helpers");
 test("drafts a preservation letter from the chronology and logs sending it", async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {
+    caseData.caseInfo = { ...(caseData.caseInfo || {}), plaintiff: "Jane Doe", defendant: "Acme LLC" };
     caseData.timeline = [
       { date: "2025-03-02", event: "Store camera filmed the fall near aisle 4" },
       { date: "2025-03-05", event: "Manager texted me about it" }
@@ -26,6 +27,7 @@ test("drafts a preservation letter from the chronology and logs sending it", asy
   const [popup] = await Promise.all([page.waitForEvent("popup"), dlg.locator(".pvl-letter").click()]);
   await expect(popup.locator("body")).toContainText("Surveillance and security camera footage");
   await expect(popup.locator("body")).toContainText("March 2, 2025 through March 5, 2025");
+  await expect(popup.locator("body")).not.toContainText("<strong>");
   await popup.close();
   await dlg.locator(".pvl-sent").click();
   await expect(dlg.locator(".pvl-badge")).toContainText("Sent");
