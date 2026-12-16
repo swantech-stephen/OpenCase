@@ -58,6 +58,8 @@
         const entry = { number: r.number, state: job ? job.state : "stopped" };
         if (job && job.state === "found") {
           Object.assign(entry, { status: job.suggestion.status || "", response: clip(job.suggestion.response, 400), page: job.suggestion.page || "" });
+          const check = job.suggestion.check;
+          if (check) entry.secondReading = check.failed ? check.why : check.agreed ? "confirmed by 2 models" : `disagrees: ${check.why}${check.other && check.other.found ? ` It read: "${clip(check.other.response, 200)}" (${check.other.page})` : ""}`;
           if (args.accept && !r.item.filed && ctx.claimEdit() == null) {
             ResponseFinder.apply(caseData, kind, r.idx, job.suggestion);
             responseFinderJobs.delete(r.item);

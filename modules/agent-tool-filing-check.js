@@ -25,7 +25,8 @@
         const claim = ctx.claimEdit();
         if (claim) return ctx.fail(claim);
         applied = fixes.filter(f => acceptFilingFinding(f, { quiet: true })).length;
-        if (applied) { saveCaseState(); renderAll(); }
+        saveFilingCheckFindings();
+        if (applied) renderAll();
       }
       const left = filingCheckFindings.filter(f => !f.question).length;
       const waiting = filingCheckFindings.length;

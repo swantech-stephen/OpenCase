@@ -308,6 +308,7 @@
     if (!item || typeof item !== "object" || !suggestion || !suggestion.found) return false;
     item.response = suggestion.response;
     item.status = suggestion.status;
+    delete item.foundResponse;  // the suggestion kept for review (find-item-response.js) is used up
     if (suggestion.page) item.responseSource = suggestion.page;
     linkReferences(caseData, kind, item, suggestion);
     return true;
