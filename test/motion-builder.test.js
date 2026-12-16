@@ -96,3 +96,71 @@ test("an objection followed by a real answer isn't a discovery problem, however 
   assert.strictEqual(r("Objection. Subject to the foregoing, Defendant produces the lease."), 0);
   assert.strictEqual(r("Objection, overly broad and unduly burdensome."), 1);
 });
+
+// --- Respond to their motion (#480) ---
+const respondCase = () => ({
+  partyRole: "PLAINTIFF",
+  documents: [
+    { id: "Exhibit 1", tags: ["exhibit"], pages: [{ rawText: "INVOICE\nTotal due $500" }] },
+    { id: "d4", name: "def-motion.pdf", tags: ["discovery"], pages: [{ rawText: "DEFENDANT'S MOTION TO DISMISS\nThe complaint fails to state a claim." }, { rawText: "Plaintiff never paid." }] }
+  ],
+  briefBreakdowns: [],
+  service: [], clerkCalendarEvents: []
+});
+
+test("respond: their motion is found by ref or title words, with its text and title", () => {
+  const c = respondCase();
+  const ref = M.motionChoices(c)[0].ref;
+  assert.match(M.motionChoices(c)[0].title, /MOTION TO DISMISS/);
+  const t = M.theirMotion(c, "motion to dismiss");
+  assert.strictEqual(t.ref, ref);
+  assert.match(t.text, /fails to state a claim\.\nPlaintiff never paid/);
+  assert.strictEqual(t.brokenDown, false);
+  assert.deepEqual(t.arguments, []);
+  assert.strictEqual(M.theirMotion(c, "nothing like this"), null);
+  assert.strictEqual(M.theirMotion(c, ""), null);
+});
+
+test("respond: a saved breakdown's claims become their arguments, in order, with what the check found", () => {
+  const c = respondCase();
+  const ref = M.theirMotion(c, "motion to dismiss").ref;
+  c.briefBreakdowns = [{ id: "bb-1", ref, title: "x", claims: [
+    { page: `${ref}, Pg 1`, kind: "law", quote: "The complaint fails to state a claim.", status: "no_authority", note: "" },
+    { page: `${ref}, Pg 2`, kind: "fact", quote: "Plaintiff never paid.", status: "contradicted", checkedPage: "Exhibit 1, Pg 1", checkedQuote: "Total due $500", note: "Paid in full." }
+  ] }];
+  const t = M.theirMotion(c, ref);
+  assert.strictEqual(t.brokenDown, true);
+  assert.strictEqual(t.arguments.length, 2);
+  assert.match(t.arguments[1].note, /The record \(Exhibit 1, Pg 1\): "Total due \$500" Paid in full\./);
+  const msgs = M.buildMessages(c, "respond", { jurisdiction: { id: "GA", name: "Georgia" }, against: t });
+  assert.match(msgs[0].content, /response in opposition to defendant's motion to dismiss/i);
+  assert.match(msgs[0].content, /one by one, in the order they make them/);
+  assert.match(msgs[1].content, /THEIR MOTION \(/);
+  assert.match(msgs[1].content, /THEIR ARGUMENTS, in order[^]*1\. \([^)]*no authority\) "The complaint fails[^]*2\. \([^)]*contradicted\) "Plaintiff never paid\."/);
+});
+
+test("respond: the title names their motion in title case", () => {
+  assert.strictEqual(M.titleFor("respond", { title: "DEFENDANT'S MOTION FOR PROTECTIVE ORDER" }), "Response in Opposition to Defendant's Motion for Protective Order");
+  assert.strictEqual(M.titleFor("respond", { title: "Motion to Quash" }), "Response in Opposition to Motion to Quash");
+  assert.strictEqual(M.titleFor("respond", null), "Response in Opposition");
+  assert.strictEqual(M.titleFor("compel", { title: "x" }), "Motion to Compel Discovery");
+});
+
+test("respond: served date from the service log, else the calendar; the deadline counts the court's period", () => {
+  const c = respondCase();
+  const t = M.theirMotion(c, "motion to dismiss");
+  assert.deepEqual(M.servedOn(c, t), {});
+  assert.strictEqual(M.responseDeadline(c, {}, "GA"), null);
+  c.clerkCalendarEvents = [{ title: "Defendant's Motion to Dismiss filed", date: "2025-03-03", type: "Filing Date", sourceDocName: t.ref }];
+  assert.deepEqual(M.servedOn(c, t), { on: "2025-03-03", method: "", from: "Filing Date on the calendar" });
+  c.service = [{ id: "S1", paper: "Defendant's Motion to Dismiss", direction: "on-us", method: "hand", on: "2025-03-05" }];
+  const s = M.servedOn(c, t);
+  assert.deepEqual(s, { on: "2025-03-05", method: "hand", from: "service log" });
+  const ga = M.responseDeadline(c, s, "GA");
+  assert.strictEqual(ga.days, 30);
+  assert.strictEqual(ga.cite, "Uniform Superior Court Rule 6.2");
+  assert.match(ga.due, /^2025-04-0[4-7]$/);
+  const us = M.responseDeadline(c, s, "US");
+  assert.strictEqual(us.days, 14);
+  assert.ok(us.steps.some(x => /local rule/.test(x)));
+});

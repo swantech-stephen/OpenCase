@@ -5,25 +5,28 @@
 // opens in the editor.
 
 /** Drafts a motion into the drafts list: { draft, title, facts, dropped, unoffered, check } */
-window.draftMotion = async function draftMotion(kind, { focus = "", outside = false } = {}) {
+window.draftMotion = async function draftMotion(kind, { focus = "", outside = false, against = "" } = {}) {
   const m = MotionBuilder.MOTIONS[kind];
   if (!m) throw new Error(`Unknown motion "${kind}". Choose: ${Object.keys(MotionBuilder.MOTIONS).join(", ")}.`);
   const ctx = getDocumentContext();
   const jurisdiction = { id: (ctx.jurisdiction && ctx.jurisdiction.id) || "US", name: (ctx.jurisdiction && ctx.jurisdiction.name) || "Court" };
+  const theirs = m.against ? MotionBuilder.theirMotion(caseData, against) : null;
+  if (m.against && !theirs) throw new Error(against ? `No document "${against}" in the case.` : "Pick their motion: add it to the case, then choose it.");
+  const docTitle = MotionBuilder.titleFor(kind, theirs);
   const offered = MotionBuilder.authorities(caseData, kind, jurisdiction.id);
   const messages = MotionBuilder.buildMessages(caseData, kind, {
     jurisdiction, role: ctx.activeRole.toLowerCase(), focus,
-    exhibits: CaseDocs.exhibits(caseData), caseTitle: (caseData.caseInfo && caseData.caseInfo.caseNumber) || ""
+    exhibits: CaseDocs.exhibits(caseData), caseTitle: (caseData.caseInfo && caseData.caseInfo.caseNumber) || "", against: theirs
   });
   const run = () => streamFetchJSON({
     model: MODEL_NAME, temperature: 0.2, messages,
     response_format: { type: "json_schema", json_schema: { name: "motion_draft", strict: true, schema: MotionBuilder.SCHEMA } }
-  }, `Drafting ${m.title.toLowerCase()}`);
-  const reply = window.agentPool ? await agentPool.run(() => run(), { label: `Motion builder · ${m.title}`, group: "motion-builder", outside }) : await run();
+  }, `Drafting ${docTitle.toLowerCase()}`);
+  const reply = window.agentPool ? await agentPool.run(() => run(), { label: `Motion builder · ${docTitle}`, group: "motion-builder", outside }) : await run();
   if (!reply) throw new Error("No draft came back.");
   const motion = MotionBuilder.normalize(reply, caseData, offered);
+  const title = docTitle.toUpperCase();
   motion.history = ProceduralHistory.html(caseData, proceduralHistoryOpts({ esc }));
-  const title = m.title.toUpperCase();
   const html = `
     ${docCourtHeader(ctx)}
     ${docCaption(ctx)}
@@ -31,18 +34,23 @@ window.draftMotion = async function draftMotion(kind, { focus = "", outside = fa
     ${MotionBuilder.bodyHtml(motion, { esc })}
     ${docSignatureBlock(ctx)}
     ${docCertificateOfService(ctx, title)}`;
-  createDraft("motion", m.title, html);
+  createDraft("motion", docTitle, html);
   const draft = caseData.drafts[0];
+  let deadline = null;
+  if (theirs) {
+    draft.against = theirs.ref;
+    deadline = MotionBuilder.responseDeadline(caseData, MotionBuilder.servedOn(caseData, theirs), jurisdiction.id);
+  }
   let check = null;
   try {
     check = await runCitationCheck(CaseSearch.htmlToText(html));
     draft.citationCheck = check;
   } catch (e) { check = { error: e.message }; }
   saveCaseState();
-  return { draft, title: draft.title, facts: motion.facts.length, sections: motion.argument.length, dropped: motion.dropped, droppedFacts: motion.droppedFacts, unoffered: motion.unoffered, check };
+  return { draft, title: draft.title, against: theirs && { ref: theirs.ref, title: theirs.title, arguments: theirs.arguments.length, brokenDown: theirs.brokenDown }, deadline, facts: motion.facts.length, sections: motion.argument.length, dropped: motion.dropped, droppedFacts: motion.droppedFacts, unoffered: motion.unoffered, check };
 };
 
-window.openMotionBuilder = function openMotionBuilder(startKind) {
+window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = "") {
   const content = document.createElement("div");
   content.className = "motion-builder";
   const kinds = Object.entries(MotionBuilder.MOTIONS);
@@ -50,6 +58,10 @@ window.openMotionBuilder = function openMotionBuilder(startKind) {
     <p class="mb-intro">Pick a motion and the AI drafts it from your case: every fact cites a page in the case, and law comes only from your law library. Read it and fix it before you file.</p>
     <label>Motion <select data-mb-kind>${kinds.map(([k, m]) => `<option value="${k}">${esc(m.title)}</option>`).join("")}</select></label>
     <p class="mb-short" data-mb-short></p>
+    <div class="mb-against" data-mb-against hidden>
+      <label>Their motion <select data-mb-their>${MotionBuilder.motionChoices(caseData).map(d => `<option value="${esc(d.ref)}">${esc(d.ref)}: ${esc(d.title)}</option>`).join("") || `<option value="">(add their motion to the case first)</option>`}</select></label>
+      <p class="mb-note" data-mb-their-note></p>
+    </div>
     <label>What should it cover? (optional) <textarea data-mb-focus rows="3" placeholder="For example: their answers to Interrogatories 3 and 7 are evasive"></textarea></label>
     <div class="mb-auth" data-mb-auth></div>
     <div class="mb-actions"><button type="button" class="btn btn-primary" data-mb-build>Draft the motion</button></div>
@@ -59,11 +71,30 @@ window.openMotionBuilder = function openMotionBuilder(startKind) {
     const kind = sel.value;
     const ctx = getDocumentContext();
     content.querySelector("[data-mb-short]").textContent = MotionBuilder.MOTIONS[kind].short;
+    const box = content.querySelector("[data-mb-against]");
+    box.hidden = !MotionBuilder.MOTIONS[kind].against;
+    if (!box.hidden) showTheirs();
+    content.querySelector("[data-mb-build]").textContent = box.hidden ? "Draft the motion" : "Draft the response";
     const auth = MotionBuilder.authorities(caseData, kind, (ctx.jurisdiction && ctx.jurisdiction.id) || "US");
     content.querySelector("[data-mb-auth]").innerHTML = auth.length
       ? `<strong>Law it may cite:</strong> ${auth.map(a => esc(a.citation)).join("; ")}`
       : `<strong>No matching rules in your law library.</strong> The draft will argue from the facts; add the rule before filing.`;
   };
+  const their = content.querySelector("[data-mb-their]");
+  function showTheirs() {
+    const t = their.value && MotionBuilder.theirMotion(caseData, their.value);
+    const note = content.querySelector("[data-mb-their-note]");
+    if (!t) { note.textContent = ""; return; }
+    const dl = MotionBuilder.responseDeadline(caseData, MotionBuilder.servedOn(caseData, t), (getDocumentContext().jurisdiction || {}).id || "US");
+    note.innerHTML = [
+      t.brokenDown ? `${t.arguments.length} argument${t.arguments.length === 1 ? "" : "s"} from your breakdown of it will be answered in order.`
+        : `Tip: run <button type="button" class="btn-link" data-mb-breakdown>Break down their brief</button> on it first, so each argument is checked against the record.`,
+      dl ? `Response due <strong>${esc(DeadlineRules.pretty(dl.due))}</strong> (${esc(dl.from)}). ${esc(dl.steps.slice(0, -1).join(" "))}` : "No served date found for it: add it in the service log to count the response deadline."
+    ].map(x => `<span>${x}</span>`).join(" ");
+    note.querySelector("[data-mb-breakdown]")?.addEventListener("click", () => window.openBriefBreakdown && openBriefBreakdown(t.ref));
+  }
+  their.addEventListener("change", showTheirs);
+  if (againstRef && [...their.options].some(o => o.value === againstRef)) their.value = againstRef;
   if (startKind && MotionBuilder.MOTIONS[startKind]) sel.value = startKind;
   sel.addEventListener("change", show);
   show();
@@ -72,8 +103,9 @@ window.openMotionBuilder = function openMotionBuilder(startKind) {
     e.target.disabled = true;
     status.textContent = "Drafting…";
     try {
-      const out = await draftMotion(sel.value, { focus: content.querySelector("[data-mb-focus]").value });
+      const out = await draftMotion(sel.value, { focus: content.querySelector("[data-mb-focus]").value, against: their.value });
       const notes = [
+        out.deadline ? `Your response is due ${DeadlineRules.pretty(out.deadline.due)}.` : "",
         `${out.facts} cited fact${out.facts === 1 ? "" : "s"}, ${out.sections} argument section${out.sections === 1 ? "" : "s"}.`,
         out.dropped ? `${out.dropped} citation${out.dropped === 1 ? "" : "s"} that pointed at nothing in the case ${out.dropped === 1 ? "was" : "were"} left out.` : "",
         out.droppedFacts ? `${out.droppedFacts} fact${out.droppedFacts === 1 ? "" : "s"} left with no citation ${out.droppedFacts === 1 ? "was" : "were"} left out.` : "",

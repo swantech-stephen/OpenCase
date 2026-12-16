@@ -148,6 +148,9 @@
       description: "Drafts a motion to compel, to dismiss, in limine or for summary judgment, citing only pages in the case and your law library.",
       prompt: "Draft a motion to compel from the case file, citing only pages in the case, and tell me anything I need to check." },
 
+    { id: "respond-motion", group: "Review the case", label: "Respond to their motion", tools: ["break_down_brief", "draft_motion"],
+      description: "Breaks down the other side's motion, checks each argument against the record, then drafts a response answering them in order, with the response deadline.",
+      prompt: "Break down the other side's latest motion with break_down_brief, then draft our response with draft_motion (motion: respond, against: that document), and tell me the response deadline and what to check." },
     { id: "proposed-order", group: "Review the case", label: "Draft a proposed order", tools: ["draft_proposed_order"],
       description: "Drafts the proposed order to go with a motion draft: the relief it asks for, granted, with the judge's signature line.",
       prompt: "Draft the proposed order for my latest motion draft with draft_proposed_order, and tell me what to check in its wording." },
