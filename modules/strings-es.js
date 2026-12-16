@@ -1216,7 +1216,11 @@
     "New preservation letter": "Nueva carta de conservación",
     "No preservation letters yet.": "Todavía no hay cartas de conservación.",
     "What to ask them to keep": "Qué pedirles que guarden",
-    "Add letter": "Agregar carta"
+    "Add letter": "Agregar carta",
+    "Court day kit": "Kit para el día en la corte",
+    "Where to go, what to bring and what happens, on one page": "Adónde ir, qué llevar y qué pasa, en una página",
+    "Court tomorrow": "Corte mañana",
+    "Make prep cards": "Hacer tarjetas de preparación"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
