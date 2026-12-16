@@ -22,7 +22,7 @@
   const MAX_STATEMENT = 20000;
   const MAX_NOTE = 400;
   const MAX_ITEMS = 2000;
-  const SOURCES = { chat: "Chat", interview: "Case interview", story: "Tell your story", typed: "Typed in" };
+  const SOURCES = { chat: "Chat", interview: "Case interview", story: "Tell your story", typed: "Typed in", questions: "Questions for you" };
   const STOP = new Set("a an and are as at be been but by can could did do does for from had has have he her his i if in into is it its me my of on or our she so that the their them then there they this to was we were what when where which who will with would you your".split(" "));
 
   const REQUEST_START = /^(please\s+)?(draft|write|make|create|generate|find|search|look|show|list|run|open|add|remove|delete|explain|summari[sz]e|check|review|compare|translate|format|fix|update|change|help|tell me|give me|can you|could you|would you|will you|how (do|can|should|would)|what (is|are|does|should)|is there|are there|should i|do i)\b/i;
@@ -53,14 +53,14 @@
   }
 
   /** Saves what the person said, once: { source: "chat"|"typed", at, ref } → the entry, or null when skipped */
-  function record(caseData, text, { source = "chat", at = Date.now(), ref = "", force = false } = {}) {
+  function record(caseData, text, { source = "chat", at = Date.now(), ref = "", force = false, question = "" } = {}) {
     const t = str(text).trim().slice(0, MAX_STATEMENT);
     if (!t) return null;
     if (!force && source === "chat" && !looksLikeTestimony(t)) return null;
     const { statements } = lists(caseData);
     const key = norm(t);
     if (statements.some(s => norm(s.text) === key)) return null;
-    const entry = { id: newId("st"), text: t, source: SOURCES[source] ? source : "typed", at: Number(at) || Date.now(), ...(ref ? { ref: clip(ref, 120) } : {}) };
+    const entry = { id: newId("st"), text: t, source: SOURCES[source] ? source : "typed", at: Number(at) || Date.now(), ...(ref ? { ref: clip(ref, 120) } : {}), ...(question ? { question: clip(question, 400) } : {}) };
     statements.push(entry);
     if (statements.length > MAX_ITEMS) statements.splice(0, statements.length - MAX_ITEMS);
     return entry;

@@ -1,0 +1,17 @@
+/* Questions for you (#545): what the AI asks instead of guessing */
+.header-actions .uq-btn { display: inline-flex; align-items: center; gap: 6px; border-color: var(--accent); }
+.header-actions .uq-btn[hidden] { display: none; }
+.uq-badge { display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--surface); font-size: 0.8em; font-weight: 700; text-align: center; line-height: 1.5; }
+.user-questions { display: grid; gap: 10px; min-width: 0; max-width: 100%; }
+.user-questions .uq-text { width: 100%; box-sizing: border-box; }
+.user-questions .uq-resume { display: flex; align-items: center; gap: 6px; }
+.user-questions .uq-empty { color: var(--text-muted); margin: 0; }
+.user-questions .uq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.user-questions .uq-item { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
+.user-questions .uq-question { margin: 0; font-weight: 600; }
+.user-questions .uq-meta, .user-questions .uq-why { margin: 0; color: var(--text-muted); font-size: 0.9em; }
+.user-questions .uq-choices, .user-questions .uq-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.user-questions .uq-answer-text { margin: 0; white-space: pre-wrap; }
+.user-questions .uq-answered { border-color: var(--border); opacity: 0.9; }
+.user-questions .uq-error { margin: 0; color: var(--danger); }
+.user-questions .uq-done > summary { cursor: pointer; color: var(--text-muted); margin-bottom: 8px; }

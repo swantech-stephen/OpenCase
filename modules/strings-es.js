@@ -1092,7 +1092,17 @@
     "Stamped copies": "Copias selladas",
     "Label sheet": "Hoja de etiquetas",
     "Stickers per exhibit": "Etiquetas por prueba",
-    "Labels already used on the sheet": "Etiquetas ya usadas en la hoja"
+    "Labels already used on the sheet": "Etiquetas ya usadas en la hoja",
+    "Questions": "Preguntas",
+    "Questions for you": "Preguntas para usted",
+    "Pick the work back up after I answer": "Retomar el trabajo cuando responda",
+    "No questions waiting.": "No hay preguntas pendientes.",
+    "Change answer": "Cambiar respuesta",
+    "Continue the work": "Continuar el trabajo",
+    "Your answer, in your words": "Su respuesta, en sus palabras",
+    "Questions only I can answer": "Preguntas que solo yo puedo responder",
+    "When the record doesn't say something only you know, the AI asks here instead of guessing, and works on other things meanwhile. Each answer goes on My statements and in Case memory, so you're never asked twice.": "Cuando el expediente no dice algo que solo usted sabe, la IA pregunta aquí en lugar de adivinar, y mientras tanto sigue con otras tareas. Cada respuesta se guarda en Mis declaraciones y en la Memoria del caso, para que no se le pregunte dos veces.",
+    "Questions the AI couldn't answer from the record": "Preguntas que la IA no pudo responder con el expediente"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

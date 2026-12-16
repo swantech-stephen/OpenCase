@@ -78,5 +78,6 @@
   {"text": "go through the board's suggested connections and accept the good ones", "tools": ["review_board_suggestions"]},
   {"text": "I'm out of town the week of March 3, mark those dates I can't make", "tools": ["add_unavailable_dates"]},
   {"text": "designate the parts of her deposition we'll read at trial by page and line", "tools": ["designate_deposition"]},
-  {"text": "print exhibit stickers for my trial exhibits", "tools": ["exhibit_stickers"]}
+  {"text": "print exhibit stickers for my trial exhibits", "tools": ["exhibit_stickers"]},
+  {"text": "ask me whatever only I would know instead of guessing who sent those texts", "tools": ["ask_user"]}
 ]

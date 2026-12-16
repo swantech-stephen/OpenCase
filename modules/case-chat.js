@@ -125,7 +125,9 @@ window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseConte
     `\nDOCUMENT REQUESTS (${(caseData.documentRequests || []).length}):\n${lists.documentRequests}`,
     earlierAnswers ? `\nEARLIER ANSWERS FROM THE USER:\n${earlierAnswers}` : "",
     // Case memory and what the person already said (#451), the parts that fit this message first
-    window.Testimony ? `\n${Testimony.contextBlock(caseData, { query, budget: Math.min(6000, Math.floor(budget / 5)) })}` : ""
+    window.Testimony ? `\n${Testimony.contextBlock(caseData, { query, budget: Math.min(6000, Math.floor(budget / 5)) })}` : "",
+    // What is already waiting on Questions for you (#545), so it isn't asked twice
+    window.UserQuestions ? `\n${UserQuestions.contextBlock(caseData)}` : ""
   ].filter(s => s && s.trim()).join("\n");
 };
 
