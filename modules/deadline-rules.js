@@ -219,6 +219,9 @@
     // The notice of appeal, counted from the judgment (appeals.js)
     const appeals = typeof module === "object" && module.exports ? require("./appeals") : self.Appeals;
     if (appeals && caseData.appeal) appeals.deadlineEntries(caseData).forEach(e => push(e));
+    // Witnesses for trial: confirm them and serve trial subpoenas in time (witness-logistics.js, #555)
+    const witnessPlan = typeof module === "object" && module.exports ? require("./witness-logistics") : self.WitnessLogistics;
+    if (witnessPlan && caseData.witnessPlan) witnessPlan.deadlineEntries(caseData).forEach(e => push(e));
 
     // Deadlines on the clerk calendar (from orders and notices)
     const events = Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [];

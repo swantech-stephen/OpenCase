@@ -1412,7 +1412,15 @@
     "Add the try": "Agregar el intento",
     "Log a search": "Anotar una búsqueda",
     "Add the search": "Agregar la búsqueda",
-    "Draft the motion, declaration and order": "Redactar la moción, la declaración y la orden"
+    "Draft the motion, declaration and order": "Redactar la moción, la declaración y la orden",
+    "Witness logistics": "Logística de testigos",
+    "Who comes to trial and when, their letters and the call sheet": "Quién viene al juicio y cuándo, sus cartas y la lista de llamada",
+    "Plan witnesses for trial": "Planificar testigos para el juicio",
+    "Draft the call sheet": "Redactar la lista de llamada",
+    "Not confirmed": "No confirmado",
+    "Mark confirmed today": "Marcar confirmado hoy",
+    "Coming on their own": "Viene por su cuenta",
+    "Needs a subpoena": "Necesita citación"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
