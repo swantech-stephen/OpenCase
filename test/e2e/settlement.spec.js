@@ -8,7 +8,7 @@ test("offers log, demand letter and mediation statement", async ({ page }) => {
   await page.evaluate(() => { Damages.addLine(caseData, { category: Damages.CATEGORIES[0], description: "Straw", amount: "$412", cite: "Ex. 1, Pg 1" }); });
   const open = async () => {
     await page.locator("details.menu summary", { hasText: "Case" }).click();
-    await page.getByRole("button", { name: /^Settlement/ }).click();
+    await page.getByRole("button", { name: /^Settlement Offers/ }).click();
   };
   await open();
   const form = page.locator(".settle-form");
