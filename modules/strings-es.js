@@ -105,6 +105,7 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Proposed order": "Orden propuesta",
     "They didn't answer": "No contestaron",
     "Default steps when the answer deadline passed": "Pasos de rebeldía cuando venció el plazo para contestar",
     "Stipulations": "Estipulaciones",
