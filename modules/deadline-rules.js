@@ -250,6 +250,15 @@
     const limitations = typeof module === "object" && module.exports ? require("./limitations") : self.Limitations;
     if (limitations && Array.isArray(caseData.counts) && caseData.counts.some(c => c && c.limitations)) limitations.deadlineEntries(caseData).forEach(e => push(e));
 
+    // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
+    const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
+    if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
+      out.forEach(e => {
+        const range = !e.done && e.due ? away.covering(caseData, e.due) : null;
+        if (range) { e.unavailable = range; e.unavailableNote = away.deadlineNote(range); }
+      });
+    }
+
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 

@@ -32,6 +32,7 @@ window.openDeadlines = async function openDeadlines() {
             </div>
             <ol class="deadlines-steps">${d.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
             ${d.warning ? `<p class="deadlines-warning">${esc(d.warning)}</p>` : ""}
+            ${d.unavailableNote ? `<p class="deadlines-warning deadlines-away" data-away>${esc(d.unavailableNote)}</p>` : ""}
             ${d.type === "response" ? `<label class="deadlines-method">How they served it <select class="field-input" data-method="${esc(d.id)}">${methodOptions(d.method)}</select></label>` : ""}
           </div>`).join("") : `<p class="muted">No deadlines yet. Enter the date the other side served their discovery under each request${defendant ? ", or the date the complaint was served above" : ""}.</p>`}
       </div>`;

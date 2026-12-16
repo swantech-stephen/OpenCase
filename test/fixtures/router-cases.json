@@ -75,5 +75,6 @@
   {"text": "find my damages", "tools": ["propose_damages"]},
   {"text": "trace the payments in the bank statements", "tools": ["find_payments"]},
   {"text": "accept the evidence suggestions for the production requests", "tools": ["review_production_suggestions"]},
-  {"text": "go through the board's suggested connections and accept the good ones", "tools": ["review_board_suggestions"]}
+  {"text": "go through the board's suggested connections and accept the good ones", "tools": ["review_board_suggestions"]},
+  {"text": "I'm out of town the week of March 3, mark those dates I can't make", "tools": ["add_unavailable_dates"]}
 ]

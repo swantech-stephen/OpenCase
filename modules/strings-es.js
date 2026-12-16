@@ -1074,7 +1074,12 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Dates I can't make": "Fechas en que no puedo",
+    "Days you're away; warns when a hearing or deadline lands on one": "Días en que no estará; avisa cuando una audiencia o un plazo cae en uno",
+    "Draft the paragraph": "Redactar el párrafo",
+    "Conflicts": "Conflictos",
+    "Reason (private)": "Motivo (privado)"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
