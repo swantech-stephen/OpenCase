@@ -1,0 +1,16 @@
+/* Ask for a hearing (open-hearing-requests.js) */
+.hearing-requests { display: grid; gap: 12px; max-width: 640px; }
+.hearing-requests .hr-intro { margin: 0; color: var(--text-muted, var(--text)); }
+.hearing-requests .hr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hearing-requests .hr-list > li { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); display: grid; gap: 6px; }
+.hearing-requests .hr-status { color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.hearing-requests .hr-checks { list-style: none; margin: 0; padding: 0; font-size: 0.92em; }
+.hearing-requests .hr-ok { color: var(--success, var(--text)); }
+.hearing-requests .hr-late { color: var(--danger, #b00020); font-weight: 600; }
+.hearing-requests .hr-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.hearing-requests .hr-row-actions label, .hearing-requests .hr-set label { display: grid; font-size: 0.85em; gap: 2px; }
+.hearing-requests .hr-set { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; border: 1px dashed var(--border); border-radius: var(--radius); }
+.hearing-requests .hr-form { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius); }
+.hearing-requests .hr-form label { display: grid; gap: 2px; }
+.hearing-requests .hr-form .field-input { width: 100%; box-sizing: border-box; }
+.hearing-requests .hr-error { color: var(--danger, #b00020); margin: 0; }

@@ -282,6 +282,7 @@
 @import "./styles/amend-pleading.css";
 @import "./styles/procedural-history.css";
 @import "./styles/subpoenas.css";
+@import "./styles/hearing-requests.css";
 @import "./styles/discovery-numbering.css";
 @import "./styles/case-history.css";
 @import "./styles/case-board.css";
