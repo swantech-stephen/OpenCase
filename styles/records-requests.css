@@ -1,0 +1,19 @@
+/* Public records requests (#459) */
+.app-dialog:has(.prq) { width: min(820px, calc(100vw - 32px)); }
+.prq { display: flex; flex-direction: column; gap: 10px; }
+.prq .prq-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.prq .prq-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.prq .prq-form .prq-check { flex-direction: row; align-items: center; gap: 6px; }
+.prq .prq-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.prq .prq-row > label { flex: 1 1 160px; }
+.prq .prq-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.prq .prq-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.prq .prq-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.prq .prq-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.prq .prq-meta { color: var(--text-muted); font-size: 0.85rem; margin: 4px 0 8px; }
+.prq .prq-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.prq .prq-overdue, .prq .prq-denied { background: var(--danger-bg); color: var(--danger); }
+.prq .prq-received, .prq .prq-replied { background: var(--success-bg); color: var(--success); }
+.prq .prq-ideas { border: 1px dashed var(--accent-border); border-radius: var(--radius); padding: 8px 10px; background: var(--accent-soft); }
+.prq .prq-ideas ul { margin: 6px 0 0; padding-left: 18px; }
+.prq .prq-ideas li { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 4px; }

@@ -11,6 +11,8 @@ window.collectTemplateInputs = async function collectTemplateInputs(template, { 
     const field = document.createElement("div");
     field.className = "field" + (input.multiline ? " field-span-2" : "");
     let control;
+    // A value the case already keeps for this input (input.prefill is a path into caseData, e.g. "disclosures.insurance")
+    const pre = input.prefill ? String(input.prefill.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : ""), caseData) || "") : "";
     if (input.type === "select") {
       control = `<select id="${esc(id)}" class="field-input">${input.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
     } else if (input.type === "date") {
@@ -19,9 +21,9 @@ window.collectTemplateInputs = async function collectTemplateInputs(template, { 
         ? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}` : "";
       control = `<input id="${esc(id)}" class="field-input" type="date" value="${value}">`;
     } else if (input.multiline) {
-      control = `<textarea id="${esc(id)}" class="field-input" rows="3" placeholder="${esc(input.hint || "")}"></textarea>`;
+      control = `<textarea id="${esc(id)}" class="field-input" rows="3" placeholder="${esc(input.hint || "")}">${esc(pre)}</textarea>`;
     } else {
-      control = `<input id="${esc(id)}" class="field-input" type="text" placeholder="${esc(input.hint || "")}">`;
+      control = `<input id="${esc(id)}" class="field-input" type="text" placeholder="${esc(input.hint || "")}" value="${esc(pre)}">`;
     }
     field.innerHTML = `<label class="field-label" for="${esc(id)}">${esc(input.label)}</label>${control}`;
     form.appendChild(field);

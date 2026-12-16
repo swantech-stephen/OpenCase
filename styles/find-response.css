@@ -18,3 +18,10 @@
 .find-response-check.is-disagreed { background: var(--warning-bg); border: 1px solid var(--warning-border); display: flex; flex-direction: column; gap: 6px; }
 .find-response-check.is-failed { color: var(--text-muted); }
 .find-response-other { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+
+/* Second reading on Read the answer's review (#453) */
+.ingest-check { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 6px 8px; border-radius: var(--radius); font-size: 0.9em; }
+.ingest-check.is-agreed { display: inline-flex; align-self: flex-start; background: var(--success-bg); color: var(--success); font-weight: 600; }
+.ingest-check.is-disagreed { background: var(--warning-bg); border: 1px solid var(--warning-border); }
+.ingest-check.is-failed { color: var(--text-muted); }
+.ingest-check .btn { align-self: flex-start; }

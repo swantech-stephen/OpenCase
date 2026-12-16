@@ -62,6 +62,23 @@ window.reviewIngestedDiscovery = async function reviewIngestedDiscovery(proposal
     boxes.forEach(b => { b.checked = btn.dataset.ingestAll === "all"; });
     update();
   }));
+  // A second reading that disagrees (#453): its wording and response go into the card's fields, to edit or add
+  wrap.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-use-other]");
+    if (!b) return;
+    const idx = Number(b.dataset.useOther);
+    const other = proposals[idx].check && proposals[idx].check.other;
+    if (!other) return;
+    const card = cardOf(idx);
+    const text = card.querySelector('[data-f="text"]');
+    if (text && !text.readOnly) text.value = other.text;
+    const resp = card.querySelector('[data-f="response"]');
+    if (resp) resp.value = other.response;
+    const box = boxes[boxes.findIndex(x => Number(x.dataset.ingest) === idx)];
+    if (box) box.checked = true;
+    b.replaceWith(Object.assign(document.createElement("span"), { className: "muted", textContent: "Using the second reading. Check it against the page." }));
+    update();
+  });
   // Enter in the date field shouldn't close the dialog
   wrap.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.preventDefault(); });
   update();

@@ -1,0 +1,26 @@
+/* Amend a pleading (#456) */
+.app-dialog:has(.amend-dialog) { width: min(900px, calc(100vw - 32px)); }
+.amend-dialog { display: flex; flex-direction: column; gap: 10px; }
+.amend-dialog .amend-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.amend-dialog .amend-tabs .is-active { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.amend-dialog .amend-summary { margin-left: auto; font-size: 0.85rem; }
+.amend-dialog .amend-body { max-height: 55vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.amend-dialog .amend-heading { font-weight: 700; text-transform: uppercase; font-size: 0.85rem; color: var(--text-muted); margin: 12px 0 4px; }
+.amend-dialog .amend-para { display: grid; grid-template-columns: 5.5em 1fr auto; gap: 8px; align-items: start; margin-bottom: 8px; }
+.amend-dialog .amend-num { font-weight: 600; padding-top: 6px; }
+.amend-dialog .amend-tag { display: block; font-weight: 400; font-size: 0.75rem; color: var(--text-muted); }
+.amend-dialog .amend-tag.is-new { color: var(--success); }
+.amend-dialog .amend-para textarea { width: 100%; resize: vertical; }
+.amend-dialog .amend-para-actions { display: flex; flex-direction: column; gap: 4px; }
+.amend-dialog .amend-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.amend-dialog .amend-row label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.amend-dialog .amend-redline del, .redline del { color: var(--danger); text-decoration: line-through; }
+.amend-dialog .amend-redline ins, .redline ins { color: var(--success); text-decoration: underline; }
+.amend-dialog .amend-redline h3 { font-size: 0.9rem; margin: 12px 0 4px; }
+.amend-dialog .amend-list li { margin-bottom: 8px; }
+.amend-dialog .amend-flags .is-reviewed { opacity: 0.6; text-decoration: line-through; }
+.amend-dialog .amend-check { margin-left: 8px; font-size: 0.85rem; }
+@media (max-width: 600px) {
+  .amend-dialog .amend-para { grid-template-columns: 1fr; }
+  .amend-dialog .amend-para-actions { flex-direction: row; }
+}
