@@ -5,6 +5,8 @@
 //   npm run eval -- --provider openai      a cloud provider; the key comes from OPENCASE_EVAL_API_KEY
 //   npm run eval -- --model <id> --base-url <url> --runs 3 --only answer
 //   npm run eval -- --mock                 no model: replies with the expected answers, to check the scoring
+//   npm run eval -- --agent --model <id>   whole agent tasks (#590): tools, reading, acting and stopping, scored on
+//                                          the end state; --text-tools for models without native tool calls
 //
 // Each task runs a feature's real pipeline (the same module code the app uses) on fictional fixtures with known
 // right answers, scores what comes back and writes a Markdown report to eval-results/ (git-ignored).
@@ -23,6 +25,7 @@ const SecondCheck = require("../modules/second-check");
 const BriefBreakdown = require("../modules/brief-breakdown");
 const MotionBuilder = require("../modules/motion-builder");
 const MockTrial = require("../modules/mock-trial");
+const AgentBench = require("../modules/agent-bench");
 const { ANSWER_PAGES } = require("../test-fixtures/make-answer-pdf");
 const { DISCOVERY_REQUESTS, INTERROGATORY_ANSWERS } = require("../test-fixtures/make-discovery-pdfs");
 const { NOTICE_OF_HEARING, SCHEDULING_ORDER } = require("../test-fixtures/make-clerk-pdfs");
@@ -43,6 +46,8 @@ const settings = {
 const apiKey = process.env.OPENCASE_EVAL_API_KEY || "";
 const runs = Math.max(1, Number(option("runs", 1)) || 1);
 const only = option("only", "");
+const AGENT = process.argv.includes("--agent");
+const TEXT_TOOLS = process.argv.includes("--text-tools") || !["lmstudio", "openai", "custom"].includes(provider);
 
 // --- Talking to the model --------------------------------------------------------------------------
 /** The parsed JSON reply, from the model's text (code fences and stray text around the object are dropped) */
@@ -405,9 +410,37 @@ const TASKS = [
   },
 ];
 
+// --- Agent tasks (#590): whole jobs through the agent's document loop, scored on the end state ---------------
+/** One agent turn: the model's message ({ content, tool_calls }), with native tools or JSON in text */
+async function agentCall(messages, tools) {
+  calls++;
+  if (!tools) {
+    const text = await AIProviders.callProvider({ provider, settings, apiKey, timeoutMs: 300000, payload: { messages, temperature: 0.1 } });
+    return { content: text };
+  }
+  const req = AIProviders.buildRequest(provider, settings, apiKey, { messages, temperature: 0.1 });
+  req.body.tools = tools;
+  const res = await fetch(req.url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body), signal: AbortSignal.timeout(300000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const json = await res.json();
+  return (json.choices && json.choices[0] && json.choices[0].message) || { content: "" };
+}
+
+const AGENT_TASKS = AgentBench.TASKS.map(t => ({
+  id: t.id,
+  feature: AgentBench.FEATURE,
+  what: t.what,
+  async run() {
+    const call = MOCK ? AgentBench.scriptedCall(t, { bad: MOCK_BAD }) : agentCall;
+    const outcome = await AgentBench.runTask(t, async (m, tools) => (MOCK ? (calls++, call(m, tools)) : call(m, tools)), { nativeTools: !TEXT_TOOLS });
+    const s = AgentBench.score(t, outcome);
+    return { ...s, finished: outcome.finished ? 1 : 0, requests: outcome.requests, notes: `${outcome.requests} request(s), ${outcome.changes.length} change(s)${outcome.finished ? "" : ", never finished"}` };
+  },
+}));
+
 // --- Running and the report ------------------------------------------------------------------------
 async function main() {
-  const tasks = TASKS.filter(t => !only || t.id.startsWith(only) || t.feature.toLowerCase().includes(only.toLowerCase()));
+  const tasks = (AGENT ? AGENT_TASKS : TASKS).filter(t => !only || t.id.startsWith(only) || t.feature.toLowerCase().includes(only.toLowerCase()));
   const label = MOCK ? "mock (expected answers, no model)" : `${provider} · ${settings.model || "default model"}${settings.baseUrl ? ` · ${settings.baseUrl}` : ""}`;
   console.log(`OpenCase AI eval: ${label}, ${tasks.length} task(s), ${runs} run(s) each\n`);
   if (!MOCK && AIProviders.PROVIDERS[provider]?.needsKey && !apiKey) {
@@ -439,6 +472,7 @@ async function main() {
     const f = features[r.feature] || (features[r.feature] = { score: 0, total: 0, seconds: 0, calls: 0, badJson: 0, repaired: 0, mismatched: 0 });
     f.score += r.score; f.total += r.total; f.seconds += r.seconds; f.calls += r.calls; f.badJson += r.badJson || 0;
     f.repaired += r.repaired || 0; f.mismatched += r.mismatched || 0;
+    if (r.requests != null) { f.tasks = (f.tasks || 0) + 1; f.finished = (f.finished || 0) + (r.finished || 0); }
     if (r.checked) { f.agree = (f.agree || 0) + (r.agree || 0); f.checked = (f.checked || 0) + r.checked; }
   }
   console.log(`\nBy feature:\n${Object.entries(features).map(([name, f]) => `  ${name}: ${f.score}/${f.total} (${Math.round((100 * f.score) / Math.max(1, f.total))}%), ${(f.seconds / Math.max(1, f.calls)).toFixed(1)}s per call`).join("\n")}`);

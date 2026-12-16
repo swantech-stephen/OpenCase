@@ -21,3 +21,12 @@ test("a careless model loses points on every quote-checking and judgement task",
     assert.match(out, new RegExp(`MISS ${id}:`), `${id} should lose points:\n${out}`);
   }
 });
+
+test("agent tasks (#590): a scripted careful run scores full marks, a careless one loses points on every task", () => {
+  const ok = execFileSync(process.execPath, [path.join(__dirname, "..", "dev tools", "ai-eval.js"), "--agent", "--mock", "--no-report"], { encoding: "utf8" });
+  const [, score, total] = ok.match(/Overall (\d+)\/(\d+)/);
+  assert.equal(score, total, ok);
+  assert.match(ok, /Agent tasks: \d+\/\d+ \(100%\)/);
+  const bad = execFileSync(process.execPath, [path.join(__dirname, "..", "dev tools", "ai-eval.js"), "--agent", "--mock-bad", "--no-report"], { encoding: "utf8" });
+  for (const id of ["agent-find-responses", "agent-dated-events", "agent-ask-not-guess", "agent-split-facts"]) assert.match(bad, new RegExp(`MISS ${id}:`), bad);
+});
