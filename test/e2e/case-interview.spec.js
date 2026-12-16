@@ -3,13 +3,13 @@
 const { test, expect, openApp } = require("./helpers");
 
 const replies = [
-  { question: "When exactly did Bob take the car, and where were you?", why: "the date and place", topic: "The car", finished: false,
+  { question: "When exactly did Bob take the car, and where were you?", why: "the date and place", topic: "The car", basedOn: "", finished: false,
     facts: [{ date: "2025-03-03", event: "Bob Ray took my car from my driveway.", quote: "Bob Ray took my car from my driveway", source: "firsthand" }],
     people: [{ name: "Carl Diaz", role: "Witness", how: "Saw Bob take the car" }],
     evidence: [{ what: "Doorbell camera video", whoHas: "Me", forFact: "Bob taking the car" }],
     damages: [{ description: "Rental car while mine was gone", amount: "$300", date: "" }],
     unclear: ["Whether Bob had a key"] },
-  { question: "What did Bob say when he took it?", why: "his exact words", topic: "The car", finished: false,
+  { question: "What did Bob say when he took it?", why: "his exact words", topic: "The car", basedOn: "", finished: false,
     facts: [{ date: "2025-03-03", event: "It was about 8 in the morning and I was inside.", quote: "about 8 in the morning", source: "firsthand" }],
     people: [], evidence: [], damages: [], unclear: [] }
 ];
