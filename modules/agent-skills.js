@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "mediation", group: "At trial", label: "Mediation prep", tools: ["mediation_prep", "log_mediation_session"],
+      description: "Plan your numbers for mediation, draft the statement and log how it went.",
+      prompt: "Use mediation_prep to read the prep sheet. Ask the person for their own estimates (best, likely and worst outcome, chance of winning, costs still to spend, walk-away number) and save them; explain what the numbers show, the other side's likely arguments and the questions for the mediator. Offer to draft the confidential mediation statement. After the session, log it with log_mediation_session. The estimates are the person's; this is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

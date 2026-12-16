@@ -1,0 +1,9 @@
+/* Mediation (#530) */
+.med { display: grid; gap: 8px; max-width: 780px; }
+.med-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.med-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.med-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.med-num { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2, var(--surface)); }
+.med-num strong { font-size: 1.05rem; }
+.med-notes { display: grid; gap: 4px; }
+.med-actions { display: flex; gap: 8px; flex-wrap: wrap; }

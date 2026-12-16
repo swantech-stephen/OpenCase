@@ -1069,7 +1069,17 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Mediation": "Mediación",
+    "Your private numbers, the statement and how each session went": "Sus números privados, la declaración y el resultado de cada sesión",
+    "Your numbers (private)": "Sus números (privados)",
+    "What they'll likely argue": "Lo que probablemente argumentarán",
+    "Questions for the mediator": "Preguntas para el mediador",
+    "Draft the mediation statement": "Redactar la declaración de mediación",
+    "Print the prep sheet": "Imprimir la hoja de preparación",
+    "After the session": "Después de la sesión",
+    "Log the session": "Registrar la sesión",
+    "Walk-away number": "Cifra mínima aceptable"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
