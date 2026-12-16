@@ -1069,7 +1069,13 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Preservation letters": "Cartas de conservación de pruebas",
+    "Ask people to keep footage, texts and records before they're deleted": "Pida que guarden videos, mensajes y registros antes de que se borren",
+    "New preservation letter": "Nueva carta de conservación",
+    "No preservation letters yet.": "Todavía no hay cartas de conservación.",
+    "What to ask them to keep": "Qué pedirles que guarden",
+    "Add letter": "Agregar carta"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
