@@ -315,8 +315,9 @@
 
   // --- Checking and merging replies --------------------------------------------------------------
 
+  // 3, "3", "No. 3", "RFA 3.", "Page 4" (small models write numbers as labels)
   function wholeNumber(value) {
-    const n = Number(value);
+    const n = typeof value === "number" ? value : Number((/^\D{0,24}?(\d{1,6})(?![\d.]*\d)/.exec(String(value == null ? "" : value).trim()) || [])[1]);
     return Number.isInteger(n) ? n : null;
   }
 

@@ -726,6 +726,7 @@
   }
 
   function normalizeReply(raw, pages) {
+    const pageOf = v => Number((/\d{1,5}/.exec(String(v == null ? "" : v)) || [])[0]);
     const result = { servedBy: null, items: [], unsupported: 0 };
     if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
     if (!raw || typeof raw !== "object") return result;
@@ -748,7 +749,7 @@
         // A response that doesn't repeat its request: kept by number, to be matched to the request in the case
         if (response && number) {
           result.items.push({ kind, number, text: "", response, responseStatus: responseStatusFor(kind, response),
-            page: pageNumbers.has(Number(entry.page)) ? Number(entry.page) : null, kindCertain: false, source: "ai", textFound: true, responseOnly: true });
+            page: pageNumbers.has(pageOf(entry.page)) ? pageOf(entry.page) : null, kindCertain: false, source: "ai", textFound: true, responseOnly: true });
         }
         return;
       }
@@ -756,7 +757,7 @@
       const support = supportOf(text, docText, docWords);
       if (support === "none") { result.unsupported++; return; }
 
-      const page = locatePage(text, pages) ?? (pageNumbers.has(Number(entry.page)) ? Number(entry.page) : null);
+      const page = locatePage(text, pages) ?? (pageNumbers.has(pageOf(entry.page)) ? pageOf(entry.page) : null);
       result.items.push({
         kind, number, text, response,
         responseStatus: responseStatusFor(kind, response),
