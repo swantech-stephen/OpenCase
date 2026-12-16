@@ -49,6 +49,7 @@ const plLoadTag = (tag, attrs) => new Promise((resolve, reject) => {
 /** Loads every enabled plugin once: { id: { tools, jurisdictions, templates, errors } } */
 window.loadPlugins = async function loadPlugins() {
   let list = [];
+  if (window.STATIC_DEMO) return OpenCasePlugins.loaded;  // no server behind the GitHub Pages demo
   try {
     const res = await fetch("/api/plugins", { credentials: "same-origin" });
     if (!res.ok) return OpenCasePlugins.loaded;

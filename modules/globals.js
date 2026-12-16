@@ -53,7 +53,9 @@ var caseStorageKey = null;
 // { ownerId, ownerEmail, role, members } once loaded.
 var caseOwnerId = null;
 var caseAccess = null;
-var IS_DEMO = location.pathname.replace(/\/+$/, "") === "/demo";
+// The same demo built as static files for GitHub Pages ("dev tools/build-pages.js"): no server at all
+var STATIC_DEMO = window.OPENCASE_STATIC_DEMO === true;
+var IS_DEMO = STATIC_DEMO || location.pathname.replace(/\/+$/, "") === "/demo";
 
 var caseStateLoaded = false;
 
@@ -147,6 +149,7 @@ if (typeof hashtagStartIndex !== 'undefined') window.hashtagStartIndex = hashtag
 if (typeof LEGACY_CASE_STORAGE_KEY !== 'undefined') window.LEGACY_CASE_STORAGE_KEY = LEGACY_CASE_STORAGE_KEY;
 if (typeof caseStorageKey !== 'undefined') window.caseStorageKey = caseStorageKey;
 if (typeof IS_DEMO !== 'undefined') window.IS_DEMO = IS_DEMO;
+if (typeof STATIC_DEMO !== 'undefined') window.STATIC_DEMO = STATIC_DEMO;
 if (typeof caseOwnerId !== 'undefined') window.caseOwnerId = caseOwnerId;
 if (typeof caseAccess !== 'undefined') window.caseAccess = caseAccess;
 if (typeof caseStateLoaded !== 'undefined') window.caseStateLoaded = caseStateLoaded;
