@@ -1,0 +1,12 @@
+/* Dates I can't make (#568) */
+.app-dialog:has(.unavailable-dates) { width: min(680px, 96vw); }
+.unavailable-dates .ud-intro { color: var(--text-muted); margin-top: 0; }
+.unavailable-dates .ud-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
+.unavailable-dates .ud-add label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; flex: 1 1 140px; width: auto; margin: 0; }
+.unavailable-dates .ud-add .field-input { width: 100%; }
+.unavailable-dates .ud-add .btn { flex: 0 0 auto; }
+.unavailable-dates .ud-add .ud-reason { flex: 2 1 200px; }
+.unavailable-dates .ud-list, .unavailable-dates .ud-conflicts { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.unavailable-dates .ud-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.unavailable-dates .ud-conflicts li { padding: 8px 10px; border-left: 3px solid var(--danger, #b42318); background: var(--surface); border-radius: var(--radius); }
+.unavailable-dates .ud-paragraph { padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }

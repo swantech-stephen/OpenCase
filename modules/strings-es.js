@@ -1420,7 +1420,12 @@
     "Not confirmed": "No confirmado",
     "Mark confirmed today": "Marcar confirmado hoy",
     "Coming on their own": "Viene por su cuenta",
-    "Needs a subpoena": "Necesita citación"
+    "Needs a subpoena": "Necesita citación",
+    "Dates I can't make": "Fechas en que no puedo",
+    "Days you're away; warns when a hearing or deadline lands on one": "Días en que no estará; avisa cuando una audiencia o un plazo cae en uno",
+    "Draft the paragraph": "Redactar el párrafo",
+    "Conflicts": "Conflictos",
+    "Reason (private)": "Motivo (privado)"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
