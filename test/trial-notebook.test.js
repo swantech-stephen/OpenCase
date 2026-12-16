@@ -45,3 +45,11 @@ test("a state case gets a note that the evidence rules may differ; federal doesn
   c.caseInfo.jurisdiction = "US";
   assert.doesNotMatch(T.build(c, { only: ["objections"] }).sections[0].html, /check your state's rules/);
 });
+
+test("the trial date comes from the court calendar: the next trial, or the last one", () => {
+  const c = demo();
+  c.clerkCalendarEvents = [{ date: "2026-03-02", type: "Trial", title: "Bench trial", time: "9:00 AM" }, { date: "2026-01-10", type: "Hearing", title: "Motion hearing" }];
+  assert.equal(T.trialDate(c, "2026-01-01").date, "2026-03-02");
+  assert.match(T.build(c, { only: ["glance"], today: "2026-01-01" }).sections[0].html, /2026-03-02 at 9:00 AM/);
+  assert.equal(T.trialDate(c, "2026-06-01").date, "2026-03-02");
+});

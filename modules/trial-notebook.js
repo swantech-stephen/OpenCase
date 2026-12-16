@@ -36,7 +36,7 @@
 
   /** The trial date: the next Trial event on the calendar, or the latest one */
   function trialDate(caseData, today) {
-    const events = (Array.isArray(caseData.calendar) ? caseData.calendar : []).filter(e => e && /^\d{4}-\d{2}-\d{2}/.test(str(e.date)) && (e.type === "Trial" || /\btrial\b/i.test(str(e.title))));
+    const events = (Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : []).filter(e => e && /^\d{4}-\d{2}-\d{2}/.test(str(e.date)) && (e.type === "Trial" || /\btrial\b/i.test(str(e.title))));
     if (!events.length) return null;
     events.sort((a, b) => str(a.date).localeCompare(str(b.date)));
     return events.find(e => str(e.date).slice(0, 10) >= today) || events[events.length - 1];
