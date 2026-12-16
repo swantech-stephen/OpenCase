@@ -178,6 +178,7 @@ if (typeof DISCOVERY_SETS !== 'undefined') window.DISCOVERY_SETS = DISCOVERY_SET
 
 // Inline SVG paths used by icon()
 window.ICON_PATHS = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   comment: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
