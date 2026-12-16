@@ -93,7 +93,7 @@ async function rfRun(item, job) {
     // The AI looks through the documents itself: lists them, skims and reads the ones it picks
     const browsed = await rfBrowse(kind, idx, job, pages, lead).catch(err => ({ error: err }));
     if (job.stopped) { finish({ state: "none", reason: "Stopped." }); return; }
-    if (browsed.found) { finish({ state: "found", suggestion: browsed.found }); return; }
+    if (browsed.found) { finish({ state: "found", suggestion: await rfSecondReading(kind, idx, job, browsed.found, pages) }); return; }
     if (browsed.none) { finish({ state: "none", reason: browsed.none, searched: browsed.searched }); return; }
     // The model couldn't browse (no tool use, or an error): send it the likeliest pages instead
     job.activity = "";
@@ -108,9 +108,39 @@ async function rfRun(item, job) {
       ? `Finding the response to ${DISCOVERY_SETS[kind] ? DISCOVERY_SETS[kind].itemLabel : "Request for admission"} No. ${number}`
       : `Finding the response to "${ResponseFinder.kindInfo(kind).textOf(item).slice(0, 50)}${ResponseFinder.kindInfo(kind).textOf(item).length > 50 ? "…" : ""}"`, { signal: job.signal });
     const found = ResponseFinder.verifiedReply(reply, kind, pages);
-    finish(found.found ? { state: "found", suggestion: found } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
+    finish(found.found ? { state: "found", suggestion: await rfSecondReading(kind, idx, job, found, pages) } : { state: "none", reason: found.reason, searched: pages.map(p => p.label) });
   } catch (err) {
     finish({ state: job.stopped ? "none" : "error", reason: job.stopped ? "Stopped." : (err && err.message ? err.message : "AI error") });
+  }
+}
+
+/**
+ * A second reading (#453, AI settings → Second reading): a second model (or the same one, with a fresh prompt)
+ * reads the page the first one quoted, and the likeliest pages, for the same request. The suggestion comes back
+ * with `check`: confirmed when the two agree, or both readings for the person to pick from. A failed check leaves
+ * the suggestion as it was, saying so.
+ */
+async function rfSecondReading(kind, idx, job, first, likely) {
+  const cfg = SecondCheck.settings(aiSettings);
+  if (!cfg.on || job.stopped) return first;
+  job.activity = "a second model is checking what was read";
+  rfRerender(kind);
+  const all = ResponseFinder.allPages(caseData);
+  const cited = all.find(p => p.label === first.page);
+  const pages = [...(cited ? [cited] : []), ...likely.filter(p => !cited || p.label !== cited.label)].slice(0, 4);
+  const model = cfg.model || (typeof activeAiModel === "function" ? activeAiModel() : MODEL_NAME);
+  try {
+    const reply = await streamFetchJSON({
+      model,
+      messages: ResponseFinder.buildMessages(caseData, kind, idx, pages),
+      temperature: 0,
+      response_format: ResponseFinder.buildSchema(kind)
+    }, `Second reading (${model})`, { signal: job.signal, model: cfg.model });
+    const second = ResponseFinder.verifiedReply(reply, kind, pages);
+    return { ...first, check: SecondCheck.record(first, second, { model }) };
+  } catch (err) {
+    if (job.stopped) return first;
+    return { ...first, check: { failed: true, why: `The second reading failed: ${err && err.message ? err.message : "AI error"}`, model } };
   }
 }
 
@@ -174,6 +204,37 @@ window.dismissFoundResponse = function dismissFoundResponse(category, idx) {
   rfRerender(kind);
 };
 
+/** The person picks the second reading over the first (they disagreed). */
+window.useSecondReading = function useSecondReading(category, idx) {
+  const kind = rfKind(category);
+  const item = rfList(kind)[idx];
+  const job = item && responseFinderJobs.get(item);
+  if (!job || job.state !== "found") return;
+  job.suggestion = SecondCheck.useOther(job.suggestion);
+  keepFoundResponse(item, kind, job.suggestion);
+  saveCaseState();
+  rfRerender(kind);
+};
+
+/** The second reading's result, under a suggestion */
+function rfCheckHtml(category, idx, s) {
+  const c = s && s.check;
+  if (!c) return "";
+  if (c.failed) return `<div class="find-response-check is-failed">${esc(c.why)}</div>`;
+  if (c.agreed) return `<div class="find-response-check is-agreed" title="${esc(c.model ? `Checked by ${c.model}` : "")}">${icon("check")} Confirmed by 2 models</div>`;
+  const o = c.other || {};
+  return `<div class="find-response-check is-disagreed">
+      <div><strong>${c.picked ? "You picked the second reading. The first one said:" : "The second reading disagrees."}</strong> ${c.picked ? "" : esc(c.why)}</div>
+      ${o.found ? `<div class="find-response-other">
+        <div class="find-response-head"><span class="badge">${esc(category === "timeline" ? (TIMELINE_STATUS_LABELS[o.status] || o.status) : o.status)}</span>
+        ${o.page ? `<span class="find-response-muted">from</span> ${exhibitTagHtml(o.page)}` : ""}</div>
+        <div class="find-response-text">${esc(o.response)}</div>
+        ${c.picked ? "" : `<button type="button" class="btn btn-sm" onclick="useSecondReading('${category}', ${idx})">Use this reading instead</button>`}
+      </div>` : `<div class="find-response-muted">${esc(o.reason || "")}</div>`}
+      <div class="find-response-muted">Check the page before you accept${c.model ? ` · checked by ${esc(c.model)}` : ""}.</div>
+    </div>`;
+}
+
 /** The magnifier button in an item's row actions. */
 window.findResponseButtonHtml = function findResponseButtonHtml(category, idx, item) {
   const job = rfJob(item);
@@ -204,6 +265,7 @@ window.findResponseHtml = function findResponseHtml(category, idx, item) {
       </div>
       <div class="find-response-text">${esc(s.response)}</div>
       ${s.reason ? `<div class="find-response-muted">${esc(s.reason)}</div>` : ""}
+      ${rfCheckHtml(category, idx, s)}
       ${current && current !== s.response ? `<div class="find-response-muted">Replaces: ${esc(current.length > 200 ? current.slice(0, 200) + "…" : current)}</div>` : ""}
       <div class="find-response-actions">
         <button type="button" class="btn btn-primary" onclick="acceptFoundResponse('${category}', ${idx})">${icon("check")} Accept</button>

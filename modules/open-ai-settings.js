@@ -87,6 +87,16 @@ window.openAiSettings = async function openAiSettings() {
           <span id="aiMeaningStatus" class="panel-hint" role="status" style="margin: 0;"></span>
         </div>
       </details>
+      <details id="aiSecond" class="ai-usage ai-second">
+        <summary>Second reading</summary>
+        <p class="panel-hint">Small models misread documents. With this on, what Find response reads is read again, with a fresh prompt, before it's suggested: when both readings agree it shows "Confirmed by 2 models"; when they don't, you see both, with their pages, and pick one. Each suggestion costs one more AI request.</p>
+        <label class="ai-auto-run"><input id="aiSecondOn" type="checkbox"> <span>Check what was read with a second reading</span></label>
+        <label class="field">
+          <span class="field-label">Model that checks (LM Studio; blank uses the same model)</span>
+          <input id="aiCheckModel" class="field-input" type="text" list="aiCheckList" autocomplete="off" spellcheck="false" placeholder="a different model, loaded on any of your LM Studio computers">
+          <datalist id="aiCheckList"></datalist>
+        </label>
+      </details>
       <details id="aiUsage" class="ai-usage">
         <summary>Usage and cost</summary>
         <div id="aiUsageBody" class="ai-usage-body">${aiUsageHtml()}</div>
@@ -120,6 +130,17 @@ window.openAiSettings = async function openAiSettings() {
   // Search by meaning: the embedding model, kept with the LM Studio settings whichever provider is chosen
   const embedEl = $("aiEmbedModel");
   embedEl.value = (draft.config.lmstudio && draft.config.lmstudio.embedModel) || "";
+  $("aiSecondOn").checked = !!(draft.config.lmstudio && draft.config.lmstudio.secondCheck === "on");
+  $("aiCheckModel").value = (draft.config.lmstudio && draft.config.lmstudio.checkModel) || "";
+  $("aiSecond").addEventListener("toggle", async () => {
+    if (!$("aiSecond").open) return;
+    try {
+      const base = AIProviders.lmStudioBase((draft.config.lmstudio && draft.config.lmstudio.baseUrl) || "");
+      const res = await fetch(base + "/models", { signal: AbortSignal.timeout(4000) });
+      const models = AIProviders.parseModels("lmstudio", await res.json()).filter(m => !/embed/i.test(m));
+      $("aiCheckList").innerHTML = models.map(m => `<option value="${esc(m)}"></option>`).join("");
+    } catch { /* LM Studio not running: the field still takes a typed name */ }
+  });
   const meaningStatusEl = $("aiMeaningStatus");
   const showMeaningStatus = async () => {
     if (!meaningAvailable()) { meaningStatusEl.textContent = embedEl.value.trim() ? "Save to turn it on." : "Off."; return; }
@@ -357,7 +378,7 @@ window.openAiSettings = async function openAiSettings() {
       done = true;
       if (value === "save") {
         readFields();
-        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim() };
+        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim(), secondCheck: $("aiSecondOn").checked ? "on" : "off", checkModel: $("aiCheckModel").value.trim() };
         setAiAutoRun($("aiAutoRun").checked);
         setOcrAuto($("ocrAuto").checked);
         const chosen = {};
