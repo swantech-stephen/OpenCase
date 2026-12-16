@@ -577,6 +577,8 @@ import "./agent-tool-atomize.js";
 import "./agent-context.js";
 import "./model-context.js";
 import "./subagent-panel.js";
+import "./run-journal.js";
+import "./run-journal-ui.js";
 import "./agent-tool-find-responses.js";
 import "./agent-tool-propose-responses.js";
 import "./agent-tool-doc-browser.js";
