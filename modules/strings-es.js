@@ -1064,7 +1064,27 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "After a ruling": "Después de una decisión",
+    "Lost a motion? What you can ask for next, by when, and the motion to reconsider": "¿Perdió una moción? Lo que puede pedir después, para cuándo, y la moción de reconsideración",
+    "When the judge rules against you: lists what you can ask for next and the time limit for each, then drafts a motion for reconsideration from the errors you name.": "Cuando el juez decide en su contra: muestra lo que puede pedir después y el plazo de cada opción, y redacta una moción de reconsideración con los errores que usted indique.",
+    "A ruling against you": "Una decisión en su contra",
+    "Which order or judgment": "Qué orden o sentencia",
+    "It is": "Es",
+    "An order (the case goes on)": "Una orden (el caso sigue)",
+    "A judgment (it ends the case)": "Una sentencia (termina el caso)",
+    "Entered on": "Registrada el",
+    "What it decided (optional)": "Qué decidió (opcional)",
+    "Add ruling": "Agregar decisión",
+    "What's wrong with it": "Qué tiene de malo",
+    "Add reason": "Agregar motivo",
+    "Filed on": "Presentada el",
+    "Draft the motion": "Redactar la moción",
+    "The court overlooked a fact or argument": "El tribunal pasó por alto un hecho o un argumento",
+    "A clear error of law": "Un error claro de derecho",
+    "New evidence I couldn't have had before": "Pruebas nuevas que no pude tener antes",
+    "The law changed since": "La ley cambió desde entonces",
+    "To prevent a manifest injustice": "Para evitar una injusticia manifiesta"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
