@@ -54,3 +54,14 @@ test("a calendar event isn't made without a date, and the disclaimer stays plain
   assert.deepEqual(out.mustDo, []);
   assert.equal(out.deadline, null);
 });
+
+test("a small model's deadline fields are read loosely", () => {
+  const out = E.normalize({ plain: "x", forYou: "", mustDo: [], terms: [], deadline: { kind: "Counted", what: "Respond", amount: "14", unit: "Days", business: "false", direction: "1", from: "entry of this Order", startDate: "2026-03-02", quote: "within fourteen (14) days after entry of this Order" } }, ORDER).deadline;
+  assert.equal(out.kind, "counted");
+  assert.equal(out.unit, "day");
+  assert.equal(out.business, false);
+  assert.equal(out.direction, 1);
+  const before = E.normalize({ plain: "x", forYou: "", mustDo: [], terms: [], deadline: { kind: "counted", amount: 14, unit: "week", business: "true", direction: "-1", startDate: "2026-03-02", quote: "within fourteen (14) days after entry of this Order" } }, ORDER).deadline;
+  assert.equal(before.business, true);
+  assert.equal(before.direction, -1);
+});

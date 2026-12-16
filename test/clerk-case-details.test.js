@@ -101,3 +101,11 @@ test("an AI reply naming a court the app knows is kept; an unknown court is drop
   assert.equal(drop.find(c => c.field === "courtType"), undefined);
   assert.match(JSON.stringify(C.buildSchema()), /Circuit Court/);
 });
+
+test("an attorney marked \"true\" as text still counts, and \"false\" doesn't", async () => {
+  const said = flag => async () => { const r = reply(); r.plaintiffSide.representedByAttorney = flag; return r; };
+  const yes = await C.readDocument({ pages, ask: said("true"), partyRole: "PLAINTIFF" });
+  assert.equal(yes.candidates.find(c => c.field === "counselName").value, "Pat Lawyer");
+  const no = await C.readDocument({ pages, ask: said("false"), partyRole: "PLAINTIFF" });
+  assert.equal(no.candidates.find(c => c.field === "counselName"), undefined);
+});
