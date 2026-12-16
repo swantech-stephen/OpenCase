@@ -72,3 +72,40 @@ test("the case summary gets about a third of a small model's context, and the us
   assert.ok(A.caseBudget(8192) > 7000 && A.caseBudget(8192) < 8500);
   assert.equal(A.caseBudget(2048), 3000);
 });
+
+test("a long run folds its oldest steps into a note in the instructions, keeping pairs valid (#593)", () => {
+  const AC = require("../modules/agent-context");
+  const thread = [{ role: "system", content: "You are the agent." }, { role: "user", content: "Find the dated events in Exhibit 2." }];
+  for (let i = 1; i <= 30; i++) {
+    thread.push({ role: "assistant", content: null, tool_calls: [{ id: `c${i}`, type: "function", function: { name: "read_pages", arguments: JSON.stringify({ document: "Exhibit 2", pages: [i] }) } }] });
+    thread.push({ role: "tool", tool_call_id: `c${i}`, content: `Page ${i}: ${"words ".repeat(400)}` });
+  }
+  const budget = AC.budget(4096, []);
+  const out = AC.fit(thread, budget);
+  assert.ok(AC.size(out.thread) <= budget, `${AC.size(out.thread)} > ${budget}`);
+  assert.ok(out.folded > 10, `folded ${out.folded}`);
+  assert.match(out.thread[0].content, /Earlier steps of this run, folded/);
+  assert.match(out.thread[0].content, /- read_pages \{"document":"Exhibit 2","pages":\[1\]\} → Page 1: words/);
+  assert.equal(out.thread[1].content, "Find the dated events in Exhibit 2.");
+  // Every tool result still follows the assistant message that called it
+  out.thread.forEach((m, i) => {
+    if (m.role !== "tool") return;
+    let j = i - 1;
+    while (out.thread[j].role === "tool") j--;
+    assert.ok(out.thread[j].tool_calls.some(c => c.id === m.tool_call_id), `orphan result ${m.tool_call_id}`);
+  });
+  // The newest steps are kept whole
+  assert.equal(out.thread.at(-1).tool_call_id, "c30");
+  assert.ok(out.thread.at(-1).content.length > 2000);
+  // The run's own thread is untouched
+  assert.equal(thread.length, 62);
+});
+
+test("a short run isn't folded", () => {
+  const AC = require("../modules/agent-context");
+  const thread = [{ role: "system", content: "S" }, { role: "user", content: "U" },
+    { role: "assistant", content: null, tool_calls: [{ id: "a", function: { name: "list_documents", arguments: "{}" } }] },
+    { role: "tool", tool_call_id: "a", content: "x".repeat(9000) }];
+  const out = AC.fit(thread, 8000);
+  assert.equal(out.folded, 0);
+});
