@@ -105,6 +105,8 @@
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",
+    "Discovery plan (Rule 26(f))": "Plan de descubrimiento (Regla 26(f))",
+    "Draft the report, log the conference, track the dates": "Redacte el informe, registre la conferencia y siga las fechas",
     "Proposed order": "Orden propuesta",
     "They didn't answer": "No contestaron",
     "Default steps when the answer deadline passed": "Pasos de rebeldía cuando venció el plazo para contestar",

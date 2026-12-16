@@ -151,6 +151,10 @@
       prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
 
     // Discovery
+    { id: "discovery-plan", group: "Discovery", label: "Discovery plan (Rule 26(f))", tools: ["discovery_plan"],
+      description: "Drafts the Rule 26(f) report from the case: claims, what discovery is needed, proposed dates, ESI and privilege; logs the conference.",
+      prompt: "Show me the discovery plan with discovery_plan: the proposed dates and the subjects of discovery, what's still missing, then draft the report." },
+
     { id: "ingest", group: "Discovery", label: "Ingest a discovery document", tools: ["ingest_discovery_document"],
       description: "Runs Ingest on a discovery document; you review what it found before anything is added.",
       prompt: "Ingest [Discovery 1]." },
