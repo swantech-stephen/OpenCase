@@ -108,6 +108,8 @@
     "Stipulations": "Estipulaciones",
     "Facts both sides agree on, with where each was agreed; a joint stipulation to sign": "Hechos que ambas partes aceptan, con dónde se acordó cada uno; una estipulación conjunta para firmar",
     "Stipulated": "Estipulado",
+    "Pretrial order": "Orden previa al juicio",
+    "What the court wants before trial: built from the case, with what's missing marked": "Lo que el tribunal pide antes del juicio: armado con el caso, con lo que falta marcado",
     "Night shift": "Turno de noche",
     "Queue the long AI jobs to run while you're away": "Deja en cola los trabajos largos de IA para que se hagan mientras no estás",
     "My statements": "Mis declaraciones",

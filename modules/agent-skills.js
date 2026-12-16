@@ -217,6 +217,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "pretrial-order", group: "At trial", label: "Get the pretrial order ready", tools: ["pretrial_order", "list_stipulations"],
+      description: "Checks which parts of the pretrial order the case already fills (claims, defenses, stipulations, contested issues, witnesses, exhibits) and what's missing, then drafts it with the gaps marked.",
+      prompt: "Check the pretrial order with pretrial_order and tell me, in plain words, which parts are ready and what I still need to add and where. Then ask whether to draft it." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
