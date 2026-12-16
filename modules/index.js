@@ -438,6 +438,7 @@ import "./browse-documents.js";
 import "./meaning-index.js";
 import "./meaning-search.js";
 import "./night-shift.js";
+import "./second-check.js";
 import "./night-shift-run.js";
 import "./find-item-response.js";
 import "./list-order.js";
