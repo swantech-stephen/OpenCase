@@ -1230,7 +1230,13 @@
     "People in your household": "Personas en su hogar",
     "The court's answer": "La respuesta del tribunal",
     "Draft the affidavit": "Redactar la declaración jurada",
-    "Draft the declaration": "Redactar la declaración"
+    "Draft the declaration": "Redactar la declaración",
+    "Offers of judgment": "Ofertas de sentencia",
+    "Rule 68 offers, the deadline to accept, and what they can shift": "Ofertas de la Regla 68, el plazo para aceptar y lo que pueden trasladar",
+    "Log an offer of judgment": "Registrar una oferta de sentencia",
+    "Draft an acceptance": "Redactar una aceptación",
+    "Draft the offer": "Redactar la oferta",
+    "The result, to compare": "El resultado, para comparar"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

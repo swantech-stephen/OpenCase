@@ -1,0 +1,28 @@
+/* Offers of judgment (#504) */
+.app-dialog:has(.ojd) { width: min(820px, calc(100vw - 32px)); }
+.ojd { display: flex; flex-direction: column; gap: 10px; }
+.ojd .ojd-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ojd .ojd-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.ojd .ojd-form .ojd-check { flex-direction: row; align-items: center; gap: 6px; }
+.ojd .ojd-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.ojd .ojd-row > label { flex: 1 1 160px; }
+.ojd .ojd-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ojd .ojd-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.ojd .ojd-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.ojd .ojd-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ojd .ojd-meta { color: var(--text-muted); font-size: 0.85rem; margin: 4px 0 8px; }
+.ojd .ojd-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.ojd .ojd-overdue, .ojd .ojd-denied { background: var(--danger-bg); color: var(--danger); }
+.ojd .ojd-received, .ojd .ojd-replied { background: var(--success-bg); color: var(--success); }
+.ojd .ojd-ideas { border: 1px dashed var(--accent-border); border-radius: var(--radius); padding: 8px 10px; background: var(--accent-soft); }
+.ojd .ojd-ideas ul { margin: 6px 0 0; padding-left: 18px; }
+.ojd .ojd-ideas li { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.ojd .ojd-check { flex-direction: row; align-items: center; gap: 6px; display: flex; font-size: 0.9rem; }
+.ojd .ojd-open { background: var(--warning-bg); color: var(--warning); }
+.ojd .ojd-accepted { background: var(--success-bg); color: var(--success); }
+.ojd .ojd-rejected, .ojd .ojd-expired, .ojd .ojd-withdrawn { background: var(--surface); color: var(--text-muted); }
+.ojd .ojd-cmp { font-size: 0.9rem; margin: 4px 0 8px; padding: 6px 8px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.ojd .ojd-cmp.ojd-applies { border-color: var(--accent-border); background: var(--accent-soft); }
+.ojd .ojd-result { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+.ojd .ojd-result .ojd-row { align-items: flex-end; }
+.ojd .ojd-result label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
