@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "bill-of-costs", group: "At trial", label: "Bill of costs", tools: ["bill_of_costs"],
+      description: "After winning: claim court costs with receipts before the deadline.",
+      prompt: "Use bill_of_costs to list the costs logged in Time and costs, sorted into usually allowed, usually not and check, with the deadline from the judgment. Point out missing receipts and items courts usually don't allow, ask the person to confirm the days under their court's rule, then draft the bill of costs (draft: true). This is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
