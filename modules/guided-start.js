@@ -64,6 +64,10 @@
       const v = str(answers[k]);
       if (v && info[k] !== v) { info[k] = v; changed.push(k); }
     });
+    if (answers.smallClaims === true && !(info.smallClaims && info.smallClaims.on)) {
+      info.smallClaims = { ...(info.smallClaims && typeof info.smallClaims === "object" ? info.smallClaims : {}), on: true };
+      changed.push("smallClaims");
+    }
     return changed;
   }
 

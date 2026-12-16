@@ -1290,7 +1290,17 @@
     "Add the fact": "Añadir el hecho",
     "Draft the request": "Redactar la solicitud",
     "Facts to ask about": "Hechos a solicitar",
-    "Sources in your case": "Fuentes en su caso"
+    "Sources in your case": "Fuentes en su caso",
+    "Small claims": "Reclamos menores",
+    "Check the limit, draft the statement of claim and get a hearing kit": "Verificar el límite, redactar la demanda y preparar la audiencia",
+    "Your claim": "Su reclamo",
+    "Serving them": "Notificar a la otra parte",
+    "Hearing kit": "Kit para la audiencia",
+    "Draft the statement of claim": "Redactar la declaración del reclamo",
+    "Log service": "Registrar la notificación",
+    "Print the kit": "Imprimir el kit",
+    "After judgment: collecting": "Después del fallo: cobrar",
+    "It's a small claims case": "Es un caso de reclamos menores"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
