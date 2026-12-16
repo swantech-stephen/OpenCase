@@ -1,0 +1,15 @@
+/* Stipulations window (#478) and the chronology badge */
+.badge-stipulated { background: var(--success-bg); color: var(--success); border-color: currentColor; }
+.stip .stip-add { display: grid; gap: 0.4rem; margin: 0.75rem 0; }
+.stip .stip-add-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.stip .stip-add-row input { flex: 1 1 12rem; }
+.stip .stip-add-row select { flex: 0 1 14rem; }
+.stip h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+.stip .stip-count { color: var(--text-muted); font-weight: 400; font-size: 0.9rem; }
+.stip .stip-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.stip .stip-list li { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }
+.stip .stip-suggest li { border-style: dashed; }
+.stip .stip-meta { color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem; }
+.stip .stip-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.4rem; }
+.stip .stip-row input[type="date"] { width: auto; }
+.stip .stip-actions { margin-top: 1rem; display: flex; gap: 0.5rem; }

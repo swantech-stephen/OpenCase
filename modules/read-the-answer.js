@@ -65,6 +65,27 @@ window.readTheAnswer = async function readTheAnswer({ auto = false } = {}) {
       throw result.failures[0].error;
     }
 
+    // A second reading (#453, AI settings → Second reading): the answer is read again, with a fresh request, by the
+    // checking model, and each change says whether the two readings agree
+    const check = SecondCheck.settings(aiSettings);
+    if (check.on && (result.merged.timeline.length || result.merged.counts.length)) {
+      const model = check.model || (typeof activeAiModel === "function" ? activeAiModel() : MODEL_NAME);
+      logAI("Reading the Answer", `A second model (${model}) is reading it again to check.`);
+      try {
+        const second = await AnswerIngest.readAnswer({
+          paragraphOf: item => ComplaintIngest.paragraphFor(item, complaintParas),
+          jurisdiction: caseData.caseInfo && caseData.caseInfo.jurisdiction,
+          pages, timeline: caseData.timeline, counts: caseData.counts, includeCounts: !isDefense, include: ours,
+          ask: (messages, responseFormat) => streamFetchJSON({ model, messages, temperature: 0, response_format: responseFormat }, `Second reading (${model})`, { model: check.model })
+        });
+        if (second.chunks.length > 0 && second.failures.length === second.chunks.length) throw second.failures[0].error;
+        SecondCheck.checkAnswer(result.merged, second.merged, { model });
+      } catch (err) {
+        const failed = { failed: true, why: `The second reading failed: ${err && err.message ? err.message : "AI error"}`, model };
+        [...result.merged.timeline, ...result.merged.counts].forEach(e => { e.check = failed; });
+      }
+    }
+
     const changes = AnswerIngest.proposeChanges(caseData, result.merged, { tRefs: result.tRefs, cRefs: result.cRefs, includeCounts: !isDefense });
     // With the complaint in the case, only its factual paragraphs are worth a warning (not parties, counts, relief)
     if (complaintDoc && result.paragraphs) {

@@ -278,11 +278,18 @@
 @import "./styles/phone-upload.css";
 @import "./styles/incident-journal.css";
 @import "./styles/service-log.css";
+@import "./styles/discovery-plan.css";
+@import "./styles/default-judgment.css";
+@import "./styles/stipulations.css";
+@import "./styles/pretrial-order.css";
+@import "./styles/online-accounts.css";
+@import "./styles/judgment-collection.css";
 @import "./styles/records-requests.css";
 @import "./styles/amend-pleading.css";
 @import "./styles/procedural-history.css";
 @import "./styles/subpoenas.css";
 @import "./styles/deemed-admissions.css";
+@import "./styles/more-time.css";
 @import "./styles/discovery-numbering.css";
 @import "./styles/case-history.css";
 @import "./styles/case-board.css";
@@ -335,6 +342,8 @@
 @import "./styles/live-trial.css";
 @import "./styles/deficiencies.css";
 @import "./styles/hearing-prep.css";
+@import "./styles/court-access.css";
+@import "./styles/trial-notebook.css";
 @import "./styles/explain.css";
 @import "./styles/fact-kind.css";
 @import "./styles/add-more.css";

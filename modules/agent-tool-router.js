@@ -68,6 +68,32 @@
     });
   }
 
+  /**
+   * The skills that best fit some words, best first: a skill's label counts most, its description less. A skill is a
+   * set of tools picked to work together, so matching the request against skills keeps the right tools in view
+   * even when many tools share the same words ("witnesses", "motion").
+   */
+  function skillMatches(text, skills, limit = 2) {
+    const list = (Array.isArray(skills) ? skills : []).filter(s => s && Array.isArray(s.tools) && s.tools.length);
+    if (!list.length) return [];
+    const docs = list.map(s => {
+      const bag = new Map();
+      const add = (t, w) => words(t).forEach(x => bag.set(x, Math.max(bag.get(x) || 0, w)));
+      add(s.description, 1);
+      add(s.label, 3);
+      return { s, bag };
+    });
+    const df = new Map();
+    docs.forEach(d => d.bag.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)));
+    const idf = w => Math.log(1 + docs.length / (df.get(w) || 1));
+    const q = [...new Set(words(text))];
+    const ranked = docs.map(d => ({ skill: d.s, score: q.reduce((n, w) => n + (d.bag.get(w) || 0) * idf(w), 0) }))
+      .filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+    if (!ranked.length) return [];
+    // The best, and the next ones only when they fit nearly as well
+    return ranked.filter((x, i) => i === 0 || x.score >= ranked[0].score * 0.75).slice(0, limit);
+  }
+
   /** Tools matching a few words, best first, for find_tools */
   function search(query, tools, skills, limit = 8) {
     const list = (Array.isArray(tools) ? tools : []).filter(t => nameOf(t) && nameOf(t) !== FIND);
@@ -95,13 +121,15 @@
     said.forEach(s => all.forEach(t => { if (new RegExp(`\\b${nameOf(t)}\\b`).test(s)) take(nameOf(t)); }));
     // 2. A skill whose own prompt this is
     (Array.isArray(skills) ? skills : []).forEach(s => { if (s.prompt && str(text).trim() === str(s.prompt).trim()) (s.tools || []).forEach(take); });
-    // 3. The core, then the best matches by words
+    // 3. The core, keeping room for six matches
     const coreRoom = Math.max(0, Math.min(core.length, max - chosen.length - Math.min(6, max - chosen.length)));
+    core.slice(0, coreRoom).forEach(take);
+    // 4. The tools of the skills the message fits best, then the best single tools by words
+    skillMatches(text, skills).forEach(m => m.skill.tools.forEach(take));
     const ix = index(all, skills);
     const q = [];
     said.forEach((s, i) => words(s).forEach(w => q.push([w, i === 0 ? 1 : 0.4 / i])));
     const ranked = scoreAll(ix, q).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
-    core.slice(0, coreRoom).forEach(take);
     ranked.forEach(x => take(x.name));
     core.forEach(take);
     all.forEach(t => { if (chosen.length < Math.min(max, core.length)) take(nameOf(t)); });
@@ -286,5 +314,5 @@
     return n > times;
   }
 
-  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, clipResult, sameCall };
+  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, skillMatches, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, clipResult, sameCall };
 });
