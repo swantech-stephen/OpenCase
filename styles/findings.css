@@ -1,0 +1,9 @@
+/* Proposed findings and conclusions (#553) */
+.app-dialog:has(.fnd) { width: min(760px, 96vw); }
+.fnd .fnd-sum { margin: 0 0 10px; }
+.fnd .fnd-gaps { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 10px; background: var(--surface); }
+.fnd .fnd-gaps h4 { margin: 0 0 6px; }
+.fnd .fnd-gaps ul { margin: 0; padding-left: 18px; }
+.fnd .fnd-gaps li { margin: 0 0 6px; }
+.fnd .fnd-ok { color: var(--text); font-weight: 600; }
+.fnd .fnd-preview pre { white-space: pre-wrap; max-height: 40vh; overflow: auto; font-size: 0.85rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px; }
