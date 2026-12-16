@@ -6,6 +6,12 @@ window.normalizeCaseData = function normalizeCaseData() {
   // (issue #82). Single-file exhibits from before multi-page exhibits get their page first.
   migrateExhibitsToGroupedFormat();
   CaseDocs.migrate(caseData);
+  // Lasting keys and Bates numbers are set here, not while drawing: a render that wrote them would change a pop-out
+  // window's copy of the case, and it would save its older copy over an edit made in the main window.
+  (Array.isArray(caseData.documents) ? caseData.documents : []).forEach(d => { if (d && typeof d === "object") ProductionExport.keyOf(d); });
+  if (window.BatesNumbering) BatesNumbering.updateCaseBates(caseData);
+  if (!Array.isArray(caseData.chatMessages)) caseData.chatMessages = [];
+  Damages.state(caseData);
 
   // The side is stored in capitals ("PLAINTIFF" / "DEFENDANT"); an imported file may spell it otherwise
   caseData.partyRole = String(caseData.partyRole || "").trim().toUpperCase() === "DEFENDANT" ? "DEFENDANT" : "PLAINTIFF";
