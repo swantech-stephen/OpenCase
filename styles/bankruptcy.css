@@ -1,0 +1,9 @@
+/* Bankruptcy stay (#531) */
+.bk { display: grid; gap: 8px; max-width: 780px; }
+.bk-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.bk-about { padding-left: 1.1rem; }
+.bk-filing { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: grid; gap: 6px; }
+.bk-filing.bk-active { border-color: var(--danger, #c62828); }
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.bk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bk-banner { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--danger, #c62828); border-radius: var(--radius); background: var(--surface); }

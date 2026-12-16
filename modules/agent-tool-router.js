@@ -16,7 +16,7 @@
   const str = v => (v == null ? "" : String(v));
   const FIND = "find_tools";
   // Always offered: enough to read the case and its documents, and to hand work out
-  const CORE = ["get_case_overview", "read_case_items", "search_case", "get_exhibit", "get_discovery_item", "list_documents", "read_pages", "find_in_documents", "get_action_items", "run_subagents"];
+  const CORE = ["get_case_overview", "read_case_items", "search_case", "get_exhibit", "get_discovery_item", "list_documents", "read_pages", "find_in_documents", "get_action_items", "ask_user", "run_subagents"];
   const DEFAULT_MAX = 16;
   const MAX_RESULT = 14000;   // characters of one tool result sent back to the model
 

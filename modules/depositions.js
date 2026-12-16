@@ -73,8 +73,11 @@
   function cite(witness, from, to = from) {
     const a = `${from.page}:${from.line}`;
     const b = to.page === from.page ? (to.line === from.line ? "" : `–${to.line}`) : `–${to.page}:${to.line}`;
-    return `${lastName(witness)} Dep. ${a}${b}`;
+    // A hearing transcript is cited by its own name ("Mar. 2, 2026 Hr'g Tr."), a deposition by the witness
+    const name = /\b(Tr|Dep)\.$/.test(str(witness).trim()) ? str(witness).trim() : `${lastName(witness)} Dep.`;
+    return `${name} ${a}${b}`;
   }
+  const citeName = ex => str(ex.deposition.citeAs || ex.deposition.witness);
 
   /** Lines that contain every word of the query, across all transcripts (or one) */
   function search(caseData, query, { exhibit, limit = 40 } = {}) {
@@ -88,7 +91,7 @@
         // A phrase can wrap onto the next line, so each line is searched together with the one after it
         const text = `${l.text} ${(ls[i + 1] && ls[i + 1].page === l.page ? ls[i + 1].text : "")}`.toLowerCase();
         if (words.every(w => l.text.toLowerCase().includes(w)) || (words.length > 1 && words.every(w => text.includes(w)) && !words.every(w => str(ls[i + 1] && ls[i + 1].text).toLowerCase().includes(w)))) {
-          hits.push({ exhibit: ex.id, witness: ex.deposition.witness, page: l.page, line: l.line, pdfPage: l.pdfPage, text: l.text, cite: cite(ex.deposition.witness, l) });
+          hits.push({ exhibit: ex.id, witness: ex.deposition.witness, page: l.page, line: l.line, pdfPage: l.pdfPage, text: l.text, cite: cite(citeName(ex), l) });
         }
       });
     }
@@ -109,7 +112,7 @@
     if (!picked.length) return { error: `${ex.id} has no lines ${from}${to ? `–${to}` : ""}.` };
     return {
       text: picked.map(l => l.text).join(" ").replace(/\s+/g, " ").trim(),
-      cite: cite(ex.deposition.witness, picked[0], picked[picked.length - 1]),
+      cite: cite(citeName(ex), picked[0], picked[picked.length - 1]),
       exhibit: ex.id,
       pdfPages: [...new Set(picked.map(l => l.pdfPage))]
     };

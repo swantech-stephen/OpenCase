@@ -5,6 +5,7 @@
 window.renderAllNow = function renderAllNow() {
   syncRoleUI();
   renderMatterHeader();
+  window.applySmallClaimsMode?.();
   renderDocumentList(); // exhibits, the answer and discovery documents (issue #82)
   renderClerkDocs();
   renderClerkCalendar();
@@ -19,6 +20,7 @@ window.renderAllNow = function renderAllNow() {
   renderDrafts();
   renderWorkspaceTabs();
   if (window.renderCaseChat) renderCaseChat();
+  if (window.renderUserQuestionsBadge) renderUserQuestionsBadge();
   applyAiAvailability();
   updateCaseHash();
   saveCaseState();

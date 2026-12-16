@@ -86,7 +86,8 @@ window.explainText = async function explainText(text, { source = "" } = {}) {
       ${result.mustDo.length ? `<h5>What you must do</h5><ul>${result.mustDo.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
       <h5>Deadline</h5>${explainDeadlineHtml(deadline)}
       ${result.terms.length ? `<h5>Terms</h5><dl class="explain-terms">${result.terms.map(t => `<dt>${esc(t.term)}</dt><dd>${esc(t.meaning)}</dd>`).join("")}</dl>` : ""}
-      <p class="next-steps-disclaimer">${esc(ExplainText.DISCLAIMER)}</p>`;
+      <p class="next-steps-disclaimer">${esc(ExplainText.DISCLAIMER)}</p>
+      <p><button type="button" class="btn btn-small" data-explain-read>Read aloud</button></p>`;
   };
   render();
   content.addEventListener("change", e => {
@@ -95,6 +96,12 @@ window.explainText = async function explainText(text, { source = "" } = {}) {
     render();
   });
   content.addEventListener("click", e => {
+    const read = e.target.closest("[data-explain-read]");
+    if (read) {
+      const parts = [result.plain, result.forYou, ...(result.mustDo.length ? ["What you must do.", ...result.mustDo] : [])].filter(Boolean);
+      readAloud(parts.map(p => /[.!?]$/.test(p.trim()) ? p : `${p}.`).join("\n\n"), read);
+      return;
+    }
     const add = e.target.closest("[data-explain-add]");
     if (!add || !deadline || !deadline.date) return;
     const added = addExplainedDeadline(deadline, { source });

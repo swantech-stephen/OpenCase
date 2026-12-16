@@ -1,0 +1,13 @@
+/* Transcript orders (#505) */
+.tro-form { display: grid; gap: 8px; padding: 8px 0; }
+.tro-form label { display: grid; gap: 4px; flex: 1 1 160px; }
+.tro-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tro-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tro-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.tro-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
+.tro-meta { margin: 4px 0 8px; color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.tro-badge { display: inline-block; font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); margin-left: 4px; }
+.tro-late { border-color: var(--danger, #b42318); color: var(--danger, #b42318); }
+.tro-received { border-color: var(--success, #067647); color: var(--success, #067647); }
+.tro-ideas, .tro-appeal { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
+.tro-ideas ul, .tro-appeal ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }

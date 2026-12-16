@@ -1,0 +1,22 @@
+/* Preservation letters (#500) */
+.app-dialog:has(.pvl) { width: min(820px, calc(100vw - 32px)); }
+.pvl { display: flex; flex-direction: column; gap: 10px; }
+.pvl .pvl-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pvl .pvl-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.pvl .pvl-form .pvl-check { flex-direction: row; align-items: center; gap: 6px; }
+.pvl .pvl-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pvl .pvl-row > label { flex: 1 1 160px; }
+.pvl .pvl-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.pvl .pvl-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.pvl .pvl-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.pvl .pvl-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pvl .pvl-meta { color: var(--text-muted); font-size: 0.85rem; margin: 4px 0 8px; }
+.pvl .pvl-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.pvl .pvl-overdue, .pvl .pvl-denied { background: var(--danger-bg); color: var(--danger); }
+.pvl .pvl-received, .pvl .pvl-replied { background: var(--success-bg); color: var(--success); }
+.pvl .pvl-ideas { border: 1px dashed var(--accent-border); border-radius: var(--radius); padding: 8px 10px; background: var(--accent-soft); }
+.pvl .pvl-ideas ul { margin: 6px 0 0; padding-left: 18px; }
+.pvl .pvl-ideas li { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.pvl .pvl-cats { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.pvl .pvl-form .pvl-check { flex-direction: row; align-items: baseline; gap: 6px; }
+.pvl .pvl-sent { background: var(--warning-bg); color: var(--warning); }

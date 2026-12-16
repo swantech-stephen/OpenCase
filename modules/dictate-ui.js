@@ -198,21 +198,7 @@ window.openTellStory = function openTellStory() {
 
 // --- Read aloud --------------------------------------------------------------------------------------------------
 
-/** Reads text aloud with a voice installed on this device (not a network voice); a second press stops */
-window.readAloud = function readAloud(text, button) {
-  if (!("speechSynthesis" in window)) { notify(tr("This browser can't read aloud."), "info"); return false; }
-  if (speechSynthesis.speaking) { speechSynthesis.cancel(); document.querySelectorAll(".is-reading").forEach(b => b.classList.remove("is-reading")); if (button?.classList.contains("was-reading")) { button.classList.remove("was-reading"); return false; } }
-  const said = Dictation.speakable(text);
-  if (!said) return false;
-  const u = new SpeechSynthesisUtterance(said);
-  const lang = window.currentLanguage && currentLanguage() === "es" ? "es" : "en";
-  const voices = speechSynthesis.getVoices().filter(v => v.localService && v.lang.toLowerCase().startsWith(lang));
-  if (voices.length) u.voice = voices.find(v => v.default) || voices[0];
-  u.lang = lang === "es" ? "es-US" : "en-US";
-  if (button) { button.classList.add("is-reading", "was-reading"); u.onend = u.onerror = () => button.classList.remove("is-reading", "was-reading"); }
-  speechSynthesis.speak(u);
-  return true;
-};
+// readAloud, the sentence-by-sentence reader with its control bar, is in open-read-aloud.js (#577)
 
 window.readChatMessage = function readChatMessage(button) {
   const content = button.closest(".chat-msg-bubble")?.querySelector(".chat-msg-content");

@@ -52,6 +52,19 @@ function fcCheckHtml(f) {
     <span class="muted">Check the page before you accept${c.model ? ` · checked by ${esc(c.model)}` : ""}.</span></div>`;
 }
 
+/** Adds the user's earlier accepted and dismissed findings as examples (feedback-memory.js) */
+function fcLearn(kind, idx, messages) {
+  if (typeof learnFromChoicesOn === "function" && !learnFromChoicesOn()) return messages;
+  const item = (caseData[DiscoveryResponse.KINDS[kind].listKey] || [])[idx];
+  return item ? FeedbackMemory.withExamples(caseData, "check-filings", fcTextOf(kind, item), messages) : messages;
+}
+
+/** Remembers the user's decision on an AI finding (the rule checks' findings aren't the model's) */
+window.rememberFilingFinding = function rememberFilingFinding(f, verdict) {
+  if (!f || !f.page || f.question) return;
+  FeedbackMemory.record(caseData, "check-filings", { verdict, request: `${f.field}: ${fcTextOf(f.kind, f.item)}`.trim(), answer: `${f.current || ""} → ${f.proposed || ""}`, page: f.page, model: f.model || "" });
+};
+
 /** Where a finding's item is now (the list may have changed since), or -1. */
 function fcIndexOf(f) {
   const list = caseData[DiscoveryResponse.KINDS[f.kind].listKey] || [];
@@ -120,7 +133,7 @@ async function fcRun(kinds, outside, skip = []) {
             pages = likely;
             reply = await streamFetchJSON({
               model: MODEL_NAME,
-              messages: FilingCheck.buildMessages(caseData, kind, idx, pages),
+              messages: fcLearn(kind, idx, FilingCheck.buildMessages(caseData, kind, idx, pages)),
               temperature: 0,
               response_format: FilingCheck.buildSchema()
             }, `Checking ${label} against the filings`, { signal: job.signal });
@@ -163,7 +176,7 @@ async function fcRun(kinds, outside, skip = []) {
  * ones its quotes are checked against), or null when it never reported.
  */
 async function fcBrowse(kind, idx, likely, job) {
-  const [system, user] = FilingCheck.buildMessages(caseData, kind, idx, []);
+  const [system, user] = fcLearn(kind, idx, FilingCheck.buildMessages(caseData, kind, idx, []));
   const out = await browseDocuments({
     signal: job.signal,
     system: system.content.replace("From the pages below:", "Look through the filings for it. Only the complaint, the answer and the discovery documents are filings; exhibits are not. Then report:"),
@@ -216,6 +229,7 @@ window.acceptFilingFinding = function acceptFilingFinding(f, { quiet = false } =
   const item = caseData[DiscoveryResponse.KINDS[f.kind].listKey][index];
   if (item && item.filed) { if (!quiet) notify("That item is marked as filed. Unlock it first to change it.", "error"); return false; }
   const ok = FilingCheck.apply(caseData, { ...f, index });
+  if (ok) rememberFilingFinding(f, "accepted");
   if (ok) window.filingCheckFindings = filingCheckFindings.filter(g => g !== f && !(g.item === f.item && g.field === f.field));
   return ok;
 };
@@ -272,7 +286,7 @@ window.openFilingCheck = async function openFilingCheck({ rerun, kinds } = {}) {
       saveCaseState();
       renderAll();
     }
-    if (b.dataset.act === "dismiss") window.filingCheckFindings = filingCheckFindings.filter(g => g !== f);
+    if (b.dataset.act === "dismiss") { rememberFilingFinding(f, "rejected"); window.filingCheckFindings = filingCheckFindings.filter(g => g !== f); }
     saveFilingCheckFindings();
     render();
   });

@@ -219,6 +219,9 @@
     // The notice of appeal, counted from the judgment (appeals.js)
     const appeals = typeof module === "object" && module.exports ? require("./appeals") : self.Appeals;
     if (appeals && caseData.appeal) appeals.deadlineEntries(caseData).forEach(e => push(e));
+    // Witnesses for trial: confirm them and serve trial subpoenas in time (witness-logistics.js, #555)
+    const witnessPlan = typeof module === "object" && module.exports ? require("./witness-logistics") : self.WitnessLogistics;
+    if (witnessPlan && caseData.witnessPlan) witnessPlan.deadlineEntries(caseData).forEach(e => push(e));
 
     // Deadlines on the clerk calendar (from orders and notices)
     const events = Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [];
@@ -246,9 +249,45 @@
     // Responses to amended pleadings (amend-pleading.js)
     const amend = typeof module === "object" && module.exports ? require("./amend-pleading") : self.AmendPleading;
     if (amend && Array.isArray(caseData.amendments) && caseData.amendments.length) amend.deadlineEntries(caseData).forEach(e => push(e));
+    // The bill of costs after judgment (bill-of-costs.js, #534)
+    const costs = typeof module === "object" && module.exports ? require("./bill-of-costs") : self.BillOfCosts;
+    if (costs && caseData.billOfCosts) costs.deadlineEntries(caseData).forEach(e => push(e));
+    // Motions to reconsider, for a new trial or for relief (reconsideration.js, #532)
+    const recon = typeof module === "object" && module.exports ? require("./reconsideration") : self.Reconsideration;
+    if (recon && caseData.reconsideration) recon.deadlineEntries(caseData).forEach(e => push(e));
     // The time limit to file each count (limitations.js, #449)
     const limitations = typeof module === "object" && module.exports ? require("./limitations") : self.Limitations;
     if (limitations && Array.isArray(caseData.counts) && caseData.counts.some(c => c && c.limitations)) limitations.deadlineEntries(caseData).forEach(e => push(e));
+    // The time to act after a ruling against us (after-ruling.js)
+    const afterRuling = typeof module === "object" && module.exports ? require("./after-ruling") : self.AfterRuling;
+    if (afterRuling && Array.isArray(caseData.rulings) && caseData.rulings.length) afterRuling.deadlineEntries(caseData).forEach(e => push(e));
+
+    // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
+    const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
+    if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
+      out.forEach((e, i) => {
+        const a = bankruptcy.adjust(e, caseData, today);
+        if (a === e) return;
+        const daysLeft = a.paused ? null : daysBetween(today, a.due);
+        out[i] = { ...a, daysLeft, level: a.paused ? null : warnLevel(daysLeft), when: a.paused ? "paused (bankruptcy stay)" : whenText(daysLeft) };
+      });
+    }
+
+    // Dates a court order set for the other side to comply (enforce-orders.js, #544)
+    const enforce = typeof module === "object" && module.exports ? require("./enforce-orders") : self.EnforceOrders;
+    if (enforce && Array.isArray(caseData.orderEnforcement) && caseData.orderEnforcement.length) enforce.deadlineEntries(caseData).forEach(e => push(e));
+    // Serving the complaint in time (alt-service.js, #554)
+    const altService = typeof module === "object" && module.exports ? require("./alt-service") : self.AltService;
+    if (altService && caseData.altService && caseData.altService.complaintFiledOn) altService.deadlineEntries(caseData).forEach(e => push(e));
+
+    // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
+    const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
+    if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
+      out.forEach(e => {
+        const range = !e.done && e.due ? away.covering(caseData, e.due) : null;
+        if (range) { e.unavailable = range; e.unavailableNote = away.deadlineNote(range); }
+      });
+    }
 
     return out.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }

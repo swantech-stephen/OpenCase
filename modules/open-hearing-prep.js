@@ -73,6 +73,7 @@ window.openHearingPrep = async function openHearingPrep() {
         ${entry ? `<button type="button" class="btn" data-hp-print>Print cards</button>` : ""}
       </div>
       ${error ? `<p class="notice-error" role="alert">${esc(error)}</p>` : ""}
+      ${picked && UnavailableDates.covering(caseData, picked.date) ? `<p class="notice-error hp-away" data-hp-away>You marked ${esc(UnavailableDates.rangeText(UnavailableDates.covering(caseData, picked.date)))} as a date you can't make. Ask the court early to reset this hearing: tell the other side, then file the court's request to reschedule.</p>` : ""}
       ${!aiAvailable && !entry ? `<p class="hp-note">Building the cards needs an AI model. Connect one in AI settings.</p>` : ""}
       ${entry ? `<p class="hp-note">Built ${esc(new Date(entry.at).toLocaleString(uiLocale()))}${entry.cards.dropped ? `; ${entry.cards.dropped} citation${entry.cards.dropped === 1 ? "" : "s"} that pointed at nothing in the case ${entry.cards.dropped === 1 ? "was" : "were"} left out` : ""}.</p>
         <div class="hp-cards">${HearingPrep.cardsHtml(entry.cards, picked, { caseTitle: CalendarExport.caseTitle(caseData), motionTitle: entry.motionTitle })}</div>` : ""}`;

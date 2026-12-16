@@ -1,0 +1,10 @@
+/* Opening statement and closing argument (#543) */
+.app-dialog:has(.sp) { width: min(860px, 96vw); }
+.sp .sp-tabs, .sp .sp-bar, .sp .sp-practice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.sp .sp-target { width: 5em; display: inline-block; }
+.sp .sp-text { width: 100%; font-family: Georgia, "Times New Roman", serif; font-size: 1.05em; line-height: 1.6; }
+.sp .sp-meter, .sp .sp-clock { color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.sp .sp-clock { font-variant-numeric: tabular-nums; font-size: 1.1em; }
+.sp .sp-over { color: var(--danger, #b42318); font-weight: 600; }
+.sp .sp-skipped { border-left: 4px solid var(--warning, #b54708); padding: 6px 10px; margin: 8px 0; background: var(--surface); }
+.sp .sp-bar label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }

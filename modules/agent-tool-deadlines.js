@@ -2,7 +2,7 @@
 // They call the same functions as the Deadlines dialog.
 AgentTools.register({
   name: "list_deadlines",
-  description: "Lists every deadline in the case, soonest first: our answer to the complaint, our responses to the other side's discovery and court deadlines, each with the due date, the rule cited, how it was counted and how many days are left.",
+  description: "Lists every deadline in the case, soonest first (what is due next, my next deadline): our answer to the complaint, our responses to the other side's discovery and court deadlines, each with the due date, the rule cited, how it was counted and how many days are left.",
   parameters: { type: "object", properties: {} },
   edits: false,
   guide: "list_deadlines: every deadline with its rule and how it was counted; use it before advising on what is due.",

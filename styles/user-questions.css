@@ -1,0 +1,12 @@
+/* Questions for you (#545) */
+.app-dialog:has(.uq) { width: min(760px, calc(100vw - 32px)); }
+.uq .uq-list { padding-left: 20px; }
+.uq .uq-q { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.uq .uq-text { margin: 0 0 6px; }
+.uq .uq-asks { font-size: 0.8em; color: var(--text-muted, var(--text)); }
+.uq .uq-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.uq .uq-answer { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+.uq .uq-answer textarea { flex: 1 1 260px; }
+.uq .uq-none { font-weight: 600; }
+#userQuestionsBtn .uq-count { display: inline-block; min-width: 1.4em; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--accent, #c0392b); color: #fff; font-size: 0.8em; text-align: center; }
+#userQuestionsBtn .uq-count[hidden] { display: none; }

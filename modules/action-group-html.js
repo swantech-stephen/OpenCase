@@ -12,7 +12,7 @@ window.actionGroupHtml = function actionGroupHtml(group) {
 
   // Their requests for admission are deemed admitted if we let the day pass (O.C.G.A. § 9-11-36(a)(2), issue #122)
   const warning = group.deemedAdmittedRisk
-    ? `<p class="action-warning" role="alert">${group.overdue === 1 ? "A request for admission is" : "Requests for admission are"} past due and may already be deemed admitted (O.C.G.A. § 9-11-36(a)(2)). Serve responses now, and ask your lawyer or the court about withdrawing the admission (§ 9-11-36(b)).</p>`
+    ? `<p class="action-warning" role="alert">${group.overdue === 1 ? "A request for admission is" : "Requests for admission are"} past due and may already be deemed admitted (O.C.G.A. § 9-11-36(a)(2)). Serve responses now and ask the court to let you withdraw the admission (§ 9-11-36(b)). <button type="button" class="btn btn-small" onclick="openDeemedAdmissions()">Answer them and draft the motion</button></p>`
     : group.kind === "timeline" && group.deemedOn
       ? `<p class="action-warning${group.dueSoon ? "" : " is-calm"}">Unanswered requests for admission are deemed admitted. The first is deemed admitted on <strong>${esc(actionDueDate(group.deemedOn))}</strong> unless you serve an answer or objection by then (O.C.G.A. § 9-11-36(a)(2)).</p>`
       : "";

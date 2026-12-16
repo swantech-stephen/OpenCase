@@ -73,7 +73,11 @@ async function rfRun(item, job) {
   const finish = (patch) => {
     if (responseFinderJobs.get(item) !== job) return; // dismissed while it ran
     Object.assign(job, patch);
-    if (patch.state === "found") { keepFoundResponse(item, kind, patch.suggestion); saveCaseState(); }
+    if (patch.state === "found") {
+      if (patch.suggestion && !patch.suggestion.model && typeof activeAiModel === "function") patch.suggestion = { ...patch.suggestion, model: activeAiModel() };
+      keepFoundResponse(item, kind, patch.suggestion);
+      saveCaseState();
+    }
     rfRerender(kind);
   };
   try {
@@ -103,7 +107,7 @@ async function rfRun(item, job) {
     const number = ResponseFinder.numberOf(caseData, kind, idx);
     const reply = await streamFetchJSON({
       model: MODEL_NAME,
-      messages: ResponseFinder.buildMessages(caseData, kind, idx, pages),
+      messages: rfLearn(kind, idx, ResponseFinder.buildMessages(caseData, kind, idx, pages)),
       temperature: 0.1,
       response_format: ResponseFinder.buildSchema(kind)
     }, number
@@ -151,7 +155,7 @@ async function rfSecondReading(kind, idx, job, first, likely) {
  * { found: suggestion } or { none: reason, searched } when it answered, or {} when it never did.
  */
 async function rfBrowse(kind, idx, job, likely, lead) {
-  const [system, user] = ResponseFinder.buildMessages(caseData, kind, idx, []);
+  const [system, user] = rfLearn(kind, idx, ResponseFinder.buildMessages(caseData, kind, idx, []));
   const hint = lead
     ? `\n\nA lead, not an answer: ${lead.page} appears to respond to Complaint ¶${(lead.reason.match(/¶(\d+)/) || [])[1] || "?"}: "${lead.response.slice(0, 400)}". That paragraph was matched to this fact automatically and may be the wrong one. Read the complaint's paragraph and the answer yourself, and use it only if that paragraph really is this fact.`
     : "";
@@ -183,6 +187,22 @@ async function rfBrowse(kind, idx, job, likely, lead) {
   return { found: { ...reply, page } };
 }
 
+/** The request's wording, for the feedback memory */
+const rfAsked = (kind, item) => { try { return String(ResponseFinder.kindInfo(kind).textOf(item) || ""); } catch { return ""; } };
+
+/** Adds the user's earlier accepted and dismissed answers as examples (feedback-memory.js; AI settings can turn it off) */
+function rfLearn(kind, idx, messages) {
+  if (typeof learnFromChoicesOn === "function" && !learnFromChoicesOn()) return messages;
+  const item = rfList(kind)[idx];
+  return item ? FeedbackMemory.withExamples(caseData, "find-response", rfAsked(kind, item), messages) : messages;
+}
+
+/** Remembers the user's decision on a suggestion */
+function rfRemember(kind, item, suggestion, verdict) {
+  if (!suggestion || !suggestion.response) return;
+  FeedbackMemory.record(caseData, "find-response", { verdict, request: rfAsked(kind, item), answer: suggestion.response, page: suggestion.page || "", model: suggestion.model || (typeof activeAiModel === "function" ? activeAiModel() : "") });
+}
+
 /** Writes the suggestion to the request. */
 window.acceptFoundResponse = function acceptFoundResponse(category, idx) {
   const kind = rfKind(category);
@@ -191,6 +211,7 @@ window.acceptFoundResponse = function acceptFoundResponse(category, idx) {
   if (!job || job.state !== "found") return;
   if (item.filed) { notify("This one is marked as filed. Unlock it first to change its response.", "error"); return; }
   ResponseFinder.apply(caseData, kind, idx, job.suggestion);
+  rfRemember(kind, item, job.suggestion, "accepted");
   responseFinderJobs.delete(item);
   saveCaseState();
   renderAll();
@@ -201,6 +222,8 @@ window.dismissFoundResponse = function dismissFoundResponse(category, idx) {
   const kind = rfKind(category);
   const item = rfList(kind)[idx];
   if (!item) return;
+  const job = rfJob(item);
+  if (job && job.state === "found") rfRemember(kind, item, job.suggestion, "rejected");
   responseFinderJobs.delete(item);
   if (item.foundResponse) { keepFoundResponse(item, kind, null); saveCaseState(); }
   rfRerender(kind);

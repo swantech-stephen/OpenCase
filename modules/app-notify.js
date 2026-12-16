@@ -34,6 +34,18 @@
       seen.add(key);
       out.push({ key, tag: `deadline:${e.uid || e.title}`, title: left === 0 ? "Due today" : left === 1 ? "Due tomorrow" : `Due in ${left} days`, body: `${e.date}${e.time ? ` ${e.time}` : ""}: ${str(e.title).slice(0, 200)}` });
     });
+    // The evening before a hearing or trial (#506): what to bring and when to arrive are in the court day kit
+    const prep = isNode ? (() => { try { return require("./hearing-prep"); } catch { return null; } })() : self.HearingPrep;
+    if (prep && new Date(now).getHours() >= 17) {
+      let hs = [];
+      try { hs = prep.hearings(caseData, { today }); } catch { hs = []; }
+      hs.filter(h => daysBetween(today, h.date) === 1).forEach(h => {
+        const key = `courtday:${h.key}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ key, tag: key, title: "Court tomorrow", body: `${h.time ? `${h.time} ` : ""}${h.title}${h.location ? `, ${h.location}` : ""}. Open the court day kit for what to bring.`.slice(0, 240) });
+      });
+    }
     ((caseData && caseData.docketWatch && caseData.docketWatch.entries) || []).forEach(e => {
       if (!e || e.reviewed) return;
       const key = `docket:${e.id || `${e.number}:${e.date}`}`;

@@ -28,6 +28,7 @@ window.openSettlement = async function openSettlement() {
         <button type="button" class="btn btn-primary" data-demand>Draft demand letter</button>
         <button type="button" class="btn" data-mediation>Draft mediation statement</button>
         <button type="button" class="btn" onclick="openNegotiation()">Practice negotiating</button>
+        <button type="button" class="btn" data-agreement>Settlement agreement</button>
       </fieldset>`;
   };
   // The dialog wraps its content in a form, so this is a plain group: a nested <form> would be dropped on redraw
@@ -48,7 +49,8 @@ window.openSettlement = async function openSettlement() {
     else if (ev.target.closest("[data-demand]")) {
       makeDemandLetter({ amount: D.parseAmount(wrap.querySelector('[name="demand"]').value), deadline: wrap.querySelector('[name="deadline"]').value });
       wrap.closest("dialog")?.close();
-    } else if (ev.target.closest("[data-mediation]")) { makeMediationStatement(); wrap.closest("dialog")?.close(); }
+    } else if (ev.target.closest("[data-agreement]")) { wrap.closest("dialog")?.close(); openSettlementAgreement(); }
+    else if (ev.target.closest("[data-mediation]")) { makeMediationStatement(); wrap.closest("dialog")?.close(); }
   });
   draw();
   await openDialog({ title: "Settlement", content: wrap, actions: [{ label: "Close", value: "close" }] });
