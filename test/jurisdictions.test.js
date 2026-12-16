@@ -9,12 +9,17 @@ const DocIngest = require("../modules/doc-ingest");
 const AnswerIngest = require("../modules/answer-ingest");
 const ActionItems = require("../modules/get-action-items");
 
-const IDS = ["GA", "FL", "AL", "SC", "TN", "CA", "NC", "TX", "VA", "US"];
+const IDS = J.list().map(j => j.id);
 
 // --- The registry ---------------------------------------------------------------------------------
 
-test("the registry lists Georgia, the new states and federal court", () => {
-  assert.deepEqual(J.list().map(j => j.id), IDS);
+test("the registry lists Georgia first, every other state and DC by name, then federal court", () => {
+  assert.equal(IDS.length, 52);
+  assert.equal(IDS[0], "GA");
+  assert.equal(IDS[IDS.length - 1], "US");
+  const middle = IDS.slice(1, -1).map(id => J.get(id).name);
+  assert.deepEqual(middle, [...middle].sort((a, b) => a.localeCompare(b)));
+  for (const s of J.ALL_STATES) assert.ok(J.find(s.id), `${s.name} is in OpenCase`);
   assert.equal(J.DEFAULT_ID, "GA");
 });
 
@@ -209,4 +214,41 @@ test("values entered from memory are marked, and coverage lists checked, uncheck
   assert.ok(J.coverage(null).every(c => c.status === "missing"));
   assert.equal(J.ALL_STATES.length, 52);
   for (const id of J.list().map(j => j.id)) assert.ok(J.ALL_STATES.some(s => s.id === id), id);
+});
+
+test("the states entered from memory are marked unchecked and say where to check (#315)", () => {
+  const memory = IDS.filter(id => J.get(id).fromMemory);
+  assert.ok(memory.length >= 40);
+  for (const id of memory) {
+    const j = J.get(id);
+    for (const kind of ["answer", "interrogatories", "rfp", "rfa", "discoveryResponse"]) {
+      if (j.rules[kind] && (j.rules[kind].cite || j.rules[kind].days)) assert.equal(J.isChecked(j, kind), false, `${id}.${kind}`);
+    }
+    assert.match(J.ruleSource(j, "answer"), /^https:\/\//);
+    assert.match(j.verification, /from memory/);
+  }
+});
+
+test("each state's counts and rules as entered (#315)", () => {
+  const expect = {
+    NY: [20, null, "CPLR 3130"], NJ: [35, null, "N.J. Ct. R. 4:17"], OH: [28, 40, "Ohio Civ.R. 33"], IL: [30, 30, "Ill. S. Ct. R. 213"],
+    MI: [21, 20, "MCR 2.309"], MN: [21, 50, "Minn. R. Civ. P. 33.01"], MD: [30, 30, "Md. Rule 2-421"], MO: [30, 25, "Mo. Sup. Ct. R. 57.01"],
+    WI: [20, 25, "Wis. Stat. § 804.08"], LA: [21, 35, "La. C.C.P. art. 1457"], AZ: [20, 40, "Ariz. R. Civ. P. 33"], CO: [21, 30, "C.R.C.P. 33; C.R.C.P. 26(b)(2)"],
+    PA: [20, null, "Pa.R.C.P. 4005"], WA: [20, null, "CR 33"], OR: [30, null, null], CT: [null, null, "Conn. Practice Book § 13-2"], NH: [null, null, null]
+  };
+  for (const [id, [answer, cap, interrogatories]] of Object.entries(expect)) {
+    const j = J.get(id);
+    assert.equal(J.answerDays(j), answer, `${id} answer`);
+    assert.equal(J.limit(j, "interrogatories"), cap, `${id} cap`);
+    assert.equal(J.cite(j, "interrogatories"), interrogatories, `${id} cite`);
+  }
+  assert.equal(J.responseDays(J.get("NJ")), 60);
+  assert.equal(J.responseDays(J.get("MA")), 45);
+  assert.equal(J.responseDays(J.get("IL")), 28);
+  assert.equal(J.citeOr(J.get("NH"), "interrogatories"), J.NEUTRAL_RULES);
+  assert.deepEqual(J.headerLines(J.get("NY"), { county: "Kings" }), ["SUPREME COURT OF THE STATE OF NEW YORK", "COUNTY OF KINGS"]);
+  assert.deepEqual(J.headerLines(J.get("MN"), { county: "Hennepin" }), ["STATE OF MINNESOTA", "COUNTY OF HENNEPIN", "DISTRICT COURT"]);
+  const cov = Object.fromEntries(J.coverage(J.get("OR")).map(c => [c.key, c.status]));
+  assert.equal(cov.answer, "unchecked");
+  assert.equal(cov.interrogatories, "missing");
 });
