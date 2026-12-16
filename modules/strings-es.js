@@ -1148,7 +1148,15 @@
     "They oppose": "Se oponen",
     "No reply": "Sin respuesta",
     "Granted to": "Concedida hasta",
-    "They": "Ellos"
+    "They": "Ellos",
+    "Previous sentence": "Oración anterior",
+    "Next sentence": "Oración siguiente",
+    "Reading speed": "Velocidad de lectura",
+    "Pause": "Pausa",
+    "Resume": "Continuar",
+    "Sentence {n} of {total}": "Oración {n} de {total}",
+    "Select some text first, or open a document.": "Primero seleccione un texto o abra un documento.",
+    "Read the draft aloud (Alt+Shift+R)": "Leer el borrador en voz alta (Alt+Mayús+R)"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
