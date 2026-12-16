@@ -1210,7 +1210,13 @@
     "They": "Ellos",
     "Learn from my choices": "Aprender de mis decisiones",
     "Use my earlier choices as examples": "Usar mis decisiones anteriores como ejemplos",
-    "Forget this case's choices": "Olvidar las decisiones de este caso"
+    "Forget this case's choices": "Olvidar las decisiones de este caso",
+    "Preservation letters": "Cartas de conservación de pruebas",
+    "Ask people to keep footage, texts and records before they're deleted": "Pida que guarden videos, mensajes y registros antes de que se borren",
+    "New preservation letter": "Nueva carta de conservación",
+    "No preservation letters yet.": "Todavía no hay cartas de conservación.",
+    "What to ask them to keep": "Qué pedirles que guarden",
+    "Add letter": "Agregar carta"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
