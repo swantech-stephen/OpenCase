@@ -1236,7 +1236,16 @@
     "Log an offer of judgment": "Registrar una oferta de sentencia",
     "Draft an acceptance": "Redactar una aceptación",
     "Draft the offer": "Redactar la oferta",
-    "The result, to compare": "El resultado, para comparar"
+    "The result, to compare": "El resultado, para comparar",
+    "End the case": "Terminar el caso",
+    "Dismissal, settlement close-out, close the case": "Desistimiento, cierre del acuerdo, cerrar el caso",
+    "Ways to end the case": "Formas de terminar el caso",
+    "Draft the dismissal": "Redactar el desistimiento",
+    "Settlement close-out": "Cierre del acuerdo",
+    "Close the case": "Cerrar el caso",
+    "Mark the case closed": "Marcar el caso como cerrado",
+    "Reopen the case": "Reabrir el caso",
+    "Draft it": "Redactarlo"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

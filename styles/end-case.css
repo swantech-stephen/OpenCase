@@ -1,0 +1,13 @@
+/* Ending the case (#503) */
+.end-case section { margin-bottom: 16px; }
+.end-case h3 { font-size: 1rem; margin: 0 0 6px; }
+.end-case-options, .end-case-checklist { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.end-case-checklist { list-style: none; padding-left: 0; margin-bottom: 6px; }
+.end-case-checklist input, .end-case-check input { margin: 0; }
+.end-case-form { display: grid; gap: 8px; }
+.end-case-form label, .end-case-dates label { display: grid; gap: 4px; }
+.end-case-radio { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; display: grid; gap: 4px; }
+.end-case-radio label, .end-case .end-case-check, .end-case-form label.end-case-check { display: flex; gap: 6px; align-items: center; }
+.end-case-dates { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.end-case-closed { background: var(--surface-2, var(--surface)); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px 12px; }
+.end-case .ec-draft { justify-self: start; }
