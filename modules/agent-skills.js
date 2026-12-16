@@ -245,6 +245,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "pretrial-order", group: "At trial", label: "Get the pretrial order ready", tools: ["pretrial_order", "list_stipulations"],
+      description: "Checks which parts of the pretrial order the case already fills (claims, defenses, stipulations, contested issues, witnesses, exhibits) and what's missing, then drafts it with the gaps marked.",
+      prompt: "Check the pretrial order with pretrial_order and tell me, in plain words, which parts are ready and what I still need to add and where. Then ask whether to draft it." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },
@@ -256,7 +259,7 @@
     { id: "witness-statement", group: "People, depositions and damages", label: "Witness statements", tools: ["witness_statement"],
       description: "Records what a witness says, against questions drawn from the facts that mention them, and turns it into a declaration to sign.",
       prompt: "Take down [Carol Diaz]'s statement: [she saw the truck hit the fence on May 2]. Then make her declaration." },
-    { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["propose_people"],
+    { id: "people", group: "People, depositions and damages", label: "Find people", tools: ["get_people", "propose_people"],
       description: "Finds the witnesses, counsel and others the documents name, with what they know, for you to keep.",
       prompt: "Find the people and organizations the case documents name, with their role and what they know, and propose them for the People list." },
     { id: "records-vs-testimony", group: "People, depositions and damages", label: "Check records against testimony", tools: ["check_person_records"],
