@@ -1308,7 +1308,17 @@
     "Read them from a document": "Leerlas de un documento",
     "Find rules in it": "Buscar reglas en él",
     "Add a rule by hand": "Añadir una regla a mano",
-    "Add the rule": "Añadir la regla"
+    "Add the rule": "Añadir la regla",
+    "Mediation": "Mediación",
+    "Your private numbers, the statement and how each session went": "Sus números privados, la declaración y el resultado de cada sesión",
+    "Your numbers (private)": "Sus números (privados)",
+    "What they'll likely argue": "Lo que probablemente argumentarán",
+    "Questions for the mediator": "Preguntas para el mediador",
+    "Draft the mediation statement": "Redactar la declaración de mediación",
+    "Print the prep sheet": "Imprimir la hoja de preparación",
+    "After the session": "Después de la sesión",
+    "Log the session": "Registrar la sesión",
+    "Walk-away number": "Cifra mínima aceptable"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
