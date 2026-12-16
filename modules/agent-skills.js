@@ -235,6 +235,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "small-claims", group: "At trial", label: "Small claims", tools: ["small_claims_status", "set_small_claims"],
+      description: "Check the small claims limit, draft the statement of claim and get the hearing kit.",
+      prompt: "Use small_claims_status to check whether the claim is within the court's small claims limit and what small claims usually allows. If the person wants small claims, turn the mode on with set_small_claims, ask them to confirm the limit with the court, then draft the statement of claim (draft: true) and walk them through the hearing kit. This is information, not legal advice." },
     { id: "negotiation", group: "At trial", label: "Practice negotiating", tools: ["practice_negotiation"],
       description: "Opens a practice settlement talk where the AI plays the other side, and reads back past talks and their reviews.",
       prompt: "Open negotiation practice so I can rehearse the settlement call." },

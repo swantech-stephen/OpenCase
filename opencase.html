@@ -86,7 +86,7 @@
               <div class="menu-heading">Organize</div>
               <button type="button" class="menu-item" onclick="openVisualExhibits()"><span class="menu-item-title">Visual exhibits</span><span class="menu-item-desc">Timeline and side-by-side slides, as a PDF or video</span></button>
               <button type="button" class="menu-item" onclick="openCaseMap()"><span class="menu-item-title">Map</span><span class="menu-item-desc">Facts and geotagged photos, in order</span></button>
-              <button type="button" class="menu-item" onclick="openDepositions()"><span class="menu-item-title">Depositions</span><span class="menu-item-desc">Transcripts, quotes and outlines</span></button>
+              <button type="button" class="menu-item" data-full-case onclick="openDepositions()"><span class="menu-item-title">Depositions</span><span class="menu-item-desc">Transcripts, quotes and outlines</span></button>
               <button type="button" class="menu-item" onclick="openDepoPractice()"><span class="menu-item-title">Deposition practice</span><span class="menu-item-desc">The AI asks as a lawyer, you answer, then a review of your answers</span></button>
               <button type="button" class="menu-item" onclick="ocrScannedPages()"><span class="menu-item-title">Read scanned pages (OCR)</span><span class="menu-item-desc">Make scans searchable</span></button>
               <div class="menu-heading">Produce</div>
@@ -125,7 +125,7 @@
               <div class="menu-heading">People and facts</div>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>
               <button type="button" class="menu-item" onclick="openWitnessStatement()"><span class="menu-item-title">Witness statements</span><span class="menu-item-desc">Interview notes to a declaration the witness can sign</span></button>
-              <button type="button" class="menu-item" onclick="openExperts()"><span class="menu-item-title">Experts</span><span class="menu-item-desc">Reports, opinions, disclosure dates; prep for theirs</span></button>
+              <button type="button" class="menu-item" data-full-case onclick="openExperts()"><span class="menu-item-title">Experts</span><span class="menu-item-desc">Reports, opinions, disclosure dates; prep for theirs</span></button>
               <button type="button" class="menu-item" onclick="openNightShift()"><span class="menu-item-title">Night shift</span><span class="menu-item-desc">Queue the long AI jobs to run while you're away</span></button>
               <button type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
               <div class="menu-heading">Money</div>
@@ -134,6 +134,7 @@
               <button type="button" class="menu-item" onclick="openTimeCosts()"><span class="menu-item-title">Time and costs</span><span class="menu-item-desc">For a fee petition or bill of costs</span></button>
               <button type="button" class="menu-item" onclick="openSettlement()"><span class="menu-item-title">Settlement</span><span class="menu-item-desc">Offers, demand letter, mediation statement</span></button>
               <button type="button" class="menu-item" onclick="openJudgmentCollection()"><span class="menu-item-title">Collect a judgment</span><span class="menu-item-desc">Balance with interest and payments; liens, garnishment, renewal</span></button>
+              <button type="button" class="menu-item" onclick="openSmallClaims()"><span class="menu-item-title">Small claims</span><span class="menu-item-desc">Check the limit, draft the statement of claim and get a hearing kit</span></button>
               <button type="button" class="menu-item" onclick="openNegotiation()"><span class="menu-item-title">Practice negotiating</span><span class="menu-item-desc">The AI plays the other side in a settlement talk, then reviews it</span></button>
               <div class="menu-heading">Discovery, service and the court</div>
               <button type="button" class="menu-item" onclick="openDeficiencies()"><span class="menu-item-title">Discovery deficiencies</span><span class="menu-item-desc">Rate their responses; letter and motion to compel</span></button>
@@ -157,9 +158,9 @@
             <summary class="btn">Motions &amp; trial</summary>
             <div class="menu-list align-left">
               <button type="button" class="menu-item" onclick="openBriefBreakdown()"><span class="menu-item-title">Break down their brief</span><span class="menu-item-desc">Check every claim in their motion against the record and the cases</span></button>
-              <button type="button" class="menu-item" onclick="openSummaryJudgment()"><span class="menu-item-title">Summary judgment</span><span class="menu-item-desc">Undisputed facts from the proof chart</span></button>
+              <button type="button" class="menu-item" data-full-case onclick="openSummaryJudgment()"><span class="menu-item-title">Summary judgment</span><span class="menu-item-desc">Undisputed facts from the proof chart</span></button>
               <button type="button" class="menu-item" onclick="openHearingPrep()"><span class="menu-item-title">Hearing prep</span><span class="menu-item-desc">Argument, the judge's likely questions and exhibits to have open</span></button>
-              <button type="button" class="menu-item" onclick="openJurySelection()"><span class="menu-item-title">Jury selection</span><span class="menu-item-desc">Voir dire questions, seat chart and strikes</span></button>
+              <button type="button" class="menu-item" data-full-case onclick="openJurySelection()"><span class="menu-item-title">Jury selection</span><span class="menu-item-desc">Voir dire questions, seat chart and strikes</span></button>
               <button type="button" class="menu-item" onclick="openMotionBuilder()"><span class="menu-item-title">Motion builder</span><span class="menu-item-desc">Draft a motion from the case, citing only your record and law library</span></button>
               <button type="button" class="menu-item" data-needs-internet onclick="openJudgeResearch()"><span class="menu-item-title">Your judge</span><span class="menu-item-desc">Past rulings, standing orders and courtroom rules</span></button>
               <button type="button" class="menu-item" onclick="openExhibitFoundations()"><span class="menu-item-title">Exhibit foundations</span><span class="menu-item-desc">For each exhibit: who can authenticate it, the questions to ask, how its words come in, and what's missing</span></button>

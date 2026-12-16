@@ -1069,7 +1069,17 @@
     "Couldn't translate": "No se pudo traducir",
     "page": "página",
     "Translate a page (unofficial)": "Traducir una página (no oficial)",
-    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta."
+    "Makes an unofficial translation of a document page, kept beside the original. The original stays the record.": "Hace una traducción no oficial de una página, guardada junto al original. El original sigue siendo el que cuenta.",
+    "Small claims": "Reclamos menores",
+    "Check the limit, draft the statement of claim and get a hearing kit": "Verificar el límite, redactar la demanda y preparar la audiencia",
+    "Your claim": "Su reclamo",
+    "Serving them": "Notificar a la otra parte",
+    "Hearing kit": "Kit para la audiencia",
+    "Draft the statement of claim": "Redactar la declaración del reclamo",
+    "Log service": "Registrar la notificación",
+    "Print the kit": "Imprimir el kit",
+    "After judgment: collecting": "Después del fallo: cobrar",
+    "It's a small claims case": "Es un caso de reclamos menores"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

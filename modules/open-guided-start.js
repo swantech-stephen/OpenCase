@@ -42,7 +42,9 @@ window.openGuidedStart = async function openGuidedStart() {
           </select></label>
           <label>County <input class="field-input" data-answer="county" value="${esc(answers.county || "")}"></label>
           <label>Case number <input class="field-input" data-answer="caseNumber" value="${esc(answers.caseNumber || "")}"></label>
-        </div>`;
+        </div
+        <label class="guided-option"><input type="checkbox" name="guidedSmallClaims"${answers.smallClaims ? " checked" : ""}>
+          <span><strong>It's a small claims case</strong><span class="muted">Shows the tools small claims uses: the limit check, statement of claim and hearing kit.</span></span></label>`;
     }
     if (id === "papers") {
       const complaint = CaseDocs.complaint(caseData);
@@ -73,6 +75,8 @@ window.openGuidedStart = async function openGuidedStart() {
   const readAnswers = () => {
     const side = wrap.querySelector('input[name="guidedSide"]:checked');
     if (side) answers.side = side.value;
+    const sc = wrap.querySelector('input[name="guidedSmallClaims"]');
+    if (sc) answers.smallClaims = sc.checked;
     wrap.querySelectorAll("[data-answer]").forEach(el => { answers[el.dataset.answer] = el.value; });
   };
 
