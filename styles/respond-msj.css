@@ -1,0 +1,21 @@
+/* Respond to their summary judgment, fact by fact (#745) */
+.respond-msj .rm-dates { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: end; margin: 6px 0; }
+.respond-msj .rm-dates label, .respond-msj .rm-fields label { display: grid; gap: 4px; }
+.respond-msj .rm-paste { margin: 6px 0; }
+.respond-msj .rm-paste textarea { width: 100%; margin: 6px 0; }
+.respond-msj .rm-sum { font-weight: 600; margin: 6px 0; }
+.respond-msj .rm-fact { border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.respond-msj .rm-done { border-left-color: var(--success, var(--border)); }
+.respond-msj .rm-needs-work, .respond-msj .rm-open { border-left-color: var(--warning, var(--border)); }
+.respond-msj .rm-text { margin: 0 0 6px; }
+.respond-msj .rm-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px 12px; }
+.respond-msj .rm-wide { grid-column: 1 / -1; }
+.respond-msj .rm-flags { margin: 6px 0; padding-left: 18px; color: var(--text-muted, var(--text)); }
+.respond-msj .rm-sug { display: grid; gap: 4px; margin: 6px 0; }
+.respond-msj .rm-sug-row { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.respond-msj .rm-add { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin: 4px 0; }
+.respond-msj .rm-new { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+.respond-msj .rm-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.respond-msj .rm-warn p { margin: 4px 0; }
+.respond-msj .rm-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) { .respond-msj .rm-fields, .respond-msj .rm-add, .respond-msj .rm-new { grid-template-columns: 1fr; } }
