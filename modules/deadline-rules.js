@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Bank froze or closed my account: a follow-up reminder (bank-freeze.js)
+    const bankFreeze = typeof module === "object" && module.exports ? require("./bank-freeze") : self.BankFreeze;
+    if (bankFreeze && caseData.bankFreeze && typeof caseData.bankFreeze === "object") bankFreeze.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Lien on my home: last day for the lienholder to sue (home-lien.js)
     const homeLien = typeof module === "object" && module.exports ? require("./home-lien") : self.HomeLien;
     if (homeLien && caseData.homeLien && typeof caseData.homeLien === "object") homeLien.deadlineEntries(caseData, { today }).forEach(e => push(e));
