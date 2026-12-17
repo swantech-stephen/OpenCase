@@ -297,6 +297,8 @@
     "Liability before damages, punitive damages or a counterclaim tried separately": "Responsabilidad antes que daños, daños punitivos o una contrademanda juzgados por separado",
     "Update my discovery answers": "Actualizar mis respuestas de descubrimiento",
     "Answers that promised more, what's new since, the supplemental response": "Respuestas que prometieron más, lo nuevo desde entonces, la respuesta suplementaria",
+    "Follow up on a subpoena": "Dar seguimiento a una citación",
+    "Draft the motion to compel": "Redactar la moción para obligar",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

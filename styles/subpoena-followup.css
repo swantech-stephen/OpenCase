@@ -1,0 +1,8 @@
+/* Subpoena follow-up (#759) */
+.subpoena-followup { display: grid; gap: 8px; max-width: 760px; }
+.subpoena-followup .sf-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.subpoena-followup .sf-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.subpoena-followup .sf-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.subpoena-followup .sf-steps li.is-done { color: var(--text-muted, var(--text)); }
+.subpoena-followup .sf-warn p { margin: 0 0 4px; padding: 6px 10px; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
+.subpoena-followup .sf-actions { display: flex; gap: 8px; flex-wrap: wrap; }
