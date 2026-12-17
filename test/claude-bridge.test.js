@@ -140,3 +140,12 @@ test("every plugin command names only tools that exist", () => {
     for (const n of named) assert.ok(known.has(n), `${f}: ${n} isn't a tool`);
   }
 });
+
+test("document resource addresses round-trip", () => {
+  assert.strictEqual(MCP.docUri("Exhibit 3"), "opencase://document/Exhibit%203");
+  assert.strictEqual(MCP.docUri("Discovery 2", 4), "opencase://document/Discovery%202/page/4");
+  assert.deepStrictEqual(MCP.parseDocUri("opencase://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
+  assert.deepStrictEqual(MCP.parseDocUri(MCP.docUri("Answer")), { ref: "Answer", page: null });
+  assert.strictEqual(MCP.parseDocUri("file:///etc/passwd"), null);
+  assert.strictEqual(MCP.parseDocUri("opencase://document/%E0%A4%A"), null);
+});
