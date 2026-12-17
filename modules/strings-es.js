@@ -1535,7 +1535,11 @@
     "Add citation": "Añadir cita",
     "Show unsourced": "Mostrar sin fuente",
     "No source found": "No se encontró fuente",
-    "Find the document that backs this fact": "Buscar el documento que respalda este hecho"
+    "Find the document that backs this fact": "Buscar el documento que respalda este hecho",
+    "Tables": "Tablas",
+    "Table of contents and table of authorities, with page numbers": "Índice y tabla de autoridades, con números de página",
+    "Table of authorities and contents": "Tabla de autoridades e índice",
+    "Lists every case, statute and rule a brief cites with the pages it's cited on, and its headings, and puts both tables at the top of the brief.": "Enumera cada caso, ley y regla que cita un escrito con las páginas donde se cita, y sus títulos, y pone ambas tablas al principio del escrito."
   };
   if (I18n) I18n.register("es", ES);
   return ES;
