@@ -2,6 +2,8 @@
 Object.assign(window.ICON_PATHS, {
   speaker: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
   expand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>',
+  // Big document sweep (#594): pages fanned out
+  sweep: '<rect x="3" y="4" width="7" height="9" rx="1"/><rect x="14" y="4" width="7" height="9" rx="1"/><path d="M6.5 17v3"/><path d="M17.5 17v3"/><path d="M6.5 20h11"/><path d="M12 17v3"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   prev: '<path d="m15 18-6-6 6-6"/>',
   next: '<path d="m9 18 6-6-6-6"/>',

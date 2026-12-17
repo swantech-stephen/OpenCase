@@ -124,6 +124,8 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
 
     buttons.translate.hidden = !String(page.rawText || "").trim();
     buttons.readAloud.hidden = !String(page.textExtract || page.rawText || "").trim();
+    // Sweep needs a document of several pages with text
+    buttons.sweep.hidden = src.pages.filter(p => String(p.rawText || p.textExtract || "").trim()).length < 2 || !DocBrowser.documents(caseData).some(x => x.doc === src.item);
     // Photo forensics (issue #216): exhibit photos, not scanned documents or recordings
     buttons.forensics.hidden = !(kind === "exhibit" && !page.media && page.imageBase64 && (/\.(jpe?g|png|heic|heif|webp|tiff?)$/i.test(page.sourceFile || page.original?.name || "") || /^image\//.test(page.original?.type || "")));
     stage.replaceChildren();
@@ -282,6 +284,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
   press(buttons.rotate, rotate);
   press(buttons.forensics, () => openPhotoForensics(src.item, view.index, src.title));
   press(buttons.translate, () => openPageTranslation(src.item, view.index, src.title));
+  press(buttons.sweep, () => { const d = DocBrowser.documents(caseData).find(x => x.doc === src.item); if (d) openDocSweep(d.ref); });
   press(buttons.readAloud, () => { const pg = src.pages[view.index]; readAloud(pg.textExtract || pg.rawText || "", buttons.readAloud); });
   buttons.close.addEventListener("click", () => closeViewer());
 

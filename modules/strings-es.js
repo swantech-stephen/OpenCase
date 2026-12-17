@@ -1520,7 +1520,12 @@
     "Split testimony into facts": "Dividir el testimonio en hechos",
     "Suggest connections": "Sugerir conexiones",
     "Discovery responses": "Respuestas de descubrimiento",
-    "Drafting documents": "Redactar documentos"
+    "Drafting documents": "Redactar documentos",
+    "Sweep this document: every page read by subagents": "Revisar todo este documento: subagentes leen cada página",
+    "Sweep a long document": "Revisar un documento largo",
+    "What to look for": "Qué buscar",
+    "Sweep": "Revisar",
+    "Add to chronology": "Agregar a la cronología"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
