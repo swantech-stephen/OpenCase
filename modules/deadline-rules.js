@@ -282,6 +282,10 @@
     const errata = typeof module === "object" && module.exports ? require("./depo-errata") : self.DepoErrata;
     if (errata) errata.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The time to object to their subpoenas (their-subpoenas.js, #656)
+    const theirSubs = typeof module === "object" && module.exports ? require("./their-subpoenas") : self.TheirSubpoenas;
+    if (theirSubs && Array.isArray(caseData.theirSubpoenas) && caseData.theirSubpoenas.length) theirSubs.deadlineEntries(caseData, { today, law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
