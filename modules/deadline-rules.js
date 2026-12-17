@@ -449,6 +449,10 @@
     const repo = typeof module === "object" && module.exports ? require("./repossession") : self.Repossession;
     if (repo && caseData.repossession && typeof caseData.repossession === "object") repo.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Tenant repair requests (tenant-repairs.js, #805)
+    const repairs = typeof module === "object" && module.exports ? require("./tenant-repairs") : self.TenantRepairs;
+    if (repairs && caseData.tenantRepairs && typeof caseData.tenantRepairs === "object") repairs.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
