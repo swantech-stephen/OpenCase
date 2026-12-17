@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Licensing board complaint: ask for an update after 60 days without word (board-complaint.js)
+    const boardComplaint = typeof module === "object" && module.exports ? require("./board-complaint") : self.BoardComplaint;
+    if (boardComplaint && caseData.boardComplaint && typeof caseData.boardComplaint === "object") boardComplaint.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Payday or title loan: the last day to stop the next bank pull (payday-loan.js)
     const paydayLoan = typeof module === "object" && module.exports ? require("./payday-loan") : self.PaydayLoan;
     if (paydayLoan && caseData.paydayLoan && typeof caseData.paydayLoan === "object") paydayLoan.deadlineEntries(caseData, { today }).forEach(e => push(e));
