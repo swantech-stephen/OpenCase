@@ -462,6 +462,7 @@
 @import "./styles/verdict-form.css";
 @import "./styles/eviction.css";
 @import "./styles/constitutional-notice.css";
+@import "./styles/interpleader.css";
 @import "./styles/fee-motion.css";
 @import "./styles/jury-demand.css";
 @import "./styles/their-subpoenas.css";

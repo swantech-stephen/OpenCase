@@ -1,0 +1,12 @@
+/* Money several people claim: interpleader (#698) */
+.interpleader .ip-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.interpleader .ip-fields label { display: grid; gap: 4px; }
+.interpleader .ip-fields .ip-check { display: flex; gap: 8px; align-items: center; align-self: end; }
+.interpleader .ip-claimants { padding-left: 20px; }
+.interpleader .ip-claimants li { margin: 4px 0; }
+.interpleader .ip-claimants .btn { margin-left: 6px; padding: 0 8px; }
+.interpleader .ip-add { display: grid; grid-template-columns: minmax(0, 1fr) 60px 100px minmax(0, 1.4fr) auto auto; gap: 6px; margin: 6px 0; align-items: center; }
+.interpleader .ip-me { display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+.interpleader .ip-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.interpleader .ip-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .interpleader .ip-fields, .interpleader .ip-add { grid-template-columns: 1fr; } }
