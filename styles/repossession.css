@@ -1,0 +1,13 @@
+/* Car repossession (#804) */
+.repossession .rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.repossession .rp-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.repossession .rp-wide { grid-column: span 2; }
+.repossession .rp-check { flex-direction: row !important; align-items: center; }
+.repossession .rp-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.repossession .rp-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.repossession .rp-list { margin: 0; padding-left: 1.1rem; }
+.repossession .rp-list li { margin: 0.2rem 0; }
+.repossession .rp-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.repossession .rp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.repossession .rp-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .repossession .rp-wide { grid-column: auto; } }

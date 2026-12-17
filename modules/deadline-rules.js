@@ -445,6 +445,10 @@
     const billing = typeof module === "object" && module.exports ? require("./billing-dispute") : self.BillingDispute;
     if (billing && Array.isArray(caseData.billingDisputes)) billing.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Car repossession: the sale and the deficiency explanation (repossession.js, #804)
+    const repo = typeof module === "object" && module.exports ? require("./repossession") : self.Repossession;
+    if (repo && caseData.repossession && typeof caseData.repossession === "object") repo.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
