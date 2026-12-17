@@ -253,6 +253,8 @@
     "Object within 14 days, one finding at a time, or consent to the magistrate judge": "Objete dentro de 14 días, una conclusión a la vez, o consienta al juez magistrado",
     "Protect my money from garnishment": "Proteger mi dinero del embargo",
     "Claim benefits, support and part of wages as exempt before the deadline": "Reclame beneficios, manutención y parte del salario como exentos antes de la fecha límite",
+    "Ask for a volunteer lawyer": "Pedir un abogado voluntario",
+    "Places to try, who you contacted, and a motion asking the court to appoint counsel": "Lugares a los que acudir, a quién contactó y una moción pidiendo al tribunal que nombre un abogado",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
