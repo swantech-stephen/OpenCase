@@ -247,6 +247,8 @@
     "Notice to the attorney general when you argue a statute is unconstitutional": "Aviso al fiscal general cuando alega que una ley es inconstitucional",
     "Money several people claim": "Dinero que reclaman varias personas",
     "Interpleader: deposit a disputed fund with the court, or claim your share of one": "Interpelación: deposite en el tribunal un fondo en disputa, o reclame su parte",
+    "The court won't act": "El tribunal no actúa",
+    "A motion left undecided, or a clerk or official who won't act: ask for a ruling, then mandamus": "Una moción sin decidir, o un secretario o funcionario que no actúa: pida un fallo y luego un mandamus",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

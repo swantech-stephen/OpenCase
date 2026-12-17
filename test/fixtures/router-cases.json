@@ -158,6 +158,7 @@
   {"text": "my landlord filed a dispossessory against me for back rent, how do I answer the eviction", "tools": ["eviction_defense"]},
   {"text": "my brief argues the statute is unconstitutional, do I have to notify the attorney general", "tools": ["constitutional_notice"]},
   {"text": "two people both claim the life insurance money, can the insurer interplead it into the court registry", "tools": ["interpleader"]},
+  {"text": "the judge still has not ruled on my motion after eight months, can I petition for a writ of mandamus", "tools": ["writ_petition"]},
   {"text": "I can't afford a court reporter for a full deposition, can I send written questions to the bank's records custodian", "tools": ["written_deposition"]},
   {"text": "we won and I want to ask for litigation expenses because they acted in bad faith", "tools": ["draft_fee_motion"]},
   {"text": "the defense wants me to go to an independent medical examination with their doctor", "tools": ["plan_medical_exam"]},
