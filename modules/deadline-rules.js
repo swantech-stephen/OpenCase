@@ -629,6 +629,9 @@
     // Property tax appeal: the appeal period printed on the notice, and the hearing (property-tax.js)
     const propertyTax = typeof module === "object" && module.exports ? require("./property-tax") : self.PropertyTax;
     if (propertyTax && caseData.propertyTax && typeof caseData.propertyTax === "object") propertyTax.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
+    const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
+    if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Your health records: the 30-day answer date (one extension) and the OCR complaint window (health-records-access.js)
     const healthRecords = typeof module === "object" && module.exports ? require("./health-records-access") : self.HealthRecordsAccess;
     if (healthRecords && caseData.healthRecordsAccess && typeof caseData.healthRecordsAccess === "object") healthRecords.deadlineEntries(caseData, { today }).forEach(e => push(e));

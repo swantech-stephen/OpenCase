@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const C = require("../modules/code-enforcement");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("the notice, violations, validation and photos", () => {
+  const c = {};
+  assert.ok(C.set(c, { fixBy: "Dec 1" }).error);
+  C.set(c, { agency: "City of Elm Code Enforcement", caseNo: "CE-26-104", noticeOn: "2026-11-01", fixBy: "2026-11-30", appealBy: "2026-11-15", finePerDay: "50" });
+  assert.ok(C.addItem(c, { code: "12-3" }).error);
+  assert.ok(C.addItem(c, { what: "Grass", status: "maybe" }).error);
+  const g = C.addItem(c, { what: "Tall grass", code: "Sec. 12-3" }).item;
+  const v = C.addItem(c, { what: "Junk vehicle", status: "disputed" }).item;
+  assert.deepStrictEqual([g.id, v.id], ["V1", "V2"]);
+  assert.ok(C.updateItem(c, "V1", { what: "" }).error);
+  assert.ok(C.attachPhotos(c, "V1", "during", ["u1"]).error);
+  C.attachPhotos(c, "V1", "before", ["u1", "u1"]);
+  assert.deepStrictEqual(C.read(c).items[0].before, ["u1"]);
+  const fixed = C.updateItem(c, "V1", { status: "fixed" }).item;
+  assert.ok(fixed.fixedOn, "fixing sets today's date when none is given");
+  assert.ok(C.removeItem(c, "V9").error);
+  assert.strictEqual(C.tagOf(g), "code-V1");
+});
+
+test("fines, warnings and deadlines", () => {
+  const c = {};
+  C.set(c, { caseNo: "CE-1", noticeOn: "2026-11-01", fixBy: "2026-11-30", appealBy: "2026-12-20", finePerDay: "50", hearingOn: "2027-01-10" });
+  C.addItem(c, { what: "Tall grass" });
+  C.addItem(c, { what: "Shed", status: "disputed" });
+  let F = C.fines(c, { today: "2026-12-17" });
+  assert.deepStrictEqual([F.from, F.days, F.total, F.running], ["2026-12-01", 17, 85000, true]);
+  assert.strictEqual(C.fines(c, { today: "2026-11-20" }).total, 0);
+  const W = C.warnings(c, { today: "2026-12-17" });
+  assert.ok(W.some(w => w.startsWith("Appeal or ask for a hearing by 2026-12-20 (3 days left)")));
+  assert.ok(W.some(w => w.includes("fix-by date 2026-11-30 has passed")));
+  assert.ok(W.some(w => w.includes("$850.00 so far")));
+  assert.ok(W.some(w => w.startsWith("Shed: say why")));
+  assert.ok(W.pop().includes("not legal advice"));
+  const listed = DeadlineRules.list(c, { now: new Date("2026-12-17T12:00:00Z") }).filter(e => e.kind === "code-enforcement");
+  assert.deepStrictEqual(listed.map(e => e.id).sort(), ["cde-appeal", "cde-fix", "cde-hearing"]);
+  C.set(c, { extendedTo: "2026-12-31" });
+  assert.strictEqual(C.fines(c, { today: "2026-12-17" }).total, 0, "an extension moves when fines start");
+  assert.strictEqual(C.deadlineEntries(c, { today: "2026-12-17" }).find(e => e.id === "cde-fix").due, "2026-12-31");
+  C.updateItem(c, "V1", { status: "fixed", fixedOn: "2027-01-05" });
+  F = C.fines(c, { today: "2027-01-20" });
+  assert.strictEqual(F.days, 20, "a disputed item keeps fines counting until the office decides");
+  C.updateItem(c, "V2", { status: "fixed", fixedOn: "2027-01-05" });
+  assert.strictEqual(C.fines(c, { today: "2027-01-20" }).days, 4, "once everything is fixed, fines stop the day of the last fix");
+  C.updateItem(c, "V2", { status: "disputed" });
+  const W2 = C.warnings(c, { today: "2027-01-02" });
+  assert.ok(W2.some(w => w.startsWith('Tall grass: add an "after" photo')));
+  assert.ok(W2.some(w => w.startsWith("Everything is fixed or disputed")));
+  C.set(c, { resolvedOn: "2027-01-12" });
+  assert.deepStrictEqual(C.deadlineEntries(c), []);
+});
+
+test("drafts", () => {
+  const c = {};
+  C.set(c, { agency: "City of Elm", caseNo: "CE-1", address: "10 Elm St", noticeOn: "2026-11-01", fixBy: "2026-11-30", appealBy: "2026-11-15" });
+  C.addItem(c, { what: "Tall grass", code: "12-3", status: "fixed", fixedOn: "2026-11-20" });
+  C.addItem(c, { what: "Shed", status: "disputed", why: "Permit 2025-044 issued" });
+  C.addItem(c, { what: "Fence <b>", status: "open" });
+  C.attachPhotos(c, "V1", "after", ["u9"]);
+  const ext = C.extensionHtml(c, { name: "Pat Doe", today: "2026-11-25", until: "2026-12-31", reason: "the contractor is booked" });
+  assert.ok(ext.includes("until December 31, 2026") && ext.includes("Fence &lt;b&gt;") && ext.includes("Already fixed"));
+  const ap = C.appealHtml(c, { today: "2026-11-10" });
+  assert.ok(ap.includes("Permit 2025-044") && ap.includes("November 15, 2026"));
+  const comp = C.complianceHtml(c, { today: "2026-11-25", label: u => (u === "u9" ? "Ex. 4" : u) });
+  assert.ok(comp.includes("fixed November 20, 2026") && comp.includes("after: Ex. 4") && comp.includes("re-inspect"));
+});

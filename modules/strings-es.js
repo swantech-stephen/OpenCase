@@ -351,6 +351,8 @@
     "HOA dispute": "Disputa con la asociación de propietarios (HOA)",
     "Property tax appeal": "Apelación del impuesto sobre la propiedad",
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
+    "Code enforcement notice": "Aviso de infracción del código municipal",
+    "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
     "Violation notices, fines, assessments and liens from an HOA": "Avisos de infracción, multas, cuotas y gravámenes de una HOA",
     "Draft a records request": "Redactar una solicitud de registros",
     "Draft hearing request": "Redactar solicitud de audiencia",
