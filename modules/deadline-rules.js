@@ -310,6 +310,10 @@
     const actLaw = str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US";
     if (activity && (actLaw === "GA" || (caseData.caseActivity && caseData.caseActivity.dismissedOn))) activity.deadlineEntries(caseData, { law: actLaw, today }).forEach(e => push(e));
 
+    // Cross, redirect and recross questions for a deposition upon written questions (written-depo.js, #671)
+    const writtenDepo = typeof module === "object" && module.exports ? require("./written-depo") : self.WrittenDepo;
+    if (writtenDepo && Array.isArray(caseData.writtenDepos) && caseData.writtenDepos.length) writtenDepo.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {

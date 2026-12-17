@@ -1,0 +1,12 @@
+/* Deposition by written questions (#671) */
+.written-depo .wd-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.written-depo .wd-item > details, .written-depo .wd-answers { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); }
+.written-depo summary { cursor: pointer; }
+.written-depo label { display: grid; gap: 4px; margin: 6px 0; }
+.written-depo .wd-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.written-depo .wd-check { display: flex; gap: 6px; align-items: center; }
+.written-depo .wd-dates { font-weight: 600; margin: 4px 0; }
+.written-depo .wd-actions, .written-depo .wd-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.written-depo .wd-actions .wd-pick { flex: 1; min-width: 12em; margin: 0; }
+.written-depo .wd-add input[data-wd-new] { flex: 1; min-width: 12em; }
+@media (max-width: 640px) { .written-depo .wd-fields { grid-template-columns: 1fr; } }

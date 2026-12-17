@@ -216,6 +216,8 @@
     "Jury demand": "Solicitud de jurado",
     "Fees and expenses after judgment": "Honorarios y gastos después de la sentencia",
     "Medical exam": "Examen médico",
+    "Deposition by written questions": "Deposición por preguntas escritas",
+    "Questions a court reporter asks for you, at a fraction of the cost; good for records": "Preguntas que un taquígrafo hace por usted, a una fracción del costo; útil para registros",
     "Federal court: removal or remand": "Tribunal federal: traslado o devolución",
     "Keep the case moving": "Mantener el caso en marcha",
     "Warnings before an inactive case is dismissed, and renewing after a dismissal": "Avisos antes de que se desestime un caso inactivo, y cómo renovarlo después",
