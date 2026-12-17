@@ -285,6 +285,8 @@
     "Questions during deliberations, answers and objections": "Preguntas durante las deliberaciones, respuestas y objeciones",
     "Trial errors for a new trial or appeal": "Errores del juicio para un nuevo juicio o apelación",
     "Preserved errors in one list, sent to a new trial motion": "Errores preservados en una lista, enviados a una moción de nuevo juicio",
+    "Respond to their summary judgment": "Responder a su moción de juicio sumario",
+    "Admit or deny each of their facts with a record cite": "Admita o niegue cada uno de sus hechos con una cita al expediente",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

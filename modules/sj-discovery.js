@@ -139,7 +139,7 @@
     if (!due) return [];
     const v = state(caseData);
     return [{ id: "sj-response", type: "court", kind: "response", title: "Respond to their motion for summary judgment", due, rule: isGA(law) && !v.responseDue ? "Uniform Superior Court Rule 6.2" : "",
-      steps: ["Respond on the merits where you can.", `Attach the declaration for more discovery (${rule(law)}).`], servedOn: v.motionServedOn, method: "", count: 1, done: !!v.filedOn }];
+      steps: ["Respond on the merits where you can: answer each of their numbered facts with a record cite.", ...(v.facts.length ? [`Attach the declaration for more discovery (${rule(law)}).`] : [])], servedOn: v.motionServedOn, method: "", count: 1, done: !!v.filedOn }];
   }
 
   return { KINDS, OUTCOMES, ourRequests, state, set, addFact, setFact, removeFact, responseDue, rule, warnings, declarationHtml, responseHtml, deadlineEntries };
