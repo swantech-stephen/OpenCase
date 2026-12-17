@@ -397,6 +397,10 @@
       pretrialDisc.deadlineEntries(caseData, { today, law: pdJur }).forEach(e => push(e));
     }
 
+    // Disputing a debt in writing after the collector's first notice (debt-defense.js, #775)
+    const debtDef = typeof module === "object" && module.exports ? require("./debt-defense") : self.DebtDefense;
+    if (debtDef && caseData.debtCase && typeof caseData.debtCase === "object") debtDef.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

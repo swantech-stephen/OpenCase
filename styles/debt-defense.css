@@ -1,0 +1,15 @@
+/* Sued over a debt (#775) */
+.debt-defense .debt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 12px; margin: 8px 0; }
+.debt-defense .debt-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.debt-defense .debt-grid label.debt-check, .debt-defense .debt-papers label { flex-direction: row; align-items: center; gap: 8px; }
+.debt-defense .debt-papers { display: grid; gap: 4px; }
+.debt-defense .debt-h { font-size: 1rem; margin: 14px 0 6px; }
+.debt-defense .debt-late { color: var(--danger); }
+.debt-defense .debt-maybe { color: var(--warning); }
+.debt-defense .debt-in-time { color: var(--text); }
+.debt-defense .debt-def { margin: 4px 0; }
+.debt-defense .debt-steps { list-style: none; padding: 0; margin: 0; }
+.debt-defense .debt-steps li { padding: 2px 0; color: var(--text-muted); }
+.debt-defense .debt-steps li.is-done { color: var(--text); }
+.debt-defense .debt-warn p { margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--warning-border); background: var(--surface-2); border-radius: var(--radius); }
+.debt-defense .debt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
