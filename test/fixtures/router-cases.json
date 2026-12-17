@@ -190,5 +190,6 @@
   {"text": "we lost the trial, what errors did the judge make that I can raise in a motion for new trial?", "tools": ["trial_errors"]},
   {"text": "They moved for summary judgment, help me respond to their statement of undisputed facts", "tools": ["respond_summary_judgment"]},
   {"text": "their lawyer told the jury about my insurance, can I ask for a mistrial?", "tools": ["mistrial"]},
-  {"text": "the jury only gave me half my medical bills, can I ask the judge to increase the award?", "tools": ["verdict_amount"]}
+  {"text": "the jury only gave me half my medical bills, can I ask the judge to increase the award?", "tools": ["verdict_amount"]},
+  {"text": "the final judgment misspelled my name and has the wrong case number, how do I get the typo fixed?", "tools": ["clerical_correction"]}
 ]
