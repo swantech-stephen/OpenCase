@@ -644,6 +644,9 @@
     // Life insurance claim: deadlines (life-insurance.js)
     const lifeInsuranceMod = typeof module === "object" && module.exports ? require("./life-insurance") : self.LifeInsurance;
     if (lifeInsuranceMod && caseData.lifeInsurance && typeof caseData.lifeInsurance === "object") lifeInsuranceMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Getting out of a timeshare: deadlines (timeshare.js)
+    const timeshareMod = typeof module === "object" && module.exports ? require("./timeshare") : self.Timeshare;
+    if (timeshareMod && caseData.timeshare && typeof caseData.timeshare === "object") timeshareMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
