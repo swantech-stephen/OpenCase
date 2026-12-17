@@ -6,6 +6,7 @@
 .pleading-paper .toa-text { flex: 0 1 auto; }
 .pleading-paper .toa-dots { flex: 1 1 auto; border-bottom: 1px dotted currentColor; min-width: 24px; transform: translateY(-4px); }
 .pleading-paper .toa-page { flex: 0 0 auto; }
+.pleading-paper .toa-missing .toa-text { color: var(--danger); }
 .pleading-paper .toa-level-2 { padding-left: 0.5in; }
 .pleading-paper .toa-level-3, .pleading-paper .toa-level-4 { padding-left: 1in; }
 .pleading-paper .toa-note { font-family: var(--font-ui); font-size: 10pt; line-height: 1.4; color: var(--warning); background: var(--warning-bg); border-radius: var(--radius); padding: 4px 8px; margin-top: 12pt; }
