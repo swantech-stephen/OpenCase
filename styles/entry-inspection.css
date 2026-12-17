@@ -1,0 +1,15 @@
+/* Inspect a place or thing (#766) */
+.entry-inspection { display: grid; gap: 8px; max-width: 780px; }
+.entry-inspection .ei-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.entry-inspection .ei-item details { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+.entry-inspection .ei-item summary { cursor: pointer; }
+.entry-inspection .ei-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 8px 0; }
+.entry-inspection label { display: grid; gap: 4px; }
+.entry-inspection .ei-check { display: flex; gap: 6px; align-items: center; }
+.entry-inspection fieldset { border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 4px 14px; grid-column: 1 / -1; }
+.entry-inspection .ei-status { font-weight: 600; }
+.entry-inspection .ei-overdue, .entry-inspection .ei-objected { color: var(--danger, #b42318); }
+.entry-inspection .ei-agreed, .entry-inspection .ei-done { color: var(--success, #067647); }
+.entry-inspection .ei-warn p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
+.entry-inspection .ei-buttons, .entry-inspection .ei-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.entry-inspection .ei-add .field-input { flex: 1; min-width: 220px; }
