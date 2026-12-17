@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my dad's life insurance company denied the death benefit saying he lied on the application, how do I appeal", "tools": ["life_insurance"]},
+  {"text": "life insurance claim filed two months ago and they still haven't paid me as beneficiary", "tools": ["life_insurance"]},
   {"text": "I need to break my lease early because I got PCS orders, how much notice do I give", "tools": ["lease_break"]},
   {"text": "landlord wants me to pay rent for the rest of the lease after I moved out early, don't they have to re-rent it", "tools": ["lease_break"]},
   {"text": "the insurance company totaled my car and the total loss offer is way below what comparable cars sell for", "tools": ["total_loss"]},

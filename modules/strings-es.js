@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Life insurance claim": "Reclamo de seguro de vida",
+    "A delayed or denied claim as the beneficiary: the file, the appeal, a complaint": "Un reclamo demorado o negado como beneficiario: el expediente, la apelaci\u00f3n, una queja",
     "Breaking a lease early": "Terminar un contrato de alquiler antes de tiempo",
     "Notice, protected reasons, the early fee, and the landlord's duty to re-rent": "Aviso, motivos protegidos, la penalidad y el deber del arrendador de volver a alquilar",
     "Total-loss offer": "Oferta por p\u00e9rdida total",
