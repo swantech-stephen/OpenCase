@@ -174,6 +174,8 @@
     "How to get past HIPAA": "Cómo cumplir con HIPAA",
     "Draft the papers": "Redactar los documentos",
     "Ask the court to stop something now": "Pedir al tribunal que detenga algo ya",
+    "Reply to their response": "Réplica a su respuesta",
+    "Draft the reply": "Redactar la réplica",
     "Temporary restraining order or preliminary injunction": "Orden de restricción temporal o medida cautelar",
     "Ask to set aside the default": "Pedir que se anule la rebeldía",
     "Ask for sanctions": "Pedir sanciones",

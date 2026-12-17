@@ -274,6 +274,10 @@
     const emergency = typeof module === "object" && module.exports ? require("./emergency-relief") : self.EmergencyRelief;
     if (emergency && caseData.emergencyRelief) emergency.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
 
+    // Our reply to their response, on the days the user entered (reply-brief.js, #647)
+    const replyBrief = typeof module === "object" && module.exports ? require("./reply-brief") : self.ReplyBrief;
+    if (replyBrief && Array.isArray(caseData.replyBriefs) && caseData.replyBriefs.length) replyBrief.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
