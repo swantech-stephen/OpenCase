@@ -16,6 +16,7 @@ window.openDepositions = async function openDepositions() {
         const ls = Depositions.lines(ex);
         const span = ls.length ? `pages ${ls[0].page}–${ls[ls.length - 1].page}, ${ls.length} lines` : "no numbered lines found in its text";
         return `<li><strong>${esc(ex.id)}</strong> ${esc(ex.deposition.witness)}${ex.deposition.date ? `, ${esc(DiscoveryResponse.formatDate(ex.deposition.date) || ex.deposition.date)}` : ""} <span class="muted">(${span})</span>
+          <button type="button" class="btn-action" data-errata="${esc(ex.id)}">Errata</button>
           <button type="button" class="btn-action" data-unmark="${esc(ex.id)}" aria-label="Unmark ${esc(ex.id)}">✕</button></li>`;
       }).join("")}</ul>` : `<p class="muted">No transcripts yet. Upload the transcript as evidence, then mark it here.</p>`}
       ${plain.length ? `<div class="depo-mark">
@@ -73,6 +74,7 @@ window.openDepositions = async function openDepositions() {
       preview();
       return;
     }
+    if (btn.dataset.errata) { openDepoErrata(btn.dataset.errata); return; }
     if (btn.hasAttribute("data-mark")) {
       const ex = CaseDocs.exhibits(caseData).find(e => e.id === wrap.querySelector("[data-mark-exhibit]").value);
       const witness = wrap.querySelector("[data-mark-witness]").value.trim();

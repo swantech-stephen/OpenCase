@@ -278,6 +278,10 @@
     const replyBrief = typeof module === "object" && module.exports ? require("./reply-brief") : self.ReplyBrief;
     if (replyBrief && Array.isArray(caseData.replyBriefs) && caseData.replyBriefs.length) replyBrief.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The witness's errata review period after a deposition (depo-errata.js, #657)
+    const errata = typeof module === "object" && module.exports ? require("./depo-errata") : self.DepoErrata;
+    if (errata) errata.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
