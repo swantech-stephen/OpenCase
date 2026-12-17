@@ -101,7 +101,7 @@
     else if (t.what === "bag-damaged" || t.what === "bag-delayed") out.push("Domestic bag claims follow the airline's contract of carriage; some require damage claims within 24 hours. Check it and file in writing.");
     if (d.refundBy) out.push(`Refund requested ${longDate(t.refundAskedOn)}: it's due by about ${longDate(d.refundBy)} (${t.paidBy === "card" ? "7 business days for card purchases" : "20 days"}).${d.refundBy < today ? " That date has passed." : ""}`);
     if (d.refundBy && d.refundBy < today && !t.complaintOn) out.push("The refund is late. File a complaint with the US Department of Transportation (transportation.gov/airconsumer); airlines must answer.");
-    if (t.paidBy === "card" && d.refundBy && d.refundBy < today && !t.cardDisputeOn) out.push("You paid by card: a card dispute (chargeback) is another path for a refund that isn't coming. Use Card billing errors and chargebacks.");
+    if (t.paidBy === "card" && d.refundBy && d.refundBy < today && !t.cardDisputeOn) out.push("You paid by card: a card dispute (chargeback) is another path for a refund that isn't coming. Use Card billing dispute.");
     if (t.expenses) out.push(`Keep receipts for the ${money(t.expenses)} in expenses; ask the airline to reimburse what its customer service plan covers.`);
     return out;
   }

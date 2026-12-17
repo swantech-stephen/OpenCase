@@ -521,6 +521,10 @@
     const specialEducation = typeof module === "object" && module.exports ? require("./special-education") : self.SpecialEducation;
     if (specialEducation && caseData.specialEducation && typeof caseData.specialEducation === "object") specialEducation.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Scam loss dispute windows (scam-loss.js, #845)
+    const scamLoss = typeof module === "object" && module.exports ? require("./scam-loss") : self.ScamLoss;
+    if (scamLoss && caseData.scamLoss && typeof caseData.scamLoss === "object") scamLoss.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

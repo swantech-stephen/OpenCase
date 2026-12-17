@@ -1,0 +1,15 @@
+/* Scam or fraud loss (#845) */
+.scam-loss > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.scam-loss .scm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.scam-loss .scm-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.scam-loss .scm-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.scam-loss .scm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.scam-loss .scm-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.scam-loss .scm-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.scam-loss h4 { margin: 1rem 0 0.4rem; }
+.scam-loss .scm-pays { list-style: none; margin: 0; padding: 0; }
+.scam-loss .scm-pays li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.scam-loss .scm-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.scam-loss .scm-mini { display: flex; flex-direction: column; flex: 1 1 9rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.scam-loss .scm-row-actions button { flex: 0 0 auto; }
+.scam-loss .scm-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }

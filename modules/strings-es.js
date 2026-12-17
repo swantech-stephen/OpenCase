@@ -395,6 +395,8 @@
     "Default, wage garnishment, tax offsets, options and private loan collection": "Incumplimiento, embargo de salario, retención de reembolsos, opciones y cobro de préstamos privados",
     "Special education": "Educación especial",
     "IEP and 504 requests, school deadlines, records and disputes for your child": "Solicitudes de IEP y 504, plazos escolares, expedientes y disputas para su hijo",
+    "Scam or fraud loss": "Pérdida por estafa o fraude",
+    "Lost money to a scam: what to do first for each payment, and the reports": "Perdió dinero en una estafa: qué hacer primero con cada pago y las denuncias",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

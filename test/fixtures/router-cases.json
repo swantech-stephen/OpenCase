@@ -235,5 +235,6 @@
   {"text": "my car got towed from my apartment parking lot and they want $400", "tools": ["towed_car"]},
   {"text": "the airline canceled my flight and only offered a voucher", "tools": ["airline_refund"]},
   {"text": "I got a notice they will garnish my wages for my defaulted student loans", "tools": ["student_loans"]},
-  {"text": "the school won't evaluate my son for an IEP even though he has ADHD", "tools": ["special_education"]}
+  {"text": "the school won't evaluate my son for an IEP even though he has ADHD", "tools": ["special_education"]},
+  {"text": "I got scammed and sent $2,000 on Zelle to someone pretending to be my bank", "tools": ["scam_loss"]}
 ]
