@@ -533,6 +533,10 @@
     const nursingHome = typeof module === "object" && module.exports ? require("./nursing-home") : self.NursingHome;
     if (nursingHome && caseData.nursingHome && typeof caseData.nursingHome === "object") nursingHome.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Takedown follow-ups (content-takedown.js, #847)
+    const contentTakedown = typeof module === "object" && module.exports ? require("./content-takedown") : self.ContentTakedown;
+    if (contentTakedown && caseData.contentTakedown && typeof caseData.contentTakedown === "object") contentTakedown.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
