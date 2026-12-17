@@ -605,6 +605,10 @@
     const paternity = typeof module === "object" && module.exports ? require("./paternity") : self.Paternity;
     if (paternity && caseData.paternity && typeof caseData.paternity === "object") paternity.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Prison grievance filings and answers (prison-grievance.js, #890)
+    const prisonGrievance = typeof module === "object" && module.exports ? require("./prison-grievance") : self.PrisonGrievance;
+    if (prisonGrievance && caseData.prisonGrievance && typeof caseData.prisonGrievance === "object") prisonGrievance.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
