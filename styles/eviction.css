@@ -1,0 +1,10 @@
+/* Being evicted: eviction (dispossessory) defense (#697) */
+.eviction .ev-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.eviction .ev-fields label { display: grid; gap: 4px; }
+.eviction .ev-due { font-weight: 600; border-left: 3px solid var(--danger); background: var(--danger-bg); padding: 6px 8px; margin: 6px 0; }
+.eviction .ev-defenses { display: grid; gap: 4px; margin: 6px 0; }
+.eviction .ev-defenses label { display: flex; gap: 8px; align-items: flex-start; }
+.eviction textarea { width: 100%; min-height: 64px; }
+.eviction .ev-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.eviction .ev-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .eviction .ev-fields { grid-template-columns: 1fr; } }

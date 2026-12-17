@@ -334,6 +334,9 @@
     // The window to file a third-party complaint without leave (other-claims.js, #692)
     const otherClaims = typeof module === "object" && module.exports ? require("./other-claims") : self.OtherClaims;
     if (otherClaims && caseData.otherClaims && typeof caseData.otherClaims === "object") otherClaims.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+    // Answering and appealing an eviction (eviction.js, #697)
+    const eviction = typeof module === "object" && module.exports ? require("./eviction") : self.Eviction;
+    if (eviction && caseData.eviction && typeof caseData.eviction === "object") eviction.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
