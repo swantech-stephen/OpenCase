@@ -1,0 +1,10 @@
+/* Medical and mental examinations (#659) */
+.medical-exam .me-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.medical-exam .me-item details { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); }
+.medical-exam .me-item summary { cursor: pointer; }
+.medical-exam .me-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.medical-exam .me-fields label { display: grid; gap: 4px; }
+.medical-exam .me-fields .me-check { display: flex; gap: 6px; align-items: center; }
+.medical-exam .me-actions, .medical-exam .me-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.medical-exam .me-add input { flex: 1; min-width: 12em; }
+@media (max-width: 640px) { .medical-exam .me-fields { grid-template-columns: 1fr; } }

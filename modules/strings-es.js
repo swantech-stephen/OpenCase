@@ -215,6 +215,8 @@
     "Their subpoenas": "Sus citaciones (subpoenas)",
     "Jury demand": "Solicitud de jurado",
     "Fees and expenses after judgment": "Honorarios y gastos después de la sentencia",
+    "Medical exam": "Examen médico",
+    "They want to examine you: set the conditions, or ask the court to limit it": "Quieren examinarle: fije las condiciones, o pida al tribunal que lo limite",
     "Ask for fees or litigation expenses for bad faith, before the time runs out": "Pida honorarios o gastos del litigio por mala fe, antes de que venza el plazo",
     "Ask for a jury in time, and which counts a jury decides": "Pida un jurado a tiempo, y qué cargos decide un jurado",
     "They subpoenaed your bank, job or doctor: object or ask to quash": "Citaron a su banco, trabajo o médico: objete o pida anularla",
