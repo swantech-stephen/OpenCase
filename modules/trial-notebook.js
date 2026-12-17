@@ -83,6 +83,10 @@
     }));
     witnessList(caseData).forEach(w => { if (!w.items.length) out.push({ section: "witnesses", text: `${w.person.name}: no outline yet` }); });
     exhibitList(caseData).forEach(x => { if (x.gaps.length) out.push({ section: "exhibits", text: `${x.label}: ${x.gaps.map(g => typeof g === "string" ? g : g.text || g.label || "").filter(Boolean).join(" ")}` }); });
+    const C = optional("ExhibitListCheck", "./exhibit-list-check");
+    let listGaps = [];
+    try { listGaps = C ? C.lines(caseData) : []; } catch { listGaps = []; }
+    listGaps.forEach(text => out.push({ section: "exhibits", text }));
     return out;
   }
 
