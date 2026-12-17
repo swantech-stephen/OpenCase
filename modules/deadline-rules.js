@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Class action settlements: claim, opt-out and objection deadlines and the hearing (class-settlements.js, #901)
+    const classSettlements = typeof module === "object" && module.exports ? require("./class-settlements") : self.ClassSettlements;
+    if (classSettlements && Array.isArray(caseData.classSettlements)) classSettlements.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Defamation: the time limit per statement and the retraction wait (defamation.js, #899)
     const defamation = typeof module === "object" && module.exports ? require("./defamation") : self.Defamation;
     if (defamation && caseData.defamation && typeof caseData.defamation === "object") defamation.deadlineEntries(caseData, { today }).forEach(e => push(e));
