@@ -218,5 +218,6 @@
   {"text": "my HOA fined me for my trash cans and now sent a lien letter for late fees", "tools": ["hoa_dispute"]},
   {"text": "I want to dispute a charge on my credit card for a sofa that was never delivered", "tools": ["billing_dispute"]},
   {"text": "my car was repossessed and sold at auction and now they say I owe a $9,000 deficiency", "tools": ["repossession"]},
-  {"text": "my landlord won't fix the leak and there is mold in the bathroom", "tools": ["tenant_repairs"]}
+  {"text": "my landlord won't fix the leak and there is mold in the bathroom", "tools": ["tenant_repairs"]},
+  {"text": "how do I get my old arrest expunged so it stops showing up on background checks", "tools": ["record_restriction"]}
 ]

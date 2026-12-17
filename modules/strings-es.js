@@ -361,6 +361,8 @@
     "Draft: dispute the deficiency": "Redactar: disputar el saldo deficitario",
     "Repairs for a tenant": "Reparaciones para inquilinos",
     "Leaks, mold, no heat: requests, photos, an inspection and letters": "Goteras, moho, sin calefacción: solicitudes, fotos, una inspección y cartas",
+    "Clear a record": "Limpiar un antecedente",
+    "Restrict, seal or expunge an arrest or conviction": "Restringir, sellar o borrar un arresto o una condena",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

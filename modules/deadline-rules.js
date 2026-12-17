@@ -453,6 +453,10 @@
     const repairs = typeof module === "object" && module.exports ? require("./tenant-repairs") : self.TenantRepairs;
     if (repairs && caseData.tenantRepairs && typeof caseData.tenantRepairs === "object") repairs.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Clearing a record: background check disputes and waiting periods (record-restriction.js, #807)
+    const recordClear = typeof module === "object" && module.exports ? require("./record-restriction") : self.RecordRestriction;
+    if (recordClear && caseData.recordRestriction && typeof caseData.recordRestriction === "object") recordClear.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

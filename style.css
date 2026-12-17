@@ -513,6 +513,7 @@
 @import "./styles/billing-dispute.css";
 @import "./styles/repossession.css";
 @import "./styles/tenant-repairs.css";
+@import "./styles/record-restriction.css";
 @import "./styles/fee-motion.css";
 @import "./styles/jury-demand.css";
 @import "./styles/their-subpoenas.css";
