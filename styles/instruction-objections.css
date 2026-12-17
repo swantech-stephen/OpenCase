@@ -1,0 +1,22 @@
+/* Objections to the jury charge (#735) */
+.instruction-objections h4 { margin: 12px 0 4px; }
+.instruction-objections .io-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.instruction-objections label { display: grid; gap: 4px; }
+.instruction-objections .io-check { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.instruction-objections .io-done { color: var(--text-muted, var(--text)); }
+.instruction-objections .io-card { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.instruction-objections .io-card textarea { min-height: 48px; }
+.instruction-objections .io-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.instruction-objections .io-head input { flex: 1; min-width: 0; }
+.instruction-objections .io-chip { flex: none; font-size: 0.8em; border: 1px solid var(--border); border-radius: var(--radius); padding: 1px 6px; }
+.instruction-objections .io-preserved, .instruction-objections .io-ok { border-color: var(--success, var(--border)); }
+.instruction-objections .io-needs-objection, .instruction-objections .io-late, .instruction-objections .io-not-on-record { border-color: var(--warning, var(--border)); }
+.instruction-objections .io-flags { margin: 0; padding-left: 18px; color: var(--warning-text, var(--text)); }
+.instruction-objections [data-io-remove] { justify-self: end; }
+.instruction-objections .io-add { display: flex; gap: 6px; margin: 6px 0; }
+.instruction-objections .io-add input { flex: 1; min-width: 0; }
+.instruction-objections .io-script { white-space: pre-wrap; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; font-family: inherit; margin: 0; }
+.instruction-objections .io-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.instruction-objections .io-warn p { margin: 4px 0; }
+.instruction-objections .io-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) { .instruction-objections .io-row { grid-template-columns: 1fr; } }

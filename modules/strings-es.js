@@ -277,6 +277,8 @@
     "Objection rulings, and offers of proof when the judge keeps your evidence out": "Decisiones sobre objeciones, y ofertas de prueba cuando el juez excluye su evidencia",
     "Judgment as a matter of law": "Sentencia como cuestión de derecho",
     "Directed verdict when they rest; renew it after the verdict": "Veredicto dirigido cuando terminen su prueba; renovarlo después del veredicto",
+    "Objections to the jury charge": "Objeciones a las instrucciones al jurado",
+    "Refused requests and objections, on the record": "Solicitudes rechazadas y objeciones, en el expediente",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
