@@ -20,3 +20,32 @@ test("airline refund: status, warnings, drafts and agent tool", async ({ page })
   expect(r.result.trip.fare).toBe(25000);
   expect(r.result.drafted).toBe("Complaint to the Department of Transportation");
 });
+
+test("airline refund: an itemized claim for a delayed bag (#945)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); AirlineRefund.set(caseData, { airline: "SkyCo", flight: "SK 12", what: "bag-delayed", international: "yes", delayHours: 30 }); openAirlineRefund(); });
+  const d = page.locator("dialog.app-dialog .airline-refund");
+  await d.getByLabel("File reference (from the bag report)").fill("ATLSK12345");
+  await d.getByLabel("File reference (from the bag report)").dispatchEvent("change");
+  await d.getByLabel("Checked bag fee paid").fill("35");
+  await d.getByLabel("Checked bag fee paid").dispatchEvent("change");
+  await d.getByLabel("Item", { exact: true }).fill("Toiletries");
+  await d.getByLabel("Item value").fill("42.50");
+  await d.getByLabel("Receipt").check();
+  await d.getByRole("button", { name: "Add item" }).click();
+  await d.getByLabel("Item", { exact: true }).fill("Interview suit");
+  await d.getByLabel("Item value").fill("300");
+  await d.getByRole("button", { name: "Add item" }).click();
+  await expect(d.locator(".fly-items tbody tr")).toHaveCount(2);
+  await expect(d.locator(".fly-bag-total")).toContainText("$377.50");
+  await expect(d.locator(".fly-warn")).toContainText("1,519 Special Drawing Rights");
+  await d.locator(".fly-bag").scrollIntoViewIfNeeded();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await d.getByRole("button", { name: "Remove Interview suit" }).click();
+  await expect(d.locator(".fly-bag-total")).toContainText("$77.50");
+  const r = await page.evaluate(async () => {
+    const out = await AgentTools.call("airline_refund", { add_bag_items: [{ label: "Phone charger", value: 25, kind: "interim", receipt: true }], draft: "bag" }, { claimEdit: () => null, fail: e => ({ error: e }) });
+    return { total: out.result.bag.total, drafted: out.result.drafted };
+  });
+  expect(r).toEqual({ total: 10250, drafted: "Checked bag claim" });
+});
