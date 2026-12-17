@@ -134,6 +134,7 @@
   {"text": "how many interrogatories do we have left counting subparts?", "tools": ["count_interrogatories"]},
   {"text": "they served their discovery responses late, did they waive their objections?", "tools": ["check_late_responses"]},
   {"text": "the judge ordered them to answer my interrogatories and they still have not, can I ask for sanctions?", "tools": ["draft_discovery_sanctions"]},
+  {"text": "they filed an opposition to my motion and I want to file a reply brief answering their points", "tools": ["draft_reply_brief"]},
   {"text": "my landlord locked me out and I need a temporary restraining order today", "tools": ["draft_emergency_motion"]},
   {"text": "the hospital will not release my medical records for the lawsuit without a HIPAA authorization", "tools": ["prepare_medical_records_request"]},
   {"text": "I missed the deadline to answer the complaint and now I am in default, what can I do?", "tools": ["draft_set_aside_default"]},

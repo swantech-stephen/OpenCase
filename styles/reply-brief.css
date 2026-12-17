@@ -1,0 +1,23 @@
+/* Reply to their response (#647) */
+#replyBriefBox { display: grid; gap: 12px; max-width: 900px; }
+#replyBriefBox .rb-intro { margin: 0; color: var(--text-muted); }
+#replyBriefBox .rb-start { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+#replyBriefBox .rb-start label, #replyBriefBox .rb-paste, #replyBriefBox .rb-ours > label { display: flex; flex-direction: column; gap: 2px; font-size: 0.9em; }
+#replyBriefBox .rb-past ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; }
+#replyBriefBox .rb-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#replyBriefBox .rb-due, #replyBriefBox .rb-limit { font-size: 0.85em; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+#replyBriefBox .rb-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+#replyBriefBox .rb-point { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); }
+#replyBriefBox .rb-point.rb-concede, #replyBriefBox .rb-point.rb-skip { opacity: 0.75; }
+@media (max-width: 720px) { #replyBriefBox .rb-point { grid-template-columns: 1fr; } }
+#replyBriefBox .rb-their p { margin: 4px 0 0; }
+#replyBriefBox .rb-cites { font-size: 0.85em; color: var(--text-muted); }
+#replyBriefBox .rb-ours { display: grid; gap: 6px; align-content: start; }
+#replyBriefBox .rb-decision { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.9em; }
+#replyBriefBox .rb-pick { border: 0; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 0.88em; }
+#replyBriefBox .rb-pick legend { font-weight: 600; }
+#replyBriefBox .rb-pick label { display: flex; gap: 6px; align-items: flex-start; }
+#replyBriefBox .rb-missing { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; background: var(--surface-2); }
+#replyBriefBox .rb-missing ul { margin: 4px 0 0; padding-left: 18px; }
+#replyBriefBox .rb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+#replyBriefBox .rb-actions label { display: flex; flex-direction: column; gap: 2px; font-size: 0.9em; }
