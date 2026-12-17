@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const D = require("../modules/disaster-aid");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("registration, decisions, validation and documents", () => {
+  const c = {};
+  assert.ok(D.set(c, { appliedOn: "Sept 3" }).error);
+  D.set(c, { registrationId: "123456789", disasterNo: "DR-4999", address: "12 Elm St", appliedOn: "2026-09-03" });
+  assert.ok(D.addDecision(c, { reason: "insurance" }).error, "a letter needs its date");
+  assert.ok(D.addDecision(c, { letterOn: "2026-10-01", reason: "weather" }).error);
+  const a = D.addDecision(c, { letterOn: "2026-10-01", reason: "insurance", amount: "0" }).decision;
+  const b = D.addDecision(c, { letterOn: "2026-11-20", reason: "damage", result: "partial", amount: "1,250.50" }).decision;
+  assert.deepStrictEqual([a.id, b.id, b.amount, a.result, a.program], ["D1", "D2", 125050, "ineligible", "housing"]);
+  assert.ok(D.updateDecision(c, "D9", {}).error);
+  assert.ok(D.updateDecision(c, "D1", { result: "maybe" }).error);
+  D.attachDocs(c, "D1", ["u1", "u1", "u2"]);
+  assert.deepStrictEqual(D.read(c).decisions[0].docs, ["u1", "u2"]);
+  assert.strictEqual(D.tagOf(a), "fema-D1");
+  assert.ok(D.removeDecision(c, "D9").error);
+});
+
+test("appeal dates, warnings, letters and deadlines", () => {
+  const c = {};
+  D.set(c, { registrationId: "123", disasterNo: "DR-1", appliedOn: "2026-09-03", insurer: "Acme Mutual", insuranceDecisionOn: "2026-11-01" });
+  D.addDecision(c, { letterOn: "2026-10-01", reason: "insurance" });
+  D.addDecision(c, { letterOn: "2026-11-20", reason: "damage", result: "partial" });
+  D.addDecision(c, { letterOn: "2026-11-25", reason: "occupancy", appealedOn: "2026-12-01" });
+  D.addDecision(c, { letterOn: "2026-11-25", result: "eligible", amount: "5000" });
+  const today = "2026-12-17";
+  const st = D.read(c).decisions.map(x => D.status(x, today));
+  assert.deepStrictEqual(st.map(s => s.kind), ["late", "open", "appealed", "none"]);
+  assert.deepStrictEqual([st[0].due, st[1].due, st[1].left], ["2026-11-30", "2027-01-19", 33]);
+  const W = D.warnings(c, { today });
+  assert.ok(W.some(w => w.startsWith("D2 (Not enough damage") && w.includes("33 days left")));
+  assert.ok(W.some(w => w.startsWith("D1: the 60 days to appeal ended 2026-11-30")));
+  assert.ok(W.some(w => w.startsWith("The insurance decision came 2026-11-01")));
+  assert.ok(W.some(w => w.startsWith("D2: add the documents")));
+  assert.ok(W.pop().includes("not legal advice"));
+  const html = D.appealHtml(c, "D1", { name: "Pat Doe", today, label: u => `Ex ${u}` });
+  assert.ok(html.includes("FEMA registration number 123") && html.includes("Acme Mutual") && html.includes("[The insurance settlement or denial letter]"));
+  D.attachDocs(c, "D1", ["u1"]);
+  assert.ok(D.appealHtml(c, "D1", { today, label: u => `Ex ${u}` }).includes("<li>Ex u1</li>"));
+  assert.strictEqual(D.appealHtml(c, "D9"), "");
+  assert.ok(D.fileRequestHtml(c, { today }).includes("Privacy Act"));
+  const listed = DeadlineRules.list(c, { now: new Date("2026-12-17T12:00:00Z") }).filter(e => e.kind === "disaster-aid");
+  assert.deepStrictEqual(listed.map(e => e.id).sort(), ["fema-appeal-D2", "fema-insurance"]);
+  D.set(c, { insuranceSentOn: "2026-12-10" });
+  assert.ok(!D.deadlineEntries(c, { today }).some(e => e.id === "fema-insurance"));
+});

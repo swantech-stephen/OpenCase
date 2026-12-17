@@ -1,0 +1,27 @@
+/* Disaster assistance (#958) */
+.disaster-aid h4 { margin: 1rem 0 0.4rem; }
+.disaster-aid h4.fema-first { margin-top: 0; }
+.disaster-aid .fema-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.disaster-aid .fema-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.disaster-aid .fema-grid label.fema-wide { grid-column: span 2; }
+.disaster-aid .fema-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.disaster-aid .fema-entry { padding: 0.6rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.disaster-aid .fema-entry.fema-open, .disaster-aid .fema-entry.fema-late { border-left: 4px solid var(--warning, #b7791f); }
+.disaster-aid .fema-entry.fema-appealed { border-left: 4px solid var(--success, #2f855a); }
+.disaster-aid .fema-entry.fema-none { border-left: 4px solid var(--accent, var(--border-strong)); }
+.disaster-aid .fema-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.disaster-aid .fema-add { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.6rem; }
+.disaster-aid .fema-add label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
+.disaster-aid .fema-head { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
+.disaster-aid .fema-badge { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.disaster-aid .fema-plain, .disaster-aid .fema-fix { margin: 0.4rem 0 0; font-size: 0.85rem; }
+.disaster-aid .fema-fix { color: var(--text-muted, var(--text)); }
+.disaster-aid .fema-docs [data-fema-remove] { margin-left: auto; }
+.disaster-aid .fema-empty { color: var(--text-muted, var(--text)); }
+.disaster-aid .fema-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.disaster-aid .fema-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.disaster-aid .fema-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.disaster-aid { container-type: inline-size; }
+@container (max-width: 520px) {
+  .disaster-aid .fema-grid label.fema-wide { grid-column: 1 / -1; }
+}
