@@ -343,6 +343,9 @@
     // Objections to a magistrate judge's report and recommendation (magistrate-objections.js, #709)
     const rr = typeof module === "object" && module.exports ? require("./magistrate-objections") : self.MagistrateObjections;
     if (rr && caseData.magistrateRR && typeof caseData.magistrateRR === "object") rr.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+    // The claim-of-exemption deadline from a garnishment notice (garnishment-exemptions.js, #714)
+    const gx = typeof module === "object" && module.exports ? require("./garnishment-exemptions") : self.GarnishmentExemptions;
+    if (gx && caseData.garnishment && typeof caseData.garnishment === "object") gx.deadlineEntries(caseData).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
