@@ -617,6 +617,10 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Unpaid invoices: the contract time limit and the demand (unpaid-invoice.js, #893)
+    const unpaidInvoice = typeof module === "object" && module.exports ? require("./unpaid-invoice") : self.UnpaidInvoice;
+    if (unpaidInvoice && caseData.unpaidInvoice && typeof caseData.unpaidInvoice === "object") unpaidInvoice.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

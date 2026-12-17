@@ -261,5 +261,6 @@
   {"text": "I need a DNA test to prove paternity for my son", "tools": ["paternity"]},
   {"text": "the jail denied my grievance about medical care and I want to appeal before suing", "tools": ["prison_grievance"]},
   {"text": "I slipped on a wet floor at the grocery store and broke my wrist", "tools": ["premises_injury"]},
-  {"text": "ask the app company for a copy of all the data it has on me under the CCPA", "tools": ["data_requests"]}
+  {"text": "ask the app company for a copy of all the data it has on me under the CCPA", "tools": ["data_requests"]},
+  {"text": "my client never paid my last three invoices for the website I built", "tools": ["unpaid_invoice"]}
 ]
