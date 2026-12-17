@@ -233,5 +233,6 @@
   {"text": "my license got suspended because I can't pay my traffic tickets", "tools": ["court_debt"]},
   {"text": "the power company says they will shut off my electricity next week", "tools": ["utility_shutoff"]},
   {"text": "my car got towed from my apartment parking lot and they want $400", "tools": ["towed_car"]},
-  {"text": "the airline canceled my flight and only offered a voucher", "tools": ["airline_refund"]}
+  {"text": "the airline canceled my flight and only offered a voucher", "tools": ["airline_refund"]},
+  {"text": "I got a notice they will garnish my wages for my defaulted student loans", "tools": ["student_loans"]}
 ]

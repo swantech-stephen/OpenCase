@@ -513,6 +513,10 @@
     const airlineRefund = typeof module === "object" && module.exports ? require("./airline-refund") : self.AirlineRefund;
     if (airlineRefund && caseData.airlineRefund && typeof caseData.airlineRefund === "object") airlineRefund.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Student loan garnishment hearing window and lawsuit answer (student-loans.js, #836)
+    const studentLoans = typeof module === "object" && module.exports ? require("./student-loans") : self.StudentLoans;
+    if (studentLoans && caseData.studentLoans && typeof caseData.studentLoans === "object") studentLoans.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

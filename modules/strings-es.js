@@ -391,6 +391,8 @@
     "Get it back, total the storage fees and dispute the tow": "Recuperarlo, sumar el almacenaje y disputar el remolque",
     "Airline refunds and delays": "Reembolsos y retrasos de aerolíneas",
     "Canceled or changed flight, bumped, or a lost bag: what the rules require": "Vuelo cancelado o cambiado, sobreventa o equipaje perdido: lo que exigen las reglas",
+    "Student loans": "Préstamos estudiantiles",
+    "Default, wage garnishment, tax offsets, options and private loan collection": "Incumplimiento, embargo de salario, retención de reembolsos, opciones y cobro de préstamos privados",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
