@@ -279,5 +279,7 @@
   {"text": "a subcontractor recorded a mechanics lien on my house even though I paid the general contractor in full", "tools": ["home_lien"]},
   {"text": "my bank closed my account without saying why and still has my paycheck money", "tools": ["bank_freeze"]},
   {"text": "a salesman came to my house and sold me a water filter yesterday, can I still cancel?", "tools": ["cooling_off"]},
-  {"text": "I signed a timeshare contract on vacation and want out", "tools": ["cooling_off"]}
+  {"text": "I signed a timeshare contract on vacation and want out", "tools": ["cooling_off"]},
+  {"text": "a payday lender keeps pulling money out of my checking account, how do I stop it?", "tools": ["payday_loan"]},
+  {"text": "I took a title loan on my car and they say they will repo it", "tools": ["payday_loan"]}
 ]

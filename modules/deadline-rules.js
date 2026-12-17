@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Payday or title loan: the last day to stop the next bank pull (payday-loan.js)
+    const paydayLoan = typeof module === "object" && module.exports ? require("./payday-loan") : self.PaydayLoan;
+    if (paydayLoan && caseData.paydayLoan && typeof caseData.paydayLoan === "object") paydayLoan.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Cancel in the cooling-off period: the last day to cancel and the refund due date (cooling-off.js)
     const coolingOff = typeof module === "object" && module.exports ? require("./cooling-off") : self.CoolingOff;
     if (coolingOff && caseData.coolingOff && typeof caseData.coolingOff === "object") coolingOff.deadlineEntries(caseData, { today }).forEach(e => push(e));
