@@ -34,3 +34,24 @@ test("sessions: log needs a result; remove", () => {
   assert.ok(M.removeSession(c, "MS1"));
   assert.equal(M.state(c).sessions.length, 1);
 });
+
+test("settlement conference checklist (#754): statement due, authority, order read", () => {
+  const c = { drafts: [] };
+  M.setPrep(c, { kind: "conference", date: "2027-02-10", statementDue: "2027-02-01", likely: "$10,000", walkAway: "$4,000" });
+  let k = M.checklist(c, "2027-02-03");
+  assert.equal(k.total, 5);
+  assert.equal(k.done, 2);
+  assert.deepEqual(k.late.map(i => i.id), ["statement"]);
+  assert.match(k.items.find(i => i.id === "authority").text, /full authority to settle/);
+  M.setPrep(c, { authority: "on", decider: "Me", orderNotes: "5 pages, exchanged with the other side" });
+  c.drafts.push({ type: "mediation-statement" });
+  k = M.checklist(c, "2027-02-03");
+  assert.equal(k.done, 5);
+  assert.equal(k.late.length, 0);
+  assert.equal(M.setPrep(c, { kind: "nonsense" }).kind, "mediation");
+  M.setPrep(c, { kind: "conference" });
+  const text = M.prepText(c);
+  assert.match(text, /PRIVATE SETTLEMENT CONFERENCE PREP/);
+  assert.match(text, /\[x\] Someone with full authority/);
+  assert.match(text, /What the order says: 5 pages/);
+});

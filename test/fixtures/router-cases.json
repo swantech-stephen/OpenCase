@@ -107,6 +107,7 @@
   {"text": "ask the court to take judicial notice of the public record", "tools": ["judicial_notice_status"]},
   {"text": "is this a small claims case and what is the limit", "tools": ["small_claims_status"]},
   {"text": "help me prepare for mediation next week", "tools": ["mediation_prep"]},
+  {"text": "the judge ordered a settlement conference and I need a settlement statement by Friday", "tools": ["mediation_prep"]},
   {"text": "I won, prepare the bill of costs", "tools": ["bill_of_costs"]},
   {"text": "ask the judge to reconsider the order with a motion for reconsideration", "tools": ["reconsideration"]},
   {"text": "draft a motion in limine to keep out their hearsay", "tools": ["motions_in_limine"]},
