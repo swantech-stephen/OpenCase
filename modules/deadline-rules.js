@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Moving company claims: the 9-month claim, the mover's 30 and 120 days, and the 2 years to sue (moving-claim.js, #900)
+    const movingClaim = typeof module === "object" && module.exports ? require("./moving-claim") : self.MovingClaim;
+    if (movingClaim && caseData.movingClaim && typeof caseData.movingClaim === "object") movingClaim.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Unpaid invoices: the contract time limit and the demand (unpaid-invoice.js, #893)
     const unpaidInvoice = typeof module === "object" && module.exports ? require("./unpaid-invoice") : self.UnpaidInvoice;
     if (unpaidInvoice && caseData.unpaidInvoice && typeof caseData.unpaidInvoice === "object") unpaidInvoice.deadlineEntries(caseData, { today }).forEach(e => push(e));
