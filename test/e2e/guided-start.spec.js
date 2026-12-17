@@ -28,7 +28,7 @@ test("guided start: the notice, the case details, the complaint, AI and the tour
   await dialog.getByLabel("Plaintiff (as written on the papers)").fill("Jane Roe");
   await dialog.getByLabel("Defendant (as written on the papers)").fill("Acme Roofing, LLC");
   await dialog.getByLabel("State of the court").selectOption("GA");
-  await dialog.getByLabel("County").fill("Fulton");
+  await dialog.getByLabel("County", { exact: true }).fill("Fulton");
   await dialog.getByRole("button", { name: "Next" }).click();
   const info = await page.evaluate(() => ({ role: caseData.partyRole, ...caseData.caseInfo }));
   expect(info).toMatchObject({ role: "DEFENDANT", plaintiff: "Jane Roe", defendant: "Acme Roofing, LLC", jurisdiction: "GA", county: "Fulton" });
