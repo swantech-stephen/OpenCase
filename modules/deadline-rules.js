@@ -441,6 +441,10 @@
     const hoa = typeof module === "object" && module.exports ? require("./hoa-dispute") : self.HoaDispute;
     if (hoa && caseData.hoa && typeof caseData.hoa === "object") hoa.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Card billing disputes (billing-dispute.js, #806)
+    const billing = typeof module === "object" && module.exports ? require("./billing-dispute") : self.BillingDispute;
+    if (billing && Array.isArray(caseData.billingDisputes)) billing.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
