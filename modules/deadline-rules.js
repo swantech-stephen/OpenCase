@@ -314,6 +314,10 @@
     const writtenDepo = typeof module === "object" && module.exports ? require("./written-depo") : self.WrittenDepo;
     if (writtenDepo && Array.isArray(caseData.writtenDepos) && caseData.writtenDepos.length) writtenDepo.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
 
+    // Pre-suit notices: the time to give notice and the earliest day to sue (presuit-notices.js, #668)
+    const presuit = typeof module === "object" && module.exports ? require("./presuit-notices") : self.PresuitNotices;
+    if (presuit && Array.isArray(caseData.presuit) && caseData.presuit.length) presuit.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {

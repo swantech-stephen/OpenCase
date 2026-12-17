@@ -1,0 +1,12 @@
+/* Before you sue: notices and affidavits (#668) */
+.presuit-notices .ps-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.presuit-notices .ps-item details, .presuit-notices .ps-sugg { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); }
+.presuit-notices .ps-sugg h4 { margin: 4px 0; }
+.presuit-notices summary { cursor: pointer; }
+.presuit-notices label { display: grid; gap: 4px; margin: 6px 0; }
+.presuit-notices .ps-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.presuit-notices .ps-check { display: flex; gap: 6px; align-items: center; }
+.presuit-notices .ps-dates { font-weight: 600; margin: 4px 0; }
+.presuit-notices .ps-actions, .presuit-notices .ps-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.presuit-notices .ps-add select { flex: 1; min-width: 12em; }
+@media (max-width: 640px) { .presuit-notices .ps-fields { grid-template-columns: 1fr; } }
