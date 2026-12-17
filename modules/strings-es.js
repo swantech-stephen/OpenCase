@@ -220,6 +220,8 @@
     "Questions a court reporter asks for you, at a fraction of the cost; good for records": "Preguntas que un taquígrafo hace por usted, a una fracción del costo; útil para registros",
     "Federal court: removal or remand": "Tribunal federal: traslado o devolución",
     "Keep the case moving": "Mantener el caso en marcha",
+    "Before you sue: notices and affidavits": "Antes de demandar: avisos y declaraciones juradas",
+    "Notices a government must get first, and the malpractice affidavit": "Avisos que un gobierno debe recibir primero, y la declaración jurada por negligencia profesional",
     "Warnings before an inactive case is dismissed, and renewing after a dismissal": "Avisos antes de que se desestime un caso inactivo, y cómo renovarlo después",
     "Could the case move to federal court, the 30-day dates, and sending it back": "Si el caso puede pasar al tribunal federal, los plazos de 30 días, y devolverlo",
     "They want to examine you: set the conditions, or ask the court to limit it": "Quieren examinarle: fije las condiciones, o pida al tribunal que lo limite",
