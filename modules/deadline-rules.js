@@ -517,6 +517,10 @@
     const studentLoans = typeof module === "object" && module.exports ? require("./student-loans") : self.StudentLoans;
     if (studentLoans && caseData.studentLoans && typeof caseData.studentLoans === "object") studentLoans.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Special education evaluation, records, annual review and OCR window (special-education.js, #837)
+    const specialEducation = typeof module === "object" && module.exports ? require("./special-education") : self.SpecialEducation;
+    if (specialEducation && caseData.specialEducation && typeof caseData.specialEducation === "object") specialEducation.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
