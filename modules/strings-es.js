@@ -243,6 +243,8 @@
     "Who owns a business party, or a party's citizenship in a diversity case (Rule 7.1)": "Quién es dueño de una parte empresarial, o la ciudadanía de una parte en un caso de diversidad (Regla 7.1)",
     "Being evicted": "Me están desalojando",
     "Answer an eviction case in time, list your defenses, and see the appeal deadline": "Conteste a tiempo una demanda de desalojo, anote sus defensas y vea el plazo para apelar",
+    "Challenging a law": "Impugnar una ley",
+    "Notice to the attorney general when you argue a statute is unconstitutional": "Aviso al fiscal general cuando alega que una ley es inconstitucional",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

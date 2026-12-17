@@ -1,0 +1,9 @@
+/* Challenging a law: notice of constitutional question (#699) */
+.constitutional-notice .cn-found { padding-left: 20px; }
+.constitutional-notice .cn-found li { margin: 4px 0; }
+.constitutional-notice .cn-found .btn { margin-left: 6px; padding: 0 8px; }
+.constitutional-notice .cn-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.constitutional-notice .cn-fields label { display: grid; gap: 4px; }
+.constitutional-notice .cn-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.constitutional-notice .cn-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .constitutional-notice .cn-fields { grid-template-columns: 1fr; } }

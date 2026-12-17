@@ -337,6 +337,9 @@
     // Answering and appealing an eviction (eviction.js, #697)
     const eviction = typeof module === "object" && module.exports ? require("./eviction") : self.Eviction;
     if (eviction && caseData.eviction && typeof caseData.eviction === "object") eviction.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+    // The attorney general's time to intervene after a constitutional challenge (constitutional-notice.js, #699)
+    const constNotice = typeof module === "object" && module.exports ? require("./constitutional-notice") : self.ConstitutionalNotice;
+    if (constNotice && caseData.constitutionalNotice && typeof caseData.constitutionalNotice === "object") constNotice.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
