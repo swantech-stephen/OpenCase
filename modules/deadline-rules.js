@@ -553,6 +553,10 @@
     const healthAppeal = typeof module === "object" && module.exports ? require("./health-appeal") : self.HealthAppeal;
     if (healthAppeal && caseData.healthAppeal && typeof caseData.healthAppeal === "object") healthAppeal.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // School discipline dates (school-discipline.js, #861)
+    const schoolDiscipline = typeof module === "object" && module.exports ? require("./school-discipline") : self.SchoolDiscipline;
+    if (schoolDiscipline && caseData.schoolDiscipline && typeof caseData.schoolDiscipline === "object") schoolDiscipline.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
