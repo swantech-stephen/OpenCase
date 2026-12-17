@@ -24,7 +24,7 @@ test("trial errors: list, pick, send to a new trial motion, agent tool", async (
   if (process.env.SHOT) await dialog.screenshot({ path: process.env.SHOT });
   await dialog.getByRole("button", { name: "Send picked to a motion for new trial" }).click();
   await page.waitForFunction(() => (caseData.reconsideration?.motions || []).some(m => m.kind === "new-trial" && m.grounds.length === 1));
-  expect(await page.evaluate(() => caseData.reconsideration.motions[0].grounds[0].text)).toContain("it was the only evidence of notice");
+  expect(await page.evaluate(() => caseData.reconsideration.motions[0].grounds[0].text)).toContain("It was the only evidence of notice");
   await page.keyboard.press("Escape");
 
   const out = await page.evaluate(async () => {
