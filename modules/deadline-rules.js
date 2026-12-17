@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Unclaimed property: check on a claim with no word after 90 days (unclaimed-property.js)
+    const unclaimedProperty = typeof module === "object" && module.exports ? require("./unclaimed-property") : self.UnclaimedProperty;
+    if (unclaimedProperty && caseData.unclaimedProperty && typeof caseData.unclaimedProperty === "object") unclaimedProperty.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Licensing board complaint: ask for an update after 60 days without word (board-complaint.js)
     const boardComplaint = typeof module === "object" && module.exports ? require("./board-complaint") : self.BoardComplaint;
     if (boardComplaint && caseData.boardComplaint && typeof caseData.boardComplaint === "object") boardComplaint.deadlineEntries(caseData, { today }).forEach(e => push(e));
