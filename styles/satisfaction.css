@@ -1,0 +1,11 @@
+/* Judgment paid: clear the record (#767) */
+.satisfaction { display: grid; gap: 8px; max-width: 760px; }
+.satisfaction label { display: grid; gap: 4px; }
+.satisfaction .sat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.satisfaction .sat-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.satisfaction .sat-check, .satisfaction .sat-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.satisfaction .sat-check .is-done { color: var(--success, #067647); }
+.satisfaction .sat-record { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.satisfaction .sat-add, .satisfaction .sat-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.satisfaction .sat-add input { flex: 1; min-width: 180px; }
+.satisfaction .sat-warn p { margin: 0 0 4px; padding: 6px 10px; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
