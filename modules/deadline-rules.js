@@ -261,6 +261,9 @@
     // The time to act after a ruling against us (after-ruling.js)
     const afterRuling = typeof module === "object" && module.exports ? require("./after-ruling") : self.AfterRuling;
     if (afterRuling && Array.isArray(caseData.rulings) && caseData.rulings.length) afterRuling.deadlineEntries(caseData).forEach(e => push(e));
+    // Their time to comply with a discovery order (discovery-sanctions.js, #644)
+    const discSanctions = typeof module === "object" && module.exports ? require("./discovery-sanctions") : self.DiscoverySanctions;
+    if (discSanctions && Array.isArray(caseData.discoveryOrders) && caseData.discoveryOrders.length) discSanctions.deadlineEntries(caseData).forEach(e => push(e));
 
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;

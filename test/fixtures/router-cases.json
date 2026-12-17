@@ -133,6 +133,7 @@
   {"text": "this scan is crooked and faint, straighten it and sharpen the contrast", "tools": ["clean_up_pages"]},
   {"text": "how many interrogatories do we have left counting subparts?", "tools": ["count_interrogatories"]},
   {"text": "they served their discovery responses late, did they waive their objections?", "tools": ["check_late_responses"]},
+  {"text": "the judge ordered them to answer my interrogatories and they still have not, can I ask for sanctions?", "tools": ["draft_discovery_sanctions"]},
   {"text": "do I have an old motion to compel from my last case I can reuse?", "tools": ["search_my_filings"]},
   {"text": "read my motion like a skeptical judge would before I file it", "tools": ["review_as_judge"]},
   {"text": "their interrogatory answers aren't signed or verified under oath and have no certificate of service", "tools": ["check_their_signatures"]},
