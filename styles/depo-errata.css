@@ -1,0 +1,15 @@
+/* Deposition errata (#657) */
+.depo-errata .de-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0; }
+.depo-errata .de-fields label { display: grid; gap: 4px; color: var(--text); white-space: nowrap; }
+.depo-errata .de-fields .de-check { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+.depo-errata .de-changes { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.depo-errata .de-changes li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; background: var(--surface); }
+.depo-errata .de-ref { font-weight: 600; min-width: 3.5em; }
+.depo-errata .de-text { flex: 1; display: grid; gap: 2px; }
+.depo-errata .de-flag { justify-self: start; font-size: 0.8em; padding: 1px 6px; border-radius: var(--radius); border: 1px solid var(--border-strong); color: var(--text); }
+.depo-errata .de-add { display: grid; grid-template-columns: 9em 1fr; gap: 6px; }
+.depo-errata .de-add [data-de-change] { grid-column: 2; }
+.depo-errata .de-add [data-de-reason] { grid-column: 1 / -1; }
+.depo-errata .de-add [data-de-add] { grid-column: 1 / -1; justify-self: start; }
+.depo-errata [data-de-draft] { margin-top: 8px; }
+@media (max-width: 640px) { .depo-errata .de-add, .depo-errata .de-fields { grid-template-columns: 1fr; } .depo-errata .de-add > * { grid-column: auto; } }

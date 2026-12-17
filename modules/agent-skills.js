@@ -482,7 +482,10 @@
       prompt: "Read the exhibits that show amounts (invoices, bills, pay records) and propose damages lines with the page for each." },
     { id: "payments", group: "People, depositions and damages", label: "Trace the payments", tools: ["find_payments", "list_payments", "add_payments_to_damages"],
       description: "Reads bank statements, invoices and receipts into a payment trail, flags gaps and double payments, and adds proven costs to Damages.",
-      prompt: "Trace the payments: find the payments, invoices and receipts in the exhibits, tell me the flags (unpaid invoices, double payments, missing statements), and add the payments that are our damages to Damages with their exhibit pages." }
+      prompt: "Trace the payments: find the payments, invoices and receipts in the exhibits, tell me the flags (unpaid invoices, double payments, missing statements), and add the payments that are our damages to Damages with their exhibit pages." },
+    { id: "depo-errata", group: "People, depositions and damages", label: "Review my deposition transcript (errata sheet)", tools: ["prepare_errata"],
+      description: "After a deposition: the days left to read and sign, each correction by page and line beside the original words, and the errata sheet.",
+      prompt: "Use prepare_errata to list the transcripts and ask which one. Ask whether review was asked for before the deposition ended and when the court reporter said the transcript was available, then tell me the deadline. Go through the corrections one at a time: show the original line, ask what it should say and why, and tell me if a change alters the meaning, since some courts limit those. Draft the errata sheet when I'm ready. Drafts only; this is information, not legal advice." },
   ];
 
   const list = () => SKILLS.slice();
