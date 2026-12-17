@@ -283,6 +283,7 @@
     "Drafted element by element": "Redactadas elemento por elemento",
     "Verdict form": "Formulario de veredicto",
     "A question for each claim": "Una pregunta por cada reclamo",
+    "General, with questions, or special; damages, fault and punitive questions": "General, con preguntas o especial; preguntas sobre daños, culpa y daños punitivos",
     "Appeal": "Apelación",
     "Notice of appeal deadline, the record on appeal, the brief": "Plazo del aviso de apelación, el expediente de apelación, el escrito",
     "Featured tools": "Herramientas destacadas",

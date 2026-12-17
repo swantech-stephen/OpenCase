@@ -1,0 +1,9 @@
+/* Verdict form builder (#695) */
+.verdict-form-builder .vf-block { display: grid; gap: 4px; margin: 6px 0; }
+.verdict-form-builder .vf-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.verdict-form-builder .vf-group label, .verdict-form-builder .vf-check { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+.verdict-form-builder .vf-checks { margin: 6px 0; }
+.verdict-form-builder .vf-preview { padding-left: 24px; max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding-top: 6px; padding-bottom: 6px; }
+.verdict-form-builder .vf-preview li { margin: 4px 0; }
+.verdict-form-builder .vf-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.verdict-form-builder .vf-actions { display: flex; gap: 6px; margin: 6px 0; }

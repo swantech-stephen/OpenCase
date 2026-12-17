@@ -17,6 +17,9 @@ test("draft jury instructions and a verdict form", async ({ page }) => {
 
   await page.locator("details.menu summary", { hasText: "Motions & trial" }).click();
   await page.getByRole("button", { name: /Verdict form/ }).click();
+  const builder = page.locator("dialog.app-dialog", { hasText: "Verdict form" });
+  await builder.getByRole("button", { name: "Draft the verdict form" }).click();
+  await page.waitForFunction(() => caseData.drafts[0].title === "Verdict Form");
   const vf = await page.evaluate(() => caseData.drafts[0]);
   expect(vf.title).toBe("Verdict Form");
   const n = await page.evaluate(() => caseData.counts.length);
