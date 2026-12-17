@@ -1,0 +1,4 @@
+/* Statement of Facts (#607): the note listing facts left out */
+.pleading-paper .sof-note { font-family: var(--font-ui); font-size: 10pt; line-height: 1.4; color: var(--warning); background: var(--warning-bg); border-radius: var(--radius); padding: 6px 10px; margin-top: 12pt; }
+.pleading-paper .sof-note p, .pleading-paper .sof-note ul { margin: 0; text-indent: 0; }
+@media print { .pleading-paper .sof-note { display: none; } }

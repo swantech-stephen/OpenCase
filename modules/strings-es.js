@@ -1545,7 +1545,11 @@
     "Check my brief's record cites": "Revisar las citas al expediente de mi escrito",
     "Reads each exhibit page the draft cites and says whether it says what the sentence claims, with a quote from the page, and flags cites to pages that don't exist.": "Lee cada página de prueba que cita el borrador y dice si dice lo que afirma la oración, con una cita de la página, y señala citas a páginas que no existen.",
     "Record cite check": "Revisión de citas al expediente",
-    "Select in draft": "Seleccionar en el borrador"
+    "Select in draft": "Seleccionar en el borrador",
+    "Statement of Facts": "Exposición de los hechos",
+    "The story in date order, every sentence with its record cite": "La historia en orden de fechas, cada oración con su cita al expediente",
+    "Write the Statement of Facts": "Redactar la exposición de los hechos",
+    "Drafts a brief's Statement of Facts from the chronology: sourced facts in date order, each with its record cite, and lists the facts that still need a source.": "Redacta la exposición de los hechos de un escrito a partir de la cronología: hechos con fuente en orden de fechas, cada uno con su cita al expediente, y enumera los hechos que aún necesitan una fuente."
   };
   if (I18n) I18n.register("es", ES);
   return ES;

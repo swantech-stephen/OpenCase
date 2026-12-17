@@ -206,9 +206,13 @@
   function party(caption, label) {
     const raw = str(caption).trim();
     if (!raw || !label) return null;
-    const parts = raw.replace(/["“”]/g, ",").split(/,|;|\b(?:a\.?\/?\s?k\.?\/?\s?a|f\.?\/?\s?k\.?\/?\s?a|d\.?\/?\s?b\.?\/?\s?a)\b\.?|\balso known as\b/i).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const parts = raw.replace(/["“”]/g, ",").split(/,|;|\b(?:a\.?\/?\s?k\.?\/?\s?a|f\.?\/?\s?k\.?\/?\s?a|d\.?\/?\s?b\.?\/?\s?a)\b\.?|\balso known as\b/i).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean)
+      // "Acme Roofing, LLC" is one name: a company suffix stays with the name before it
+      .reduce((out, x) => { if (out.length && /^(?:L\.?L\.?C|Inc|Corp|Co|Ltd|L\.?P|L\.?L\.?P|P\.?C|P\.?A|N\.?A|PLLC)\.?$/i.test(x)) out[out.length - 1] += `, ${x}`; else out.push(x); return out; }, []);
     if (!parts.length || /\band\b|&|\bet al\b/i.test(parts[0])) return null;
-    return { label, names: parts };
+    // "Acme Roofing" alone names it too
+    const bare = parts[0].replace(/,\s*[^,]+$/, "");
+    return { label, names: bare !== parts[0] && bare.length > 2 ? [...parts, bare] : parts };
   }
 
   const unquote = q => str(q).replace(/\s+/g, " ").trim().replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, "").trim();

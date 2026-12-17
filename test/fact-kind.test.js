@@ -146,3 +146,11 @@ test("party names become Plaintiff and Defendant, aliases too; a side with sever
   assert.match(sys, /"I", "me" and "my" mean Plaintiff\. Write "Plaintiff", never the name Ann Lee/);
   assert.match(sys, /is Defendant \(Bob Ray\)\. Write "Defendant"/);
 });
+
+test("party: a company suffix stays with its name, and the bare name counts too", () => {
+  const FK = require("../modules/fact-kind");
+  const p = FK.party("Acme Roofing, LLC", "Defendant");
+  assert.deepEqual(p.names, ["Acme Roofing, LLC", "Acme Roofing"]);
+  assert.equal(FK.withRoles("Acme Roofing, LLC sent a bill; Acme Roofing never came.", [p]), "Defendant sent a bill; Defendant never came.");
+  assert.deepEqual(FK.party("Sam Doe, a/k/a Sammy", "Defendant").names, ["Sam Doe", "Sammy"]);
+});
