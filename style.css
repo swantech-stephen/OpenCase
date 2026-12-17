@@ -555,6 +555,7 @@
 @import "./styles/premises-injury.css";
 @import "./styles/data-requests.css";
 @import "./styles/unpaid-invoice.css";
+@import "./styles/moving-claim.css";
 @import "./styles/fee-motion.css";
 @import "./styles/jury-demand.css";
 @import "./styles/their-subpoenas.css";
