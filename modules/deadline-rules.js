@@ -635,6 +635,9 @@
     // Remove my info from people-search sites: deadlines (data-brokers.js)
     const dataBrokersMod = typeof module === "object" && module.exports ? require("./data-brokers") : self.DataBrokers;
     if (dataBrokersMod && caseData.dataBrokers && typeof caseData.dataBrokers === "object") dataBrokersMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Total-loss offer: deadlines (total-loss.js)
+    const totalLossMod = typeof module === "object" && module.exports ? require("./total-loss") : self.TotalLoss;
+    if (totalLossMod && caseData.totalLoss && typeof caseData.totalLoss === "object") totalLossMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

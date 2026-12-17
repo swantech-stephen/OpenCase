@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Total-loss offer": "Oferta por p\u00e9rdida total",
+    "The insurer totaled your car and offered too little: comparables, report errors, appraisal": "La aseguradora declar\u00f3 p\u00e9rdida total su auto y ofreci\u00f3 muy poco: comparables, errores del informe, tasaci\u00f3n",
     "Remove my info from people-search sites": "Quitar mis datos de sitios de b\u00fasqueda de personas",
     "Opt out of data brokers, track each request and look again when listings come back": "Pedir la baja a los corredores de datos, seguir cada solicitud y volver a revisar cuando reaparecen",
     "Disaster assistance (FEMA)": "Asistencia por desastre (FEMA)",
