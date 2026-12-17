@@ -327,6 +327,8 @@
     "Get your deposit back: the landlord's deadline, the charges you dispute, and a demand letter": "Recupere su depósito: el plazo del arrendador, los cargos que disputa y una carta de reclamo",
     "Credit report errors": "Errores en el informe de crédito",
     "Dispute wrong items with the bureaus and the company that reported them, and track the 30 days": "Dispute los datos erróneos ante las agencias y la empresa que los reportó, y siga los 30 días",
+    "Insurance claim": "Reclamo al seguro",
+    "After an accident or damage: the adjuster, every call, offers, and a demand letter from your losses": "Después de un accidente o daño: el ajustador, cada llamada, las ofertas y una carta de reclamo con sus pérdidas",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
