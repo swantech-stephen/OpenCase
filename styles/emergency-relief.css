@@ -1,0 +1,27 @@
+/* Ask the court to stop something now (#642) */
+#emergencyReliefBox { display: grid; gap: 12px; max-width: 760px; }
+#emergencyReliefBox .er-intro { margin: 0; color: var(--text-muted); }
+#emergencyReliefBox .er-kind { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 16px; }
+#emergencyReliefBox .er-kind legend { font-weight: 600; margin-bottom: 4px; }
+#emergencyReliefBox .er-field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+#emergencyReliefBox .er-field textarea { font-weight: normal; }
+#emergencyReliefBox .er-factors { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+#emergencyReliefBox .er-factor { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+#emergencyReliefBox .er-factor p { margin: 4px 0 0; }
+#emergencyReliefBox .er-factor.er-strong { border-left-color: var(--success); }
+#emergencyReliefBox .er-factor.er-some { border-left-color: var(--warning, var(--border-strong)); }
+#emergencyReliefBox .er-factor.er-missing { border-left-color: var(--danger); }
+#emergencyReliefBox .er-factor-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+#emergencyReliefBox .er-level { font-size: 0.85em; color: var(--text-muted); white-space: nowrap; }
+#emergencyReliefBox .er-points { margin: 4px 0 0; padding-left: 18px; font-size: 0.9em; }
+#emergencyReliefBox .er-facts ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; max-height: 220px; overflow: auto; }
+#emergencyReliefBox .er-facts label { display: flex; gap: 8px; align-items: flex-start; }
+#emergencyReliefBox .er-fact-text { flex: 1; min-width: 0; }
+#emergencyReliefBox .er-date { display: block; color: var(--text-muted); font-size: 0.85em; }
+#emergencyReliefBox .er-facts label { font-weight: normal; }
+#emergencyReliefBox .er-notice { display: grid; gap: 8px; }
+#emergencyReliefBox .er-dates { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+#emergencyReliefBox .er-dates label { display: flex; flex-direction: column; gap: 2px; font-size: 0.9em; }
+#emergencyReliefBox .er-ends { margin: 0; font-weight: 600; }
+#emergencyReliefBox .er-missing { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; background: var(--surface-2); }
+#emergencyReliefBox .er-missing ul { margin: 4px 0 0; padding-left: 18px; }

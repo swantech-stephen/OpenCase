@@ -270,6 +270,10 @@
       setAside.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
     }
 
+    // Emergency relief: the hearing and the TRO's end (emergency-relief.js, #642)
+    const emergency = typeof module === "object" && module.exports ? require("./emergency-relief") : self.EmergencyRelief;
+    if (emergency && caseData.emergencyRelief) emergency.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
