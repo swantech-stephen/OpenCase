@@ -529,6 +529,10 @@
     const fairHousing = typeof module === "object" && module.exports ? require("./fair-housing") : self.FairHousing;
     if (fairHousing && caseData.fairHousing && typeof caseData.fairHousing === "object") fairHousing.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Nursing home records and discharge appeal (nursing-home.js, #846)
+    const nursingHome = typeof module === "object" && module.exports ? require("./nursing-home") : self.NursingHome;
+    if (nursingHome && caseData.nursingHome && typeof caseData.nursingHome === "object") nursingHome.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
