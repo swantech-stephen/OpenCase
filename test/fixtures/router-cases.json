@@ -241,5 +241,6 @@
   {"text": "my mom fell twice at her nursing home and now they want to discharge her", "tools": ["nursing_home"]},
   {"text": "someone made a fake instagram account with my photos, how do I get it taken down", "tools": ["content_takedown"]},
   {"text": "I am 5 months behind on my mortgage and the bank set a foreclosure sale date", "tools": ["foreclosure"]},
-  {"text": "there was a bank levy on my checking account, how do I get the bank to release my VA benefits", "tools": ["garnishment_exemptions"]}
+  {"text": "there was a bank levy on my checking account, how do I get the bank to release my VA benefits", "tools": ["garnishment_exemptions"]},
+  {"text": "I got a speeding ticket, the officer used radar, should I plead not guilty and go to traffic court", "tools": ["traffic_ticket"]}
 ]
