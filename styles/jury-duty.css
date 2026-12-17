@@ -1,0 +1,23 @@
+/* Jury duty (#969) */
+.jury-duty h4 { margin: 1rem 0 0.4rem; }
+.jury-duty h4.jdy-first { margin-top: 0; }
+.jury-duty .jdy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.jury-duty .jdy-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.jury-duty .jdy-grid label.jdy-wide { grid-column: span 2; }
+.jury-duty .jdy-reqs { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.4rem; }
+.jury-duty .jdy-req { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); cursor: pointer; font-size: 0.9rem; }
+.jury-duty .jdy-req.jdy-on-req { border-color: var(--accent, var(--border-strong)); box-shadow: inset 3px 0 0 var(--accent, var(--border-strong)); }
+.jury-duty .jdy-plain { margin: 0.6rem 0 0; font-size: 0.9rem; }
+.jury-duty .jdy-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.jury-duty .jdy-info { margin-top: 0.9rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.jury-duty .jdy-info p { margin: 0.15rem 0; }
+.jury-duty .jdy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.jury-duty .jdy-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.jury-duty .jdy-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.jury-duty { container-type: inline-size; }
+@container (max-width: 520px) {
+  .jury-duty .jdy-grid label.jdy-wide { grid-column: 1 / -1; }
+}
+.jury-duty .jdy-on { margin: 0.5rem 0 0; }
+.jury-duty .jdy-reqs { margin-bottom: 0.5rem; }
+.jury-duty .jdy-grid label.jdy-check { flex-direction: row; align-items: center; gap: 0.4rem; }

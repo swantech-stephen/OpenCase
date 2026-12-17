@@ -649,6 +649,9 @@
     // Getting out of a timeshare: deadlines (timeshare.js)
     const timeshareMod = typeof module === "object" && module.exports ? require("./timeshare") : self.Timeshare;
     if (timeshareMod && caseData.timeshare && typeof caseData.timeshare === "object") timeshareMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Jury duty: deadlines (jury-duty.js)
+    const juryDutyMod = typeof module === "object" && module.exports ? require("./jury-duty") : self.JuryDuty;
+    if (juryDutyMod && caseData.juryDuty && typeof caseData.juryDuty === "object") juryDutyMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

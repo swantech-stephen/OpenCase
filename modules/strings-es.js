@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Jury duty": "Servicio de jurado",
+    "Postpone, ask to be excused, or answer a missed-summons notice": "Aplazar, pedir ser excusado o responder a un aviso por no presentarse",
     "Getting out of a timeshare": "Salir de un tiempo compartido",
     "Fees, deed-back requests, sales promises and exit companies": "Cuotas, devoluci\u00f3n de la escritura, promesas de venta y empresas de salida",
     "Life insurance claim": "Reclamo de seguro de vida",
