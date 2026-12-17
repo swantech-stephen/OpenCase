@@ -1,0 +1,9 @@
+/* Fees and expenses after judgment (#661) */
+.fee-motion .fm-final, .fee-motion .fm-basis { display: grid; gap: 4px; margin: 6px 0; max-width: 28em; }
+.fee-motion .fm-grounds { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; display: grid; gap: 6px; margin: 8px 0; }
+.fee-motion .fm-grounds label, .fee-motion .fm-facts label, .fee-motion .fm-lines label { display: flex; gap: 6px; align-items: flex-start; }
+.fee-motion .fm-facts, .fee-motion .fm-lines { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 4px; }
+.fee-motion .fm-lines label span:first-of-type { flex: 1; }
+.fee-motion .fm-amount { font-variant-numeric: tabular-nums; }
+.fee-motion .fm-total { margin: 4px 0 8px; }
+.fee-motion [data-fm-draft] { margin-top: 8px; }

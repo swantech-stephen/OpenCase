@@ -214,6 +214,8 @@
     "Records and testimony from people outside the case": "Registros y testimonios de personas ajenas al caso",
     "Their subpoenas": "Sus citaciones (subpoenas)",
     "Jury demand": "Solicitud de jurado",
+    "Fees and expenses after judgment": "Honorarios y gastos después de la sentencia",
+    "Ask for fees or litigation expenses for bad faith, before the time runs out": "Pida honorarios o gastos del litigio por mala fe, antes de que venza el plazo",
     "Ask for a jury in time, and which counts a jury decides": "Pida un jurado a tiempo, y qué cargos decide un jurado",
     "They subpoenaed your bank, job or doctor: object or ask to quash": "Citaron a su banco, trabajo o médico: objete o pida anularla",
     "Deadlines": "Plazos",
