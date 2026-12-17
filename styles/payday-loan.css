@@ -1,0 +1,17 @@
+/* Payday or title loan (#930) */
+.payday-loan h4 { margin: 1rem 0 0.4rem; }
+.payday-loan h4.pdl-first { margin-top: 0; }
+.payday-loan .pdl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.payday-loan .pdl-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.payday-loan .pdl-grid label.pdl-check { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.payday-loan .pdl-grid label.pdl-check input { width: auto; }
+.payday-loan .pdl-list { list-style: none; margin: 0; padding: 0; }
+.payday-loan .pdl-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.payday-loan .pdl-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.payday-loan .pdl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.payday-loan .pdl-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.payday-loan .pdl-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.payday-loan .pdl-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.payday-loan .pdl-info p { margin: 0.2rem 0; }
+.payday-loan .pdl-apr strong { color: var(--danger, #b42318); font-size: 1.1rem; }
+.payday-loan .pdl-due strong { color: var(--danger, #b42318); }
