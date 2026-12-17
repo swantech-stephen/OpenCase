@@ -239,5 +239,6 @@
   {"text": "I got scammed and sent $2,000 on Zelle to someone pretending to be my bank", "tools": ["scam_loss"]},
   {"text": "my landlord refused my emotional support animal and said no kids allowed", "tools": ["fair_housing"]},
   {"text": "my mom fell twice at her nursing home and now they want to discharge her", "tools": ["nursing_home"]},
-  {"text": "someone made a fake instagram account with my photos, how do I get it taken down", "tools": ["content_takedown"]}
+  {"text": "someone made a fake instagram account with my photos, how do I get it taken down", "tools": ["content_takedown"]},
+  {"text": "I am 5 months behind on my mortgage and the bank set a foreclosure sale date", "tools": ["foreclosure"]}
 ]

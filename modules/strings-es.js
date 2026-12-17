@@ -403,6 +403,8 @@
     "Falls, bedsores, neglect, missing belongings, or a discharge notice": "Caídas, úlceras por presión, negligencia, pertenencias perdidas o un aviso de alta",
     "Get something taken down": "Retirar contenido de internet",
     "Intimate images, fake accounts, copied posts or harassment online": "Imágenes íntimas, cuentas falsas, publicaciones copiadas o acoso en línea",
+    "Mortgage foreclosure": "Ejecución hipotecaria",
+    "Behind on the mortgage or a sale date: the application for help and the servicer's deadlines": "Atrasado con la hipoteca o con fecha de venta: la solicitud de ayuda y los plazos del administrador",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
