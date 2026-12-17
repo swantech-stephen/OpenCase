@@ -1,0 +1,7 @@
+/* The court won't act: request for a ruling, mandamus and prohibition (#696) */
+.writ-petition .wp-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.writ-petition .wp-fields label { display: grid; gap: 4px; }
+.writ-petition .wp-fields .wp-wide { grid-column: 1 / -1; }
+.writ-petition .wp-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.writ-petition .wp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .writ-petition .wp-fields { grid-template-columns: 1fr; } }
