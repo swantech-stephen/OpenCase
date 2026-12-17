@@ -167,6 +167,7 @@
     "Straighten": "Enderezar",
     "Crop to the page": "Recortar a la página",
     "Count interrogatories": "Contar interrogatorios",
+    "Did they comply? Ask for expenses or sanctions": "¿Cumplieron? Pida gastos o sanciones",
     "Late responses: waived objections": "Respuestas tardías: objeciones renunciadas",
     "After a discovery order": "Después de una orden de descubrimiento",
     "Ask for sanctions": "Pedir sanciones",
