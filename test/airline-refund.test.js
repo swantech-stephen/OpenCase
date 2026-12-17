@@ -44,3 +44,32 @@ test("late refund points to DOT and a card dispute; deadlines; validation", () =
   assert.ok(A.set(c, { what: "lost" }).error);
   assert.ok(A.set(c, { fare: "x" }).error);
 });
+
+test("bag claim items, totals, limits and the itemized claim (#945)", () => {
+  const c = {};
+  assert.match(A.addBagItem(c, {}).error, /What was the item/);
+  assert.match(A.addBagItem(c, { label: "Suit", kind: "spa" }).error, /kind is one of/);
+  assert.match(A.addBagItem(c, { label: "Suit", value: "lots" }).error, /amount in dollars/);
+  A.set(c, { what: "bag-delayed", international: "yes", delayHours: 30, bagFee: "35", fileRef: "ATLDL12345" });
+  A.addBagItem(c, { label: "Toiletries", value: "42.50", kind: "interim", receipt: true });
+  const { item } = A.addBagItem(c, { label: "Suit <wool>", value: "300", kind: "interim" });
+  assert.deepStrictEqual(A.bagTotals(c), { contents: 0, interim: 34250, bagFee: 3500, total: 37750, noReceipt: 1 });
+  let w = A.warnings(c, { today: "2026-12-11" }).join("\n");
+  assert.match(w, /1,519 Special Drawing Rights/);
+  assert.match(w, /21 days after it should have/);
+  assert.match(w, /1 item\(s\) without a receipt/);
+  const html = A.bagClaimHtml(c, { date: "2026-12-11" });
+  assert.match(html, /File reference: ATLDL12345/);
+  assert.match(html, /Suit &lt;wool&gt;: \$300\.00 \(no receipt; estimate\)/);
+  assert.match(html, /Refund of the checked bag fee: \$35\.00/);
+  assert.match(html, /Total claimed: \$377\.50/);
+  // bag back: no "treat it as lost"; a short delay owes no bag fee
+  A.set(c, { bagReceivedOn: "2026-12-10", delayHours: 5 });
+  w = A.warnings(c, { today: "2026-12-11" }).join("\n");
+  assert.doesNotMatch(w, /21 days after it should have/);
+  assert.strictEqual(A.bagTotals(c).bagFee, 0);
+  assert.deepStrictEqual(A.removeBagItem(c, item.id), { removed: item.id });
+  assert.match(A.removeBagItem(c, "I99").error, /No item/);
+  A.set(c, { international: "no" });
+  assert.match(A.warnings(c).join("\n"), /14 C\.F\.R\. part 254/);
+});

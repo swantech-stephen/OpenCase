@@ -7,7 +7,8 @@
 //   caseData.airlineRefund = { airline, flight, confirmation, flightOn, what: cancel|change|delay|denied|bag-lost|
 //     bag-delayed|bag-damaged, international: yes|no, delayHours (number), acceptedAlt: yes|no, offered, fare,
 //     expenses (cents), paidBy: card|cash|miles|voucher, refundAskedOn, refundOn, bagReportedOn, bagReceivedOn,
-//     complaintOn, cardDisputeOn }
+//     complaintOn, cardDisputeOn, fileRef, bagFee (cents),
+//     bagItems: [{ id, label, value (cents), kind: contents|interim, receipt: true|false }] }  (#945)
 //
 // Pure logic with no DOM code, shared by the browser (window.AirlineRefund) and the tests.
 (function (root, factory) {
@@ -33,7 +34,11 @@
   // Bag claim windows for international trips under the Montreal Convention, art. 31. Domestic windows are the
   // airline's own contract of carriage (often 24 hours for damage); check it.
   const BAG_DAYS = { "bag-damaged": 7, "bag-delayed": 21 };
-  const TEXT = ["airline", "flight", "confirmation", "offered"];
+  const TEXT = ["airline", "flight", "confirmation", "offered", "fileRef"];
+  const ITEM_KINDS = { contents: "In the bag (lost or damaged)", interim: "Bought while the bag was delayed" };
+  // Liability limits: Montreal Convention art. 22(2) as revised from December 28, 2024; 14 C.F.R. part 254 for domestic
+  // flights, adjusted every two years, so the figure isn't hard-coded here.
+  const MONTREAL_SDR = 1519;
   const YN = ["international", "acceptedAlt"];
   const DATES = ["flightOn", "refundAskedOn", "refundOn", "bagReportedOn", "bagReceivedOn", "complaintOn", "cardDisputeOn"];
 
@@ -42,6 +47,8 @@
     const out = { what: WHAT[t.what] ? t.what : "", paidBy: PAID[t.paidBy] ? t.paidBy : "", fare: Number(t.fare) || 0, expenses: Number(t.expenses) || 0, delayHours: Number(t.delayHours) > 0 ? Number(t.delayHours) : 0 };
     YN.forEach(k => { out[k] = ["yes", "no"].includes(t[k]) ? t[k] : ""; });
     TEXT.concat(DATES).forEach(k => { out[k] = str(t[k]); });
+    out.bagFee = Number(t.bagFee) || 0;
+    out.bagItems = (Array.isArray(t.bagItems) ? t.bagItems : []).filter(x => x && str(x.id) && str(x.label)).map(x => ({ id: str(x.id), label: str(x.label), value: Number(x.value) > 0 ? Math.round(Number(x.value)) : 0, kind: ITEM_KINDS[x.kind] ? x.kind : "contents", receipt: x.receipt === true || x.receipt === "true" }));
     return out;
   }
   function set(caseData, f = {}) {
@@ -51,13 +58,37 @@
     for (const k of DATES) if (f[k] && !ISO.test(str(f[k]))) return { error: `${k} should be YYYY-MM-DD.` };
     if (f.delayHours !== undefined && f.delayHours !== "" && !(Number(f.delayHours) >= 0)) return { error: "Delay should be a number of hours." };
     const amounts = {};
-    for (const k of ["fare", "expenses"]) if (f[k] !== undefined) { amounts[k] = cents(f[k]); if (Number.isNaN(amounts[k]) || amounts[k] < 0) return { error: `${k} should be an amount in dollars.` }; }
+    for (const k of ["fare", "expenses", "bagFee"]) if (f[k] !== undefined) { amounts[k] = cents(f[k]); if (Number.isNaN(amounts[k]) || amounts[k] < 0) return { error: `${k} should be an amount in dollars.` }; }
     if (!caseData.airlineRefund || typeof caseData.airlineRefund !== "object") caseData.airlineRefund = {};
     const t = caseData.airlineRefund;
     for (const k of TEXT.concat(DATES, YN, ["what", "paidBy"])) if (f[k] !== undefined) t[k] = str(f[k]);
     Object.assign(t, amounts);
     if (f.delayHours !== undefined) t.delayHours = Number(f.delayHours) > 0 ? Number(f.delayHours) : 0;
     return { trip: read(caseData) };
+  }
+
+  /** Bag claim items: what was in the bag, and necessities bought while it was delayed */
+  function addBagItem(caseData, f = {}) {
+    if (!str(f.label)) return { error: "What was the item?" };
+    if (f.kind && !ITEM_KINDS[f.kind]) return { error: `kind is one of: ${Object.keys(ITEM_KINDS).join(", ")}.` };
+    const value = cents(f.value);
+    if (Number.isNaN(value) || value < 0) return { error: "value should be an amount in dollars." };
+    if (!caseData.airlineRefund || typeof caseData.airlineRefund !== "object") caseData.airlineRefund = {};
+    const t = caseData.airlineRefund, list = Array.isArray(t.bagItems) ? t.bagItems : (t.bagItems = []);
+    const item = { id: `I${list.reduce((m, x) => Math.max(m, Number(String(x.id).slice(1)) || 0), 0) + 1}`, label: str(f.label), value, kind: f.kind || "contents", receipt: f.receipt === true || f.receipt === "true" };
+    list.push(item);
+    return { item };
+  }
+  function removeBagItem(caseData, id) {
+    const t = caseData && caseData.airlineRefund, list = t && Array.isArray(t.bagItems) ? t.bagItems : [];
+    const n = list.length;
+    if (t) t.bagItems = list.filter(x => x.id !== id);
+    return n !== (t ? t.bagItems.length : 0) ? { removed: id } : { error: `No item ${id}.` };
+  }
+  function bagTotals(caseData) {
+    const t = read(caseData), sum = k => t.bagItems.filter(x => x.kind === k).reduce((s, x) => s + x.value, 0);
+    const contents = sum("contents"), interim = sum("interim"), owed = refundOwed(caseData) === "bag-fee" ? t.bagFee : 0;
+    return { contents, interim, bagFee: owed, total: contents + interim + owed, noReceipt: t.bagItems.filter(x => !x.receipt).length };
   }
 
   /** Whether a refund of the fare is likely owed under part 260: canceled or significantly changed and the alternative wasn't taken */
@@ -96,7 +127,12 @@
       out.push(p ? `Involuntarily bumped and arrived ${t.delayHours} hour${t.delayHours === 1 ? "" : "s"} late: compensation is usually ${p}% of the one-way fare${t.fare ? ` (${money(Math.round(t.fare * p / 100))} on ${money(t.fare)})` : ""}, up to the DOT cap (check transportation.gov for the current amount). You can ask for a check instead of a voucher.` : "Bumped but arrived within an hour of the original time: compensation usually isn't owed. Volunteering to give up a seat is a deal you negotiate.");
     }
     if (owed === "bag-fee") out.push("If you paid a bag fee and the bag was lost or significantly delayed, the airline must refund the bag fee. Also claim reasonable costs (necessities while the bag was delayed; the bag's contents if lost).");
-    if (t.what.startsWith("bag") && !t.bagReportedOn) out.push("Report the bag problem at the airport or online right away and keep the report (file reference) number.");
+    if (t.what.startsWith("bag") && !t.bagReportedOn && !t.fileRef) out.push("Report the bag problem at the airport or online right away and keep the report (file reference) number.");
+    if (t.what.startsWith("bag") && !t.bagItems.length) out.push("List what you're claiming: what was in the bag (or was damaged) with its value, and anything you had to buy while waiting. Receipts help; an estimate or photos are next best.");
+    if (t.bagItems.some(x => !x.receipt)) out.push(`${t.bagItems.filter(x => !x.receipt).length} item(s) without a receipt: airlines often pay depreciated value; bank or card statements and photos can stand in.`);
+    if (t.what.startsWith("bag") && t.international === "yes") out.push(`International trip: the airline's liability is limited to ${MONTREAL_SDR.toLocaleString("en-US")} Special Drawing Rights (roughly $2,000) per passenger unless you declared a higher value (Montreal Convention art. 22).`);
+    else if (t.what.startsWith("bag") && t.international === "no") out.push("Domestic flight: the airline can limit what it pays to a federal minimum per passenger, adjusted every two years (14 C.F.R. part 254); the contract of carriage gives the current figure.");
+    if (t.what === "bag-delayed" && t.international === "yes" && !t.bagReceivedOn) out.push("If the bag hasn't come 21 days after it should have, you can treat it as lost and claim for the contents (Montreal Convention art. 17(3)).");
     if (d.bagClaimBy) out.push(`International trip: send a written claim by ${longDate(d.bagClaimBy)} (${BAG_DAYS[t.what]} days after you got the bag).`);
     else if (t.what === "bag-damaged" || t.what === "bag-delayed") out.push("Domestic bag claims follow the airline's contract of carriage; some require damage claims within 24 hours. Check it and file in writing.");
     if (d.refundBy) out.push(`Refund requested ${longDate(t.refundAskedOn)}: it's due by about ${longDate(d.refundBy)} (${t.paidBy === "card" ? "7 business days for card purchases" : "20 days"}).${d.refundBy < today ? " That date has passed." : ""}`);
@@ -123,9 +159,18 @@ ${sign(name)}`;
   function bagClaimHtml(caseData, { name = "", date = todayIso() } = {}) {
     const t = read(caseData);
     return `<p>${esc(longDate(date))}</p><p>${esc(t.airline || "[Airline]")}<br>Baggage claims</p>${re(t)}
-<p>File reference: [number]${t.bagReportedOn ? `, reported ${esc(longDate(t.bagReportedOn))}` : ""}.</p>
+<p>File reference: ${esc(t.fileRef) || "[number]"}${t.bagReportedOn ? `, reported ${esc(longDate(t.bagReportedOn))}` : ""}.</p>
 <p>My checked bag was ${esc((WHAT[t.what] || "Bag [lost, delayed or damaged]").replace(/^Bag /, "").toLowerCase())}${t.bagReceivedOn ? `; I received it on ${esc(longDate(t.bagReceivedOn))}` : ""}. I claim:</p>
-<ol><li>[Item, value, receipt or estimate]</li><li>[Necessities bought while the bag was delayed]</li><li>Refund of the checked bag fee: $[amount]</li></ol>
+${(() => {
+    const T = bagTotals(caseData), row = x => `<li>${esc(x.label)}: ${esc(money(x.value))}${x.receipt ? " (receipt attached)" : " (no receipt; estimate)"}</li>`;
+    const contents = t.bagItems.filter(x => x.kind === "contents"), interim = t.bagItems.filter(x => x.kind === "interim");
+    if (!t.bagItems.length) return `<ol><li>[Item, value, receipt or estimate]</li><li>[Necessities bought while the bag was delayed]</li><li>Refund of the checked bag fee: ${t.bagFee ? esc(money(t.bagFee)) : "$[amount]"}</li></ol>`;
+    return (contents.length ? `<p>${t.what === "bag-damaged" ? "Damaged" : "Contents of the bag"}:</p><ul>${contents.map(row).join("")}</ul>` : "")
+      + (interim.length ? `<p>Necessities I had to buy while the bag was delayed:</p><ul>${interim.map(row).join("")}</ul>` : "")
+      + (T.bagFee ? `<p>Refund of the checked bag fee: ${esc(money(T.bagFee))} (14 C.F.R. part 260).</p>` : "")
+      + `<p><strong>Total claimed: ${esc(money(T.total))}</strong></p>`;
+  })()}
+<p>Please pay this claim, or tell me in writing what you need to process it, within 30 days.</p>
 ${sign(name)}`;
   }
   function complaintHtml(caseData, { name = "", date = todayIso() } = {}) {
@@ -150,5 +195,5 @@ ${sign(name)}
     return out;
   }
 
-  return { WHAT, PAID, BAG_DAYS, read, set, refundOwed, bumpPercent, dates, warnings, refundHtml, bagClaimHtml, complaintHtml, deadlineEntries, money };
+  return { WHAT, PAID, BAG_DAYS, ITEM_KINDS, MONTREAL_SDR, addBagItem, removeBagItem, bagTotals, read, set, refundOwed, bumpPercent, dates, warnings, refundHtml, bagClaimHtml, complaintHtml, deadlineEntries, money };
 });

@@ -5,3 +5,15 @@
 .airline-refund .fly-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
 .airline-refund .fly-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .airline-refund .fly-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+
+/* Bag claim items (#945) */
+.airline-refund .fly-bag { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.75rem 0; }
+.airline-refund .fly-bag legend { font-weight: 600; padding: 0 0.25rem; }
+.airline-refund .fly-items { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.9rem; }
+.airline-refund .fly-items th, .airline-refund .fly-items td { white-space: nowrap; text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); }
+.airline-refund .fly-items td:first-child { white-space: normal; width: 100%; }
+.airline-refund .fly-add { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+.airline-refund .fly-add input[data-fly-new="label"] { flex: 2 1 12rem; }
+.airline-refund .fly-add input[data-fly-new="value"] { flex: 0 1 7rem; }
+.airline-refund .fly-inline { display: inline-flex; gap: 0.25rem; align-items: center; }
+.airline-refund .fly-bag-total { margin: 0.5rem 0 0; }
