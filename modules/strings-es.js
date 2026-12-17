@@ -431,6 +431,8 @@
     "Claim against a government": "Reclamo contra un gobierno",
     "IRS notice": "Aviso del IRS",
     "A letter from the IRS: what it means, the deadlines and a response": "Una carta del IRS: qué significa, los plazos y una respuesta",
+    "Locked out by a landlord": "Cerrado afuera por el arrendador",
+    "Locks changed, belongings removed or utilities shut off without a court order": "Cerraduras cambiadas, pertenencias sacadas o servicios cortados sin orden judicial",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
