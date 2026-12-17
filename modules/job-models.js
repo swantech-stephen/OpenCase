@@ -31,6 +31,7 @@
     { id: "responses", label: "Discovery responses", hint: "Suggesting our responses and rating theirs", match: /^(Suggesting responses|Rating their response)/ },
     { id: "drafting", label: "Drafting documents", hint: "Motions, discovery, counts, letters and other drafts", match: /^(Drafting|Generating) / },
     { id: "brief", label: "Break down their brief", hint: "Reading their brief claim by claim", match: /^Break(ing)? down their brief/ },
+    { id: "reread", label: "Re-read scanned pages", hint: "A model that can read images, for pages the OCR got wrong", match: /^Re-reading / },
     { id: "digests", label: "Page digests", hint: "The short summary kept for every page", match: /^Page digests/ },
     { id: "mock-trial", label: "Mock trial", hint: "The judge, lawyers, witnesses and jurors", match: /^Mock trial/ },
     { id: "plan", label: "Plan first", hint: "Writing the plan for a big job", match: /^Plan first/ }
