@@ -1,0 +1,19 @@
+/* Parenting plan (#792) */
+.parenting-plan .pp-h { margin: 16px 0 6px; font-size: 1rem; }
+.parenting-plan .pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 12px; align-items: end; }
+.parenting-plan .pp-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.parenting-plan .pp-wide { grid-column: span 2; }
+.parenting-plan .pp-add { margin-top: 6px; padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.parenting-plan .pp-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.parenting-plan .pp-cal-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.parenting-plan .pp-key { margin-left: auto; display: flex; gap: 6px; font-size: 0.85em; }
+.parenting-plan .pp-key span { padding: 1px 8px; border-radius: var(--radius); }
+.parenting-plan .pp-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 6px; }
+.parenting-plan .pp-day { display: flex; flex-direction: column; align-items: center; padding: 4px 0; border-radius: 4px; font-size: 0.8em; border: 1px solid var(--border); }
+.parenting-plan .pp-us { background: color-mix(in srgb, var(--accent, #2563eb) 22%, transparent); }
+.parenting-plan .pp-them { background: color-mix(in srgb, #d97706 22%, transparent); }
+.parenting-plan .pp-holiday { outline: 2px solid var(--text); outline-offset: -2px; }
+.parenting-plan .pp-log .pp-missed { color: var(--danger, #b91c1c); }
+.parenting-plan .pp-warn p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid #d97706; background: var(--surface); }
+.parenting-plan .pp-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) { .parenting-plan .pp-wide { grid-column: auto; } }
