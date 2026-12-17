@@ -291,6 +291,9 @@
       description: "Marks exhibits Confidential or Attorneys' eyes only for a protective order.",
       prompt: "Mark [Exhibit 1] as Confidential for the production." },
 
+    { id: "plan-first", group: "Review the case", label: "Plan a big job first", tools: ["run_plan_step"],
+      description: "For a big job, shows a numbered plan first: the steps, the tools and documents each uses, and about how long it takes. Edit or reorder it, then run it step by step, each step as its own subagent.",
+      prompt: "Make a plan first, then [check every response against the filings]." },
     { id: "subagents", group: "Review the case", label: "One subagent per item", tools: ["run_subagents"],
       description: "Hands each item to its own subagent so each gets full attention (one per exhibit, request or document), then sums up.",
       prompt: "Use a separate subagent for each [of their requests for production, to suggest the evidence that answers it], then give me a short summary." },

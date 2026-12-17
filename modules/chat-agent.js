@@ -677,12 +677,13 @@
    * modules registered (agent-tool-registry.js). A subagent gets them all except run_subagents, so it can't hand
    * work on; `only` (a subagent task's tools) narrows the actions to those names.
    */
-  function toolsFor(mode, readOnlyTools, { subagent = false, extraActions = [], only = null } = {}) {
+  function toolsFor(mode, readOnlyTools, { subagent = false, extraActions = [], only = null, exact = false } = {}) {
     const base = Array.isArray(readOnlyTools) ? readOnlyTools : [];
     if (normalizeMode(mode) !== "agent") return base;
     let actions = [...ACTION_TOOLS, ...(Array.isArray(extraActions) ? extraActions : [])];
     if (subagent) actions = actions.filter(t => t.function.name !== SUBAGENT_TOOL);
-    if (Array.isArray(only) && only.length) {
+    // exact (a plan's step, #575): the actions named and no others, none when it names none
+    if (Array.isArray(only) && (only.length || exact)) {
       const keep = new Set(only);
       actions = actions.filter(t => keep.has(t.function.name));
     }
@@ -699,6 +700,7 @@
         const task = { title: String(t.title || "").trim().slice(0, 80) || `Task ${i + 1}`, instructions: String(t.instructions).trim() };
         const tools = Array.isArray(t.tools) ? [...new Set(t.tools.map(x => String(x || "").trim()).filter(Boolean))].slice(0, 40) : [];
         if (tools.length) task.tools = tools;
+        if (t.exact === true) task.exact = true;
         return task;
       });
     if (!tasks.length) return { error: "Give tasks: [{ title, instructions }], each with instructions." };

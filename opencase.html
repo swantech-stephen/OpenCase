@@ -621,6 +621,15 @@ function importCaseJSON(event) {
       <button type="button" data-chat-mode="chat" aria-pressed="true" onclick="setChatMode('chat')">Chat</button>
       <button type="button" data-chat-mode="agent" aria-pressed="false" onclick="setChatMode('agent')">Agent</button>
     </div>
+    <!-- Plan first (#575): the agent shows a plan to edit and run before a big job -->
+    <label class="chat-plan-first" title="Before a big job the agent shows a numbered plan: edit, reorder or remove steps, then press Run plan">
+      Plan first
+      <select id="chatPlanFirst" class="field-input" onchange="setPlanFirst(this.value)">
+        <option value="big">For big jobs</option>
+        <option value="always">Always</option>
+        <option value="never">Never</option>
+      </select>
+    </label>
     <p id="chatModeHint" class="panel-hint" style="margin-top: 4px;">Chat: ask questions about your case, evidence, timeline, or discuss strategy.</p>
 
     <div class="chat-suggestions" data-chat-mode="chat">
