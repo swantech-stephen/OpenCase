@@ -26,7 +26,7 @@
   }
 
   /** Automatic checks on the document's text: [{ id, ok, label, detail }] */
-  function checks(text, { caseData = {}, title = "" } = {}) {
+  function checks(text, { caseData = {}, title = "", draft = null } = {}) {
     const t = str(text);
     const info = caseData.caseInfo || {};
     const caseNo = str(info.caseNumber).trim();
@@ -40,6 +40,15 @@
     // A proposed order in the text, or its own draft in Drafts (#479)
     const orderDraft = (Array.isArray(caseData.drafts) ? caseData.drafts : []).some(d => d && str(d.title).replace(/\s*\(\d+\)$/, "") === `Proposed Order on ${str(title).replace(/\s*\(\d+\)$/, "")}`);
     const hasOrder = /proposed order/i.test(t) || orderDraft;
+    // Working notes OpenCase puts in a draft (tables' page-number note, facts left out) come out before filing
+    const notes = (t.match(/delete this note before filing|and delete this note\./gi) || []).length;
+    if (notes) list.push({ id: "notes", ok: false, label: "Working notes removed", detail: `${notes} note${notes === 1 ? "" : "s"} in the draft say${notes === 1 ? "s" : ""} to delete before filing (they don't print, but remove them from the file).` });
+    // Record cites (#605): checked, and nothing left that the page doesn't support
+    if (/#\[[^\]]+\]|\((?:see\s+)?Ex(?:h(?:ibit)?)?\.?\s*\w+[^()]{0,20}\)|Exhibit\s+\w+,\s*Pg\s*\d+/i.test(t)) {
+      const rc = draft && draft.recordCiteCheck;
+      list.push({ id: "record-cites", ok: !!rc && !rc.problems, label: "Record cites checked",
+        detail: !rc ? "Run Check record cites so each exhibit page cited says what the sentence claims." : `The last check found ${rc.problems} cite${rc.problems === 1 ? "" : "s"} the page doesn't support or that point at nothing. Fix them and check again.` });
+    }
     if (motion) list.push({ id: "proposed-order", ok: hasOrder, manual: !hasOrder, label: "Proposed order", detail: "Many courts want a proposed order with a motion. File it as its own document if yours does." });
     return list;
   }

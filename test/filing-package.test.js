@@ -101,3 +101,19 @@ test("page numbers are laid over every page", async () => {
   const doc = await PDFDocument.load(whole.bytes);
   for (let i = 0; i < 2; i++) assert.match(pageStreams(doc, i), /Do/, `page ${i + 1} draws the number overlay`);
 });
+
+test("checks: working notes left in, and record cites not checked or with problems", () => {
+  const FP = require("../modules/filing-package");
+  const text = "Civil Action No. 1\nThe roof leaked (Exhibit 1, Pg 1).\nLeft out (2), delete this note before filing:\nRespectfully submitted\nCertificate of Service";
+  const by = (list, id) => list.find(c => c.id === id);
+  const caseData = { caseInfo: { caseNumber: "1" } };
+  let list = FP.checks(text, { caseData, title: "Brief" });
+  assert.equal(by(list, "notes").ok, false);
+  assert.match(by(list, "record-cites").detail, /Run Check record cites/);
+  list = FP.checks(text, { caseData, title: "Brief", draft: { recordCiteCheck: { problems: 1 } } });
+  assert.match(by(list, "record-cites").detail, /found 1 cite the page doesn't support/);
+  list = FP.checks("No cites here. Respectfully submitted", { caseData, draft: { recordCiteCheck: { problems: 0 } } });
+  assert.equal(by(list, "record-cites"), undefined);
+  assert.equal(by(list, "notes"), undefined);
+  assert.equal(by(FP.checks(text, { caseData, draft: { recordCiteCheck: { problems: 0 } } }), "record-cites").ok, true);
+});
