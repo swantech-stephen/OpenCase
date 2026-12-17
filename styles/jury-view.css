@@ -1,0 +1,7 @@
+/* Ask for a jury view (#761) */
+.jury-view { display: grid; gap: 8px; max-width: 760px; }
+.jury-view label { display: grid; gap: 4px; }
+.jury-view .jv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.jury-view .jv-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.jury-view .jv-warn p { margin: 0 0 4px; padding: 6px 10px; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
+.jury-view .jv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
