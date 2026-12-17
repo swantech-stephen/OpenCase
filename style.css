@@ -503,6 +503,7 @@
 @import "./styles/security-deposit.css";
 @import "./styles/credit-dispute.css";
 @import "./styles/insurance-claim.css";
+@import "./styles/case-kinds.css";
 @import "./styles/fee-motion.css";
 @import "./styles/jury-demand.css";
 @import "./styles/their-subpoenas.css";

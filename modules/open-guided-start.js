@@ -11,6 +11,7 @@ window.openGuidedStart = async function openGuidedStart() {
   let uploaded = 0;
   const steps = GuidedStart.STEPS;
   const finish = value => { const d = wrap.closest("dialog"); if (d) d.close(value); };
+  const str = v => (v == null ? "" : String(v)).trim();
 
   const progress = () => `<ol class="guided-steps" aria-label="Steps">${steps.map((s, i) =>
     `<li class="${i === step ? "is-current" : i < step ? "is-done" : ""}"${i === step ? ' aria-current="step"' : ""}>${esc(s.title)}</li>`).join("")}</ol>`;
@@ -25,6 +26,8 @@ window.openGuidedStart = async function openGuidedStart() {
       </div>`;
     if (id === "case") {
       const J = Jurisdictions.list();
+      const guess = CaseKinds.suggest(caseData);
+      if (answers.caseKind == null) answers.caseKind = caseData.caseInfo?.caseKind || guess?.id || "";
       return `
         <fieldset class="guided-side">
           <legend>Which side are you on?</legend>
@@ -42,7 +45,12 @@ window.openGuidedStart = async function openGuidedStart() {
           </select></label>
           <label>County <input class="field-input" data-answer="county" value="${esc(answers.county || "")}"></label>
           <label>Case number <input class="field-input" data-answer="caseNumber" value="${esc(answers.caseNumber || "")}"></label>
-        </div
+        </div>
+        <label class="guided-kind">What is your case about? <select class="field-input" data-answer="caseKind">
+          <option value="">Not sure yet</option>
+          ${CaseKinds.list().map(k => `<option value="${esc(k.id)}"${answers.caseKind === k.id ? " selected" : ""}>${esc(k.label)}: ${esc(k.detail)}</option>`).join("")}
+        </select></label>
+        ${guess && !caseData.caseInfo?.caseKind ? `<p class="muted guided-kind-guess">${esc(guess.reason)}</p>` : ""}
         <label class="guided-option"><input type="checkbox" name="guidedSmallClaims"${answers.smallClaims ? " checked" : ""}>
           <span><strong>It's a small claims case</strong><span class="muted">Shows the tools small claims uses: the limit check, statement of claim and hearing kit.</span></span></label>`;
     }
@@ -65,7 +73,11 @@ window.openGuidedStart = async function openGuidedStart() {
       <p>You choose where it runs: <strong>on your own computer</strong> with LM Studio (nothing leaves your machine), or with a <strong>cloud provider</strong> using your own key.</p>
       <p class="guided-ai-status" data-ai-status>${aiAvailable ? "An AI model is connected." : "No AI model is connected yet."}</p>
       <div class="guided-choices"><button type="button" class="btn" data-ai-settings>Open AI settings</button></div>`;
+    const kind = CaseKinds.current(caseData);
+    const kindHtml = kind && kind.id !== "other" ? `<p>For ${esc(kind.label.toLowerCase())} cases, the <strong>${esc(kind.tool)}</strong> tool keeps the dates, amounts and letters for that kind of case in one place.</p>
+      <div class="guided-choices"><button type="button" class="btn btn-primary" data-kind-tool>Open ${esc(kind.tool)}</button></div>` : "";
     return `
+      ${kindHtml}
       <p>Your case is set up. From here you can add papers and evidence, enter facts and dates, and organize discovery, all in one place.</p>
       <p class="muted">You can open this guide again from Case → Guided start.</p>
       <p>No papers yet? <strong>Case interview</strong> asks you about what happened, one question at a time, and turns your answers into facts, people and evidence to collect.</p>
@@ -84,9 +96,11 @@ window.openGuidedStart = async function openGuidedStart() {
     readAnswers();
     const before = JSON.stringify([caseData.partyRole, caseData.caseInfo]);
     const probe = JSON.parse(JSON.stringify({ partyRole: caseData.partyRole, caseInfo: caseData.caseInfo || {} }));
-    if (!GuidedStart.apply(probe, answers).length) return;
+    const kindChanged = str(caseData.caseInfo?.caseKind) !== str(answers.caseKind);
+    if (!GuidedStart.apply(probe, answers).length && !kindChanged) return;
     checkpointCase("entering the case details in the guided start");
     GuidedStart.apply(caseData, answers);
+    if (kindChanged) CaseKinds.set(caseData, answers.caseKind);
     if (JSON.stringify([caseData.partyRole, caseData.caseInfo]) !== before) { saveCaseState(); renderAll(); }
   };
 
@@ -131,6 +145,11 @@ window.openGuidedStart = async function openGuidedStart() {
       draw();
     });
     on("[data-tour]", () => { finish("tour"); setTimeout(() => startGuidedTour(), 50); });
+    on("[data-kind-tool]", () => {
+      const kind = CaseKinds.current(caseData);
+      finish("kind");
+      if (kind && typeof window[kind.open] === "function") setTimeout(() => window[kind.open](), 50);
+    });
     on("[data-interview]", () => { finish("interview"); setTimeout(() => openCaseInterview(), 50); });
     const first = wrap.querySelector(".guided-body input, .guided-body select, [data-next], [data-finish]");
     if (first) first.focus();
