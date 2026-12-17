@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Lien on my home": "Gravamen sobre mi casa",
+    "A contractor or supplier recorded a mechanic's lien": "Un contratista o proveedor registró un gravamen de construcción",
     "Rental car damage claim": "Reclamo por daños a un auto de alquiler",
     "The rental company bills you for damage, loss of use or fees": "La compañía de alquiler le cobra daños, pérdida de uso o cargos",
     "Medical leave or pregnancy accommodation": "Licencia médica o adaptación por embarazo",
