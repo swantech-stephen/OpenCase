@@ -169,6 +169,8 @@
     "Count interrogatories": "Contar interrogatorios",
     "Late responses: waived objections": "Respuestas tardías: objeciones renunciadas",
     "After a discovery order": "Después de una orden de descubrimiento",
+    "We missed our answer": "No presentamos la contestación a tiempo",
+    "Ask to set aside the default": "Pedir que se anule la rebeldía",
     "Ask for sanctions": "Pedir sanciones",
     "Ask for expenses": "Pedir los gastos",
     "Sanctions after a discovery order": "Sanciones después de una orden de descubrimiento",

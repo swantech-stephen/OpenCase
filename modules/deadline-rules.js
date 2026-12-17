@@ -264,6 +264,11 @@
     // Their time to comply with a discovery order (discovery-sanctions.js, #644)
     const discSanctions = typeof module === "object" && module.exports ? require("./discovery-sanctions") : self.DiscoverySanctions;
     if (discSanctions && Array.isArray(caseData.discoveryOrders) && caseData.discoveryOrders.length) discSanctions.deadlineEntries(caseData).forEach(e => push(e));
+    // Opening a default against us (set-aside-default.js, #643)
+    const setAside = typeof module === "object" && module.exports ? require("./set-aside-default") : self.SetAsideDefault;
+    if (setAside && caseData.defaultAgainstUs && (caseData.defaultAgainstUs.defaultOn || caseData.defaultAgainstUs.judgmentOn)) {
+      setAside.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
+    }
 
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
