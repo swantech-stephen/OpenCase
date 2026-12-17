@@ -1,0 +1,16 @@
+/* Keep my name private: proceed under a pseudonym (#712) */
+.pseudonym h4 { margin: 12px 0 4px; }
+.pseudonym .ps-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.pseudonym .ps-fields label { display: grid; gap: 4px; align-content: end; }
+.pseudonym .ps-matters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.pseudonym .ps-matters label { display: flex; gap: 6px; align-items: baseline; }
+.pseudonym .ps-harm { width: 100%; min-height: 64px; margin: 6px 0; }
+.pseudonym .ps-factors { list-style: none; padding: 0; display: grid; gap: 2px; }
+.pseudonym .ps-factors li { padding: 2px 6px; border-left: 3px solid var(--border); }
+.pseudonym .ps-factors .ps-for { border-left-color: var(--success, var(--border-strong)); }
+.pseudonym .ps-factors .ps-against { border-left-color: var(--danger); background: var(--danger-bg); }
+.pseudonym .ps-mentions { border-left: 3px solid var(--danger); background: var(--danger-bg); padding: 6px 8px; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pseudonym .ps-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.pseudonym .ps-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .pseudonym .ps-fields, .pseudonym .ps-matters { grid-template-columns: 1fr; } }
+.pseudonym .ps-res { color: var(--text-muted, var(--text)); font-size: 0.9em; }

@@ -257,6 +257,8 @@
     "Places to try, who you contacted, and a motion asking the court to appoint counsel": "Lugares a los que acudir, a quién contactó y una moción pidiendo al tribunal que nombre un abogado",
     "New points in their reply": "Puntos nuevos en su réplica",
     "Sur-reply to what's new in their reply; notice of a new decision": "Contrarréplica a lo nuevo en su réplica; aviso de una nueva decisión",
+    "Keep my name private": "Mantener mi nombre en privado",
+    "Proceed as Jane Doe: the factors, your name in drafts, the motion": "Proceder como Jane Doe: los factores, su nombre en los borradores, la moción",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
