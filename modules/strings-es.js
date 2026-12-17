@@ -373,6 +373,8 @@
     "Change your or a child's name: steps, newspaper notice, agencies to update": "Cambie su nombre o el de un menor: pasos, aviso en el periódico, entidades que actualizar",
     "Debt collector letters": "Cartas a cobradores de deudas",
     "Before a lawsuit: dispute the debt, log calls, ask them to stop": "Antes de una demanda: dispute la deuda, registre las llamadas, pida que paren",
+    "Child support change": "Cambio de manutención infantil",
+    "Income or parenting time changed: compare with the order and ask to modify": "Cambió el ingreso o el tiempo de crianza: compare con la orden y pida modificarla",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

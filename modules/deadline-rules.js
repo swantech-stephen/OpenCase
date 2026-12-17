@@ -477,6 +477,10 @@
     const debtCollectors = typeof module === "object" && module.exports ? require("./debt-collectors") : self.DebtCollectors;
     if (debtCollectors && caseData.debtCollectors && typeof caseData.debtCollectors === "object") debtCollectors.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Child support hearing and agency review (child-support.js, #820)
+    const childSupport = typeof module === "object" && module.exports ? require("./child-support") : self.ChildSupport;
+    if (childSupport && caseData.childSupport && typeof caseData.childSupport === "object") childSupport.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

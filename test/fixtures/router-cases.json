@@ -224,5 +224,6 @@
   {"text": "social security denied my disability claim and I want to appeal before the hearing", "tools": ["disability_appeal"]},
   {"text": "they cut off my food stamps and medicaid, how do I ask for a fair hearing", "tools": ["benefits_hearing"]},
   {"text": "I want to legally change my name after my divorce", "tools": ["name_change"]},
-  {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]}
+  {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]},
+  {"text": "I lost my job and need to lower my child support payments", "tools": ["child_support"]}
 ]
