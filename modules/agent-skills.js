@@ -276,9 +276,9 @@
       description: "Finds the elements nothing proves yet and suggests admission requests, interrogatories and document requests aimed at each, within the court's limits.",
       prompt: "Which elements of my claims does nothing prove yet? Suggest discovery requests aimed at each one, within the court's limits, for me to review." },
 
-    { id: "deficiencies", group: "Discovery", label: "Find deficient responses", tools: ["list_deficiencies", "rate_deficiency", "draft_deficiency_documents"],
-      description: "Rates their responses to your requests (incomplete, evasive, objections only, no response) and drafts the letter and motion to compel.",
-      prompt: "Go through their responses to our discovery requests and suggest which are incomplete, evasive or objections only, with what's missing in each." },
+    { id: "deficiencies", group: "Discovery", label: "Find deficient responses", tools: ["list_deficiencies", "rate_deficiency", "check_their_signatures", "draft_deficiency_documents"],
+      description: "Rates their responses to your requests (incomplete, evasive, objections only, no response), checks for a signature, oath and certificate, and drafts the letter and motion to compel.",
+      prompt: "Go through their responses to our discovery requests and suggest which are incomplete, evasive or objections only, with what's missing in each. Then use check_their_signatures to see whether each response is signed, the interrogatory answers verified under oath, and a dated certificate of service attached." },
 
     // Producing documents
     { id: "page-watch", group: "Producing documents", label: "Watch web pages", tools: ["watch_web_page"],

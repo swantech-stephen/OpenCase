@@ -62,11 +62,14 @@ window.renderDeficiencies = function renderDeficiencies() {
   const opts = (sel) => `<option value="">Not rated</option>${Object.entries(Deficiencies.STATUSES).map(([v, l]) => `<option value="${v}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("")}`;
   const bad = rows.filter(r => Deficiencies.DEFICIENT.has(r.status)).length;
   const st = deficiencyAIState;
+  const sigs = TheirSignatures.review(caseData, { law: defLaw() });
+  const sigOpen = sigs.filter(r => r.flags.length && !r.resolved).length;
+  const canLetter = bad || sigOpen;
   wrap.innerHTML = `
     <p class="def-intro">Their response to each of your requests. The rating starts from the response's wording; change it, or ask the AI to suggest one. Deficient ones go into the letter and the motion to compel.</p>
     <div class="def-actions">
       <button type="button" class="btn" data-act="ai"${st.running || !rows.length ? " disabled" : ""}>${st.running ? `Rating… ${st.done} of ${st.total}` : "Suggest ratings with AI"}</button>
-      <button type="button" class="btn" data-act="letter"${bad ? "" : " disabled"}>Draft letter</button>
+      <button type="button" class="btn" data-act="letter"${canLetter ? "" : " disabled"}>Draft letter</button>
       <button type="button" class="btn btn-primary" data-act="motion"${bad ? "" : " disabled"}>Draft motion to compel</button>
       <span class="def-count">${bad} deficient of ${rows.length}</span>
     </div>
@@ -82,7 +85,16 @@ window.renderDeficiencies = function renderDeficiencies() {
         ${r.suggestion ? `<div class="def-suggest"><span>AI suggests <strong>${esc(Deficiencies.STATUSES[r.suggestion.status])}</strong>: ${esc(r.suggestion.reason)}</span>
           <button type="button" class="btn btn-small btn-primary" data-act="accept">Accept</button><button type="button" class="btn btn-small" data-act="dismiss">Dismiss</button></div>` : ""}
         <input class="field-input def-note" data-note value="${esc(r.note)}" placeholder="What's missing (goes in the letter)" aria-label="Note for ${esc(r.label)}">
-      </li>`).join("")}</ul>` : `<p class="def-empty">None of your requests are in the case yet. Add the interrogatories, requests for production and requests for admission you served.</p>`}`;
+      </li>`).join("")}</ul>` : `<p class="def-empty">None of your requests are in the case yet. Add the interrogatories, requests for production and requests for admission you served.</p>`}
+    <h3 class="def-sig-title">Signatures, oath and service</h3>
+    ${sigs.length ? `<p class="def-intro">Their responses to your requests, read for a signature, a verification under oath (for interrogatory answers) and a dated certificate of service. Missing ones go into the letter.</p>
+    <ul class="def-sig-list">${sigs.map(r => `
+      <li class="def-sig ${r.flags.length && !r.resolved ? "is-missing" : "is-ok"}" data-sig="${esc(r.key)}">
+        <div class="def-head"><strong>${esc(r.label)}</strong>
+          ${r.flags.length ? `<button type="button" class="btn btn-small" data-act="sig-${r.resolved ? "reopen" : "resolve"}">${r.resolved ? "Put back in the letter" : "They fixed it"}</button>` : `<span class="def-sig-ok">Signed, ${r.interrogatories ? "verified, " : ""}with a dated certificate</span>`}
+        </div>
+        ${r.flags.length ? `<ul class="def-sig-flags">${r.flags.map(f => `<li>${esc(f.text)}${f.rule ? ` <span class="def-sig-rule">${esc(f.rule)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+      </li>`).join("")}</ul>` : `<p class="def-empty">No responses from them to your requests are in the case yet. Add the response documents they served under Discovery documents.</p>`}`;
 };
 
 window.openDeficiencies = async function openDeficiencies() {
@@ -111,6 +123,10 @@ window.openDeficiencies = async function openDeficiencies() {
       const out = await reviewDeficienciesWithAI();
       notify(out.rated ? `The AI suggested ratings for ${out.suggested} of ${out.rated} responses${out.failed ? ` (${out.failed} failed)` : ""}. Accept or dismiss each one.` : "Every response is already rated.", out.failed ? "error" : "success");
     }
+    if (b.dataset.act === "sig-resolve" || b.dataset.act === "sig-reopen") {
+      TheirSignatures.setResolved(caseData, b.closest("[data-sig]").dataset.sig, b.dataset.act === "sig-resolve");
+      saveCaseState(); renderDeficiencies();
+    }
     if (b.dataset.act === "letter") makeDeficiencyNotice();
     if (b.dataset.act === "motion") makeMotionToCompel();
   });
@@ -120,13 +136,15 @@ window.openDeficiencies = async function openDeficiencies() {
   saveCaseState();
 };
 
+window.defLaw = function defLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 const defGroup = rows => ["interrogatories", "documentRequests", "admissions"].map(kind => ({ kind, rows: rows.filter(r => r.kind === kind) })).filter(g => g.rows.length);
 const defLabels = rows => rows.map(r => r.label).join(", ");
 
 /** The meet-and-confer letter: each deficient request, their response and what's wrong. Logged in Correspondence. */
 window.makeDeficiencyNotice = function makeDeficiencyNotice() {
   const rows = Deficiencies.deficient(caseData);
-  if (!rows.length) { notify("No responses are rated deficient.", "info"); return 0; }
+  const sigs = TheirSignatures.problems(caseData, { law: defLaw() });
+  if (!rows.length && !sigs.length) { notify("No responses are rated deficient, and none are missing a signature, oath or certificate of service.", "info"); return 0; }
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const rules = Deficiencies.ruleFor(ctx.jurisdiction && ctx.jurisdiction.id);
@@ -142,6 +160,7 @@ window.makeDeficiencyNotice = function makeDeficiencyNotice() {
       <p><strong>${esc(Deficiencies.kindName(r.kind))} No. ${r.number}:</strong> ${esc(r.text)}</p>
       <p style="margin-left: 24pt;"><em>Response:</em> ${r.response ? esc(r.response) : "None served."}</p>
       <p style="margin-left: 24pt;">${esc(Deficiencies.problemText(r))} Please serve a complete response${r.status === "objection" ? ", or state with specificity the grounds for each objection and whether anything is being withheld on its basis" : ""}.</p>`).join("")}`).join("")}
+    ${TheirSignatures.letterHtml(sigs)}
     <p>Please serve complete responses within ten days of this letter, or let me know when you are available to confer about them. If we cannot resolve them, we intend to file a motion to compel${rules.compel ? ` under ${esc(rules.compel)}` : ""} and to ask for the expenses of bringing it.</p>
     <p>Sincerely,</p>
     ${chrome.signatureBlock(ctx)}
@@ -149,12 +168,12 @@ window.makeDeficiencyNotice = function makeDeficiencyNotice() {
   createDraft("discovery-deficiency-letter", "Discovery Deficiency Letter", html);
   Correspondence.add(caseData, {
     date: DiscoveryResponse.todayIso(), type: "sent", method: "Letter", with: "Opposing counsel",
-    topic: "Deficient discovery responses", summary: `Asked for complete responses to ${defLabels(rows)} within ten days.`,
+    topic: "Deficient discovery responses", summary: [rows.length ? `Asked for complete responses to ${defLabels(rows)} within ten days.` : "", sigs.length ? `Asked for signed${sigs.some(r => r.flags.some(f => f.code === "oath")) ? ", verified" : ""} responses with a dated certificate of service (${sigs.map(r => r.label).join(", ")}).` : ""].filter(Boolean).join(" "),
     requests: rows.map(r => r.key)
   });
   saveCaseState();
-  notify(`Drafted the deficiency letter for ${rows.length} response${rows.length === 1 ? "" : "s"} and logged it in Correspondence and conferences.`, "success");
-  return rows.length;
+  notify(`Drafted the deficiency letter for ${rows.length + sigs.length} problem${rows.length + sigs.length === 1 ? "" : "s"} and logged it in Correspondence and conferences.`, "success");
+  return rows.length + sigs.length;
 };
 
 /** The motion to compel: argument by request, the conference history, and Exhibit A quoting each request and response */
