@@ -286,6 +286,13 @@
     const theirSubs = typeof module === "object" && module.exports ? require("./their-subpoenas") : self.TheirSubpoenas;
     if (theirSubs && Array.isArray(caseData.theirSubpoenas) && caseData.theirSubpoenas.length) theirSubs.deadlineEntries(caseData, { today, law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
 
+    // The time to demand a jury (jury-demand.js, #660)
+    const juryDemand = typeof module === "object" && module.exports ? require("./jury-demand") : self.JuryDemand;
+    if (juryDemand && caseData.juryDemand && caseData.juryDemand.lastPleadingOn) {
+      const jur = str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US";
+      juryDemand.deadlineEntries(caseData, { law: jur, today }).forEach(e => push(e));
+    }
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
