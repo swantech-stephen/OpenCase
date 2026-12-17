@@ -271,5 +271,6 @@
   {"text": "the used car dealer still has not given me the title two months after I bought the car", "tools": ["car_dealer"]},
   {"text": "the mechanic charged me $600 when the estimate was $400 and won't give my car back until I pay", "tools": ["auto_repair"]},
   {"text": "I bought a camera on eBay three weeks ago and it never came and the seller stopped answering", "tools": ["online_purchase"]},
-  {"text": "my rental application was denied because the tenant screening report shows an eviction that was dismissed", "tools": ["screening_report"]}
+  {"text": "my rental application was denied because the tenant screening report shows an eviction that was dismissed", "tools": ["screening_report"]},
+  {"text": "the storage facility sent a notice that they will auction my unit next week for unpaid rent", "tools": ["storage_lien"]}
 ]

@@ -1,0 +1,48 @@
+/* Storage unit lien sale */
+.storage-lien > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.storage-lien .stg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.storage-lien .stg-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.storage-lien .stg-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.storage-lien .stg-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.storage-lien .stg-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.storage-lien .stg-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.storage-lien h4 { margin: 1rem 0 0.4rem; }
+.storage-lien .stg-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.storage-lien .stg-list { list-style: none; margin: 0; padding: 0; }
+.storage-lien .stg-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.storage-lien .stg-list li > button { align-self: flex-start; }
+.storage-lien .stg-add .stg-span { grid-column: 1 / -1; }
+.storage-lien .stg-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.storage-lien .stg-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.storage-lien .stg-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.storage-lien .stg-dates:empty { display: none; }
+.storage-lien .stg-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.storage-lien .stg-options { margin-top: 0.6rem; }
+.storage-lien .stg-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.storage-lien .stg-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.storage-lien h4.stg-first { margin-top: 0; }
+.storage-lien .stg-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.storage-lien .stg-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.storage-lien .stg-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.storage-lien .stg-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.storage-lien .stg-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 0.5rem; }
+.storage-lien .stg-table th, .storage-lien .stg-table td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.storage-lien .stg-table td.stg-num { text-align: right; white-space: nowrap; }
+.storage-lien .stg-stage { margin: 0 0 0.75rem; font-weight: 600; }
+.storage-lien .stg-stage.is-late { color: var(--danger, #c53030); }
+.storage-lien .stg-table td:first-child { white-space: nowrap; }
+.storage-lien .stg-grid .stg-span { grid-column: 1 / -1; }
+.storage-lien ul.stg-dates { display: block; padding-left: 1.2rem; }
+.storage-lien ul.stg-dates li { display: list-item; }
+.storage-lien .stg-problems { display: grid; gap: 0.3rem; margin-bottom: 0.5rem; }
+.storage-lien .stg-problems label { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: normal; }
+.storage-lien .stg-grid label.stg-check { display: flex; flex-direction: row; gap: 0.5rem; align-items: center; align-self: end; font-weight: normal; }
+.storage-lien .stg-grid label.stg-check input { width: auto; }
+.storage-lien .stg-lines { width: 100%; border-collapse: collapse; margin-bottom: 0.5rem; }
+.storage-lien .stg-lines th, .storage-lien .stg-lines td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.storage-lien .stg-lines td.stg-amt { white-space: nowrap; }
+.storage-lien .stg-lines tr.stg-disputed td.stg-amt { color: var(--danger, #b42318); font-weight: 600; }
+.storage-lien .stg-totals { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.25rem 0 0.5rem; }
+.storage-lien .stg-sale { font-size: 1.05rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); border: 1px solid var(--border); margin: 0.5rem 0; }
+.storage-lien .stg-sale.stg-soon { border-color: var(--danger, #b42318); }
+.storage-lien .stg-grid label.stg-check { grid-column: 1 / -1; }
