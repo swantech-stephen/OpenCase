@@ -40,11 +40,12 @@ window.measureBriefPages = function measureBriefPages(html) {
 };
 
 /** The tables for some draft html: { groups, headings, html, text, count } */
-window.briefTables = function briefTables(html, { contents = true, authorities = true } = {}) {
+window.briefTables = function briefTables(html, { contents = true, authorities = true, exhibits = true } = {}) {
   const m = measureBriefPages(html);
   const groups = authorities ? Authorities.table(m.pieces) : [];
   const headings = contents ? m.headings : [];
-  return { groups, headings, pages: m.pages, count: Authorities.count(groups), html: Authorities.html({ headings, groups }), text: Authorities.text({ headings, groups }) };
+  const ex = exhibits ? Authorities.exhibits(m.pieces, caseData) : [];
+  return { groups, headings, exhibits: ex, pages: m.pages, count: Authorities.count(groups), html: Authorities.html({ headings, groups, exhibits: ex }), text: Authorities.text({ headings, groups, exhibits: ex }) };
 };
 
 // Put the block in place of the old tables, at the cursor, or at the top
@@ -64,12 +65,12 @@ function placeTables(container, blockHtml, { atCursor = true } = {}) {
 }
 
 /** Put the tables into a draft (the open one by default). Returns { ok, how, count, headings, text } */
-window.insertBriefTables = function insertBriefTables({ draftId, contents = true, authorities = true } = {}) {
+window.insertBriefTables = function insertBriefTables({ draftId, contents = true, authorities = true, exhibits = true } = {}) {
   if (typeof flushActiveDraft === "function") flushActiveDraft();
   const id = draftId || activeDraftId;
   const draft = (caseData.drafts || []).find(d => d.id === id);
   if (!draft) return { ok: false, error: "Open a draft first." };
-  const t = briefTables(draft.html, { contents, authorities });
+  const t = briefTables(draft.html, { contents, authorities, exhibits });
   if (!t.html) return { ok: false, error: "This draft has no headings or citations to list yet.", ...t };
   const paper = document.getElementById("pleadingPaper");
   const open = paper && id === activeDraftId && document.getElementById("pleadingModal")?.open;
@@ -85,13 +86,13 @@ window.insertBriefTables = function insertBriefTables({ draftId, contents = true
     draft.updatedAt = new Date().toISOString();
     saveCaseState();
   }
-  return { ok: true, how, count: t.count, headings: t.headings.length, pages: t.pages, text: t.text };
+  return { ok: true, how, count: t.count, headings: t.headings.length, exhibits: t.exhibits.length, missing: t.exhibits.filter(e => e.missing).map(e => e.label), pages: t.pages, text: t.text };
 };
 
 /** The editor button */
 window.addBriefTables = function addBriefTables() {
   const r = insertBriefTables();
   if (!r.ok) { notify(r.error, "info"); return r; }
-  notify(`${r.how === "updated" ? "Updated" : "Added"} the tables: ${r.headings} heading${r.headings === 1 ? "" : "s"}, ${r.count} authorit${r.count === 1 ? "y" : "ies"}. Page numbers are estimated, so check them against the printed copy.`, "success");
+  notify(`${r.how === "updated" ? "Updated" : "Added"} the tables: ${r.headings} heading${r.headings === 1 ? "" : "s"}, ${r.count} authorit${r.count === 1 ? "y" : "ies"}${r.exhibits ? `, ${r.exhibits} exhibit${r.exhibits === 1 ? "" : "s"}` : ""}.${r.missing.length ? ` Not in the case: ${r.missing.join(", ")}.` : ""} Page numbers are estimated, so check them against the printed copy.`, "success");
   return r;
 };

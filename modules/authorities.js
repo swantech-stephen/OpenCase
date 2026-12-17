@@ -153,20 +153,56 @@
     return `<h2 class="toa-title">TABLE OF AUTHORITIES</h2>${groups.map(g => `<h3 class="toa-group">${esc(g.title)}</h3>${g.entries.map(e => line(g.kind === "case" ? italicName(e.label) : esc(e.label), pagesText(e))).join("")}`).join("")}`;
   }
   /** One block to put at the top of the brief; `data-toa` lets "Update" find and replace it */
-  function html({ headings = [], groups = [], estimated = true } = {}) {
-    const parts = [contentsHtml(headings), authoritiesHtml(groups)].filter(Boolean);
+  function html({ headings = [], groups = [], exhibits: ex = [], estimated = true } = {}) {
+    const parts = [contentsHtml(headings), authoritiesHtml(groups), exhibitsHtml(ex)].filter(Boolean);
     if (!parts.length) return "";
     return `<div class="toa-block" data-toa="1">${parts.join("")}${estimated ? `<p class="toa-note" data-toa-note="1">Page numbers are estimated from the editor's page size. Check them against the printed copy before filing, and delete this note.</p>` : ""}<p class="toa-break" style="page-break-after: always; break-after: page;"></p></div>`;
   }
 
+  // --- Index of exhibits (#609) ------------------------------------------------------------------
+  const EXHIBIT_RE = /\b(?:Exhibit|Exh?\.)\s*#?\s*(\d{1,4}[A-Z]?|[A-Z]{1,2})\b(?![-\w])/g;
+  const browser = () => (typeof module === "object" && module.exports ? require("./doc-browser") : self.DocBrowser);
+  /**
+   * Every exhibit the brief cites, in exhibit order: [{ label: "Exhibit 3", title, pages, missing }].
+   * `missing` is true when the case has no such exhibit.
+   */
+  function exhibits(pages, caseData, { firstPage = 1 } = {}) {
+    const pieces = (pages || []).map((p, i) => typeof p === "string" ? { text: p, page: i + firstPage } : { text: p.text, page: Number(p.page) || i + firstPage });
+    const found = new Map();
+    for (const piece of pieces) {
+      for (const m of String(piece.text || "").matchAll(EXHIBIT_RE)) {
+        const id = m[1].toUpperCase();
+        if (!found.has(id)) found.set(id, new Set());
+        found.get(id).add(piece.page);
+      }
+    }
+    const B = caseData ? browser() : null;
+    const list = [...found].map(([id, ps]) => {
+      const label = `Exhibit ${id}`;
+      const d = B ? B.find(caseData, label) : null;
+      const doc = d && d.doc;
+      const title = doc ? squash(doc.userDesc || doc.description || (B.titleOf ? B.titleOf(doc) : "") || doc.sourceFile || doc.fileName || "") : "";
+      return { label, id, title, pages: [...ps].sort((a, b) => a - b), missing: !!caseData && !d };
+    });
+    const num = id => /^\d/.test(id) ? [0, parseInt(id, 10), id] : [1, 0, id];
+    list.sort((a, b) => { const x = num(a.id), y = num(b.id); return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]); });
+    return list.map(({ id, ...e }) => e);
+  }
+  const exhibitLine = e => `${e.label}${e.title ? ": " + e.title : ""}${e.missing ? " (not in the case)" : ""}`;
+  function exhibitsHtml(list) {
+    if (!(list || []).length) return "";
+    return `<h2 class="toa-title">INDEX OF EXHIBITS</h2>${list.map(e => line(esc(exhibitLine(e)), e.pages.join(", "), e.missing ? "toa-missing" : "")).join("")}`;
+  }
+
   /** Plain text of the tables, for the agent */
-  function text({ headings = [], groups = [] } = {}) {
+  function text({ headings = [], groups = [], exhibits: ex = [] } = {}) {
     const out = [];
     if (headings.length) out.push("TABLE OF CONTENTS", ...headings.map(h => `${"  ".repeat(Math.max(0, (h.level || 1) - 1))}${squash(h.text)} .... ${h.page}`));
     if (count(groups)) {
       out.push("TABLE OF AUTHORITIES");
       for (const g of groups) out.push(g.title, ...g.entries.map(e => `  ${e.label} .... ${pagesText(e)}`));
     }
+    if ((ex || []).length) out.push("INDEX OF EXHIBITS", ...ex.map(e => `  ${exhibitLine(e)} .... ${e.pages.join(", ")}`));
     return out.join("\n");
   }
 
@@ -178,5 +214,5 @@
     return bold && /^(?:[IVXLC]+\.|[A-Z]\.|\d+\.|[a-z]\.|ARGUMENT|INTRODUCTION|CONCLUSION|STATEMENT|BACKGROUND|STANDARD|SUMMARY)/.test(t);
   }
 
-  return { KINDS, PASSIM, find, table, pagesText, count, contentsHtml, authoritiesHtml, html, text, isHeadingText, nameBefore };
+  return { KINDS, PASSIM, find, table, exhibits, exhibitsHtml, pagesText, count, contentsHtml, authoritiesHtml, html, text, isHeadingText, nameBefore };
 });

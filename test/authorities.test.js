@@ -59,3 +59,22 @@ test("a heading on the line before doesn't become part of the case name", () => 
   const t = A.table(["I. INTRODUCTION\n\nSee Smith v. Jones, 123 F.3d 456 (11th Cir. 2000)."]);
   assert.equal(t[0].entries[0].label, "Smith v. Jones, 123 F.3d 456 (11th Cir. 2000)");
 });
+
+test("index of exhibits: every cite style, exhibit order, titles and missing ones (#609)", () => {
+  const caseData = { documents: [
+    { id: "Exhibit 1", tags: ["evidence"], userDesc: "Call log, March 2025", pages: [{ rawText: "x" }] },
+    { id: "Exhibit 3", tags: ["evidence"], description: "Lease agreement", pages: [{ rawText: "y" }] }
+  ] };
+  const list = A.exhibits([
+    "He called eleven times #[Exhibit 1, Pg 2]. The lease says so (Ex. 3 at 4).",
+    "See Exhibit 12. Again Exhibit 3, Pg 1."
+  ], caseData);
+  assert.deepEqual(list.map(e => [e.label, e.pages, e.missing]), [["Exhibit 1", [1], false], ["Exhibit 3", [1, 2], false], ["Exhibit 12", [2], true]]);
+  assert.equal(list[0].title, "Call log, March 2025");
+  assert.equal(list[1].title, "Lease agreement");
+  const html = A.html({ exhibits: list });
+  assert.match(html, /INDEX OF EXHIBITS/);
+  assert.match(html, /Exhibit 12 \(not in the case\)/);
+  assert.match(A.text({ exhibits: list }), /Exhibit 3: Lease agreement \.\.\.\. 1, 2/);
+  assert.deepEqual(A.exhibits(["No exhibits here. Exhibition hall."], caseData), []);
+});
