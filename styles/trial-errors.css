@@ -1,0 +1,15 @@
+/* Gather the trial errors (#741) */
+.trial-errors .te-sum { font-weight: 600; margin: 6px 0; }
+.trial-errors .te-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: start; border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.trial-errors .te-preserved { border-left-color: var(--success, var(--border)); }
+.trial-errors .te-weak, .trial-errors .te-not-preserved { border-left-color: var(--warning, var(--border)); }
+.trial-errors .te-pick { display: flex; gap: 8px; align-items: flex-start; }
+.trial-errors .te-pick .field-hint { display: block; }
+.trial-errors .te-chip { font-size: 0.8em; border: 1px solid var(--border); border-radius: var(--radius); padding: 1px 6px; white-space: nowrap; }
+.trial-errors .te-note, .trial-errors .te-fields { grid-column: 1 / -1; margin: 0; }
+.trial-errors .te-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 6px 12px; }
+.trial-errors .te-fields label { display: grid; gap: 4px; }
+.trial-errors .te-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.trial-errors .te-warn p { margin: 4px 0; }
+.trial-errors .te-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) { .trial-errors .te-row, .trial-errors .te-fields { grid-template-columns: 1fr; } }

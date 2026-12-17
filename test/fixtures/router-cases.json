@@ -186,5 +186,6 @@
   {"text": "the plaintiff rested and never proved damages, can I ask the judge for a directed verdict?", "tools": ["judgment_as_matter_of_law"]},
   {"text": "the judge refused my requested jury instruction and left out an element in the charge, how do I object for the appeal?", "tools": ["instruction_objections"]},
   {"text": "can I ask the judge to keep their witnesses out of the courtroom while the others testify?", "tools": ["sequester_witnesses"]},
-  {"text": "the jury sent out a note asking to see the contract again, what do I say to the judge?", "tools": ["jury_notes"]}
+  {"text": "the jury sent out a note asking to see the contract again, what do I say to the judge?", "tools": ["jury_notes"]},
+  {"text": "we lost the trial, what errors did the judge make that I can raise in a motion for new trial?", "tools": ["trial_errors"]}
 ]
