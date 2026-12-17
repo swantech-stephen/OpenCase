@@ -293,6 +293,8 @@
     "Ask the court to lower or raise the award (remittitur or additur)": "Pedir al tribunal que reduzca o aumente la indemnización (remittitur o additur)",
     "Fix a typo in an order or judgment": "Corregir un error en una orden o sentencia",
     "A wrong name, amount, date or case number: the motion and a corrected order": "Un nombre, monto, fecha o número de caso equivocado: la moción y una orden corregida",
+    "Split the trial into phases": "Dividir el juicio en fases",
+    "Liability before damages, punitive damages or a counterclaim tried separately": "Responsabilidad antes que daños, daños punitivos o una contrademanda juzgados por separado",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
