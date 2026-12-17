@@ -7,6 +7,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   // data: the case field that tool fills in; words: what a person might write about it.
   const KINDS = [
+    { id: "cardealer", label: "Car dealer problems", detail: "No title, yo-yo financing, hidden damage or a rolled-back odometer", tool: "Car dealer problems", open: "openCarDealer", data: "carDealer", words: ["car dealer", "used car", "yo-yo", "spot delivery", "odometer", "buyers guide", "no title", "salvage title", "flood car"] },
     { id: "classaction", label: "Class action settlements", detail: "A settlement notice: file a claim, opt out or object before the deadlines", tool: "Class action settlements", open: "openClassSettlements", data: "classSettlements", words: ["class action", "settlement notice", "opt out", "class member", "data breach settlement", "claim form"] },
     { id: "defamation", label: "Defamation", detail: "Someone posted or said something false about you that hurt your reputation", tool: "Defamation", open: "openDefamation", data: "defamation", words: ["defamation", "defamed", "libel", "slander", "false review", "lies about me", "reputation", "fake review"] },
     { id: "access", label: "Disability access", detail: "A place, website, school or court that isn't accessible or won't accommodate a disability", tool: "Disability access", open: "openDisabilityAccess", data: "disabilityAccess", words: ["ada", "wheelchair", "accessible", "accessibility", "not accessible", "service dog", "americans with disabilities", "ramp", "screen reader"] },
