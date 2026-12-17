@@ -69,3 +69,11 @@ test("needs an agency and the records", () => {
   assert.match(R.add({}, { records: ["x"] }).error, /agency/);
   assert.match(R.add({}, { agency: "x" }).error, /records/);
 });
+
+test("a typed date reads as the same day in any time zone", () => {
+  const { execFileSync } = require("node:child_process");
+  const code = 'const R=require("./modules/records-requests");const c={};const r=R.add(c,{agency:"City police",records:"Body camera video",sentOn:"Oct 12, 2025"});process.stdout.write(String(r.request.sentOn))';
+  const run = tz => execFileSync(process.execPath, ["-e", code], { env: { ...process.env, TZ: tz }, cwd: require("node:path").join(__dirname, "..") }).toString();
+  assert.strictEqual(run("Asia/Tokyo"), "2025-10-12");
+  assert.strictEqual(run("America/Los_Angeles"), "2025-10-12");
+});
