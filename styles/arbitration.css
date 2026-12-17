@@ -1,0 +1,11 @@
+/* Arbitration clause (#680) */
+.arbitration .ar-block { display: grid; gap: 4px; margin: 6px 0; }
+.arbitration .ar-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; align-items: end; }
+.arbitration .ar-fields label { display: grid; gap: 4px; }
+.arbitration .ar-side, .arbitration .ar-steps, .arbitration .ar-grounds { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.arbitration .ar-side label, .arbitration .ar-steps label, .arbitration .ar-grounds label { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+.arbitration .ar-found { padding-left: 20px; }
+.arbitration .ar-found li { margin: 4px 0; }
+.arbitration .ar-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.arbitration .ar-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .arbitration .ar-fields { grid-template-columns: 1fr; } }
