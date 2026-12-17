@@ -457,6 +457,10 @@
     const recordClear = typeof module === "object" && module.exports ? require("./record-restriction") : self.RecordRestriction;
     if (recordClear && caseData.recordRestriction && typeof caseData.recordRestriction === "object") recordClear.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Identity theft blocks, disputes and records requests (identity-theft.js, #812)
+    const idTheft = typeof module === "object" && module.exports ? require("./identity-theft") : self.IdentityTheft;
+    if (idTheft && caseData.identityTheft && typeof caseData.identityTheft === "object") idTheft.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
