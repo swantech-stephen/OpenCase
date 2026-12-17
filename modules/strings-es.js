@@ -216,6 +216,8 @@
     "Jury demand": "Solicitud de jurado",
     "Fees and expenses after judgment": "Honorarios y gastos después de la sentencia",
     "Medical exam": "Examen médico",
+    "Federal court: removal or remand": "Tribunal federal: traslado o devolución",
+    "Could the case move to federal court, the 30-day dates, and sending it back": "Si el caso puede pasar al tribunal federal, los plazos de 30 días, y devolverlo",
     "They want to examine you: set the conditions, or ask the court to limit it": "Quieren examinarle: fije las condiciones, o pida al tribunal que lo limite",
     "Ask for fees or litigation expenses for bad faith, before the time runs out": "Pida honorarios o gastos del litigio por mala fe, antes de que venza el plazo",
     "Ask for a jury in time, and which counts a jury decides": "Pida un jurado a tiempo, y qué cargos decide un jurado",

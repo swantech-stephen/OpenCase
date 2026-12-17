@@ -1,0 +1,9 @@
+/* Federal court: removal or remand (#658) */
+.removal .rm-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.removal .rm-fields label, .removal .rm-actions label { display: grid; gap: 4px; }
+.removal section { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; background: var(--surface); }
+.removal section h4 { margin: 4px 0; }
+.removal section ul { margin: 4px 0; padding-left: 20px; }
+.removal .rm-ground { display: block; margin: 6px 0; }
+.removal .rm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+@media (max-width: 640px) { .removal .rm-fields { grid-template-columns: 1fr; } }

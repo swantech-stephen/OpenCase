@@ -301,6 +301,10 @@
     const medExam = typeof module === "object" && module.exports ? require("./medical-exam") : self.MedicalExam;
     if (medExam && Array.isArray(caseData.medicalExams) && caseData.medicalExams.length) medExam.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Removal to federal court and the motion to remand (removal.js, #658)
+    const removal = typeof module === "object" && module.exports ? require("./removal") : self.Removal;
+    if (removal && caseData.removal && typeof caseData.removal === "object") removal.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
