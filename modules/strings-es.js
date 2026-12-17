@@ -1278,6 +1278,8 @@
     "Confidentiality order, designations, filing under seal": "Orden de confidencialidad, designaciones, presentación bajo sello",
     "File under seal or redacted": "Presentar bajo sello o con datos tachados",
     "Private exhibits, the motion to seal, and its ruling": "Pruebas privadas, la moción para sellar y su resolución",
+    "Who represents whom": "Quién representa a quién",
+    "Appearance, substitution or withdrawal of a lawyer": "Comparecencia, sustitución o retiro de un abogado",
     "Draft a stipulated order": "Redactar una orden acordada",
     "Draft the order": "Redactar la orden",
     "Check their proposed order": "Revisar la orden que proponen",

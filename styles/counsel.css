@@ -1,0 +1,13 @@
+/* Who represents whom (#632) */
+#counselBox .counsel-now { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+#counselBox .counsel-now > div { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+#counselBox .counsel-now span, #counselBox .counsel-muted { color: var(--text-muted); font-size: 0.85em; }
+#counselBox .counsel-side { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; }
+#counselBox .counsel-prose { display: block; margin: 8px 0; }
+#counselBox .counsel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; margin-bottom: 10px; }
+#counselBox .counsel-date { display: flex; align-items: center; gap: 6px; font-size: 0.9em; white-space: nowrap; }
+#counselBox .counsel-title { margin: 16px 0 6px; font-size: 1rem; }
+#counselBox .counsel-hist { list-style: none; margin: 0; padding: 0; }
+#counselBox .counsel-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+#counselBox .counsel-entry.is-drafted { border-left: 3px solid var(--warning, var(--border-strong)); padding-left: 8px; }
+@media (max-width: 560px) { #counselBox .counsel-now { grid-template-columns: 1fr; } }
