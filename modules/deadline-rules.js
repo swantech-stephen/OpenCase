@@ -413,6 +413,10 @@
     const deposit = typeof module === "object" && module.exports ? require("./security-deposit") : self.SecurityDeposit;
     if (deposit && caseData.securityDeposit && typeof caseData.securityDeposit === "object") deposit.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Credit report disputes waiting on an investigation (credit-dispute.js, #785)
+    const credit = typeof module === "object" && module.exports ? require("./credit-dispute") : self.CreditDispute;
+    if (credit && caseData.creditDisputes && typeof caseData.creditDisputes === "object") credit.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
