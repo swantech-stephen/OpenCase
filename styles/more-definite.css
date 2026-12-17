@@ -1,0 +1,11 @@
+/* Too vague to answer: more definite statement (#691) */
+.more-definite .md-block { display: grid; gap: 4px; margin: 6px 0; }
+.more-definite .md-paras { padding-left: 20px; }
+.more-definite .md-paras li { margin: 4px 0; }
+.more-definite .md-paras li .btn { margin-left: 8px; padding: 0 8px; }
+.more-definite .md-add { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; margin: 6px 0; }
+.more-definite .md-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.more-definite .md-fields label { display: grid; gap: 4px; }
+.more-definite .md-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.more-definite .md-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .more-definite .md-add, .more-definite .md-fields { grid-template-columns: 1fr; } }

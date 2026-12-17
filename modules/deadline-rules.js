@@ -328,6 +328,9 @@
     // The automatic stay of execution after a judgment (stay-appeal.js, #683)
     const stayAppeal = typeof module === "object" && module.exports ? require("./stay-appeal") : self.StayAppeal;
     if (stayAppeal && caseData.stay && typeof caseData.stay === "object") stayAppeal.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
+    // The answer after a motion for a more definite statement is decided (more-definite.js, #691)
+    const moreDefinite = typeof module === "object" && module.exports ? require("./more-definite") : self.MoreDefinite;
+    if (moreDefinite && caseData.moreDefinite && typeof caseData.moreDefinite === "object") moreDefinite.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
