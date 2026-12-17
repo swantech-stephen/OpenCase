@@ -613,6 +613,10 @@
     const premisesInjury = typeof module === "object" && module.exports ? require("./premises-injury") : self.PremisesInjury;
     if (premisesInjury && caseData.premisesInjury && typeof caseData.premisesInjury === "object") premisesInjury.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Privacy request answer dates (data-requests.js, #892)
+    const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
+    if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

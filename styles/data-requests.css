@@ -1,0 +1,13 @@
+/* Personal data requests (#892) */
+.data-requests .dsr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem; }
+.data-requests .dsr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted); }
+.data-requests .dsr-list { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.75rem; }
+.data-requests .dsr-list > li { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; background: var(--surface); }
+.data-requests .dsr-head { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: baseline; }
+.data-requests .dsr-status { margin: 0.35rem 0; font-size: 0.9rem; }
+.data-requests .dsr-status.is-late { color: var(--danger, #c53030); font-weight: 600; }
+.data-requests .dsr-status.is-done { color: var(--success, #2f855a); font-weight: 600; }
+.data-requests .dsr-row-actions, .data-requests .dsr-actions, .data-requests .dsr-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.data-requests .dsr-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.4rem; margin-bottom: 0.75rem; }
+.data-requests .dsr-warn p { border-left: 3px solid var(--warning, #b7791f); padding-left: 0.75rem; margin: 0.5rem 0; font-size: 0.9rem; }
+.data-requests .dsr-due { border-left: 4px solid var(--danger, #c53030); padding: 0.4rem 0.75rem; font-weight: 600; margin: 0 0 0.75rem; }
