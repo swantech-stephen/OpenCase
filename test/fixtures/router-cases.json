@@ -265,5 +265,6 @@
   {"text": "my client never paid my last three invoices for the website I built", "tools": ["unpaid_invoice"]},
   {"text": "the movers lost two boxes and broke my dresser and want to cap it at 60 cents a pound", "tools": ["moving_claim"]},
   {"text": "I cancelled my gym membership in March and they keep charging my card every month", "tools": ["subscription_cancel"]},
-  {"text": "the restaurant has no ramp and refused to let me in with my wheelchair, can I file an ADA complaint", "tools": ["disability_access"]}
+  {"text": "the restaurant has no ramp and refused to let me in with my wheelchair, can I file an ADA complaint", "tools": ["disability_access"]},
+  {"text": "my ex posted on facebook that I steal from my clients, which is a lie, and I lost two customers", "tools": ["defamation"]}
 ]
