@@ -40,6 +40,7 @@ window.renderDiscoverySet = function renderDiscoverySet(kind) {
         <button type="button" class="btn" onclick="DISCOVERY_SETS.${kind}.generate()" title="Includes only our ${esc(set.plural)}">${icon("file")} Create document</button>
       </span>
     </div>
+    ${kind === "interrogatories" && items.length ? interrogatoryCountLine() : ""}
     ${problemText ? `<p class="discovery-numbering-warning" role="status">${icon("info")} ${esc(problemText)} Edit an item to set the number it was served with${kind === "documentRequests" || kind === "interrogatories" ? ", or ask the agent to check the discovery document for missed requests" : ""}.</p>` : ""}
   `;
   html += `

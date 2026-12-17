@@ -242,6 +242,9 @@
       prompt: "Clip [Exhibit 7] from [1:05] to [1:35] with captions, and tell me the new exhibit." },
 
     // Discovery
+    { id: "count-interrogatories", group: "Discovery", label: "Count interrogatories against the limit", tools: ["count_interrogatories"],
+      description: "Counts our and their interrogatories with their subparts against the court's limit, and gives our objection to theirs past it.",
+      prompt: "Use count_interrogatories to count our interrogatories and theirs with their discrete subparts against the limit. Tell me how many we have left, which of ours count as more than one and could be merged, and whether theirs went over (with the objection to use)." },
     { id: "discovery-plan", group: "Discovery", label: "Discovery plan (Rule 26(f))", tools: ["discovery_plan"],
       description: "Drafts the Rule 26(f) report from the case: claims, what discovery is needed, proposed dates, ESI and privilege; logs the conference.",
       prompt: "Show me the discovery plan with discovery_plan: the proposed dates and the subjects of discovery, what's still missing, then draft the report." },
