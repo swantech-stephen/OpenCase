@@ -222,6 +222,8 @@
     "Keep the case moving": "Mantener el caso en marcha",
     "Before you sue: notices and affidavits": "Antes de demandar: avisos y declaraciones juradas",
     "Ask the judge to step aside": "Pedir que el juez se aparte",
+    "Move the case": "Trasladar el caso",
+    "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
     "A motion to recuse: the grounds, the facts with sources, and the short deadline": "Una moción de recusación: los motivos, los hechos con sus fuentes, y el plazo corto",
     "Notices a government must get first, and the malpractice affidavit": "Avisos que un gobierno debe recibir primero, y la declaración jurada por negligencia profesional",
     "Warnings before an inactive case is dismissed, and renewing after a dismissal": "Avisos antes de que se desestime un caso inactivo, y cómo renovarlo después",
