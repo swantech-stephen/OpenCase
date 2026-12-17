@@ -509,6 +509,10 @@
     const towedCar = typeof module === "object" && module.exports ? require("./towed-car") : self.TowedCar;
     if (towedCar && caseData.towedCar && typeof caseData.towedCar === "object") towedCar.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Airline refund due date and bag claim window (airline-refund.js, #839)
+    const airlineRefund = typeof module === "object" && module.exports ? require("./airline-refund") : self.AirlineRefund;
+    if (airlineRefund && caseData.airlineRefund && typeof caseData.airlineRefund === "object") airlineRefund.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
