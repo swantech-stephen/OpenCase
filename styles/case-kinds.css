@@ -1,0 +1,4 @@
+/* Guided start: "What is your case about?" (#790) */
+.guided-start .guided-kind { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 4px; font-weight: 600; }
+.guided-start .guided-kind select { font-weight: normal; max-width: 100%; }
+.guided-start .guided-kind-guess { margin: 0 0 8px; font-size: 0.9em; }

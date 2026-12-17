@@ -1,0 +1,78 @@
+// Case kinds (#790): the kinds of case OpenCase has a dedicated tool for, a guess at which one fits from what is
+// already in the case, and the chosen kind (caseInfo.caseKind). Guided start shows the choice; the chat agent uses
+// the case_kind tool. It names a tool; it never recommends a course of action. Pure: shared with Node tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.CaseKinds = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  // data: the case field that tool fills in; words: what a person might write about it.
+  const KINDS = [
+    { id: "eviction", label: "Eviction", detail: "A landlord is trying to remove a tenant.", tool: "Eviction", open: "openEviction", data: "eviction", words: ["evict", "dispossess", "writ of possession", "unlawful detainer", "landlord"] },
+    { id: "debt", label: "Debt collection", detail: "A creditor or debt buyer sued over a debt.", tool: "Debt collection defense", open: "openDebtDefense", data: "debtCase", words: ["debt", "collection", "creditor", "credit card", "account stated", "fdcpa"] },
+    { id: "deposit", label: "Security deposit", detail: "A landlord kept some or all of a deposit.", tool: "Security deposit", open: "openSecurityDeposit", data: "securityDeposit", words: ["security deposit", "deposit"] },
+    { id: "wages", label: "Unpaid wages", detail: "An employer didn't pay wages or overtime.", tool: "Unpaid wages", open: "openWageClaim", data: "wageClaim", words: ["wage", "overtime", "flsa", "paycheck", "minimum wage"] },
+    { id: "discrimination", label: "Job discrimination", detail: "A charge with the EEOC or a state agency.", tool: "Job discrimination charge", open: "openAgencyCharge", data: "agencyCharge", words: ["discriminat", "retaliat", "eeoc", "title vii", "harass", "ada ", "adea"] },
+    { id: "credit", label: "Credit report error", detail: "A wrong item on a credit report.", tool: "Credit report dispute", open: "openCreditDispute", data: "creditDisputes", words: ["credit report", "fcra", "equifax", "experian", "transunion"] },
+    { id: "insurance", label: "Insurance claim", detail: "A claim an insurer delayed, underpaid or denied.", tool: "Insurance claim", open: "openInsuranceClaim", data: "insuranceClaim", words: ["insurance", "insurer", "adjuster", "bad faith", "policy"] },
+    { id: "protection", label: "Protection order", detail: "A protective or restraining order.", tool: "Protection order", open: "openCivilProtection", data: "civilProtection", words: ["protective order", "restraining order", "stalking", "family violence", "protection order"] },
+    { id: "small-claims", label: "Small claims", detail: "A smaller money case in small claims or magistrate court.", tool: "Small claims", open: "openSmallClaims", data: "", words: ["small claims", "magistrate"] },
+    { id: "judgment", label: "Collecting a judgment", detail: "A judgment was entered and hasn't been paid.", tool: "Collect a judgment", open: "openJudgmentCollection", data: "judgment", words: ["garnish", "collect the judgment", "judgment debtor"] },
+    { id: "bankruptcy", label: "Bankruptcy", detail: "A party filed for bankruptcy.", tool: "Bankruptcy", open: "openBankruptcy", data: "bankruptcy", words: ["bankrupt", "automatic stay", "chapter 7", "chapter 13"] },
+    { id: "other", label: "Something else", detail: "Start by telling the story in the case interview.", tool: "Case interview", open: "openCaseInterview", data: "", words: [] }
+  ];
+
+  const str = v => (v == null ? "" : String(v)).trim();
+  const byId = id => KINDS.find(k => k.id === str(id)) || null;
+
+  function hasData(v) {
+    if (!v) return false;
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === "object") return Object.keys(v).some(k => { const x = v[k]; return Array.isArray(x) ? x.length > 0 : x !== "" && x != null && x !== false; });
+    return Boolean(v);
+  }
+
+  /** The words a guess is made from: case details and the claims. */
+  function caseText(caseData) {
+    const c = caseData || {};
+    const info = c.caseInfo || {};
+    const parts = [info.caseType, info.title, info.court, info.summary, info.plaintiff, info.defendant];
+    (Array.isArray(c.counts) ? c.counts : []).forEach(n => parts.push(n && (n.title || n.name), n && n.description));
+    return parts.map(str).join(" ").toLowerCase();
+  }
+
+  /**
+   * Guesses the kind of case. Data a tool already holds counts first; then words in the case details and claims.
+   * Returns { id, reason } or null.
+   */
+  function suggest(caseData) {
+    const c = caseData || {};
+    for (const k of KINDS) if (k.data && hasData(c[k.data])) return { id: k.id, reason: `The case already has ${k.tool.toLowerCase()} details.` };
+    if (c.caseInfo && c.caseInfo.smallClaims && c.caseInfo.smallClaims.on) return { id: "small-claims", reason: "The case is marked as small claims." };
+    const text = caseText(c);
+    if (!text.trim()) return null;
+    let best = null;
+    KINDS.forEach(k => {
+      const hits = k.words.filter(w => text.includes(w)).length;
+      if (hits && (!best || hits > best.hits)) best = { id: k.id, hits, word: k.words.find(w => text.includes(w)) };
+    });
+    return best ? { id: best.id, reason: `The case details mention "${best.word.trim()}".` } : null;
+  }
+
+  function current(caseData) {
+    return byId(caseData && caseData.caseInfo && caseData.caseInfo.caseKind);
+  }
+
+  /** Stores the kind. Returns true when it changed; throws on an unknown id. An empty id clears it. */
+  function set(caseData, id) {
+    const v = str(id);
+    if (v && !byId(v)) throw new Error(`Unknown kind of case "${v}". Kinds: ${KINDS.map(k => k.id).join(", ")}.`);
+    if (!caseData.caseInfo || typeof caseData.caseInfo !== "object") caseData.caseInfo = {};
+    if (str(caseData.caseInfo.caseKind) === v) return false;
+    if (v) caseData.caseInfo.caseKind = v; else delete caseData.caseInfo.caseKind;
+    return true;
+  }
+
+  function list() { return KINDS.map(k => ({ id: k.id, label: k.label, detail: k.detail, tool: k.tool, open: k.open })); }
+
+  return { KINDS, list, byId, suggest, current, set, caseText };
+});
