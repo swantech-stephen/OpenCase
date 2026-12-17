@@ -115,3 +115,10 @@ window.ocrPageWords = async function ocrPageWords(imageBase64) {
   });
   return { words: PiiScan.wordsOf(data), ...size };
 };
+
+/** The text on one picture (a cleaned-up page, for instance), read with the same OCR worker. The case isn't changed. */
+window.ocrImageText = async function ocrImageText(imageBase64) {
+  const worker = await ocrWorker();
+  const { data } = await worker.recognize(imageBase64);
+  return String(data && data.text || "").replace(/\n{3,}/g, "\n\n").trim();
+};

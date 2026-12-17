@@ -4,6 +4,8 @@ Object.assign(window.ICON_PATHS, {
   expand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>',
   // Big document sweep (#594): pages fanned out
   sweep: '<rect x="3" y="4" width="7" height="9" rx="1"/><rect x="14" y="4" width="7" height="9" rx="1"/><path d="M6.5 17v3"/><path d="M17.5 17v3"/><path d="M6.5 20h11"/><path d="M12 17v3"/>',
+  // Clean up a bad scan (#633): a wand with sparkles
+  cleanup: '<path d="m15 4-11 11 5 5 11-11z"/><path d="m13 6 5 5"/><path d="M19 2v3"/><path d="M17.5 3.5h3"/><path d="M21 8v2"/><path d="M20 9h2"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   prev: '<path d="m15 18-6-6 6-6"/>',
   next: '<path d="m9 18 6-6-6-6"/>',

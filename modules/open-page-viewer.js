@@ -122,6 +122,8 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
       download.removeAttribute("href");
     }
 
+    // Clean up a bad scan (#633): any page with a picture, not a recording
+    buttons.cleanup.hidden = !!page.media || !/^data:image\//.test(String(page.imageBase64 || "")) || !!window.isSharedReadOnly;
     buttons.translate.hidden = !String(page.rawText || "").trim();
     buttons.readAloud.hidden = !String(page.textExtract || page.rawText || "").trim();
     // Sweep needs a document of several pages with text
@@ -284,6 +286,7 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
   press(buttons.rotate, rotate);
   press(buttons.forensics, () => openPhotoForensics(src.item, view.index, src.title));
   press(buttons.translate, () => openPageTranslation(src.item, view.index, src.title));
+  press(buttons.cleanup, async () => { await openPageCleanup(src.item, view.index + 1); show(view.index); });
   press(buttons.sweep, () => { const d = DocBrowser.documents(caseData).find(x => x.doc === src.item); if (d) openDocSweep(d.ref); });
   press(buttons.readAloud, () => { const pg = src.pages[view.index]; readAloud(pg.textExtract || pg.rawText || "", buttons.readAloud); });
   buttons.close.addEventListener("click", () => closeViewer());

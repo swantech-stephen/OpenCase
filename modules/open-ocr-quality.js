@@ -72,9 +72,10 @@ window.openOcrQuality = function openOcrQuality() {
     const poor = OcrQuality.poorPages(caseData);
     const done = OcrQuality.rereadPages(caseData);
     const waiting = poor.filter(p => !p.suggestion).length;
+    const cleaning = PageCleanup.pages(caseData, ocrqDocs());
     box.innerHTML = `
       <p class="field-hint">Scanned pages whose text looks garbled, worst first. A model that can read images copies the page again; you compare and choose. Pick that model under AI settings → Model for each job → Re-read scanned pages.</p>
-      <div class="ocrq-row">${waiting > 1 ? `<button type="button" class="btn-action btn-primary" data-ocrq-all>Re-read all ${waiting} pages</button>` : ""}<span class="field-hint" id="ocrqStatus" role="status"></span></div>
+      <div class="ocrq-row">${waiting > 1 ? `<button type="button" class="btn-action btn-primary" data-ocrq-all>Re-read all ${waiting} pages</button>` : ""}${poor.length > 1 ? `<button type="button" class="btn-action" data-ocrq-clean-all title="Turn, straighten, crop and raise contrast in this browser, then read again with OCR">Clean up all ${poor.length} scans</button>` : ""}<span class="field-hint" id="ocrqStatus" role="status"></span></div>
       ${poor.length ? `<ol class="ocrq-list">${poor.map(r => `
         <li class="ocrq-page" data-ocrq="${key(r)}">
           <div class="ocrq-head"><strong>${esc(r.label)}, Pg ${r.page}</strong> <span class="ocrq-score${r.score < 30 ? " is-bad" : ""}">${r.score}/100</span> <span class="field-hint">${esc(r.reasons.join(" "))}</span></div>
@@ -85,8 +86,13 @@ window.openOcrQuality = function openOcrQuality() {
           </div>
           <div class="ocrq-row"><button type="button" class="btn-action btn-primary" data-ocrq-do="use">Use the new text</button><button type="button" class="btn-action" data-ocrq-do="keep">Keep the old text</button></div>` : `
           <pre class="ocrq-old">${esc((r.text || "(no text)").slice(0, 400))}</pre>
-          <div class="ocrq-row"><button type="button" class="btn-action" data-ocrq-do="read">Re-read this page</button></div>`}
+          <div class="ocrq-row"><button type="button" class="btn-action" data-ocrq-do="read">Re-read this page</button><button type="button" class="btn-action" data-ocrq-do="clean">Clean up the scan</button></div>`}
         </li>`).join("")}</ol>` : `<p>No poorly read pages found.</p>`}
+      ${cleaning.waiting.length ? `<h3 class="ocrq-sub">Cleaned-up scans to check (${cleaning.waiting.length})</h3><ul class="ocrq-list">${cleaning.waiting.map(r => `
+        <li class="ocrq-page" data-ocrq="${key(r)}"><div class="ocrq-head"><strong>${esc(r.label)}, Pg ${r.page}</strong> <span class="field-hint">${esc(r.suggestion.steps.join(", "))}</span></div>
+          <div class="ocrq-row"><button type="button" class="btn-action" data-ocrq-do="clean">Compare</button><button type="button" class="btn-action btn-primary" data-ocrq-do="clean-use">Use the cleaned page</button><button type="button" class="btn-action" data-ocrq-do="clean-keep">Keep the original</button></div></li>`).join("")}</ul>` : ""}
+      ${cleaning.done.length ? `<details class="ocrq-done"><summary>Cleaned-up scans (${cleaning.done.length})</summary><ul>${cleaning.done.map(r => `
+        <li data-ocrq="${key(r)}">${esc(r.label)}, Pg ${r.page}${r.steps.length ? ` <span class="field-hint">${esc(r.steps.join(", "))}</span>` : ""} <button type="button" class="btn-action" data-ocrq-do="clean-undo">Put the original back</button></li>`).join("")}</ul></details>` : ""}
       ${done.length ? `<details class="ocrq-done"><summary>Re-read pages (${done.length})</summary><ul>${done.map(r => `
         <li data-ocrq="${key(r)}">${esc(r.label)}, Pg ${r.page}${r.model ? ` <span class="field-hint">by ${esc(r.model)}</span>` : ""} <button type="button" class="btn-action" data-ocrq-do="undo">Undo</button></li>`).join("")}</ul></details>` : ""}`;
   };
@@ -100,6 +106,14 @@ window.openOcrQuality = function openOcrQuality() {
       status(`${out.length - bad.length} of ${out.length} page${out.length === 1 ? "" : "s"} re-read${bad.length ? `; ${bad[0].error}` : ""}.`);
       return;
     }
+    if (e.target.closest("[data-ocrq-clean-all]")) {
+      e.target.disabled = true; status("Cleaning up scans…");
+      const out = await cleanUpPoorPages();
+      draw();
+      const made = out.filter(r => r.suggestion).length, bad = out.filter(r => r.error);
+      status(`${made} cleaned-up cop${made === 1 ? "y" : "ies"} to check${bad.length ? `; ${bad[0].error}` : ""}.`);
+      return;
+    }
     const btn = e.target.closest("[data-ocrq-do]");
     if (!btn) return;
     const k = btn.closest("[data-ocrq]").dataset.ocrq;
@@ -111,7 +125,10 @@ window.openOcrQuality = function openOcrQuality() {
       if (out.error) status(out.error);
       return;
     }
-    settleReread(doc, n, btn.dataset.ocrqDo);
+    const how = btn.dataset.ocrqDo;
+    if (how === "clean") { await openPageCleanup(doc, n); draw(); return; }
+    if (how.startsWith("clean-")) { settleCleanup(doc, n, how.slice(6)); draw(); return; }
+    settleReread(doc, n, how);
     draw();
   });
   draw();
