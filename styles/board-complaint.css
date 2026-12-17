@@ -1,0 +1,24 @@
+/* Licensing board complaint (#931) */
+.board-complaint h4 { margin: 1rem 0 0.4rem; }
+.board-complaint h4.lbc-first { margin-top: 0; }
+.board-complaint .lbc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.board-complaint .lbc-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.board-complaint .lbc-list { list-style: none; margin: 0; padding: 0; }
+.board-complaint .lbc-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.board-complaint .lbc-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.board-complaint .lbc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.board-complaint .lbc-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.board-complaint .lbc-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.board-complaint .lbc-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.board-complaint .lbc-info p { margin: 0.2rem 0; }
+.board-complaint .lbc-fund { font-size: 0.9rem; }
+.board-complaint .lbc-add .lbc-wide { grid-column: span 2; }
+.board-complaint .lbc-pull { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.board-complaint .lbc-pull input { flex: 1 1 14rem; }
+.board-complaint .lbc-ex { display: flex; flex-direction: column; gap: 0.3rem; }
+.board-complaint .lbc-ex label { display: flex; gap: 0.4rem; align-items: baseline; font-size: 0.9rem; }
+.board-complaint ol.lbc-list { counter-reset: lbc; }
+.board-complaint ol.lbc-list li { counter-increment: lbc; }
+.board-complaint ol.lbc-list li > span::before { content: counter(lbc) ". "; font-weight: 600; }
+.board-complaint .lbc-ex input { flex: none; }
+.board-complaint .lbc-ex strong { white-space: nowrap; flex: none; }
