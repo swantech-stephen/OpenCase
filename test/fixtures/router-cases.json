@@ -273,5 +273,6 @@
   {"text": "I bought a camera on eBay three weeks ago and it never came and the seller stopped answering", "tools": ["online_purchase"]},
   {"text": "my rental application was denied because the tenant screening report shows an eviction that was dismissed", "tools": ["screening_report"]},
   {"text": "the storage facility sent a notice that they will auction my unit next week for unpaid rent", "tools": ["storage_lien"]},
-  {"text": "the company pays me on a 1099 as an independent contractor but sets my hours and trains me like an employee", "tools": ["misclassification"]}
+  {"text": "the company pays me on a 1099 as an independent contractor but sets my hours and trains me like an employee", "tools": ["misclassification"]},
+  {"text": "my boss denied my FMLA medical leave for surgery and then fired me when I came back", "tools": ["medical_leave"]}
 ]

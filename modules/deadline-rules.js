@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Medical leave: certification due, FMLA and EEOC time limits (medical-leave.js)
+    const medicalLeave = typeof module === "object" && module.exports ? require("./medical-leave") : self.MedicalLeave;
+    if (medicalLeave && caseData.medicalLeave && typeof caseData.medicalLeave === "object") medicalLeave.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Worker misclassification: when the oldest listed pay drops out of a federal wage claim (misclassification.js)
     const misclassification = typeof module === "object" && module.exports ? require("./misclassification") : self.Misclassification;
     if (misclassification && caseData.misclassification && typeof caseData.misclassification === "object") misclassification.deadlineEntries(caseData, { today }).forEach(e => push(e));
