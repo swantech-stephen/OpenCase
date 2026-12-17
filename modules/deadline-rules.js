@@ -481,6 +481,10 @@
     const childSupport = typeof module === "object" && module.exports ? require("./child-support") : self.ChildSupport;
     if (childSupport && caseData.childSupport && typeof caseData.childSupport === "object") childSupport.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Small estate waiting period (small-estate.js, #821)
+    const smallEstate = typeof module === "object" && module.exports ? require("./small-estate") : self.SmallEstate;
+    if (smallEstate && caseData.smallEstate && typeof caseData.smallEstate === "object") smallEstate.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

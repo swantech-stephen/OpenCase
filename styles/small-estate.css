@@ -1,0 +1,28 @@
+/* Small estate (#821) */
+.small-estate .se-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.small-estate .se-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.small-estate .se-wide { grid-column: span 2; }
+.small-estate .se-check { flex-direction: row !important; align-items: center; }
+.small-estate .se-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.small-estate .se-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.small-estate .se-list { margin: 0; padding-left: 1.1rem; }
+.small-estate .se-list li { margin: 0.2rem 0; }
+.small-estate .se-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.small-estate .se-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.small-estate .se-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .small-estate .se-wide { grid-column: auto; } }
+.small-estate .se-meta { color: var(--text-muted); font-size: 0.9em; }
+.small-estate .se-item { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.small-estate .se-item label { display: flex; flex-direction: column; font-size: 0.85em; }
+.small-estate .se-item { flex-direction: column; align-items: stretch; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.small-estate .se-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: end; }
+.small-estate .se-note { margin: 0.25rem 0 0; font-size: 0.9em; }
+.small-estate .se-actions label { display: flex; flex-direction: column; }
+.small-estate .se-line { flex-direction: row !important; align-items: center; }
+.small-estate .se-line > span:first-child { flex: 1 1 10rem; }
+.small-estate .se-check { flex-direction: row !important; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
+.small-estate .se-list { list-style: none; padding-left: 0; }
+.small-estate .se-add { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.small-estate .se-add .field-input { flex: 1 1 8rem; width: auto; }
+.small-estate .se-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.small-estate > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
