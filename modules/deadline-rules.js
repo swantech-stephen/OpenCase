@@ -409,6 +409,10 @@
     const agencyCharge = typeof module === "object" && module.exports ? require("./agency-charge") : self.AgencyCharge;
     if (agencyCharge && caseData.agencyCharge && typeof caseData.agencyCharge === "object") agencyCharge.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The landlord's deadline to return a security deposit (security-deposit.js, #784)
+    const deposit = typeof module === "object" && module.exports ? require("./security-deposit") : self.SecurityDeposit;
+    if (deposit && caseData.securityDeposit && typeof caseData.securityDeposit === "object") deposit.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

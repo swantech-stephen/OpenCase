@@ -205,5 +205,6 @@
   {"text": "a debt collector sued me over an old credit card from years ago", "tools": ["debt_defense"]},
   {"text": "I moved to a new apartment, how do I tell the court my new address?", "tools": ["change_of_address"]},
   {"text": "I got fired after reporting harassment, when do I have to file with the EEOC?", "tools": ["discrimination_charge"]},
-  {"text": "my boss never paid me overtime for working 55 hours a week", "tools": ["unpaid_wages"]}
+  {"text": "my boss never paid me overtime for working 55 hours a week", "tools": ["unpaid_wages"]},
+  {"text": "my landlord kept my whole deposit and said the carpet was dirty", "tools": ["security_deposit"]}
 ]
