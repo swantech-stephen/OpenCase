@@ -20,6 +20,15 @@ Work on the case open in [OpenCase](../README.md) from [Claude Code](https://cla
 
 If OpenCase runs on another computer, or on a port other than 13641, set `OPENCASE_URL` and `OPENCASE_TOKEN` before starting Claude Code.
 
+## Commands
+
+- `/opencase:status`: which case is open and whether Claude Code may change it
+- `/opencase:check-facts [focus]`: check the chronology and discovery against the filed documents, with pages
+- `/opencase:find-responses [which]`: find the other side's responses to our requests (left as suggestions in OpenCase)
+- `/opencase:next-steps`: what to do next, most pressing first
+
+You can also just ask in your own words; the plugin's skill tells Claude Code how to work a case.
+
 ## How it works
 
 ```
