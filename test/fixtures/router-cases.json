@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "the police report from my accident has my name and plate wrong, how do I get it fixed", "tools": ["police_report"]},
+  {"text": "how do I add my own statement to a police report that left out what I said", "tools": ["police_report"]},
   {"text": "our wedding photographer never showed up and won't refund the deposit", "tools": ["event_vendor"]},
   {"text": "the venue cancelled our event and says the deposit is non-refundable", "tools": ["event_vendor"]},
   {"text": "I got a jury summons but I'm caring for my mom, can I get excused", "tools": ["jury_duty"]},

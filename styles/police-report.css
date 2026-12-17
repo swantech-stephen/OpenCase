@@ -1,0 +1,18 @@
+/* Police report (#971) */
+.police-report { container-type: inline-size; }
+.police-report h4 { margin: 1rem 0 0.4rem; }
+.police-report h4.plr-first { margin-top: 0; }
+.police-report .plr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.police-report .plr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.police-report .plr-grid label.plr-check, .police-report .plr-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.police-report .plr-flag, .police-report .plr-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.police-report .plr-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.police-report .plr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.police-report .plr-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.police-report .plr-list li.plr-empty { color: var(--text-muted, var(--text)); }
+.police-report .plr-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.police-report .plr-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.police-report .plr-add .field-input { flex: 1 1 12rem; }
+.police-report .plr-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.police-report .plr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.police-report .plr-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
