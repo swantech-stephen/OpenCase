@@ -185,5 +185,6 @@
   {"text": "the judge sustained their hearsay objection and my witness never got to answer, how do I make sure that's on the record for appeal?", "tools": ["offer_of_proof"]},
   {"text": "the plaintiff rested and never proved damages, can I ask the judge for a directed verdict?", "tools": ["judgment_as_matter_of_law"]},
   {"text": "the judge refused my requested jury instruction and left out an element in the charge, how do I object for the appeal?", "tools": ["instruction_objections"]},
-  {"text": "can I ask the judge to keep their witnesses out of the courtroom while the others testify?", "tools": ["sequester_witnesses"]}
+  {"text": "can I ask the judge to keep their witnesses out of the courtroom while the others testify?", "tools": ["sequester_witnesses"]},
+  {"text": "the jury sent out a note asking to see the contract again, what do I say to the judge?", "tools": ["jury_notes"]}
 ]
