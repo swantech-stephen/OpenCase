@@ -1,0 +1,13 @@
+/* Join or split cases (#681) */
+.join-split .js-block { display: grid; gap: 4px; margin: 6px 0; }
+.join-split .js-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.join-split .js-fields label { display: grid; gap: 4px; }
+.join-split .js-kind { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.join-split .js-kind label { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+.join-split .js-related { padding-left: 20px; }
+.join-split .js-related li { margin: 4px 0; }
+.join-split .js-add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.join-split .js-add button { justify-self: start; }
+.join-split .js-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.join-split .js-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .join-split .js-fields, .join-split .js-add { grid-template-columns: 1fr; } }
