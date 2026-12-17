@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Disability access: the 180-day agency complaint and the lawsuit limit (disability-access.js, #902)
+    const disabilityAccess = typeof module === "object" && module.exports ? require("./disability-access") : self.DisabilityAccess;
+    if (disabilityAccess && caseData.disabilityAccess && typeof caseData.disabilityAccess === "object") disabilityAccess.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Subscription cancellations: the card dispute window for charges after cancelling (subscription-cancel.js, #903)
     const subscriptionCancel = typeof module === "object" && module.exports ? require("./subscription-cancel") : self.SubscriptionCancel;
     if (subscriptionCancel && caseData.subscriptionCancel && typeof caseData.subscriptionCancel === "object") subscriptionCancel.deadlineEntries(caseData, { today }).forEach(e => push(e));

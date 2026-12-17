@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Disability access": "Acceso para personas con discapacidad",
+    "A place, website, school or court that isn't accessible or won't accommodate a disability": "Un lugar, sitio web, escuela o tribunal que no es accesible o no hace ajustes por una discapacidad",
     "Subscription won't cancel": "Suscripción que no se cancela",
     "A gym, app or service keeps charging after you cancelled": "Un gimnasio, aplicación o servicio sigue cobrando después de cancelar",
     "Moving company claim": "Reclamo a la compañía de mudanzas",
