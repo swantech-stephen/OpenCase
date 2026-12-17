@@ -1,0 +1,11 @@
+{
+  "name": "opencase",
+  "owner": { "name": "OpenCase" },
+  "plugins": [
+    {
+      "name": "opencase",
+      "source": "./claude-code-plugin",
+      "description": "Work on the case open in OpenCase from Claude Code, with OpenCase's own tools."
+    }
+  ]
+}

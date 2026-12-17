@@ -1,0 +1,9 @@
+{
+  "name": "opencase",
+  "version": "1.0.0",
+  "description": "Work on the case open in OpenCase from Claude Code: read the documents, find responses, check facts against the filings and draft, with OpenCase's own tools.",
+  "homepage": "https://github.com/swantech-stephen/OpenCase",
+  "repository": "https://github.com/swantech-stephen/OpenCase",
+  "license": "AGPL-3.0",
+  "keywords": ["litigation", "legal", "pro se", "case management", "mcp"]
+}

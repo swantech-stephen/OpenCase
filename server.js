@@ -209,7 +209,7 @@ const aiChatJson = express.json({ limit: '30mb' });
 // The citation finder (#77) reads the text of every document in a case
 const CITATIONS_PATH = '/api/freelaw/citations';
 const citationsJson = express.json({ limit: '20mb' });
-app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check'].includes(req.path) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call'].includes(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -2550,6 +2550,57 @@ if (process.env.SMTP_URL) {
   setInterval(() => runReminders().catch(err => console.error('Reminder run failed:', err.message)), 15 * 60 * 1000).unref();
   setTimeout(() => runReminders().catch(() => {}), 10 * 1000).unref();
 }
+
+// --- Claude Code link (#612) ---------------------------------------------------------------------------------
+// Claude Code's MCP script (claude-code-plugin/opencase-mcp.js) calls OpenCase's agent tools; the open tab runs them.
+// The script signs in with a link token (only its hash is stored); the tab uses the ordinary sign-in cookie.
+const ClaudeBridge = require('./modules/claude-bridge');
+const claudeBridge = ClaudeBridge.create();
+const bridgeJson = express.json({ limit: '20mb' });
+db.run(`CREATE TABLE IF NOT EXISTS bridge_tokens (user_id INTEGER PRIMARY KEY, token_hash TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
+const bridgeHash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const bridgeAuth = (req, res, next) => {
+  const m = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization || ''));
+  if (!m) return res.status(401).json({ error: 'No OpenCase link token. In OpenCase, open AI settings → Connect Claude Code and copy the token.' });
+  db.get(`SELECT b.user_id AS id, u.status FROM bridge_tokens b JOIN users u ON u.id = b.user_id WHERE b.token_hash = ?`, [bridgeHash(m[1])], (err, row) => {
+    if (err || !row || (row.status && row.status !== 'approved')) return res.status(401).json({ error: 'That OpenCase link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
+    req.bridgeUser = row.id;
+    next();
+  });
+};
+// The tab: a new token (the old one stops working), shown once; saved for Claude Code on this computer when asked
+app.post('/api/bridge/token', requireAuth, async (req, res) => {
+  const token = crypto.randomBytes(24).toString('base64url');
+  try {
+    await dbRun(`INSERT INTO bridge_tokens (user_id, token_hash) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET token_hash = excluded.token_hash, created_at = CURRENT_TIMESTAMP`, [req.user.id, bridgeHash(token)]);
+  } catch (err) { return res.status(500).json({ error: err.message }); }
+  const url = `http://localhost:${PORT}`;
+  let savedTo = null;
+  if (req.body && req.body.save && fromThisComputer(req)) {
+    try {
+      const dir = path.join(require('os').homedir(), '.opencase');
+      fs.mkdirSync(dir, { recursive: true });
+      savedTo = path.join(dir, 'claude-code.json');
+      fs.writeFileSync(savedTo, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
+    } catch (err) { savedTo = null; }
+  }
+  res.json({ token, url, savedTo });
+});
+app.post('/api/bridge/hello', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.hello(req.user.id, req.body || {})));
+app.post('/api/bridge/bye', requireAuth, (req, res) => res.json(claudeBridge.bye(req.user.id)));
+app.get('/api/bridge/next', requireAuth, async (req, res) => {
+  const call = await claudeBridge.next(req.user.id);
+  res.json({ call, known: claudeBridge.status(req.user.id).tools > 0 });
+});
+app.post('/api/bridge/result', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.result(req.user.id, req.body && req.body.id, req.body && req.body.result)));
+// Claude Code's side
+app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.status(req.bridgeUser)));
+app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser), tools: claudeBridge.tools(req.bridgeUser) }));
+app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
+  req.setTimeout(ClaudeBridge.CALL_MS + 60000);
+  const body = req.body || {};
+  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments) });
+});
 
 app.listen(PORT, HOST, () => {
   console.log(`OpenCase running at http://localhost:${PORT}`);
