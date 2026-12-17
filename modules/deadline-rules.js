@@ -497,6 +497,10 @@
     const neighborDispute = typeof module === "object" && module.exports ? require("./neighbor-dispute") : self.NeighborDispute;
     if (neighborDispute && caseData.neighborDispute && typeof caseData.neighborDispute === "object") neighborDispute.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Court fines and fees due dates and hearings (court-debt.js, #830)
+    const courtDebt = typeof module === "object" && module.exports ? require("./court-debt") : self.CourtDebt;
+    if (courtDebt && caseData.courtDebt && typeof caseData.courtDebt === "object") courtDebt.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

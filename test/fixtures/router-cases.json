@@ -229,5 +229,6 @@
   {"text": "my dad passed away and I need to close his bank account without probate", "tools": ["small_estate"]},
   {"text": "I hurt my back at work and the workers comp insurance stopped paying", "tools": ["workers_comp"]},
   {"text": "social security says I was overpaid and wants me to pay it back", "tools": ["overpayment"]},
-  {"text": "my neighbor's tree fell on my fence and they won't pay for it", "tools": ["neighbor_dispute"]}
+  {"text": "my neighbor's tree fell on my fence and they won't pay for it", "tools": ["neighbor_dispute"]},
+  {"text": "my license got suspended because I can't pay my traffic tickets", "tools": ["court_debt"]}
 ]

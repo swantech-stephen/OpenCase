@@ -383,6 +383,8 @@
     "Told you were overpaid: appeal, waiver, lower repayment and a budget": "Le dicen que le pagaron de más: apelación, exención, pago reducido y un presupuesto",
     "Neighbor dispute": "Disputa con un vecino",
     "Trees, fences, water, noise: a log, the damage, letters and small claims": "Árboles, cercas, agua, ruido: un registro, los daños, cartas y reclamos menores",
+    "Court fines and fees": "Multas y costos judiciales",
+    "Can't pay a ticket or court costs: payment plan, community service, license": "No puede pagar una multa o costos judiciales: plan de pagos, servicio comunitario, licencia",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

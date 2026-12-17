@@ -1,0 +1,17 @@
+/* Court fines and fees (#830) */
+.court-debt > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.court-debt .cdb-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.court-debt .cdb-list { list-style: none; margin: 0; padding: 0; }
+.court-debt .cdb-item { padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
+.court-debt .cdb-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
+.court-debt .cdb-line > span:first-child { flex: 1 1 auto; min-width: 0; }
+.court-debt .cdb-line > button { flex: 0 0 auto; }
+.court-debt .cdb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.4rem 0.6rem; margin-top: 0.35rem; }
+.court-debt .cdb-row label, .court-debt .cdb-actions label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.court-debt .cdb-meta { color: var(--text-muted); font-size: 0.9em; }
+.court-debt .cdb-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.court-debt .cdb-add .field-input { flex: 1 1 8rem; width: auto; }
+.court-debt .cdb-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.court-debt .cdb-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-top: 1rem; }
+.court-debt .cdb-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.court-debt .cdb-list li.field-hint { border-bottom: 0; }
