@@ -634,6 +634,9 @@
     // Disaster assistance (FEMA): deadlines (disaster-aid.js)
     const disasterAidMod = typeof module === "object" && module.exports ? require("./disaster-aid") : self.DisasterAid;
     if (disasterAidMod && caseData.disasterAid && typeof caseData.disasterAid === "object") disasterAidMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Remove my info from people-search sites: deadlines (data-brokers.js)
+    const dataBrokersMod = typeof module === "object" && module.exports ? require("./data-brokers") : self.DataBrokers;
+    if (dataBrokersMod && caseData.dataBrokers && typeof caseData.dataBrokers === "object") dataBrokersMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

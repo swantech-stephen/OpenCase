@@ -1,0 +1,58 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const B = require("../modules/data-brokers");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("sites, validation, common list and screenshots", () => {
+  const c = {};
+  assert.ok(B.set(c, { state: "Calif" }).error);
+  B.set(c, { name: "Pat Doe", state: "ca" });
+  assert.strictEqual(B.read(c).state, "CA");
+  assert.ok(B.addSite(c, {}).error);
+  assert.ok(B.addSite(c, { site: "X", shows: ["ssn"] }).error);
+  const s = B.addSite(c, { site: "Spokeo", shows: ["address", "phone"], foundOn: "2026-10-01" }).site;
+  assert.strictEqual(s.id, "B1");
+  assert.ok(B.addSite(c, { site: "spokeo" }).error, "no duplicates");
+  const n = B.addCommon(c).added.length;
+  assert.strictEqual(n, B.COMMON.length - 1);
+  assert.strictEqual(B.addCommon(c).added.length, 0);
+  assert.ok(B.attachShots(c, "B1", "during", ["u"]).error);
+  B.attachShots(c, "B1", "before", ["u1", "u1"]);
+  assert.deepStrictEqual(B.read(c).sites[0].before, ["u1"]);
+  assert.strictEqual(B.tagOf(s), "broker-B1");
+  assert.ok(B.updateSite(c, "B99", {}).error);
+  assert.ok(B.removeSite(c, "B99").error);
+});
+
+test("status, warnings, request, log and deadlines", () => {
+  const c = {}, today = "2026-12-17";
+  B.set(c, { name: "Pat Doe", state: "CA" });
+  B.addSite(c, { site: "Spokeo", shows: ["address"], foundOn: "2026-10-01", askedOn: "2026-10-20" });
+  B.addSite(c, { site: "Whitepages", url: "https://example.test/pat", removedOn: "2026-09-01" });
+  B.addSite(c, { site: "Radaris", foundOn: "2026-12-01" });
+  B.addSite(c, { site: "Nuwber", removedOn: "2026-10-01", relistedOn: "2026-12-10" });
+  B.addSite(c, { site: "MyLife", notListed: true });
+  B.addSite(c, { site: "ThatsThem" });
+  const st = B.read(c).sites.map(x => B.status(x, today));
+  assert.deepStrictEqual(st.map(s => s.kind), ["asked", "removed", "listed", "back", "clear", "unchecked"]);
+  assert.deepStrictEqual([st[0].next, st[0].overdue, st[1].next], ["2026-12-04", true, "2026-11-30"]);
+  assert.deepStrictEqual(B.counts(c, today), { unchecked: 1, clear: 1, listed: 1, asked: 1, removed: 1, back: 1 });
+  const W = B.warnings(c, { today });
+  assert.ok(W.some(w => w.startsWith("CA has a consumer privacy law")));
+  assert.ok(W.some(w => w.includes("Delete Act")));
+  assert.ok(W.some(w => w.startsWith("Spokeo: removal asked 2026-10-20")));
+  assert.ok(W.some(w => w.startsWith("Whitepages: removed 2026-09-01; time to look again")));
+  assert.ok(W.some(w => w.startsWith("Nuwber: listed again 2026-12-10")));
+  assert.ok(W.some(w => w.startsWith("Radaris: save a dated screenshot")));
+  assert.ok(W.some(w => w.includes("address confidentiality")));
+  assert.ok(W.pop().includes("not legal advice"));
+  const req = B.requestHtml(c, "B1", { today });
+  assert.ok(req.includes("resident of CA") && req.includes("home address"));
+  B.set(c, { state: "WY" });
+  assert.ok(B.requestHtml(c, "B1", { today }).includes("remove every listing"));
+  assert.strictEqual(B.requestHtml(c, "B9"), "");
+  const log = B.logHtml(c, { today });
+  assert.ok(log.includes("Nuwber") && !log.includes("ThatsThem") && log.includes("Not listed"));
+  const listed = DeadlineRules.list(c, { now: new Date("2026-12-17T12:00:00Z") }).filter(e => e.kind === "data-brokers");
+  assert.deepStrictEqual(listed.map(e => e.id).sort(), ["dbr-follow-B1", "dbr-recheck-B2"]);
+});
