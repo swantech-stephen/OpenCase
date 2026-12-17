@@ -473,6 +473,10 @@
     const nameChange = typeof module === "object" && module.exports ? require("./name-change") : self.NameChange;
     if (nameChange && caseData.nameChange && typeof caseData.nameChange === "object") nameChange.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Debt collector dispute windows (debt-collectors.js, #823)
+    const debtCollectors = typeof module === "object" && module.exports ? require("./debt-collectors") : self.DebtCollectors;
+    if (debtCollectors && caseData.debtCollectors && typeof caseData.debtCollectors === "object") debtCollectors.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

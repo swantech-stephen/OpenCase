@@ -223,5 +223,6 @@
   {"text": "someone stole my identity and opened two credit cards in my name", "tools": ["identity_theft"]},
   {"text": "social security denied my disability claim and I want to appeal before the hearing", "tools": ["disability_appeal"]},
   {"text": "they cut off my food stamps and medicaid, how do I ask for a fair hearing", "tools": ["benefits_hearing"]},
-  {"text": "I want to legally change my name after my divorce", "tools": ["name_change"]}
+  {"text": "I want to legally change my name after my divorce", "tools": ["name_change"]},
+  {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]}
 ]
