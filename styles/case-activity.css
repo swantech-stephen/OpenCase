@@ -1,0 +1,14 @@
+/* Keep the case moving (#672) */
+.case-activity .ca-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 4px 0 8px; }
+.case-activity .ca-facts dt { font-weight: 600; }
+.case-activity .ca-facts dd { margin: 0; }
+.case-activity .ca-warnings { border-left: 3px solid var(--warning); padding: 4px 8px 4px 24px; margin: 8px 0; background: var(--warning-bg); }
+.case-activity .ca-ok { color: var(--text-muted); }
+.case-activity section, .case-activity .ca-dismissed { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; background: var(--surface); }
+.case-activity section h4 { margin: 4px 0; }
+.case-activity label { display: grid; gap: 4px; }
+.case-activity .ca-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.case-activity .ca-check { display: flex; gap: 6px; align-items: center; }
+.case-activity .ca-actions { display: flex; gap: 8px; margin-top: 6px; }
+@media (max-width: 640px) { .case-activity .ca-fields { grid-template-columns: 1fr; } }
+.case-activity section ul { margin: 4px 0; padding-left: 20px; }

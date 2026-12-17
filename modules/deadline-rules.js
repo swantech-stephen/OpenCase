@@ -305,6 +305,11 @@
     const removal = typeof module === "object" && module.exports ? require("./removal") : self.Removal;
     if (removal && caseData.removal && typeof caseData.removal === "object") removal.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // A dormant case and the renewal window (case-activity.js, #672)
+    const activity = typeof module === "object" && module.exports ? require("./case-activity") : self.CaseActivity;
+    const actLaw = str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US";
+    if (activity && (actLaw === "GA" || (caseData.caseActivity && caseData.caseActivity.dismissedOn))) activity.deadlineEntries(caseData, { law: actLaw, today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
