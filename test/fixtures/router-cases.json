@@ -266,5 +266,6 @@
   {"text": "the movers lost two boxes and broke my dresser and want to cap it at 60 cents a pound", "tools": ["moving_claim"]},
   {"text": "I cancelled my gym membership in March and they keep charging my card every month", "tools": ["subscription_cancel"]},
   {"text": "the restaurant has no ramp and refused to let me in with my wheelchair, can I file an ADA complaint", "tools": ["disability_access"]},
-  {"text": "my ex posted on facebook that I steal from my clients, which is a lie, and I lost two customers", "tools": ["defamation"]}
+  {"text": "my ex posted on facebook that I steal from my clients, which is a lie, and I lost two customers", "tools": ["defamation"]},
+  {"text": "I got an email about a class action settlement for a data breach, should I file a claim or opt out", "tools": ["class_settlements"]}
 ]
