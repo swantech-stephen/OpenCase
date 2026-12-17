@@ -629,6 +629,9 @@
     // Property tax appeal: the appeal period printed on the notice, and the hearing (property-tax.js)
     const propertyTax = typeof module === "object" && module.exports ? require("./property-tax") : self.PropertyTax;
     if (propertyTax && caseData.propertyTax && typeof caseData.propertyTax === "object") propertyTax.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Disaster assistance (FEMA): deadlines (disaster-aid.js)
+    const disasterAidMod = typeof module === "object" && module.exports ? require("./disaster-aid") : self.DisasterAid;
+    if (disasterAidMod && caseData.disasterAid && typeof caseData.disasterAid === "object") disasterAidMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
