@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Data breach notice": "Aviso de filtración de datos",
+    "A company exposed your data: the steps for it, the dates, and losses for a claim": "Una empresa expuso sus datos: los pasos a seguir, las fechas y las pérdidas para un reclamo",
     "Funeral home charges": "Cargos de la funeraria",
     "Overcharged by a funeral home: check the charges against the FTC Funeral Rule": "Cobros excesivos de una funeraria: compare los cargos con la Regla de Funerales de la FTC",
     "Unclaimed property": "Bienes no reclamados",

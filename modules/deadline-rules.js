@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Data breach notice: monitoring enroll-by and settlement dates (data-breach.js)
+    const dataBreach = typeof module === "object" && module.exports ? require("./data-breach") : self.DataBreach;
+    if (dataBreach && caseData.dataBreach && typeof caseData.dataBreach === "object") dataBreach.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Funeral home charges: check for a reply 30 days after the written request (funeral-home.js)
     const funeralHome = typeof module === "object" && module.exports ? require("./funeral-home") : self.FuneralHome;
     if (funeralHome && caseData.funeralHome && typeof caseData.funeralHome === "object") funeralHome.deadlineEntries(caseData, { today }).forEach(e => push(e));
