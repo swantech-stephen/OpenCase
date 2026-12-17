@@ -425,6 +425,10 @@
     const vehicle = typeof module === "object" && module.exports ? require("./vehicle-claim") : self.VehicleClaim;
     if (vehicle && caseData.vehicleClaim && typeof caseData.vehicleClaim === "object") vehicle.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Medical bills: the financial assistance window and the No Surprises Act dispute (medical-bills.js, #794)
+    const medBills = typeof module === "object" && module.exports ? require("./medical-bills") : self.MedicalBills;
+    if (medBills && caseData.medicalBills && typeof caseData.medicalBills === "object") medBills.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

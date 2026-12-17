@@ -338,6 +338,8 @@
     "Parenting time log": "Registro del tiempo de crianza",
     "Vehicle repairs and lemon law": "Reparaciones del vehículo y ley limón",
     "Repair visits, days in the shop, the state's numbers and a notice to the manufacturer": "Visitas al taller, días en reparación, los números del estado y un aviso al fabricante",
+    "Medical bills": "Facturas médicas",
+    "Itemized bills, billing errors, financial assistance and the No Surprises Act": "Facturas detalladas, errores de facturación, asistencia financiera y la Ley Sin Sorpresas",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
