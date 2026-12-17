@@ -16,9 +16,8 @@
   const str = v => (v == null ? "" : String(v)).trim();
   const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
-  // "Oct 12, 2025" parses as local midnight: read the local date back, since toISOString() would give the day
-  // before for anyone east of UTC
-  const isoOf = v => { const s = str(v); if (ISO.test(s)) return s; const d = new Date(s); return s && !Number.isNaN(d.getTime()) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : ""; };
+  // A chronology date ("Oct 12, 2025", "10/12/2025", ISO) as YYYY-MM-DD, with no time zone shift (date-input.js)
+  const isoOf = v => (isNode ? require("./date-input") : self.DateInput).iso(v);
   const pretty = d => (ISO.test(d) ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "");
 
   const ROLES = { party: "The other party", insurer: "An insurance company", third: "Someone else who has records" };

@@ -28,19 +28,8 @@
   const fromInput = v => (typeof v === "number" ? Math.round(v * 100) : dollars(v));
   const money = c => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const id = () => Math.random().toString(36).slice(2, 10);
-  const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-  const pad = n => String(n).padStart(2, "0");
-  /** A chronology date as YYYY-MM-DD: "2026-04-04", "Apr 4, 2026", "April 4, 2026" or "4/4/2026"; otherwise "" */
-  function isoOf(v) {
-    const s = str(v);
-    let y, m, d, x;
-    if (ISO.test(s)) [y, m, d] = s.split("-").map(Number);
-    else if ((x = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/.exec(s)) && MONTHS.includes(x[1].toLowerCase())) [y, m, d] = [Number(x[3]), MONTHS.indexOf(x[1].toLowerCase()) + 1, Number(x[2])];
-    else if ((x = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) [y, m, d] = [Number(x[3]), Number(x[1]), Number(x[2])];
-    else return "";
-    const t = new Date(Date.UTC(y, m - 1, d));
-    return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : "";
-  }
+  /** A chronology date as YYYY-MM-DD: "2026-04-04", "Apr 4, 2026", "April 4, 2026" or "4/4/2026"; otherwise "" (date-input.js) */
+  const isoOf = v => (node ? require("./date-input") : self.DateInput).iso(v);
   const clip = (v, n) => { const s = str(v).replace(/\s+/g, " "); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 
   /** Each profession: the board to look for, whether there's usually a fund that can pay, and what's special */

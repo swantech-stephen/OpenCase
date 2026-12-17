@@ -38,7 +38,8 @@ window.renderLimitations = function renderLimitations({ first = false, focus = n
   if (!wrap || (!first && !wrap.isConnected)) return;
   const counts = caseData.counts || [];
   const j = Jurisdictions.forInfo(caseData.caseInfo || {});
-  const facts = (caseData.timeline || []).map((t, i) => ({ i, date: String(t.date || ""), text: String(t.event || "") })).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f.date));
+  // chronology dates are typed freely ("Oct 12, 2025"); read each one into YYYY-MM-DD rather than dropping it
+  const facts = (caseData.timeline || []).map((t, i) => ({ i, date: DateInput.iso(t.date), text: String(t.event || "") })).filter(f => f.date);
   wrap.innerHTML = `
     <p class="field-hint">For each claim: what kind it is and when it arose. The period shown is the one listed here for that kind of claim in ${limEsc(j.name || j.id)}, with the statute cited; these were entered from memory, so check the statute before relying on them. This is information to help you check, not legal advice.</p>
     ${counts.length ? "" : `<p class="muted">No counts yet. Add them under Claims & relief.</p>`}

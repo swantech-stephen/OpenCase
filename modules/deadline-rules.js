@@ -56,6 +56,8 @@
     const text = str(value).trim();
     if (ISO.test(text)) return text;
     if (!text) return "";
+    const shared = (typeof module === "object" && module.exports ? require("./date-input") : self.DateInput);
+    if (shared) return shared.iso(text);
     const parsed = new Date(text);
     return Number.isNaN(parsed.getTime()) ? "" : fromUtc(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
   }

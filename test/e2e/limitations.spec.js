@@ -37,3 +37,17 @@ test("time limits to file: from the chronology to the last day, on the count and
   expect(due.title).toBe("Time limit to file: Negligence");
   expect(await page.evaluate(() => caseData.counts[0].limitations.years)).toBe(4);
 });
+
+// #939: chronology dates typed as "Apr 4, 2026" are offered as the date a claim arose, not dropped
+test("time limits: typed chronology dates are offered", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    caseData.timeline = [{ date: "Apr 4, 2026", event: "The wall fell", status: "Pending" }, { date: "sometime in spring", event: "Undated", status: "Pending" }];
+    caseData.counts = [{ id: "c1", title: "Negligence", description: "", answer: "", servedBy: "PLAINTIFF" }];
+    normalizeCaseData(); saveCaseState(); renderAll(); openLimitations();
+  });
+  const pick = page.locator(".lim-fact").first();
+  await expect(pick.locator("option")).toHaveCount(2);
+  await expect(pick.locator("option").nth(1)).toHaveText("2026-04-04: The wall fell");
+});
