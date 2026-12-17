@@ -269,5 +269,6 @@
   {"text": "my ex posted on facebook that I steal from my clients, which is a lie, and I lost two customers", "tools": ["defamation"]},
   {"text": "I got an email about a class action settlement for a data breach, should I file a claim or opt out", "tools": ["class_settlements"]},
   {"text": "the used car dealer still has not given me the title two months after I bought the car", "tools": ["car_dealer"]},
-  {"text": "the mechanic charged me $600 when the estimate was $400 and won't give my car back until I pay", "tools": ["auto_repair"]}
+  {"text": "the mechanic charged me $600 when the estimate was $400 and won't give my car back until I pay", "tools": ["auto_repair"]},
+  {"text": "I bought a camera on eBay three weeks ago and it never came and the seller stopped answering", "tools": ["online_purchase"]}
 ]

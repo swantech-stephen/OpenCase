@@ -64,6 +64,11 @@ window.openCarDealer = async function openCarDealer() {
     ["cdl-info", "cdl-warn"].forEach(c => { const a = wrap.querySelector("." + c), b = fresh.querySelector("." + c); if (a && b) a.innerHTML = b.innerHTML; });
   };
   draw();
+  // Keep what's typed as it's typed, so a redraw from another field (a list or a checkbox) never drops it
+  wrap.addEventListener("input", ev => {
+    const x = ev.target;
+    if (x.dataset.cdl && x.tagName === "INPUT" && x.type !== "checkbox" && x.type !== "date") CarDealer.set(caseData, { [x.dataset.cdl]: x.value });
+  });
   wrap.addEventListener("change", ev => {
     const x = ev.target;
     if (x.dataset.cdlProblem) done(D.toggleProblem(caseData, x.dataset.cdlProblem, x.checked));
