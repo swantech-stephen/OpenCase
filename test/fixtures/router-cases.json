@@ -202,5 +202,6 @@
   {"text": "I paid off the judgment, how do I get the lien taken off my house?", "tools": ["satisfaction_of_judgment"]},
   {"text": "they defaulted, how do I prove my damages at the prove-up hearing?", "tools": ["default_damages"]},
   {"text": "trial is next month, what witnesses and exhibits do I have to list for the other side?", "tools": ["pretrial_disclosures"]},
-  {"text": "a debt collector sued me over an old credit card from years ago", "tools": ["debt_defense"]}
+  {"text": "a debt collector sued me over an old credit card from years ago", "tools": ["debt_defense"]},
+  {"text": "I moved to a new apartment, how do I tell the court my new address?", "tools": ["change_of_address"]}
 ]

@@ -401,6 +401,10 @@
     const debtDef = typeof module === "object" && module.exports ? require("./debt-defense") : self.DebtDefense;
     if (debtDef && caseData.debtCase && typeof caseData.debtCase === "object") debtDef.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The notice of a change of address (contact-change.js, #776)
+    const contactChange = typeof module === "object" && module.exports ? require("./contact-change") : self.ContactChange;
+    if (contactChange && Array.isArray(caseData.contactChanges) && caseData.contactChanges.length) contactChange.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
