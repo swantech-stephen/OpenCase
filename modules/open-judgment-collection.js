@@ -55,7 +55,7 @@ window.openJudgmentCollection = async function openJudgmentCollection() {
       ${s.renewal ? `<li class="${s.renewal.done ? "is-done" : ""}"><strong>Renew before ${esc(s.renewal.due)}</strong><p>${esc(s.renewal.text)} <span class="jc-cite">(${esc(s.renewal.cite)})</span></p>
           <div class="jc-row"><label>Done on <input type="date" class="field-input" data-step="renew" value="${esc(s.renewal.done)}"></label></div></li>` : ""}
       </ol>
-      <div class="jc-row"><button type="button" class="btn btn-sm" data-debtor>Public records on ${esc(j.against || "the debtor")}: property and businesses</button></div>
+      <div class="jc-row"><button type="button" class="btn btn-sm" data-satisfy>Paid? Clear the record</button><button type="button" class="btn btn-sm" data-debtor>Public records on ${esc(j.against || "the debtor")}: property and businesses</button></div>
       <p class="field-hint">These are the steps the rules data lists, entered from memory; check your court's rules and forms, and the debtor's exemptions, before acting. This is information, not legal advice.</p>`;
   };
   const save = () => { saveCaseState(); renderAll?.(); };
@@ -81,6 +81,7 @@ window.openJudgmentCollection = async function openJudgmentCollection() {
       saveCaseState();
       return notify("Saved the asset discovery in Drafts.", "success");
     }
+    if (b.matches("[data-satisfy]")) { b.closest("dialog")?.close("close"); return openSatisfaction(); }
     if (b.matches("[data-form]")) { b.closest("dialog")?.close("close"); return openCourtForms(b.dataset.form); }
     if (b.matches("[data-debtor]")) {
       const name = J.state(caseData).against;

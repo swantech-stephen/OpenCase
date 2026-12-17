@@ -1,0 +1,43 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const S = require("../modules/satisfaction");
+
+test("satisfaction of judgment: standing, checklist, warnings, papers (#767)", () => {
+  const c = { judgment: { amount: 500000, costs: 25000, enteredOn: "2026-01-05", against: "Acme LLC", rate: 0, payments: [{ id: "P1", on: "2026-03-01", amount: 200000 }] } };
+  let st = S.standing(c, { today: "2026-12-17" });
+  assert.equal(st.judgment, 525000);
+  assert.equal(st.balance, 325000);
+  assert.ok(st.partial && !st.paidInFull);
+  assert.ok(S.warnings(c, { today: "2026-12-17" }).some(w => /\$2,000\.00 has been paid and \$3,250\.00 is left/.test(w)));
+  assert.match(S.satisfactionHtml(c, { partial: true }), /receipt of \$2,000\.00 in partial satisfaction of the judgment entered on 2026-01-05 in this action against Acme LLC in the amount of \$5,250\.00/);
+  assert.match(S.set(c, { paidOn: "June" }).error, /YYYY/);
+  S.set(c, { payoff: "2,000", paidOn: "2026-03-01" });
+  st = S.standing(c, { today: "2026-12-17" });
+  assert.ok(st.paidInFull);
+  assert.match(S.addRecord(c, { where: " " }).error, /recorded/);
+  S.addRecord(c, { where: "Fulton County deed records", kind: "lien", recordedOn: "2026-01-20" });
+  S.addRecord(c, { where: "General execution docket", kind: "writ" });
+  let w = S.warnings(c, { today: "2026-12-17" });
+  assert.ok(w.some(x => /file a satisfaction of judgment and cancel every place/.test(x)));
+  const full = S.satisfactionHtml(c, { creditor: "Plaintiff" });
+  assert.match(full, /payment of \$2,000\.00, the amount agreed in full settlement of the judgment/);
+  assert.match(full, /<li>Judgment lien in the property records: Fulton County deed records, recorded 2026-01-20<\/li>/);
+  assert.match(full, /Notary Public/);
+  // The person who paid: ask, then wait
+  S.set(c, { side: "debtor" });
+  assert.ok(S.checklist(c).items.some(i => i.id === "demand" && !i.done));
+  assert.ok(S.warnings(c, { today: "2026-12-17" }).some(x => /Ask them in writing/.test(x)));
+  S.set(c, { demandOn: "2026-10-01" });
+  assert.ok(S.warnings(c, { today: "2026-12-17", law: "US" }).some(x => /nothing has been filed/.test(x) && /60\(b\)\(5\)/.test(x)));
+  assert.ok(!S.warnings(c, { today: "2026-12-17", law: "GA" }).some(x => /60\(b\)/.test(x)));
+  assert.match(S.demandHtml(c, { sender: "Pat", caseName: "A v. B", today: "2026-12-17" }), /cancel the following: judgment lien in the property records \(Fulton County deed records\); writ of execution/);
+  S.set(c, { filedOn: "2026-12-01" });
+  S.editRecord(c, "R1", { cancelledOn: "2026-12-05" });
+  assert.ok(S.warnings(c, { today: "2026-12-17" }).some(x => /some recorded copies aren't marked cancelled/.test(x)));
+  S.editRecord(c, "R2", { cancelledOn: "2026-12-06" });
+  const list = S.checklist(c);
+  assert.equal(list.done, list.total);
+  S.removeRecord(c, "R2");
+  assert.equal(S.state(c).records.length, 1);
+  assert.ok(S.warnings({}, {}).some(x => /Enter the judgment amount/.test(x)));
+});
