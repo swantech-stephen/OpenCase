@@ -447,6 +447,8 @@
     "Asking to be guardian, or facing a petition: options, notice, rights, inventory and reports": "Pedir ser tutor, o enfrentar una petición: opciones, notificación, derechos, inventario e informes",
     "Paternity": "Paternidad",
     "Establish a child's legal father: acknowledgment, DNA test, the agency and the order": "Establecer el padre legal de un menor: reconocimiento, prueba de ADN, la agencia y la orden",
+    "Prison or jail grievances": "Quejas en la prisión o la cárcel",
+    "Use every grievance level on time before suing; track appeals and what's exhausted": "Use cada nivel de queja a tiempo antes de demandar; siga las apelaciones y lo agotado",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
