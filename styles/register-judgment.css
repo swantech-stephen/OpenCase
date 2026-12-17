@@ -1,0 +1,14 @@
+/* Register a judgment from another court (#727) */
+.register-judgment h4 { margin: 12px 0 4px; }
+.register-judgment .rj-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.register-judgment .rj-fields > label { display: grid; gap: 4px; align-content: end; }
+.register-judgment .rj-fields .rj-wide { grid-column: 1 / -1; }
+.register-judgment .rj-fields .rj-check { display: flex; gap: 6px; align-items: center; }
+.register-judgment .rj-clocks { margin: 6px 0; padding-left: 18px; }
+.register-judgment .rj-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.register-judgment .rj-checks label { display: flex; gap: 8px; align-items: flex-start; }
+.register-judgment .rj-checks .field-hint { display: block; }
+.register-judgment .rj-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.register-judgment .rj-warn p { margin: 4px 0; }
+.register-judgment .rj-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) { .register-judgment .rj-fields { grid-template-columns: 1fr; } }
