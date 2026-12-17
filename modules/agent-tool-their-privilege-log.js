@@ -3,6 +3,7 @@
   const docText = doc => (Array.isArray(doc && doc.pages) ? doc.pages : []).map(p => String((p && (p.rawText || p.text || p.ocrText)) || "")).join("\n");
   AgentTools.register({
     name: "read_their_privilege_log",
+    rules: ["US", "GA"],
     description: "Reads the other side's privilege log from a document in the case (by its name, e.g. \"Exhibit 12\") or pasted text, and saves its entries; a log that isn't a plain table is read by the model in chunks through the shared pool. Replaces any log read before.",
     parameters: { type: "object", properties: {
       document: { type: "string", description: "The document's name in the case." },
@@ -24,6 +25,7 @@
   });
   AgentTools.register({
     name: "review_their_privilege_log",
+    rules: ["US", "GA"],
     description: "Checks each entry of the other side's privilege log (already read): no author or recipients, a third party on it (possible waiver), a description that only says \"legal advice\", a date before their lawyer was involved, business records claimed as work product. Each flag cites the entry number. Read-only.",
     parameters: { type: "object", properties: { flagged_only: { type: "boolean" } } },
     edits: false,
@@ -41,6 +43,7 @@
   });
   AgentTools.register({
     name: "draft_privilege_log_letter",
+    rules: ["US", "GA"],
     description: "Drafts a deficiency letter to the other side listing the flagged privilege log entries by number and asking for an amended log. It only makes a draft.",
     parameters: { type: "object", properties: { respond_by: { type: "string", description: "The date to ask for a reply by, e.g. \"January 20, 2027\" (default: within 14 days)." } } },
     edits: true,

@@ -34,6 +34,7 @@
         edits: def.edits !== false,
         subagents: def.subagents !== false,   // false: not offered to subagents (for work that should be done once)
         guide: String(def.guide || "").trim(),
+        rules: Array.isArray(def.rules) ? def.rules.map(String) : null,   // court systems whose rules it knows (#772)
         run: def.run
       };
       tools.set(clean.name, clean);
@@ -80,6 +81,13 @@
         if (!out || typeof out !== "object") return { result: { ok: true } };
         // A step given as plain text is the step's text
         if (typeof out.step === "string") out.step = out.step.trim() ? { text: out.step } : undefined;
+        // A tool that knows only some court systems' rules says when it is showing the federal ones instead (#772)
+        if (Array.isArray(tool.rules) && out.result && typeof out.result === "object" && !Array.isArray(out.result)) {
+          const RS = typeof module === "object" && module.exports ? require("./rule-source") : self.RuleSource;
+          const cd = ctx.caseData || (typeof caseData !== "undefined" ? caseData : null);
+          const n = RS && cd ? RS.note(cd, tool.rules) : "";
+          if (n) out.result.rulesNote = n;
+        }
         return "result" in out || "step" in out ? out : { result: out };
       } catch (err) {
         return { result: { error: err && err.message ? err.message : String(err) } };

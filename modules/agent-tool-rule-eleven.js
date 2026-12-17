@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "rule_eleven_check",
+    rules: ["US", "GA"],
     description: "Checks a draft before filing, Rule 11 style: lists factual statements with no evidence cited (and not marked on information and belief), requests that name no rule, and whether its case citations were checked. Defaults to the open or newest draft.",
     parameters: { type: "object", properties: { draft: { type: "string", description: "Draft id or title" } } },
     edits: false,
@@ -16,6 +17,7 @@
   });
   AgentTools.register({
     name: "rule_eleven_safe_harbor",
+    rules: ["US", "GA"],
     description: "Works on a safe-harbor notice (Rule 11, or O.C.G.A. § 9-15-14 in Georgia) about one of their filings with no basis: add one (filing, reasons), mark the letter served (logs it and calendars the 21-day safe harbor), mark it withdrawn, or draft the motion for sanctions. Nothing is sent or filed.",
     parameters: { type: "object", properties: {
       action: { type: "string", enum: ["add", "served", "withdrawn", "draft_motion"] },

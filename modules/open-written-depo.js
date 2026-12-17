@@ -103,6 +103,6 @@ window.openWrittenDepo = async function openWrittenDepo() {
     saveCaseState();
     draw();
   });
-  await openDialog({ title: "Deposition by written questions", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  await openDialog({ title: "Deposition by written questions", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
 };

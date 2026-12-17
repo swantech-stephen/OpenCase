@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "list_transcript_orders",
+    rules: ["US", "GA"],
     description: "Reads the hearing and deposition transcript orders (court reporter, delivery, cost, when expected, whether received), past hearings with no transcript ordered, and for an appeal the deadline to order transcripts and which hearings the record needs.",
     parameters: { type: "object", properties: {} },
     edits: false,
@@ -20,6 +21,7 @@
   });
   AgentTools.register({
     name: "add_transcript_order",
+    rules: ["US", "GA"],
     description: "Adds or updates an order for a hearing or deposition transcript from the court reporter (delivery speed, estimated pages, rate in cents a page, ordered or received dates), like New transcript order in the Transcripts window. Nothing is sent. Give id to change one.",
     parameters: { type: "object", properties: {
       id: { type: "string" }, kind: { type: "string", enum: ["hearing", "deposition"] }, what: { type: "string" }, witness: { type: "string" },

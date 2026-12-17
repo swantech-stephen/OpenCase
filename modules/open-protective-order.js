@@ -134,5 +134,5 @@ window.openProtectiveOrder = function openProtectiveOrder() {
     draw();
   });
   draw();
-  openDialog({ title: "Protective order", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "Protective order", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

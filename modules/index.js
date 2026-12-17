@@ -536,6 +536,8 @@ import "./satisfaction.js";
 import "./open-satisfaction.js";
 import "./default-damages.js";
 import "./open-default-damages.js";
+import "./rule-source.js";
+import "./rule-source-note.js";
 import "./fee-motion.js";
 import "./open-fee-motion.js";
 import "./jury-demand.js";

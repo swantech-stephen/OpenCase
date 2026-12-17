@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "plan_medical_exam",
+    rules: ["US", "GA"],
     description: "When the other side wants a physical or mental examination of a party (Rule 35, IME): records the exam and its conditions (examiner, date, " +
       "place, length, scope, tests, who may attend, recording), says what isn't settled, and drafts a stipulation, a motion for a protective order or the request for the examiner's report.",
     parameters: {

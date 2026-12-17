@@ -84,7 +84,7 @@ window.openAffirmativeDefenses = function openAffirmativeDefenses() {
     b.disabled = true;
     b.textContent = "Added to discovery";
   });
-  const done = openDialog({ title: "Their affirmative defenses", content: box, actions: [
+  const done = openDialog({ title: "Their affirmative defenses", content: withRuleSourceNote(box), actions: [
     { label: "Draft motion to strike the flagged ones", value: "motion" },
     { label: "Close", value: "close", variant: "primary" }
   ] });

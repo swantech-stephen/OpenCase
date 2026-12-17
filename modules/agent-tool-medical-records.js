@@ -3,6 +3,7 @@
 (function () {
   AgentTools.register({
     name: "prepare_medical_records_request",
+    rules: ["US", "GA"],
     description: "For a subpoena to a hospital, doctor, clinic, pharmacy or therapist for medical or health records (HIPAA): choose the route " +
       "(patient signs an authorization, notice to the patient with time to object, or a qualified protective order), record the patient, dates and " +
       "notice, see whether the subpoena can be sent yet, and draft the authorization, notice letter, written assurance, proposed order and custodian certification.",

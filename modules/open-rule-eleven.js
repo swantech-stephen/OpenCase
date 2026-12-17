@@ -34,7 +34,7 @@ window.openRule11SelfCheck = async function openRule11SelfCheck(draftId) {
     <p class="field-hint">A reading aid: it looks for sentences that state facts and for citations next to them. It can miss some and flag others that are fine. This is information, not legal advice.</p>`;
   const actions = [{ label: "Close", value: "close", variant: "primary" }];
   if (!r.cases.ok && r.items.some(i => i.kind === "law")) actions.unshift({ label: "Check citations", value: "cite" });
-  const out = await openDialog({ title: `Rule 11 check: ${r.draft.title}`, content: box, actions });
+  const out = await openDialog({ title: `Rule 11 check: ${r.draft.title}`, content: withRuleSourceNote(box), actions });
   if (out === "cite") checkDraftCitations();
   return r;
 };
@@ -141,5 +141,5 @@ window.openRule11Notices = function openRule11Notices() {
     draw();
   });
   draw();
-  openDialog({ title: "Rule 11 and frivolous filings", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "Rule 11 and frivolous filings", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

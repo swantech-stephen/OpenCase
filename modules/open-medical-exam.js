@@ -93,6 +93,6 @@ window.openMedicalExam = async function openMedicalExam() {
       draw();
     }
   });
-  await openDialog({ title: "Medical exam", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  await openDialog({ title: "Medical exam", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
 };

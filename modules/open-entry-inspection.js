@@ -97,6 +97,6 @@ window.openEntryInspection = async function openEntryInspection() {
     }
     draw();
   });
-  await openDialog({ title: "Inspect a place or thing", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  await openDialog({ title: "Inspect a place or thing", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
 };

@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "bill_of_costs",
+    rules: ["US", "GA"],
     description: "After winning: the court costs to claim from Time and costs (filing fees, service, transcripts, copies, witness fees), sorted into usually allowed, usually not and check, with missing receipts, the total and the deadline from the judgment. Can set the judgment date or days, leave a line out (exclude: entry id) or draft the bill of costs (draft: true).",
     parameters: { type: "object", properties: {
       judgmentOn: { type: "string", description: "YYYY-MM-DD" }, days: { type: "number", description: "Days to file under the court's rule" },
