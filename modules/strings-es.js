@@ -1549,7 +1549,20 @@
     "Statement of Facts": "Exposición de los hechos",
     "The story in date order, every sentence with its record cite": "La historia en orden de fechas, cada oración con su cita al expediente",
     "Write the Statement of Facts": "Redactar la exposición de los hechos",
-    "Drafts a brief's Statement of Facts from the chronology: sourced facts in date order, each with its record cite, and lists the facts that still need a source.": "Redacta la exposición de los hechos de un escrito a partir de la cronología: hechos con fuente en orden de fechas, cada uno con su cita al expediente, y enumera los hechos que aún necesitan una fuente."
+    "Drafts a brief's Statement of Facts from the chronology: sourced facts in date order, each with its record cite, and lists the facts that still need a source.": "Redacta la exposición de los hechos de un escrito a partir de la cronología: hechos con fuente en orden de fechas, cada uno con su cita al expediente, y enumera los hechos que aún necesitan una fuente.",
+    "Sources:": "Fuentes:",
+    "{n} of {m} facts cite a document or an admission": "{n} de {m} hechos citan un documento o una admisión",
+    "{n} of {m} fact cites a document or an admission": "{n} de {m} hecho cita un documento o una admisión",
+    "{n} your testimony": "{n} su testimonio",
+    "{n} only in a pleading": "{n} solo en un escrito de alegatos",
+    "{n} with no source": "{n} sin fuente",
+    "{n} no source found": "{n} sin fuente encontrada",
+    "Find sources ({n})": "Buscar fuentes ({n})",
+    "Find source": "Buscar fuente",
+    "Subagents look through the case's documents for each fact's source, for you to accept": "Los subagentes buscan en los documentos del caso la fuente de cada hecho, para que usted la acepte",
+    "Source: waiting for a free subagent…": "Fuente: esperando un subagente libre…",
+    "No source found:": "No se encontró fuente:",
+    "Couldn't look for a source:": "No se pudo buscar una fuente:"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
