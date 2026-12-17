@@ -545,6 +545,10 @@
     const traffic = typeof module === "object" && module.exports ? require("./traffic-ticket") : self.TrafficTicket;
     if (traffic && caseData.trafficTicket && typeof caseData.trafficTicket === "object") traffic.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Car accident dates (car-accident.js, #855)
+    const carAccident = typeof module === "object" && module.exports ? require("./car-accident") : self.CarAccident;
+    if (carAccident && caseData.carAccident && typeof caseData.carAccident === "object") carAccident.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
