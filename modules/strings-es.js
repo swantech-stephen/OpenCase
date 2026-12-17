@@ -245,6 +245,8 @@
     "Answer an eviction case in time, list your defenses, and see the appeal deadline": "Conteste a tiempo una demanda de desalojo, anote sus defensas y vea el plazo para apelar",
     "Challenging a law": "Impugnar una ley",
     "Notice to the attorney general when you argue a statute is unconstitutional": "Aviso al fiscal general cuando alega que una ley es inconstitucional",
+    "Money several people claim": "Dinero que reclaman varias personas",
+    "Interpleader: deposit a disputed fund with the court, or claim your share of one": "Interpelación: deposite en el tribunal un fondo en disputa, o reclame su parte",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
