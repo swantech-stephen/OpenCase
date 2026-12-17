@@ -121,5 +121,6 @@
   {"text": "run one step of my saved plan with only its tools", "tools": ["run_plan_step"]},
   {"text": "go through the whole 400 page production and find every mention of the roof inspection", "tools": ["sweep_document"]},
   {"text": "which of my documents is defendant's Exhibit B in their motion?", "tools": ["exhibit_lookup"]},
-  {"text": "which facts in my chronology have no source? find the document that backs each one", "tools": ["find_sources"]}
+  {"text": "which facts in my chronology have no source? find the document that backs each one", "tools": ["find_sources"]},
+  {"text": "add a table of authorities and table of contents to my brief", "tools": ["brief_tables"]}
 ]
