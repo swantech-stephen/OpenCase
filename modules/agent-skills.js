@@ -329,6 +329,9 @@
       prompt: "Suggest connections for [Fact 1] on the case board, then tell me which are worth accepting." },
 
     // At trial
+    { id: "exhibit-list-check", group: "At trial", label: "Exhibit list check", tools: ["check_exhibit_list", "draft_exhibit_supplement"],
+      description: "Checks that each exhibit you'll use was disclosed and produced (with Bates numbers), and which of theirs you never received.",
+      prompt: "Use check_exhibit_list and tell me which exhibits I plan to use weren't disclosed or produced to the other side, which were withheld or changed since, and which of their exhibits I never received. Then ask whether to draft a supplemental disclosure for the gaps with draft_exhibit_supplement. Nothing is served. This is information, not legal advice." },
     { id: "exhibit-objections", group: "At trial", label: "Objections to their exhibits", tools: ["exhibit_objections", "set_exhibit_objection"],
       description: "Goes through the other side's exhibit list: what could be objected to on each (authentication, hearsay, not produced in discovery…), with the rule and a reason.",
       prompt: "Go through their exhibit list with exhibit_objections and tell me, for each exhibit, the objections worth considering and why. Don't tick any I haven't agreed to." },

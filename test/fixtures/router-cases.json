@@ -126,5 +126,6 @@
   {"text": "check that every exhibit page my brief cites actually says what I claim", "tools": ["check_record_cites"]},
   {"text": "write the statement of facts section for my brief from my chronology", "tools": ["draft_statement_of_facts"]},
   {"text": "check my email to opposing counsel before I send it, does it admit anything or sound like a threat?", "tools": ["check_outgoing_letter"]},
-  {"text": "which of their affirmative defenses have no facts behind them? can I move to strike them", "tools": ["review_affirmative_defenses"]}
+  {"text": "which of their affirmative defenses have no facts behind them? can I move to strike them", "tools": ["review_affirmative_defenses"]},
+  {"text": "were all my trial exhibits disclosed and produced in discovery?", "tools": ["check_exhibit_list"]}
 ]

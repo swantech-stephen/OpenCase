@@ -14,6 +14,7 @@
   const need = (name, file) => { try { return isNode ? require(file) : self[name]; } catch { return null; } };
   const prep = () => need("HearingPrep", "./hearing-prep");
   const trialEx = () => need("TrialExhibits", "./trial-exhibits");
+  const listCheck = () => need("ExhibitListCheck", "./exhibit-list-check");
   const str = v => (v == null ? "" : String(v)).trim();
   const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAY = 864e5;
@@ -119,6 +120,15 @@
     try { return T.list(caseData).map(x => `${x.label}: ${str(x.ex.userDescription || x.ex.title || x.ex.description || x.ex.fileName || x.ex.name)}`.replace(/: $/, "")); } catch { return []; }
   }
 
+  /** At trial, exhibits not disclosed or produced (and theirs never received), from the Exhibit list check */
+  function exhibitGaps(caseData, kind) {
+    const C = listCheck();
+    if (kind !== "trial" || !C) return [];
+    let lines = [];
+    try { lines = C.lines(caseData); } catch { lines = []; }
+    return lines.length ? [`Exhibit list check: ${lines.slice(0, 8).join("; ")}${lines.length > 8 ? `; and ${lines.length - 8} more` : ""}.`] : [];
+  }
+
   function kit(caseData, hearing, { today = "" } = {}) {
     const kind = kindOf(hearing);
     const loc = str(hearing.location);
@@ -145,7 +155,8 @@
     const check = [
       "Check the court's website or call the clerk to confirm the date, time and room haven't changed.",
       ...(remote ? ["Test the video link, camera and microphone the day before; join a few minutes early from a quiet place."] : []),
-      ...(hasCards ? [] : ["Make hearing prep cards (Hearing prep) so you have your points and answers on paper."])
+      ...(hasCards ? [] : ["Make hearing prep cards (Hearing prep) so you have your points and answers on paper."]),
+      ...exhibitGaps(caseData, kind)
     ];
     return {
       hearing, kind,

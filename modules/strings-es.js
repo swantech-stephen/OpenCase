@@ -155,6 +155,8 @@
     "Correspondence and conferences": "Correspondencia y conferencias",
     "Meet-and-confer log and certificate": "Registro de intentos de acuerdo y certificado",
     "Their affirmative defenses": "Sus defensas afirmativas",
+    "Exhibit list check": "Revisión de la lista de pruebas",
+    "Was each exhibit disclosed and produced? And theirs received?": "¿Se divulgó y entregó cada prueba? ¿Y se recibieron las de ellos?",
     "Which have no facts behind them; discovery and a motion to strike": "Cuáles no tienen hechos que las respalden; preguntas de descubrimiento y una moción para eliminarlas",
     "Before you send": "Antes de enviar",
     "Check a letter to the other side for admissions, threats and tone": "Revise una carta a la otra parte en busca de admisiones, amenazas y tono",
