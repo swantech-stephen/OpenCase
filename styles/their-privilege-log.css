@@ -1,0 +1,17 @@
+/* Their privilege log (#615) */
+#theirPrivilegeLogBox { max-width: 820px; max-height: 70vh; overflow-y: auto; }
+#theirPrivilegeLogBox .tpl-source { margin: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; }
+#theirPrivilegeLogBox .tpl-source summary { cursor: pointer; font-weight: 600; }
+#theirPrivilegeLogBox textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }
+#theirPrivilegeLogBox .tpl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+#theirPrivilegeLogBox .tpl-row select { max-width: 260px; }
+#theirPrivilegeLogBox .tpl-summary { margin: 8px 0; }
+#theirPrivilegeLogBox .tpl-overdue { color: var(--danger); font-weight: 600; }
+#theirPrivilegeLogBox .tpl-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+#theirPrivilegeLogBox .tpl-entry { border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); }
+#theirPrivilegeLogBox .tpl-entry.is-flagged { border-left-color: var(--danger); }
+#theirPrivilegeLogBox .tpl-entry.is-resolved { border-left-color: var(--border-strong); opacity: 0.75; }
+#theirPrivilegeLogBox .tpl-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+#theirPrivilegeLogBox .tpl-desc { margin: 4px 0; }
+#theirPrivilegeLogBox .tpl-flag { margin: 3px 0; color: var(--danger); font-size: 13px; }
+#theirPrivilegeLogBox .tpl-resolved { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
