@@ -259,5 +259,6 @@
   {"text": "my wife filed for divorce and I need to split our house and debts", "tools": ["divorce"]},
   {"text": "my mother has dementia and I need to become her guardian", "tools": ["guardianship"]},
   {"text": "I need a DNA test to prove paternity for my son", "tools": ["paternity"]},
-  {"text": "the jail denied my grievance about medical care and I want to appeal before suing", "tools": ["prison_grievance"]}
+  {"text": "the jail denied my grievance about medical care and I want to appeal before suing", "tools": ["prison_grievance"]},
+  {"text": "I slipped on a wet floor at the grocery store and broke my wrist", "tools": ["premises_injury"]}
 ]
