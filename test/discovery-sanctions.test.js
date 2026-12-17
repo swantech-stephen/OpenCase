@@ -47,7 +47,7 @@ test("the motions cite the rule and list what was asked for", () => {
 test("the comply-by date is on the deadline list until compliance is recorded", () => {
   const c = { caseInfo: {} };
   const o = DS.add(c, { title: "Order on motion to compel", enteredOn: "2026-03-01", complyBy: "2026-03-15" });
-  const has = () => DeadlineRules.list(c, { today: "2026-03-10" }).some(e => e.kind === "discovery-order");
+  const has = () => DeadlineRules.list(c, { now: "2026-03-10" }).some(e => e.kind === "discovery-order");
   assert.ok(has());
   DS.edit(c, o.id, { complied: "yes" });
   assert.ok(!has());

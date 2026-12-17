@@ -234,6 +234,17 @@
       }
     }
 
+    // A default against us (#643): the answer deadline passed with no answer, or a default is on record
+    const setAside = optional("SetAsideDefault", "./set-aside-default");
+    if (setAside && typeof setAside.detect === "function") {
+      let d = { inDefault: false };
+      try { d = setAside.detect(c, { today }); } catch {}
+      const rec = c.defaultAgainstUs || {};
+      if ((d.inDefault || rec.defaultOn || rec.judgmentOn) && !rec.filedOn) {
+        steps.push({ id: "set-aside-default", title: rec.judgmentOn ? "A default judgment was entered against you" : "Your answer deadline has passed", detail: "Courts can open a default, but the time to ask is short. See the ways to do it and the time left on each.", urgent: true, action: { label: "Ask to set aside the default", fn: "openSetAsideDefault" } });
+      }
+    }
+
     // Their deficient answers to your discovery (#274), when the tracker is present
     const tracker = optional("Deficiencies", "./deficiencies");
     if (tracker && typeof tracker.deficient === "function") {
