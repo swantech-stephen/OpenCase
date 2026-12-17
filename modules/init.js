@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => { const sel = document.getEl
 // Enabled plugins load after the app's own modules (issue #314), and after the saved case: a plugin that writes
 // its data as it loads would otherwise have it replaced when the case arrives
 document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadPlugins()));
+document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => initClaudeCodeLink()));
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 // The chosen language (#310): nothing runs in English
 document.addEventListener("DOMContentLoaded", () => { renderLanguagePicker(); if (currentLanguage() !== "en") setLanguage(currentLanguage()); });

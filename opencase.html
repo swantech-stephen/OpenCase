@@ -31,6 +31,7 @@
       <button type="button" id="networkStatus" class="status-chip is-ok" onclick="openPrivacyNetwork()" title="Privacy & network">Online</button>
       <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model" onclick="if (!aiAvailable) openAiSettings()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && !aiAvailable) { event.preventDefault(); openAiSettings(); }">AI: checking…</span>
       <button type="button" class="btn account-only" onclick="openAiSettings()">AI settings</button>
+      <button type="button" id="claudeCodeButton" class="btn account-only claude-code-btn" onclick="openClaudeCodeLink()" title="Work on this case from Claude Code">Claude Code</button>
       <button type="button" class="btn account-only" onclick="openAccountSecurity()">Security</button>
     </div>
     <select id="languageSelect" class="field-input language-select" aria-label="Language" title="Language"></select>

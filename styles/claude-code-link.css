@@ -1,0 +1,16 @@
+/* The Claude Code link (#612): app bar button and its dialog */
+.app-bar .claude-code-btn.is-on { border-color: var(--success); color: var(--success); }
+#claudeCodeBox { max-width: 620px; }
+#claudeCodeBox .cc-steps { padding-left: 20px; display: grid; gap: 10px; }
+#claudeCodeBox pre { background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; user-select: all; }
+#claudeCodeBox .cc-state { font-weight: 600; color: var(--text-muted, var(--text)); }
+#claudeCodeBox .cc-state.is-on { color: var(--success); }
+#claudeCodeBox .cc-heading { font-size: 14px; margin: 12px 0 4px; }
+#claudeCodeBox .cc-calls { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; display: grid; gap: 4px; }
+#claudeCodeBox .cc-call { border-left: 3px solid var(--border-strong); padding: 2px 8px; }
+#claudeCodeBox .cc-call.is-done { border-left-color: var(--success); }
+#claudeCodeBox .cc-call.is-error { border-left-color: var(--danger); }
+#claudeCodeBox .cc-call-name { font-family: ui-monospace, monospace; }
+#claudeCodeBox .cc-call-note { font-size: 12px; color: var(--text-muted, var(--text)); }
+#claudeCodeBox .cc-check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; cursor: pointer; }
+#claudeCodeBox .cc-check input { margin-top: 3px; flex: none; }

@@ -1,5 +1,7 @@
 # OpenCase MCP Server (`mcp/`)
 
+> **Using Claude Code?** Use the OpenCase plugin in [`claude-code-plugin/`](../claude-code-plugin/README.md) instead. It works through the open OpenCase tab with all of OpenCase's tools, and every change goes into History. This older server writes to the database directly, so the open tab can overwrite its changes.
+
 The **OpenCase Model Context Protocol (MCP) Server** exposes OpenCase’s legal workspace state and drafting capabilities to external AI hosts (such as Claude Desktop, Cursor, Windsurf, or custom agent workflows) over `stdio`.
 
 It acts as a headless bridge between an AI agent and OpenCase’s local SQLite persistence layer (`./data/users.db`) and original file store (`./data/originals/`), allowing external LLMs to inspect case facts, review OCR'd exhibit text, update pleadings, append timeline events, and generate discovery items without requiring browser automation.

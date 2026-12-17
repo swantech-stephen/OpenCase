@@ -800,3 +800,5 @@ import "./agent-tool-after-ruling.js";
 import './guided-start.js';
 import './open-guided-start.js';
 import './guided-tour.js';
+import "./claude-bridge.js";
+import "./claude-code-link.js";

@@ -113,6 +113,8 @@ Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events
 <img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
 </p>
 
+**Work the case from Claude Code.** Install the OpenCase plugin (`/plugin marketplace add swantech-stephen/OpenCase`, then `/plugin install opencase@opencase`), turn on **Claude Code** in OpenCase, and Claude Code gets the same tools as OpenCase's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
+
 ## Court-ready output
 
 Draft pleadings and discovery from the case, total damages with each amount tied to an exhibit page, and export a captioned binder with exhibit index, trial exhibit list and witness list. **Prepare for filing** builds one bookmarked, page-numbered PDF, and **E-file** walks you through your court's e-filing site and records the file-stamped copy.

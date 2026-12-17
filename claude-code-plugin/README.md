@@ -1,0 +1,34 @@
+# OpenCase for Claude Code
+
+Work on the case open in [OpenCase](../README.md) from [Claude Code](https://claude.com/claude-code). Claude Code gets the same tools as OpenCase's own assistant, and uses them on the case open in your browser: it reads the documents, finds discovery responses, checks facts against the filings, drafts, and more.
+
+## Set up
+
+1. Start OpenCase and sign in.
+2. Add the plugin in Claude Code:
+
+   ```
+   /plugin marketplace add swantech-stephen/OpenCase
+   /plugin install opencase@opencase
+   ```
+
+3. In OpenCase, click **Claude Code** in the top bar:
+   - press **Make a link token** (on the same computer it's saved to `~/.opencase/claude-code.json`, where the plugin finds it);
+   - tick **Connect Claude Code**;
+   - tick **Let Claude Code change the case** if you want it to make changes, not just read.
+4. Restart Claude Code (or run `/mcp`) and ask about your case.
+
+If OpenCase runs on another computer, or on a port other than 13641, set `OPENCASE_URL` and `OPENCASE_TOKEN` before starting Claude Code.
+
+## How it works
+
+```
+Claude Code ──MCP (stdio)──▶ opencase-mcp.js ──HTTP + link token──▶ OpenCase server ◀──long poll── your OpenCase tab
+```
+
+- The tab runs every call with OpenCase's own tool functions, so the case is never changed behind its back.
+- Each change Claude Code makes is its own History entry: **Undo** takes it back.
+- With the link off, or the tab closed, Claude Code can't reach the case.
+- The token is a random string; the server stores only its hash. Making a new one stops the old one.
+
+`opencase-mcp.js` has no dependencies; it needs Node 18 or newer.
