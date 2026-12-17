@@ -189,5 +189,6 @@
   {"text": "the jury sent out a note asking to see the contract again, what do I say to the judge?", "tools": ["jury_notes"]},
   {"text": "we lost the trial, what errors did the judge make that I can raise in a motion for new trial?", "tools": ["trial_errors"]},
   {"text": "They moved for summary judgment, help me respond to their statement of undisputed facts", "tools": ["respond_summary_judgment"]},
-  {"text": "their lawyer told the jury about my insurance, can I ask for a mistrial?", "tools": ["mistrial"]}
+  {"text": "their lawyer told the jury about my insurance, can I ask for a mistrial?", "tools": ["mistrial"]},
+  {"text": "the jury only gave me half my medical bills, can I ask the judge to increase the award?", "tools": ["verdict_amount"]}
 ]
