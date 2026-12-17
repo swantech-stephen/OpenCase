@@ -577,6 +577,10 @@
     const illegalLockout = typeof module === "object" && module.exports ? require("./illegal-lockout") : self.IllegalLockout;
     if (illegalLockout && caseData.lockout && typeof caseData.lockout === "object") illegalLockout.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Servicemember protection dates (scra.js, #873)
+    const scra = typeof module === "object" && module.exports ? require("./scra") : self.Scra;
+    if (scra && caseData.scra && typeof caseData.scra === "object") scra.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

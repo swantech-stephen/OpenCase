@@ -7,6 +7,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   // data: the case field that tool fills in; words: what a person might write about it.
   const KINDS = [
+    { id: "scra", label: "Servicemember protections (SCRA)", detail: "Active duty: stay a case, 6% interest, end a lease, default, eviction and foreclosure", tool: "Servicemember protections (SCRA)", open: "openScra", data: "scra", words: ["active duty", "deployed", "deploying", "deployment", "pcs orders", "servicemember", "scra", "military orders", "national guard"] },
     { id: "lockout", label: "Locked out by a landlord", detail: "Locks changed, belongings removed or utilities shut off without a court order", tool: "Locked out by a landlord", open: "openIllegalLockout", data: "lockout", words: ["locked me out", "locked out", "changed the locks", "changed my locks", "self-help eviction", "illegal eviction", "shut off my", "cut off my", "threw out my"] },
     { id: "eviction", label: "Eviction", detail: "A landlord is trying to remove a tenant.", tool: "Eviction", open: "openEviction", data: "eviction", words: ["evict", "dispossess", "writ of possession", "unlawful detainer", "landlord"] },
     { id: "debt", label: "Debt collection", detail: "A creditor or debt buyer sued over a debt.", tool: "Debt collection defense", open: "openDebtDefense", data: "debtCase", words: ["debt", "collection", "creditor", "credit card", "account stated", "fdcpa"] },

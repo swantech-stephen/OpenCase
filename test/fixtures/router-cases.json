@@ -251,5 +251,6 @@
   {"text": "a city bus hit my car and I need to file a notice of claim against the city", "tools": ["presuit_notices"]},
   {"text": "an officer slammed me to the ground and I want to file a complaint about excessive force", "tools": ["police_misconduct"]},
   {"text": "I got a CP2000 letter from the IRS saying I owe more tax for 2024", "tools": ["irs_notice"]},
-  {"text": "my landlord changed the locks while I was at work and threw my stuff out", "tools": ["illegal_lockout"]}
+  {"text": "my landlord changed the locks while I was at work and threw my stuff out", "tools": ["illegal_lockout"]},
+  {"text": "I'm deploying with the Army next month and my car loan interest is 18%", "tools": ["scra"]}
 ]

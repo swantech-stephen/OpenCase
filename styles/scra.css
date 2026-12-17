@@ -1,0 +1,28 @@
+/* Servicemember protections (SCRA), #873 */
+.scra > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.scra .scra-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.scra .scra-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.scra .scra-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.scra .scra-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.scra .scra-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.scra h4 { margin: 1rem 0 0.4rem; }
+.scra .scra-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.scra .scra-list { list-style: none; margin: 0; padding: 0; }
+.scra .scra-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.scra .scra-list li > button { align-self: flex-start; }
+.scra .scra-add .scra-span { grid-column: 1 / -1; }
+.scra .scra-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.scra .scra-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.scra .scra-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.scra .scra-dates:empty { display: none; }
+.scra .scra-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.scra .scra-options { margin-top: 0.6rem; }
+.scra .scra-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.scra .scra-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.scra h4.scra-first { margin-top: 0; }
+.scra .scra-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.scra .scra-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.scra .scra-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.scra .scra-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: end; }
+.scra .scra-row label:not(.scra-check) { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.scra .scra-cite { display: block; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
