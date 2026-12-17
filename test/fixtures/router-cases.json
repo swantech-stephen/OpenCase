@@ -124,5 +124,6 @@
   {"text": "which facts in my chronology have no source? find the document that backs each one", "tools": ["find_sources"]},
   {"text": "add a table of authorities and table of contents to my brief", "tools": ["brief_tables"]},
   {"text": "check that every exhibit page my brief cites actually says what I claim", "tools": ["check_record_cites"]},
-  {"text": "write the statement of facts section for my brief from my chronology", "tools": ["draft_statement_of_facts"]}
+  {"text": "write the statement of facts section for my brief from my chronology", "tools": ["draft_statement_of_facts"]},
+  {"text": "check my email to opposing counsel before I send it, does it admit anything or sound like a threat?", "tools": ["check_outgoing_letter"]}
 ]
