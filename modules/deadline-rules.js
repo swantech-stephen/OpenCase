@@ -549,6 +549,10 @@
     const carAccident = typeof module === "object" && module.exports ? require("./car-accident") : self.CarAccident;
     if (carAccident && caseData.carAccident && typeof caseData.carAccident === "object") carAccident.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Health plan appeal dates (health-appeal.js, #860)
+    const healthAppeal = typeof module === "object" && module.exports ? require("./health-appeal") : self.HealthAppeal;
+    if (healthAppeal && caseData.healthAppeal && typeof caseData.healthAppeal === "object") healthAppeal.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

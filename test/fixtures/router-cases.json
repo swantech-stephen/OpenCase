@@ -243,5 +243,6 @@
   {"text": "I am 5 months behind on my mortgage and the bank set a foreclosure sale date", "tools": ["foreclosure"]},
   {"text": "there was a bank levy on my checking account, how do I get the bank to release my VA benefits", "tools": ["garnishment_exemptions"]},
   {"text": "I got a speeding ticket, the officer used radar, should I plead not guilty and go to traffic court", "tools": ["traffic_ticket"]},
-  {"text": "a driver rear-ended me and their insurance company still has not paid for my repair and rental car", "tools": ["car_accident"]}
+  {"text": "a driver rear-ended me and their insurance company still has not paid for my repair and rental car", "tools": ["car_accident"]},
+  {"text": "my health plan denied prior authorization for my surgery as not medically necessary, how do I appeal", "tools": ["health_appeal"]}
 ]
