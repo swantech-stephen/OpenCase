@@ -1,0 +1,7 @@
+/* Utility shutoff (#831) */
+.utility-shutoff > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.utility-shutoff .ush-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.utility-shutoff .ush-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.utility-shutoff .ush-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.utility-shutoff .ush-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.utility-shutoff .ush-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
