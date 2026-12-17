@@ -382,6 +382,10 @@
     const altService = typeof module === "object" && module.exports ? require("./alt-service") : self.AltService;
     if (altService && caseData.altService && caseData.altService.complaintFiledOn) altService.deadlineEntries(caseData).forEach(e => push(e));
 
+    // Inspections of a place or thing: their answer and the visit day (entry-inspection.js, #766)
+    const inspect = typeof module === "object" && module.exports ? require("./entry-inspection") : self.EntryInspection;
+    if (inspect && Array.isArray(caseData.inspections) && caseData.inspections.length) inspect.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
