@@ -10,11 +10,12 @@ window.renderDrafts = function renderDrafts() {
   }
 
   // Ids go in data attributes (not inline JS), since imported case files could contain anything
-  list.innerHTML = drafts.map(d => `
+  const changedCount = d => FactUsage.changed(caseData, d).length;
+  list.innerHTML = drafts.map(d => { const fc = changedCount(d); return `
     <li class="draft-row">
       <div>
         <div class="draft-title">${icon("file")} ${esc(d.title)}</div>
-        <div class="draft-meta">Last edited ${esc(formatDateTime(d.updatedAt))}${d.filed ? ` · <span class="draft-filed">Filed${d.filed.at ? ` ${esc(d.filed.at)}` : ""}</span>` : ""}</div>
+        <div class="draft-meta">Last edited ${esc(formatDateTime(d.updatedAt))}${d.filed ? ` · <span class="draft-filed">Filed${d.filed.at ? ` ${esc(d.filed.at)}` : ""}</span>` : ""}${fc ? ` · <button type="button" class="link-btn draft-facts-changed" data-fact-changes="${esc(d.id)}">${fc} fact${fc === 1 ? "" : "s"} changed since</button>` : ""}</div>
       </div>
       <span class="row-actions">
         <button type="button" class="btn" data-open-draft="${esc(d.id)}">Open</button>
@@ -24,5 +25,5 @@ window.renderDrafts = function renderDrafts() {
         <button type="button" class="btn btn-icon btn-danger" data-delete-draft="${esc(d.id)}" title="Delete">${icon("trash", `Delete ${d.title}`)}</button>
       </span>
     </li>
-  `).join("");
+  `; }).join("");
 }

@@ -69,6 +69,8 @@ document.getElementById("draftsList")?.addEventListener("click", (e) => {
   if (openBtn) return openDraft(openBtn.dataset.openDraft);
   const orderBtn = e.target.closest("[data-proposed-order]");
   if (orderBtn) { const out = draftProposedOrder(orderBtn.dataset.proposedOrder); if (out.error) notify(out.error, "error"); return; }
+  const factsBtn = e.target.closest("[data-fact-changes]");
+  if (factsBtn) return openFactChanges(factsBtn.dataset.factChanges);
   const judgeBtn = e.target.closest("[data-judge-review]");
   if (judgeBtn) return openJudgeReview(judgeBtn.dataset.judgeReview);
   const libBtn = e.target.closest("[data-library-save]");

@@ -1,0 +1,15 @@
+/* Where a fact is used (#634) */
+.badge.badge-used { background: var(--surface-2, var(--surface)); color: var(--text-muted); border: 1px solid var(--border); cursor: pointer; font: inherit; font-size: 0.75rem; }
+.badge.badge-used:hover { color: var(--text); border-color: var(--border-strong); }
+#draftsList .link-btn { background: none; border: 0; padding: 0; color: var(--danger); cursor: pointer; text-decoration: underline; font: inherit; }
+#factUsageBox .fact-usage-fact { font-style: italic; margin: 0 0 10px; }
+#factUsageBox .fact-usage-list { list-style: none; margin: 0; padding: 0; }
+#factUsageBox .fact-usage-list > li { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 8px; }
+#factUsageBox .fact-usage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#factUsageBox .fact-usage-para { margin-top: 4px; font-size: 0.9em; }
+#factUsageBox .fact-usage-para span { color: var(--text-muted); }
+.fact-changes { list-style: none; margin: 8px 0 0; padding: 0; }
+.fact-changes > li { border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 3px; }
+.fact-changes .fc-label { display: inline-block; min-width: 92px; color: var(--text-muted); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.02em; }
+.fact-changes .fc-suggest { color: var(--success); }
+.fact-changes .fc-manual { color: var(--text-muted); font-style: italic; }
