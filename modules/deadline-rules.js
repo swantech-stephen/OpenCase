@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Lien on my home: last day for the lienholder to sue (home-lien.js)
+    const homeLien = typeof module === "object" && module.exports ? require("./home-lien") : self.HomeLien;
+    if (homeLien && caseData.homeLien && typeof caseData.homeLien === "object") homeLien.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Rental car damage claim: card benefit notice and card dispute windows (rental-car.js)
     const rentalCar = typeof module === "object" && module.exports ? require("./rental-car") : self.RentalCar;
     if (rentalCar && caseData.rentalCar && typeof caseData.rentalCar === "object") rentalCar.deadlineEntries(caseData, { today }).forEach(e => push(e));
