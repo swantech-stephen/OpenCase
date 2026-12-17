@@ -421,6 +421,10 @@
     const insurance = typeof module === "object" && module.exports ? require("./insurance-claim") : self.InsuranceClaim;
     if (insurance && caseData.insuranceClaim && typeof caseData.insuranceClaim === "object") insurance.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The end of the state's lemon law period for a vehicle with repeat repairs (vehicle-claim.js, #793)
+    const vehicle = typeof module === "object" && module.exports ? require("./vehicle-claim") : self.VehicleClaim;
+    if (vehicle && caseData.vehicleClaim && typeof caseData.vehicleClaim === "object") vehicle.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

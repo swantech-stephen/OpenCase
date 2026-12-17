@@ -336,6 +336,8 @@
     "Custody schedule, overnights, holidays and a log of exchanges": "Horario de custodia, noches, días festivos y registro de entregas",
     "Proposed parenting plan": "Plan de crianza propuesto",
     "Parenting time log": "Registro del tiempo de crianza",
+    "Vehicle repairs and lemon law": "Reparaciones del vehículo y ley limón",
+    "Repair visits, days in the shop, the state's numbers and a notice to the manufacturer": "Visitas al taller, días en reparación, los números del estado y un aviso al fabricante",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
