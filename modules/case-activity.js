@@ -39,11 +39,13 @@
   const QUIET_DAYS = 120;
   const ORDER = /\b(order|judgment|ruling|decree)\b/i;
 
+  // Reading never adds caseActivity to the case (rendering must leave it exactly as it was); only set() creates it.
   function state(caseData) {
-    return caseData.caseActivity && typeof caseData.caseActivity === "object" ? caseData.caseActivity : (caseData.caseActivity = {});
+    return caseData.caseActivity && typeof caseData.caseActivity === "object" ? caseData.caseActivity : {};
   }
   function set(caseData, fields = {}) {
-    const s = state(caseData);
+    if (!caseData.caseActivity || typeof caseData.caseActivity !== "object") caseData.caseActivity = {};
+    const s = caseData.caseActivity;
     for (const k of ["dismissedOn", "limitationsEnd"]) if (k in fields) s[k] = iso(fields[k]);
     if ("withPrejudice" in fields) s.withPrejudice = fields.withPrejudice === true || fields.withPrejudice === "true" || fields.withPrejudice === "on";
     if ("quietDays" in fields) { const n = Math.round(Number(fields.quietDays)); s.quietDays = n >= 30 && n <= 1000 ? n : 0; }
