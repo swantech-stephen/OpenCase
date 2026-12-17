@@ -1,0 +1,30 @@
+/* Workers' comp claim (#822) */
+.workers-comp .wc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.workers-comp .wc-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.workers-comp .wc-wide { grid-column: span 2; }
+.workers-comp .wc-check { flex-direction: row !important; align-items: center; }
+.workers-comp .wc-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.workers-comp .wc-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.workers-comp .wc-list { margin: 0; padding-left: 1.1rem; }
+.workers-comp .wc-list li { margin: 0.2rem 0; }
+.workers-comp .wc-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.workers-comp .wc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.workers-comp .wc-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .workers-comp .wc-wide { grid-column: auto; } }
+.workers-comp .wc-meta { color: var(--text-muted); font-size: 0.9em; }
+.workers-comp .wc-item { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.workers-comp .wc-item label { display: flex; flex-direction: column; font-size: 0.85em; }
+.workers-comp .wc-item { flex-direction: column; align-items: stretch; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.workers-comp .wc-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: end; }
+.workers-comp .wc-note { margin: 0.25rem 0 0; font-size: 0.9em; }
+.workers-comp .wc-actions label { display: flex; flex-direction: column; }
+.workers-comp .wc-line { flex-direction: row !important; align-items: center; }
+.workers-comp .wc-line > span:first-child { flex: 1 1 10rem; }
+.workers-comp .wc-check { flex-direction: row !important; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
+.workers-comp .wc-list { list-style: none; padding-left: 0; }
+.workers-comp .wc-add { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.workers-comp .wc-add .field-input { flex: 1 1 8rem; width: auto; }
+.workers-comp .wc-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.workers-comp > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.workers-comp .wc-add .wc-check { display: flex; align-items: center; gap: 0.3rem; }
+.workers-comp .wc-add .wc-check input { margin: 0; }

@@ -485,6 +485,10 @@
     const smallEstate = typeof module === "object" && module.exports ? require("./small-estate") : self.SmallEstate;
     if (smallEstate && caseData.smallEstate && typeof caseData.smallEstate === "object") smallEstate.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Workers' comp notice and claim (workers-comp.js, #822)
+    const workersComp = typeof module === "object" && module.exports ? require("./workers-comp") : self.WorkersComp;
+    if (workersComp && caseData.workersComp && typeof caseData.workersComp === "object") workersComp.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
