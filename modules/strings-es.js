@@ -229,6 +229,8 @@
     "Hold off collection while an appeal is pending: the dates, the bond, and the motion": "Detener el cobro mientras la apelación está pendiente: las fechas, la fianza y la moción",
     "Arbitration clause": "Cláusula de arbitraje",
     "Send the case to arbitration, or oppose it: what the clause says, and waiver": "Enviar el caso a arbitraje, u oponerse: lo que dice la cláusula, y la renuncia",
+    "Join or split cases": "Unir o separar casos",
+    "Consolidate with a related case, sever a party or claim, or separate trials": "Consolidar con un caso relacionado, separar una parte o reclamo, o juicios separados",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
