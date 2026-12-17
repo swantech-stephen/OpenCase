@@ -239,6 +239,8 @@
     "Ask the court to make the other side clarify a vague complaint before you answer": "Pida al tribunal que la otra parte aclare una demanda vaga antes de contestar",
     "Bring in another party": "Traer a otra parte",
     "Third-party complaint against someone who may owe us, or a cross-claim against a co-party": "Demanda contra un tercero que podría debernos, o demanda cruzada contra una coparte",
+    "Disclosure statement": "Declaración de divulgación",
+    "Who owns a business party, or a party's citizenship in a diversity case (Rule 7.1)": "Quién es dueño de una parte empresarial, o la ciudadanía de una parte en un caso de diversidad (Regla 7.1)",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
