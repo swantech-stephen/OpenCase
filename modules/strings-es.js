@@ -302,6 +302,8 @@
     "Subpoena someone in another state": "Citar a alguien en otro estado",
     "Another state": "Otro estado",
     "Draft the letter to their clerk": "Redactar la carta al secretario del tribunal",
+    "Ask for a jury view": "Pedir que el jurado visite un lugar",
+    "Let the jury see a place in person; the motion and order": "Que el jurado vea un lugar en persona; la moción y la orden",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
