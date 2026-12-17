@@ -122,5 +122,6 @@
   {"text": "go through the whole 400 page production and find every mention of the roof inspection", "tools": ["sweep_document"]},
   {"text": "which of my documents is defendant's Exhibit B in their motion?", "tools": ["exhibit_lookup"]},
   {"text": "which facts in my chronology have no source? find the document that backs each one", "tools": ["find_sources"]},
-  {"text": "add a table of authorities and table of contents to my brief", "tools": ["brief_tables"]}
+  {"text": "add a table of authorities and table of contents to my brief", "tools": ["brief_tables"]},
+  {"text": "check that every exhibit page my brief cites actually says what I claim", "tools": ["check_record_cites"]}
 ]
