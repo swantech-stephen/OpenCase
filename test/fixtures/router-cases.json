@@ -180,5 +180,6 @@
   {"text": "can I take the deposition over zoom instead of in person?", "tools": ["remote_deposition"]},
   {"text": "they filed for summary judgment but they still haven't answered my interrogatories, I need more time for discovery", "tools": ["need_more_discovery"]},
   {"text": "the judge denied my motion to dismiss, can I appeal that right now before trial?", "tools": ["interlocutory_appeal"]},
-  {"text": "I won but the defendant moved to Florida, how do I make my judgment count there so I can garnish?", "tools": ["register_judgment"]}
+  {"text": "I won but the defendant moved to Florida, how do I make my judgment count there so I can garnish?", "tools": ["register_judgment"]},
+  {"text": "their expert's opinion is junk science, can I get it thrown out before trial?", "tools": ["challenge_expert"]}
 ]
