@@ -2,15 +2,15 @@
 (function () {
   AgentTools.register({
     name: "medical_bills",
-    description: "Medical bills and hospital debt: each bill and balance, the itemized bill and its lines with possible errors (duplicates, charges after discharge), nonprofit hospital financial assistance (charity care) and its 240-day window, the No Surprises Act dispute over a good-faith estimate, and letters asking for an itemized bill, disputing charges or applying for assistance.",
+    description: "Medical bills and hospital debt: each bill and balance, the itemized bill and its lines with possible errors (duplicates, charges after discharge), nonprofit hospital financial assistance (charity care) and its 240-day window, the No Surprises Act dispute over a good-faith estimate, surprise bills (balance billing) for emergency care, an out-of-network doctor at an in-network hospital or an air ambulance, and letters asking for an itemized bill, disputing charges or applying for assistance.",
     parameters: { type: "object", properties: {
-      bill: { type: "object", description: "Add a bill: { provider, account, serviceOn, dischargeOn, firstBillOn, charged, insurancePaid, adjustments, patientBalance, estimate, nonprofit, selfPay, collections }" },
+      bill: { type: "object", description: "Add a bill: { provider, account, serviceOn, dischargeOn, firstBillOn, charged, insurancePaid, adjustments, patientBalance, estimate, nonprofit, selfPay, collections, surprise: emergency|facility|air, inNetworkShare (from the plan's EOB), consent (signed notice and consent), ancillary (anesthesia, radiology, pathology, lab...) }" },
       billId: { type: "string", description: "The bill to update, add lines to or draft for (B1, B2…)" },
       update: { type: "object", description: "Fields to change on billId (same as bill, plus itemizedRequestedOn, itemizedReceivedOn, faaAppliedOn, faaResult: pending|approved|partial|denied, disputeSentOn)" },
       lines: { type: "string", description: "Itemized lines for billId, one per line: date, code, description, amount" },
-      letter: { type: "string", enum: ["itemized", "dispute", "assistance"], description: "Draft this letter for billId" } } },
+      letter: { type: "string", enum: ["itemized", "dispute", "assistance", "surprise", "complaint"], description: "Draft this letter for billId" } } },
     edits: true,
-    guide: "medical_bills tracks medical bills, flags itemized lines, the financial assistance and No Surprises Act windows, and drafts letters.",
+    guide: "medical_bills tracks medical bills, flags itemized lines, the financial assistance and No Surprises Act windows, surprise (balance) bills, and drafts letters.",
     run: async (args, ctx) => {
       if (args.bill || args.update || args.lines || args.letter) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       const steps = [];

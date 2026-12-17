@@ -60,3 +60,42 @@ test("letters", () => {
   assert.match(d, /149\.620/);
   assert.match(M.assistanceCoverHtml(M.find(c, bill.id)), /financial assistance policy/);
 });
+
+test("surprise bills: who's protected, what's owed, letters and the follow-up", () => {
+  const c = {};
+  assert.match(M.addBill(c, { provider: "X", surprise: "spa" }).error, /surprise is one of/);
+  const er = M.addBill(c, { provider: "City ER Physicians", surprise: "emergency", charged: "3,000", insurancePaid: "800", inNetworkShare: "250", account: "E-1" }).bill;
+  assert.deepEqual(M.status(er).surprise, { kind: "emergency", protected: true, reason: "", owe: 25000, over: 195000 });
+  // a signed form doesn't give up emergency protection, and the form doesn't count for ancillary providers
+  M.updateBill(c, er.id, { consent: true });
+  assert.equal(M.status(er).surprise.protected, true);
+  const anes = M.addBill(c, { provider: "Valley Anesthesia", surprise: "facility", patientBalance: "1,800", consent: true, ancillary: true }).bill;
+  assert.equal(M.status(anes).surprise.protected, true);
+  assert.equal(M.status(anes).surprise.over, null, "no cost sharing entered yet");
+  const surg = M.addBill(c, { provider: "Dr. Lee", surprise: "facility", patientBalance: "900", consent: true }).bill;
+  assert.equal(M.status(surg).surprise.reason, "consent");
+  const self = M.addBill(c, { provider: "Self ER", surprise: "emergency", selfPay: true }).bill;
+  assert.equal(M.status(self).surprise.reason, "selfPay");
+  assert.equal(M.status(M.addBill(c, { provider: "Plain" }).bill).surprise, null);
+
+  const w = M.warnings(c, { today: "2026-05-01" }).join("\n");
+  assert.match(w, /City ER Physicians: emergency care is covered by the No Surprises Act.*\$250\.00.*\$1,950\.00 too high/);
+  assert.match(w, /Valley Anesthesia.*enter it from your plan's explanation of benefits/);
+  assert.match(w, /Dr\. Lee: you signed a notice and consent form.*72 hours/);
+  assert.match(w, /Self ER: balance-billing protection is for people whose plan covers/);
+
+  const letter = M.surpriseHtml(er, { me: "Pat <Doe>", today: "2026-05-01" });
+  assert.match(letter, /300gg-131/);
+  assert.match(letter, /\$250\.00/);
+  assert.match(letter, /Pat &lt;Doe&gt;/);
+  assert.doesNotMatch(letter, /notice and consent/, "only for in-facility bills");
+  assert.match(M.surpriseHtml(anes, {}), /did not sign a valid notice and consent/);
+  const comp = M.surpriseComplaintHtml(er, { today: "2026-05-01" });
+  assert.match(comp, /1-800-985-3059/);
+  assert.match(comp, /Amount over what I owe: \$1,950\.00/);
+
+  assert.deepEqual(M.deadlineEntries(c, { today: "2026-05-01" }).filter(e => e.kind === "medical-surprise"), []);
+  M.updateBill(c, er.id, { disputeSentOn: "2026-05-02" });
+  const d = DeadlineRules.list(c, { now: new Date("2026-05-03T12:00:00Z") }).find(e => e.kind === "medical-surprise");
+  assert.equal(d.due, "2026-06-01");
+});

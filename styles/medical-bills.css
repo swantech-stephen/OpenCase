@@ -20,3 +20,9 @@
 .medical-bills .mb-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 .medical-bills .mb-warn p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid #d97706; background: var(--surface); }
 @media (max-width: 600px) { .medical-bills .mb-wide { grid-column: auto; } }
+
+/* Surprise bill (No Surprises Act, #944) */
+.medical-bills .mb-surprise { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 10px 0; }
+.medical-bills .mb-surprise legend { font-weight: 600; padding: 0 4px; }
+.medical-bills .mb-sp-status { margin: 6px 0 0; }
+.medical-bills .mb-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }

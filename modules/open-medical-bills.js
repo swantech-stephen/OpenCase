@@ -2,14 +2,14 @@
 // and the No Surprises Act dispute, and letters. Logic in medical-bills.js.
 window.mbEsc = function mbEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
-const MB_LETTERS = { itemized: ["itemizedRequestHtml", "Itemized bill request"], dispute: ["disputeHtml", "Billing dispute"], assistance: ["assistanceCoverHtml", "Financial assistance application"] };
+const MB_LETTERS = { itemized: ["itemizedRequestHtml", "Itemized bill request"], dispute: ["disputeHtml", "Billing dispute"], assistance: ["assistanceCoverHtml", "Financial assistance application"], surprise: ["surpriseHtml", "Surprise bill letter"], complaint: ["surpriseComplaintHtml", "Surprise bill complaint"] };
 
 /** Drafts a letter for a bill: which is itemized | dispute | assistance. Returns { title } or { error } */
 window.draftMedicalBillLetter = function draftMedicalBillLetter(billId, which = "itemized") {
   const bill = MedicalBills.find(caseData, billId);
   if (!bill) return { error: `No bill ${billId}.` };
   const L = MB_LETTERS[which];
-  if (!L) return { error: "Letter is itemized, dispute or assistance." };
+  if (!L) return { error: "Letter is itemized, dispute, assistance, surprise or complaint." };
   const ctx = getDocumentContext(), title = `${L[1]}: ${bill.provider}`;
   createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">${MedicalBills[L[0]](bill, { me: ctx.activeParty || "" })}</div>`);
   saveCaseState();
@@ -21,7 +21,7 @@ window.renderMedicalBills = function renderMedicalBills(wrap, view) {
   if (!view.id || !M.find(caseData, view.id)) view.id = list[0] ? list[0].id : "";
   const b = M.find(caseData, view.id), s = b ? M.status(b) : null;
   const amt = c => (c == null ? "" : (c / 100).toFixed(2));
-  const f = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-mb="${k}" value="${e(b[k] == null ? "" : /^(charged|insurancePaid|adjustments|patientBalance|estimate)$/.test(k) ? amt(b[k]) : b[k])}" ${attrs}></label>`;
+  const f = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-mb="${k}" value="${e(b[k] == null ? "" : /^(charged|insurancePaid|adjustments|patientBalance|estimate|inNetworkShare)$/.test(k) ? amt(b[k]) : b[k])}" ${attrs}></label>`;
   const box = (k, label) => `<label class="mb-check"><input type="checkbox" data-mb-flag="${k}"${b[k] ? " checked" : ""}> ${e(label)}</label>`;
   const flagged = new Set(s ? s.flags.map(x => x.lineId) : []);
   wrap.innerHTML = `
@@ -45,6 +45,14 @@ window.renderMedicalBills = function renderMedicalBills(wrap, view) {
       <label class="mb-wide">Billing address ${`<input class="field-input" data-mb="address" value="${e(b.address || "")}">`}</label>
     </div>
     <div class="mb-flags">${box("nonprofit", "Nonprofit hospital")}${box("selfPay", "Self-pay (no insurance used)")}${box("collections", "Sent to collections")}</div>
+    <fieldset class="mb-surprise"><legend>Surprise bill (No Surprises Act)</legend>
+      <div class="mb-grid">
+        <label>Was this <select class="field-input" data-mb="surprise"><option value="">None of these</option>${Object.entries(M.SURPRISE).map(([k, l]) => `<option value="${k}"${b.surprise === k ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>
+        ${b.surprise ? f("inNetworkShare", "Your in-network cost sharing (from the plan's EOB)", 'inputmode="decimal"') : ""}
+      </div>
+      ${b.surprise === "facility" ? `<div class="mb-flags">${box("ancillary", "Anesthesia, radiology, pathology, lab, assistant surgeon, hospitalist or intensivist")}${box("consent", "I signed a form agreeing to out-of-network prices")}</div>` : ""}
+      ${s.surprise ? `<p class="mb-sp-status">${s.surprise.protected ? `<strong>Protected.</strong> You owe ${s.surprise.owe != null ? `<strong>${e(M.money(s.surprise.owe))}</strong>` : "your in-network cost sharing"}${s.surprise.over ? `; the bill is <strong>${e(M.money(s.surprise.over))}</strong> too high` : ""}.` : s.surprise.reason === "consent" ? "The protection may have been given up by the signed form; see below." : "Balance-billing protection needs insurance that covers the care; see the good-faith estimate instead."}</p>` : ""}
+    </fieldset>
     <p class="mb-status">Balance <strong>${e(M.money(s.balance))}</strong>${s.lineTotal ? ` · itemized lines ${e(M.money(s.lineTotal))}` : ""}${s.faaDue ? ` · assistance application until <strong>${e(s.faaDue)}</strong>` : ""}${s.nsa ? ` · ${s.nsa.eligible ? `<strong>${e(M.money(s.nsa.over))} over the estimate</strong>${s.nsa.dueOn ? `, dispute by ${e(s.nsa.dueOn)}` : ""}` : `${e(M.money(s.nsa.over))} over the estimate`}` : ""}</p>
     <h3 class="mb-h">Itemized lines</h3>
     <div class="mb-table-wrap"><table class="mb-lines"><thead><tr><th>Date</th><th>Code</th><th>Description</th><th>Qty</th><th>Amount</th><th></th></tr></thead><tbody>
@@ -56,9 +64,11 @@ window.renderMedicalBills = function renderMedicalBills(wrap, view) {
       <button type="button" class="btn btn-primary" data-mb-letter="itemized">Draft: ask for the itemized bill</button>
       <button type="button" class="btn" data-mb-letter="dispute">Draft: billing dispute</button>
       <button type="button" class="btn" data-mb-letter="assistance">Draft: financial assistance cover letter</button>
+      ${s.surprise && s.surprise.protected ? `<button type="button" class="btn" data-mb-letter="surprise">Draft: surprise bill letter</button><button type="button" class="btn" data-mb-letter="complaint">Draft: Help Desk complaint</button>` : ""}
       <button type="button" class="btn btn-small" data-mb-remove>Remove this bill</button>
     </div>` : ""}
     <div class="mb-warn">${M.warnings(caseData).map(x => `<p>${e(x)}</p>`).join("")}</div>
+    <div class="mb-links"><button type="button" class="btn-link" data-mb-open="appeal">Health insurance denial</button><button type="button" class="btn-link" data-mb-open="debt">Debt collection defense</button></div>
     <p class="field-hint">Information, not legal advice.</p>`;
 };
 
@@ -88,6 +98,7 @@ window.openMedicalBills = async function openMedicalBills() {
       done(r);
     } else if (b.dataset.mbDelLine) { MedicalBills.removeLine(caseData, view.id, b.dataset.mbDelLine); done(); }
     else if (b.hasAttribute("data-mb-remove")) { if (confirm("Remove this bill and its lines?")) { MedicalBills.removeBill(caseData, view.id); view.id = ""; done(); } }
+    else if (b.dataset.mbOpen) { wrap.closest("dialog")?.close(); ({ appeal: () => openHealthAppeal?.(), debt: () => openDebtCollectors?.() })[b.dataset.mbOpen]?.(); }
     else if (b.dataset.mbLetter) {
       const r = draftMedicalBillLetter(view.id, b.dataset.mbLetter);
       if (r.error) return notify(r.error, "error");

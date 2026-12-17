@@ -2,6 +2,8 @@
 // errors, the nonprofit hospital financial assistance window, the No Surprises Act dispute for self-pay patients
 // billed well over a good-faith estimate, and letters: asking for an itemized bill, a billing dispute, and a cover
 // letter for a financial assistance application. Amounts are in cents. Pure: shared with Node tests.
+// Surprise bills (#944): an insured patient's bill for emergency care, from an out-of-network doctor at an in-network
+// hospital or surgery center, or from an air ambulance: the No Surprises Act limits it to in-network cost sharing.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.MedicalBills = factory();
@@ -10,6 +12,13 @@
   const ECA_DAYS = 120;        // 26 C.F.R. § 1.501(r)-6: no extraordinary collection actions before 120 days
   const NSA_OVER = 40000;      // 45 C.F.R. § 149.620: $400 or more over the good-faith estimate
   const NSA_DAYS = 120;        // 45 C.F.R. § 149.620: dispute within 120 days of the initial bill
+  // 42 U.S.C. §§ 300gg-111, 300gg-131, 300gg-132 and 300gg-135; 45 C.F.R. §§ 149.410, 149.420, 149.440
+  const SURPRISE = {
+    emergency: "Emergency care (ER or urgent care that treats emergencies, including care after you were stabilized)",
+    facility: "Out-of-network doctor or lab at an in-network hospital or surgery center",
+    air: "Air ambulance"
+  };
+  const HELP_DESK = "No Surprises Help Desk: 1-800-985-3059, cms.gov/nosurprises";
   const RESULTS = { pending: "Waiting", approved: "Approved in full", partial: "Partly approved", denied: "Denied" };
 
   const str = v => (v == null ? "" : String(v)).trim();
@@ -29,9 +38,9 @@
   const money = c => `${c < 0 ? "-" : ""}$${(Math.abs(c || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const DATE_FIELDS = ["serviceOn", "dischargeOn", "firstBillOn", "itemizedRequestedOn", "itemizedReceivedOn", "faaAppliedOn", "disputeSentOn"];
-  const MONEY_FIELDS = ["charged", "insurancePaid", "adjustments", "patientBalance", "estimate"];
+  const MONEY_FIELDS = ["charged", "insurancePaid", "adjustments", "patientBalance", "estimate", "inNetworkShare"];
   const TEXT_FIELDS = ["provider", "account", "address", "notes"];
-  const FLAG_FIELDS = ["nonprofit", "selfPay", "collections"];
+  const FLAG_FIELDS = ["nonprofit", "selfPay", "collections", "consent", "ancillary"];
 
   function bills(caseData) { return caseData && caseData.medicalBills && Array.isArray(caseData.medicalBills.bills) ? caseData.medicalBills.bills : []; }
   function store(caseData) {
@@ -44,6 +53,8 @@
 
   function apply(bill, fields) {
     for (const k of DATE_FIELDS) if (fields[k] && !isDate(fields[k])) return `${k} should be YYYY-MM-DD.`;
+    if (fields.surprise && !SURPRISE[fields.surprise]) return `surprise is one of: ${Object.keys(SURPRISE).join(", ")}.`;
+    if (fields.surprise !== undefined) bill.surprise = str(fields.surprise);
     if (fields.faaResult && !RESULTS[fields.faaResult]) return `faaResult is one of: ${Object.keys(RESULTS).join(", ")}.`;
     DATE_FIELDS.concat(TEXT_FIELDS).forEach(k => { if (fields[k] !== undefined) bill[k] = str(fields[k]); });
     MONEY_FIELDS.forEach(k => { if (fields[k] !== undefined) bill[k] = cents(fields[k]); });
@@ -120,13 +131,26 @@
   function status(bill, { today = todayIso() } = {}) {
     const lineTotal = (bill.lines || []).reduce((s, l) => s + (l.amount || 0), 0);
     const balance = bill.patientBalance != null ? bill.patientBalance : bill.charged != null ? bill.charged - (bill.insurancePaid || 0) - (bill.adjustments || 0) : lineTotal;
-    const r = { balance, lineTotal, flags: lineFlags(bill), faaDue: "", ecaFrom: "", nsa: null };
+    const r = { balance, lineTotal, flags: lineFlags(bill), faaDue: "", ecaFrom: "", nsa: null, surprise: surpriseStatus(bill, balance) };
     if (bill.nonprofit && isDate(bill.firstBillOn)) { r.faaDue = addDays(bill.firstBillOn, FAP_DAYS); r.ecaFrom = addDays(bill.firstBillOn, ECA_DAYS); }
     if (bill.selfPay && bill.estimate != null && bill.charged != null) {
       const over = bill.charged - bill.estimate;
       r.nsa = { over, eligible: over >= NSA_OVER, dueOn: isDate(bill.firstBillOn) ? addDays(bill.firstBillOn, NSA_DAYS) : "", late: isDate(bill.firstBillOn) && addDays(bill.firstBillOn, NSA_DAYS) < today };
     }
     return r;
+  }
+
+  /** Whether the No Surprises Act balance-billing protection applies, what's owed and how much over it the bill is.
+   *  waivable: a non-emergency, non-ancillary provider at an in-network facility can ask you to give up the protection
+   *  with a signed notice and consent form; emergency care, air ambulances and ancillary services (anesthesia,
+   *  radiology, pathology, labs, assistant surgeons, hospitalists, intensivists, neonatology) can't. */
+  function surpriseStatus(bill, balance) {
+    if (!SURPRISE[bill.surprise]) return null;
+    if (bill.selfPay) return { kind: bill.surprise, protected: false, reason: "selfPay", owe: null, over: null };
+    const waived = bill.surprise === "facility" && !bill.ancillary && Boolean(bill.consent);
+    const owe = bill.inNetworkShare != null ? bill.inNetworkShare : null;
+    const over = owe != null && balance != null ? Math.max(0, balance - owe) : null;
+    return { kind: bill.surprise, protected: !waived, reason: waived ? "consent" : "", owe, over };
   }
 
   function totals(caseData) {
@@ -148,10 +172,17 @@
       }
       if (b.faaAppliedOn && (!b.faaResult || b.faaResult === "pending") && b.collections) out.push(`${name}: while a complete financial assistance application is pending, a nonprofit hospital is to suspend extraordinary collection actions. Tell the collector it's pending.`);
       if (s.nsa && s.nsa.eligible && !b.disputeSentOn) out.push(s.nsa.late ? `${name}: billed ${money(s.nsa.over)} over the good-faith estimate, but the 120 days to start a dispute ended ${s.nsa.dueOn}.` : `${name}: billed ${money(s.nsa.over)} over the good-faith estimate. A self-pay patient can start a patient-provider dispute${s.nsa.dueOn ? ` by ${s.nsa.dueOn}` : " within 120 days of the first bill"}.`);
+      const sp = s.surprise;
+      if (sp && sp.protected) out.push(`${name}: ${bill_kind(sp.kind)} is covered by the No Surprises Act. You should owe only your in-network cost sharing${sp.owe != null ? ` (${money(sp.owe)}, from your plan's explanation of benefits)` : "; enter it from your plan's explanation of benefits"}${sp.over ? `, so the bill is ${money(sp.over)} too high` : ""}. The provider and your plan settle the rest between themselves. ${HELP_DESK}.`);
+      else if (sp && sp.reason === "consent") out.push(`${name}: you signed a notice and consent form, which can give up the protection for a non-emergency doctor who isn't anesthesia, radiology, pathology, a lab, an assistant surgeon, hospitalist or intensivist. It only counts if you got it at least 72 hours before (3 hours for a same-day appointment) with a good-faith estimate, and could refuse. If any of that didn't happen, untick it.`);
+      else if (sp && sp.reason === "selfPay") out.push(`${name}: balance-billing protection is for people whose plan covers the care. Without insurance, the good-faith estimate and the $400 dispute are the route.`);
+      if (sp && sp.protected && b.collections) out.push(`${name}: a provider can't send a protected surprise bill to collections for more than your in-network cost sharing. Tell the collector, and report it.`);
       if (b.collections) out.push(`${name}: in collections. Under the credit bureaus' policy, medical collections under $500 and paid ones are not on credit reports, and others wait a year. Debt collection defense can track the collector.`);
     });
     return out;
   }
+
+  const bill_kind = k => ({ emergency: "emergency care", facility: "an out-of-network provider at an in-network facility", air: "an air ambulance" }[k] || "this care");
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = d => (isDate(d) ? new Date(ms(d)).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : "");
@@ -187,15 +218,49 @@ ${sign(me)}`;
 ${sign(me)}`;
   }
 
+  /** Letter to the provider: a protected surprise bill, asking for a corrected bill at in-network cost sharing */
+  function surpriseHtml(bill, { me = "", today = todayIso() } = {}) {
+    const s = status(bill, { today }), sp = s.surprise || { kind: bill.surprise };
+    return `${head(bill, today, "Surprise bill under the No Surprises Act")}
+<p>This bill is for ${esc(bill_kind(sp.kind))}, which my health plan covers. Under the No Surprises Act (42 U.S.C. § 300gg-131 and § 300gg-132; 45 C.F.R. § 149.410 and § 149.420), I may be billed only my in-network cost sharing${sp.owe != null ? `, which my plan's explanation of benefits shows as ${esc(money(sp.owe))}` : ""}. Any amount above that is settled between you and my plan.</p>
+<p>The bill asks me to pay ${esc(money(s.balance))}${sp.over ? `, ${esc(money(sp.over))} more than I owe` : ""}. Please send a corrected bill showing only my in-network cost sharing, and do not send this account to collections or report it to a credit bureau.</p>
+${bill.surprise === "facility" ? "<p>I did not sign a valid notice and consent form giving up these protections.</p>" : ""}
+<p>If this isn't corrected within 30 days I will report it to the No Surprises Help Desk and my state insurance department. A copy of my explanation of benefits is enclosed.</p>
+${sign(me)}`;
+  }
+
+  /** Complaint summary for the No Surprises Help Desk or the state insurance department */
+  function surpriseComplaintHtml(bill, { me = "", today = todayIso() } = {}) {
+    const s = status(bill, { today }), sp = s.surprise || { kind: bill.surprise };
+    const facts = [
+      `Provider: ${bill.provider}${bill.account ? `, account ${bill.account}` : ""}${bill.address ? `, ${bill.address}` : ""}.`,
+      bill.serviceOn ? `Date of service: ${fmt(bill.serviceOn)}.` : "",
+      `Type of care: ${bill_kind(sp.kind)}.`,
+      `Amount billed to me: ${money(s.balance)}.`,
+      sp.owe != null ? `My in-network cost sharing (from the explanation of benefits): ${money(sp.owe)}.` : "",
+      sp.over ? `Amount over what I owe: ${money(sp.over)}.` : "",
+      bill.surprise === "facility" ? (bill.consent ? "I signed a notice and consent form; I believe it isn't valid because [why]." : "I did not sign a notice and consent form.") : "",
+      bill.disputeSentOn ? `I wrote to the provider on ${fmt(bill.disputeSentOn)}.` : "",
+      bill.collections ? "The account was sent to collections." : ""
+    ].filter(Boolean);
+    return `<p>${esc(fmt(today))}</p>
+<p>To: No Surprises Help Desk (1-800-985-3059, cms.gov/nosurprises), and my state department of insurance</p>
+<p><strong>Re: Surprise medical bill</strong></p>
+<ul>${facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+<p>Attached: the bill, my explanation of benefits, and my letter to the provider.</p>
+${sign(me)}`;
+  }
+
   function deadlineEntries(caseData, { today = todayIso() } = {}) {
     const out = [];
     bills(caseData).forEach(b => {
       const s = status(b, { today });
       if (s.faaDue && !b.faaAppliedOn && s.faaDue >= today) out.push({ id: `medical-assistance-${b.id}`, type: "filing", kind: "medical-assistance", title: `Financial assistance application: ${b.provider}`, due: s.faaDue, rule: `${FAP_DAYS} days from the first bill after discharge (26 C.F.R. § 1.501(r)-1)`, steps: ["Ask for the financial assistance policy and application.", "Send the application with proof of income; keep a copy."], servedOn: b.firstBillOn, method: "", count: 1, done: false });
+      if (s.surprise && s.surprise.protected && b.disputeSentOn) out.push({ id: `medical-surprise-${b.id}`, type: "watch", kind: "medical-surprise", title: `Corrected surprise bill from ${b.provider}?`, due: addDays(b.disputeSentOn, 30), rule: "30 days after your letter (a reminder, not a legal deadline)", steps: ["Not corrected? Report it to the No Surprises Help Desk (1-800-985-3059) and your state insurance department."], servedOn: b.disputeSentOn, method: "", count: 1, done: false });
       if (s.nsa && s.nsa.eligible && s.nsa.dueOn && !b.disputeSentOn && !s.nsa.late) out.push({ id: `medical-dispute-${b.id}`, type: "filing", kind: "medical-dispute", title: `No Surprises Act dispute: ${b.provider}`, due: s.nsa.dueOn, rule: `${NSA_DAYS} days from the first bill (45 C.F.R. § 149.620)`, steps: ["Start the patient-provider dispute with the good-faith estimate and the bill."], servedOn: b.firstBillOn, method: "", count: 1, done: false });
     });
     return out;
   }
 
-  return { FAP_DAYS, ECA_DAYS, NSA_OVER, NSA_DAYS, RESULTS, cents, money, bills, find, addBill, updateBill, removeBill, importLines, removeLine, lineFlags, status, totals, warnings, itemizedRequestHtml, disputeHtml, assistanceCoverHtml, deadlineEntries };
+  return { FAP_DAYS, ECA_DAYS, NSA_OVER, NSA_DAYS, RESULTS, SURPRISE, HELP_DESK, surpriseStatus, surpriseHtml, surpriseComplaintHtml, cents, money, bills, find, addBill, updateBill, removeBill, importLines, removeLine, lineFlags, status, totals, warnings, itemizedRequestHtml, disputeHtml, assistanceCoverHtml, deadlineEntries };
 });
