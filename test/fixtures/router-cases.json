@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my home address and phone number are on Spokeo and Whitepages, how do I get them removed", "tools": ["data_brokers"]},
+  {"text": "opt out of people search sites and data brokers that list my relatives", "tools": ["data_brokers"]},
   {"text": "FEMA sent a letter saying I'm ineligible for disaster assistance after the hurricane, how do I appeal", "tools": ["disaster_aid"]},
   {"text": "the FEMA inspector said insufficient damage to my house after the flood and I have 60 days", "tools": ["disaster_aid"]},
   {"text": "I want to dispute a charge on my credit card for a sofa that was never delivered", "tools": ["billing_dispute"]},

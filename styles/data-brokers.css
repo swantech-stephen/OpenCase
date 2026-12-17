@@ -1,0 +1,33 @@
+/* Data broker removal (#959) */
+.data-brokers .dbr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.data-brokers .dbr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.data-brokers .dbr-grid label.dbr-wide { grid-column: span 2; }
+.data-brokers .dbr-info { margin: 0.75rem 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.data-brokers .dbr-info p { margin: 0; }
+.data-brokers .dbr-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.data-brokers .dbr-entry { padding: 0.4rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.data-brokers .dbr-entry[open] { padding-bottom: 0.6rem; }
+.data-brokers .dbr-entry summary { display: flex; justify-content: space-between; gap: 0.5rem; cursor: pointer; padding: 0.2rem 0; }
+.data-brokers .dbr-entry[open] summary { margin-bottom: 0.4rem; }
+.data-brokers .dbr-badge { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.data-brokers .dbr-entry.dbr-listed, .data-brokers .dbr-entry.dbr-back { border-left: 4px solid var(--warning, #b7791f); }
+.data-brokers .dbr-entry.dbr-asked { border-left: 4px solid var(--accent, var(--border-strong)); }
+.data-brokers .dbr-entry.dbr-removed, .data-brokers .dbr-entry.dbr-clear { border-left: 4px solid var(--success, #2f855a); }
+.data-brokers .dbr-shows { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0.5rem 0 0; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 0.85rem; }
+.data-brokers .dbr-shows legend { font-size: 0.85rem; color: var(--text-muted, var(--text)); padding: 0 0.3rem; }
+.data-brokers .dbr-shows label { display: inline-flex; align-items: center; gap: 0.3rem; }
+.data-brokers .dbr-shows .dbr-clear { margin-left: auto; }
+.data-brokers .dbr-shots { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.data-brokers .dbr-shots .dbr-sh { display: inline-flex; align-items: center; gap: 0.4rem; }
+.data-brokers .dbr-shots .dbr-sh > span { color: var(--text-muted, var(--text)); }
+.data-brokers .dbr-shots [data-dbr-remove] { margin-left: auto; }
+.data-brokers .dbr-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.data-brokers .dbr-add input { flex: 1 1 12rem; }
+.data-brokers .dbr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.data-brokers .dbr-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.data-brokers .dbr-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.data-brokers { container-type: inline-size; }
+@container (max-width: 520px) {
+  .data-brokers .dbr-grid label.dbr-wide { grid-column: 1 / -1; }
+  .data-brokers .dbr-shows .dbr-clear { margin-left: 0; }
+}

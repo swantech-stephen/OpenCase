@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Remove my info from people-search sites": "Quitar mis datos de sitios de b\u00fasqueda de personas",
+    "Opt out of data brokers, track each request and look again when listings come back": "Pedir la baja a los corredores de datos, seguir cada solicitud y volver a revisar cuando reaparecen",
     "Disaster assistance (FEMA)": "Asistencia por desastre (FEMA)",
     "FEMA decision letters, the reason in plain words, and the 60-day appeal": "Cartas de decisi\u00f3n de FEMA, el motivo en palabras sencillas y la apelaci\u00f3n de 60 d\u00edas",
     "Violation notices, fines, assessments and liens from an HOA": "Avisos de infracción, multas, cuotas y gravámenes de una HOA",
