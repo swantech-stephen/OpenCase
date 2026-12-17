@@ -1,0 +1,4 @@
+/* Source check on the chronology (issue #602) */
+#timelineList .source-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; margin: 6px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+#timelineList .source-summary > span:not(.row-actions) { flex: 1 1 260px; }
+#timelineList .source-found .find-response-text { font-style: italic; }

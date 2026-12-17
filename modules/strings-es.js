@@ -1529,7 +1529,26 @@
     "Exhibit concordance": "Concordancia de pruebas",
     "Every number each document goes by: theirs, ours, Bates, trial": "Todos los números de cada documento: suyos, nuestros, Bates, juicio",
     "Make printable copy": "Hacer copia para imprimir",
-    "What is their Exhibit B?": "¿Cuál es su Prueba B?"
+    "What is their Exhibit B?": "¿Cuál es su Prueba B?",
+    "Find a source for every fact": "Buscar una fuente para cada hecho",
+    "Suggested source": "Fuente sugerida",
+    "Add citation": "Añadir cita",
+    "Show unsourced": "Mostrar sin fuente",
+    "No source found": "No se encontró fuente",
+    "Find the document that backs this fact": "Buscar el documento que respalda este hecho",
+    "Sources:": "Fuentes:",
+    "{n} of {m} facts cite a document or an admission": "{n} de {m} hechos citan un documento o una admisión",
+    "{n} of {m} fact cites a document or an admission": "{n} de {m} hecho cita un documento o una admisión",
+    "{n} your testimony": "{n} su testimonio",
+    "{n} only in a pleading": "{n} solo en un escrito de alegatos",
+    "{n} with no source": "{n} sin fuente",
+    "{n} no source found": "{n} sin fuente encontrada",
+    "Find sources ({n})": "Buscar fuentes ({n})",
+    "Find source": "Buscar fuente",
+    "Subagents look through the case's documents for each fact's source, for you to accept": "Los subagentes buscan en los documentos del caso la fuente de cada hecho, para que usted la acepte",
+    "Source: waiting for a free subagent…": "Fuente: esperando un subagente libre…",
+    "No source found:": "No se encontró fuente:",
+    "Couldn't look for a source:": "No se pudo buscar una fuente:"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
