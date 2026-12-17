@@ -489,6 +489,10 @@
     const workersComp = typeof module === "object" && module.exports ? require("./workers-comp") : self.WorkersComp;
     if (workersComp && caseData.workersComp && typeof caseData.workersComp === "object") workersComp.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Benefit overpayment appeal and collection windows (overpayment.js, #828)
+    const overpayment = typeof module === "object" && module.exports ? require("./overpayment") : self.Overpayment;
+    if (overpayment && caseData.overpayment && typeof caseData.overpayment === "object") overpayment.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
