@@ -1,0 +1,11 @@
+/* Jury demand (#660) */
+.jury-demand .jd-status { padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+.jury-demand .jd-status.jd-none { border-color: var(--border-strong); }
+.jury-demand .jd-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0; }
+.jury-demand .jd-fields label, .jury-demand .jd-reason { display: grid; gap: 4px; }
+.jury-demand .jd-fields .jd-check { display: flex; gap: 6px; align-items: center; }
+.jury-demand .jd-counts { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+.jury-demand .jd-counts li { display: flex; gap: 8px; align-items: flex-start; }
+.jury-demand .jd-badge { flex: none; font-size: 0.8em; padding: 1px 8px; border-radius: var(--radius); border: 1px solid var(--border-strong); color: var(--text); white-space: nowrap; }
+.jury-demand [data-jd-draft] { margin-top: 8px; }
+@media (max-width: 640px) { .jury-demand .jd-fields { grid-template-columns: 1fr; } }

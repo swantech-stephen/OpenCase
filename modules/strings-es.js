@@ -213,6 +213,8 @@
     "Draft the request": "Redactar la solicitud",
     "Records and testimony from people outside the case": "Registros y testimonios de personas ajenas al caso",
     "Their subpoenas": "Sus citaciones (subpoenas)",
+    "Jury demand": "Solicitud de jurado",
+    "Ask for a jury in time, and which counts a jury decides": "Pida un jurado a tiempo, y qué cargos decide un jurado",
     "They subpoenaed your bank, job or doctor: object or ask to quash": "Citaron a su banco, trabajo o médico: objete o pida anularla",
     "Deadlines": "Plazos",
     "Every due date, the rule behind it and how it was counted": "Cada fecha límite, la regla que la fija y cómo se contó",
