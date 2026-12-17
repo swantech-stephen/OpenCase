@@ -225,6 +225,8 @@
     "Move the case": "Trasladar el caso",
     "A party died or can't act": "Una parte falleció o no puede actuar",
     "Substituting a representative, the 90-day clock, or a next friend for a minor": "Sustituir a un representante, el plazo de 90 días, o un representante (next friend) para un menor",
+    "Stay during appeal": "Suspensión durante la apelación",
+    "Hold off collection while an appeal is pending: the dates, the bond, and the motion": "Detener el cobro mientras la apelación está pendiente: las fechas, la fianza y la moción",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

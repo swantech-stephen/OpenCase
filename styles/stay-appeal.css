@@ -1,0 +1,14 @@
+/* Stay during appeal (#683) */
+.stay-appeal .sa-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; align-items: end; }
+.stay-appeal .sa-fields label, .stay-appeal .sa-block { display: grid; gap: 4px; margin: 6px 0; }
+.stay-appeal .sa-side, .stay-appeal .sa-security { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.stay-appeal .sa-side label, .stay-appeal .sa-security label { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+.stay-appeal .sa-bond { border-collapse: collapse; margin: 6px 0; min-width: 60%; }
+.stay-appeal .sa-bond caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.stay-appeal .sa-bond td { padding: 2px 8px; border-bottom: 1px solid var(--border); }
+.stay-appeal .sa-bond td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.stay-appeal .sa-bond .sa-total td { font-weight: 700; border-bottom: none; }
+.stay-appeal .sa-due { font-weight: 600; }
+.stay-appeal .sa-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.stay-appeal .sa-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .stay-appeal .sa-fields { grid-template-columns: 1fr; } .stay-appeal .sa-bond { width: 100%; } }
