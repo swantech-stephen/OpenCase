@@ -40,7 +40,8 @@
   // What the test bench calls each feature it measures
   const BENCH = {
     "Read the answer": "read-answer", "Ingest discovery": "ingest", "Find clerk dates": "clerk", "Find response": "find",
-    "Check against filings": "filings", "Break down their brief": "brief", "Motion builder": "drafting", "Mock trial judge": "mock-trial"
+    "Check against filings": "filings", "Break down their brief": "brief", "Motion builder": "drafting", "Mock trial judge": "mock-trial",
+    "Agent tasks": "agent"
   };
 
   function jobOf(title, job = "") {

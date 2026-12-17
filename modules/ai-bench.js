@@ -31,7 +31,10 @@
           fixedPct: Number(f.calls) > 0 && f.repaired != null ? Math.round((100 * Number(f.repaired || 0)) / Number(f.calls)) : null,
           retryPct: Number(f.calls) > 0 && f.mismatched != null ? Math.round((100 * Number(f.mismatched || 0)) / Number(f.calls)) : null,
           // How often its reading would be "Confirmed" against the right one (Second reading, #453), when measured
-          agreePct: Number(f.checked) > 0 ? Math.round((100 * Number(f.agree || 0)) / Number(f.checked)) : null
+          agreePct: Number(f.checked) > 0 ? Math.round((100 * Number(f.agree || 0)) / Number(f.checked)) : null,
+          // Agent tasks (#590): how many runs it finished on its own, and its AI requests per task
+          finishedPct: Number(f.tasks) > 0 ? Math.round((100 * Number(f.finished || 0)) / Number(f.tasks)) : null,
+          perTask: Number(f.tasks) > 0 && Number(f.calls) > 0 ? Math.round((10 * Number(f.calls)) / Number(f.tasks)) / 10 : null
         };
         if (!latest.has(feature)) latest.set(feature, new Map());
         const byModel = latest.get(feature);

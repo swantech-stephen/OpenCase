@@ -125,6 +125,7 @@ OPENCASE_EVAL_API_KEY=... npm run eval -- --provider openai --model gpt-4o
 npm run eval -- --runs 3 --only find           # repeat, or run one feature's tasks (by id or feature name)
 npm run eval -- --mock                         # no model: the expected answers, to check the scoring
 npm run eval -- --mock-bad                     # no model: a careless one, to check that mistakes lose points
+npm run eval -- --agent --model qwen3-14b      # whole agent tasks instead (add --text-tools if it can't call tools)
 ```
 
 The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. The test bench runs each AI feature's real pipeline (the same module code the app uses) on fictional cases with known right answers, and scores what comes back:
@@ -139,6 +140,7 @@ The unit and browser tests use scripted models, so they check the plumbing, not 
 | Break down their brief | Every claim found, every quote word for word in the brief |
 | Motion builder | Every fact cites the record; no law beyond the authorities offered |
 | Mock trial judge | Clear objections sustained or overruled as the rules of evidence call for |
+| Agent tasks (`--agent`) | Whole jobs run through the agent's own document loop (list, outline, read, search, act, finish): propose three responses word for word, add the dated events from one exhibit and nothing from another, ask instead of guessing a date the documents don't give, split an account into atomic facts. Scored on the end state (right changes, nothing extra), whether it finished, and whether it stayed within a careful run's number of requests (`modules/agent-bench.js`) |
 
 It also counts replies that weren't valid JSON and the seconds per call. Each run writes a Markdown report to `eval-results/` (git-ignored), and real runs are added to `eval-results/results.json`. **AI settings → Tested models** reads that file and shows the best tested model for each feature, with a **Use** button that fills in the model field.
 
