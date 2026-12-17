@@ -297,6 +297,10 @@
     const feeMotion = typeof module === "object" && module.exports ? require("./fee-motion") : self.FeeMotion;
     if (feeMotion && caseData.feeMotion) feeMotion.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US", today }).forEach(e => push(e));
 
+    // Medical and mental examinations: the exam day and the report reminder (medical-exam.js, #659)
+    const medExam = typeof module === "object" && module.exports ? require("./medical-exam") : self.MedicalExam;
+    if (medExam && Array.isArray(caseData.medicalExams) && caseData.medicalExams.length) medExam.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
