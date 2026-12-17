@@ -72,6 +72,11 @@ window.openAutoRepair = async function openAutoRepair() {
     ["arp-info", "arp-warn"].forEach(c => { const a = wrap.querySelector("." + c), b = fresh.querySelector("." + c); if (a && b) a.innerHTML = b.innerHTML; });
   };
   draw();
+  // Keep what's typed as it's typed, so a redraw from another field (a list or a checkbox) never drops it
+  wrap.addEventListener("input", ev => {
+    const x = ev.target;
+    if (x.dataset.arp && x.tagName === "INPUT" && x.type !== "checkbox" && x.type !== "date") AutoRepair.set(caseData, { [x.dataset.arp]: x.value });
+  });
   wrap.addEventListener("change", ev => {
     const x = ev.target;
     if (x.dataset.arpProblem) done(A.toggleProblem(caseData, x.dataset.arpProblem, x.checked));
