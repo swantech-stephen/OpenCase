@@ -54,10 +54,11 @@ window.renderTimeline = function renderTimeline() {
           <button type="button" class="btn" onclick="draftDiscoveryResponses('admissions')" title="Create our responses to their requests for admission">${icon("file")} Draft our responses</button>
         </span>` : ""}
       </div>
+      ${sourceSummaryHtml()}
       <div class="list-controls">${sideFilterBar("timeline", items)}${factKindFilterBar(items)}${listOrderSelect("timeline")}</div>
     `;
     const order = listOrderOf("timeline");
-    const filtered = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length).filter(idx => factKindMatches(items[idx]));
+    const filtered = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length).filter(idx => factKindMatches(items[idx])).filter(idx => sourceFilterMatches(items[idx]));
     const shown = ListOrder.sort(filtered, order, idx => items[idx] && items[idx].date);
     // Newest first shows the stored list reversed, so "up" on screen is later in the list
     const canMove = ListOrder.manual(order);
@@ -147,6 +148,7 @@ window.renderTimeline = function renderTimeline() {
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, ${-upDir})" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>` : ""}
               ${commentButtonHtml("timeline", idx, `Fact${dateVal ? `, ${dateVal}` : ""}`)}
               ${findResponseButtonHtml("timeline", idx, t)}
+              ${findSourceButtonHtml(idx, t)}
               <button type="button" class="btn-action btn-icon" onclick="editItem('timeline', ${idx})" title="Edit">${icon("edit", "Edit event")}</button>
               <button type="button" class="btn-action btn-icon btn-danger" onclick="confirmRemoveTimelineItem(${idx})" title="Delete">${icon("trash", "Delete event")}</button>
             </span>
@@ -156,6 +158,7 @@ window.renderTimeline = function renderTimeline() {
           ${sourceTagsHtml(t)}
           ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
           ${findResponseHtml("timeline", idx, t)}
+          ${findSourceHtml(idx, t)}
           ${testimonyToolsHtml(idx, t)}
         </div>
       `;

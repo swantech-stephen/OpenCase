@@ -1529,7 +1529,13 @@
     "Exhibit concordance": "Concordancia de pruebas",
     "Every number each document goes by: theirs, ours, Bates, trial": "Todos los números de cada documento: suyos, nuestros, Bates, juicio",
     "Make printable copy": "Hacer copia para imprimir",
-    "What is their Exhibit B?": "¿Cuál es su Prueba B?"
+    "What is their Exhibit B?": "¿Cuál es su Prueba B?",
+    "Find a source for every fact": "Buscar una fuente para cada hecho",
+    "Suggested source": "Fuente sugerida",
+    "Add citation": "Añadir cita",
+    "Show unsourced": "Mostrar sin fuente",
+    "No source found": "No se encontró fuente",
+    "Find the document that backs this fact": "Buscar el documento que respalda este hecho"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
