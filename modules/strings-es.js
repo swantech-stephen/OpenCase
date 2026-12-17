@@ -439,6 +439,8 @@
     "Log the calls, see which may count under the TCPA, and draft a demand": "Registre las llamadas, vea cuáles pueden contar bajo la TCPA y redacte una demanda de pago",
     "Whistleblower retaliation": "Represalias por denunciar",
     "Punished at work for reporting: the laws and their short deadlines": "Castigado en el trabajo por denunciar: las leyes y sus plazos cortos",
+    "VA benefits decision review": "Revisión de una decisión de beneficios del VA",
+    "Pick a review lane, keep the one-year date, and track each issue's evidence": "Elija una vía de revisión, cumpla el plazo de un año y siga las pruebas de cada asunto",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
