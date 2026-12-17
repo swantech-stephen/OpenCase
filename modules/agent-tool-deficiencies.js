@@ -53,13 +53,13 @@
 
   AgentTools.register({
     name: "draft_deficiency_documents",
-    description: "Draft the meet-and-confer letter (logged in Correspondence and conferences) or the motion to compel, from the responses rated deficient.",
+    description: "Draft the meet-and-confer letter (logged in Correspondence and conferences) or the motion to compel, from the responses rated deficient. The letter also asks for any missing signature, verification or certificate of service.",
     parameters: { type: "object", properties: { document: { type: "string", enum: ["letter", "motion"] } }, required: ["document"] },
     edits: true,
     subagents: false,
     guide: "Once their deficient responses are rated, draft_deficiency_documents the letter, then (after the conference) the motion to compel.",
     run: async (args, ctx) => {
-      if (!Deficiencies.deficient(caseData).length) return ctx.fail("No responses are rated deficient yet.");
+      if (!Deficiencies.deficient(caseData).length && (args.document === "motion" || !TheirSignatures.problems(caseData, { law: defLaw() }).length)) return ctx.fail("No responses are rated deficient yet.");
       const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
       const n = args.document === "motion" ? makeMotionToCompel() : makeDeficiencyNotice();
       const text = `Drafted the ${args.document === "motion" ? "motion to compel" : "deficiency letter"} (${n} response${n === 1 ? "" : "s"})`;
