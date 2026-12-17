@@ -158,6 +158,8 @@
     "Exhibit list check": "Revisión de la lista de pruebas",
     "Their privilege log": "Su registro de privilegios",
     "Check each entry they withheld; deficiency letter": "Revise cada documento que retuvieron; carta de deficiencias",
+    "Poorly read pages": "Páginas mal leídas",
+    "Garbled scans read again by a model that sees images": "Escaneos ilegibles leídos de nuevo por un modelo que ve imágenes",
     "Was each exhibit disclosed and produced? And theirs received?": "¿Se divulgó y entregó cada prueba? ¿Y se recibieron las de ellos?",
     "Which have no facts behind them; discovery and a motion to strike": "Cuáles no tienen hechos que las respalden; preguntas de descubrimiento y una moción para eliminarlas",
     "Before you send": "Antes de enviar",
