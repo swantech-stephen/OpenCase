@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Subscription won't cancel": "Suscripción que no se cancela",
+    "A gym, app or service keeps charging after you cancelled": "Un gimnasio, aplicación o servicio sigue cobrando después de cancelar",
     "Moving company claim": "Reclamo a la compañía de mudanzas",
     "Movers lost or broke your things, or won't deliver without more money": "La mudanza perdió o rompió sus cosas, o no entrega sin más dinero",
     "Unpaid invoices": "Facturas impagas",
