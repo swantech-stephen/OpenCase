@@ -393,3 +393,25 @@ test("a small model's loose wording in ballots, objections, offers and rulings i
   assert.deepEqual(M.directedClaims(c, { rulings: [{ claim: `${p}0`, granted: true, reason: "x" }] }).dismissed, []);
   assert.deepEqual(M.directedClaims(c, { rulings: [{ claim: `${p}: whatever it's called`, granted: "Granted", reason: "x" }] }).dismissed, [p]);
 });
+
+test("jurors go element by element, count by count: an unmet element means not proven (one count needn't decide the rest)", () => {
+  const c = demo();
+  const labels = M.claims(c).map(x => x.label);
+  assert.ok(labels.length > 1);
+  const sys = M.ballotMessages(c, { id: "j1", name: "A", age: 40, job: "teacher" })[0].content;
+  assert.match(sys, /Decide each claim on its own/);
+  assert.match(sys, /"elements"/);
+  // One count asked about: only that count is voted, whatever label the model used
+  const one = M.normalizeBallot(c, { votes: [{ claim: "the first claim", finding: "proven", confidence: 4, reason: "r", elements: [{ element: "duty", met: true }] }] }, null, [labels[1]]);
+  assert.deepEqual(one.votes.map(v => v.finding), labels.map((l, i) => i === 1 ? "proven" : null));
+  assert.deepEqual(one.votes[1].elements, [{ element: "duty", met: true }]);
+  // "Proven" with an element not met is not proven, and the reason says which
+  const mixed = M.normalizeBallot(c, { votes: [
+    { claim: labels[0], finding: "proven", confidence: 4, reason: "Mostly there.", elements: [{ element: "duty", met: true }, { element: "damages", met: "false" }] },
+    { claim: labels[1], finding: "proven", confidence: 4, reason: "All there.", elements: [{ element: "duty", met: true }] }
+  ] });
+  assert.equal(mixed.votes[0].finding, "not_proven");
+  assert.match(mixed.votes[0].reason, /Not met: damages/);
+  assert.equal(mixed.votes[1].finding, "proven");
+  assert.ok(M.SCHEMAS.ballot.json_schema.schema.properties.votes.items.required.includes("elements"));
+});
