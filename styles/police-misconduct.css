@@ -1,0 +1,27 @@
+/* Police misconduct (#870) */
+.police-misconduct > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.police-misconduct .pmc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.police-misconduct .pmc-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.police-misconduct .pmc-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.police-misconduct .pmc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.police-misconduct .pmc-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.police-misconduct .pmc-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.police-misconduct h4 { margin: 1rem 0 0.4rem; }
+.police-misconduct .pmc-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.police-misconduct .pmc-list { list-style: none; margin: 0; padding: 0; }
+.police-misconduct .pmc-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.police-misconduct .pmc-list li > button { align-self: flex-start; }
+.police-misconduct .pmc-add .pmc-span { grid-column: 1 / -1; }
+.police-misconduct .pmc-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.police-misconduct .pmc-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.police-misconduct .pmc-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.police-misconduct .pmc-dates:empty { display: none; }
+.police-misconduct .pmc-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.police-misconduct .pmc-options { margin-top: 0.6rem; }
+.police-misconduct .pmc-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.police-misconduct .pmc-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.police-misconduct h4.pmc-first { margin-top: 0; }
+.police-misconduct .pmc-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.police-misconduct .pmc-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.police-misconduct .pmc-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.police-misconduct .pmc-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }

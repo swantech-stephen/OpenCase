@@ -565,6 +565,10 @@
     const productWarranty = typeof module === "object" && module.exports ? require("./product-warranty") : self.ProductWarranty;
     if (productWarranty && caseData.productWarranty && typeof caseData.productWarranty === "object") productWarranty.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Police misconduct dates (police-misconduct.js, #870)
+    const policeMisconduct = typeof module === "object" && module.exports ? require("./police-misconduct") : self.PoliceMisconduct;
+    if (policeMisconduct && caseData.policeMisconduct && typeof caseData.policeMisconduct === "object") policeMisconduct.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

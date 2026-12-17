@@ -248,5 +248,6 @@
   {"text": "my son was suspended from school and they want to expel him, there is a hearing next week", "tools": ["school_discipline"]},
   {"text": "my brother has power of attorney for our elderly mom and he has been draining her bank account", "tools": ["elder_exploitation"]},
   {"text": "my new refrigerator stopped working after two months and the manufacturer won't honor the warranty", "tools": ["product_warranty"]},
-  {"text": "a city bus hit my car and I need to file a notice of claim against the city", "tools": ["presuit_notices"]}
+  {"text": "a city bus hit my car and I need to file a notice of claim against the city", "tools": ["presuit_notices"]},
+  {"text": "an officer slammed me to the ground and I want to file a complaint about excessive force", "tools": ["police_misconduct"]}
 ]
