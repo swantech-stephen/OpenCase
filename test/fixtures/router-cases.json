@@ -283,5 +283,7 @@
   {"text": "a payday lender keeps pulling money out of my checking account, how do I stop it?", "tools": ["payday_loan"]},
   {"text": "I took a title loan on my car and they say they will repo it", "tools": ["payday_loan"]},
   {"text": "I want to report my contractor to the licensing board", "tools": ["board_complaint"]},
-  {"text": "how do I file a bar complaint against my old lawyer?", "tools": ["board_complaint"]}
+  {"text": "how do I file a bar complaint against my old lawyer?", "tools": ["board_complaint"]},
+  {"text": "the state says it has unclaimed money in my name, how do I claim it?", "tools": ["unclaimed_property"]},
+  {"text": "a company wants 30% to recover my dead mother's unclaimed funds", "tools": ["unclaimed_property"]}
 ]
