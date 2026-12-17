@@ -21,7 +21,7 @@ test("guided start: what is your case about, then open its tool", async ({ page 
   const r = await page.evaluate(async () => {
     const ctx = { caseData, run: { mode: "agent" }, claimEdit: () => null, fail: error => ({ result: { error }, step: error }) };
     const set = await AgentTools.call("case_kind", { action: "set", kind: "eviction" }, ctx);
-    const bad = await AgentTools.call("case_kind", { action: "set", kind: "divorce" }, ctx);
+    const bad = await AgentTools.call("case_kind", { action: "set", kind: "space-law" }, ctx);
     const list = await AgentTools.call("case_kind", { action: "list" }, ctx);
     return { set: caseData.caseInfo.caseKind, bad: JSON.stringify(bad), n: JSON.stringify(list).includes("Debt collection") };
   });

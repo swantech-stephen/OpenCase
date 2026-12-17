@@ -593,6 +593,10 @@
     const vaAppeal = typeof module === "object" && module.exports ? require("./va-appeal") : self.VaAppeal;
     if (vaAppeal && caseData.vaAppeal && typeof caseData.vaAppeal === "object") vaAppeal.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Divorce response, disclosure and waiting period (divorce.js, #881)
+    const divorce = typeof module === "object" && module.exports ? require("./divorce") : self.Divorce;
+    if (divorce && caseData.divorce && typeof caseData.divorce === "object") divorce.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
