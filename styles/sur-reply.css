@@ -1,0 +1,21 @@
+/* New points in their reply: sur-reply and supplemental authority (#711) */
+.sur-reply h4 { margin: 12px 0 4px; }
+.sur-reply .sr-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.sur-reply .sr-fields label { display: grid; gap: 4px; }
+.sur-reply .sr-paste textarea { width: 100%; min-height: 64px; margin: 4px 0; }
+.sur-reply .sr-points { padding-left: 20px; display: grid; gap: 8px; }
+.sur-reply .sr-point { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.sur-reply .sr-point.is-kept { border-color: var(--border-strong); }
+.sur-reply .sr-point-head { display: flex; gap: 10px; align-items: center; }
+.sur-reply .sr-point-head label { display: flex; gap: 4px; align-items: center; margin-left: auto; }
+.sur-reply .sr-kind { font-size: 0.85em; font-weight: 600; color: var(--text-muted, var(--text)); }
+.sur-reply .sr-text { margin: 4px 0; }
+.sur-reply textarea { width: 100%; min-height: 56px; }
+.sur-reply .sr-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 6px 0; }
+.sur-reply .sr-add-auth { grid-template-columns: minmax(0, 1fr) auto auto; }
+.sur-reply .sr-appeal { display: flex; gap: 6px; align-items: center; }
+.sur-reply .sr-auths { list-style: none; padding: 0; display: grid; gap: 8px; }
+.sur-reply .sr-auths li { display: grid; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.sur-reply .sr-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.sur-reply .sr-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .sur-reply .sr-fields, .sur-reply .sr-add-auth { grid-template-columns: 1fr; } }
