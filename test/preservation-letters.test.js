@@ -36,3 +36,12 @@ test("adds, updates and logs a sent letter once in correspondence", () => {
   assert.match(html, /Jane &lt;Doe&gt;/);
   assert.ok(P.remove(cd, "PL1"));
 });
+
+test("a chronology date written out reads as the same day in any time zone", () => {
+  const { execFileSync } = require("node:child_process");
+  const code = 'const P=require("./modules/preservation-letters");const c={timeline:[{date:"Oct 12, 2025",event:"camera footage of the fall"}]};process.stdout.write(JSON.stringify(P.dateRange(c)))';
+  const run = tz => execFileSync(process.execPath, ["-e", code], { env: { ...process.env, TZ: tz }, cwd: require("node:path").join(__dirname, "..") }).toString();
+  const east = run("Asia/Tokyo"), west = run("America/Los_Angeles");
+  assert.strictEqual(east, JSON.stringify({ dateFrom: "2025-10-12", dateTo: "2025-10-12" }));
+  assert.strictEqual(west, east);
+});
