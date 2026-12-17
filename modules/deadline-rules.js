@@ -569,6 +569,10 @@
     const policeMisconduct = typeof module === "object" && module.exports ? require("./police-misconduct") : self.PoliceMisconduct;
     if (policeMisconduct && caseData.policeMisconduct && typeof caseData.policeMisconduct === "object") policeMisconduct.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // IRS notice dates (irs-notice.js, #871)
+    const irsNotice = typeof module === "object" && module.exports ? require("./irs-notice") : self.IrsNotice;
+    if (irsNotice && caseData.irsNotice && typeof caseData.irsNotice === "object") irsNotice.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
