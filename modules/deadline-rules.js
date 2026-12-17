@@ -349,6 +349,9 @@
     // The 21-day window to amend after their Rule 12 motion (rule-12.js, #713)
     const r12 = typeof module === "object" && module.exports ? require("./rule-12") : self.Rule12;
     if (r12 && caseData.rule12 && typeof caseData.rule12 === "object") r12.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+    // The protective order hearing and when the order ends (civil-protection.js, #715)
+    const cpo = typeof module === "object" && module.exports ? require("./civil-protection") : self.CivilProtection;
+    if (cpo && caseData.civilProtection && typeof caseData.civilProtection === "object") cpo.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {

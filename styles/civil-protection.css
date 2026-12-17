@@ -1,0 +1,17 @@
+/* Protection from abuse or stalking: civil protective order (#715) */
+.civil-protection h4 { margin: 12px 0 4px; }
+.civil-protection .cp-safety { border-left: 4px solid var(--danger); background: var(--danger-bg); padding: 8px 10px; border-radius: var(--radius); }
+.civil-protection .cp-safety ul { margin: 4px 0; padding-left: 18px; }
+.civil-protection .cp-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.civil-protection .cp-fields label { display: grid; gap: 4px; align-content: end; }
+.civil-protection .cp-fields .cp-wide { grid-column: 1 / -1; }
+.civil-protection .cp-incidents { display: grid; gap: 4px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; }
+.civil-protection .cp-incidents label { display: flex; gap: 6px; align-items: baseline; }
+.civil-protection .cp-att { color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.civil-protection .cp-relief { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.civil-protection .cp-relief label { display: flex; gap: 6px; align-items: baseline; }
+.civil-protection .cp-relief .cp-off { color: var(--text-muted, var(--text)); }
+.civil-protection .cp-note { font-size: 0.85em; }
+.civil-protection .cp-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.civil-protection .cp-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .civil-protection .cp-fields, .civil-protection .cp-relief { grid-template-columns: 1fr; } }
