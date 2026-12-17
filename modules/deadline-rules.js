@@ -626,6 +626,9 @@
     // Severance agreement: OWBPA time to consider and to revoke (severance.js)
     const severance = typeof module === "object" && module.exports ? require("./severance") : self.Severance;
     if (severance && caseData.severance && typeof caseData.severance === "object") severance.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Your health records: the 30-day answer date (one extension) and the OCR complaint window (health-records-access.js)
+    const healthRecords = typeof module === "object" && module.exports ? require("./health-records-access") : self.HealthRecordsAccess;
+    if (healthRecords && caseData.healthRecordsAccess && typeof caseData.healthRecordsAccess === "object") healthRecords.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Unclaimed property: check on a claim with no word after 90 days (unclaimed-property.js)
     const unclaimedProperty = typeof module === "object" && module.exports ? require("./unclaimed-property") : self.UnclaimedProperty;
     if (unclaimedProperty && caseData.unclaimedProperty && typeof caseData.unclaimedProperty === "object") unclaimedProperty.deadlineEntries(caseData, { today }).forEach(e => push(e));

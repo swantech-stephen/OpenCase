@@ -458,6 +458,8 @@
     "Funeral home charges": "Cargos de la funeraria",
     "Overcharged by a funeral home: check the charges against the FTC Funeral Rule": "Cobros excesivos de una funeraria: compare los cargos con la Regla de Funerales de la FTC",
     "Severance agreement": "Acuerdo de indemnización por despido",
+    "Your health records": "Sus expedientes médicos",
+    "Get copies of your own medical records: the 30 days, fees, and an OCR complaint": "Obtenga copias de sus propios expedientes médicos: los 30 días, las tarifas y una queja ante la OCR",
     "Offered severance to sign: your dates, what the release gives up, and what to ask for": "Le ofrecieron una indemnización a cambio de firmar: sus plazos, a qué renuncia y qué pedir",
     "Unclaimed property": "Bienes no reclamados",
     "Find money the state is holding for you or a loved one, and claim it": "Encuentre dinero que el estado guarda para usted o un ser querido, y reclámelo",
