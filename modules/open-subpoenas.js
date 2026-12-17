@@ -103,6 +103,7 @@ window.openSubpoenas = async function openSubpoenas() {
             <label class="btn btn-sm sp-upload">Add produced records<input type="file" multiple hidden class="sp-files"></label>
             <button type="button" class="btn btn-sm sp-close">${s.closed ? "Reopen" : "Close"}</button>
           </div>
+          ${medicalRecordsPanelHtml(s)}
           <div class="sp-serve-form" hidden role="group" aria-label="Service of ${spEsc(s.id)}">
             <label>Date served <input class="field-input" type="date" name="on" value="${spEsc(spToday())}"></label>
             <label>How <select class="field-input" name="method">${ServiceLog.METHODS.map(m => `<option value="${m.id}">${spEsc(m.label)}</option>`).join("")}</select></label>
@@ -113,6 +114,7 @@ window.openSubpoenas = async function openSubpoenas() {
       }).join("") || `<li class="sp-empty">No subpoenas yet.</li>`}</ol>`;
   };
   wrap.addEventListener("change", async ev => {
+    if (handleMedicalRecordsChange(ev)) return draw();
     if (!ev.target.matches(".sp-files")) return;
     const id = ev.target.closest(".sp-entry").dataset.id;
     const n = await addSubpoenaProduction(id, ev.target.files);
@@ -122,6 +124,7 @@ window.openSubpoenas = async function openSubpoenas() {
   wrap.addEventListener("click", ev => {
     const li = ev.target.closest(".sp-entry");
     const id = li?.dataset.id;
+    if (handleMedicalRecordsClick(ev)) return draw();
     if (ev.target.closest(".sp-save")) {
       const box = ev.target.closest(".sp-form");
       const fields = Object.fromEntries([...box.querySelectorAll("[name]")].map(el => [el.name, el.value]));
