@@ -1458,6 +1458,8 @@
     "Add the rule": "Añadir la regla",
     "Mediation": "Mediación",
     "Your private numbers, the statement and how each session went": "Sus números privados, la declaración y el resultado de cada sesión",
+    "Mediation and settlement conference": "Mediación y conferencia de conciliación",
+    "What the order asks for, your private numbers, the statement and how it went": "Lo que pide la orden, sus números privados, la declaración y cómo resultó",
     "Your numbers (private)": "Sus números (privados)",
     "What they'll likely argue": "Lo que probablemente argumentarán",
     "Questions for the mediator": "Preguntas para el mediador",

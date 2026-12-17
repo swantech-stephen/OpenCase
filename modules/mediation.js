@@ -2,7 +2,9 @@
 // arguments, questions for the mediator) and a log of sessions. The confidential mediation statement itself is
 // drafted by Settlement (open-settlement.js). Pure logic, shared with Node tests; the window is open-mediation.js.
 //   caseData.mediation = { date, mediator, place, prep: { best, likely, worst, chance, costsToTrial, walkAway, notes },
-//                          sessions: [{ id, date, result, next, notes }] }   (money in cents, as in damages.js)
+//                          sessions: [{ id, date, result, next, notes }],   (money in cents, as in damages.js)
+//                          kind: "mediation"|"conference", statementDue, orderNotes, authority, decider }
+// A court-ordered settlement conference (#754) uses the same sheet, plus a checklist of what the order asks for.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.Mediation = factory();
@@ -22,6 +24,14 @@
     "If we don't settle today, what happens next and when?",
     "Can the agreement be written up and signed before we leave?"
   ];
+  const KINDS = { mediation: "Mediation", conference: "Settlement conference (court-ordered)" };
+  const BRING = [
+    "The offers so far and your last number (Offers)",
+    "Your damages summary with the receipts or records behind it",
+    "The few exhibits that matter most",
+    "Your calendar, to set dates if the case doesn't settle",
+    "The terms you'd need in writing (payment date, release, confidentiality, dismissal)"
+  ];
   const NOTE = "These numbers are your own estimates, kept private. They are not a prediction or legal advice.";
 
   function state(caseData) {
@@ -38,6 +48,10 @@
     ["date", "mediator", "place"].forEach(k => { if (k in fields) m[k] = str(fields[k]).slice(0, 200); });
     ["best", "likely", "worst", "costsToTrial", "walkAway"].forEach(k => { if (k in fields) m.prep[k] = Math.max(0, cents(fields[k])); });
     if ("chance" in fields) m.prep.chance = Math.min(100, Math.max(0, Math.round(Number(String(fields.chance).replace("%", "")) || 0)));
+    if ("kind" in fields) m.kind = KINDS[fields.kind] ? fields.kind : "mediation";
+    ["statementDue", "decider"].forEach(k => { if (k in fields) m[k] = str(fields[k]).slice(0, 200); });
+    if ("orderNotes" in fields) m.orderNotes = str(fields.orderNotes).slice(0, 4000);
+    if ("authority" in fields) m.authority = fields.authority === true || fields.authority === "true" || fields.authority === "on";
     if ("notes" in fields) m.prep.notes = str(fields.notes).slice(0, 4000);
     return m;
   }
@@ -89,12 +103,34 @@
     return m.sessions.length < before;
   }
 
+  /**
+   * What to have done before the meeting (#754): the statement by its due date, your numbers, someone there with
+   * full authority to settle (courts usually order this for a settlement conference), the order read, what to bring.
+   * Each item: { id, text, done, due?, late?, hint? }.
+   */
+  function checklist(caseData, today = new Date().toISOString().slice(0, 10)) {
+    const m = state(caseData), conf = m.kind === "conference";
+    const drafted = (caseData.drafts || []).some(d => d && d.type === "mediation-statement");
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(m.statementDue || "") ? m.statementDue : "";
+    const items = [
+      { id: "date", text: `${conf ? "Conference" : "Mediation"} date set`, done: !!m.date },
+      { id: "statement", text: conf ? "Settlement statement written in the format the order asks for" : "Mediation statement written", done: drafted,
+        due, late: !!(due && !drafted && due < today), hint: due ? "" : "Add the date it's due if the order or mediator gave one." },
+      { id: "numbers", text: "Your private numbers filled in (likely award, chance, costs to trial, walk-away)", done: !!(m.prep.likely && m.prep.walkAway) },
+      { id: "authority", text: conf ? "Someone with full authority to settle will attend in person (or as the order allows)" : "Whoever decides on your side will be there or reachable",
+        done: !!m.authority, hint: m.decider ? `Decides: ${m.decider}` : "" },
+      { id: "order", text: conf ? "Order read: deadline, format, page limit, whether the statement goes to the other side, who must attend" : "Mediator's instructions read",
+        done: !!str(m.orderNotes) }
+    ];
+    return { items, done: items.filter(i => i.done).length, total: items.length, late: items.filter(i => i.late), bring: BRING };
+  }
+
   /** The prep sheet as plain text, for printing (never filed) */
   function prepText(caseData) {
     const m = state(caseData), p = m.prep, n = numbers(caseData), $ = damages().money;
     const args = theirArguments(caseData);
     return [
-      "PRIVATE MEDIATION PREP (not for the other side or the court)",
+      `PRIVATE ${m.kind === "conference" ? "SETTLEMENT CONFERENCE" : "MEDIATION"} PREP (not for the other side or the court)`,
       [m.date && `Date: ${m.date}`, m.mediator && `Mediator: ${m.mediator}`, m.place && `Place: ${m.place}`].filter(Boolean).join(" · "),
       "",
       `Best outcome at trial: ${$(p.best || 0)}`, `Likely award if I win: ${$(p.likely || 0)}`, `Worst outcome: ${$(p.worst || 0)}`,
@@ -104,10 +140,13 @@
       n.ours != null ? `My last offer: ${$(n.ours)}` : "",
       "",
       "What they'll likely argue:", ...(args.length ? args.map(a => `- ${a.claim}: ${a.text} (${a.status === "none" ? "no proof yet" : "disputed"})`) : ["- (Fill in the proof chart to see weak spots.)"]),
-      "", "Questions for the mediator:", ...QUESTIONS.map(q => `- ${q}`),
+      "", `Questions for the ${m.kind === "conference" ? "judge or mediator" : "mediator"}:`, ...QUESTIONS.map(q => `- ${q}`),
+      "", "Before you go:", ...checklist(caseData).items.map(i => `[${i.done ? "x" : " "}] ${i.text}${i.due ? ` (due ${i.due})` : ""}`),
+      "", "Bring:", ...BRING.map(b => `- ${b}`),
+      m.orderNotes ? `\nWhat the order says: ${m.orderNotes}` : "",
       p.notes ? `\nNotes: ${p.notes}` : "", "", NOTE
     ].join("\n").replace(/\n{3,}/g, "\n\n");
   }
 
-  return { RESULTS, QUESTIONS, NOTE, state, setPrep, spent, numbers, theirArguments, logSession, removeSession, prepText };
+  return { KINDS, BRING, RESULTS, QUESTIONS, NOTE, checklist, state, setPrep, spent, numbers, theirArguments, logSession, removeSession, prepText };
 });

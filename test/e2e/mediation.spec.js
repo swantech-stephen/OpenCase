@@ -28,3 +28,21 @@ test("mediation prep, statement and session log", async ({ page }, info) => {
   const r = await page.evaluate(async () => AgentTools.get("mediation_prep").run({}, { claimEdit: () => null, fail: e => ({ error: e }) }));
   expect(r.result.numbers.trialValue).toBe(450000);
 });
+
+// Settlement conference (#754): the order's checklist, a late statement, authority to settle, the agent tool
+test("settlement conference checklist", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { caseData.drafts = []; renderAll(); openMediation(); });
+  const dlg = page.locator("dialog.app-dialog", { has: page.locator(".med") });
+  await dlg.locator("[name=kind]").selectOption("conference");
+  await expect(dlg.getByRole("button", { name: "Draft the settlement statement" })).toBeVisible();
+  await dlg.locator("[name=statementDue]").fill("2020-01-02");
+  await dlg.locator("[name=statementDue]").dispatchEvent("change");
+  await expect(dlg.locator(".med-list li.is-late")).toContainText("past due");
+  await dlg.locator("[name=authority]").check();
+  await expect(dlg.locator(".med-list li.is-done", { hasText: "full authority to settle" })).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: false });
+  const r = await page.evaluate(async () => AgentTools.get("mediation_prep").run({ orderNotes: "Five pages, exchanged" }, { claimEdit: () => null, fail: e => ({ error: e }) }));
+  expect(r.result.meeting.kind).toBe("conference");
+  expect(r.result.checklist.done).toBe(2);
+});

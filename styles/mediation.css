@@ -7,3 +7,8 @@
 .med-num strong { font-size: 1.05rem; }
 .med-notes { display: grid; gap: 4px; }
 .med-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.med-check { display: flex; gap: 6px; align-items: center; }
+.med-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.med-list li.is-done { color: var(--text-muted, var(--text)); }
+.med-list li.is-late { color: var(--danger, #b42318); font-weight: 600; }
+.med-h .field-hint { font-weight: normal; margin-left: 8px; }
