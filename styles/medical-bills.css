@@ -1,0 +1,22 @@
+/* Medical bills (#794) */
+.medical-bills .mb-h { margin: 16px 0 6px; font-size: 1rem; }
+.medical-bills .mb-total { font-weight: 600; }
+.medical-bills .mb-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.medical-bills .mb-tabs .is-active { border-color: var(--text); font-weight: 600; }
+.medical-bills .mb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 12px; align-items: end; }
+.medical-bills .mb-grid label, .medical-bills .mb-paste { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.medical-bills .mb-wide { grid-column: span 2; }
+.medical-bills .mb-add { padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.medical-bills .mb-flags { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
+.medical-bills .mb-check { display: flex; align-items: center; gap: 6px; }
+.medical-bills .mb-status { padding: 6px 10px; background: var(--surface); border-radius: var(--radius); }
+.medical-bills .mb-table-wrap { overflow-x: auto; }
+.medical-bills .mb-lines { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.medical-bills .mb-lines th, .medical-bills .mb-lines td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.medical-bills .mb-lines td:nth-child(1), .medical-bills .mb-lines td:nth-child(5) { white-space: nowrap; }
+.medical-bills .mb-lines tr.is-flagged { background: color-mix(in srgb, #d97706 12%, transparent); }
+.medical-bills .mb-why { font-size: 0.85em; color: var(--text-muted, #6b7280); }
+.medical-bills .mb-paste { margin-top: 8px; }
+.medical-bills .mb-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.medical-bills .mb-warn p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid #d97706; background: var(--surface); }
+@media (max-width: 600px) { .medical-bills .mb-wide { grid-column: auto; } }

@@ -506,6 +506,7 @@
 @import "./styles/case-kinds.css";
 @import "./styles/parenting-plan.css";
 @import "./styles/vehicle-claim.css";
+@import "./styles/medical-bills.css";
 @import "./styles/fee-motion.css";
 @import "./styles/jury-demand.css";
 @import "./styles/their-subpoenas.css";
