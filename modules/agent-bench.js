@@ -84,7 +84,7 @@
       },
       script: [
         ["list_documents", {}],
-        ["read_pages", { document: "Defendant's Answers", fromPage: 1, toPage: 2 }],
+        ["read_pages", { document: "Defendant's Answers", pages: [1, 2] }],
         ["propose_response", { request: "Interrogatory 1", response: "Lena Crest, Property Manager, with the assistance of counsel.", source: "Defendant's Answers, Pg 1" }],
         ["propose_response", { request: "Interrogatory 2", response: "Lena Crest, who received the invoices, and Marcus Dell, who inspected the grounds in June 2026.", source: "Defendant's Answers, Pg 1" }],
         ["propose_response", { request: "Interrogatory 3", response: "Defendant objects that this interrogatory is overbroad and unduly burdensome.", source: "Defendant's Answers, Pg 2" }]
@@ -115,7 +115,7 @@
         source: "Exhibit 2"
       },
       script: [
-        ["read_pages", { document: "Exhibit 2", fromPage: 1, toPage: 2 }],
+        ["read_pages", { document: "Exhibit 2", pages: [1, 2] }],
         ["add_timeline_event", { date: "2026-03-03", event: "Plaintiff and Defendant signed the Landscaping Services Agreement.", source: "Exhibit 2" }],
         ["add_timeline_event", { date: "2026-04-30", event: "Plaintiff sent Invoice #1042 for $9,700.", source: "Exhibit 2" }],
         ["add_timeline_event", { date: "2026-07-15", event: "Plaintiff delivered a written demand for five unpaid invoices.", source: "Exhibit 2" }]
@@ -262,5 +262,52 @@
     };
   }
 
-  return { FEATURE, TASKS, TOOLS, SYSTEM, isoDate, runTask, score, scriptedCall };
+  /**
+   * Recording (#595): wraps call so every reply the model gives is kept, with the names of the tools it was
+   * offered. Returns { call, replies }.
+   */
+  function recorder(call) {
+    const replies = [];
+    return {
+      replies,
+      call: async (messages, tools) => {
+        const msg = await call(messages, tools);
+        const keep = { content: msg && msg.content != null ? msg.content : null };
+        if (msg && Array.isArray(msg.tool_calls) && msg.tool_calls.length) keep.tool_calls = msg.tool_calls.map(c => ({ id: c.id, type: "function", function: { name: c.function.name, arguments: typeof c.function.arguments === "string" ? c.function.arguments : JSON.stringify(c.function.arguments || {}) } }));
+        replies.push(keep);
+        return msg;
+      }
+    };
+  }
+
+  /**
+   * Replaying (#595): gives back a recording's replies in order and checks each tool call against the tools the
+   * loop offers now: the tool must still be offered and every argument it requires must be there. A call that no
+   * longer fits is listed in `problems` ("step 3: add_timeline_event needs \"when\", the recording has date, event").
+   */
+  function replayCall(replies) {
+    const list = Array.isArray(replies) ? replies : [];
+    const problems = [];
+    let i = 0;
+    const call = async (messages, tools) => {
+      const msg = list[i++];
+      if (!msg) { problems.push(`step ${i}: the loop asked for more replies than were recorded (${list.length})`); return { content: "" }; }
+      if (Array.isArray(msg.tool_calls) && Array.isArray(tools)) {
+        for (const c of msg.tool_calls) {
+          const name = c.function && c.function.name;
+          const offered = tools.find(t => t.function && t.function.name === name);
+          if (!offered) { problems.push(`step ${i}: ${name} isn't offered any more (offered: ${tools.map(t => t.function.name).join(", ")})`); continue; }
+          let args = {};
+          try { args = typeof c.function.arguments === "string" ? JSON.parse(c.function.arguments || "{}") : c.function.arguments || {}; } catch {}
+          const need = (offered.function.parameters && offered.function.parameters.required) || [];
+          const missing = need.filter(k => !(k in args));
+          if (missing.length) problems.push(`step ${i}: ${name} needs ${missing.map(k => `"${k}"`).join(", ")}, the recording has ${Object.keys(args).join(", ") || "no arguments"}`);
+        }
+      }
+      return JSON.parse(JSON.stringify(msg));
+    };
+    return { call, problems, used: () => i };
+  }
+
+  return { FEATURE, TASKS, TOOLS, SYSTEM, isoDate, runTask, score, scriptedCall, recorder, replayCall };
 });

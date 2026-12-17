@@ -1,0 +1,89 @@
+{
+  "task": "agent-split-facts",
+  "model": "scripted (no model: the task's expected calls)",
+  "provider": "",
+  "nativeTools": true,
+  "recordedAt": "2026-12-16T23:49:27.638Z",
+  "score": 9,
+  "total": 9,
+  "replies": [
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "add_fact",
+            "arguments": "{\"fact\":\"Marcus Dell walked the grounds.\",\"date\":\"2026-06-02\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "add_fact",
+            "arguments": "{\"fact\":\"Marcus Dell photographed the dead shrubs.\",\"date\":\"2026-06-02\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c3",
+          "type": "function",
+          "function": {
+            "name": "add_fact",
+            "arguments": "{\"fact\":\"Marcus Dell emailed the photos to Lena Crest.\",\"date\":\"2026-06-02\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c4",
+          "type": "function",
+          "function": {
+            "name": "add_fact",
+            "arguments": "{\"fact\":\"Lena Crest called Rowan Hale.\",\"date\":\"2026-06-03\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c5",
+          "type": "function",
+          "function": {
+            "name": "add_fact",
+            "arguments": "{\"fact\":\"Lena Crest said Crestview would not pay.\",\"date\":\"2026-06-03\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "f6",
+          "type": "function",
+          "function": {
+            "name": "finish",
+            "arguments": "{\"done\":true,\"summary\":\"Done.\"}"
+          }
+        }
+      ]
+    }
+  ]
+}

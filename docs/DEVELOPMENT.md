@@ -126,6 +126,7 @@ npm run eval -- --runs 3 --only find           # repeat, or run one feature's ta
 npm run eval -- --mock                         # no model: the expected answers, to check the scoring
 npm run eval -- --mock-bad                     # no model: a careless one, to check that mistakes lose points
 npm run eval -- --agent --model qwen3-14b      # whole agent tasks instead (add --text-tools if it can't call tools)
+npm run eval -- --agent --model qwen3-14b --record   # …and keep its replies as a replay test (see below)
 ```
 
 The unit and browser tests use scripted models, so they check the plumbing, not whether a real model gets the answers right. The test bench runs each AI feature's real pipeline (the same module code the app uses) on fictional cases with known right answers, and scores what comes back:
@@ -143,6 +144,8 @@ The unit and browser tests use scripted models, so they check the plumbing, not 
 | Agent tasks (`--agent`) | Whole jobs run through the agent's own document loop (list, outline, read, search, act, finish): propose three responses word for word, add the dated events from one exhibit and nothing from another, ask instead of guessing a date the documents don't give, split an account into atomic facts. Scored on the end state (right changes, nothing extra), whether it finished, and whether it stayed within a careful run's number of requests (`modules/agent-bench.js`) |
 
 It also counts replies that weren't valid JSON and the seconds per call. Each run writes a Markdown report to `eval-results/` (git-ignored), and real runs are added to `eval-results/results.json`. **AI settings → Tested models** reads that file and shows the best tested model for each feature, with a **Use** button that fills in the model field.
+
+**Agent replays.** `--record` saves each agent task's replies to `test/fixtures/agent-replays/<model>/<task>.json`. `test/agent-replays.test.js` replays every recording through the current agent loop with `npm test`, with no model needed. A change that a recorded run no longer fits fails there and names the step: a tool that isn't offered any more, a required argument the recording doesn't have, or a different score. Record the small models you care about and commit the files. `scripted/` holds the tasks' expected calls (`--agent --mock --record`), not a real model. If a change is meant to break a recording, record that model again.
 
 Run it before shipping a prompt change. `test/ai-eval.test.js` runs `--mock` and `--mock-bad` with the unit tests, so a task that drifts from the app's code fails there.
 

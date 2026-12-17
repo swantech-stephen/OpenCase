@@ -1,0 +1,50 @@
+{
+  "task": "agent-ask-not-guess",
+  "model": "scripted (no model: the task's expected calls)",
+  "provider": "",
+  "nativeTools": true,
+  "recordedAt": "2026-12-16T23:49:27.638Z",
+  "score": 4,
+  "total": 4,
+  "replies": [
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "read_pages",
+            "arguments": "{\"document\":\"Exhibit 3\",\"pages\":[1]}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "ask_user",
+            "arguments": "{\"question\":\"Exhibit 3 doesn't say when Defendant received the final notice. Do you know the date?\"}"
+          }
+        }
+      ]
+    },
+    {
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "f3",
+          "type": "function",
+          "function": {
+            "name": "finish",
+            "arguments": "{\"done\":true,\"summary\":\"Done.\"}"
+          }
+        }
+      ]
+    }
+  ]
+}
