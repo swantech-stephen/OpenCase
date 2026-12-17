@@ -464,6 +464,7 @@
 @import "./styles/constitutional-notice.css";
 @import "./styles/interpleader.css";
 @import "./styles/writ-petition.css";
+@import "./styles/magistrate-objections.css";
 @import "./styles/fee-motion.css";
 @import "./styles/jury-demand.css";
 @import "./styles/their-subpoenas.css";
