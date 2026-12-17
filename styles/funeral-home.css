@@ -1,0 +1,42 @@
+/* Funeral home charges (#937) */
+.funeral-home h4 { margin: 1rem 0 0.4rem; }
+.funeral-home h4.fnh-first { margin-top: 0; }
+.funeral-home .fnh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.funeral-home .fnh-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.funeral-home .fnh-grid label.fnh-check { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.funeral-home .fnh-grid label.fnh-check input { width: auto; }
+.funeral-home .fnh-list { list-style: none; margin: 0; padding: 0; }
+.funeral-home .fnh-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.funeral-home .fnh-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.funeral-home .fnh-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.funeral-home .fnh-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.funeral-home .fnh-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.funeral-home .fnh-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.funeral-home .fnh-info p { margin: 0; }
+.funeral-home .fnh-flags { list-style: none; margin: 0; padding: 0; }
+.funeral-home .fnh-flags li { padding: 0.2rem 0; font-size: 0.9rem; }
+.funeral-home .fnh-flags label { display: flex; gap: 0.5rem; align-items: flex-start; }
+.funeral-home .fnh-flags input { margin-top: 0.2rem; flex: none; }
+.funeral-home .fnh-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.funeral-home .fnh-table th { text-align: left; font-weight: 600; padding: 0.25rem; }
+.funeral-home .fnh-table td { padding: 0.25rem; vertical-align: middle; }
+.funeral-home .fnh-table td:nth-child(2) input, .funeral-home .fnh-table td:nth-child(3) input { max-width: 7rem; }
+.funeral-home .fnh-table tr.fnh-bad td:first-child { border-left: 3px solid var(--danger, #b42318); }
+.funeral-home .fnh-inline { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; white-space: nowrap; }
+.funeral-home .fnh-inline input { width: auto; }
+.funeral-home .fnh-grid + h4, .funeral-home .fnh-add + .fnh-grid { margin-top: 0.75rem; }
+.funeral-home { container-type: inline-size; }
+@container (max-width: 620px) {
+  .funeral-home .fnh-table thead { display: none; }
+  .funeral-home .fnh-table, .funeral-home .fnh-table tbody { display: block; }
+  .funeral-home .fnh-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.75rem; padding: 0.5rem 0 0.5rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .funeral-home .fnh-table td { display: flex; flex-direction: column; gap: 0.15rem; padding: 0; border: none; }
+  .funeral-home .fnh-table td::before { content: attr(data-label); font-size: 0.8rem; color: var(--text-muted, inherit); }
+  .funeral-home .fnh-table td:first-child { grid-column: 1 / -1; }
+  .funeral-home .fnh-table td:nth-child(2) input, .funeral-home .fnh-table td:nth-child(3) input { max-width: none; }
+  .funeral-home .fnh-table td:nth-child(4), .funeral-home .fnh-table td:nth-child(5) { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 0.4rem; }
+  .funeral-home .fnh-table td:last-child { grid-column: 1 / -1; align-items: flex-start; }
+  .funeral-home .fnh-table td:last-child::before { content: none; }
+  .funeral-home .fnh-table tr.fnh-bad td:first-child { border-left: none; }
+  .funeral-home .fnh-table tr.fnh-bad { border-left: 3px solid var(--danger, #b42318); }
+}
