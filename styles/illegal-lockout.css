@@ -1,0 +1,28 @@
+/* Illegal lockout (#872) */
+.illegal-lockout > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.illegal-lockout .ilk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.illegal-lockout .ilk-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.illegal-lockout .ilk-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.illegal-lockout .ilk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.illegal-lockout .ilk-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.illegal-lockout .ilk-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.illegal-lockout h4 { margin: 1rem 0 0.4rem; }
+.illegal-lockout .ilk-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.illegal-lockout .ilk-list { list-style: none; margin: 0; padding: 0; }
+.illegal-lockout .ilk-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.illegal-lockout .ilk-list li > button { align-self: flex-start; }
+.illegal-lockout .ilk-add .ilk-span { grid-column: 1 / -1; }
+.illegal-lockout .ilk-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.illegal-lockout .ilk-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.illegal-lockout .ilk-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.illegal-lockout .ilk-dates:empty { display: none; }
+.illegal-lockout .ilk-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.illegal-lockout .ilk-options { margin-top: 0.6rem; }
+.illegal-lockout .ilk-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.illegal-lockout .ilk-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.illegal-lockout h4.ilk-first { margin-top: 0; }
+.illegal-lockout .ilk-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.illegal-lockout .ilk-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.illegal-lockout .ilk-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.illegal-lockout .ilk-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.illegal-lockout .ilk-total { margin: 0.25rem 0 0.5rem; font-weight: 600; }
