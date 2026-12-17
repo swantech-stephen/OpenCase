@@ -390,6 +390,13 @@
     const defDamages = typeof module === "object" && module.exports ? require("./default-damages") : self.DefaultDamages;
     if (defDamages && caseData.defaultHearing && typeof caseData.defaultHearing === "object") defDamages.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Pretrial disclosures and objections to theirs (pretrial-disclosures.js, #774)
+    const pretrialDisc = typeof module === "object" && module.exports ? require("./pretrial-disclosures") : self.PretrialDisclosures;
+    if (pretrialDisc && caseData.pretrialDisclosures && typeof caseData.pretrialDisclosures === "object") {
+      const pdJur = str(caseData.caseInfo && caseData.caseInfo.jurisdiction).toUpperCase() === "GA" ? "GA" : "US";
+      pretrialDisc.deadlineEntries(caseData, { today, law: pdJur }).forEach(e => push(e));
+    }
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
