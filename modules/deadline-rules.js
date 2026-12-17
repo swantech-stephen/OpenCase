@@ -362,6 +362,8 @@
     if (rjm && caseData.registerJudgment && typeof caseData.registerJudgment === "object") rjm.deadlineEntries(caseData).forEach(e => push(e));
     const ecm = typeof module === "object" && module.exports ? require("./expert-challenge") : self.ExpertChallenge;
     if (ecm && Array.isArray(caseData.expertChallenges)) ecm.deadlineEntries(caseData).forEach(e => push(e));
+    const jml = typeof module === "object" && module.exports ? require("./matter-of-law") : self.MatterOfLaw;
+    if (jml && caseData.matterOfLaw && typeof caseData.matterOfLaw === "object") jml.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
