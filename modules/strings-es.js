@@ -317,6 +317,8 @@
     "Witnesses, deposition testimony and exhibits you'll use at trial, due before it": "Testigos, testimonio de deposiciones y pruebas que usará en el juicio, que se entregan antes",
     "Sued over a debt": "Demandado por una deuda",
     "A credit card or loan suit: do they own it, is it too old, is the amount right": "Una demanda por tarjeta de crédito o préstamo: ¿son dueños de la deuda, es demasiado antigua, es correcto el monto?",
+    "I moved: change of address": "Me mudé: cambio de dirección",
+    "New address, phone or email for every draft, and the notice to the court": "Nueva dirección, teléfono o correo para cada borrador, y el aviso al tribunal",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

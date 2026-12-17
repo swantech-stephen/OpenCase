@@ -1,0 +1,12 @@
+/* Change of address (#776) */
+.contact-change .cc-now { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 0.9rem; display: grid; gap: 2px; }
+.contact-change .cc-h { font-size: 1rem; margin: 14px 0 6px; }
+.contact-change .cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 12px; }
+.contact-change .cc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.contact-change .cc-grid .cc-wide { grid-column: 1 / -1; }
+.contact-change .cc-steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.contact-change .cc-steps li { color: var(--text-muted); }
+.contact-change .cc-steps li.is-done, .contact-change .cc-steps label { color: var(--text); }
+.contact-change .cc-steps label { display: flex; align-items: center; gap: 8px; }
+.contact-change .cc-warn p { margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--warning-border); background: var(--surface-2); border-radius: var(--radius); }
+.contact-change .cc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
