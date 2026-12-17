@@ -1,0 +1,15 @@
+/* Move the case (#670) */
+.venue .vn-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.venue .vn-fields label, .venue .vn-block { display: grid; gap: 4px; margin: 6px 0; }
+.venue .vn-defs { width: 100%; border-collapse: collapse; margin: 4px 0; }
+.venue .vn-defs th { text-align: left; font-weight: 600; font-size: 0.9em; color: var(--text-muted); padding: 2px 4px; }
+.venue .vn-defs td { padding: 2px 4px; }
+.venue .vn-defs .vn-state { width: 5em; }
+.venue .vn-basis { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.venue .vn-basis label { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+.venue .vn-proper { padding-left: 24px; }
+.venue .vn-ok { font-weight: 600; }
+.venue .vn-bad, .venue .vn-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.venue .vn-bad { font-weight: 600; }
+.venue .vn-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .venue .vn-fields { grid-template-columns: 1fr; } .venue .vn-defs th:nth-child(3), .venue .vn-defs td:nth-child(3) { display: none; } }

@@ -143,6 +143,7 @@
   {"text": "nothing has happened in my case for a year, will it be dismissed for inactivity", "tools": ["case_activity"]},
   {"text": "I want to sue the city for a pothole injury, do I have to send an ante litem notice first", "tools": ["presuit_notices"]},
   {"text": "the judge's wife works at the defense firm, how do I ask the judge to recuse", "tools": ["recusal_motion"]},
+  {"text": "they sued me in the wrong county, can I get the case moved to where I live", "tools": ["check_venue"]},
   {"text": "I can't afford a court reporter for a full deposition, can I send written questions to the bank's records custodian", "tools": ["written_deposition"]},
   {"text": "we won and I want to ask for litigation expenses because they acted in bad faith", "tools": ["draft_fee_motion"]},
   {"text": "the defense wants me to go to an independent medical examination with their doctor", "tools": ["plan_medical_exam"]},
