@@ -64,6 +64,7 @@ window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = ""
     </div>
     <label>What should it cover? (optional) <textarea data-mb-focus rows="3" placeholder="For example: their answers to Interrogatories 3 and 7 are evasive"></textarea></label>
     <div class="mb-auth" data-mb-auth></div>
+    <div class="mb-library" data-mb-library></div>
     <div class="mb-actions"><button type="button" class="btn btn-primary" data-mb-build>Draft the motion</button></div>
     <div class="mb-status" data-mb-status></div>`;
   const sel = content.querySelector("[data-mb-kind]");
@@ -79,7 +80,15 @@ window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = ""
     content.querySelector("[data-mb-auth]").innerHTML = auth.length
       ? `<strong>Law it may cite:</strong> ${auth.map(a => esc(a.citation)).join("; ")}`
       : `<strong>No matching rules in your law library.</strong> The draft will argue from the facts; add the rule before filing.`;
+    showLibrary(kind);
   };
+  // Your own earlier filings of the same kind (#620), to start from instead
+  async function showLibrary(kind) {
+    const el = content.querySelector("[data-mb-library]");
+    const found = window.loadFilingsLibrary ? FilingsLibrary.search(await loadFilingsLibrary(), MotionBuilder.MOTIONS[kind].title, { type: kind, limit: 3 }) : [];
+    if (sel.value !== kind) return;
+    el.innerHTML = found.length ? `<strong>From your library:</strong> ${found.map(r => `<button type="button" class="btn-link" data-mb-lib="${esc(r.entry.id)}">${esc(r.entry.title)}</button> <span class="mb-note">(${esc(FilingsLibrary.origin(r.entry))})</span>`).join("; ")}` : "";
+  }
   const their = content.querySelector("[data-mb-their]");
   function showTheirs() {
     const t = their.value && MotionBuilder.theirMotion(caseData, their.value);
@@ -119,7 +128,13 @@ window.openMotionBuilder = function openMotionBuilder(startKind, againstRef = ""
       status.textContent = `Couldn't draft: ${err.message}`;
     } finally { e.target.disabled = false; }
   });
-  content.addEventListener("click", ev => {
+  content.addEventListener("click", async ev => {
+    const lib = ev.target.closest("[data-mb-lib]");
+    if (lib) {
+      const r = await startDraftFromLibrary(lib.dataset.mbLib);
+      status.textContent = r.error || `"${r.draft.title}" is in your drafts, started from your library. Names and the case number are swapped in and marked; check the marked dates and amounts.`;
+      return;
+    }
     const btn = ev.target.closest("[data-mb-order]");
     if (!btn) return;
     const r = draftProposedOrder(btn.dataset.mbOrder);

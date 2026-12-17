@@ -129,5 +129,6 @@
   {"text": "which of their affirmative defenses have no facts behind them? can I move to strike them", "tools": ["review_affirmative_defenses"]},
   {"text": "were all my trial exhibits disclosed and produced in discovery?", "tools": ["check_exhibit_list"]},
   {"text": "check their privilege log for entries that don't say enough", "tools": ["review_their_privilege_log"]},
-  {"text": "some scanned pages came out garbled, read them again", "tools": ["reread_pages"]}
+  {"text": "some scanned pages came out garbled, read them again", "tools": ["reread_pages"]},
+  {"text": "do I have an old motion to compel from my last case I can reuse?", "tools": ["search_my_filings"]}
 ]
