@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Defamation: the time limit per statement and the retraction wait (defamation.js, #899)
+    const defamation = typeof module === "object" && module.exports ? require("./defamation") : self.Defamation;
+    if (defamation && caseData.defamation && typeof caseData.defamation === "object") defamation.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Disability access: the 180-day agency complaint and the lawsuit limit (disability-access.js, #902)
     const disabilityAccess = typeof module === "object" && module.exports ? require("./disability-access") : self.DisabilityAccess;
     if (disabilityAccess && caseData.disabilityAccess && typeof caseData.disabilityAccess === "object") disabilityAccess.deadlineEntries(caseData, { today }).forEach(e => push(e));

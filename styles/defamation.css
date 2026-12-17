@@ -1,0 +1,40 @@
+/* Defamation (#899) */
+.defamation > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.defamation .dfm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.defamation .dfm-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.defamation .dfm-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.defamation .dfm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.defamation .dfm-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.defamation .dfm-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.defamation h4 { margin: 1rem 0 0.4rem; }
+.defamation .dfm-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.defamation .dfm-list { list-style: none; margin: 0; padding: 0; }
+.defamation .dfm-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.defamation .dfm-list li > button { align-self: flex-start; }
+.defamation .dfm-add .dfm-span { grid-column: 1 / -1; }
+.defamation .dfm-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.defamation .dfm-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.defamation .dfm-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.defamation .dfm-dates:empty { display: none; }
+.defamation .dfm-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.defamation .dfm-options { margin-top: 0.6rem; }
+.defamation .dfm-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.defamation .dfm-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.defamation h4.dfm-first { margin-top: 0; }
+.defamation .dfm-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.defamation .dfm-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.defamation .dfm-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.defamation .dfm-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.defamation .dfm-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 0.5rem; }
+.defamation .dfm-table th, .defamation .dfm-table td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.defamation .dfm-table td.dfm-num { text-align: right; white-space: nowrap; }
+.defamation .dfm-stage { margin: 0 0 0.75rem; font-weight: 600; }
+.defamation .dfm-stage.is-late { color: var(--danger, #c53030); }
+.defamation .dfm-table td:first-child { white-space: nowrap; }
+.defamation .dfm-grid .dfm-span { grid-column: 1 / -1; }
+.defamation ul.dfm-dates { display: block; padding-left: 1.2rem; }
+.defamation ul.dfm-dates li { display: list-item; }
+.defamation .dfm-quote { margin: 0 0 0.25rem; font-style: italic; }
+.defamation .dfm-stmt { padding: 0.5rem 0; border-bottom: 1px solid var(--border); list-style: none; }
+.defamation ul.dfm-list { padding-left: 0; }
+.defamation .dfm-list li.dfm-stmt { display: block; }
