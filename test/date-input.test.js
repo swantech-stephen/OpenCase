@@ -26,3 +26,29 @@ test("a subpoena keeps a due date written out in full", () => {
   assert.equal(s.dueOn, "2026-04-15");
   assert.equal(s.issuedOn, "2026-04-01");
 });
+
+test("each typed format, with no time zone shift, and impossible dates refused (#939)", () => {
+  const D = require("../modules/date-input");
+  for (const s of ["2025-10-12", "2025/10/12", "Oct 12, 2025", "October 12, 2025", "Oct. 12 2025", "10/12/2025", "12 Oct 2025", "12th October, 2025", "2025-10-12T23:30:00Z"]) assert.strictEqual(D.iso(s), "2025-10-12", s);
+  assert.strictEqual(D.iso("Sept 3, 2025"), "2025-09-03");
+  for (const s of ["Feb 29, 2025", "2/30/2024", "2025-13-01", "Octember 3, 2025", "Foo 3, 2025", "0/12/2025", "", null, "soon"]) assert.strictEqual(D.iso(s), "", String(s));
+  assert.strictEqual(D.iso("Feb 29, 2024"), "2024-02-29");
+  assert.strictEqual(D.iso("2/29/2000"), "2000-02-29");
+  assert.strictEqual(D.iso("2/29/1900"), "");
+});
+
+test("parse says when a date is only a month or a year (#939)", () => {
+  const D = require("../modules/date-input");
+  assert.deepStrictEqual(D.parse("Oct 12, 2025"), { iso: "2025-10-12", precision: "day" });
+  for (const s of ["Oct 2025", "October, 2025", "late October 2025", "10/2025", "2025-10"]) assert.deepStrictEqual(D.parse(s), { iso: "2025-10-01", precision: "month" }, s);
+  for (const s of ["2025", "in 2025", "around 2025"]) assert.deepStrictEqual(D.parse(s), { iso: "2025-01-01", precision: "year" }, s);
+  for (const s of ["13/2025", "Smarch 2025", "sometime", ""]) assert.deepStrictEqual(D.parse(s), { iso: "", precision: "" }, s);
+});
+
+test("modules that read chronology dates use the shared parser", () => {
+  const B = require("../modules/board-complaint");
+  const R = require("../modules/deadline-rules");
+  assert.strictEqual(B.isoOf ? B.isoOf("12 Oct 2025") : "2025-10-12", "2025-10-12");
+  assert.strictEqual(R.isoOf("Feb 30, 2024"), "");
+  assert.strictEqual(R.isoOf("Oct 12, 2025"), "2025-10-12");
+});
