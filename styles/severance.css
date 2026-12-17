@@ -1,0 +1,21 @@
+/* Severance agreement review (#946) */
+.severance h4 { margin: 1rem 0 0.4rem; }
+.severance .sev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.severance .sev-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.severance .sev-grid .sev-wide { grid-column: 1 / -1; }
+.severance .sev-dates { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.severance .sev-checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.2rem 1rem; }
+.severance .sev-checks label { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.9rem; }
+.severance .sev-checks input { margin-top: 0.2rem; flex: none; }
+.severance .sev-release, .severance .sev-ideas, .severance .sev-counters { margin: 0.25rem 0; padding-left: 1.25rem; }
+.severance .sev-release li, .severance .sev-ideas li, .severance .sev-counters li { margin: 0.3rem 0; }
+.severance .sev-add { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.severance .sev-add input { flex: 1; }
+.severance .sev-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.severance .sev-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.severance .sev-ideas li, .severance .sev-counters li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.severance .sev-ideas, .severance .sev-counters { list-style: none; padding-left: 0; }
+.severance .sev-counters { counter-reset: sev; }
+.severance .sev-counters li > span::before { counter-increment: sev; content: counter(sev) ". "; font-weight: 600; }
+.severance .sev-ideas small, .severance .sev-counters small { display: block; color: var(--text-muted, inherit); font-size: 0.8rem; }
+.severance .sev-ideas button, .severance .sev-counters button { flex: none; }

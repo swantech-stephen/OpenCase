@@ -291,6 +291,8 @@
   {"text": "a company wants 30% to recover my dead mother's unclaimed funds", "tools": ["unclaimed_property"]},
   {"text": "the funeral home charged us for embalming we never asked for", "tools": ["funeral_home"]},
   {"text": "they said we had to buy a casket for my dad's cremation", "tools": ["funeral_home"]},
+  {"text": "I got laid off and they want me to sign a severance agreement by Friday", "tools": ["severance"]},
+  {"text": "is the non-compete in my separation agreement something I should push back on", "tools": ["severance"]},
   {"text": "I got a letter saying my social security number was exposed in a data breach", "tools": ["data_breach"]},
   {"text": "the hospital was hacked and my health information leaked, what should I do?", "tools": ["data_breach"]}
 ]
