@@ -656,6 +656,9 @@
     // Police report: deadlines (police-report.js)
     const policeReportMod = typeof module === "object" && module.exports ? require("./police-report") : self.PoliceReport;
     if (policeReportMod && caseData.policeReport && typeof caseData.policeReport === "object") policeReportMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Pet hurt in someone's care: deadlines (pet-injury.js)
+    const petInjuryMod = typeof module === "object" && module.exports ? require("./pet-injury") : self.PetInjury;
+    if (petInjuryMod && caseData.petInjury && typeof caseData.petInjury === "object") petInjuryMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

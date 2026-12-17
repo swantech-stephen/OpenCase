@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Pet hurt in someone's care": "Mascota lesionada bajo cuidado ajeno",
+    "A vet, groomer or kennel: records, a second opinion, costs and a complaint": "Un veterinario, peluquero o pensi\u00f3n: expediente, segunda opini\u00f3n, costos y una queja",
     "Police report": "Informe policial",
     "Get a copy, add your statement, or correct a mistake": "Obtener una copia, a\u00f1adir su declaraci\u00f3n o corregir un error",
     "Wedding or event vendor": "Proveedor de boda o evento",
