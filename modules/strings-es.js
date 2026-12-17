@@ -162,6 +162,8 @@
     "My filings library": "Mi biblioteca de escritos",
     "Your own filed documents, to start new drafts from": "Sus propios escritos presentados, para empezar nuevos borradores",
     "Save to my library": "Guardar en mi biblioteca",
+    "Judge's read": "Lectura del juez",
+    "How a skeptical judge might read it, and what the other side may argue back": "Cómo podría leerlo un juez escéptico, y qué podría responder la otra parte",
     "Keep a copy in your own library to start from in later cases": "Guarde una copia en su biblioteca para usarla en casos futuros",
     "Garbled scans read again by a model that sees images": "Escaneos ilegibles leídos de nuevo por un modelo que ve imágenes",
     "Was each exhibit disclosed and produced? And theirs received?": "¿Se divulgó y entregó cada prueba? ¿Y se recibieron las de ellos?",
