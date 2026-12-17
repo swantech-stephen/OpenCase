@@ -101,6 +101,7 @@ window.openSubpoenas = async function openSubpoenas() {
             <button type="button" class="btn btn-sm sp-serve">${s.serviceId ? "Service recorded" : "Record service"}</button>
             <button type="button" class="btn btn-sm sp-notice"${s.noticeId ? " disabled" : ""}>Log notice to parties</button>
             <label class="btn btn-sm sp-upload">Add produced records<input type="file" multiple hidden class="sp-files"></label>
+            ${OutOfStateSubpoena.review(caseData, s.id).outOfState ? `<button type="button" class="btn btn-sm sp-foreign">Another state</button>` : ""}
             ${["overdue", "objected", "produced"].includes(st.state) ? `<button type="button" class="btn btn-sm${st.state === "produced" ? "" : " btn-primary"} sp-follow">Follow up</button>` : ""}
             <button type="button" class="btn btn-sm sp-close">${s.closed ? "Reopen" : "Close"}</button>
           </div>
@@ -138,6 +139,7 @@ window.openSubpoenas = async function openSubpoenas() {
     if (ev.target.closest(".sp-edit")) { editing = id; return draw(); }
     if (ev.target.closest(".sp-draft")) return printSubpoenaDraft(id);
     if (ev.target.closest(".sp-follow")) return openSubpoenaFollowup(id);
+    if (ev.target.closest(".sp-foreign")) return openOutOfStateSubpoena(id);
     if (ev.target.closest(".sp-serve")) { const f = li.querySelector(".sp-serve-form"); f.hidden = !f.hidden; return; }
     if (ev.target.closest(".sp-serve-save")) {
       const f = li.querySelector(".sp-serve-form");

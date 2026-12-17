@@ -195,5 +195,6 @@
   {"text": "the final judgment misspelled my name and has the wrong case number, how do I get the typo fixed?", "tools": ["clerical_correction"]},
   {"text": "can I ask the judge to bifurcate the trial so liability is tried before damages?", "tools": ["separate_trials"]},
   {"text": "I found new witnesses after I answered their interrogatories, do I need to update my answers?", "tools": ["supplement_discovery"]},
-  {"text": "the bank never responded to my subpoena for records, what do I do?", "tools": ["subpoena_followup"]}
+  {"text": "the bank never responded to my subpoena for records, what do I do?", "tools": ["subpoena_followup"]},
+  {"text": "how do I subpoena phone records from a company in Texas when my case is in Georgia?", "tools": ["out_of_state_subpoena"]}
 ]
