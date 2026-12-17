@@ -213,6 +213,27 @@ window.mtLean = ballot => {
  * still fails, the juror votes on a few claims at a time with a smaller request, and the parts are put together.
  */
 window.mtJurorBallot = async function mtJurorBallot(j, opts, title) {
+  // Count by count: each claim in its own request, so the juror weighs it on its own elements and evidence instead
+  // of deciding for one side and voting every claim the same way
+  const labels = MockTrial.claims(caseData, opts.dismissed || null).map(c => c.label);
+  if (opts.byClaim && !opts.only && labels.length > 1) {
+    const parts = [];
+    let lastErr = null;
+    for (const label of labels) {
+      if (mockTrialUI.stop) throw new Error("Stopped.");
+      mtStatus(j.id, `Deciding ${label}…`);
+      try {
+        parts.push(await mtJurorBallot(j, { ...opts, only: [label] }, `${title} (${label})`));
+      } catch (err) {
+        if (mockTrialUI.stop || /^Stopped/.test(err.message || "")) throw err;
+        lastErr = err;
+      }
+    }
+    const merged = MockTrial.mergeBallots(parts);
+    const all = MockTrial.normalizeBallot(caseData, { votes: [] }, opts.dismissed || null).votes.map(v => merged.votes.find(x => x.claim === v.claim && x.finding) || v);
+    if (!all.some(v => v.finding)) throw lastErr || new Error("No vote.");
+    return { ...merged, votes: all };
+  }
   let tokens = 0;
   try { tokens = window.modelContextTokens ? await modelContextTokens() : 0; } catch { tokens = 0; }
   const budget = tokens ? AgentContext.budget(tokens) : 0;
@@ -221,9 +242,9 @@ window.mtJurorBallot = async function mtJurorBallot(j, opts, title) {
   if (looked) return looked;
   try {
     const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { ...opts, budget }), "ballot", title);
-    return MockTrial.normalizeBallot(caseData, r, dismissed);
+    return MockTrial.normalizeBallot(caseData, r, dismissed, opts.only || null);
   } catch (err) {
-    if (mockTrialUI.stop || /^Stopped/.test(err.message || "")) throw err;
+    if (mockTrialUI.stop || /^Stopped/.test(err.message || "") || opts.only) throw err;
     const groups = MockTrial.claimGroups(caseData, dismissed, 3);
     const smaller = Math.floor((budget || 60000) * 0.6);
     const parts = [];
@@ -231,7 +252,7 @@ window.mtJurorBallot = async function mtJurorBallot(j, opts, title) {
       if (mockTrialUI.stop) throw new Error("Stopped.");
       try {
         const r = await mtAsk(MockTrial.ballotMessages(caseData, j, { ...opts, budget: smaller, only }), "ballot", `${title} (${only.join(", ")})`);
-        parts.push(MockTrial.normalizeBallot(caseData, r, dismissed));
+        parts.push(MockTrial.normalizeBallot(caseData, r, dismissed, only));
       } catch (e) {
         if (mockTrialUI.stop || /^Stopped/.test(e.message || "")) throw e;
       }
@@ -275,7 +296,7 @@ window.mtJurorLooksUp = async function mtJurorLooksUp(j, opts, title, budget) {
       }
     });
     if (!out.answer || !Array.isArray(out.answer.votes)) return null;
-    const ballot = MockTrial.normalizeBallot(caseData, out.answer, opts.dismissed || null);
+    const ballot = MockTrial.normalizeBallot(caseData, out.answer, opts.dismissed || null, opts.only || null);
     if (!ballot.votes.some(v => v.finding)) return null;
     ballot.looked = out.steps;
     return ballot;
@@ -289,7 +310,7 @@ window.mtJurorLooksUp = async function mtJurorLooksUp(j, opts, title, budget) {
  * The jury: the other side's closing (and ours, drafted if we left it empty), then each juror votes, then one round
  * of deliberation where each sees the others' first votes. Saves the run with its verdicts and debrief.
  */
-window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = null, dismissed = null, lookups = false } = {}) {
+window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = null, dismissed = null, lookups = false, byClaim = false } = {}) {
   const admittedPages = t.admittedPages || null;
   mockTrialUI.running = true;
   mockTrialUI.stop = false;
@@ -316,7 +337,7 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
     await mtPool(t.panel, async (j, i) => {
       mtStatus(j.id, "Reading the evidence…");
       try {
-        t.ballots[i].first = await mtJurorBallot(j, { closings: t.closings, record, admitted, admittedPages, dismissed, lookups }, `Mock trial: ${j.name} votes`);
+        t.ballots[i].first = await mtJurorBallot(j, { closings: t.closings, record, admitted, admittedPages, dismissed, lookups, byClaim }, `Mock trial: ${j.name} votes`);
         mtStatus(j.id, `First vote: ${t.ballots[i].first.votes.map(v => `${v.claim.replace("Count ", "C")} ${v.finding === "proven" ? "✓" : v.finding ? "✗" : "?"}`).join(" ")}`, mtLean(t.ballots[i].first));
       } catch (err) {
         mtStatus(j.id, `No vote (${err.message || "AI error"})`, null);
@@ -332,7 +353,7 @@ window.mtDeliberate = async function mtDeliberate(t, { record = "", admitted = n
         mtStatus(j.id, "Deliberating…");
         const others = t.ballots.filter(o => o.first && o.id !== j.id).map(o => ({ name: o.name, votes: o.first.votes }));
         try {
-          b.final = await mtJurorBallot(j, { closings: t.closings, record, admitted, admittedPages, others, dismissed, lookups }, `Mock trial: ${j.name} deliberates`);
+          b.final = await mtJurorBallot(j, { closings: t.closings, record, admitted, admittedPages, others, dismissed, lookups, byClaim }, `Mock trial: ${j.name} deliberates`);
         } catch (err) {
           b.final = b.first;
         }

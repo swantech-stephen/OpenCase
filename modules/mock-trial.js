@@ -186,8 +186,10 @@
     speech: schema("mock_trial_speech", { speech: { type: "string" } }, ["speech"]),
     ballot: schema("mock_trial_ballot", {
       votes: { type: "array", items: { type: "object", additionalProperties: false, properties: {
-        claim: { type: "string" }, finding: { type: "string", enum: ["proven", "not_proven"] }, confidence: { type: "integer" }, reason: { type: "string" }
-      }, required: ["claim", "finding", "confidence", "reason"] } },
+        claim: { type: "string" },
+        elements: { type: "array", items: { type: "object", additionalProperties: false, properties: { element: { type: "string" }, met: { type: "boolean" } }, required: ["element", "met"] } },
+        finding: { type: "string", enum: ["proven", "not_proven"] }, confidence: { type: "integer" }, reason: { type: "string" }
+      }, required: ["claim", "elements", "finding", "confidence", "reason"] } },
       persuasive: { type: "array", items: { type: "string" } },
       weak: { type: "array", items: { type: "string" } },
       thoughts: { type: "string" }
@@ -257,7 +259,7 @@
     const all = claims(caseData, dismissed);
     const cl = Array.isArray(only) && only.length ? all.filter(c => only.includes(c.label)) : all;
     const us = ourSide(caseData);
-    const system = `You are a juror in a practice mock trial. You are ${personaText(juror)} Think like this person: your experience and attitudes shape how you weigh witnesses and documents, but you follow the judge's instructions and decide only on the evidence. ${practice} Vote on ${cl.length === all.length ? "every claim" : "these claims"} (${cl.map(c => c.label).join(", ") || "the claim"}): "proven" only if every element is proven by a preponderance of the evidence. Confidence is 1 (a coin flip) to 5 (certain). Keep each reason to two sentences. In "persuasive" list up to three pieces of evidence that moved you most; in "weak" list up to three elements or points you found weakest, naming them as they appear in the case file. "thoughts" is two or three sentences. Reply as JSON.`;
+    const system = `You are a juror in a practice mock trial. You are ${personaText(juror)} Think like this person: your experience and attitudes shape how you weigh witnesses and documents, but you follow the judge's instructions and decide only on the evidence. ${practice} Vote on ${cl.length === all.length ? "every claim" : "these claims"} (${cl.map(c => c.label).join(", ") || "the claim"}): "proven" only if every element is proven by a preponderance of the evidence. ${cl.length > 1 ? "Decide each claim on its own, from its own elements and the evidence on them: juries often find some claims proven and others not, so don't vote the same way on every claim because you favor one side. " : ""}For each claim, first go through its elements in "elements", one entry per element with "met" true or false, then give the finding: any element not met means "not_proven". Confidence is 1 (a coin flip) to 5 (certain). Keep each reason to two sentences. In "persuasive" list up to three pieces of evidence that moved you most; in "weak" list up to three elements or points you found weakest, naming them as they appear in the case file. "thoughts" is two or three sentences. Reply as JSON.`;
     const user = fitParts([
       { text: `JURY INSTRUCTIONS:\n${instructions(caseData, dismissed)}`, fixed: true },
       { text: `EVIDENCE:\n${brief(caseData, { admitted, admittedPages })}` },
@@ -358,7 +360,6 @@
     return { votes, persuasive: uniq(ok.flatMap(b => b.persuasive)), weak: uniq(ok.flatMap(b => b.weak)), thoughts: ok.map(b => b.thoughts).filter(Boolean).join(" ").slice(0, 600) };
   }
 
-  /** A ballot from the model, cleaned: every claim gets a vote or null */
   /** A yes/no a model may give as true, "true", "yes", "Sustained", "granted"…; "false", "no", "overruled", "denied" are no. */
   function yes(value) {
     if (typeof value === "boolean") return value;
@@ -390,18 +391,40 @@
     return w ? ids.find(x => norm(x) === w) : undefined;
   }
 
-  function normalizeBallot(caseData, reply, dismissed = null) {
+  /** The claim a vote names: "Count 3", "count 3: Fraud", "3", or the claim's title */
+  function voteFor(votes, c, only) {
+    const key = t => str(t).toLowerCase().replace(/\s+/g, "");
+    const num = (c.label.match(/\d+$/) || [])[0];
+    return votes.find(v => v && new RegExp(`^${key(c.label)}(?!\\d)`).test(key(v.claim)))
+      || votes.find(v => v && num && key(v.claim) === num)
+      || votes.find(v => v && c.title && key(v.claim) && key(v.claim) === key(c.title))
+      || (only === 1 && votes.length === 1 ? votes[0] : null);
+  }
+
+  /**
+   * A ballot from the model, cleaned: every claim gets a vote or null. `only`: the claims this request asked about
+   * (one claim asked about takes the one vote given, however it's labelled). When the juror went through the
+   * elements, the finding follows them: an element not met means not proven.
+   */
+  function normalizeBallot(caseData, reply, dismissed = null, only = null) {
     const cl = claims(caseData, dismissed);
     const votes = Array.isArray(reply && reply.votes) ? reply.votes : [];
-    const find = label => votes.find(v => v && str(v.claim).toLowerCase().replace(/\s+/g, "").startsWith(label.toLowerCase().replace(/\s+/g, ""))) || (cl.length === 1 ? votes[0] : null);
+    const asked = Array.isArray(only) && only.length ? only.length : cl.length;
+    const find = label => voteFor(votes, cl.find(c => c.label === label), asked);
     const list = arr => (Array.isArray(arr) ? arr.map(x => clip(x, 200)).filter(Boolean).slice(0, 6) : []);
     return {
       votes: cl.map(c => {
-        const v = find(c.label);
+        const v = Array.isArray(only) && only.length && !only.includes(c.label) ? null : find(c.label);
         const finding = v && findingOf(v.finding);
         if (!finding) return { claim: c.label, finding: null, confidence: 0, reason: "" };
         const conf = Math.min(5, Math.max(1, Math.round(Number(v.confidence)) || 3));
-        return { claim: c.label, finding, confidence: conf, reason: clip(v.reason, 400) };
+        const elements = (Array.isArray(v.elements) ? v.elements : []).filter(e => e && str(e.element).trim()).slice(0, 12)
+          .map(e => ({ element: clip(e.element, 200), met: yes(e.met) }));
+        const unmet = elements.filter(e => !e.met);
+        const out = { claim: c.label, finding: elements.length && unmet.length ? "not_proven" : finding, confidence: conf, reason: clip(v.reason, 400) };
+        if (elements.length) out.elements = elements;
+        if (finding === "proven" && unmet.length) out.reason = clip(`${out.reason} (Not met: ${unmet.map(e => e.element).join("; ")}.)`.trim(), 500);
+        return out;
       }),
       persuasive: list(reply && reply.persuasive),
       weak: list(reply && reply.weak),

@@ -365,6 +365,7 @@ test("full trial: jurors look things up in the jury room, and one whose full rep
   await ui.getByRole("tab", { name: "Full trial" }).click();
   await ui.locator("#mtFullThorough").uncheck();
   await expect(ui.locator("#mtFullJuryLookups")).toBeChecked();
+  await ui.locator("#mtFullJuryByCount").uncheck();
   await ui.getByRole("button", { name: "Start the trial" }).click();
   await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 90000 });
   expect(looked.length).toBeGreaterThan(0);
@@ -409,4 +410,43 @@ test("full trial, thorough, on a small model: every request fits the context LM 
   const budget = await page.evaluate(() => AgentContext.budget(8192));
   expect(sizes.length).toBeGreaterThan(5);
   expect(Math.max(...sizes)).toBeLessThanOrEqual(budget);
+});
+
+test("full trial: jurors decide count by count, so the verdicts can split", async ({ page }) => {
+  const asked = [];
+  await fakeModel(page);
+  await page.route(/localhost:1234\/v1\/chat\/completions/, async route => {
+    const body = JSON.parse(route.request().postData());
+    if (body.tools) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "" } }] }) });
+    const name = body.response_format && body.response_format.json_schema && body.response_format.json_schema.name;
+    let out = {};
+    if (name === "mock_trial_strikes") out = { strikes: [] };
+    else if (name === "mock_trial_speech") out = { speech: "Members of the jury." };
+    else if (name === "mock_trial_examination") out = { exchanges: [{ question: "Where were you?", objection: "", sustained: false, ruling: "", answer: "At the straw house." }], offers: [], done: true, remaining: [] };
+    else if (name === "mock_trial_directed") out = { rulings: [] };
+    else if (name === "mock_trial_ballot") {
+      const only = /Vote on these claims \(([^)]*)\)/.exec(body.messages[0].content);
+      asked.push(only ? only[1] : "all");
+      // Count 1 has an element the juror finds unmet; the others are proven
+      const claim = only ? only[1] : "Count 1";
+      const unmet = claim === "Count 1";
+      out = { votes: [{ claim, elements: [{ element: "first element", met: true }, { element: "second element", met: !unmet }], finding: "proven", confidence: 4, reason: "Weighed on its own." }], persuasive: [], weak: [], thoughts: "" };
+    }
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse.chunks([{ content: JSON.stringify(out) }]) });
+  });
+  await openApp(page);
+  await page.evaluate(loadPigs);
+  await page.evaluate(() => openMockTrial("full"));
+  const ui = page.locator("#mockTrial");
+  await ui.getByRole("tab", { name: "Full trial" }).click();
+  await ui.locator("#mtFullThorough").uncheck();
+  await expect(ui.locator("#mtFullJuryByCount")).toBeChecked();
+  await ui.getByRole("button", { name: "Start the trial" }).click();
+  await expect(ui.locator(".mt-results")).toBeVisible({ timeout: 90000 });
+  // Every ballot request asked about one count
+  expect(asked.length).toBeGreaterThan(3);
+  expect(asked.every(a => /^Count \d+$/.test(a))).toBe(true);
+  const verdicts = await page.evaluate(() => mockTrialUI.trial.verdicts.filter(v => !v.directed).map(v => [v.claim, v.result]));
+  expect(verdicts.find(v => v[0] === "Count 1")[1]).toBe("not_proven");
+  expect(verdicts.filter(v => v[0] !== "Count 1").every(v => v[1] === "proven")).toBe(true);
 });
