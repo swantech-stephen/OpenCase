@@ -81,6 +81,7 @@ window.sendQuickChatMessage = function sendQuickChatMessage(prompt) {
   const input = document.getElementById("chatInput");
   if (!input) return;
   input.value = prompt;
+  window.chatQuickPrompt = prompt;   // sent by a button, not typed: no plan first, and not the person's statement
   window.handleCaseChatSubmit();
 };
 
@@ -604,6 +605,8 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   const statusText = document.getElementById("chatStatusText");
   const text = (input?.value || "").trim();
   if (!text || caseChatRun) return;
+  const quick = window.chatQuickPrompt != null && String(window.chatQuickPrompt).trim() === text;
+  window.chatQuickPrompt = null;
 
   // The mode is fixed for the whole run, even if the toggle changes while it works
   const run = ChatAgent.createRun(currentChatMode(), agentLimits());
@@ -612,7 +615,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   caseChatRun = run;
   // What the person tells the chat about what happened goes on My statements, word for word (#451). Saved
   // before the agent's History step, so undoing the agent's changes doesn't take back what the person said.
-  const said = window.Testimony ? Testimony.record(caseData, text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
+  const said = window.Testimony && !quick ? Testimony.record(caseData, text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
   if (said && isAgent && caseHistory) { clearTimeout(saveCaseTimer); try { await writeCaseToBrowser(); } catch {} }
   // Everything the agent changes in this run is one step in History, so it can be undone at once
   if (isAgent) holdCaseHistory("the agent's changes");
@@ -640,7 +643,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
     const poolNames = pool.map(t => t.function.name);
     // Plan first (#575): a big job gets a plan to edit and run instead of starting at once
-    if (isAgent && typeof planFirstFor === "function" && planFirstFor(text)) {
+    if (isAgent && typeof planFirstFor === "function" && planFirstFor(text, { quick })) {
       if (statusText) statusText.textContent = "Writing a plan…";
       caseData.chatMessages.push(await makeChatPlan(text, { caseContext, pool, signal: run.abort && run.abort.signal }));
       saveCaseState();

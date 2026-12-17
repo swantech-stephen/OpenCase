@@ -19,9 +19,11 @@ window.setPlanFirst = function setPlanFirst(value) {
 };
 
 /** Whether this agent message gets a plan first */
-window.planFirstFor = function planFirstFor(text) {
+// A feature's own button (Build with agent on the case board, a skill) sends a prompt written for it: "big" plans
+// only what the person typed, "always" plans those too
+window.planFirstFor = function planFirstFor(text, { quick = false } = {}) {
   const mode = planFirstSetting();
-  return mode === "always" || (mode === "big" && AgentPlan.isLarge(text));
+  return mode === "always" || (mode === "big" && !quick && AgentPlan.isLarge(text));
 };
 
 /** Asks the model for a plan; returns the chat message (kind "plan", or an error line) */
