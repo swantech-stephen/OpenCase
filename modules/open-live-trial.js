@@ -80,6 +80,7 @@ window.renderLiveTrial = function renderLiveTrial() {
       <span class="lt-stat">${admitted} of ${exhibits.length} exhibits in evidence</span>
       <button type="button" class="btn" data-act="present" title="Exhibits on a second screen">Present</button>
       <button type="button" class="btn" data-act="report">Day report</button>
+      <button type="button" class="btn" data-act="preserve" title="Objection rulings and offers of proof">Preserve the record</button>
       <button type="button" class="btn btn-primary" data-act="close">Close</button>
     </header>
     <div class="lt-cols">
@@ -133,6 +134,7 @@ window.liveTrialClick = function liveTrialClick(ev) {
   if (act === "close") return closeLiveTrial();
   if (act === "note") return liveTrialAddNote();
   if (act === "present") return openPresenter();
+  if (act === "preserve") return openOffersOfProof();
   if (act === "report") {
     const text = LiveTrial.dayReport(caseData, liveTrialUI.day);
     const a = document.createElement("a");
