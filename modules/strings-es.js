@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Wedding or event vendor": "Proveedor de boda o evento",
+    "A vendor cancelled, didn't show, or won't refund the deposit": "Un proveedor cancel\u00f3, no lleg\u00f3 o no devuelve el dep\u00f3sito",
     "Jury duty": "Servicio de jurado",
     "Postpone, ask to be excused, or answer a missed-summons notice": "Aplazar, pedir ser excusado o responder a un aviso por no presentarse",
     "Getting out of a timeshare": "Salir de un tiempo compartido",
