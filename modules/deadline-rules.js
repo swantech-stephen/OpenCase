@@ -601,6 +601,10 @@
     const guardianship = typeof module === "object" && module.exports ? require("./guardianship") : self.Guardianship;
     if (guardianship && caseData.guardianship && typeof caseData.guardianship === "object") guardianship.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Paternity response, rescission, test and hearing (paternity.js, #889)
+    const paternity = typeof module === "object" && module.exports ? require("./paternity") : self.Paternity;
+    if (paternity && caseData.paternity && typeof caseData.paternity === "object") paternity.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
