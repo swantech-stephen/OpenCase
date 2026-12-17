@@ -1,0 +1,43 @@
+/* Screening report errors */
+.screening-report > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.screening-report .srp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.screening-report .srp-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.screening-report .srp-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.screening-report .srp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.screening-report .srp-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.screening-report .srp-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.screening-report h4 { margin: 1rem 0 0.4rem; }
+.screening-report .srp-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.screening-report .srp-list { list-style: none; margin: 0; padding: 0; }
+.screening-report .srp-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.screening-report .srp-list li > button { align-self: flex-start; }
+.screening-report .srp-add .srp-span { grid-column: 1 / -1; }
+.screening-report .srp-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.screening-report .srp-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.screening-report .srp-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.screening-report .srp-dates:empty { display: none; }
+.screening-report .srp-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.screening-report .srp-options { margin-top: 0.6rem; }
+.screening-report .srp-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.screening-report .srp-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.screening-report h4.srp-first { margin-top: 0; }
+.screening-report .srp-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.screening-report .srp-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.screening-report .srp-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.screening-report .srp-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.screening-report .srp-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 0.5rem; }
+.screening-report .srp-table th, .screening-report .srp-table td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.screening-report .srp-table td.srp-num { text-align: right; white-space: nowrap; }
+.screening-report .srp-stage { margin: 0 0 0.75rem; font-weight: 600; }
+.screening-report .srp-stage.is-late { color: var(--danger, #c53030); }
+.screening-report .srp-table td:first-child { white-space: nowrap; }
+.screening-report .srp-grid .srp-span { grid-column: 1 / -1; }
+.screening-report ul.srp-dates { display: block; padding-left: 1.2rem; }
+.screening-report ul.srp-dates li { display: list-item; }
+.screening-report .srp-problems { display: grid; gap: 0.3rem; margin-bottom: 0.5rem; }
+.screening-report .srp-problems label { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: normal; }
+.screening-report .srp-grid label.srp-check { display: flex; flex-direction: row; gap: 0.5rem; align-items: center; align-self: end; font-weight: normal; }
+.screening-report .srp-grid label.srp-check input { width: auto; }
+.screening-report .srp-items { padding-left: 1.2rem; margin: 0 0 0.5rem; }
+.screening-report .srp-items li { display: list-item; margin-bottom: 0.35rem; }
+.screening-report .srp-items .srp-problem { display: block; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
