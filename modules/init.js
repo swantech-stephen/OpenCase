@@ -69,6 +69,8 @@ document.getElementById("draftsList")?.addEventListener("click", (e) => {
   if (openBtn) return openDraft(openBtn.dataset.openDraft);
   const orderBtn = e.target.closest("[data-proposed-order]");
   if (orderBtn) { const out = draftProposedOrder(orderBtn.dataset.proposedOrder); if (out.error) notify(out.error, "error"); return; }
+  const libBtn = e.target.closest("[data-library-save]");
+  if (libBtn) return openSaveToLibrary(libBtn.dataset.librarySave);
   const deleteBtn = e.target.closest("[data-delete-draft]");
   if (deleteBtn) confirmDeleteDraft(deleteBtn.dataset.deleteDraft);
 });

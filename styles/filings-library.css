@@ -1,0 +1,15 @@
+/* My filings library (#620) */
+#filingsLibraryBox, #saveToLibraryBox { display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+#filingsLibraryBox .fl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#filingsLibraryBox #flQuery { flex: 1 1 240px; }
+#filingsLibraryBox .fl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#filingsLibraryBox .fl-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+#filingsLibraryBox .fl-outcome { font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); text-transform: capitalize; }
+#filingsLibraryBox .fl-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+#filingsLibraryBox .fl-tag { font-size: 0.8em; padding: 1px 6px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); }
+#filingsLibraryBox .fl-note { margin: 0; font-style: italic; }
+/* Spots swapped in from the library, and dates and amounts to check, in a draft */
+mark.fl-changed { background: #e3f1ff; color: inherit; }
+mark.fl-check { background: #fff4c2; color: inherit; }
+mark.fl-missing { background: var(--danger-bg); color: var(--danger); }
+.motion-builder .mb-library { margin-top: 6px; }
