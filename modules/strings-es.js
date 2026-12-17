@@ -1507,7 +1507,20 @@
     "Documents it reads": "Documentos que lee",
     "What it does": "Qué hace",
     "Plan a big job first": "Planear primero un trabajo grande",
-    "Before a big job the agent shows a numbered plan: edit, reorder or remove steps, then press Run plan": "Antes de un trabajo grande, el agente muestra un plan numerado: edite, reordene o quite pasos y luego pulse Ejecutar el plan"
+    "Before a big job the agent shows a numbered plan: edit, reorder or remove steps, then press Run plan": "Antes de un trabajo grande, el agente muestra un plan numerado: edite, reordene o quite pasos y luego pulse Ejecutar el plan",
+    "Model for each job": "Modelo para cada trabajo",
+    "For this job": "Para este trabajo",
+    "the model above": "el modelo de arriba",
+    "The agent (chat)": "El agente (chat)",
+    "Subagents and plan steps": "Subagentes y pasos del plan",
+    "Looking through the documents": "Revisar los documentos",
+    "Read discovery documents": "Leer documentos de descubrimiento",
+    "Read exhibits": "Leer pruebas",
+    "Court filings and dates": "Presentaciones y fechas del tribunal",
+    "Split testimony into facts": "Dividir el testimonio en hechos",
+    "Suggest connections": "Sugerir conexiones",
+    "Discovery responses": "Respuestas de descubrimiento",
+    "Drafting documents": "Redactar documentos"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

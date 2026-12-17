@@ -102,6 +102,17 @@ window.openAiSettings = async function openAiSettings() {
           <datalist id="aiCheckList"></datalist>
         </label>
       </details>
+      <details id="aiJobs" class="ai-usage ai-jobs">
+        <summary>Model for each job</summary>
+        <p class="panel-hint">LM Studio only. Send each kind of work to the model that does it best: a small fast model for quick, narrow jobs and a larger one for careful reading. Blank uses the model above. Tested models below shows which model scored best on each job. LM Studio loads a model on its first request when just-in-time loading is on; otherwise load it first.</p>
+        <datalist id="aiJobList"></datalist>
+        <div class="ai-jobs-list">${JobModels.JOBS.map(j => `
+          <label class="field ai-job">
+            <span class="field-label">${esc(j.label)} <span class="panel-hint">${esc(j.hint)}</span></span>
+            <input id="aiJob-${j.id}" class="field-input" type="text" list="aiJobList" autocomplete="off" spellcheck="false" placeholder="the model above">
+          </label>`).join("")}
+        </div>
+      </details>
       <details id="aiLearn" class="ai-usage ai-learn">
         <summary>Learn from my choices</summary>
         <p class="panel-hint">Each time you accept or dismiss a suggestion from Find response or Check against filings, it's remembered with this case. The next request sends the closest answers you accepted as examples, and the ones you dismissed as mistakes to avoid. Small models get noticeably better with a few examples. Examples from one case never go with another case's requests.</p>
@@ -151,6 +162,18 @@ window.openAiSettings = async function openAiSettings() {
     $("aiLearnBody").innerHTML = learnFromChoicesHtml();
   });
   $("aiCheckModel").value = (draft.config.lmstudio && draft.config.lmstudio.checkModel) || "";
+  const jobsNow = JobModels.clean(draft.config.lmstudio && draft.config.lmstudio.jobModels);
+  JobModels.JOBS.forEach(j => { $(`aiJob-${j.id}`).value = jobsNow[j.id] || ""; });
+  if (Object.keys(jobsNow).length) $("aiJobs").open = true;
+  const fillJobList = async () => {
+    try {
+      const base = AIProviders.lmStudioBase((draft.config.lmstudio && draft.config.lmstudio.baseUrl) || "");
+      const res = await fetch(base + "/models", { signal: AbortSignal.timeout(4000) });
+      const models = AIProviders.parseModels("lmstudio", await res.json()).filter(m => !/embed/i.test(m));
+      $("aiJobList").innerHTML = models.map(m => `<option value="${esc(m)}"></option>`).join("");
+    } catch { /* LM Studio not running: the fields still take a typed name */ }
+  };
+  $("aiJobs").addEventListener("toggle", () => { if ($("aiJobs").open) fillJobList(); });
   $("aiSecond").addEventListener("toggle", async () => {
     if (!$("aiSecond").open) return;
     try {
@@ -191,6 +214,13 @@ window.openAiSettings = async function openAiSettings() {
     if (providerEl.querySelector(`option[value="${provider}"]`)) { providerEl.value = provider; providerEl.dispatchEvent(new Event("change")); }
     modelEl.value = model;
     modelEl.focus();
+  }, ({ job, model }) => {
+    // The best tested model for one job goes in Model for each job
+    const field = $(`aiJob-${job}`);
+    if (!field) return;
+    $("aiJobs").open = true;
+    field.value = model;
+    field.focus();
   });
 
   // Extra LM Studio servers: one row each (address, how many requests at once)
@@ -406,7 +436,8 @@ window.openAiSettings = async function openAiSettings() {
       done = true;
       if (value === "save") {
         readFields();
-        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim(), secondCheck: $("aiSecondOn").checked ? "on" : "off", checkModel: $("aiCheckModel").value.trim() };
+        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim(), secondCheck: $("aiSecondOn").checked ? "on" : "off", checkModel: $("aiCheckModel").value.trim(),
+          jobModels: JobModels.clean(Object.fromEntries(JobModels.JOBS.map(j => [j.id, $(`aiJob-${j.id}`).value]))) };
         setAiAutoRun($("aiAutoRun").checked);
         setLearnFromChoices($("aiLearnOn").checked);
         setOcrAuto($("ocrAuto").checked);

@@ -170,6 +170,7 @@ async function rfBrowse(kind, idx, job, likely, lead) {
   }
   const out = await browseDocuments({
     signal: job.signal,
+    job: "find",
     system: system.content.replace(/\nReply with JSON only\.$/, ""),
     user: user.content.trim() + hint,
     seed: [...new Set([...(lead && lead.page !== "Answer" ? [lead.page] : []), ...likely.map(p => p.label), ...near])],

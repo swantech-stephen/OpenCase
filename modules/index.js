@@ -307,6 +307,7 @@ import "./open-trial-exhibits.js";
 import "./export-printable-binder.js";
 import "./fetch-ai-settings.js";
 import "./lm-studio-pool.js";
+import "./job-models.js";
 import "./apply-lm-studio-url.js";
 import "./lm-studio-fetch.js";
 import "./fill-missing-answer-text.js";

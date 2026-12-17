@@ -38,7 +38,7 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
         messages,
         temperature: 0.1,
         response_format: responseFormat
-      }, `Reading ${name}`) : null,
+      }, `Reading ${name}`, { job: "ingest" }) : null,
       onProgress: (done, total) => {
         if (total > 1) logAI("Ingesting Discovery", `Part ${done} of ${total} done.`);
       }

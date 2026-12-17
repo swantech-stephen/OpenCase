@@ -8,7 +8,7 @@ window.streamFetchJSON = async function streamFetchJSON(payload, actionTitle, op
   if (aiSettings.provider !== "lmstudio") return cloudFetchJSON(payload, actionTitle, opts);
   const { signal = null } = opts;
   // Every request is cut to fit the loaded model's context first, and sent shorter once if the model refuses it
-  return sendFitted(payload.messages, fitted => AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n, opts.model),
+  return sendFitted(payload.messages, fitted => AiRetry.withRetry((n, messages) => lmStudioJSONOnce({ ...payload, messages }, actionTitle, signal, n, opts.model || jobModelFor(actionTitle, opts.job)),
     { messages: fitted, signal, onRetry: text => aiRetryNote(actionTitle, text) }),
     { extra: payload.response_format, note: text => aiRetryNote(actionTitle, text) });
 };

@@ -169,12 +169,12 @@ function removeStreamingBubble() {
  * assembling both incremental content tokens and streamed tool_calls. A dropped connection, a busy server or a
  * model that goes quiet is tried again (AiRetry); `signal` cuts it off when the user stops.
  */
-async function streamChatCompletion(messages, tools, onToken, { signal = null, title = "Chat" } = {}) {
-  return AiRetry.withRetry(() => streamChatOnce(messages, tools, onToken, signal),
+async function streamChatCompletion(messages, tools, onToken, { signal = null, title = "Chat", job = "agent" } = {}) {
+  return AiRetry.withRetry(() => streamChatOnce(messages, tools, onToken, signal, job),
     { messages, signal, onRetry: text => { aiRetryNote(title, text); const st = document.getElementById("chatStatusText"); if (st) st.textContent = text + "…"; } });
 }
 
-async function streamChatOnce(messages, tools, onToken, signal) {
+async function streamChatOnce(messages, tools, onToken, signal, job = "agent") {
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
     const res = await window.cloudChat({ messages, tools, temperature: 0.3 }, { signal, title: "Chat" });
     const msg = typeof res === "string" ? { role: "assistant", content: res } : res;
@@ -183,8 +183,8 @@ async function streamChatOnce(messages, tools, onToken, signal) {
   }
 
   const payload = {
-    // The model chosen in AI settings (MODEL_NAME is only the old built-in default)
-    model: activeAiModel(),
+    // The model chosen in AI settings, or the one picked for this job (MODEL_NAME is only the old built-in default)
+    model: jobModelFor("Chat", job),
     messages,
     ...(tools ? { tools, tool_choice: "auto" } : {}),
     temperature: 0.3,
@@ -267,7 +267,7 @@ async function streamChatOnce(messages, tools, onToken, signal) {
   if (buffer) handleLine(buffer);
 
   const tool_calls = Array.from(toolCallsMap.values());
-  recordAiUsage({ title: "Chat", provider: "lmstudio", messages: payload.messages, reply: (fullContent || "") + (tool_calls.length ? JSON.stringify(tool_calls) : "") });
+  recordAiUsage({ title: "Chat", provider: "lmstudio", model: payload.model, messages: payload.messages, reply: (fullContent || "") + (tool_calls.length ? JSON.stringify(tool_calls) : "") });
   const assembled = { role: "assistant", content: fullContent || null };
   if (tool_calls.length > 0) {
     assembled.tool_calls = tool_calls;
@@ -347,7 +347,7 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
             if (statusText) statusText.textContent = "Streaming AI response…";
           }
           updateStreamingBubble(partialText);
-        } : null, { signal, title: subagent ? subagent.label : "Chat" });
+        } : null, { signal, title: subagent ? subagent.label : "Chat", job: subagent ? "subagent" : "agent" });
         break;
       } catch (err) {
         // Stopped mid-reply: the run ends quietly, like a stop between steps
