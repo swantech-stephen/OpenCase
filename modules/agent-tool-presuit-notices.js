@@ -2,13 +2,14 @@
 (function () {
   AgentTools.register({
     name: "presuit_notices",
-    description: "Before suing a city, county, the State or the federal government, or for professional malpractice: which pre-suit notice or affidavit " +
-      "may be required (ante litem notice, Georgia Tort Claims Act, FTCA Standard Form 95, expert affidavit), the time to give notice, the earliest day to sue, and a draft notice.",
+    description: "Before suing a city, county, school district, the State or the federal government (a pothole, a city bus, a police car, a public hospital), or for professional malpractice: " +
+      "which notice of claim or affidavit may be required (ante litem notice, government claim, notice of claim, Tort Claims Act, FTCA Standard Form 95, expert affidavit) in Georgia, California, New York, Texas, Florida, " +
+      "New Jersey, Arizona, Massachusetts, Pennsylvania, Oregon, Colorado, Utah, Minnesota or Virginia, the time to give notice, the earliest and last day to sue, and a draft notice.",
     parameters: {
       type: "object",
       properties: {
         id: { type: "string", description: "PN1. Omit with rule to add one; omit both to list with suggestions." },
-        rule: { type: "string", enum: ["ga-city", "ga-county", "ga-state", "ftca", "expert-affidavit"] },
+        rule: { type: "string", enum: ["ga-city", "ga-county", "ga-state", "ftca", "expert-affidavit", "ca-public", "ny-local", "ny-state", "tx-gov", "fl-gov", "nj-public", "az-public", "ma-public", "pa-local", "or-public", "co-public", "ut-gov", "mn-local", "va-local", "va-state"] },
         recipient: { type: "string" }, incidentOn: { type: "string" }, sentOn: { type: "string" }, method: { type: "string" },
         receivedOn: { type: "string" }, deniedOn: { type: "string" }, place: { type: "string" }, injury: { type: "string" }, amount: { type: "number" },
         done: { type: "boolean" }, draft: { type: "boolean", description: "Draft the notice letter" }
@@ -16,7 +17,7 @@
     },
     edits: true,
     subagents: true,
-    guide: "For ante litem notices, a notice of claim to a government, the FTCA claim or a malpractice expert affidavit, use presuit_notices.",
+    guide: "For ante litem notices, a notice of claim or claim against a government (city, county, school district, State), the FTCA claim or a malpractice expert affidavit, use presuit_notices.",
     run: async (args, ctx) => {
       const view = n => ({ ...n, label: PresuitNotices.RULES[n.rule].label, cite: PresuitNotices.RULES[n.rule].cite, ...PresuitNotices.dates(n), missing: PresuitNotices.missing(n) });
       if (!args.id && !args.rule) return { result: { notices: PresuitNotices.list(caseData).map(view), suggestions: PresuitNotices.suggestions(caseData) }, step: { text: "Checked pre-suit notices" } };

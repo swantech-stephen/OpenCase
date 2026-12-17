@@ -41,7 +41,7 @@ window.renderPresuitNotices = function renderPresuitNotices(wrap) {
       </details></li>`;
     }).join("") || `<li class="muted">None added.</li>`}</ul>
     <div class="ps-add"><select class="field-input" data-ps-rule aria-label="Which notice">${Object.entries(PresuitNotices.RULES).map(([k, r]) => `<option value="${k}">${psEsc(r.label)}</option>`).join("")}</select><button type="button" class="btn" data-ps-add-picked>Add</button></div>
-    <p class="field-hint">Other claims and states have their own notice rules. Check the statutes for your claim; this is information, not legal advice.</p>`;
+    <p class="field-hint">${psEsc(PresuitNotices.NOTE)} Rules here: Georgia, the federal government, and claims against a government in ${psEsc(Object.keys(PresuitNotices.BY_STATE).join(", "))}. The case's jurisdiction picks which apply.</p>`;
 };
 
 window.openPresuitNotices = async function openPresuitNotices() {

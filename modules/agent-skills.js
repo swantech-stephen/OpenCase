@@ -326,7 +326,7 @@
       description: "The last order and activity, warnings before an inactive case is dismissed, ways to keep it moving, and renewing after a dismissal.",
       prompt: "Use case_activity. Tell me when the last written order and the last activity were, and any warning about dismissal. List the ways to keep the case moving and offer to draft a status report; ask what I plan to do next for it. If the case was dismissed, ask the date and whether it was with prejudice, and tell me the renewal deadline. This is information, not legal advice." },
     { id: "presuit-notices", group: "Review the case", label: "Notices required before suing", tools: ["presuit_notices"],
-      description: "Whether a notice must go to a city, county, the State or a federal agency before suit, or an expert affidavit with a malpractice complaint, with the dates and a draft notice.",
+      description: "Whether a notice of claim must go to a city, county, school district, the State or a federal agency before suit (several states), or an expert affidavit with a malpractice complaint, with the dates and a draft notice.",
       prompt: "Use presuit_notices to list what may apply. For each, ask the date of the incident, who should receive it, the place, what happened and the amount, one at a time. Tell me the last day to give notice and the earliest day to sue, and draft the notice. This is information, not legal advice." },
     { id: "recusal", group: "Review the case", label: "Ask the judge to step aside", tools: ["recusal_motion"],
       description: "A motion to recuse the judge: the grounds, specific facts with sources, the deadline, and the motion with an affidavit.",
