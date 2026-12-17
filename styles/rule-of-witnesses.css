@@ -1,0 +1,21 @@
+/* The rule of witnesses (#740) */
+.rule-of-witnesses h4 { margin: 12px 0 4px; }
+.rule-of-witnesses label { display: grid; gap: 4px; }
+.rule-of-witnesses .rw-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.rule-of-witnesses .rw-sum { margin: 8px 0 4px; font-weight: 600; }
+.rule-of-witnesses .rw-people { display: grid; gap: 6px; }
+.rule-of-witnesses .rw-person { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px 12px; align-items: center; border-bottom: 1px solid var(--border); padding: 4px 0 8px; }
+.rule-of-witnesses .rw-person .field-hint { display: block; }
+.rule-of-witnesses .rw-wide { grid-column: 1 / -1; }
+.rule-of-witnesses .rw-told { grid-template-columns: auto minmax(0, 12em); align-items: center; justify-content: start; }
+.rule-of-witnesses .rw-card { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.rule-of-witnesses [data-rw-remove] { justify-self: end; }
+.rule-of-witnesses .rw-add { display: flex; gap: 6px; margin: 6px 0; }
+.rule-of-witnesses .rw-add input { flex: 1; min-width: 0; }
+.rule-of-witnesses .rw-script { white-space: pre-wrap; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; font-family: inherit; margin: 0; }
+.rule-of-witnesses .rw-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.rule-of-witnesses .rw-warn p { margin: 4px 0; }
+.rule-of-witnesses .rw-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .rule-of-witnesses .rw-row, .rule-of-witnesses .rw-person { grid-template-columns: 1fr; }
+}
