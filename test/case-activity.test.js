@@ -64,3 +64,13 @@ test("next steps and the status report", () => {
   assert.match(html, /filed on January 5, 2026/);
   assert.match(html, /serve discovery by July 1/);
 });
+
+test("reading the status doesn't add caseActivity to the case", () => {
+  const c = { caseInfo: { jurisdiction: "GA" }, clerkCalendarEvents: [] };
+  CaseActivity.status(c, { law: "GA", today: "2027-01-01" });
+  CaseActivity.state(c);
+  require("../modules/deadline-rules").list(c, { now: "2027-01-01" });
+  assert.strictEqual("caseActivity" in c, false);
+  CaseActivity.set(c, { quietDays: 90 });
+  assert.strictEqual(c.caseActivity.quietDays, 90);
+});
