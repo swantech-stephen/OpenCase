@@ -1,0 +1,12 @@
+/* Ask the judge to step aside (#669) */
+.recusal .rc-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.recusal .rc-fields label { display: grid; gap: 4px; }
+.recusal .rc-grounds { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.recusal .rc-grounds label { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+.recusal .rc-facts { padding-left: 24px; }
+.recusal .rc-facts li { margin: 4px 0; }
+.recusal .rc-add, .recusal .rc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.recusal .rc-add input { flex: 1; min-width: 10em; }
+.recusal .rc-due { font-weight: 600; }
+.recusal .rc-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+@media (max-width: 640px) { .recusal .rc-fields { grid-template-columns: 1fr; } }

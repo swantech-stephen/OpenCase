@@ -221,6 +221,8 @@
     "Federal court: removal or remand": "Tribunal federal: traslado o devolución",
     "Keep the case moving": "Mantener el caso en marcha",
     "Before you sue: notices and affidavits": "Antes de demandar: avisos y declaraciones juradas",
+    "Ask the judge to step aside": "Pedir que el juez se aparte",
+    "A motion to recuse: the grounds, the facts with sources, and the short deadline": "Una moción de recusación: los motivos, los hechos con sus fuentes, y el plazo corto",
     "Notices a government must get first, and the malpractice affidavit": "Avisos que un gobierno debe recibir primero, y la declaración jurada por negligencia profesional",
     "Warnings before an inactive case is dismissed, and renewing after a dismissal": "Avisos antes de que se desestime un caso inactivo, y cómo renovarlo después",
     "Could the case move to federal court, the 30-day dates, and sending it back": "Si el caso puede pasar al tribunal federal, los plazos de 30 días, y devolverlo",
