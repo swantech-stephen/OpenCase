@@ -1,0 +1,16 @@
+/* Ask for a mistrial (#746) */
+.mistrial .mi-row { border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.mistrial .mi-preserved, .mistrial .mi-granted { border-left-color: var(--success, var(--border)); }
+.mistrial .mi-act-now, .mistrial .mi-no-motion, .mistrial .mi-needs-ruling, .mistrial .mi-renew { border-left-color: var(--warning, var(--border)); }
+.mistrial .mi-head { display: flex; justify-content: space-between; gap: 8px; }
+.mistrial .mi-what, .mistrial .mi-next { margin: 4px 0; }
+.mistrial .mi-next { font-weight: 600; }
+.mistrial .mi-fields, .mistrial .mi-new { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 12px; }
+.mistrial .mi-fields label, .mistrial .mi-new label { display: grid; gap: 4px; }
+.mistrial .mi-new { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 8px 0; }
+.mistrial .mi-wide, .mistrial .mi-remedies { grid-column: 1 / -1; }
+.mistrial .mi-remedies p { margin: 2px 0; }
+.mistrial .mi-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.mistrial .mi-warn p { margin: 4px 0; }
+.mistrial .mi-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.mistrial .mi-new > button { justify-self: start; }

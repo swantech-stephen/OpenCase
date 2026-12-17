@@ -1,7 +1,7 @@
 // Gather the trial errors (#741). After the verdict, the errors worth raising in a motion for new trial or on appeal are
 // spread across the trial tools: our overruled objections and excluded evidence (offers-of-proof.js), objections to
 // the jury charge (instruction-objections.js), judgment as a matter of law grounds (matter-of-law.js) and objections
-// to answers to jury notes (jury-notes.js). This lists them in one place with whether each looks preserved, lets the
+// to answers to jury notes (jury-notes.js) and denied motions for mistrial (mistrial.js). This lists them in one place with whether each looks preserved, lets the
 // person pick the ones to raise with why each mattered, and sends them as grounds to a motion for new trial
 // (reconsideration.js). Pure logic shared with the tests; the window is open-trial-errors.js.
 //   caseData.trialErrors = { picks: { [ref]: { picked, why, cite } }, motionId }
@@ -15,12 +15,13 @@
   const charge = () => mod("instruction-objections", "InstructionObjections");
   const jmol = () => mod("matter-of-law", "MatterOfLaw");
   const notes = () => mod("jury-notes", "JuryNotes");
+  const mistrial = () => mod("mistrial", "Mistrial");
   const recon = () => mod("reconsideration", "Reconsideration");
   const str = v => (v == null ? "" : String(v)).trim();
   const clause = v => str(v).replace(/[.\s]+$/, "");
 
   const PRESERVATION = { preserved: "Looks preserved", weak: "May be reviewable only for plain error", "not-preserved": "Probably not preserved" };
-  const SOURCES = { evidence: "Evidence ruling", charge: "Jury charge", jmol: "Sufficiency of the evidence", "jury-note": "Answer to a jury note" };
+  const SOURCES = { evidence: "Evidence ruling", charge: "Jury charge", jmol: "Sufficiency of the evidence", "jury-note": "Answer to a jury note", mistrial: "Motion for mistrial" };
 
   /** Every candidate error, oldest first where a day is known. */
   function candidates(caseData, { law = "US" } = {}) {
@@ -57,6 +58,12 @@
       if (!n.objection) continue;
       out.push({ ref: `jury-note:${n.id}`, source: "jury-note", day: n.day, ground: "trial-error", title: `Answer to the jury's note "${clause(n.text).slice(0, 80)}"`,
         preservation: n.objectedOn ? "preserved" : "weak", note: n.objectedOn ? "" : "Note the date the objection was stated on the record." });
+    }
+    const X = mistrial();
+    if (X) for (const r of X.review(caseData, { law })) {
+      if (r.status === "granted") continue;
+      out.push({ ref: `mistrial:${r.id}`, source: "mistrial", day: r.day, ground: "trial-error", title: `${r.motionOn ? "Mistrial denied" : "No mistrial"} after ${X.KINDS[r.kind].toLowerCase()}${r.what ? `: ${clause(r.what).slice(0, 120)}` : ""}`,
+        preservation: r.preservation || "weak", note: r.preservation === "preserved" ? "" : r.next });
     }
     return out.sort((a, b) => (a.day || "9999") < (b.day || "9999") ? -1 : (a.day || "9999") > (b.day || "9999") ? 1 : 0);
   }
