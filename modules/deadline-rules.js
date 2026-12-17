@@ -597,6 +597,10 @@
     const divorce = typeof module === "object" && module.exports ? require("./divorce") : self.Divorce;
     if (divorce && caseData.divorce && typeof caseData.divorce === "object") divorce.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Guardianship hearing, inventory and yearly report (guardianship.js, #882)
+    const guardianship = typeof module === "object" && module.exports ? require("./guardianship") : self.Guardianship;
+    if (guardianship && caseData.guardianship && typeof caseData.guardianship === "object") guardianship.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
