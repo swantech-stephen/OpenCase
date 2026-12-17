@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "draft_emergency_motion",
+    rules: ["US", "GA"],
     description: "When harm is happening now (locked out, money or assets being moved, records being destroyed, harassment): a motion for a temporary " +
       "restraining order (TRO) or preliminary injunction. Shows the four factors from the case (likely to win, irreparable harm, balance of hardships, " +
       "public interest), the facts that look like ongoing harm, what's missing, and drafts the motion, declaration, notice certification and proposed order.",

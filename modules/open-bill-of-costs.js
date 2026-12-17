@@ -81,5 +81,5 @@ window.openBillOfCosts = function openBillOfCosts() {
     }
   });
   draw();
-  openDialog({ title: "Bill of costs", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "Bill of costs", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

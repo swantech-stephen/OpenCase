@@ -113,6 +113,6 @@ window.openTheirSubpoenas = async function openTheirSubpoenas() {
     saveCaseState();
     draw();
   });
-  await openDialog({ title: "Their subpoenas", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  await openDialog({ title: "Their subpoenas", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
 };

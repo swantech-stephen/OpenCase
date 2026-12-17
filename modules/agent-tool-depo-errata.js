@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "prepare_errata",
+    rules: ["US", "GA"],
     description: "After a deposition: read-and-sign review of the transcript. Records the review period (from when the transcript is available), " +
       "changes by page:line with a reason each (the original line is shown, and changes of substance are flagged), and drafts the errata sheet.",
     parameters: {

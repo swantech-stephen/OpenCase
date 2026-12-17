@@ -90,6 +90,6 @@ window.openDepoErrata = async function openDepoErrata(exId) {
     saveCaseState();
     draw();
   });
-  await openDialog({ title: "Errata sheet", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  await openDialog({ title: "Errata sheet", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
 };

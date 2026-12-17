@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "review_affirmative_defenses",
+    rules: ["US", "GA"],
     description: "Reads the affirmative defenses in their Answer: for each, its words and page, what it needs, the facts pled behind it, and flags for defenses with no facts, ones that aren't defenses (reservation of rights, failure to state a claim) and ones that don't fit the claims. Read-only.",
     parameters: { type: "object", properties: {} },
     edits: false,
@@ -17,6 +18,7 @@
   });
   AgentTools.register({
     name: "act_on_affirmative_defense",
+    rules: ["US", "GA"],
     description: "Acts on their affirmative defenses: 'discovery' adds an interrogatory and a document request asking for the facts behind one defense (by its n from review_affirmative_defenses); 'motion' drafts a motion to strike the flagged defenses (or the ones listed). Nothing is served or filed.",
     parameters: { type: "object", properties: {
       action: { type: "string", enum: ["discovery", "motion"] },

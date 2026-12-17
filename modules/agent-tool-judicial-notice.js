@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "judicial_notice_status",
+    rules: ["US", "GA"],
     description: "Lists exhibits that could support judicial notice (court records, government websites, official weather records, maps: facts proved without a witness) and the facts already in the request for judicial notice.",
     parameters: { type: "object", properties: {} },
     edits: false,
@@ -12,6 +13,7 @@
   });
   AgentTools.register({
     name: "add_judicial_notice_fact",
+    rules: ["US", "GA"],
     description: "Adds a fact to the request for judicial notice, with its source exhibit, and marks the chronology facts it covers (by their index, 0-based) so trial prep knows they need no witness. Or drafts the request (draft: true).",
     parameters: { type: "object", properties: {
       text: { type: "string", description: "The fact, one narrow sentence" }, exhibit: { type: "string", description: "e.g. Exhibit 3" },

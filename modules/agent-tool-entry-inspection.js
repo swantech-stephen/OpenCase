@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "entry_inspection",
+    rules: ["US", "GA"],
     description: "Request to enter land or a building, or to inspect, measure, photograph, test or sample a vehicle, machine or other thing the other side has (Rule 34 inspection, site visit, entry on land): add or update one, track their answer and the visit, and draft the request.",
     parameters: { type: "object", properties: {
       id: { type: "string", description: "An existing inspection, e.g. I1; leave out to add one" },

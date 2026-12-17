@@ -148,5 +148,5 @@ window.openTranscriptOrders = function openTranscriptOrders() {
     draw();
   });
   draw();
-  openDialog({ title: "Transcripts", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "Transcripts", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

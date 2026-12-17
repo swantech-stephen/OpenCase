@@ -62,6 +62,6 @@ window.openFeeMotion = async function openFeeMotion() {
     const out = draftFeeMotion();
     if (out.error) notify(out.error, "error"); else notify(`Drafted ${out.titles.length} papers.`, "success");
   });
-  await openDialog({ title: "Fees and expenses after judgment", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  await openDialog({ title: "Fees and expenses after judgment", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
 };

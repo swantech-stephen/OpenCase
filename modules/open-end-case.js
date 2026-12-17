@@ -130,5 +130,5 @@ window.openEndCase = function openEndCase() {
     }
   });
   draw();
-  openDialog({ title: "End the case", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "End the case", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

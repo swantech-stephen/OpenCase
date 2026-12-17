@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "end_case_status",
+    rules: ["US", "GA"],
     description: "Reads how the case can end (voluntary dismissal by notice, stipulation of dismissal, or a motion), with the rule, plus the settlement close-out checklist (agreement signed, payment, release, dismissal filed) and whether the case is closed.",
     parameters: { type: "object", properties: {} },
     edits: false,
@@ -14,6 +15,7 @@
   });
   AgentTools.register({
     name: "draft_dismissal",
+    rules: ["US", "GA"],
     description: "Drafts a notice of voluntary dismissal, a stipulation of dismissal or a motion for voluntary dismissal, with or without prejudice, for the whole case or named claims or parties. It is a draft to review; nothing is filed.",
     parameters: { type: "object", properties: {
       kind: { type: "string", enum: Object.keys(EndCase.KINDS) },
@@ -33,6 +35,7 @@
   });
   AgentTools.register({
     name: "update_case_close_out",
+    rules: ["US", "GA"],
     description: "Updates the settlement close-out checklist (tick agreement, payment, release, dismissal, order, copies; set the payment and dismissal due dates), or closes the case with a date and outcome, which sets aside the hearings and deadlines after it.",
     parameters: { type: "object", properties: {
       checked: { type: "object", description: "Checklist key → true (done today), a YYYY-MM-DD date, or false", properties: Object.fromEntries(EndCase.CHECKLIST.map(i => [i.key, { type: ["boolean", "string"] }])) },

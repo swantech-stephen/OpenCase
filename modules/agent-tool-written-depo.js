@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "written_deposition",
+    rules: ["US", "GA"],
     description: "Deposition by written questions (Rule 31), a low-cost way to question a witness or a records custodian through a court reporter: " +
       "adds the witness, suggests direct questions (business-records foundation, the witness's facts, exhibits to identify), tracks cross, redirect " +
       "and recross dates, drafts the notice, and turns the answers into a citable transcript.",

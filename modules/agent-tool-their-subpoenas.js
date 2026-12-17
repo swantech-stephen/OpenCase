@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "review_their_subpoena",
+    rules: ["US", "GA"],
     description: "When the other side subpoenaed our bank, employer, doctor or phone company: records the subpoena, flags requests that reach beyond " +
       "the case, privileged or medical records and too little time, gives the deadline to object, and drafts an objection letter or a motion to quash or modify.",
     parameters: {

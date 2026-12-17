@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "protective_order_status",
+    rules: ["US", "GA"],
     description: "Reads the protective order (confidentiality order): whether one is proposed or entered, its terms, the documents designated confidential by either side, drafts that cite a designated document and may need filing under seal, and what is unusual in the other side's proposed order.",
     parameters: { type: "object", properties: {} },
     edits: false,
@@ -17,6 +18,7 @@
   });
   AgentTools.register({
     name: "draft_protective_order",
+    rules: ["US", "GA"],
     description: "Drafts a stipulated protective order (confidentiality order) from plain terms: what can be marked confidential, who may see it, an attorneys' eyes only tier, days to confer on a challenge, days to return or destroy at the end, claw-back. It is a draft for the parties to agree on; nothing is filed.",
     parameters: { type: "object", properties: {
       categories: { type: "array", items: { type: "string", enum: Object.keys(ProtectiveOrder.CATEGORIES) } },
@@ -35,6 +37,7 @@
   });
   AgentTools.register({
     name: "mark_their_designation",
+    rules: ["US", "GA"],
     description: "Records that the other side designated one of their produced documents confidential or attorneys' eyes only (level confidential, aeo, or empty to clear), so drafts that cite it get a filing-under-seal warning. Can also save the text of their proposed protective order to check it.",
     parameters: { type: "object", properties: {
       exhibit: { type: "string", description: "Exhibit id, e.g. Exhibit 4" },

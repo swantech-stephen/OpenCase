@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "draft_fee_motion",
+    rules: ["US", "GA"],
     description: "After a judgment or dismissal: the grounds and deadlines to ask the court for attorney's fees or expenses of litigation (Rule 54(d)(2), " +
       "O.C.G.A. § 9-15-14), the itemized fees and expenses from Time and costs, the bad-faith or frivolous conduct from the chronology, and the motion, declaration and proposed order.",
     parameters: {

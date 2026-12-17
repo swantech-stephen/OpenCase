@@ -94,5 +94,5 @@ window.openJudicialNotice = function openJudicialNotice() {
     draw();
   });
   draw();
-  openDialog({ title: "Judicial notice", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "Judicial notice", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

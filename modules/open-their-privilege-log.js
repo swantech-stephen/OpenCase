@@ -150,7 +150,7 @@ window.openTheirPrivilegeLog = function openTheirPrivilegeLog() {
     if (cb) { TheirPrivilegeLog.state(caseData).entries[Number(cb.dataset.tplResolve)].resolved = cb.checked; saveCaseState(); draw(); return; }
     if (e.target.id === "tplCounsel") { TheirPrivilegeLog.state(caseData).counselFrom = e.target.value; saveCaseState(); draw(); }
   });
-  const done = openDialog({ title: "Their privilege log", content: box, actions: [
+  const done = openDialog({ title: "Their privilege log", content: withRuleSourceNote(box), actions: [
     { label: "Draft a deficiency letter", value: "letter" },
     { label: "I sent the letter today", value: "sent" },
     { label: "Close", value: "close", variant: "primary" }

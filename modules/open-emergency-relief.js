@@ -86,7 +86,7 @@ window.openEmergencyRelief = async function openEmergencyRelief() {
     notify(`Drafted the ${titles.join(", the ")}. Review them in Drafts before filing.`, "success");
     renderEmergencyRelief();
   });
-  const done = openDialog({ title: "Ask the court to stop something now", content: box, actions: [{ label: "Close", value: "close" }] });
+  const done = openDialog({ title: "Ask the court to stop something now", content: withRuleSourceNote(box), actions: [{ label: "Close", value: "close" }] });
   renderEmergencyRelief();
   await done;
   saveText();

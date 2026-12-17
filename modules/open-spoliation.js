@@ -81,5 +81,5 @@ window.openSpoliation = function openSpoliation() {
     }
   });
   draw();
-  openDialog({ title: "Lost evidence (spoliation)", content: wrap, actions: [{ label: "Close", value: "close" }] });
+  openDialog({ title: "Lost evidence (spoliation)", content: withRuleSourceNote(wrap), actions: [{ label: "Close", value: "close" }] });
 };

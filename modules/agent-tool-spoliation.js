@@ -2,6 +2,7 @@
 (function () {
   AgentTools.register({
     name: "spoliation_status",
+    rules: ["US", "GA"],
     description: "Lists each item the other side was asked to preserve (from sent preservation letters), whether it was produced, kept, never produced or reported lost (destroyed, deleted), the dates of notice and loss, and what a spoliation motion still needs.",
     parameters: { type: "object", properties: {} },
     edits: false,
@@ -13,6 +14,7 @@
   });
   AgentTools.register({
     name: "mark_spoliation_item",
+    rules: ["US", "GA"],
     description: "Records what happened to an item from a preservation letter: produced, kept, never produced (missing) or lost (destroyed, deleted, recorded over), with the date lost, how, where that is shown, and what it would have shown.",
     parameters: { type: "object", properties: {
       key: { type: "string", description: "Item key from spoliation_status, e.g. PL1#0" },
@@ -29,6 +31,7 @@
   });
   AgentTools.register({
     name: "draft_spoliation_motion",
+    rules: ["US", "GA"],
     description: "Drafts a motion for spoliation sanctions (lost or destroyed evidence they were asked to keep) or a proposed adverse-inference jury instruction, citing the preservation letter for notice. Nothing is filed.",
     parameters: { type: "object", properties: {
       kind: { type: "string", enum: ["motion", "instruction"] },
