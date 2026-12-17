@@ -129,7 +129,7 @@ test("every plugin command names only tools that exist", () => {
   const dir = path.join(__dirname, "..", "claude-code-plugin", "commands");
   const mods = path.join(__dirname, "..", "modules");
   const known = new Set(["opencase_status"]);
-  for (const f of fs.readdirSync(mods)) for (const m of fs.readFileSync(path.join(mods, f), "utf8").matchAll(/name: "([a-z_]+)"/g)) known.add(m[1]);
+  for (const f of fs.readdirSync(mods)) for (const m of fs.readFileSync(path.join(mods, f), "utf8").matchAll(/name: "([a-z0-9_]+)"/g)) known.add(m[1]);
   const files = fs.readdirSync(dir).filter(f => f.endsWith(".md"));
   assert.ok(files.length >= 4);
   for (const f of files) {

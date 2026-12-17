@@ -259,6 +259,8 @@
     "Sur-reply to what's new in their reply; notice of a new decision": "Contrarréplica a lo nuevo en su réplica; aviso de una nueva decisión",
     "Keep my name private": "Mantener mi nombre en privado",
     "Proceed as Jane Doe: the factors, your name in drafts, the motion": "Proceder como Jane Doe: los factores, su nombre en los borradores, la moción",
+    "Motion to dismiss (Rule 12)": "Moción para desestimar (Regla 12)",
+    "Defenses you lose if left out; answering their motion or amending in 21 days": "Defensas que se pierden si se omiten; responder a su moción o enmendar en 21 días",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
