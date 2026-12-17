@@ -1,0 +1,18 @@
+/* Notes from the jury (#739) */
+.jury-notes label { display: grid; gap: 4px; }
+.jury-notes textarea { min-height: 48px; }
+.jury-notes .jn-add { display: grid; gap: 6px; margin: 6px 0 10px; }
+.jury-notes .jn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: end; }
+.jury-notes .jn-row > input { flex: 1; min-width: 8em; }
+.jury-notes .jn-card { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.jury-notes .jn-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.jury-notes .jn-chip { margin-left: auto; font-size: 0.8em; border: 1px solid var(--border); border-radius: var(--radius); padding: 1px 6px; }
+.jury-notes .jn-needs-answer, .jury-notes .jn-check, .jury-notes .jn-not-on-record { border-color: var(--warning, var(--border)); }
+.jury-notes .jn-objected { border-color: var(--success, var(--border)); }
+.jury-notes .jn-text { margin: 0; padding: 6px 10px; border-left: 3px solid var(--border-strong, var(--border)); font-style: italic; white-space: pre-wrap; }
+.jury-notes .jn-sug { margin: 0; padding-left: 18px; }
+.jury-notes .jn-script { white-space: pre-wrap; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; font-family: inherit; margin: 4px 0 0; }
+.jury-notes [data-jn-remove] { justify-self: end; }
+.jury-notes .jn-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; margin: 8px 0; }
+.jury-notes .jn-warn p { margin: 4px 0; }
+.jury-notes .jn-actions { display: flex; gap: 6px; flex-wrap: wrap; }
