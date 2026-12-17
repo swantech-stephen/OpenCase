@@ -245,5 +245,6 @@
   {"text": "I got a speeding ticket, the officer used radar, should I plead not guilty and go to traffic court", "tools": ["traffic_ticket"]},
   {"text": "a driver rear-ended me and their insurance company still has not paid for my repair and rental car", "tools": ["car_accident"]},
   {"text": "my health plan denied prior authorization for my surgery as not medically necessary, how do I appeal", "tools": ["health_appeal"]},
-  {"text": "my son was suspended from school and they want to expel him, there is a hearing next week", "tools": ["school_discipline"]}
+  {"text": "my son was suspended from school and they want to expel him, there is a hearing next week", "tools": ["school_discipline"]},
+  {"text": "my brother has power of attorney for our elderly mom and he has been draining her bank account", "tools": ["elder_exploitation"]}
 ]

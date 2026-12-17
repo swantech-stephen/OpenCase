@@ -557,6 +557,10 @@
     const schoolDiscipline = typeof module === "object" && module.exports ? require("./school-discipline") : self.SchoolDiscipline;
     if (schoolDiscipline && caseData.schoolDiscipline && typeof caseData.schoolDiscipline === "object") schoolDiscipline.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Elder exploitation follow-ups (elder-exploitation.js, #862)
+    const elderExploitation = typeof module === "object" && module.exports ? require("./elder-exploitation") : self.ElderExploitation;
+    if (elderExploitation && caseData.elderExploitation && typeof caseData.elderExploitation === "object") elderExploitation.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
