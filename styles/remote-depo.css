@@ -1,0 +1,13 @@
+/* Depose by video or phone: remote depositions (#716) */
+.remote-depo h4 { margin: 12px 0 4px; }
+.remote-depo .rd-pick, .remote-depo .rd-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.remote-depo .rd-pick label, .remote-depo .rd-fields label { display: grid; gap: 4px; align-content: end; }
+.remote-depo .rd-fields .rd-wide { grid-column: 1 / -1; }
+.remote-depo .rd-add { display: flex; gap: 6px; }
+.remote-depo .rd-add input { flex: 1; min-width: 0; }
+.remote-depo .rd-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.remote-depo .rd-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.remote-depo .rd-actions [data-rd-remove] { margin-left: auto; }
+.remote-depo .rd-day { list-style: none; padding: 0; display: grid; gap: 4px; }
+.remote-depo .rd-day label { display: flex; gap: 6px; align-items: baseline; }
+@media (max-width: 640px) { .remote-depo .rd-pick, .remote-depo .rd-fields { grid-template-columns: 1fr; } }
