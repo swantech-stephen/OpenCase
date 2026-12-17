@@ -1,0 +1,19 @@
+/* Neighbor dispute (#829) */
+.neighbor-dispute > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.neighbor-dispute .nd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.neighbor-dispute .nd-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.neighbor-dispute .nd-wide { grid-column: span 2; }
+.neighbor-dispute .nd-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.neighbor-dispute .nd-list { list-style: none; margin: 0; padding: 0; }
+.neighbor-dispute .nd-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.neighbor-dispute .nd-item > span:first-child { flex: 1 1 auto; }
+.neighbor-dispute .nd-meta { color: var(--text-muted); font-size: 0.9em; }
+.neighbor-dispute .nd-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.neighbor-dispute .nd-add .field-input { flex: 1 1 8rem; width: auto; }
+.neighbor-dispute .nd-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.neighbor-dispute .nd-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.neighbor-dispute .nd-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.neighbor-dispute .nd-total strong { white-space: nowrap; }
+.neighbor-dispute .nd-list li.field-hint { border-bottom: 0; }
+.neighbor-dispute .nd-add input[type="date"], .neighbor-dispute .nd-add input[type="time"] { flex: 0 1 9rem; }
+@media (max-width: 600px) { .neighbor-dispute .nd-wide { grid-column: auto; } }

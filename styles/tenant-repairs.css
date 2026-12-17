@@ -1,0 +1,18 @@
+/* Contractor dispute (#798) */
+.tenant-repairs .tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.tenant-repairs .tr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.tenant-repairs .tr-wide { grid-column: span 2; }
+.tenant-repairs .tr-check { flex-direction: row !important; align-items: center; }
+.tenant-repairs .tr-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.tenant-repairs .tr-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.tenant-repairs .tr-list { margin: 0; padding-left: 1.1rem; }
+.tenant-repairs .tr-list li { margin: 0.2rem 0; }
+.tenant-repairs .tr-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.tenant-repairs .tr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.tenant-repairs .tr-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .tenant-repairs .tr-wide { grid-column: auto; } }
+.tenant-repairs .tr-urgent { border-left: 3px solid var(--danger); padding-left: 8px; }
+.tenant-repairs .tr-fixed { opacity: 0.65; }
+.tenant-repairs .tr-meta { color: var(--text-muted); font-size: 0.9em; }
+.tenant-repairs .tr-item { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.tenant-repairs .tr-item label { display: flex; flex-direction: column; font-size: 0.85em; }

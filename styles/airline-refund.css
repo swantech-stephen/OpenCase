@@ -1,0 +1,7 @@
+/* Airline refunds (#839) */
+.airline-refund > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.airline-refund .fly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.airline-refund .fly-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.airline-refund .fly-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.airline-refund .fly-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.airline-refund .fly-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }

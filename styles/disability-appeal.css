@@ -1,0 +1,22 @@
+/* Contractor dispute (#798) */
+.disability-appeal .da-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.disability-appeal .da-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.disability-appeal .da-wide { grid-column: span 2; }
+.disability-appeal .da-check { flex-direction: row !important; align-items: center; }
+.disability-appeal .da-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.disability-appeal .da-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.disability-appeal .da-list { margin: 0; padding-left: 1.1rem; }
+.disability-appeal .da-list li { margin: 0.2rem 0; }
+.disability-appeal .da-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.disability-appeal .da-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.disability-appeal .da-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .disability-appeal .da-wide { grid-column: auto; } }
+.disability-appeal .da-meta { color: var(--text-muted); font-size: 0.9em; }
+.disability-appeal .da-item { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.disability-appeal .da-item label { display: flex; flex-direction: column; font-size: 0.85em; }
+.disability-appeal .da-item { flex-direction: column; align-items: stretch; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.disability-appeal .da-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: end; }
+.disability-appeal .da-note { margin: 0.25rem 0 0; font-size: 0.9em; }
+.disability-appeal .da-actions label { display: flex; flex-direction: column; }
+.disability-appeal .da-meta { color: var(--text-muted); font-size: 0.9em; }
+.disability-appeal .da-total { margin: 0.35rem 0 0.6rem; }

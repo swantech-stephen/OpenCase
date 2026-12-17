@@ -45,3 +45,30 @@ test("warnings, claim and deadline", () => {
   assert.equal(G.deadlineEntries(c)[0].done, true);
   assert.deepEqual(G.deadlineEntries({}), []);
 });
+
+test("letter to the bank and the hearing on Deadlines (#853)", () => {
+  const c = {};
+  G.set(c, { kind: "bank", garnishee: "First Bank", servedOn: "2026-12-01", held: "1,500", hearingOn: "2027-01-10" });
+  G.addSource(c, { kind: "veterans", amount: "1200", note: "deposited Dec 1" });
+  G.addSource(c, { kind: "unemployment", amount: "300" });
+  const html = G.bankLetterHtml(c, { name: "Pat Doe", today: "2026-12-05" });
+  assert.match(html, /First Bank/);
+  assert.match(html, /31 C\.F\.R\. part 212/);
+  assert.match(html, /two months/);
+  assert.match(html, /Veterans benefits: \$1,200\.00 \(deposited Dec 1\)/);
+  assert.match(html, /Unemployment benefits: \$300\.00/);
+  assert.match(html, /Pat Doe/);
+  assert.match(G.bankLetterHtml({}), /\[List each source/);
+  const e = G.deadlineEntries(c);
+  assert.deepEqual(e.map(x => x.id), ["garnishment-hearing"]);
+  G.set(c, { claimDue: "2026-12-20" });
+  assert.deepEqual(G.deadlineEntries(c).map(x => x.id), ["garnishment-claim", "garnishment-hearing"]);
+});
+
+test("case kind: a garnished account is the debtor's side, not collecting a judgment", () => {
+  const K = require("../modules/case-kinds");
+  assert.equal(K.suggest({ caseInfo: { summary: "They garnished my bank account and froze my Social Security." } }).id, "garnishment");
+  assert.equal(K.suggest({ caseInfo: { summary: "There was a bank levy on my checking account." } }).id, "garnishment");
+  assert.equal(K.suggest({ caseInfo: { summary: "I won and want to garnish the judgment debtor's wages." } }).id, "judgment");
+  assert.equal(K.suggest({ garnishment: { garnishee: "First Bank" } }).id, "garnishment");
+});

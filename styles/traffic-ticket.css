@@ -1,0 +1,28 @@
+/* Traffic ticket (#854) */
+.traffic-ticket > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.traffic-ticket .trf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.traffic-ticket .trf-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.traffic-ticket .trf-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.traffic-ticket .trf-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.traffic-ticket .trf-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.traffic-ticket .trf-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.traffic-ticket h4 { margin: 1rem 0 0.4rem; }
+.traffic-ticket .trf-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.traffic-ticket .trf-list { list-style: none; margin: 0; padding: 0; }
+.traffic-ticket .trf-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.traffic-ticket .trf-list li > button { align-self: flex-start; }
+.traffic-ticket .trf-add .trf-span { grid-column: 1 / -1; }
+.traffic-ticket .trf-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.traffic-ticket .trf-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.traffic-ticket .trf-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.traffic-ticket .trf-dates:empty { display: none; }
+.traffic-ticket .trf-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.traffic-ticket .trf-options { margin-top: 0.6rem; }
+.traffic-ticket .trf-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.traffic-ticket .trf-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.traffic-ticket .trf-check { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.6rem; font-size: 0.9rem; }
+.traffic-ticket .trf-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.traffic-ticket .trf-options li { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.traffic-ticket .trf-options li.trf-picked { border-color: var(--accent, var(--text)); box-shadow: inset 3px 0 0 var(--accent, var(--text)); }
+.traffic-ticket .trf-options li span { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.traffic-ticket .trf-list li { flex-direction: row; justify-content: space-between; align-items: center; }

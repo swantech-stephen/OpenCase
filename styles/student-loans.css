@@ -1,0 +1,16 @@
+/* Student loans (#836) */
+.student-loans > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.student-loans .sln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.student-loans .sln-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.student-loans .sln-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.student-loans .sln-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.student-loans .sln-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.student-loans h4 { margin: 1rem 0 0.4rem; }
+.student-loans .sln-loans { list-style: none; margin: 0; padding: 0; }
+.student-loans .sln-loans li { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border-strong); }
+.student-loans .sln-loans li > span { min-width: 0; }
+.student-loans .sln-loans li > button { flex: 0 0 auto; }
+.student-loans .sln-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.student-loans .sln-add [data-new="servicer"] { grid-column: 1 / -1; }
+.student-loans .sln-options { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
+.student-loans .sln-options label { display: flex; gap: 0.3rem; align-items: center; font-size: 0.9rem; }

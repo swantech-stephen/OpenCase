@@ -449,6 +449,122 @@
     const repo = typeof module === "object" && module.exports ? require("./repossession") : self.Repossession;
     if (repo && caseData.repossession && typeof caseData.repossession === "object") repo.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Tenant repair requests (tenant-repairs.js, #805)
+    const repairs = typeof module === "object" && module.exports ? require("./tenant-repairs") : self.TenantRepairs;
+    if (repairs && caseData.tenantRepairs && typeof caseData.tenantRepairs === "object") repairs.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Clearing a record: background check disputes and waiting periods (record-restriction.js, #807)
+    const recordClear = typeof module === "object" && module.exports ? require("./record-restriction") : self.RecordRestriction;
+    if (recordClear && caseData.recordRestriction && typeof caseData.recordRestriction === "object") recordClear.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Identity theft blocks, disputes and records requests (identity-theft.js, #812)
+    const idTheft = typeof module === "object" && module.exports ? require("./identity-theft") : self.IdentityTheft;
+    if (idTheft && caseData.identityTheft && typeof caseData.identityTheft === "object") idTheft.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Social Security disability appeals and the hearing evidence deadline (disability-appeal.js, #813)
+    const ssa = typeof module === "object" && module.exports ? require("./disability-appeal") : self.DisabilityAppeal;
+    if (ssa && caseData.disabilityAppeal && typeof caseData.disabilityAppeal === "object") ssa.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Public benefits fair hearings (benefits-hearing.js, #814)
+    const benefits = typeof module === "object" && module.exports ? require("./benefits-hearing") : self.BenefitsHearing;
+    if (benefits && caseData.benefitsHearing && typeof caseData.benefitsHearing === "object") benefits.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Name change publication and hearing (name-change.js, #815)
+    const nameChange = typeof module === "object" && module.exports ? require("./name-change") : self.NameChange;
+    if (nameChange && caseData.nameChange && typeof caseData.nameChange === "object") nameChange.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Debt collector dispute windows (debt-collectors.js, #823)
+    const debtCollectors = typeof module === "object" && module.exports ? require("./debt-collectors") : self.DebtCollectors;
+    if (debtCollectors && caseData.debtCollectors && typeof caseData.debtCollectors === "object") debtCollectors.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Child support hearing and agency review (child-support.js, #820)
+    const childSupport = typeof module === "object" && module.exports ? require("./child-support") : self.ChildSupport;
+    if (childSupport && caseData.childSupport && typeof caseData.childSupport === "object") childSupport.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Small estate waiting period (small-estate.js, #821)
+    const smallEstate = typeof module === "object" && module.exports ? require("./small-estate") : self.SmallEstate;
+    if (smallEstate && caseData.smallEstate && typeof caseData.smallEstate === "object") smallEstate.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Workers' comp notice and claim (workers-comp.js, #822)
+    const workersComp = typeof module === "object" && module.exports ? require("./workers-comp") : self.WorkersComp;
+    if (workersComp && caseData.workersComp && typeof caseData.workersComp === "object") workersComp.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Benefit overpayment appeal and collection windows (overpayment.js, #828)
+    const overpayment = typeof module === "object" && module.exports ? require("./overpayment") : self.Overpayment;
+    if (overpayment && caseData.overpayment && typeof caseData.overpayment === "object") overpayment.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Neighbor dispute reply and time limit (neighbor-dispute.js, #829)
+    const neighborDispute = typeof module === "object" && module.exports ? require("./neighbor-dispute") : self.NeighborDispute;
+    if (neighborDispute && caseData.neighborDispute && typeof caseData.neighborDispute === "object") neighborDispute.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Court fines and fees due dates and hearings (court-debt.js, #830)
+    const courtDebt = typeof module === "object" && module.exports ? require("./court-debt") : self.CourtDebt;
+    if (courtDebt && caseData.courtDebt && typeof caseData.courtDebt === "object") courtDebt.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Utility shutoff date and medical certificate delay (utility-shutoff.js, #831)
+    const utilityShutoff = typeof module === "object" && module.exports ? require("./utility-shutoff") : self.UtilityShutoff;
+    if (utilityShutoff && caseData.utilityShutoff && typeof caseData.utilityShutoff === "object") utilityShutoff.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Tow hearing window and lien sale (towed-car.js, #838)
+    const towedCar = typeof module === "object" && module.exports ? require("./towed-car") : self.TowedCar;
+    if (towedCar && caseData.towedCar && typeof caseData.towedCar === "object") towedCar.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Airline refund due date and bag claim window (airline-refund.js, #839)
+    const airlineRefund = typeof module === "object" && module.exports ? require("./airline-refund") : self.AirlineRefund;
+    if (airlineRefund && caseData.airlineRefund && typeof caseData.airlineRefund === "object") airlineRefund.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Student loan garnishment hearing window and lawsuit answer (student-loans.js, #836)
+    const studentLoans = typeof module === "object" && module.exports ? require("./student-loans") : self.StudentLoans;
+    if (studentLoans && caseData.studentLoans && typeof caseData.studentLoans === "object") studentLoans.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Special education evaluation, records, annual review and OCR window (special-education.js, #837)
+    const specialEducation = typeof module === "object" && module.exports ? require("./special-education") : self.SpecialEducation;
+    if (specialEducation && caseData.specialEducation && typeof caseData.specialEducation === "object") specialEducation.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Scam loss dispute windows (scam-loss.js, #845)
+    const scamLoss = typeof module === "object" && module.exports ? require("./scam-loss") : self.ScamLoss;
+    if (scamLoss && caseData.scamLoss && typeof caseData.scamLoss === "object") scamLoss.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Fair housing windows and accommodation follow-ups (fair-housing.js, #844)
+    const fairHousing = typeof module === "object" && module.exports ? require("./fair-housing") : self.FairHousing;
+    if (fairHousing && caseData.fairHousing && typeof caseData.fairHousing === "object") fairHousing.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Nursing home records and discharge appeal (nursing-home.js, #846)
+    const nursingHome = typeof module === "object" && module.exports ? require("./nursing-home") : self.NursingHome;
+    if (nursingHome && caseData.nursingHome && typeof caseData.nursingHome === "object") nursingHome.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Takedown follow-ups (content-takedown.js, #847)
+    const contentTakedown = typeof module === "object" && module.exports ? require("./content-takedown") : self.ContentTakedown;
+    if (contentTakedown && caseData.contentTakedown && typeof caseData.contentTakedown === "object") contentTakedown.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Mortgage servicing dates (foreclosure.js, #852)
+    const foreclosure = typeof module === "object" && module.exports ? require("./foreclosure") : self.Foreclosure;
+    if (foreclosure && caseData.foreclosure && typeof caseData.foreclosure === "object") foreclosure.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Traffic ticket dates (traffic-ticket.js, #854)
+    const traffic = typeof module === "object" && module.exports ? require("./traffic-ticket") : self.TrafficTicket;
+    if (traffic && caseData.trafficTicket && typeof caseData.trafficTicket === "object") traffic.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Car accident dates (car-accident.js, #855)
+    const carAccident = typeof module === "object" && module.exports ? require("./car-accident") : self.CarAccident;
+    if (carAccident && caseData.carAccident && typeof caseData.carAccident === "object") carAccident.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Health plan appeal dates (health-appeal.js, #860)
+    const healthAppeal = typeof module === "object" && module.exports ? require("./health-appeal") : self.HealthAppeal;
+    if (healthAppeal && caseData.healthAppeal && typeof caseData.healthAppeal === "object") healthAppeal.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // School discipline dates (school-discipline.js, #861)
+    const schoolDiscipline = typeof module === "object" && module.exports ? require("./school-discipline") : self.SchoolDiscipline;
+    if (schoolDiscipline && caseData.schoolDiscipline && typeof caseData.schoolDiscipline === "object") schoolDiscipline.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Elder exploitation follow-ups (elder-exploitation.js, #862)
+    const elderExploitation = typeof module === "object" && module.exports ? require("./elder-exploitation") : self.ElderExploitation;
+    if (elderExploitation && caseData.elderExploitation && typeof caseData.elderExploitation === "object") elderExploitation.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // Product warranty dates (product-warranty.js, #863)
+    const productWarranty = typeof module === "object" && module.exports ? require("./product-warranty") : self.ProductWarranty;
+    if (productWarranty && caseData.productWarranty && typeof caseData.productWarranty === "object") productWarranty.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

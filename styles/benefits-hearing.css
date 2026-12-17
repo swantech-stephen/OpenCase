@@ -1,0 +1,25 @@
+/* Contractor dispute (#798) */
+.benefits-hearing .bh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.benefits-hearing .bh-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.benefits-hearing .bh-wide { grid-column: span 2; }
+.benefits-hearing .bh-check { flex-direction: row !important; align-items: center; }
+.benefits-hearing .bh-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.benefits-hearing .bh-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.benefits-hearing .bh-list { margin: 0; padding-left: 1.1rem; }
+.benefits-hearing .bh-list li { margin: 0.2rem 0; }
+.benefits-hearing .bh-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.benefits-hearing .bh-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.benefits-hearing .bh-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .benefits-hearing .bh-wide { grid-column: auto; } }
+.benefits-hearing .bh-meta { color: var(--text-muted); font-size: 0.9em; }
+.benefits-hearing .bh-item { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.benefits-hearing .bh-item label { display: flex; flex-direction: column; font-size: 0.85em; }
+.benefits-hearing .bh-item { flex-direction: column; align-items: stretch; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.benefits-hearing .bh-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: end; }
+.benefits-hearing .bh-note { margin: 0.25rem 0 0; font-size: 0.9em; }
+.benefits-hearing .bh-actions label { display: flex; flex-direction: column; }
+.benefits-hearing .bh-meta { color: var(--text-muted); font-size: 0.9em; }
+.benefits-hearing .bh-check { flex-direction: row !important; align-items: center; gap: 0.35rem; }
+.benefits-hearing .bh-add .btn-small { margin: 0.15rem 0.25rem 0 0; }
+.benefits-hearing .bh-proof { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.2rem 0; }
+.benefits-hearing .bh-proof .bh-check { display: flex; font-size: 1em; }

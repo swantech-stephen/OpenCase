@@ -1,0 +1,20 @@
+/* Contractor dispute (#798) */
+.record-restriction .rr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.record-restriction .rr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.record-restriction .rr-wide { grid-column: span 2; }
+.record-restriction .rr-check { flex-direction: row !important; align-items: center; }
+.record-restriction .rr-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.record-restriction .rr-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.record-restriction .rr-list { margin: 0; padding-left: 1.1rem; }
+.record-restriction .rr-list li { margin: 0.2rem 0; }
+.record-restriction .rr-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.record-restriction .rr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.record-restriction .rr-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .record-restriction .rr-wide { grid-column: auto; } }
+.record-restriction .rr-meta { color: var(--text-muted); font-size: 0.9em; }
+.record-restriction .rr-item { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.record-restriction .rr-item label { display: flex; flex-direction: column; font-size: 0.85em; }
+.record-restriction .rr-item { flex-direction: column; align-items: stretch; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.record-restriction .rr-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: end; }
+.record-restriction .rr-note { margin: 0.25rem 0 0; font-size: 0.9em; }
+.record-restriction .rr-actions label { display: flex; flex-direction: column; }
