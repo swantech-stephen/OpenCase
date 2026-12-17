@@ -94,7 +94,8 @@ window.ingestDiscoveryDoc = async function ingestDiscoveryDoc(index) {
       servedBy: kept.servedBy,
       servedOn: DiscoveryResponse.parseDate(kept.servedOn),
       newId: newDiscoveryId,
-      docLabel: doc.id || ""
+      docLabel: doc.id || "",
+      respondedOn: result.isResponse ? DiscoveryIngest.servedDate(pages) : ""
     });
     if (outcome.added || outcome.updated) {
       doc.ingestedAt = new Date().toISOString();

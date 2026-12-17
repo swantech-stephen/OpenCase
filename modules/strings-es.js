@@ -167,6 +167,8 @@
     "Straighten": "Enderezar",
     "Crop to the page": "Recortar a la página",
     "Count interrogatories": "Contar interrogatorios",
+    "Late responses: waived objections": "Respuestas tardías: objeciones renunciadas",
+    "Their response was served": "Su respuesta se notificó el",
     "Copy objection": "Copiar objeción",
     "Use the rule": "Usar la regla",
     "My filings library": "Mi biblioteca de escritos",

@@ -14,6 +14,9 @@
 //   Deficiencies.deficient(caseData, opts)   ->  (opts.readOnly: never adds ids to the case) rows whose status (the user's, else the automatic one) is a deficiency
 //   Deficiencies.ruleFor(jurisdictionId)     ->  { compel, evasive, conference } citations
 //   Deficiencies.problemText(row)            ->  one sentence on what's wrong, for the letter and the motion
+//   Deficiencies.late(caseData, { law })      ->  (#645) rows whose response was served after it was due:
+//                                               [{ ...row, late: { respondedOn, due, daysLate, objections, extended, rule, text } }]
+//   Deficiencies.setRespondedOn(caseData, key, date) -> the date their response was served (item.respondedOn), "" clears it
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.Deficiencies = factory();
@@ -39,6 +42,22 @@
     US: { compel: "Fed. R. Civ. P. 37(a)", evasive: "Fed. R. Civ. P. 37(a)(4)", conference: "Fed. R. Civ. P. 37(a)(1)" },
     GA: { compel: "O.C.G.A. § 9-11-37(a)", evasive: "O.C.G.A. § 9-11-37(a)(3)", conference: "Uniform Superior Court Rule 6.4(B)" }
   };
+  // A late response (#645). Objections in an untimely answer can be waived, and an unanswered request for admission
+  // can stand admitted. Courts can excuse lateness for good cause, so the app says "may", never "is".
+  const LATE_RULES = {
+    US: {
+      interrogatories: { rule: "Fed. R. Civ. P. 33(b)(4)", text: "Any ground for objection not stated in a timely objection is waived unless the court, for good cause, excuses the failure." },
+      documentRequests: { rule: "Fed. R. Civ. P. 34(b)(2); 37(d)(2)", text: "Many courts treat objections served after the response deadline as waived, and a failure to respond is not excused because the request was objectionable." },
+      admissions: { rule: "Fed. R. Civ. P. 36(a)(3)", text: "A matter is admitted unless a written answer or objection is served within the time allowed; the court can permit withdrawal under Rule 36(b)." }
+    },
+    GA: {
+      interrogatories: { rule: "O.C.G.A. § 9-11-37(d)", text: "A failure to respond may not be excused on the ground that the discovery was objectionable unless a protective order was sought." },
+      documentRequests: { rule: "O.C.G.A. § 9-11-37(d)", text: "A failure to respond may not be excused on the ground that the discovery was objectionable unless a protective order was sought." },
+      admissions: { rule: "O.C.G.A. § 9-11-36(a)(2)", text: "A matter is admitted unless a written answer or objection is served within the time allowed; the court can permit withdrawal under § 9-11-36(b)." }
+    }
+  };
+  const lateRuleFor = (law, kind) => (LATE_RULES[str(law).toUpperCase()] || LATE_RULES.US)[kind] || { rule: "", text: "" };
+
   const ruleFor = id => RULES[str(id).toUpperCase()] || { compel: "", evasive: "", conference: "" };
 
   const WAIVER = /\b(?:subject to|without waiving|notwithstanding)\b/i;
@@ -89,7 +108,8 @@
         key: r.key, kind: r.kind, label: r.label.replace(/^Our /, ""), number: r.number, text: r.text,
         response: str(item.response).trim(), responseStatus: st,
         status: d ? d.status : a.status, decided: !!d, auto: a, suggestion: s, note: d ? str(d.note) : "",
-        due: deadline && deadline.due ? deadline.due : ""
+        due: deadline && deadline.due ? deadline.due : "",
+        respondedOn: R.parseDate(item.respondedOn) || "", extended: !!(deadline && deadline.extended)
       };
     });
   }
@@ -138,7 +158,29 @@
     return `${base}${why && !base.includes(why) ? ` ${why.replace(/\s+$/, "")}${/[.!?]$/.test(why.trim()) ? "" : "."}` : ""}`.trim();
   }
 
+  /** Rows whose response was served after its due date, with what that may mean under the court's rules */
+  function late(caseData, { law = "US", today, readOnly = false } = {}) {
+    const R = resp();
+    return rows(caseData, { today, readOnly }).filter(r => r.respondedOn && r.due && r.respondedOn > r.due).map(r => {
+      const lr = lateRuleFor(law, r.kind);
+      const objections = OBJECTS.test(r.response);
+      const daysLate = R.daysBetween(r.due, r.respondedOn);
+      const head = `Their response was served ${R.formatDate(r.respondedOn)}, ${daysLate} day${daysLate === 1 ? "" : "s"} after it was due (${R.formatDate(r.due)}${r.extended ? ", as extended" : ""}).`;
+      const tail = r.kind === "admissions" ? " The matter may stand admitted." : objections ? " Its objections may have been waived." : "";
+      return { ...r, late: { respondedOn: r.respondedOn, due: r.due, daysLate, objections, extended: r.extended, rule: lr.rule, ruleText: lr.text, text: `${head}${tail}` } };
+    });
+  }
+
+  function setRespondedOn(caseData, key, date) {
+    const item = itemOf(caseData, key);
+    if (!item) return false;
+    const d = resp().parseDate(date);
+    if (!d) { delete item.respondedOn; return true; }
+    item.respondedOn = d;
+    return true;
+  }
+
   const kindName = kind => KIND_NAMES[kind] || "Request";
 
-  return { STATUSES, DEFICIENT, KIND_NAMES, auto, rows, set, suggest, accept, dismiss, deficient, ruleFor, problemText, kindName };
+  return { STATUSES, DEFICIENT, KIND_NAMES, auto, rows, set, suggest, accept, dismiss, deficient, ruleFor, problemText, kindName, late, setRespondedOn, lateRuleFor };
 });
