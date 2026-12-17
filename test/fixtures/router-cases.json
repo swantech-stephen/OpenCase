@@ -172,5 +172,6 @@
   {"text": "my lawyer is withdrawing and I'll represent myself now", "tools": ["draft_counsel_notice"]},
   {"text": "which drafts use this fact, what would change if this fact is wrong", "tools": ["fact_usage"]},
   {"text": "they garnished my bank account and froze my social security", "tools": ["garnishment_exemptions"]},
-  {"text": "I can't afford a lawyer, can the judge appoint one for me?", "tools": ["request_counsel"]}
+  {"text": "I can't afford a lawyer, can the judge appoint one for me?", "tools": ["request_counsel"]},
+  {"text": "their reply brief brought up a brand new argument, can I file a sur-reply?", "tools": ["sur_reply"]}
 ]
