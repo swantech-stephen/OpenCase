@@ -1,0 +1,11 @@
+/* Record cite check (#605) */
+.record-cite-results { max-width: 720px; }
+.record-cite-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
+.record-cite { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.record-cite-verdict { font-weight: 600; font-size: 0.85rem; }
+.record-cite.is-supported .record-cite-verdict { color: var(--success); }
+.record-cite.is-partly .record-cite-verdict, .record-cite.is-unverified .record-cite-verdict, .record-cite.is-no_text .record-cite-verdict { color: var(--warning); }
+.record-cite.is-not_supported, .record-cite.is-bad_cite { border-color: var(--danger); }
+.record-cite.is-not_supported .record-cite-verdict, .record-cite.is-bad_cite .record-cite-verdict { color: var(--danger); }
+.record-cite blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--border-strong); font-style: italic; }
+@media (max-width: 600px) { .record-cite { grid-template-columns: 1fr; } }

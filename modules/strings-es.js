@@ -1539,7 +1539,13 @@
     "Tables": "Tablas",
     "Table of contents and table of authorities, with page numbers": "Índice y tabla de autoridades, con números de página",
     "Table of authorities and contents": "Tabla de autoridades e índice",
-    "Lists every case, statute and rule a brief cites with the pages it's cited on, and its headings, and puts both tables at the top of the brief.": "Enumera cada caso, ley y regla que cita un escrito con las páginas donde se cita, y sus títulos, y pone ambas tablas al principio del escrito."
+    "Lists every case, statute and rule a brief cites with the pages it's cited on, and its headings, and puts both tables at the top of the brief.": "Enumera cada caso, ley y regla que cita un escrito con las páginas donde se cita, y sus títulos, y pone ambas tablas al principio del escrito.",
+    "Check record cites": "Revisar citas al expediente",
+    "Does each exhibit page cited say what the sentence claims?": "¿Dice cada página de prueba citada lo que afirma la oración?",
+    "Check my brief's record cites": "Revisar las citas al expediente de mi escrito",
+    "Reads each exhibit page the draft cites and says whether it says what the sentence claims, with a quote from the page, and flags cites to pages that don't exist.": "Lee cada página de prueba que cita el borrador y dice si dice lo que afirma la oración, con una cita de la página, y señala citas a páginas que no existen.",
+    "Record cite check": "Revisión de citas al expediente",
+    "Select in draft": "Seleccionar en el borrador"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
