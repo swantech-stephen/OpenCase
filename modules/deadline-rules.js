@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Car dealer problems: title follow-up, Odometer Act limit and the demand (car-dealer.js)
+    const carDealer = typeof module === "object" && module.exports ? require("./car-dealer") : self.CarDealer;
+    if (carDealer && caseData.carDealer && typeof caseData.carDealer === "object") carDealer.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Class action settlements: claim, opt-out and objection deadlines and the hearing (class-settlements.js, #901)
     const classSettlements = typeof module === "object" && module.exports ? require("./class-settlements") : self.ClassSettlements;
     if (classSettlements && Array.isArray(caseData.classSettlements)) classSettlements.deadlineEntries(caseData, { today }).forEach(e => push(e));
