@@ -405,6 +405,10 @@
     const contactChange = typeof module === "object" && module.exports ? require("./contact-change") : self.ContactChange;
     if (contactChange && Array.isArray(caseData.contactChanges) && caseData.contactChanges.length) contactChange.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The job discrimination charge and the right-to-sue notice (agency-charge.js, #780)
+    const agencyCharge = typeof module === "object" && module.exports ? require("./agency-charge") : self.AgencyCharge;
+    if (agencyCharge && caseData.agencyCharge && typeof caseData.agencyCharge === "object") agencyCharge.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

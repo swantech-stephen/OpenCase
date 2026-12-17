@@ -1,0 +1,17 @@
+/* Job discrimination: the agency charge (#780) */
+.agency-charge { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
+.agency-charge .ac-h { margin: 6px 0 0; font-size: 1rem; color: var(--text); }
+.agency-charge .ac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: end; }
+.agency-charge .ac-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.agency-charge .ac-grid .ac-check { flex-direction: row; align-items: center; gap: 6px; grid-column: 1 / -1; }
+.agency-charge .ac-wide { grid-column: span 2; }
+.agency-charge .ac-bases { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; font-size: 0.9rem; }
+.agency-charge .ac-acts, .agency-charge .ac-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.agency-charge .ac-acts li { padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.agency-charge .ac-acts li.is-late { border-color: var(--danger, #b42318); }
+.agency-charge .ac-last { margin-left: auto; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.agency-charge .ac-acts li.is-late .ac-last { color: var(--danger, #b42318); }
+.agency-charge .ac-steps .is-done { color: var(--success, #157f3d); }
+.agency-charge .ac-warn p { margin: 4px 0; padding: 6px 8px; border-left: 3px solid var(--warning, #b54708); background: var(--surface); }
+.agency-charge .ac-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) { .agency-charge .ac-wide { grid-column: auto; } }
