@@ -1,0 +1,17 @@
+/* Unpaid wages and overtime (#781) */
+.wage-claim { display: flex; flex-direction: column; gap: 10px; max-width: 820px; }
+.wage-claim .wc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: end; }
+.wage-claim .wc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.wage-claim .wc-grid .wc-check { flex-direction: row; align-items: center; gap: 6px; grid-column: 1 / -1; }
+.wage-claim .wc-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.wage-claim .wc-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.wage-claim .wc-table th, .wage-claim .wc-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.wage-claim .wc-table th:first-child, .wage-claim .wc-table td:first-child { text-align: left; }
+.wage-claim .wc-table tr.is-out td { color: var(--text-muted, var(--text)); text-decoration: line-through; }
+.wage-claim .wc-total { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.wage-claim .wc-total div { display: flex; flex-direction: column; padding: 8px 10px; border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); background: var(--surface); }
+.wage-claim .wc-total span { font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.wage-claim .wc-total strong { font-size: 1.15rem; }
+.wage-claim .wc-warn p { margin: 4px 0; padding: 6px 8px; border-left: 3px solid var(--warning, #b54708); background: var(--surface); }
+.wage-claim .wc-paste textarea { width: 100%; margin: 4px 0; }
+.wage-claim .wc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
