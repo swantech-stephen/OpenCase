@@ -231,5 +231,6 @@
   {"text": "social security says I was overpaid and wants me to pay it back", "tools": ["overpayment"]},
   {"text": "my neighbor's tree fell on my fence and they won't pay for it", "tools": ["neighbor_dispute"]},
   {"text": "my license got suspended because I can't pay my traffic tickets", "tools": ["court_debt"]},
-  {"text": "the power company says they will shut off my electricity next week", "tools": ["utility_shutoff"]}
+  {"text": "the power company says they will shut off my electricity next week", "tools": ["utility_shutoff"]},
+  {"text": "my car got towed from my apartment parking lot and they want $400", "tools": ["towed_car"]}
 ]

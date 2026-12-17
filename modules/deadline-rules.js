@@ -505,6 +505,10 @@
     const utilityShutoff = typeof module === "object" && module.exports ? require("./utility-shutoff") : self.UtilityShutoff;
     if (utilityShutoff && caseData.utilityShutoff && typeof caseData.utilityShutoff === "object") utilityShutoff.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Tow hearing window and lien sale (towed-car.js, #838)
+    const towedCar = typeof module === "object" && module.exports ? require("./towed-car") : self.TowedCar;
+    if (towedCar && caseData.towedCar && typeof caseData.towedCar === "object") towedCar.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
