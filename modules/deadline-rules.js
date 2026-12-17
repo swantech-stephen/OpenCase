@@ -461,6 +461,10 @@
     const idTheft = typeof module === "object" && module.exports ? require("./identity-theft") : self.IdentityTheft;
     if (idTheft && caseData.identityTheft && typeof caseData.identityTheft === "object") idTheft.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Social Security disability appeals and the hearing evidence deadline (disability-appeal.js, #813)
+    const ssa = typeof module === "object" && module.exports ? require("./disability-appeal") : self.DisabilityAppeal;
+    if (ssa && caseData.disabilityAppeal && typeof caseData.disabilityAppeal === "object") ssa.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

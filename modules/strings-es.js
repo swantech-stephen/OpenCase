@@ -365,6 +365,8 @@
     "Restrict, seal or expunge an arrest or conviction": "Restringir, sellar o borrar un arresto o una condena",
     "Identity theft": "Robo de identidad",
     "Reports, freezes, bureau blocks and disputes for accounts opened in your name": "Denuncias, congelamientos, bloqueos y disputas por cuentas abiertas a su nombre",
+    "Disability appeal": "Apelación por discapacidad",
+    "A denied SSDI or SSI claim: appeal deadlines, medical records and the hearing": "Un reclamo de SSDI o SSI negado: plazos de apelación, expedientes médicos y la audiencia",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
