@@ -429,6 +429,10 @@
     const medBills = typeof module === "object" && module.exports ? require("./medical-bills") : self.MedicalBills;
     if (medBills && caseData.medicalBills && typeof caseData.medicalBills === "object") medBills.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // A contractor's time to answer the demand letter (contractor-dispute.js, #798)
+    const contractor = typeof module === "object" && module.exports ? require("./contractor-dispute") : self.ContractorDispute;
+    if (contractor && caseData.contractorDispute && typeof caseData.contractorDispute === "object") contractor.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
