@@ -1276,6 +1276,8 @@
     "No transcript orders yet.": "Todavía no hay pedidos de transcripción.",
     "Protective order": "Orden de protección",
     "Confidentiality order, designations, filing under seal": "Orden de confidencialidad, designaciones, presentación bajo sello",
+    "File under seal or redacted": "Presentar bajo sello o con datos tachados",
+    "Private exhibits, the motion to seal, and its ruling": "Pruebas privadas, la moción para sellar y su resolución",
     "Draft a stipulated order": "Redactar una orden acordada",
     "Draft the order": "Redactar la orden",
     "Check their proposed order": "Revisar la orden que proponen",

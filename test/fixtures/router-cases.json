@@ -132,5 +132,6 @@
   {"text": "some scanned pages came out garbled, read them again", "tools": ["reread_pages"]},
   {"text": "do I have an old motion to compel from my last case I can reuse?", "tools": ["search_my_filings"]},
   {"text": "read my motion like a skeptical judge would before I file it", "tools": ["review_as_judge"]},
-  {"text": "their interrogatory answers aren't signed or verified under oath and have no certificate of service", "tools": ["check_their_signatures"]}
+  {"text": "their interrogatory answers aren't signed or verified under oath and have no certificate of service", "tools": ["check_their_signatures"]},
+  {"text": "I need to file my medical records under seal so they aren't public", "tools": ["check_sealing_needs", "draft_motion_to_seal"]}
 ]
