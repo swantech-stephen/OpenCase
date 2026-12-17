@@ -369,6 +369,8 @@
     "A denied SSDI or SSI claim: appeal deadlines, medical records and the hearing": "Un reclamo de SSDI o SSI negado: plazos de apelación, expedientes médicos y la audiencia",
     "Benefits fair hearing": "Audiencia imparcial de beneficios",
     "SNAP, Medicaid, TANF or housing help denied or cut: deadlines and the request": "SNAP, Medicaid, TANF o ayuda de vivienda negada o reducida: plazos y la solicitud",
+    "Name change": "Cambio de nombre",
+    "Change your or a child's name: steps, newspaper notice, agencies to update": "Cambie su nombre o el de un menor: pasos, aviso en el periódico, entidades que actualizar",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

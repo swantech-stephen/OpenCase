@@ -469,6 +469,10 @@
     const benefits = typeof module === "object" && module.exports ? require("./benefits-hearing") : self.BenefitsHearing;
     if (benefits && caseData.benefitsHearing && typeof caseData.benefitsHearing === "object") benefits.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Name change publication and hearing (name-change.js, #815)
+    const nameChange = typeof module === "object" && module.exports ? require("./name-change") : self.NameChange;
+    if (nameChange && caseData.nameChange && typeof caseData.nameChange === "object") nameChange.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
