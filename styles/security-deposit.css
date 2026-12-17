@@ -1,0 +1,19 @@
+/* Security deposit (#784) */
+.security-deposit { display: flex; flex-direction: column; gap: 10px; max-width: 800px; }
+.security-deposit .sd-h { margin: 6px 0 0; font-size: 1rem; }
+.security-deposit .sd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; align-items: end; }
+.security-deposit .sd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.security-deposit .sd-wide { grid-column: span 2; }
+.security-deposit .sd-due { margin: 0; padding: 6px 10px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.security-deposit .sd-due.is-late { border-color: var(--danger, #b42318); color: var(--danger, #b42318); }
+.security-deposit .sd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.security-deposit .sd-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.security-deposit .sd-list select, .security-deposit .sd-cite { width: auto; max-width: 200px; }
+.security-deposit .sd-what { flex: 1 1 160px; }
+.security-deposit .sd-total { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.security-deposit .sd-total div { display: flex; flex-direction: column; padding: 8px 10px; border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); background: var(--surface); }
+.security-deposit .sd-total span { font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.security-deposit .sd-total strong { font-size: 1.15rem; }
+.security-deposit .sd-warn p { margin: 4px 0; padding: 6px 8px; border-left: 3px solid var(--warning, #b54708); background: var(--surface); }
+.security-deposit .sd-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) { .security-deposit .sd-wide { grid-column: auto; } }

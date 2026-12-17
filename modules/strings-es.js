@@ -323,6 +323,8 @@
     "The EEOC or state agency charge, its deadline, and the 90 days after the right-to-sue notice": "La denuncia ante la EEOC o la agencia estatal, su plazo, y los 90 días después del aviso de derecho a demandar",
     "Unpaid wages and overtime": "Salarios y horas extra no pagados",
     "Log your weeks, figure the overtime and what you're owed, and draft a demand letter": "Anote sus semanas, calcule las horas extra y lo que le deben, y redacte una carta de reclamo",
+    "Security deposit": "Depósito de seguridad",
+    "Get your deposit back: the landlord's deadline, the charges you dispute, and a demand letter": "Recupere su depósito: el plazo del arrendador, los cargos que disputa y una carta de reclamo",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
