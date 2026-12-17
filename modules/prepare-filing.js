@@ -30,7 +30,7 @@ window.prepareFiling = async function prepareFiling() {
   const profile = FilingPackage.profileOf(caseData);
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const next = CalendarExport.events(caseData).find(e => e.date >= today);
-  const checks = FilingPackage.checks(text, { caseData, title });
+  const checks = FilingPackage.checks(text, { caseData, title, draft });
   const e = s => String(s ?? "").replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const box = document.createElement("div");
