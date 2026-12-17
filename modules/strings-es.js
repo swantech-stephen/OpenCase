@@ -1545,7 +1545,20 @@
     "Check my brief's record cites": "Revisar las citas al expediente de mi escrito",
     "Reads each exhibit page the draft cites and says whether it says what the sentence claims, with a quote from the page, and flags cites to pages that don't exist.": "Lee cada página de prueba que cita el borrador y dice si dice lo que afirma la oración, con una cita de la página, y señala citas a páginas que no existen.",
     "Record cite check": "Revisión de citas al expediente",
-    "Select in draft": "Seleccionar en el borrador"
+    "Select in draft": "Seleccionar en el borrador",
+    "Sources:": "Fuentes:",
+    "{n} of {m} facts cite a document or an admission": "{n} de {m} hechos citan un documento o una admisión",
+    "{n} of {m} fact cites a document or an admission": "{n} de {m} hecho cita un documento o una admisión",
+    "{n} your testimony": "{n} su testimonio",
+    "{n} only in a pleading": "{n} solo en un escrito de alegatos",
+    "{n} with no source": "{n} sin fuente",
+    "{n} no source found": "{n} sin fuente encontrada",
+    "Find sources ({n})": "Buscar fuentes ({n})",
+    "Find source": "Buscar fuente",
+    "Subagents look through the case's documents for each fact's source, for you to accept": "Los subagentes buscan en los documentos del caso la fuente de cada hecho, para que usted la acepte",
+    "Source: waiting for a free subagent…": "Fuente: esperando un subagente libre…",
+    "No source found:": "No se encontró fuente:",
+    "Couldn't look for a source:": "No se pudo buscar una fuente:"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
