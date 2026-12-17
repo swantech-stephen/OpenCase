@@ -626,6 +626,9 @@
     // Severance agreement: OWBPA time to consider and to revoke (severance.js)
     const severance = typeof module === "object" && module.exports ? require("./severance") : self.Severance;
     if (severance && caseData.severance && typeof caseData.severance === "object") severance.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Property tax appeal: the appeal period printed on the notice, and the hearing (property-tax.js)
+    const propertyTax = typeof module === "object" && module.exports ? require("./property-tax") : self.PropertyTax;
+    if (propertyTax && caseData.propertyTax && typeof caseData.propertyTax === "object") propertyTax.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Your health records: the 30-day answer date (one extension) and the OCR complaint window (health-records-access.js)
     const healthRecords = typeof module === "object" && module.exports ? require("./health-records-access") : self.HealthRecordsAccess;
     if (healthRecords && caseData.healthRecordsAccess && typeof caseData.healthRecordsAccess === "object") healthRecords.deadlineEntries(caseData, { today }).forEach(e => push(e));
