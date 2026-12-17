@@ -139,6 +139,7 @@
   {"text": "the hospital will not release my medical records for the lawsuit without a HIPAA authorization", "tools": ["prepare_medical_records_request"]},
   {"text": "the defendant subpoenaed my bank records and I want to quash the subpoena", "tools": ["review_their_subpoena"]},
   {"text": "do I have to demand a jury trial and what is the deadline after the answer", "tools": ["jury_demand"]},
+  {"text": "the defendant removed my case to federal court, can I get it remanded back to state court", "tools": ["check_removal"]},
   {"text": "we won and I want to ask for litigation expenses because they acted in bad faith", "tools": ["draft_fee_motion"]},
   {"text": "the defense wants me to go to an independent medical examination with their doctor", "tools": ["plan_medical_exam"]},
   {"text": "the court reporter sent my deposition transcript and I need to fix some lines on the errata sheet", "tools": ["prepare_errata"]},
