@@ -1,0 +1,12 @@
+/* A party died or can't act (#682) */
+.substitute-party .sp-event { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 8px 0; }
+.substitute-party .sp-event h4 { margin: 4px 0; }
+.substitute-party .sp-event h4 .muted { font-weight: normal; font-size: 0.9em; }
+.substitute-party .sp-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.substitute-party .sp-fields label { display: grid; gap: 4px; }
+.substitute-party .sp-add, .substitute-party .sp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+.substitute-party .sp-add input { flex: 1; min-width: 10em; }
+.substitute-party .sp-add select { width: auto; }
+.substitute-party .sp-due { font-weight: 600; }
+.substitute-party .sp-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+@media (max-width: 640px) { .substitute-party .sp-fields { grid-template-columns: 1fr; } }

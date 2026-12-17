@@ -223,6 +223,8 @@
     "Before you sue: notices and affidavits": "Antes de demandar: avisos y declaraciones juradas",
     "Ask the judge to step aside": "Pedir que el juez se aparte",
     "Move the case": "Trasladar el caso",
+    "A party died or can't act": "Una parte falleció o no puede actuar",
+    "Substituting a representative, the 90-day clock, or a next friend for a minor": "Sustituir a un representante, el plazo de 90 días, o un representante (next friend) para un menor",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
