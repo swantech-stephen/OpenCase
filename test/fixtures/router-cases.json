@@ -212,5 +212,6 @@
   {"text": "which tool should I use for my kind of case", "tools": ["case_kind"]},
   {"text": "my ex keeps missing his weekends with our kids and I want a custody schedule", "tools": ["parenting_plan"]},
   {"text": "my new truck has been in the dealer's shop four times for the same transmission problem, is it a lemon", "tools": ["vehicle_claim"]},
-  {"text": "the hospital sent me a $9,000 bill and I think there are duplicate charges, can I get charity care", "tools": ["medical_bills"]}
+  {"text": "the hospital sent me a $9,000 bill and I think there are duplicate charges, can I get charity care", "tools": ["medical_bills"]},
+  {"text": "my contractor took a $6,000 deposit for the roof and walked off the job half done", "tools": ["contractor_dispute"]}
 ]
