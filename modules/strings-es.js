@@ -1525,7 +1525,11 @@
     "Sweep a long document": "Revisar un documento largo",
     "What to look for": "Qué buscar",
     "Sweep": "Revisar",
-    "Add to chronology": "Agregar a la cronología"
+    "Add to chronology": "Agregar a la cronología",
+    "Exhibit concordance": "Concordancia de pruebas",
+    "Every number each document goes by: theirs, ours, Bates, trial": "Todos los números de cada documento: suyos, nuestros, Bates, juicio",
+    "Make printable copy": "Hacer copia para imprimir",
+    "What is their Exhibit B?": "¿Cuál es su Prueba B?"
   };
   if (I18n) I18n.register("es", ES);
   return ES;

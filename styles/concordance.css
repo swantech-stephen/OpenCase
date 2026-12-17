@@ -1,0 +1,14 @@
+/* Exhibit concordance dialog (issue #596) */
+.concordance-find { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.concordance-find input { flex: 1; }
+.concordance-hit { padding: 6px 8px; margin-bottom: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.concordance-rows { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow: auto; }
+.concordance-row { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.concordance-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.concordance-chip { font-size: 0.85em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.concordance-chip.trial { font-weight: 600; }
+.concordance-chip.theirs { border-style: dashed; }
+.concordance-desc { flex-basis: 100%; }
+.concordance-aliases { margin: 4px 0; padding-left: 18px; }
+.concordance-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.concordance-add input { flex: 1 1 140px; min-width: 0; }
