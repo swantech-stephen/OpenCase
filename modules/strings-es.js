@@ -235,6 +235,8 @@
     "Intervene when a case affects your interest: as of right or by permission": "Intervenir cuando un caso afecta su interés: por derecho o con permiso",
     "Enforce a settlement": "Hacer cumplir un acuerdo",
     "They agreed to settle but won't pay or follow through: demand letter and motion": "Aceptaron conciliar pero no pagan ni cumplen: carta de reclamación y moción",
+    "Too vague to answer": "Demasiado vago para contestar",
+    "Ask the court to make the other side clarify a vague complaint before you answer": "Pida al tribunal que la otra parte aclare una demanda vaga antes de contestar",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
