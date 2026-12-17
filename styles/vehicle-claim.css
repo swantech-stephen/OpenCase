@@ -1,0 +1,18 @@
+/* Vehicle repairs and lemon law (#793) */
+.vehicle-claim .vc-h { margin: 16px 0 6px; font-size: 1rem; }
+.vehicle-claim .vc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; }
+.vehicle-claim .vc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.vehicle-claim .vc-grid label.vc-check { flex-direction: row; align-items: center; }
+.vehicle-claim .vc-wide { grid-column: span 2; }
+.vehicle-claim .vc-add { margin-top: 6px; padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.vehicle-claim .vc-table-wrap { overflow-x: auto; }
+.vehicle-claim .vc-visits { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.vehicle-claim .vc-visits th, .vehicle-claim .vc-visits td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+.vehicle-claim .vc-safety { font-size: 0.8em; padding: 0 6px; border-radius: var(--radius); background: color-mix(in srgb, #b91c1c 18%, transparent); }
+.vehicle-claim .vc-missing { color: var(--text-muted, #6b7280); font-style: italic; }
+.vehicle-claim .vc-met p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid #15803d; background: var(--surface); }
+.vehicle-claim .vc-warn p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid #d97706; background: var(--surface); }
+.vehicle-claim .vc-actions { margin-top: 12px; }
+@media (max-width: 600px) { .vehicle-claim .vc-wide { grid-column: auto; } }
+.vehicle-claim .vc-visits td:nth-child(-n+4), .vehicle-claim .vc-visits td:nth-child(n+7), .vehicle-claim .vc-visits th { white-space: nowrap; }
+.vehicle-claim .vc-visits td:nth-child(5), .vehicle-claim .vc-visits td:nth-child(6) { min-width: 6em; }

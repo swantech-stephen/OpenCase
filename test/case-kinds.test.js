@@ -39,3 +39,9 @@ test("every open function exists in a module", () => {
   const src = fs.readdirSync(dir).filter(f => f.startsWith("open-")).map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
   CaseKinds.list().forEach(k => assert.ok(src.includes(`window.${k.open} = `), k.open));
 });
+
+test("words match at the start of a word", () => {
+  assert.equal(CaseKinds.suggest({ counts: [{ title: "Breach of a credit card agreement" }] }).id, "debt");
+  assert.equal(CaseKinds.suggest({ counts: [{ title: "Breach of warranty on a car" }] }).id, "vehicle");
+  assert.equal(CaseKinds.suggest({ counts: [{ title: "Careless conduct" }] }), null);
+});

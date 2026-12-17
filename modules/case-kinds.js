@@ -14,6 +14,7 @@
     { id: "discrimination", label: "Job discrimination", detail: "A charge with the EEOC or a state agency.", tool: "Job discrimination charge", open: "openAgencyCharge", data: "agencyCharge", words: ["discriminat", "retaliat", "eeoc", "title vii", "harass", "ada ", "adea"] },
     { id: "credit", label: "Credit report error", detail: "A wrong item on a credit report.", tool: "Credit report dispute", open: "openCreditDispute", data: "creditDisputes", words: ["credit report", "fcra", "equifax", "experian", "transunion"] },
     { id: "insurance", label: "Insurance claim", detail: "A claim an insurer delayed, underpaid or denied.", tool: "Insurance claim", open: "openInsuranceClaim", data: "insuranceClaim", words: ["insurance", "insurer", "adjuster", "bad faith", "policy"] },
+    { id: "vehicle", label: "Car with repeat repairs", detail: "A vehicle that keeps going back to the shop (lemon law).", tool: "Vehicle repairs and lemon law", open: "openVehicleClaim", data: "vehicleClaim", words: ["lemon", "vehicle", "dealership", "repair order", "car"] },
     { id: "protection", label: "Protection order", detail: "A protective or restraining order.", tool: "Protection order", open: "openCivilProtection", data: "civilProtection", words: ["protective order", "restraining order", "stalking", "family violence", "protection order"] },
     { id: "custody", label: "Custody or parenting time", detail: "A parenting schedule, decisions and exchanges.", tool: "Parenting plan", open: "openParentingPlan", data: "parenting", words: ["custody", "parenting time", "visitation", "parenting plan"] },
     { id: "small-claims", label: "Small claims", detail: "A smaller money case in small claims or magistrate court.", tool: "Small claims", open: "openSmallClaims", data: "", words: ["small claims", "magistrate"] },
@@ -51,10 +52,12 @@
     if (c.caseInfo && c.caseInfo.smallClaims && c.caseInfo.smallClaims.on) return { id: "small-claims", reason: "The case is marked as small claims." };
     const text = caseText(c);
     if (!text.trim()) return null;
+    // A word matches at the start of a word ("discriminat" finds "discrimination"; "car" doesn't find "card")
+    const has = w => new RegExp(`\\b${w.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${/[a-z]$/.test(w.trim()) && w.trim().length <= 4 ? "s?\\b" : ""}`).test(text);
     let best = null;
     KINDS.forEach(k => {
-      const hits = k.words.filter(w => text.includes(w)).length;
-      if (hits && (!best || hits > best.hits)) best = { id: k.id, hits, word: k.words.find(w => text.includes(w)) };
+      const hits = k.words.filter(has).length;
+      if (hits && (!best || hits > best.hits)) best = { id: k.id, hits, word: k.words.find(has) };
     });
     return best ? { id: best.id, reason: `The case details mention "${best.word.trim()}".` } : null;
   }
