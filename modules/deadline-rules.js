@@ -640,6 +640,9 @@
     // Total-loss offer: deadlines (total-loss.js)
     const totalLossMod = typeof module === "object" && module.exports ? require("./total-loss") : self.TotalLoss;
     if (totalLossMod && caseData.totalLoss && typeof caseData.totalLoss === "object") totalLossMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Breaking a lease early: deadlines (lease-break.js)
+    const leaseBreakMod = typeof module === "object" && module.exports ? require("./lease-break") : self.LeaseBreak;
+    if (leaseBreakMod && caseData.leaseBreak && typeof caseData.leaseBreak === "object") leaseBreakMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

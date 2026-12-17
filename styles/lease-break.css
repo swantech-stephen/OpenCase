@@ -1,0 +1,20 @@
+/* Breaking a lease early (#961) */
+.lease-break h4 { margin: 1rem 0 0.4rem; }
+.lease-break h4.lbk-first { margin-top: 0; }
+.lease-break .lbk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.lease-break .lbk-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.lease-break .lbk-grid label.lbk-wide { grid-column: span 2; }
+.lease-break .lbk-reasons { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.4rem; }
+.lease-break .lbk-reason { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); cursor: pointer; font-size: 0.9rem; }
+.lease-break .lbk-reason.lbk-on { border-color: var(--accent, var(--border-strong)); box-shadow: inset 3px 0 0 var(--accent, var(--border-strong)); }
+.lease-break .lbk-plain { margin: 0.6rem 0 0; font-size: 0.9rem; }
+.lease-break .lbk-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.lease-break .lbk-info { margin-top: 0.9rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.lease-break .lbk-info p { margin: 0.15rem 0; }
+.lease-break .lbk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.lease-break .lbk-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.lease-break .lbk-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.lease-break { container-type: inline-size; }
+@container (max-width: 520px) {
+  .lease-break .lbk-grid label.lbk-wide { grid-column: 1 / -1; }
+}
