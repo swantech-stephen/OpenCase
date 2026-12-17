@@ -1,0 +1,14 @@
+/* Medical records paperwork (HIPAA) panel under a subpoena (#646) */
+.sp-entry .mr-panel { margin-top: 6px; }
+.sp-entry .mr-panel > summary { list-style: none; display: inline-block; }
+.sp-entry .mr-panel > summary::-webkit-details-marker { display: none; }
+.sp-entry .mr-body { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2, var(--surface)); }
+.sp-entry .mr-status { margin: 0 0 8px; font-weight: 600; }
+.sp-entry .mr-status.mr-ready, .sp-entry .mr-status.mr-received, .sp-entry .mr-status.mr-sent { color: var(--success, var(--text)); }
+.sp-entry .mr-status.mr-objected { color: var(--danger, var(--text)); }
+.sp-entry .mr-routes { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.sp-entry .mr-routes legend { font-weight: 600; margin-bottom: 4px; }
+.sp-entry .mr-route { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.sp-entry .mr-route small { color: var(--text-muted, var(--text)); }
+.sp-entry .mr-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.sp-entry .mr-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 0.9em; }

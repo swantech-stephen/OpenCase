@@ -304,6 +304,10 @@
       description: "Finds their discovery responses that came in after the due date and what that may mean: objections possibly waived, requests for admission possibly admitted.",
       prompt: "Use check_late_responses to find which of their discovery responses were served late. For any response without a served date, ask me when it was served. Ask whether I agreed to any extension before calling one late. Then explain what lateness may mean for each, with the rule, and ask whether to put it in the deficiency letter. This is information, not legal advice." },
 
+    { id: "medical-records", group: "Discovery", label: "Subpoena medical records (HIPAA)", tools: ["prepare_medical_records_request", "list_subpoenas"],
+      description: "For a subpoena to a hospital, doctor or pharmacy: picks the HIPAA route, tracks the patient's time to object or the protective order, and drafts the papers.",
+      prompt: "Use prepare_medical_records_request to list the subpoenas to health providers. Ask whose records they are and whether that person will sign an authorization. Explain the three routes and help me choose. Record the patient, the dates and any notice, tell me when the subpoena can be sent, and draft the papers when I'm ready. Drafts only; this is information, not legal advice." },
+
     // Producing documents
     { id: "page-watch", group: "Producing documents", label: "Watch web pages", tools: ["watch_web_page"],
       description: "Watches posts and profiles on a schedule; keeps each changed version with what changed, and notes when a page is taken down.",
