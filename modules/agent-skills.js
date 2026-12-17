@@ -78,6 +78,9 @@
       description: "When you're the defendant: claims of your own your facts may support (counterclaims), what each needs proven, and whether they must be raised with the answer.",
       prompt: "I'm the defendant. Which counterclaims might my facts support against the plaintiff, what would each need proven, and when do I have to raise them? Use suggest_counterclaims." },
 
+    { id: "default-damages", group: "Review the case", label: "Prove damages after a default", tools: ["default_damages"],
+      description: "After a default, lists each damages item with the exhibit or witness behind it, flags what's unproved, tracks the hearing and notice, and drafts the declaration, exhibit list and proposed default judgment.",
+      prompt: "Use default_damages to show each damages item and its proof. Ask whether the amount is a fixed sum (a contract, invoice or account) or needs a hearing, and whether they appeared in the case. For each item with no exhibit, ask who can testify to it. Give me the hearing date and notice steps, then draft the declaration, exhibit list and proposed judgment when I'm ready. Drafts only; this is information, not legal advice." },
     { id: "default", group: "Review the case", label: "They never answered", tools: ["default_judgment"],
       description: "Checks whether the answer deadline passed with no answer, and walks through entry of default, the military-service affidavit and the default judgment.",
       prompt: "Check whether the other side is in default with default_judgment: when their answer was due, whether it came, and the next default step with its rule. Tell me which draft to make and remind me to check the rules." },

@@ -1,0 +1,13 @@
+/* Prove damages after a default (#768) */
+.default-damages { display: grid; gap: 8px; max-width: 800px; }
+.default-damages label { display: grid; gap: 4px; }
+.default-damages .dd-check { display: flex; gap: 6px; align-items: center; grid-column: 1 / -1; }
+.default-damages .dd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.default-damages .dd-h { font-size: 0.95rem; margin: 6px 0 2px; }
+.default-damages .dd-table { width: 100%; border-collapse: collapse; }
+.default-damages .dd-table th, .default-damages .dd-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: middle; }
+.default-damages .dd-none td:first-child { border-left: 3px solid var(--danger, #b42318); }
+.default-damages .dd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.default-damages .dd-steps .is-done { color: var(--success, #067647); }
+.default-damages .dd-warn p { margin: 0 0 4px; padding: 6px 10px; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
+.default-damages .dd-actions { display: flex; gap: 8px; flex-wrap: wrap; }

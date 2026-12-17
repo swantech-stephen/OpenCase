@@ -386,6 +386,10 @@
     const inspect = typeof module === "object" && module.exports ? require("./entry-inspection") : self.EntryInspection;
     if (inspect && Array.isArray(caseData.inspections) && caseData.inspections.length) inspect.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // The damages hearing after a default and its notice (default-damages.js, #768)
+    const defDamages = typeof module === "object" && module.exports ? require("./default-damages") : self.DefaultDamages;
+    if (defDamages && caseData.defaultHearing && typeof caseData.defaultHearing === "object") defDamages.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
