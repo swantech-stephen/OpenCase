@@ -265,6 +265,8 @@
     "Protective order petition from your journal; hearing, service, hotlines": "Petición de orden de protección desde su diario; audiencia, notificación, líneas de ayuda",
     "Depose by video or phone": "Deposición por video o teléfono",
     "Terms, the stipulation or motion, and a checklist for the day": "Condiciones, la estipulación o moción, y una lista para el día",
+    "Need more discovery first": "Necesito más descubrimiento primero",
+    "Their summary judgment came too early: the facts you still need (Rule 56(d))": "Su juicio sumario llegó demasiado pronto: los hechos que aún necesita (Regla 56(d))",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

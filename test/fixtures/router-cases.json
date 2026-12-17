@@ -177,5 +177,6 @@
   {"text": "can I file as Jane Doe so my name isn't public?", "tools": ["pseudonym_motion"]},
   {"text": "they filed a motion to dismiss for lack of personal jurisdiction", "tools": ["rule_12_defenses"]},
   {"text": "my ex keeps threatening me, how do I get a restraining order?", "tools": ["protective_order_petition"]},
-  {"text": "can I take the deposition over zoom instead of in person?", "tools": ["remote_deposition"]}
+  {"text": "can I take the deposition over zoom instead of in person?", "tools": ["remote_deposition"]},
+  {"text": "they filed for summary judgment but they still haven't answered my interrogatories, I need more time for discovery", "tools": ["need_more_discovery"]}
 ]
