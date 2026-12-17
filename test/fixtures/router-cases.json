@@ -183,5 +183,6 @@
   {"text": "I won but the defendant moved to Florida, how do I make my judgment count there so I can garnish?", "tools": ["register_judgment"]},
   {"text": "their expert's opinion is junk science, can I get it thrown out before trial?", "tools": ["challenge_expert"]},
   {"text": "the judge sustained their hearsay objection and my witness never got to answer, how do I make sure that's on the record for appeal?", "tools": ["offer_of_proof"]},
-  {"text": "the plaintiff rested and never proved damages, can I ask the judge for a directed verdict?", "tools": ["judgment_as_matter_of_law"]}
+  {"text": "the plaintiff rested and never proved damages, can I ask the judge for a directed verdict?", "tools": ["judgment_as_matter_of_law"]},
+  {"text": "the judge refused my requested jury instruction and left out an element in the charge, how do I object for the appeal?", "tools": ["instruction_objections"]}
 ]
