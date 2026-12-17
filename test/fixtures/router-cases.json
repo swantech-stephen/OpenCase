@@ -277,5 +277,7 @@
   {"text": "my boss denied my FMLA medical leave for surgery and then fired me when I came back", "tools": ["medical_leave"]},
   {"text": "a month after I returned my rental car the company billed me for a dent plus loss of use and an admin fee", "tools": ["rental_car"]},
   {"text": "a subcontractor recorded a mechanics lien on my house even though I paid the general contractor in full", "tools": ["home_lien"]},
-  {"text": "my bank closed my account without saying why and still has my paycheck money", "tools": ["bank_freeze"]}
+  {"text": "my bank closed my account without saying why and still has my paycheck money", "tools": ["bank_freeze"]},
+  {"text": "a salesman came to my house and sold me a water filter yesterday, can I still cancel?", "tools": ["cooling_off"]},
+  {"text": "I signed a timeshare contract on vacation and want out", "tools": ["cooling_off"]}
 ]

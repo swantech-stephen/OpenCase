@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Cancel in the cooling-off period": "Cancelar en el periodo de reflexión",
+    "Three days to cancel a sale at home, a home loan or a timeshare: the deadline and the notice": "Tres días para cancelar una venta en casa, un préstamo sobre la vivienda o un tiempo compartido: el plazo y el aviso",
     "Bank froze or closed my account": "El banco congeló o cerró mi cuenta",
     "Get your money released and complain to the right regulator": "Recupere su dinero y presente una queja ante el regulador correcto",
     "Lien on my home": "Gravamen sobre mi casa",

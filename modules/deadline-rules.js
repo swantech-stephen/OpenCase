@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Cancel in the cooling-off period: the last day to cancel and the refund due date (cooling-off.js)
+    const coolingOff = typeof module === "object" && module.exports ? require("./cooling-off") : self.CoolingOff;
+    if (coolingOff && caseData.coolingOff && typeof caseData.coolingOff === "object") coolingOff.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Bank froze or closed my account: a follow-up reminder (bank-freeze.js)
     const bankFreeze = typeof module === "object" && module.exports ? require("./bank-freeze") : self.BankFreeze;
     if (bankFreeze && caseData.bankFreeze && typeof caseData.bankFreeze === "object") bankFreeze.deadlineEntries(caseData, { today }).forEach(e => push(e));
