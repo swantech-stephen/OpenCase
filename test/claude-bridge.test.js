@@ -123,3 +123,20 @@ test("the MCP script answers initialize and lists its status tool", async () => 
   const unknown = await MCP.handle({ jsonrpc: "2.0", id: 3, method: "nope" });
   assert.ok(unknown.error);
 });
+
+test("every plugin command names only tools that exist", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dir = path.join(__dirname, "..", "claude-code-plugin", "commands");
+  const mods = path.join(__dirname, "..", "modules");
+  const known = new Set(["opencase_status"]);
+  for (const f of fs.readdirSync(mods)) for (const m of fs.readFileSync(path.join(mods, f), "utf8").matchAll(/name: "([a-z_]+)"/g)) known.add(m[1]);
+  const files = fs.readdirSync(dir).filter(f => f.endsWith(".md"));
+  assert.ok(files.length >= 4);
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    assert.match(text, /^---\ndescription: .+\n/, f);
+    const named = [...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map(m => m[1]);
+    assert.ok(named.length, `${f} names no tools`);
+    for (const n of named) assert.ok(known.has(n), `${f}: ${n} isn't a tool`);
+  }
+});
