@@ -1,0 +1,14 @@
+/* Their subpoenas (#656) */
+.their-subpoenas .ts-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.their-subpoenas .ts-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+.their-subpoenas .ts-item h4 { margin: 0 0 4px; }
+.their-subpoenas .ts-meta { margin: 0 0 6px; color: var(--text); }
+.their-subpoenas .ts-items { margin: 0 0 6px; padding-left: 1.4em; }
+.their-subpoenas .ts-flags { border: 1px solid var(--border); border-radius: var(--radius); margin: 6px 0; padding: 6px 8px; display: grid; gap: 4px; }
+.their-subpoenas .ts-flags label { display: flex; gap: 6px; align-items: flex-start; }
+.their-subpoenas .ts-actions, .their-subpoenas .ts-produced { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.their-subpoenas .ts-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.their-subpoenas .ts-form [data-ts="recipient"], .their-subpoenas .ts-form textarea { grid-column: 1 / -1; }
+.their-subpoenas .ts-form label { display: grid; gap: 4px; }
+.their-subpoenas .ts-form [data-ts-add] { justify-self: start; }
+@media (max-width: 640px) { .their-subpoenas .ts-form { grid-template-columns: 1fr; } }

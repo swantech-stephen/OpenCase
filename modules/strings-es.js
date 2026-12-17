@@ -212,6 +212,8 @@
     "Many courts provide a Spanish interpreter for parties and witnesses when asked ahead of time. OpenCase drafts the request.": "Muchos tribunales proporcionan un intérprete de español a las partes y los testigos si se pide con anticipación. OpenCase redacta la solicitud.",
     "Draft the request": "Redactar la solicitud",
     "Records and testimony from people outside the case": "Registros y testimonios de personas ajenas al caso",
+    "Their subpoenas": "Sus citaciones (subpoenas)",
+    "They subpoenaed your bank, job or doctor: object or ask to quash": "Citaron a su banco, trabajo o médico: objete o pida anularla",
     "Deadlines": "Plazos",
     "Every due date, the rule behind it and how it was counted": "Cada fecha límite, la regla que la fija y cómo se contó",
     "Export deadlines to a calendar": "Exportar plazos a un calendario",
