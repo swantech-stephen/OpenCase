@@ -16,6 +16,13 @@ window.draftGarnishmentClaim = function draftGarnishmentClaim() {
   return { title: "Claim of exemption from garnishment" };
 };
 
+window.draftGarnishmentBankLetter = function draftGarnishmentBankLetter() {
+  const name = getDocumentContext?.().activeParty?.name || "";
+  createDraft("letter", "Letter to the bank about garnished funds", `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">${GarnishmentExemptions.bankLetterHtml(caseData, { name })}</div>`);
+  saveCaseState();
+  return { title: "Letter to the bank about garnished funds" };
+};
+
 window.renderGarnishmentExemptions = function renderGarnishmentExemptions(wrap) {
   const G = GarnishmentExemptions, v = G.state(caseData), o = geOpts();
   const date = (k, label) => `<label>${geEsc(label)} <input type="date" class="field-input" data-ge="${k}" value="${geEsc(v[k] || "")}"></label>`;
@@ -42,7 +49,7 @@ window.renderGarnishmentExemptions = function renderGarnishmentExemptions(wrap) 
     </div>
     <div class="ge-fields">${date("claimFiledOn", "Claim filed on")}${date("hearingOn", "Hearing on")}</div>
     ${G.warnings(caseData, o).map(t => `<p class="field-hint ge-warn">${geEsc(t)}</p>`).join("")}
-    <div class="ge-actions"><button type="button" class="btn btn-primary" data-ge-draft>Draft the claim of exemption</button></div>`;
+    <div class="ge-actions"><button type="button" class="btn btn-primary" data-ge-draft>Draft the claim of exemption</button>${v.kind === "bank" ? ` <button type="button" class="btn" data-ge-letter>Write to the bank</button>` : ""}</div>`;
 };
 
 window.openGarnishmentExemptions = async function openGarnishmentExemptions() {
@@ -66,6 +73,10 @@ window.openGarnishmentExemptions = async function openGarnishmentExemptions() {
       if (out.error) { notify(out.error, "error"); return; }
     } else if (btn.dataset.geRemove != null) {
       GarnishmentExemptions.removeSource(caseData, btn.dataset.geRemove);
+    } else if (btn.hasAttribute("data-ge-letter")) {
+      draftGarnishmentBankLetter();
+      notify("Drafted the letter to the bank.", "success");
+      return;
     } else if (btn.hasAttribute("data-ge-draft")) {
       draftGarnishmentClaim();
       notify("Drafted the claim of exemption.", "success");

@@ -22,6 +22,10 @@ test("garnishment exemptions: sources, wage limit, draft, agent tool", async ({ 
   await expect(dialog.locator(".ge-sources li", { hasText: "Social Security or SSI" })).toBeVisible();
   await expect(dialog.locator(".ge-warn", { hasText: "31 C.F.R. part 212" })).toBeVisible();
   if (process.env.SHOT) await dialog.screenshot({ path: process.env.SHOT });
+  await dialog.getByRole("button", { name: "Write to the bank" }).click();
+  await page.waitForFunction(() => (caseData.drafts || []).some(d => d.title === "Letter to the bank about garnished funds"));
+  expect(await page.evaluate(() => caseData.drafts.find(d => d.title === "Letter to the bank about garnished funds").html)).toContain("First Community Bank");
+  await page.evaluate(() => document.querySelector("#pleadingModal")?.close());
   await dialog.locator('[data-ge="kind"]').selectOption("wages");
   await set("weeklyPay", "1000");
   await expect(dialog.locator(".ge-limit", { hasText: "$250.00" })).toBeVisible();

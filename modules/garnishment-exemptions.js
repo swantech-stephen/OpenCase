@@ -2,7 +2,7 @@
 // garnished. Records the garnishment and each source of the money in it, shows which exemptions may apply (federal
 // benefits 31 C.F.R. part 212 and the anti-assignment statutes; the wage limit in 15 U.S.C. § 1673; state exemptions,
 // Georgia O.C.G.A. § 44-13-100), computes the federal wage limit, tracks the claim deadline from the notice, and drafts
-// the claim of exemption and request for a hearing. Pure logic shared with the tests; the window is
+// the claim of exemption and request for a hearing, and a letter to the bank (#853). Pure logic shared with the tests; the window is
 // open-garnishment-exemptions.js.
 //   caseData.garnishment = { kind, garnishee, servedOn, claimDue, held (cents), weeklyPay (cents),
 //                            sources: [{ kind, amount (cents), note }], claimFiledOn, hearingOn }
@@ -105,15 +105,36 @@
     return out.join("");
   }
 
+  /** A letter to the bank (#853): apply the automatic federal-benefits protection, and release exempt money. */
+  function bankLetterHtml(caseData, { name = "", today = todayIso() } = {}) {
+    const v = state(caseData), p = t => `<p style="margin: 0 0 12pt 0;">${t}</p>`;
+    const fed = v.sources.filter(s => SOURCES[s.kind].federal), other = v.sources.filter(s => !SOURCES[s.kind].federal && s.kind !== "other" && s.kind !== "wages");
+    const line = s => `<li>${esc(SOURCES[s.kind].label)}${s.amount ? `: ${money(s.amount)}` : ""}${s.note ? ` (${esc(s.note)})` : ""}${SOURCES[s.kind].law ? `. ${esc(SOURCES[s.kind].law)}` : ""}</li>`;
+    const out = [p(esc(today)), p(`${esc(v.garnishee || "[Bank name]")}<br>Attn: Garnishment / Legal Processing Department`),
+      p(`<strong>Re: Garnishment of my account${v.servedOn ? `, notice received ${esc(v.servedOn)}` : ""}${v.held ? `; ${money(v.held)} held` : ""}</strong>`),
+      p("To whom it may concern:"),
+      p("My account was frozen because of a garnishment. Some or all of the money in it comes from sources that the law protects.")];
+    if (fed.length) out.push(p("Federal benefits were directly deposited into this account. Under 31 C.F.R. part 212, a bank that receives a garnishment order must review the account and leave the account holder full access to the protected amount: the total of these benefits deposited during the two months before the review. Please confirm that you did that review and release the protected amount to me."),
+      `<ul style="margin: 0 0 12pt 0;">${fed.map(line).join("")}</ul>`);
+    if (other.length) out.push(p("The account also holds money that state or federal law exempts from garnishment. I am claiming these exemptions with the court and ask that you not pay this money to the creditor while my claim is pending:"),
+      `<ul style="margin: 0 0 12pt 0;">${other.map(line).join("")}</ul>`);
+    if (!fed.length && !other.length) out.push(p("[List each source of the money in the account, the amount, and the law that protects it.]"));
+    out.push(p("Please send me, in writing, the date you received the order, the amount you froze, the protected amount you calculated, and any fees you charged. Copies of my benefit statements and bank statements showing the deposits are enclosed."),
+      p("Sincerely,"), p(`${esc(name || "[Your name]")}<br>[Account number, last four digits]<br>[Address and phone]`));
+    return out.join("");
+  }
+
   /** The claim deadline from the notice, for Deadlines (deadline-rules.js). */
   function deadlineEntries(caseData) {
     const raw = caseData && caseData.garnishment;
     if (!raw || typeof raw !== "object") return [];
     const v = state(caseData);
-    if (!v.claimDue) return [];
+    const out = v.hearingOn ? [{ id: "garnishment-hearing", type: "court", kind: "hearing", title: "Garnishment exemption hearing", due: v.hearingOn, rule: "the hearing date the court set",
+      steps: ["Bring benefit award letters and bank statements that trace each deposit.", "Bring two copies of your claim of exemption.", "Arrive early; ask the clerk where the hearing is held."], servedOn: "", method: "", count: 1, done: false }] : [];
+    if (!v.claimDue) return out;
     return [{ id: "garnishment-claim", type: "court", kind: "exemption", title: "Claim exemptions from the garnishment", due: v.claimDue, rule: "the deadline on the garnishment notice",
-      steps: ["File the claim of exemption with the court on the notice.", "Attach statements that show where the money came from.", "Ask for a hearing."], servedOn: v.servedOn, method: "", count: 1, done: !!v.claimFiledOn }];
+      steps: ["File the claim of exemption with the court on the notice.", "Attach statements that show where the money came from.", "Ask for a hearing."], servedOn: v.servedOn, method: "", count: 1, done: !!v.claimFiledOn }, ...out];
   }
 
-  return { KINDS, SOURCES, state, set, addSource, removeSource, wageLimit, warnings, claimHtml, deadlineEntries };
+  return { KINDS, SOURCES, state, set, addSource, removeSource, wageLimit, warnings, claimHtml, bankLetterHtml, deadlineEntries };
 });
