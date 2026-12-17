@@ -352,6 +352,9 @@
     // The protective order hearing and when the order ends (civil-protection.js, #715)
     const cpo = typeof module === "object" && module.exports ? require("./civil-protection") : self.CivilProtection;
     if (cpo && caseData.civilProtection && typeof caseData.civilProtection === "object") cpo.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+    // The response to their summary judgment motion when asking for more discovery (sj-discovery.js, #726)
+    const sjd = typeof module === "object" && module.exports ? require("./sj-discovery") : self.SjDiscovery;
+    if (sjd && caseData.sjDiscovery && typeof caseData.sjDiscovery === "object") sjd.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {

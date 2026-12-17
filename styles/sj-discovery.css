@@ -1,0 +1,15 @@
+/* Need more discovery before answering summary judgment (#726) */
+.sj-discovery h4 { margin: 12px 0 4px; }
+.sj-discovery .sd-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.sj-discovery .sd-fields label, .sj-discovery .sd-fact > label { display: grid; gap: 4px; align-content: end; }
+.sj-discovery .sd-fact { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.sj-discovery .sd-fact textarea { min-height: 48px; }
+.sj-discovery .sd-fact [data-sd-remove] { justify-self: end; }
+.sj-discovery .sd-refs { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.sj-discovery .sd-refs > span { width: 100%; }
+.sj-discovery .sd-status { color: var(--text-muted, var(--text)); font-size: 0.85em; }
+.sj-discovery .sd-add { display: flex; gap: 6px; margin: 6px 0; }
+.sj-discovery .sd-add input { flex: 1; min-width: 0; }
+.sj-discovery .sd-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.sj-discovery .sd-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .sj-discovery .sd-fields { grid-template-columns: 1fr; } }
