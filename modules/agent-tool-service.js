@@ -3,7 +3,7 @@
 (function () {
   AgentTools.register({
     name: "list_service",
-    description: "Reads the service record (who was served with which paper, how, when, where, by whom, and the return of service) and what's missing: parties never served with the complaint, and papers with no service date.",
+    description: "Reads the service record (who was served with which paper, how, when, where, by whom, and the return of service) and what's missing: whether each defendant or party was served yet with the complaint and summons, and papers with no service date.",
     parameters: { type: "object", properties: {} },
     edits: false,
     guide: "list_service shows how each paper was served and what service is missing.",

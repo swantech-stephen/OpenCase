@@ -1,0 +1,15 @@
+/* Pretrial disclosures (#774) */
+.pretrial-disclosures .pd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 12px; margin: 8px 0; }
+.pretrial-disclosures .pd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.pretrial-disclosures .pd-h { font-size: 1rem; margin: 14px 0 6px; }
+.pretrial-disclosures .pd-due { margin: 6px 0; }
+.pretrial-disclosures .pd-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.pretrial-disclosures .pd-table th, .pretrial-disclosures .pd-table td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.pretrial-disclosures .pd-table select { min-width: 150px; }
+.pretrial-disclosures .pd-missing { color: var(--danger, #b42318); }
+.pretrial-disclosures .pd-list { margin: 0; padding-left: 20px; }
+.pretrial-disclosures .pd-steps { list-style: none; padding: 0; margin: 0; }
+.pretrial-disclosures .pd-steps li { padding: 2px 0; color: var(--text-muted, var(--text)); }
+.pretrial-disclosures .pd-steps li.is-done { color: var(--text); }
+.pretrial-disclosures .pd-warn p { margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); border-radius: var(--radius); }
+.pretrial-disclosures .pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
