@@ -417,6 +417,10 @@
     const credit = typeof module === "object" && module.exports ? require("./credit-dispute") : self.CreditDispute;
     if (credit && caseData.creditDisputes && typeof caseData.creditDisputes === "object") credit.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // An insurance claim: the answer to the demand and promised follow-ups (insurance-claim.js, #786)
+    const insurance = typeof module === "object" && module.exports ? require("./insurance-claim") : self.InsuranceClaim;
+    if (insurance && caseData.insuranceClaim && typeof caseData.insuranceClaim === "object") insurance.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
