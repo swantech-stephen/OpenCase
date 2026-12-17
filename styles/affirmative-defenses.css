@@ -1,0 +1,12 @@
+/* Their affirmative defenses (#614) */
+#affirmativeDefensesBox { max-width: 760px; }
+#affirmativeDefensesBox .ad-summary { margin: 6px 0; }
+#affirmativeDefensesBox .ad-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
+#affirmativeDefensesBox .ad-card { border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+#affirmativeDefensesBox .ad-card.is-flagged { border-left-color: var(--danger); }
+#affirmativeDefensesBox .ad-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+#affirmativeDefensesBox .ad-page { margin-left: auto; font-size: 12px; color: var(--text-muted, var(--text)); }
+#affirmativeDefensesBox .ad-text { margin: 6px 0; padding: 2px 8px; border-left: 2px solid var(--border-strong); font-style: italic; }
+#affirmativeDefensesBox .ad-flag { margin: 4px 0; color: var(--danger); font-weight: 600; }
+#affirmativeDefensesBox .ad-elements ul { margin: 2px 0 4px; padding-left: 20px; }
+#affirmativeDefensesBox .ad-actions { margin-top: 6px; }
