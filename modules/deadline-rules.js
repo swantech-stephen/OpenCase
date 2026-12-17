@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Screening report errors: free copy, reinvestigation results and the FCRA limit (screening-report.js)
+    const screeningReport = typeof module === "object" && module.exports ? require("./screening-report") : self.ScreeningReport;
+    if (screeningReport && caseData.screeningReport && typeof caseData.screeningReport === "object") screeningReport.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Online marketplace purchase: platform claim and payment dispute windows (online-purchase.js)
     const onlinePurchase = typeof module === "object" && module.exports ? require("./online-purchase") : self.OnlinePurchase;
     if (onlinePurchase && caseData.onlinePurchase && typeof caseData.onlinePurchase === "object") onlinePurchase.deadlineEntries(caseData, { today }).forEach(e => push(e));
