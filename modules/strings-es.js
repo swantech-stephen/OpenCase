@@ -367,6 +367,8 @@
     "Reports, freezes, bureau blocks and disputes for accounts opened in your name": "Denuncias, congelamientos, bloqueos y disputas por cuentas abiertas a su nombre",
     "Disability appeal": "Apelación por discapacidad",
     "A denied SSDI or SSI claim: appeal deadlines, medical records and the hearing": "Un reclamo de SSDI o SSI negado: plazos de apelación, expedientes médicos y la audiencia",
+    "Benefits fair hearing": "Audiencia imparcial de beneficios",
+    "SNAP, Medicaid, TANF or housing help denied or cut: deadlines and the request": "SNAP, Medicaid, TANF o ayuda de vivienda negada o reducida: plazos y la solicitud",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",

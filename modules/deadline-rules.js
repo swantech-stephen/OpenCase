@@ -465,6 +465,10 @@
     const ssa = typeof module === "object" && module.exports ? require("./disability-appeal") : self.DisabilityAppeal;
     if (ssa && caseData.disabilityAppeal && typeof caseData.disabilityAppeal === "object") ssa.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Public benefits fair hearings (benefits-hearing.js, #814)
+    const benefits = typeof module === "object" && module.exports ? require("./benefits-hearing") : self.BenefitsHearing;
+    if (benefits && caseData.benefitsHearing && typeof caseData.benefitsHearing === "object") benefits.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
