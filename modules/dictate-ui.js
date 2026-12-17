@@ -96,6 +96,8 @@ window.startDictation = async function startDictation(field) {
 };
 
 /** The one floating microphone button, shown beside whichever text box has the focus */
+/** Whether a text box is on screen: not removed, not inside a folded <details> or a hidden panel */
+const fieldShown = f => !!(f && f.isConnected && f.getBoundingClientRect().width && (typeof f.checkVisibility !== "function" || f.checkVisibility()));
 const dictatable = el => el && !el.readOnly && !el.disabled && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.dataset.dictate != null));
 window.setupDictationButton = function setupDictationButton() {
   if (document.getElementById("dictateBtn")) return;
@@ -112,13 +114,17 @@ window.setupDictationButton = function setupDictationButton() {
   const place = () => {
     const f = dictationState.field;
     if (!f || !f.isConnected || b.hidden) return;
+    if (!fieldShown(f)) { b.hidden = true; return; }
     const r = f.getBoundingClientRect();
-    if (!r.width) { b.hidden = true; return; }
     b.style.top = `${Math.max(0, r.bottom - 30)}px`;
     b.style.left = `${Math.max(0, r.right - 34)}px`;
   };
   document.addEventListener("focusin", ev => {
-    if (!dictatable(ev.target)) return;
+    if (!dictatable(ev.target)) {
+      // Moving to a field that can't be dictated into takes the button away from the last one
+      if (!dictationState.active && ev.target !== b) b.hidden = true;
+      return;
+    }
     if (dictationState.active && dictationState.field !== ev.target) stopDictation();
     dictationState.field = ev.target;
     // Over a dialog's backdrop, the button has to live in the open dialog
@@ -133,11 +139,14 @@ window.setupDictationButton = function setupDictationButton() {
   });
   window.addEventListener("scroll", place, true);
   window.addEventListener("resize", place);
-  // A redraw can remove the focused text box without a focusout: hide the button with it
-  new MutationObserver(() => {
+  // A redraw can remove the focused text box without a focusout, and a folded section (<details>) or a hidden
+  // panel can hide it: hide the button with it, or follow the box when it moved
+  new MutationObserver(records => {
     const f = dictationState.field;
-    if (f && !f.isConnected && !b.hidden && !dictationState.active) b.hidden = true;
-  }).observe(document.body, { childList: true, subtree: true });
+    if (!f || b.hidden || dictationState.active || records.every(r => r.target === b || b.contains(r.target))) return;
+    if (!fieldShown(f)) b.hidden = true;
+    else place();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden", "class", "style"] });
 };
 
 // --- Tell your story -------------------------------------------------------------------------------------------
