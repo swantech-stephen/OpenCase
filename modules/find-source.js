@@ -115,7 +115,14 @@ window.sourceSummaryHtml = function sourceSummaryHtml() {
   const open = s.missing + s.pleaded;
   const busy = (caseData.timeline || []).some(t => t && typeof t === "object" && sourceJobs.has(t));
   return `<div class="source-summary" role="status">
-    ${icon("source")} <span><strong>Sources:</strong> ${s.sourced} of ${s.total} fact${s.total === 1 ? "" : "s"} cite a document or an admission${s.testimony ? ` · ${s.testimony} your testimony` : ""}${s.pleaded ? ` · ${s.pleaded} only in a pleading` : ""}${s.missing ? ` · ${s.missing} with no source` : ""}${s.notFound ? ` · ${s.notFound} no source found` : ""}</span>
+    ${icon("source")} <span><strong>Sources:</strong> ${[
+      // Each part its own text, so the screen's language can translate it
+      `${s.sourced} of ${s.total} ${s.total === 1 ? "fact cites" : "facts cite"} a document or an admission`,
+      s.testimony ? `${s.testimony} your testimony` : "",
+      s.pleaded ? `${s.pleaded} only in a pleading` : "",
+      s.missing ? `${s.missing} with no source` : "",
+      s.notFound ? `${s.notFound} no source found` : ""
+    ].filter(Boolean).map(t => `<span>${t}</span>`).join(" · ")}</span>
     <span class="row-actions">
       <button type="button" class="btn-action side-filter-btn" aria-pressed="${sourceFilter === "unsourced"}" onclick="setSourceFilter('${sourceFilter === "unsourced" ? "all" : "unsourced"}')">${sourceFilter === "unsourced" ? "Show all" : "Show unsourced"}</button>
       ${open ? `<button type="button" class="btn btn-sm" ${busy ? "disabled" : ""} onclick="findAllSources()" title="Subagents look through the case's documents for each fact's source, for you to accept">${icon("search")} Find sources (${open})</button>` : ""}
@@ -136,7 +143,7 @@ window.findSourceHtml = function findSourceHtml(idx, item) {
   const job = sourceJobs.get(item);
   if (job) {
     return job.state === "queued"
-      ? `<div class="find-response is-waiting" role="status"><span class="find-response-dot"></span> Source: waiting for a free subagent…</div>`
+      ? `<div class="find-response is-waiting" role="status"><span class="find-response-dot"></span> <span>Source: waiting for a free subagent…</span></div>`
       : `<div class="find-response is-running" role="status"><span class="find-response-dot"></span> Source · subagent ${job.agent} · ${job.activity ? esc(job.activity) : "looking through the case's documents"}…</div>`;
   }
   const s = item.sourceSearch;
@@ -144,7 +151,7 @@ window.findSourceHtml = function findSourceHtml(idx, item) {
   const close = `<button type="button" class="btn-action btn-icon" onclick="dismissFoundSource(${idx})" title="Dismiss">✕</button>`;
   if (s.state !== "found") {
     return `<div class="find-response ${s.state === "error" ? "is-error" : "is-none"} source-none" role="status">
-      <span>${s.state === "error" ? "Couldn't look for a source" : "No source found"}: ${esc(s.reason || "")}${s.searched && s.searched.length ? ` <span class="find-response-muted">(read ${s.searched.map(esc).join(", ")})</span>` : ""}</span>${close}</div>`;
+      <span><span>${s.state === "error" ? "Couldn't look for a source" : "No source found"}:</span> ${esc(s.reason || "")}${s.searched && s.searched.length ? ` <span class="find-response-muted">(read ${s.searched.map(esc).join(", ")})</span>` : ""}</span>${close}</div>`;
   }
   const g = s.suggestion || {};
   return `<div class="find-response is-found source-found" role="status">

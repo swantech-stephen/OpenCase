@@ -1539,7 +1539,20 @@
     "Tables": "Tablas",
     "Table of contents and table of authorities, with page numbers": "Índice y tabla de autoridades, con números de página",
     "Table of authorities and contents": "Tabla de autoridades e índice",
-    "Lists every case, statute and rule a brief cites with the pages it's cited on, and its headings, and puts both tables at the top of the brief.": "Enumera cada caso, ley y regla que cita un escrito con las páginas donde se cita, y sus títulos, y pone ambas tablas al principio del escrito."
+    "Lists every case, statute and rule a brief cites with the pages it's cited on, and its headings, and puts both tables at the top of the brief.": "Enumera cada caso, ley y regla que cita un escrito con las páginas donde se cita, y sus títulos, y pone ambas tablas al principio del escrito.",
+    "Sources:": "Fuentes:",
+    "{n} of {m} facts cite a document or an admission": "{n} de {m} hechos citan un documento o una admisión",
+    "{n} of {m} fact cites a document or an admission": "{n} de {m} hecho cita un documento o una admisión",
+    "{n} your testimony": "{n} su testimonio",
+    "{n} only in a pleading": "{n} solo en un escrito de alegatos",
+    "{n} with no source": "{n} sin fuente",
+    "{n} no source found": "{n} sin fuente encontrada",
+    "Find sources ({n})": "Buscar fuentes ({n})",
+    "Find source": "Buscar fuente",
+    "Subagents look through the case's documents for each fact's source, for you to accept": "Los subagentes buscan en los documentos del caso la fuente de cada hecho, para que usted la acepte",
+    "Source: waiting for a free subagent…": "Fuente: esperando un subagente libre…",
+    "No source found:": "No se encontró fuente:",
+    "Couldn't look for a source:": "No se pudo buscar una fuente:"
   };
   if (I18n) I18n.register("es", ES);
   return ES;
