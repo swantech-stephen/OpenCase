@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Worker misclassification: when the oldest listed pay drops out of a federal wage claim (misclassification.js)
+    const misclassification = typeof module === "object" && module.exports ? require("./misclassification") : self.Misclassification;
+    if (misclassification && caseData.misclassification && typeof caseData.misclassification === "object") misclassification.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Storage unit lien sale: the last day to pay before the sale (storage-lien.js)
     const storageLien = typeof module === "object" && module.exports ? require("./storage-lien") : self.StorageLien;
     if (storageLien && caseData.storageLien && typeof caseData.storageLien === "object") storageLien.deadlineEntries(caseData, { today }).forEach(e => push(e));
