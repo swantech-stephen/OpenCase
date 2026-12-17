@@ -170,5 +170,6 @@
   {"text": "their interrogatory answers aren't signed or verified under oath and have no certificate of service", "tools": ["check_their_signatures"]},
   {"text": "I need to file my medical records under seal so they aren't public", "tools": ["check_sealing_needs", "draft_motion_to_seal"]},
   {"text": "my lawyer is withdrawing and I'll represent myself now", "tools": ["draft_counsel_notice"]},
-  {"text": "which drafts use this fact, what would change if this fact is wrong", "tools": ["fact_usage"]}
+  {"text": "which drafts use this fact, what would change if this fact is wrong", "tools": ["fact_usage"]},
+  {"text": "they garnished my bank account and froze my social security", "tools": ["garnishment_exemptions"]}
 ]

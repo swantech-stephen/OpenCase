@@ -1,0 +1,13 @@
+/* Protect money from garnishment (#714) */
+.garnishment-exemptions .ge-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.garnishment-exemptions .ge-fields label { display: grid; gap: 4px; }
+.garnishment-exemptions .ge-due { font-weight: 600; border-left: 3px solid var(--danger); background: var(--danger-bg); padding: 6px 8px; margin: 6px 0; }
+.garnishment-exemptions .ge-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 6px 0; }
+.garnishment-exemptions .ge-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.garnishment-exemptions .ge-actions { display: flex; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .garnishment-exemptions .ge-fields { grid-template-columns: 1fr; } }
+.garnishment-exemptions .ge-sources { list-style: none; padding: 0; display: grid; gap: 6px; }
+.garnishment-exemptions .ge-sources li { display: flex; justify-content: space-between; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.garnishment-exemptions .ge-add { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.garnishment-exemptions .ge-limit { border-left: 3px solid var(--success, var(--border-strong)); padding: 6px 8px; margin: 6px 0; }
+@media (max-width: 640px) { .garnishment-exemptions .ge-add { grid-template-columns: 1fr; } }
