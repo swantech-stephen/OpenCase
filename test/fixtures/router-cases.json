@@ -285,5 +285,7 @@
   {"text": "I want to report my contractor to the licensing board", "tools": ["board_complaint"]},
   {"text": "how do I file a bar complaint against my old lawyer?", "tools": ["board_complaint"]},
   {"text": "the state says it has unclaimed money in my name, how do I claim it?", "tools": ["unclaimed_property"]},
-  {"text": "a company wants 30% to recover my dead mother's unclaimed funds", "tools": ["unclaimed_property"]}
+  {"text": "a company wants 30% to recover my dead mother's unclaimed funds", "tools": ["unclaimed_property"]},
+  {"text": "the funeral home charged us for embalming we never asked for", "tools": ["funeral_home"]},
+  {"text": "they said we had to buy a casket for my dad's cremation", "tools": ["funeral_home"]}
 ]
