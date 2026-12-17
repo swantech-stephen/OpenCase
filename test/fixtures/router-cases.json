@@ -253,5 +253,6 @@
   {"text": "I got a CP2000 letter from the IRS saying I owe more tax for 2024", "tools": ["irs_notice"]},
   {"text": "my landlord changed the locks while I was at work and threw my stuff out", "tools": ["illegal_lockout"]},
   {"text": "I'm deploying with the Army next month and my car loan interest is 18%", "tools": ["scra"]},
-  {"text": "I keep getting robocalls about my car warranty even though I am on the do not call list", "tools": ["robocalls"]}
+  {"text": "I keep getting robocalls about my car warranty even though I am on the do not call list", "tools": ["robocalls"]},
+  {"text": "I got fired two weeks after I reported unsafe conditions to OSHA", "tools": ["whistleblower"]}
 ]

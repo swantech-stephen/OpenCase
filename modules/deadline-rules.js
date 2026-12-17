@@ -585,6 +585,10 @@
     const robocalls = typeof module === "object" && module.exports ? require("./robocalls") : self.Robocalls;
     if (robocalls && caseData.robocalls && typeof caseData.robocalls === "object") robocalls.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Whistleblower retaliation deadlines (whistleblower.js, #883)
+    const whistleblower = typeof module === "object" && module.exports ? require("./whistleblower") : self.Whistleblower;
+    if (whistleblower && caseData.whistleblower && typeof caseData.whistleblower === "object") whistleblower.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
