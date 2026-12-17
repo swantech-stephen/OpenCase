@@ -581,6 +581,10 @@
     const scra = typeof module === "object" && module.exports ? require("./scra") : self.Scra;
     if (scra && caseData.scra && typeof caseData.scra === "object") scra.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Robocall time limits (robocalls.js, #880)
+    const robocalls = typeof module === "object" && module.exports ? require("./robocalls") : self.Robocalls;
+    if (robocalls && caseData.robocalls && typeof caseData.robocalls === "object") robocalls.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

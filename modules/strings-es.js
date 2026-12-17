@@ -435,6 +435,8 @@
     "Locks changed, belongings removed or utilities shut off without a court order": "Cerraduras cambiadas, pertenencias sacadas o servicios cortados sin orden judicial",
     "Servicemember protections (SCRA)": "Protecciones para militares (SCRA)",
     "Active duty: stay a case, 6% interest, end a lease, default, eviction and foreclosure": "Servicio activo: suspender un caso, interés del 6%, terminar un contrato de alquiler, rebeldía, desalojo y ejecución hipotecaria",
+    "Robocalls and junk texts": "Llamadas automáticas y mensajes no deseados",
+    "Log the calls, see which may count under the TCPA, and draft a demand": "Registre las llamadas, vea cuáles pueden contar bajo la TCPA y redacte una demanda de pago",
     "Notice of lis pendens": "Aviso de litigio pendiente (lis pendens)",
     "When the case is about land: a notice for the county land records, and its cancellation": "Cuando el caso trata de un terreno: un aviso para el registro de propiedad del condado, y su cancelación",
     "Is the case in the right county or district? A motion to transfer or change venue": "¿Está el caso en el condado o distrito correcto? Una moción para trasladar o cambiar la jurisdicción territorial",
