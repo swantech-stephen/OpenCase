@@ -623,6 +623,9 @@
     // Funeral home charges: check for a reply 30 days after the written request (funeral-home.js)
     const funeralHome = typeof module === "object" && module.exports ? require("./funeral-home") : self.FuneralHome;
     if (funeralHome && caseData.funeralHome && typeof caseData.funeralHome === "object") funeralHome.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Severance agreement: OWBPA time to consider and to revoke (severance.js)
+    const severance = typeof module === "object" && module.exports ? require("./severance") : self.Severance;
+    if (severance && caseData.severance && typeof caseData.severance === "object") severance.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Unclaimed property: check on a claim with no word after 90 days (unclaimed-property.js)
     const unclaimedProperty = typeof module === "object" && module.exports ? require("./unclaimed-property") : self.UnclaimedProperty;
     if (unclaimedProperty && caseData.unclaimedProperty && typeof caseData.unclaimedProperty === "object") unclaimedProperty.deadlineEntries(caseData, { today }).forEach(e => push(e));

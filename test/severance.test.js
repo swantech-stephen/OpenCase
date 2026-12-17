@@ -1,0 +1,61 @@
+// Severance agreement review (#946)
+const test = require("node:test");
+const assert = require("node:assert");
+const S = require("../modules/severance");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("validation and OWBPA dates", () => {
+  const c = {};
+  assert.match(S.set(c, { givenOn: "May 1" }).error, /YYYY-MM-DD/);
+  assert.match(S.set(c, { over40: "maybe" }).error, /yes or no/);
+  assert.match(S.set(c, { terms: { gag: true } }).error, /term is one of/);
+  assert.match(S.set(c, { owbpa: { vibes: true } }).error, /owbpa is one of/);
+  assert.match(S.set(c, { amount: "lots" }).error, /dollars/);
+  S.set(c, { employer: "Acme", givenOn: "2026-03-02", amount: "12,500" });
+  assert.deepStrictEqual(S.dates(c), { considerDays: 0, considerBy: "", revokeBy: "", effectiveOn: "" }, "under 40: no OWBPA dates");
+  S.set(c, { over40: "yes" });
+  assert.strictEqual(S.dates(c).considerBy, "2026-03-23");
+  S.set(c, { group: "yes" });
+  assert.strictEqual(S.dates(c).considerBy, "2026-04-16");
+  let d = DeadlineRules.list(c, { now: new Date("2026-03-05T12:00:00Z") }).filter(e => e.kind === "severance");
+  assert.deepStrictEqual(d.map(e => [e.id, e.due]), [["sev-consider", "2026-04-16"]]);
+  S.set(c, { signedOn: "2026-03-10" });
+  assert.deepStrictEqual([S.dates(c).revokeBy, S.dates(c).effectiveOn], ["2026-03-17", "2026-03-18"]);
+  d = DeadlineRules.list(c, { now: new Date("2026-03-11T12:00:00Z") }).filter(e => e.kind === "severance");
+  assert.deepStrictEqual(d.map(e => [e.id, e.due]), [["sev-revoke", "2026-03-17"]]);
+  S.set(c, { revokedOn: "2026-03-12" });
+  assert.deepStrictEqual(S.deadlineEntries(c, { today: "2026-03-12" }), []);
+  assert.match(S.warnings(c, { today: "2026-03-12" }).join("\n"), /Revoked 2026-03-12/);
+});
+
+test("warnings, the release checklist from other panels, questions and counters", () => {
+  const c = { wageClaim: { weeks: [{ hours: 50 }] }, agencyCharge: { filedOn: "2026-01-05" }, workersComp: {}, medicalLeave: { requests: [] } };
+  S.set(c, { employer: "Acme <Corp>", givenOn: "2026-03-02", over40: "yes", group: "yes", terms: { release: true, nonCompete: true, nonDisparagement: true }, owbpa: { plain: true, refersAdea: true } });
+  assert.deepStrictEqual(S.releaseChecklist(c).map(r => r.key), ["wageClaim", "agencyCharge"], "empty panels don't count");
+  const w = S.warnings(c, { today: "2026-03-05" }).join("\n");
+  assert.match(w, /until 2026-04-16 \(45 days\)/);
+  assert.match(w, /advises you in writing to consult a lawyer; gives you something beyond.*; group layoff: lists the job titles and ages/);
+  assert.match(w, /Unpaid wages and overtime \(in this case\): Federal minimum wage/);
+  assert.match(w, /Non-compete: Limited or banned/);
+  assert.match(w, /can't take away: Filing a charge/);
+  assert.match(w, /Information, not legal advice/);
+  const q = S.questions(c).join("\n");
+  assert.match(q, /How much is the severance payment/);
+  assert.match(q, /COBRA/);
+  assert.match(q, /list of job titles and ages/);
+  assert.match(q, /more than 45 days/);
+  const ideas = S.suggestions(c).map(x => x.ask).join("\n");
+  assert.match(ideas, /non-disparagement clause mutual/);
+  assert.match(ideas, /Remove the non-compete/);
+  assert.match(ideas, /carve them out/);
+  assert.match(S.addCounter(c, {}).error, /What do you want/);
+  const { counter } = S.addCounter(c, { ask: "Pay 12 weeks instead of 8", why: "Ten years of service" });
+  S.addCounter(c, { ask: "Mutual non-disparagement" });
+  const html = S.counterHtml(c, { name: "Pat", date: "2026-03-05" });
+  assert.match(html, /Acme &lt;Corp&gt;/);
+  assert.match(html, /Pay 12 weeks instead of 8 <em>\(Ten years of service\)<\/em>/);
+  assert.doesNotMatch(html, /Remove the non-compete/, "the user's own counters replace the ideas");
+  assert.deepStrictEqual(S.removeCounter(c, counter.id), { removed: counter.id });
+  assert.match(S.removeCounter(c, "C99").error, /No counter/);
+  assert.match(S.questionsHtml(c, { date: "2026-03-05" }), /<ol><li>How much/);
+});
