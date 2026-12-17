@@ -1046,7 +1046,7 @@
    * holds word for word is never added twice, and a response is only filled in on an item that still has none.
    * Returns { added, updated, skipped }.
    */
-  function applyItems(caseData, proposals, { servedBy, servedOn = "", newId, docLabel = "" }) {
+  function applyItems(caseData, proposals, { servedBy, servedOn = "", newId, docLabel = "", respondedOn = "" }) {
     const P = side();
     const by = P.normalizeSide(servedBy, P.theirSide(caseData.partyRole));
     const result = { added: 0, updated: 0, skipped: 0 };
@@ -1064,6 +1064,8 @@
       const pg = Number(proposal.page);
       const source = docLabel ? (Number.isInteger(pg) && pg > 0 ? `${docLabel}, Pg ${pg}` : docLabel) : "";
       const mark = (item, { request = false, reply = false }) => {
+        // The day their answers were served (the response document's certificate), for late-response checks (#645)
+        if (reply && respondedOn && !item.respondedOn) item.respondedOn = respondedOn;
         if (!source) return;
         if (request) item.requestSource = source;
         if (reply) item.responseSource = source;
@@ -1112,6 +1114,7 @@
       const n = Number(proposal.number);
       const number = Number.isInteger(n) && n > 0 ? { number: n } : {};
       const sources = source ? { requestSource: source, ...(response ? { responseSource: source } : {}) } : {};
+      if (response && respondedOn) sources.respondedOn = respondedOn;
       if (kind === "admissions") list.push({ date: "", event: text, status, response, servedBy: by, servedOn, ...number, ...sources });
       else list.push({ id: newId(), text, response, servedBy: by, status, servedOn, ...number, ...sources });
       result.added++;
@@ -1123,7 +1126,7 @@
     // reading on upload (read-discovery.js)
     chunkRawDocument, buildIngestSchema, ingestDiscoveryFile, commitToCase,
     // the Ingest button (ingest-discovery-doc.js)
-    KINDS, KIND_NAMES, MAX_REQUEST_CHARS, MAX_ITEMS, docPages, extractFromPages, describeDocument,
+    KINDS, KIND_NAMES, MAX_REQUEST_CHARS, MAX_ITEMS, docPages, extractFromPages, describeDocument, servedDate,
     responseStatusFor, buildSchema, buildMessages, chunkDocument, normalizeReply, mergeReplies,
     refine, readDocument, findExisting, findByNumber, toProposals, countByKind, summary, applyItems,
     // checking a document against the case (discovery-audit.js)

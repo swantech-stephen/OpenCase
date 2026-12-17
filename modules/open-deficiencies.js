@@ -59,12 +59,13 @@ window.renderDeficiencies = function renderDeficiencies() {
   const wrap = document.querySelector(".deficiencies");
   if (!wrap) return;
   const rows = Deficiencies.rows(caseData);
+  const lateByKey = new Map(Deficiencies.late(caseData, { law: defLaw() }).map(r => [r.key, r.late]));
   const opts = (sel) => `<option value="">Not rated</option>${Object.entries(Deficiencies.STATUSES).map(([v, l]) => `<option value="${v}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("")}`;
   const bad = rows.filter(r => Deficiencies.DEFICIENT.has(r.status)).length;
   const st = deficiencyAIState;
   const sigs = TheirSignatures.review(caseData, { law: defLaw() });
   const sigOpen = sigs.filter(r => r.flags.length && !r.resolved).length;
-  const canLetter = bad || sigOpen;
+  const canLetter = bad || sigOpen || lateByKey.size;
   wrap.innerHTML = `
     <p class="def-intro">Their response to each of your requests. The rating starts from the response's wording; change it, or ask the AI to suggest one. Deficient ones go into the letter and the motion to compel.</p>
     <div class="def-actions">
@@ -81,6 +82,8 @@ window.renderDeficiencies = function renderDeficiencies() {
         </div>
         <div class="def-text">${esc(r.text)}</div>
         <div class="def-response"><span>Their response:</span> ${r.response ? esc(r.response) : "<em>None served.</em>"}</div>
+        ${r.response ? `<div class="def-served-row"><label class="def-served">Their response was served <input type="date" class="field-input" data-responded value="${esc(r.respondedOn)}" aria-label="Date their response to ${esc(r.label)} was served"></label>${r.due ? `<span class="def-due">due ${esc(DiscoveryResponse.formatDate(r.due))}${r.extended ? " (extended)" : ""}</span>` : ""}</div>` : ""}
+        ${lateByKey.has(r.key) ? `<div class="def-late" role="note"><strong>Late:</strong> ${esc(lateByKey.get(r.key).text)} <span class="def-sig-rule">${esc(lateByKey.get(r.key).rule)}</span> <span class="def-late-hint">Check whether they had an extension you agreed to; the court can excuse lateness for good cause.</span></div>` : ""}
         ${r.auto.reason && !r.decided ? `<div class="def-why">${esc(r.auto.reason)}</div>` : ""}
         ${r.suggestion ? `<div class="def-suggest"><span>AI suggests <strong>${esc(Deficiencies.STATUSES[r.suggestion.status])}</strong>: ${esc(r.suggestion.reason)}</span>
           <button type="button" class="btn btn-small btn-primary" data-act="accept">Accept</button><button type="button" class="btn btn-small" data-act="dismiss">Dismiss</button></div>` : ""}
@@ -104,6 +107,12 @@ window.openDeficiencies = async function openDeficiencies() {
     const li = ev.target.closest(".def-row");
     if (!li) return;
     const key = li.dataset.key;
+    if (ev.target.matches("[data-responded]")) {
+      Deficiencies.setRespondedOn(caseData, key, ev.target.value);
+      saveCaseState();
+      renderDeficiencies();
+      return;
+    }
     if (ev.target.matches("[data-status]") || ev.target.matches("[data-note]")) {
       const status = li.querySelector("[data-status]").value;
       const note = li.querySelector("[data-note]").value;
@@ -144,7 +153,8 @@ const defLabels = rows => rows.map(r => r.label).join(", ");
 window.makeDeficiencyNotice = function makeDeficiencyNotice() {
   const rows = Deficiencies.deficient(caseData);
   const sigs = TheirSignatures.problems(caseData, { law: defLaw() });
-  if (!rows.length && !sigs.length) { notify("No responses are rated deficient, and none are missing a signature, oath or certificate of service.", "info"); return 0; }
+  const late = Deficiencies.late(caseData, { law: defLaw() });
+  if (!rows.length && !sigs.length && !late.length) { notify("No responses are rated deficient, none were served late, and none are missing a signature, oath or certificate of service.", "info"); return 0; }
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const rules = Deficiencies.ruleFor(ctx.jurisdiction && ctx.jurisdiction.id);
@@ -160,6 +170,7 @@ window.makeDeficiencyNotice = function makeDeficiencyNotice() {
       <p><strong>${esc(Deficiencies.kindName(r.kind))} No. ${r.number}:</strong> ${esc(r.text)}</p>
       <p style="margin-left: 24pt;"><em>Response:</em> ${r.response ? esc(r.response) : "None served."}</p>
       <p style="margin-left: 24pt;">${esc(Deficiencies.problemText(r))} Please serve a complete response${r.status === "objection" ? ", or state with specificity the grounds for each objection and whether anything is being withheld on its basis" : ""}.</p>`).join("")}`).join("")}
+    ${defLateHtml(late)}
     ${TheirSignatures.letterHtml(sigs)}
     <p>Please serve complete responses within ten days of this letter, or let me know when you are available to confer about them. If we cannot resolve them, we intend to file a motion to compel${rules.compel ? ` under ${esc(rules.compel)}` : ""} and to ask for the expenses of bringing it.</p>
     <p>Sincerely,</p>
@@ -172,8 +183,8 @@ window.makeDeficiencyNotice = function makeDeficiencyNotice() {
     requests: rows.map(r => r.key)
   });
   saveCaseState();
-  notify(`Drafted the deficiency letter for ${rows.length + sigs.length} problem${rows.length + sigs.length === 1 ? "" : "s"} and logged it in Correspondence and conferences.`, "success");
-  return rows.length + sigs.length;
+  notify(`Drafted the deficiency letter for ${rows.length + sigs.length + late.length} problem${rows.length + sigs.length + late.length === 1 ? "" : "s"} and logged it in Correspondence and conferences.`, "success");
+  return rows.length + sigs.length + late.length;
 };
 
 /** The motion to compel: argument by request, the conference history, and Exhibit A quoting each request and response */
@@ -195,6 +206,7 @@ window.makeMotionToCompel = function makeMotionToCompel() {
     ${para(`${esc(movant)} served the discovery requests listed in Exhibit A on ${esc(other)}. Each request and ${esc(other)}'s response, quoted word for word, is set out in Exhibit A.`)}
     ${para(`The following responses are deficient${rules.evasive ? `. Under ${esc(rules.evasive)}, an evasive or incomplete disclosure, answer or response is treated as a failure to disclose, answer or respond` : ""}:`)}
     <ul style="line-height: 1.5;">${rows.map(r => `<li style="margin-bottom: 6pt;"><strong>${esc(Deficiencies.kindName(r.kind))} No. ${r.number}.</strong> ${esc(Deficiencies.problemText(r))}</li>`).join("")}</ul>
+    ${(late => late.length ? para(`${esc(other)} served some responses after they were due: ${late.map(r => `${esc(Deficiencies.kindName(r.kind))} No. ${r.number} (served ${esc(DiscoveryResponse.formatDate(r.late.respondedOn))}, due ${esc(DiscoveryResponse.formatDate(r.late.due))})`).join("; ")}. ${[...new Set(late.map(r => r.late.rule).filter(Boolean))].map(rule => `See ${esc(rule)}.`).join(" ")} ${late.some(r => r.kind === "admissions") ? `The requests for admission answered late stand admitted unless the Court permits withdrawal. ` : ""}${late.some(r => r.kind !== "admissions" && r.late.objections) ? `${esc(movant)} asks the Court to hold that the objections in the untimely responses were waived.` : ""}`) : "")(Deficiencies.late(caseData, { law: defLaw() }))}
     ${para(conf.length
       ? `Before filing this motion, ${esc(movant)} conferred or attempted to confer in good faith with ${esc(other)}${rules.conference ? `, as ${esc(rules.conference)} requires` : ""}: ${conf.map(c => esc(c.sentence)).join(" ")} The parties were unable to resolve these deficiencies.`
       : `[Describe the good-faith conference with opposing counsel before filing${rules.conference ? `, as ${esc(rules.conference)} requires` : ""}. No letters or conferences about these requests are logged in Correspondence and conferences yet.]`)}
@@ -212,4 +224,14 @@ window.makeMotionToCompel = function makeMotionToCompel() {
   createDraft("motion-to-compel", "Motion to Compel Discovery Responses", html);
   notify(`Drafted the motion to compel for ${rows.length} response${rows.length === 1 ? "" : "s"}${conf.length ? "" : ". Log your conference in Correspondence and conferences, then draft it again"}.`, conf.length ? "success" : "info");
   return rows.length;
+};
+
+/** The letter's paragraph on responses served late (#645) */
+window.defLateHtml = function defLateHtml(late) {
+  if (!late || !late.length) return "";
+  const rules = [...new Map(late.filter(r => r.late.rule).map(r => [r.late.rule, r.late.ruleText])).entries()];
+  return `<p><strong><u>Responses served after they were due</u></strong></p>
+    <p>${late.map(r => `${esc(Deficiencies.kindName(r.kind))} No. ${r.number}: served ${esc(DiscoveryResponse.formatDate(r.late.respondedOn))}, due ${esc(DiscoveryResponse.formatDate(r.late.due))}.`).join(" ")}</p>
+    ${rules.map(([rule, text]) => `<p style="margin-left: 24pt;">${esc(rule)}: ${esc(text)}</p>`).join("")}
+    <p>Unless you contend that I agreed to extend these deadlines, ${late.some(r => r.kind === "admissions") ? "I will treat the late-answered requests for admission as admitted, and " : ""}I will treat the objections in the late responses as waived. Please let me know if you see it differently.</p>`;
 };

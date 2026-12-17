@@ -52,6 +52,39 @@
   });
 
   AgentTools.register({
+    name: "check_late_responses",
+    description: "Which of their discovery responses came in late (after the due date, counting any agreed extension), and what that may mean: " +
+      "objections possibly waived, requests for admission possibly admitted. Can record the date on a response's certificate.",
+    parameters: {
+      type: "object",
+      properties: {
+        set: { type: "array", description: "Optional: record the date on each response's certificate.", items: { type: "object", properties: {
+          request: { type: "string", description: "As list_deficiencies names it, e.g. 'Interrog. 3'." }, servedOn: { type: "string", description: "YYYY-MM-DD" } }, required: ["request", "servedOn"] } }
+      }
+    },
+    edits: true,
+    guide: "For discovery responses that came in late (waived objections, deemed admissions), call check_late_responses.",
+    run: async (args, ctx) => {
+      const sets = Array.isArray(args.set) ? args.set : [];
+      const recorded = [];
+      if (sets.length) {
+        const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
+        for (const s of sets) {
+          const row = rowOf(s.request);
+          if (row && Deficiencies.setRespondedOn(caseData, row.key, s.servedOn)) recorded.push(row.label);
+        }
+        if (recorded.length) { saveCaseState(); if (typeof renderDeficiencies === "function") renderDeficiencies(); }
+      }
+      const late = Deficiencies.late(caseData, { law: defLaw() }).map(r => ({ request: r.label, due: r.late.due, servedOn: r.late.respondedOn, daysLate: r.late.daysLate, objections: r.late.objections, rule: r.late.rule, what: r.late.text }));
+      const unknown = Deficiencies.rows(caseData).filter(r => r.response && !r.respondedOn).map(r => r.label);
+      return {
+        result: { late, recorded, servedDateUnknown: unknown, note: "Ask the user whether they agreed to any extension before calling a response late; a court can excuse lateness for good cause." },
+        step: { text: `${late.length} late response${late.length === 1 ? "" : "s"}${recorded.length ? `; recorded ${recorded.length} served date${recorded.length === 1 ? "" : "s"}` : ""}` }
+      };
+    }
+  });
+
+  AgentTools.register({
     name: "draft_deficiency_documents",
     description: "Draft the meet-and-confer letter (logged in Correspondence and conferences) or the motion to compel, from the responses rated deficient. The letter also asks for any missing signature, verification or certificate of service.",
     parameters: { type: "object", properties: { document: { type: "string", enum: ["letter", "motion"] } }, required: ["document"] },

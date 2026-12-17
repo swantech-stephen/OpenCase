@@ -22,3 +22,11 @@
 .deficiencies .def-sig-flags li { margin-top: 4px; }
 .deficiencies .def-sig-flags li::before { content: "• "; color: var(--danger); }
 .deficiencies .def-sig-rule, .deficiencies .def-sig-ok { color: var(--text-muted); font-size: 0.85em; }
+
+/* Late responses (#645) */
+.deficiencies .def-served { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9em; color: var(--text-muted); margin-right: 8px; }
+.deficiencies .def-served input { width: auto; padding: 2px 6px; }
+.deficiencies .def-due { font-size: 0.85em; color: var(--text-muted); }
+.deficiencies .def-late { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--warning-border); background: var(--warning-bg); color: var(--warning); border-radius: var(--radius); font-size: 0.9em; }
+.deficiencies .def-late-hint { display: block; color: var(--text-muted); font-size: 0.9em; margin-top: 2px; }
+.deficiencies .def-served-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
