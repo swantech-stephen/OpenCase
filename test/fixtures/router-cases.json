@@ -188,5 +188,6 @@
   {"text": "can I ask the judge to keep their witnesses out of the courtroom while the others testify?", "tools": ["sequester_witnesses"]},
   {"text": "the jury sent out a note asking to see the contract again, what do I say to the judge?", "tools": ["jury_notes"]},
   {"text": "we lost the trial, what errors did the judge make that I can raise in a motion for new trial?", "tools": ["trial_errors"]},
-  {"text": "They moved for summary judgment, help me respond to their statement of undisputed facts", "tools": ["respond_summary_judgment"]}
+  {"text": "They moved for summary judgment, help me respond to their statement of undisputed facts", "tools": ["respond_summary_judgment"]},
+  {"text": "their lawyer told the jury about my insurance, can I ask for a mistrial?", "tools": ["mistrial"]}
 ]
