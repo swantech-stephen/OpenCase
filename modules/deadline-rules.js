@@ -331,6 +331,9 @@
     // The answer after a motion for a more definite statement is decided (more-definite.js, #691)
     const moreDefinite = typeof module === "object" && module.exports ? require("./more-definite") : self.MoreDefinite;
     if (moreDefinite && caseData.moreDefinite && typeof caseData.moreDefinite === "object") moreDefinite.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
+    // The window to file a third-party complaint without leave (other-claims.js, #692)
+    const otherClaims = typeof module === "object" && module.exports ? require("./other-claims") : self.OtherClaims;
+    if (otherClaims && caseData.otherClaims && typeof caseData.otherClaims === "object") otherClaims.deadlineEntries(caseData, { law: str(caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US" }).forEach(e => push(e));
     // A bankruptcy stay pauses deadlines and moves them after it ends (bankruptcy.js, #531)
     const bankruptcy = typeof module === "object" && module.exports ? require("./bankruptcy") : self.Bankruptcy;
     if (bankruptcy && caseData.bankruptcy && bankruptcy.filings(caseData).length) {
