@@ -175,5 +175,6 @@
   {"text": "I can't afford a lawyer, can the judge appoint one for me?", "tools": ["request_counsel"]},
   {"text": "their reply brief brought up a brand new argument, can I file a sur-reply?", "tools": ["sur_reply"]},
   {"text": "can I file as Jane Doe so my name isn't public?", "tools": ["pseudonym_motion"]},
-  {"text": "they filed a motion to dismiss for lack of personal jurisdiction", "tools": ["rule_12_defenses"]}
+  {"text": "they filed a motion to dismiss for lack of personal jurisdiction", "tools": ["rule_12_defenses"]},
+  {"text": "my ex keeps threatening me, how do I get a restraining order?", "tools": ["protective_order_petition"]}
 ]
