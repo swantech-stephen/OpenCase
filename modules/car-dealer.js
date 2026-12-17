@@ -1,4 +1,4 @@
-// Car dealer problems (#new). A dealer sold a car and then: no title, a "yo-yo" call saying the financing fell
+// Car dealer problems (#909). A dealer sold a car and then: no title, a "yo-yo" call saying the financing fell
 // through, hidden damage (salvage, flood, frame), a rolled-back odometer, add-ons nobody agreed to, or a deposit not
 // returned. Records the car, the deal, the problems and the contacts, and the rules that often apply: the FTC Used Car
 // Rule's Buyers Guide (16 C.F.R. part 455), the federal Odometer Act (49 U.S.C. §§ 32703, 32710: three times the

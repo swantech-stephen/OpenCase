@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Auto repair shop dispute": "Disputa con el taller mecánico",
+    "Over the estimate, work you didn't approve, or the shop is holding your car": "Más caro que el presupuesto, trabajo que no aprobó, o el taller retiene su auto",
     "Car dealer problems": "Problemas con el concesionario de autos",
     "No title, yo-yo financing, hidden damage or a rolled-back odometer": "Sin título, financiamiento \"yo-yo\", daños ocultos o un odómetro alterado",
     "Class action settlements": "Acuerdos de demandas colectivas",
