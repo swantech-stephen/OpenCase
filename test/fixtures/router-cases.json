@@ -220,6 +220,8 @@
   {"text": "my HOA fined me for my trash cans and now sent a lien letter for late fees", "tools": ["hoa_dispute"]},
   {"text": "the county raised my home value 20 percent and I want to appeal the property tax assessment", "tools": ["property_tax"]},
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
+  {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
+  {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
   {"text": "I want to dispute a charge on my credit card for a sofa that was never delivered", "tools": ["billing_dispute"]},
   {"text": "my car was repossessed and sold at auction and now they say I owe a $9,000 deficiency", "tools": ["repossession"]},
   {"text": "my landlord won't fix the leak and there is mold in the bathroom", "tools": ["tenant_repairs"]},

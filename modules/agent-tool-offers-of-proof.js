@@ -3,7 +3,7 @@
   AgentTools.register({
     name: "offer_of_proof",
     description: "Preserve trial errors for appeal: review objections and excluded exhibits from the live trial log (which need an offer of proof, a ruling, or a curative instruction), " +
-      "and build an offer of proof when the judge kept evidence out: the blocked question or exhibit, what it would have shown, why it matters and is admissible, a script and a written proffer.",
+      "and build an offer of proof when the judge kept evidence out (sustained a hearsay or other objection so a witness couldn't answer, or excluded an exhibit): the blocked question or exhibit, what it would have shown, why it matters and is admissible, a script and a written proffer.",
     parameters: {
       type: "object",
       properties: {

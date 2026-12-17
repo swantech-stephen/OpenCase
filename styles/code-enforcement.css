@@ -1,0 +1,26 @@
+/* Code enforcement notice (#949) */
+.code-enforcement h4 { margin: 1rem 0 0.4rem; }
+.code-enforcement h4.cde-first { margin-top: 0; }
+.code-enforcement .cde-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.code-enforcement .cde-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.code-enforcement .cde-grid label.cde-wide { grid-column: span 2; }
+.code-enforcement .cde-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.code-enforcement .cde-entry { padding: 0.6rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.code-enforcement .cde-entry.cde-open { border-left: 4px solid var(--warning, #b7791f); }
+.code-enforcement .cde-entry.cde-fixed { border-left: 4px solid var(--success, #2f855a); }
+.code-enforcement .cde-entry.cde-disputed { border-left: 4px solid var(--accent, var(--border-strong)); }
+.code-enforcement .cde-photos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.code-enforcement .cde-photos .cde-ph { display: inline-flex; align-items: center; gap: 0.4rem; }
+.code-enforcement .cde-photos .cde-ph > span { color: var(--text-muted, var(--text)); }
+.code-enforcement .cde-photos [data-cde-remove] { margin-left: auto; }
+.code-enforcement .cde-add { display: grid; grid-template-columns: 2fr 1fr auto; gap: 0.4rem; margin-top: 0.6rem; }
+.code-enforcement .cde-info { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.code-enforcement .cde-info p { margin: 0; }
+.code-enforcement .cde-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.code-enforcement .cde-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.code-enforcement .cde-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.code-enforcement { container-type: inline-size; }
+@container (max-width: 520px) {
+  .code-enforcement .cde-grid label.cde-wide { grid-column: 1 / -1; }
+  .code-enforcement .cde-add { grid-template-columns: 1fr; }
+}
