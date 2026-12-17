@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Medical leave or pregnancy accommodation": "Licencia médica o adaptación por embarazo",
+    "Leave denied, or let go for taking it (FMLA)": "Licencia negada, o despido por tomarla (FMLA)",
     "Misclassified as a contractor": "Clasificado como contratista por error",
     "Paid on a 1099 but treated like an employee": "Le pagan con un 1099 pero lo tratan como empleado",
     "Storage unit lien sale": "Venta por gravamen de una unidad de almacenamiento",
