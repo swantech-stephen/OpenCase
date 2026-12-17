@@ -1,0 +1,36 @@
+/* Disability access (#902) */
+.disability-access > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.disability-access .dax-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.disability-access .dax-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.disability-access .dax-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.disability-access .dax-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.disability-access .dax-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.disability-access .dax-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.disability-access h4 { margin: 1rem 0 0.4rem; }
+.disability-access .dax-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.disability-access .dax-list { list-style: none; margin: 0; padding: 0; }
+.disability-access .dax-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.disability-access .dax-list li > button { align-self: flex-start; }
+.disability-access .dax-add .dax-span { grid-column: 1 / -1; }
+.disability-access .dax-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.disability-access .dax-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.disability-access .dax-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.disability-access .dax-dates:empty { display: none; }
+.disability-access .dax-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.disability-access .dax-options { margin-top: 0.6rem; }
+.disability-access .dax-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.disability-access .dax-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.disability-access h4.dax-first { margin-top: 0; }
+.disability-access .dax-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.disability-access .dax-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.disability-access .dax-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.disability-access .dax-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.disability-access .dax-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 0.5rem; }
+.disability-access .dax-table th, .disability-access .dax-table td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.disability-access .dax-table td.dax-num { text-align: right; white-space: nowrap; }
+.disability-access .dax-stage { margin: 0 0 0.75rem; font-weight: 600; }
+.disability-access .dax-stage.is-late { color: var(--danger, #c53030); }
+.disability-access .dax-table td:first-child { white-space: nowrap; }
+.disability-access .dax-grid .dax-span { grid-column: 1 / -1; }
+.disability-access ul.dax-dates { display: block; padding-left: 1.2rem; }
+.disability-access ul.dax-dates li { display: list-item; }

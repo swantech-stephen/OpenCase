@@ -617,6 +617,12 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Disability access: the 180-day agency complaint and the lawsuit limit (disability-access.js, #902)
+    const disabilityAccess = typeof module === "object" && module.exports ? require("./disability-access") : self.DisabilityAccess;
+    if (disabilityAccess && caseData.disabilityAccess && typeof caseData.disabilityAccess === "object") disabilityAccess.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Subscription cancellations: the card dispute window for charges after cancelling (subscription-cancel.js, #903)
+    const subscriptionCancel = typeof module === "object" && module.exports ? require("./subscription-cancel") : self.SubscriptionCancel;
+    if (subscriptionCancel && caseData.subscriptionCancel && typeof caseData.subscriptionCancel === "object") subscriptionCancel.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Moving company claims: the 9-month claim, the mover's 30 and 120 days, and the 2 years to sue (moving-claim.js, #900)
     const movingClaim = typeof module === "object" && module.exports ? require("./moving-claim") : self.MovingClaim;
     if (movingClaim && caseData.movingClaim && typeof caseData.movingClaim === "object") movingClaim.deadlineEntries(caseData, { today }).forEach(e => push(e));

@@ -263,5 +263,7 @@
   {"text": "I slipped on a wet floor at the grocery store and broke my wrist", "tools": ["premises_injury"]},
   {"text": "ask the app company for a copy of all the data it has on me under the CCPA", "tools": ["data_requests"]},
   {"text": "my client never paid my last three invoices for the website I built", "tools": ["unpaid_invoice"]},
-  {"text": "the movers lost two boxes and broke my dresser and want to cap it at 60 cents a pound", "tools": ["moving_claim"]}
+  {"text": "the movers lost two boxes and broke my dresser and want to cap it at 60 cents a pound", "tools": ["moving_claim"]},
+  {"text": "I cancelled my gym membership in March and they keep charging my card every month", "tools": ["subscription_cancel"]},
+  {"text": "the restaurant has no ramp and refused to let me in with my wheelchair, can I file an ADA complaint", "tools": ["disability_access"]}
 ]
