@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Storage unit lien sale: the last day to pay before the sale (storage-lien.js)
+    const storageLien = typeof module === "object" && module.exports ? require("./storage-lien") : self.StorageLien;
+    if (storageLien && caseData.storageLien && typeof caseData.storageLien === "object") storageLien.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Screening report errors: free copy, reinvestigation results and the FCRA limit (screening-report.js)
     const screeningReport = typeof module === "object" && module.exports ? require("./screening-report") : self.ScreeningReport;
     if (screeningReport && caseData.screeningReport && typeof caseData.screeningReport === "object") screeningReport.deadlineEntries(caseData, { today }).forEach(e => push(e));

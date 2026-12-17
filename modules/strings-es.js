@@ -453,6 +453,8 @@
     "Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit": "Lesionado en la propiedad de otro o mordido por un perro: el seguro del dueño, las pérdidas y el plazo",
     "Personal data requests": "Solicitudes de datos personales",
     "Ask a company for the data it holds about you, or to delete it, and track the answer clock": "Pida a una empresa los datos que tiene sobre usted, o que los borre, y siga el plazo de respuesta",
+    "Storage unit lien sale": "Venta por gravamen de una unidad de almacenamiento",
+    "The facility says you owe rent and will auction what's in your unit": "La instalación dice que usted debe renta y subastará lo que hay en su unidad",
     "Screening report errors": "Errores en el informe de evaluación",
     "Turned down for an apartment or job because of a wrong background or tenant screening report": "Le negaron un apartamento o un trabajo por un informe de antecedentes o de evaluación de inquilinos equivocado",
     "Online marketplace purchase": "Compra en un mercado en línea",
