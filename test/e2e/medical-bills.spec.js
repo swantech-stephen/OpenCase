@@ -33,3 +33,29 @@ test("medical bills: itemized lines, flags, windows and letters", async ({ page 
   expect(r.bad).toMatch(/No bill B9/);
   expect(r.kinds).toContain("medical-dispute");
 });
+
+test("medical bills: a surprise bill from an out-of-network anesthesiologist", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); MedicalBills.addBill(caseData, { provider: "Valley Anesthesia", patientBalance: "1,800" }); openMedicalBills(); });
+  const dialog = page.locator("dialog.app-dialog");
+  await dialog.getByLabel("Was this").selectOption("facility");
+  await dialog.getByLabel(/in-network cost sharing/).fill("150");
+  await dialog.getByLabel(/in-network cost sharing/).blur();
+  await expect(dialog.locator(".mb-sp-status")).toContainText("Protected");
+  await dialog.getByLabel("I signed a form agreeing to out-of-network prices").check();
+  await expect(dialog.locator(".mb-sp-status")).toContainText("may have been given up");
+  await dialog.getByLabel(/Anesthesia, radiology/).check();
+  await expect(dialog.locator(".mb-sp-status")).toContainText("$1,650.00 too high");
+  await expect(dialog.locator(".mb-warn")).toContainText("1-800-985-3059");
+  await dialog.locator(".mb-surprise").scrollIntoViewIfNeeded();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await dialog.getByRole("button", { name: "Draft: surprise bill letter" }).click();
+  await expect(page.getByText('Drafted "Surprise bill letter: Valley Anesthesia"')).toBeVisible();
+  // the draft opens in the editor; the complaint goes through the agent tool, the same function as its button
+  const r = await page.evaluate(async () => {
+    const ctx = { caseData, run: { mode: "agent" }, claimEdit: () => null, fail: error => ({ result: { error }, step: error }) };
+    const out = await AgentTools.call("medical_bills", { billId: "B1", letter: "complaint" }, ctx);
+    return { drafted: out.result.drafted, protected: out.result.bills[0].status.surprise.protected };
+  });
+  expect(r).toEqual({ drafted: "Surprise bill complaint: Valley Anesthesia", protected: true });
+});
