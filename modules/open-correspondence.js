@@ -36,6 +36,7 @@ window.openCorrespondence = async function openCorrespondence() {
         <div class="corr-actions">
           <button type="button" class="btn btn-primary" data-save>${editing ? "Save entry" : "Add entry"}</button>
           ${editing ? `<button type="button" class="btn" data-cancel>Cancel</button>` : ""}
+          <button type="button" class="btn" onclick="openOutgoingCheck()" title="Check a letter or email to them for admissions, threats and heated words">Check a letter before sending</button>
         </div>
       </div>
       <h3 class="corr-heading">Log</h3>

@@ -154,6 +154,8 @@
     "Rate their responses; letter and motion to compel": "Califique sus respuestas; carta y moción para obligar (motion to compel)",
     "Correspondence and conferences": "Correspondencia y conferencias",
     "Meet-and-confer log and certificate": "Registro de intentos de acuerdo y certificado",
+    "Before you send": "Antes de enviar",
+    "Check a letter to the other side for admissions, threats and tone": "Revise una carta a la otra parte en busca de admisiones, amenazas y tono",
     "Settlement": "Acuerdo",
     "Offers, demand letter, mediation statement": "Ofertas, carta de reclamo, declaración para mediación",
     "Docket watch": "Vigilar el expediente",

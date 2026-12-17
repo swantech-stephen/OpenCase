@@ -1,0 +1,15 @@
+/* Before you send (#619): the letter check window */
+#outgoingCheckBox { max-width: 720px; display: grid; gap: 8px; }
+#outgoingCheckBox .oc-text { width: 100%; min-height: 160px; font: inherit; line-height: 1.45; }
+#outgoingCheckBox .oc-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+#outgoingCheckBox .oc-ai { display: flex; gap: 6px; align-items: center; }
+#outgoingCheckBox .oc-summary { font-weight: 600; margin: 4px 0; }
+#outgoingCheckBox .oc-flags { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+#outgoingCheckBox .oc-flag { border: 1px solid var(--border); border-left: 4px solid var(--warning, var(--border-strong)); border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+#outgoingCheckBox .oc-flag.oc-threat, #outgoingCheckBox .oc-flag.oc-admission { border-left-color: var(--danger); }
+#outgoingCheckBox .oc-flag.is-done { opacity: 0.55; border-left-color: var(--success); }
+#outgoingCheckBox .oc-kind { font-weight: 700; font-size: 13px; }
+#outgoingCheckBox .oc-src { font-size: 11px; border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; color: var(--text-muted, var(--text)); }
+#outgoingCheckBox .oc-quote { margin: 4px 0; padding: 2px 8px; border-left: 2px solid var(--border-strong); font-style: italic; }
+#outgoingCheckBox .oc-why, #outgoingCheckBox .oc-rewrite { margin: 4px 0; }
+#outgoingCheckBox .oc-flag-actions { display: flex; gap: 6px; flex-wrap: wrap; }
