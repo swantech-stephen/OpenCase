@@ -320,7 +320,7 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
   try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
   // A tool's result is cut to what the model's window can take (#574)
   const resultChars = ModelProfile.profile(contextTokens).resultChars;
-  let room = 0, toldShort = false;
+  let room = 0, toldShort = false, toldFolded = 0;
   const who = subagent ? `Subagent ${subagent.index + 1}/${subagent.total} · ${subagent.title}: ` : "";
   // Several subagents at once share one status line: theirs shows "3 running, 2 of 10 done" instead
   const setStatus = text => { if (!statusText) return; statusText.textContent = subagent?.progress ? subagent.progress() : text; };
@@ -339,6 +339,11 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
     for (let squeeze = 0; ; squeeze++) {
       const limit = room || AgentContext.budget(contextTokens, tools);
       const fitted = limit ? AgentContext.fit(thread, limit) : { thread, shortened: 0 };
+      if (fitted.folded && fitted.folded > toldFolded) {
+        toldFolded = fitted.folded;
+        logAI(subagent ? subagent.label : "Chat", `Folded ${fitted.folded} earlier step${fitted.folded === 1 ? "" : "s"} into a short note to fit the model's context${contextTokens ? ` (${contextTokens} tokens)` : ""}`);
+        setStatus(who + `Folded ${fitted.folded} earlier step${fitted.folded === 1 ? "" : "s"} to fit the model…`);
+      }
       if (fitted.shortened && !toldShort) { toldShort = true; logAI(subagent ? subagent.label : "Chat", `Shortened ${fitted.shortened} earlier result${fitted.shortened === 1 ? "" : "s"} to stay inside the model's context${contextTokens ? ` (${contextTokens} tokens)` : ""}`); }
       try {
         msg = await streamChatCompletion(fitted.thread, tools.length ? tools : undefined, stream ? (partialText) => {
