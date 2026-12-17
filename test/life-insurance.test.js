@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const L = require("../modules/life-insurance");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("policy fields, validation, contestability and the work-plan appeal date", () => {
+  const c = {};
+  assert.ok(L.set(c, { deathOn: "May" }).error);
+  assert.ok(L.set(c, { status: "lost" }).error);
+  assert.ok(L.set(c, { reason: "bored" }).error);
+  assert.ok(L.set(c, { state: "Ohio" }).error);
+  L.set(c, { insurer: "Acme Life", policyNo: "P-1", insured: "Pat Doe", faceAmount: "100,000", issuedOn: "2025-06-01", deathOn: "2026-09-01", state: "oh", throughWork: true });
+  const r = L.read(c);
+  assert.deepStrictEqual([r.faceAmount, r.state, r.throughWork], [10000000, "OH", true]);
+  let A = L.analysis(c);
+  assert.deepStrictEqual([A.contestable, A.contestableUntil, A.appealDue], [true, "2027-06-01", ""]);
+  L.set(c, { status: "denied", reason: "contestable", decisionOn: "2026-10-01" });
+  A = L.analysis(c);
+  assert.deepStrictEqual([A.appealDue, A.appealGuessed], ["2026-11-30", true]);
+  L.set(c, { appealBy: "2027-03-30" });
+  assert.deepStrictEqual([L.analysis(c).appealDue, L.analysis(c).appealGuessed], ["2027-03-30", false]);
+  L.set(c, { issuedOn: "2020-01-01" });
+  assert.strictEqual(L.analysis(c).contestable, false);
+  L.attachDocs(c, ["u1", "u1", "u2"]);
+  assert.deepStrictEqual(L.read(c).docs, ["u1", "u2"]);
+  const w = L.warnings(c, { today: "2027-01-01" }).join(" ");
+  assert.match(w, /ERISA/); assert.match(w, /Appeal by 2027-03-30/); assert.match(w, /claim file/); assert.match(w, /Information, not legal advice\.$/);
+  assert.match(L.warnings(c, { today: "2027-04-01" }).join(" "), /has passed/);
+});
+
+test("drafts, a short payment and deadlines", () => {
+  const c = {};
+  L.set(c, { insurer: "Acme Life", policyNo: "P-1", insured: "Pat <Doe>", throughWork: true, status: "denied", reason: "lapse", decisionOn: "2026-10-01", faceAmount: "50000" });
+  L.attachDocs(c, ["u1"]);
+  const appeal = L.appealHtml(c, { name: "Sam", today: "2026-10-05", label: () => "Ex. 1 premium receipts" });
+  assert.match(appeal, /lapse notices were not given/); assert.match(appeal, /Ex\. 1 premium receipts/); assert.match(appeal, /full and fair review/); assert.match(appeal, /Pat &lt;Doe&gt;/);
+  assert.match(L.fileRequestHtml(c, {}), /1024\(b\)\(4\)/);
+  assert.match(L.complaintHtml(c, {}), /Department of Insurance/);
+  const ids = DeadlineRules.list(c).filter(e => e.kind === "life-insurance").map(e => [e.id, e.due]);
+  assert.deepStrictEqual(ids, [["lfi-appeal", "2026-11-30"]]);
+  L.set(c, { appealedOn: "2026-11-01" });
+  assert.strictEqual(L.deadlineEntries(c).length, 0);
+  L.set(c, { status: "paid", paidAmount: "45000" });
+  assert.strictEqual(L.analysis(c).short, 500000);
+  assert.ok(L.read(c).paidOn);
+  const d = {};
+  L.set(d, { claimFiledOn: "2026-01-01" });
+  assert.deepStrictEqual(L.deadlineEntries(d).map(e => [e.id, e.due]), [["lfi-follow", "2026-01-31"]]);
+  assert.match(L.warnings(d, { today: "2026-03-01" }).join(" "), /59 days ago/);
+});

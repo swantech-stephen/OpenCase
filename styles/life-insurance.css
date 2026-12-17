@@ -1,0 +1,18 @@
+/* Life insurance claim (#962) */
+.life-insurance h4 { margin: 1rem 0 0.4rem; }
+.life-insurance h4.lfi-first { margin-top: 0; }
+.life-insurance .lfi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.life-insurance .lfi-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.life-insurance .lfi-grid label.lfi-wide { grid-column: span 2; }
+.life-insurance .lfi-info { margin-top: 0.9rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.life-insurance .lfi-info p { margin: 0.15rem 0; }
+.life-insurance .lfi-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.life-insurance .lfi-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.life-insurance .lfi-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.life-insurance { container-type: inline-size; }
+@container (max-width: 520px) {
+  .life-insurance .lfi-grid label.lfi-wide { grid-column: 1 / -1; }
+}
+.life-insurance .lfi-check { flex-direction: row !important; align-items: center; gap: 0.4rem; }
+.life-insurance .lfi-flag { margin: 0.6rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); font-size: 0.9rem; }
+.life-insurance .lfi-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
