@@ -255,5 +255,6 @@
   {"text": "I'm deploying with the Army next month and my car loan interest is 18%", "tools": ["scra"]},
   {"text": "I keep getting robocalls about my car warranty even though I am on the do not call list", "tools": ["robocalls"]},
   {"text": "I got fired two weeks after I reported unsafe conditions to OSHA", "tools": ["whistleblower"]},
-  {"text": "the VA denied service connection for my tinnitus and I want to appeal", "tools": ["va_appeal"]}
+  {"text": "the VA denied service connection for my tinnitus and I want to appeal", "tools": ["va_appeal"]},
+  {"text": "my wife filed for divorce and I need to split our house and debts", "tools": ["divorce"]}
 ]

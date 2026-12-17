@@ -28,7 +28,7 @@ test("set stores, clears and rejects unknown kinds", () => {
   assert.equal(CaseKinds.set(c, "eviction"), true);
   assert.equal(CaseKinds.current(c).tool, "Eviction");
   assert.equal(CaseKinds.set(c, "eviction"), false);
-  assert.throws(() => CaseKinds.set(c, "divorce"), /Unknown kind/);
+  assert.throws(() => CaseKinds.set(c, "space-law"), /Unknown kind/);
   assert.equal(CaseKinds.set(c, ""), true);
   assert.equal(CaseKinds.current(c), null);
 });
