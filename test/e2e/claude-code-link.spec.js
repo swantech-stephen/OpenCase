@@ -25,7 +25,8 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
   await openApp(page);
   await page.evaluate(() => {
     caseData.caseInfo = { ...(caseData.caseInfo || {}), plaintiff: "Avery Stone", defendant: "Harbor Storage LLC" };
-    saveCaseState(); renderAll();
+    caseData.exhibits = [{ id: "Exhibit 1", userDescription: "Lease", pages: [{ rawText: "STORAGE LEASE. Unit 14." }, { rawText: "Tenant must be given 30 days written notice before any sale." }] }];
+    normalizeCaseData(); saveCaseState(); renderAll();
   });
   const token = await page.evaluate(async () => (await (await fetch("/api/bridge/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json()).token);
   expect(token).toBeTruthy();
@@ -47,6 +48,21 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     expect(list).not.toContain("add_timeline_event");
     const overview = await client.ask("tools/call", { name: "get_case_overview", arguments: {} });
     expect(overview.result.content[0].text).toContain("Harbor Storage LLC");
+    // Documents as resources (#618): the list, one page, and the whole document
+    const resources = (await client.ask("resources/list")).result.resources;
+    const lease = resources.find(r => r.name === "Exhibit 1");
+    expect(lease.uri).toBe("opencase://document/Exhibit%201");
+    expect(lease.description).toContain("2 pages");
+    const pg2 = (await client.ask("resources/read", { uri: "opencase://document/Exhibit%201/page/2" })).result.contents[0];
+    expect(pg2.text).toContain("Exhibit 1, Pg 2");
+    expect(pg2.text).toContain("30 days written notice");
+    expect(pg2.text).not.toContain("Unit 14");
+    const whole = (await client.ask("resources/read", { uri: lease.uri })).result.contents[0].text;
+    expect(whole).toContain("Unit 14");
+    expect(whole).toContain("30 days written notice");
+    expect((await client.ask("resources/read", { uri: "opencase://document/Exhibit%209" })).error.message).toMatch(/no document called Exhibit 9/);
+    expect((await client.ask("resources/templates/list")).result.resourceTemplates[0].uriTemplate).toContain("{page}");
+
     const refused = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "Mar 3, 2026", event: "The unit was emptied." } });
     expect(refused.result.isError).toBe(true);
 

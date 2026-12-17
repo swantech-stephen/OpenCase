@@ -84,6 +84,65 @@ async function callTool(name, args) {
   return { content: [{ type: "text", text: asText(result) }], ...(failed ? { isError: true } : {}) };
 }
 
+// --- Documents as resources (#618): @-mention a document or one page of it -------------------------------------
+
+const DOC_URI = "opencase://document/";
+const MAX_DOC_PAGES = 40;
+const docUri = (ref, page) => `${DOC_URI}${encodeURIComponent(ref)}${page ? `/page/${page}` : ""}`;
+
+/** opencase://document/Exhibit%203[/page/2] → { ref, page } (null when it isn't one of ours) */
+function parseDocUri(uri) {
+  const m = String(uri || "").match(/^opencase:\/\/document\/([^/]+)(?:\/page\/(\d+))?\/?$/);
+  if (!m) return null;
+  let ref;
+  try { ref = decodeURIComponent(m[1]); } catch { return null; }
+  return { ref, page: m[2] ? Number(m[2]) : null };
+}
+
+async function bridgeCall(name, args) {
+  const data = await api("POST", "/api/bridge/call", { name, arguments: args || {} });
+  if (data.error) return { error: data.error };
+  const r = data.result;
+  return r && typeof r === "object" && r.error ? { error: r.error } : { result: r };
+}
+
+async function listResources() {
+  const { result } = await bridgeCall("list_documents", {});
+  const docs = result && Array.isArray(result.documents) ? result.documents : [];
+  return docs.map(d => ({
+    uri: docUri(d.ref),
+    name: d.ref,
+    title: d.title ? `${d.ref}: ${d.title}` : d.ref,
+    description: [d.from, `${d.pages} page${d.pages === 1 ? "" : "s"}`, d.file, d.description].filter(Boolean).join(" · ").slice(0, 400),
+    mimeType: "text/plain"
+  }));
+}
+
+const RESOURCE_TEMPLATES = [{
+  uriTemplate: `${DOC_URI}{document}/page/{page}`,
+  name: "document-page",
+  title: "One page of a case document",
+  description: "One page of a document in the case open in OpenCase, e.g. opencase://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
+  mimeType: "text/plain"
+}];
+
+async function readResource(uri) {
+  const want = parseDocUri(uri);
+  if (!want) throw new Error(`Not an OpenCase document: ${uri}`);
+  let pages = want.page ? [want.page] : null;
+  if (!pages) {
+    const { result, error } = await bridgeCall("list_documents", {});
+    if (error) throw new Error(error);
+    const doc = (result && result.documents || []).find(d => d.ref.toLowerCase() === want.ref.toLowerCase());
+    if (!doc) throw new Error(`The case has no document called ${want.ref}.`);
+    pages = Array.from({ length: Math.min(doc.pages, MAX_DOC_PAGES) }, (_, i) => i + 1);
+  }
+  const { result, error } = await bridgeCall("read_pages", { document: want.ref, pages });
+  if (error) throw new Error(error);
+  const text = result && typeof result.text === "string" ? result.text : asText(result);
+  return { contents: [{ uri, mimeType: "text/plain", text: asText(text) }] };
+}
+
 // --- JSON-RPC over stdio (one JSON message per line) --------------------------------------------------------------
 
 const send = msg => process.stdout.write(`${JSON.stringify(msg)}\n`);
@@ -100,7 +159,7 @@ async function handle(msg) {
     if (method === "initialize") {
       return reply(id, {
         protocolVersion: (params && params.protocolVersion) || "2025-06-18",
-        capabilities: { tools: { listChanged: true } },
+        capabilities: { tools: { listChanged: true }, resources: { listChanged: true } },
         serverInfo: { name: "opencase", version: VERSION },
         instructions: INSTRUCTIONS
       });
@@ -108,7 +167,9 @@ async function handle(msg) {
     if (method === "ping") return reply(id, {});
     if (method === "tools/list") return reply(id, { tools: await listTools() });
     if (method === "tools/call") return reply(id, await callTool(params && params.name, params && params.arguments));
-    if (method === "resources/list") return reply(id, { resources: [] });
+    if (method === "resources/list") return reply(id, { resources: await listResources() });
+    if (method === "resources/templates/list") return reply(id, { resourceTemplates: RESOURCE_TEMPLATES });
+    if (method === "resources/read") return reply(id, await readResource(params && params.uri));
     if (method === "prompts/list") return reply(id, { prompts: [] });
     if (isRequest) return fail(id, -32601, `Method not found: ${method}`);
   } catch (err) {
@@ -124,7 +185,11 @@ function watch() {
   watching = setInterval(async () => {
     const data = await api("GET", "/api/bridge/tools").catch(() => ({}));
     const names = (Array.isArray(data.tools) ? data.tools : []).map(t => t.name).join(",");
-    if (names !== lastNames) { lastNames = names; send({ jsonrpc: "2.0", method: "notifications/tools/list_changed" }); }
+    if (names !== lastNames) {
+      lastNames = names;
+      send({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+      send({ jsonrpc: "2.0", method: "notifications/resources/list_changed" });
+    }
   }, 15000);
   watching.unref();
 }
@@ -148,4 +213,4 @@ if (require.main === module) {
   process.stdin.on("end", () => process.exit(0));
 }
 
-module.exports = { handle, listTools, callTool, settings, asText };
+module.exports = { handle, listTools, callTool, settings, asText, parseDocUri, docUri, listResources, readResource };

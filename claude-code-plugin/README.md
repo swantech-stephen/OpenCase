@@ -27,6 +27,8 @@ If OpenCase runs on another computer, or on a port other than 13641, set `OPENCA
 - `/opencase:find-responses [which]`: find the other side's responses to our requests (left as suggestions in OpenCase)
 - `/opencase:next-steps`: what to do next, most pressing first
 
+Type `@` in Claude Code to attach a case document (or one page of it) by name; it is read from the open case.
+
 You can also just ask in your own words; the plugin's skill tells Claude Code how to work a case.
 
 ## How it works
