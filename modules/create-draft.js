@@ -12,6 +12,7 @@ window.createDraft = function createDraft(type, title, html) {
     updatedAt: now
   };
   caseData.drafts.unshift(draft);
+  FactUsage.snapshot(caseData, draft); // the facts it repeats as they read now, so later corrections show
   renderDrafts();
   saveCaseState();
   logAI("Document Created", draft.title);

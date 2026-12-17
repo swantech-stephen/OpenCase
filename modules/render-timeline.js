@@ -139,6 +139,7 @@ window.renderTimeline = function renderTimeline() {
               ${sideBadge(t)}
               ${FactKind.isTestimony(t) ? "" : responseBadge("timeline", t)}
               ${filedBadge(t)}
+              ${factUsedBadge(idx, t)}
               ${typeof t === "object" && Stipulations.isStipulated(caseData, t) ? `<span class="badge badge-stipulated" title="Both sides agree to this fact (Stipulations)">Stipulated</span>` : ""}
               ${judicialNoticeBadge(t)}
             </div>
