@@ -1,0 +1,45 @@
+/* Auto repair shop dispute */
+.auto-repair > .field-hint:first-child { margin-top: 0; margin-bottom: 0.75rem; }
+.auto-repair .arp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.auto-repair .arp-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.auto-repair .arp-total { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.auto-repair .arp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.auto-repair .arp-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.auto-repair .arp-wide { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.auto-repair h4 { margin: 1rem 0 0.4rem; }
+.auto-repair .arp-add { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+.auto-repair .arp-list { list-style: none; margin: 0; padding: 0; }
+.auto-repair .arp-list li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-strong); }
+.auto-repair .arp-list li > button { align-self: flex-start; }
+.auto-repair .arp-add .arp-span { grid-column: 1 / -1; }
+.auto-repair .arp-row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.auto-repair .arp-mini { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.auto-repair .arp-dates { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); display: grid; gap: 0.2rem; }
+.auto-repair .arp-dates:empty { display: none; }
+.auto-repair .arp-dates li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.auto-repair .arp-options { margin-top: 0.6rem; }
+.auto-repair .arp-options ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.auto-repair .arp-due { margin: 0 0 0.75rem; padding: 0.4rem 0.6rem; border-left: 3px solid var(--danger, #c53030); background: var(--surface); font-weight: 600; }
+.auto-repair h4.arp-first { margin-top: 0; }
+.auto-repair .arp-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.auto-repair .arp-check { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
+.auto-repair .arp-list li { flex-direction: row; justify-content: space-between; align-items: center; }
+.auto-repair .arp-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.auto-repair .arp-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 0.5rem; }
+.auto-repair .arp-table th, .auto-repair .arp-table td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.auto-repair .arp-table td.arp-num { text-align: right; white-space: nowrap; }
+.auto-repair .arp-stage { margin: 0 0 0.75rem; font-weight: 600; }
+.auto-repair .arp-stage.is-late { color: var(--danger, #c53030); }
+.auto-repair .arp-table td:first-child { white-space: nowrap; }
+.auto-repair .arp-grid .arp-span { grid-column: 1 / -1; }
+.auto-repair ul.arp-dates { display: block; padding-left: 1.2rem; }
+.auto-repair ul.arp-dates li { display: list-item; }
+.auto-repair .arp-problems { display: grid; gap: 0.3rem; margin-bottom: 0.5rem; }
+.auto-repair .arp-problems label { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: normal; }
+.auto-repair .arp-grid label.arp-check { display: flex; flex-direction: row; gap: 0.5rem; align-items: center; align-self: end; font-weight: normal; }
+.auto-repair .arp-grid label.arp-check input { width: auto; }
+.auto-repair .arp-lines { width: 100%; border-collapse: collapse; margin-bottom: 0.5rem; }
+.auto-repair .arp-lines th, .auto-repair .arp-lines td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.auto-repair .arp-lines td.arp-amt { white-space: nowrap; }
+.auto-repair .arp-lines tr.arp-none td.arp-amt { color: var(--danger, #b42318); font-weight: 600; }
+.auto-repair .arp-totals { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.25rem 0 0.5rem; }

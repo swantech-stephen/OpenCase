@@ -617,6 +617,9 @@
     const dataRequests = typeof module === "object" && module.exports ? require("./data-requests") : self.DataRequests;
     if (dataRequests && caseData.dataRequests && typeof caseData.dataRequests === "object") dataRequests.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Auto repair shop dispute: card dispute and the shop's answer (auto-repair.js)
+    const autoRepair = typeof module === "object" && module.exports ? require("./auto-repair") : self.AutoRepair;
+    if (autoRepair && caseData.autoRepair && typeof caseData.autoRepair === "object") autoRepair.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Car dealer problems: title follow-up, Odometer Act limit and the demand (car-dealer.js)
     const carDealer = typeof module === "object" && module.exports ? require("./car-dealer") : self.CarDealer;
     if (carDealer && caseData.carDealer && typeof caseData.carDealer === "object") carDealer.deadlineEntries(caseData, { today }).forEach(e => push(e));
