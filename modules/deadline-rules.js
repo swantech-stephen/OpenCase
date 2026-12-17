@@ -433,6 +433,14 @@
     const contractor = typeof module === "object" && module.exports ? require("./contractor-dispute") : self.ContractorDispute;
     if (contractor && caseData.contractorDispute && typeof caseData.contractorDispute === "object") contractor.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Unemployment appeal and hearing (unemployment-appeal.js, #799)
+    const unemployment = typeof module === "object" && module.exports ? require("./unemployment-appeal") : self.UnemploymentAppeal;
+    if (unemployment && caseData.unemployment && typeof caseData.unemployment === "object") unemployment.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
+    // HOA cure dates and records (hoa-dispute.js, #800)
+    const hoa = typeof module === "object" && module.exports ? require("./hoa-dispute") : self.HoaDispute;
+    if (hoa && caseData.hoa && typeof caseData.hoa === "object") hoa.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {

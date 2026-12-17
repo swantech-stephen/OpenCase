@@ -1,0 +1,16 @@
+/* Unemployment appeal (#799) */
+.unemployment-appeal .ua-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.unemployment-appeal .ua-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.unemployment-appeal .ua-wide { grid-column: span 2; }
+.unemployment-appeal .ua-check { flex-direction: row !important; align-items: center; }
+.unemployment-appeal .ua-add { margin-top: 0.4rem; padding: 0.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.unemployment-appeal .ua-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.unemployment-appeal .ua-list { margin: 0; padding-left: 1.1rem; }
+.unemployment-appeal .ua-list li { margin: 0.2rem 0; }
+.unemployment-appeal .ua-total { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.unemployment-appeal .ua-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.unemployment-appeal .ua-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+@media (max-width: 600px) { .unemployment-appeal .ua-wide { grid-column: auto; } }
+.unemployment-appeal .ua-due { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.unemployment-appeal .ua-sent { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 0.3rem; }
+.unemployment-appeal .ua-sent input { width: auto; }
