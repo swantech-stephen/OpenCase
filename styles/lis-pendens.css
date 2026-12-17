@@ -1,0 +1,11 @@
+/* Notice of lis pendens (#673) */
+.lis-pendens .lp-block { display: grid; gap: 4px; margin: 6px 0; }
+.lis-pendens .lp-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.lis-pendens .lp-fields label { display: grid; gap: 4px; }
+.lis-pendens .lp-add { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 6px 0; }
+.lis-pendens .lp-props { padding-left: 24px; }
+.lis-pendens .lp-props li { margin: 6px 0; }
+.lis-pendens .lp-ok { font-weight: 600; }
+.lis-pendens .lp-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.lis-pendens .lp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .lis-pendens .lp-fields { grid-template-columns: 1fr; } }
