@@ -1,0 +1,14 @@
+/* Appeal a ruling now: interlocutory appeal (#725) */
+.interlocutory h4 { margin: 12px 0 4px; display: flex; gap: 8px; align-items: baseline; }
+.interlocutory .ia-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 8px 0; }
+.interlocutory .ia-fields label, .interlocutory .ia-q { display: grid; gap: 4px; align-content: end; }
+.interlocutory .ia-q textarea { min-height: 56px; }
+.interlocutory .ia-questions { display: grid; gap: 6px; }
+.interlocutory .ia-questions label { display: grid; grid-template-columns: 1fr 9em; gap: 8px; align-items: center; }
+.interlocutory .ia-fit { font-size: 0.85em; font-weight: normal; padding: 1px 8px; border-radius: var(--radius); background: var(--surface-2, var(--border)); }
+.interlocutory .ia-strong { background: var(--success-bg, var(--surface-2, var(--border))); }
+.interlocutory .ia-weak { background: var(--danger-bg); }
+.interlocutory .ia-clocks { margin: 4px 0; padding-left: 18px; }
+.interlocutory .ia-warn { border-left: 3px solid var(--warning); background: var(--warning-bg); padding: 4px 8px; }
+.interlocutory .ia-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+@media (max-width: 640px) { .interlocutory .ia-fields { grid-template-columns: 1fr; } .interlocutory .ia-questions label { grid-template-columns: 1fr; } }
