@@ -154,6 +154,7 @@
   {"text": "the complaint is so vague I cant tell what they say I did, can I ask for a more definite statement", "tools": ["more_definite_statement"]},
   {"text": "the supplier who sold the part should pay if I lose, can I bring them into the lawsuit with a third-party complaint", "tools": ["third_party_or_cross_claim"]},
   {"text": "the defendant is an LLC, did they file their corporate disclosure statement under rule 7.1", "tools": ["disclosure_statement"]},
+  {"text": "help me make the special verdict form for the jury with a question for each element", "tools": ["verdict_form"]},
   {"text": "I can't afford a court reporter for a full deposition, can I send written questions to the bank's records custodian", "tools": ["written_deposition"]},
   {"text": "we won and I want to ask for litigation expenses because they acted in bad faith", "tools": ["draft_fee_motion"]},
   {"text": "the defense wants me to go to an independent medical examination with their doctor", "tools": ["plan_medical_exam"]},
