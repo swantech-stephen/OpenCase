@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "I posted bail for my son and the charges were dropped, how do I get the money back", "tools": ["bail_refund"]},
+  {"text": "the bail bondsman won't give back the title to my car", "tools": ["bail_refund"]},
   {"text": "my mortgage company didn't credit my payment and charged a late fee", "tools": ["mortgage_servicer"]},
   {"text": "escrow shortage is wrong and they force-placed insurance on my house", "tools": ["mortgage_servicer"]},
   {"text": "my dog died after a routine surgery at the vet, can I do anything", "tools": ["pet_injury"]},

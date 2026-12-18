@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Get bail money back": "Recuperar el dinero de la fianza",
+    "Cash bail refunds and bail bond collateral after the case ends": "Reembolso de la fianza en efectivo y la garant\u00eda de la fianza al terminar el caso",
     "Mortgage servicer errors": "Errores del administrador de la hipoteca",
     "A notice of error or request for information, with the servicer's deadlines": "Un aviso de error o solicitud de informaci\u00f3n, con los plazos del administrador",
     "Pet hurt in someone's care": "Mascota lesionada bajo cuidado ajeno",
