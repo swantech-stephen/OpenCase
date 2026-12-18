@@ -772,6 +772,9 @@
     // Sick pet from a seller: deadlines (pet-purchase.js)
     const petPurchaseMod = typeof module === "object" && module.exports ? require("./pet-purchase") : self.PetPurchase;
     if (petPurchaseMod && caseData.petPurchase && typeof caseData.petPurchase === "object") petPurchaseMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // School records (FERPA): deadlines (school-records.js)
+    const schoolRecordsMod = typeof module === "object" && module.exports ? require("./school-records") : self.SchoolRecords;
+    if (schoolRecordsMod && caseData.schoolRecords && typeof caseData.schoolRecords === "object") schoolRecordsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
