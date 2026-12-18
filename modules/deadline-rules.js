@@ -704,6 +704,9 @@
     // Car add-on refunds: deadlines (car-addons.js)
     const carAddonsMod = typeof module === "object" && module.exports ? require("./car-addons") : self.CarAddons;
     if (carAddonsMod && caseData.carAddons && typeof caseData.carAddons === "object") carAddonsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Toll bills: deadlines (toll-bills.js)
+    const tollBillsMod = typeof module === "object" && module.exports ? require("./toll-bills") : self.TollBills;
+    if (tollBillsMod && caseData.tollBills && typeof caseData.tollBills === "object") tollBillsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
