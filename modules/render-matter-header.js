@@ -5,9 +5,9 @@ window.renderMatterHeader = function renderMatterHeader() {
   if (titleEl) {
     const caption = info.plaintiff || info.defendant
       ? `${info.plaintiff || "Plaintiff"} v. ${info.defendant || "Defendant"}`
-      : "New case";
+      : MatterType.emptyTitle(caseData);
     titleEl.innerHTML = `${esc(caption)}${caseData.isSample ? '<span class="sample-badge">Sample</span>' : ""}`;
-    document.title = caption === "New case" ? "OpenCase" : `${caption} – OpenCase`;
+    document.title = !(info.plaintiff || info.defendant) ? "OpenCase" : `${caption} – OpenCase`;
   }
 
   document.getElementById("gettingStarted")?.classList.toggle("hidden", caseHasContent());

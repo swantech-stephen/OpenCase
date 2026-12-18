@@ -1,0 +1,59 @@
+// What kind of matter a case is: a lawsuit (the default), or records kept for a business, a farm or yourself.
+// A matter that isn't a lawsuit hides the court tools (discovery, motions, trial) so the screen shows what that
+// matter uses: documents, the chronology, people, deadlines, notes and money. Pure: shared with Node tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.MatterType = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const TYPES = [
+    { id: "lawsuit", label: "A lawsuit or court case", short: "Lawsuit",
+      detail: "Pleadings, discovery, motions, deadlines from court rules and trial.", court: true },
+    { id: "business", label: "Business records", short: "Business",
+      detail: "Contracts, invoices, disputes with customers or vendors, permits and renewals.", court: false },
+    { id: "farm", label: "Farm records", short: "Farm",
+      detail: "Grants, loans, leases, equipment, inspections, crop and livestock records.", court: false },
+    { id: "personal", label: "Personal records", short: "Personal",
+      detail: "A problem you're documenting: landlord, insurance, an employer, a neighbor, a purchase.", court: false }
+  ];
+  const IDS = TYPES.map(t => t.id);
+
+  // Workspace tabs a non-court matter doesn't use
+  const COURT_TABS = ["claims", "discovery", "court"];
+
+  function find(id) { return TYPES.find(t => t.id === id) || null; }
+
+  /** The matter's type id; a case without one is a lawsuit (every case made before this existed). */
+  function of(caseData) {
+    const id = caseData && caseData.matterType;
+    return IDS.includes(id) ? id : "lawsuit";
+  }
+
+  function isCourt(caseData) { return find(of(caseData)).court; }
+
+  /** Sets the type; returns true when it changed. Unknown ids are refused. */
+  function set(caseData, id) {
+    if (!caseData || !IDS.includes(id)) return false;
+    if (of(caseData) === id && (caseData.matterType || id === "lawsuit")) return false;
+    if (id === "lawsuit") delete caseData.matterType;
+    else caseData.matterType = id;
+    return true;
+  }
+
+  function tabAllowed(caseData, tabId) { return isCourt(caseData) || !COURT_TABS.includes(tabId); }
+
+  /** One line for the agent's case details, so it doesn't steer a records matter toward court filings. */
+  function contextLine(caseData) {
+    const t = find(of(caseData));
+    if (t.court) return "Matter type: Lawsuit";
+    return `Matter type: ${t.short} records (not a lawsuit). Help keep, organize and find records, dates and money; ` +
+      "don't suggest court filings unless the user asks about going to court.";
+  }
+
+  /** The heading the matter shows when no parties are entered. */
+  function emptyTitle(caseData) {
+    const t = find(of(caseData));
+    return t.court ? "New case" : `${t.short} records`;
+  }
+
+  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle };
+});

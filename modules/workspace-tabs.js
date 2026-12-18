@@ -7,6 +7,7 @@ window.WORKSPACE_TAB_KEY = "opencase.workspaceTab";
 window.workspaceTabList = function workspaceTabList() {
   const n = list => (Array.isArray(list) ? list.length : 0);
   const d = window.caseData || {};
+  const courtTools = MatterType.isCourt(d) || document.body.classList.contains("show-court-tools");
   return [
     { id: "overview", label: "Overview" },
     { id: "chronology", label: "Chronology", count: n(d.timeline) },
@@ -14,7 +15,7 @@ window.workspaceTabList = function workspaceTabList() {
     { id: "discovery", label: "Discovery", count: n(d.interrogatories) + n(d.documentRequests) },
     { id: "court", label: "Court & clerk", count: n(d.clerkCalendar) },
     { id: "all", label: "All" }
-  ];
+  ].filter(t => courtTools || !MatterType.COURT_TABS.includes(t.id));
 };
 
 window.currentWorkspaceTab = function currentWorkspaceTab() {
