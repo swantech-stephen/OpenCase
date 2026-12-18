@@ -710,6 +710,9 @@
     // Remove PMI: deadlines (pmi-removal.js)
     const pmiRemovalMod = typeof module === "object" && module.exports ? require("./pmi-removal") : self.PmiRemoval;
     if (pmiRemovalMod && caseData.pmiRemoval && typeof caseData.pmiRemoval === "object") pmiRemovalMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Roommate dispute: deadlines (roommate-dispute.js)
+    const roommateDisputeMod = typeof module === "object" && module.exports ? require("./roommate-dispute") : self.RoommateDispute;
+    if (roommateDisputeMod && caseData.roommateDispute && typeof caseData.roommateDispute === "object") roommateDisputeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
