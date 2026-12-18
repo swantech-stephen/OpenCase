@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Home warranty claim denied": "Reclamo de garant\u00eda del hogar denegado",
+    "Appeal a denied or underpaid home warranty claim and get reimbursed": "Apelar un reclamo de garant\u00eda del hogar denegado o mal pagado y obtener el reembolso",
     "Deactivated by a gig app": "Desactivado por una aplicaci\u00f3n de trabajo",
     "Appeal a rideshare, delivery or freelance deactivation and get held pay": "Apelar una desactivaci\u00f3n de transporte, reparto o trabajo independiente y cobrar pagos retenidos",
     "Vacation rental or hotel problem": "Problema con un alquiler vacacional u hotel",

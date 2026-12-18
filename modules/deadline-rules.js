@@ -676,6 +676,9 @@
     // Deactivated by a gig app: deadlines (gig-deactivation.js)
     const gigDeactivationMod = typeof module === "object" && module.exports ? require("./gig-deactivation") : self.GigDeactivation;
     if (gigDeactivationMod && caseData.gigDeactivation && typeof caseData.gigDeactivation === "object") gigDeactivationMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Home warranty claim denied: deadlines (home-warranty.js)
+    const homeWarrantyMod = typeof module === "object" && module.exports ? require("./home-warranty") : self.HomeWarranty;
+    if (homeWarrantyMod && caseData.homeWarranty && typeof caseData.homeWarranty === "object") homeWarrantyMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
