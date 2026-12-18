@@ -14,7 +14,7 @@ test("a late response is flagged, goes in the letter and motion, and the agent t
     caseData.documentRequests = [];
     saveCaseState();
   });
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^Discovery deficiencies/ }).click();
   const dlg = page.locator(".app-dialog", { hasText: "Discovery deficiencies" });
   const row1 = dlg.locator(".def-row", { hasText: "Interrog. 1" });

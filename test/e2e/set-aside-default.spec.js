@@ -16,7 +16,7 @@ test("a missed answer: see the ways to open the default and draft the papers", a
   const step = await page.evaluate(() => ProSeGuide.nextSteps(caseData).find(s => s.id === "set-aside-default"));
   expect(step && step.action.fn).toBe("openSetAsideDefault");
 
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^We missed our answer/ }).click();
   const box = page.locator("#setAsideDefaultBox");
   await expect(box.locator(".sad-found")).toContainText("no answer is on record");

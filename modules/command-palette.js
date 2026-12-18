@@ -19,9 +19,17 @@ window.commandPaletteCommands = function commandPaletteCommands() {
       if (label && !btn.disabled && !btn.closest(".hidden")) out.push({ kind: "command", label, group, detail, run: () => btn.click() });
     });
   });
+  // The Situations launcher's tools (a deposit, unpaid wages, a ticket...), grouped by their topic
+  document.querySelectorAll("#situationLibrary .slib-item").forEach(btn => {
+    const label = (btn.querySelector(".menu-item-title") || btn).textContent.replace(/\s+/g, " ").trim();
+    const detail = btn.querySelector(".menu-item-desc")?.textContent.replace(/\s+/g, " ").trim() || "";
+    const group = btn.closest(".slib-topic")?.querySelector(".slib-topic-title")?.textContent.trim() || "Situations";
+    if (label && !btn.disabled) out.push({ kind: "command", label, group, detail, run: () => btn.click() });
+  });
   workspaceTabList()
     .forEach(t => out.push({ kind: "command", label: `Go to ${t.label}`, group: "Tabs", run: () => setWorkspaceTab(t.id) }));
   [
+    ["Situations: tools for your kind of problem", () => openSituationLibrary()],
     ["Open case board", () => openCaseBoard()],
     ["Open proof chart", () => openCaseBoard("chart")],
     ["People", () => openPeople()],

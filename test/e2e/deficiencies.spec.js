@@ -25,7 +25,7 @@ test("rate their responses, accept an AI suggestion, draft the letter and the mo
     saveCaseState();
   });
 
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^Discovery deficiencies/ }).click();
   const dlg = page.locator(".app-dialog", { hasText: "Discovery deficiencies" });
   const row1 = dlg.locator(".def-row", { hasText: "Interrog. 1" });
