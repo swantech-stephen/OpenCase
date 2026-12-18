@@ -1,0 +1,62 @@
+// Function Module: matter type on screen. Marks <body data-matter> so CSS hides the court tools ([data-court]) on a
+// matter that isn't a lawsuit and shows the records tools ([data-records-only]). "Show court tools" brings them back
+// for this browser. openMatterType is the chooser (Case → Get started, the Records menu and the guided start).
+window.MATTER_COURT_TOOLS_KEY = "opencase.showCourtTools";
+
+window.applyMatterType = function applyMatterType() {
+  const type = MatterType.of(window.caseData);
+  document.body.dataset.matter = type;
+  let show = false;
+  try { show = localStorage.getItem(MATTER_COURT_TOOLS_KEY) === "1"; } catch {}
+  document.body.classList.toggle("show-court-tools", show);
+  const label = document.getElementById("matterTypeLabel");
+  if (label) {
+    const t = MatterType.find(type);
+    label.textContent = t.court ? "" : tr(t.short);
+    label.hidden = t.court;
+  }
+};
+
+window.setShowCourtTools = function setShowCourtTools(on) {
+  try { localStorage.setItem(MATTER_COURT_TOOLS_KEY, on ? "1" : "0"); } catch {}
+  applyMatterType();
+  if (!document.body.classList.contains("show-court-tools") && !MatterType.tabAllowed(caseData, currentWorkspaceTab())) setWorkspaceTab("overview", { scroll: false });
+  else renderWorkspaceTabs();
+};
+
+/** Sets the matter type, with undo, and redraws. Returns true when it changed. */
+window.setMatterType = function setMatterType(id) {
+  const probe = { matterType: caseData.matterType };
+  if (!MatterType.set(probe, id)) return false;
+  checkpointCase("changing what kind of matter this is");
+  MatterType.set(caseData, id);
+  saveCaseState();
+  applyMatterType();
+  if (!MatterType.tabAllowed(caseData, currentWorkspaceTab())) setWorkspaceTab("overview", { scroll: false });
+  renderAll();
+  return true;
+};
+
+window.openMatterType = async function openMatterType() {
+  const current = MatterType.of(caseData);
+  let show = false;
+  try { show = localStorage.getItem(MATTER_COURT_TOOLS_KEY) === "1"; } catch {}
+  const wrap = document.createElement("div");
+  wrap.className = "matter-type";
+  wrap.innerHTML = `
+    <fieldset class="matter-type-choices"><legend>What is this matter?</legend>
+      ${MatterType.TYPES.map(t => `<label class="matter-type-option"><input type="radio" name="matterType" value="${esc(t.id)}"${t.id === current ? " checked" : ""}>
+        <span><strong>${esc(tr(t.label))}</strong><span class="muted">${esc(tr(t.detail))}</span></span></label>`).join("")}
+    </fieldset>
+    <label class="matter-type-court"><input type="checkbox" name="showCourtTools"${show ? " checked" : ""}>
+      <span>${esc(tr("Show the court tools anyway"))}<span class="muted">${esc(tr("For records you may take to court later. Only on this computer."))}</span></span></label>
+    <p class="muted">${esc(tr("Nothing is deleted when you change this; it only changes which tools are shown."))}</p>`;
+  const result = await openDialog({ title: "Kind of matter", content: wrap,
+    actions: [{ label: "Cancel", value: "cancel" }, { label: "Save", value: "save", variant: "primary" }] });
+  if (result !== "save") return false;
+  setShowCourtTools(wrap.querySelector('input[name="showCourtTools"]').checked);
+  const picked = wrap.querySelector('input[name="matterType"]:checked');
+  if (picked) setMatterType(picked.value);
+  else applyMatterType();
+  return true;
+};
