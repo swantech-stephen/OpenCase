@@ -740,6 +740,9 @@
     // Parking or traffic ticket: deadlines (ticket-contest.js)
     const ticketContestMod = typeof module === "object" && module.exports ? require("./ticket-contest") : self.TicketContest;
     if (ticketContestMod && caseData.ticketContest && typeof caseData.ticketContest === "object") ticketContestMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Rent-to-own agreement: deadlines (rent-to-own.js)
+    const rentToOwnMod = typeof module === "object" && module.exports ? require("./rent-to-own") : self.RentToOwn;
+    if (rentToOwnMod && caseData.rentToOwn && typeof caseData.rentToOwn === "object") rentToOwnMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
