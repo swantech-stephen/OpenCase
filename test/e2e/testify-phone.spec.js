@@ -68,3 +68,37 @@ test("Testify phone link: notes and photos from the phone, offline queue, turn o
   expect(gone.status()).toBe(404);
   await phoneCtx.close();
 });
+
+test("Testify phone link: an http link explains the shortcut limit and takes an https address", async ({ page, browser }) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.evaluate(() => { openTestifyPhoneLink(); });
+  const dlg = page.locator("dialog[open]").last();
+  await dlg.getByRole("button", { name: "Make a phone link" }).click();
+  await expect(dlg.locator(".tf-link-insecure")).toContainText("only add a shortcut");
+  const httpUrl = (await dlg.locator(".phone-qr-url").textContent()).trim();
+
+  await dlg.getByRole("button", { name: "Use an https address" }).click();
+  const https = page.locator("dialog[open]").last();
+  await expect(https.locator(".tf-https-cmd")).toContainText("tailscale serve --bg");
+  await https.locator(".tf-https-url").fill("http://my-pc.example.ts.net");
+  await https.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog[open]").last().locator(".tf-https-status")).toContainText("must start with https://");
+  await page.locator("dialog[open]").last().locator(".tf-https-url").fill("https://my-pc.example.ts.net/");
+  await page.locator("dialog[open]").last().getByRole("button", { name: "Save" }).click();
+  await expect(dlg.locator(".phone-qr-url")).toHaveText(/^https:\/\/my-pc\.example\.ts\.net\/t\/[0-9a-f]{40}\/$/);
+  await expect(dlg.locator(".tf-link-insecure")).toHaveCount(0);
+  // The saved link reports itself as https
+  const pu = await page.evaluate(async () => (await (await fetch("/api/testify/link")).json()).secure);
+  expect(pu).toBe(true);
+  await page.evaluate(() => fetch("/api/phone/https-address", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: "" }) }));
+
+  // On a plain http address the phone page says what that means
+  const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  const phone = await phoneCtx.newPage();
+  await phone.addInitScript(() => Object.defineProperty(window, "isSecureContext", { value: false }));
+  await phone.goto(new URL(new URL(httpUrl).pathname, page.url()).href);
+  await expect(phone.locator("#tfInsecureHint")).toBeVisible();
+  if (process.env.TFP_SHOT) await phone.screenshot({ path: process.env.TFP_SHOT, fullPage: true });
+  await phoneCtx.close();
+});

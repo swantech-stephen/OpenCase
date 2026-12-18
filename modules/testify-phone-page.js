@@ -115,7 +115,10 @@
   $("tfInstall").addEventListener("click", async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(() => {}); installEvent = null; $("tfInstall").hidden = true; });
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) $("tfIosHint").hidden = false;
+  // Phones only install the app and keep the page for no-signal use on https (a secure context)
+  if (!window.isSecureContext) $("tfInsecureHint").hidden = false;
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   window.addEventListener("online", () => { draw(); flush(); });
   window.addEventListener("offline", draw);
