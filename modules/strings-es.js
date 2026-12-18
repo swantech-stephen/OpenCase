@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Deactivated by a gig app": "Desactivado por una aplicaci\u00f3n de trabajo",
+    "Appeal a rideshare, delivery or freelance deactivation and get held pay": "Apelar una desactivaci\u00f3n de transporte, reparto o trabajo independiente y cobrar pagos retenidos",
     "Vacation rental or hotel problem": "Problema con un alquiler vacacional u hotel",
     "Cancelled, not as listed, or unsafe: report it in time and ask for a refund": "Cancelado, distinto al anuncio o inseguro: rep\u00f3rtelo a tiempo y pida un reembolso",
     "Co-signed a loan or lease": "Firm\u00e9 como codeudor un pr\u00e9stamo o contrato",

@@ -1,0 +1,23 @@
+/* Deactivated by a gig app (#980) */
+.gig-deactivation { container-type: inline-size; }
+.gig-deactivation h4 { margin: 1rem 0 0.4rem; }
+.gig-deactivation h4.gig-first { margin-top: 0; }
+.gig-deactivation .gig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.gig-deactivation .gig-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.gig-deactivation .gig-grid label.gig-check, .gig-deactivation .gig-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.gig-deactivation .gig-flag, .gig-deactivation .gig-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.gig-deactivation .gig-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.gig-deactivation .gig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.gig-deactivation .gig-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.gig-deactivation .gig-list li.gig-empty { color: var(--text-muted, var(--text)); }
+.gig-deactivation .gig-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.gig-deactivation .gig-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.gig-deactivation .gig-add .field-input { flex: 1 1 12rem; }
+.gig-deactivation .gig-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.gig-deactivation .gig-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.gig-deactivation .gig-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.gig-deactivation .gig-grid label.gig-wide { grid-column: 1 / -1; }
+.gig-deactivation .gig-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.gig-deactivation .gig-info p { margin: 0.15rem 0; }
+.gig-deactivation .gig-total { margin: 0.5rem 0 0; }
+.gig-deactivation .gig-docs + .gig-grid, .gig-deactivation .gig-add + .gig-grid { margin-top: 0.6rem; }
