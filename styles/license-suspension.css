@@ -1,0 +1,26 @@
+/* Driver's license suspended (#988) */
+.license-suspension { container-type: inline-size; }
+.license-suspension h4 { margin: 1rem 0 0.4rem; }
+.license-suspension h4.dls-first { margin-top: 0; }
+.license-suspension .dls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.license-suspension .dls-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.license-suspension .dls-grid label.dls-check, .license-suspension .dls-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.license-suspension .dls-flag, .license-suspension .dls-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.license-suspension .dls-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.license-suspension .dls-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.license-suspension .dls-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.license-suspension .dls-list li.dls-empty { color: var(--text-muted, var(--text)); }
+.license-suspension .dls-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.license-suspension .dls-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.license-suspension .dls-add .field-input { flex: 1 1 12rem; }
+.license-suspension .dls-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.license-suspension .dls-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.license-suspension .dls-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.license-suspension .dls-grid label.dls-wide { grid-column: 1 / -1; }
+.license-suspension .dls-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.license-suspension .dls-info p { margin: 0.15rem 0; }
+.license-suspension .dls-total { margin: 0.5rem 0 0; }
+.license-suspension .dls-list + .dls-add { margin-top: 0.6rem; }
+.license-suspension .dls-grid + .dls-list { margin-top: 0.6rem; }
+.license-suspension .dls-list li { flex-wrap: nowrap; }
+.license-suspension .dls-list .dls-check { flex: 1 1 auto; display: flex; gap: 0.4rem; align-items: center; }

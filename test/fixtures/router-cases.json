@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "the dmv suspended my drivers license for unpaid tickets", "tools": ["license_suspension"]},
+  {"text": "how do i get a hardship license after my license was suspended", "tools": ["license_suspension"]},
   {"text": "my home warranty company denied my AC claim as pre-existing", "tools": ["home_warranty"]},
   {"text": "home warranty won't pay to replace the water heater", "tools": ["home_warranty"]},
   {"text": "uber deactivated my driver account with no explanation", "tools": ["gig_deactivation"]},
