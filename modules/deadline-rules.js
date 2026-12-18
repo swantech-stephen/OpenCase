@@ -734,6 +734,9 @@
     // Debt relief company fees: deadlines (debt-relief.js)
     const debtReliefMod = typeof module === "object" && module.exports ? require("./debt-relief") : self.DebtRelief;
     if (debtReliefMod && caseData.debtRelief && typeof caseData.debtRelief === "object") debtReliefMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Home or renters insurance claim: deadlines (property-claim.js)
+    const propertyClaimMod = typeof module === "object" && module.exports ? require("./property-claim") : self.PropertyClaim;
+    if (propertyClaimMod && caseData.propertyClaim && typeof caseData.propertyClaim === "object") propertyClaimMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
