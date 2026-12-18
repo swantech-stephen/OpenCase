@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Noncompete or nonsolicit agreement": "Acuerdo de no competencia o no captaci\u00f3n",
+    "A former employer says an agreement blocks your new job": "Un antiguo empleador dice que un acuerdo le impide su nuevo trabajo",
     "Property seized by police": "Bienes incautados por la polic\u00eda",
     "Civil forfeiture: file a claim in time and ask for your property back": "Decomiso civil: presentar un reclamo a tiempo y pedir la devoluci\u00f3n de sus bienes",
     "Driver's license suspended": "Licencia de conducir suspendida",
