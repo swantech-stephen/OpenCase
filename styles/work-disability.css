@@ -1,0 +1,30 @@
+/* Disability benefits through work (#1000) */
+.work-disability { container-type: inline-size; }
+.work-disability h4 { margin: 1rem 0 0.4rem; }
+.work-disability h4.wdc-first { margin-top: 0; }
+.work-disability .wdc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.work-disability .wdc-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.work-disability .wdc-grid label.wdc-check, .work-disability .wdc-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.work-disability .wdc-flag, .work-disability .wdc-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.work-disability .wdc-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.work-disability .wdc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.work-disability .wdc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.work-disability .wdc-list li.wdc-empty { color: var(--text-muted, var(--text)); }
+.work-disability .wdc-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.work-disability .wdc-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.work-disability .wdc-add .field-input { flex: 1 1 12rem; }
+.work-disability .wdc-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.work-disability .wdc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.work-disability .wdc-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.work-disability .wdc-grid label.wdc-wide { grid-column: 1 / -1; }
+.work-disability .wdc-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.work-disability .wdc-info p { margin: 0.15rem 0; }
+.work-disability .wdc-total { margin: 0.5rem 0 0; }
+.work-disability .wdc-list + .wdc-add { margin-top: 0.6rem; }
+.work-disability .wdc-list li { flex-wrap: nowrap; }
+.work-disability .wdc-row-actions { flex-wrap: nowrap; flex-shrink: 0; }
+.work-disability .wdc-add .wdc-src { flex: 1 1 10rem; }
+.work-disability .wdc-add .wdc-date { flex: 0 1 10rem; }
+.work-disability .wdc-near, .work-disability .wdc-sent { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; }
+.work-disability .wdc-near { color: var(--warning, #b7791f); }
+.work-disability .wdc-sent { color: var(--success, #2f855a); }
