@@ -1829,6 +1829,122 @@ app.post('/api/phone-upload/:token/journal', express.json({ limit: '100kb' }), (
   res.json({ received: s.entries.length });
 });
 
+// Testify's phone link: a link that keeps working (unlike the 30-minute upload link), for jotting notes and
+// sending photos from the phone's home screen. One per account and case; making a new one or turning it off ends
+// the old one. Notes and files wait in the inbox here until the workspace collects them into the case's Testify.
+const TESTIFY_MAX_FILE = 25 * 1024 * 1024;
+const TESTIFY_MAX_INBOX = 300 * 1024 * 1024;
+const TESTIFY_MAX_NOTES = 1000;
+db.run(`CREATE TABLE IF NOT EXISTS testify_links (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_used TEXT)`);
+db.run(`CREATE TABLE IF NOT EXISTS testify_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, text TEXT, at TEXT, files TEXT, received_at TEXT)`);
+// The phone's own id for each note, so a note it sends twice (a retry after a dropped answer) is kept once
+const testifySeen = new Map(); // `${token}:${cid}` -> the time it was received
+db.run(`CREATE TABLE IF NOT EXISTS testify_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, name TEXT, type TEXT, bytes BLOB, received_at TEXT)`);
+const MemosFetch = require('./modules/memos-fetch');
+const testifyLink = async (token) => (/^[0-9a-f]{40}$/.test(String(token)) ? dbGet(`SELECT * FROM testify_links WHERE token = ?`, [String(token)]) : null);
+const testifyBase = (req) => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
+
+app.get('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
+  const row = await dbGet(`SELECT token, created_at, last_used FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => null);
+  if (!row) return res.json({ on: false });
+  const link = testifyBase(req);
+  res.json({ on: true, url: `${link.base}/t/${row.token}/`, createdAt: row.created_at, lastUsed: row.last_used, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
+});
+app.post('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
+  if (req.isDemo) return res.status(403).json({ error: 'Sign in to use Testify from your phone.' });
+  if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
+  const token = crypto.randomBytes(20).toString('hex');
+  try {
+    await dbRun(`DELETE FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]);
+    await dbRun(`INSERT INTO testify_links (token, user_id, case_key) VALUES (?, ?, ?)`, [token, req.user.id, req.caseOwnerId]);
+  } catch { return res.status(500).json({ error: 'Could not make the link.' }); }
+  const link = testifyBase(req);
+  res.json({ on: true, url: `${link.base}/t/${token}/`, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
+});
+app.delete('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
+  await dbRun(`DELETE FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => {});
+  res.json({ on: false });
+});
+// The workspace collects what the phone sent: notes (with the ids of their files), then each file, then clears them
+app.get('/api/testify/inbox', requireAuth, caseTarget, async (req, res) => {
+  try {
+    const notes = await dbAllP(`SELECT id, text, at, files, received_at FROM testify_inbox WHERE user_id = ? AND case_key = ? ORDER BY id LIMIT 200`, [req.user.id, req.caseOwnerId]);
+    const all = await dbAllP(`SELECT id, name, type, length(bytes) AS size, received_at FROM testify_files WHERE user_id = ? AND case_key = ? ORDER BY id`, [req.user.id, req.caseOwnerId]);
+    const out = notes.map(n => ({ id: n.id, text: n.text || '', at: n.at || '', files: JSON.parse(n.files || '[]'), receivedAt: n.received_at }));
+    // A file the phone sent for a note it's still writing waits for that note; one sent on its own comes after 15 minutes
+    const named = new Set(out.flatMap(n => n.files));
+    const files = all.filter(f => named.has(f.id) || Date.now() - Date.parse(f.received_at) > 15 * 60 * 1000).map(({ received_at, ...f }) => f);
+    res.json({ notes: out, files });
+  } catch { res.status(500).json({ error: 'Could not read the phone inbox.' }); }
+});
+app.get('/api/testify/inbox/files/:id', requireAuth, caseTarget, async (req, res) => {
+  const f = await dbGet(`SELECT name, type, bytes FROM testify_files WHERE id = ? AND user_id = ? AND case_key = ?`, [Number(req.params.id), req.user.id, req.caseOwnerId]).catch(() => null);
+  if (!f) return res.status(404).json({ error: 'No such file.' });
+  res.set({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }).send(f.bytes);
+});
+app.post('/api/testify/inbox/done', requireAuth, caseTarget, express.json(), async (req, res) => {
+  const ids = k => (Array.isArray(req.body && req.body[k]) ? req.body[k] : []).map(Number).filter(Number.isInteger).slice(0, 1000);
+  const q = (table, list) => (list.length ? dbRun(`DELETE FROM ${table} WHERE user_id = ? AND case_key = ? AND id IN (${list.map(() => '?').join(',')})`, [req.user.id, req.caseOwnerId, ...list]) : null);
+  try { await q('testify_inbox', ids('notes')); await q('testify_files', ids('files')); res.json({ success: true }); } catch { res.status(500).json({ error: 'Could not clear the phone inbox.' }); }
+});
+// Testify's import from a running Memos server, fetched here so the browser needn't reach it
+app.post('/api/testify/memos', requireAuth, express.json(), async (req, res) => {
+  const out = await MemosFetch.fetchAll(req.body && req.body.url, req.body && req.body.token);
+  if (out.error) return res.status(400).json({ error: out.error });
+  res.json({ memos: out.memos });
+});
+
+// The phone's side: the page (with a home-screen manifest), each file and each note
+// The phone app lives under /t/<token>/ so its service worker (which lets it open with no signal) covers it
+app.get('/t/:token', async (req, res) => {
+  if (!req.path.endsWith('/')) return res.redirect(301, `/t/${String(req.params.token).replace(/[^0-9a-f]/g, '')}/`);
+  if (!(await testifyLink(req.params.token).catch(() => null))) return res.status(404).type('text').send('This Testify link was turned off. Make a new one in OpenCase on your computer: Testify, then Phone link.');
+  res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'testify-phone.html'));
+});
+app.get('/t/:token/sw.js', (req, res) => res.set({ 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': req.path.replace(/sw\.js$/, '') }).type('application/javascript').sendFile(path.join(__dirname, 'modules', 'testify-sw.js')));
+app.get('/t/:token/manifest.webmanifest', (req, res) => {
+  const start = `/t/${String(req.params.token).replace(/[^0-9a-f]/g, '')}/`;
+  res.type('application/manifest+json').send(JSON.stringify({ name: 'Testify', short_name: 'Testify', start_url: start, scope: start, display: 'standalone', background_color: '#f4f3ef', theme_color: '#1f3a5f',
+    icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }));
+});
+app.get('/testify-phone-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'testify-phone-page.js')));
+app.post('/api/t/:token/file', express.raw({ type: () => true, limit: TESTIFY_MAX_FILE }), async (req, res) => {
+  const l = await testifyLink(req.params.token).catch(() => null);
+  if (!l) return res.status(404).json({ error: 'This Testify link was turned off.' });
+  const type = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!/^(image|video|audio)\/[\w.+-]+$|^application\/pdf$/.test(type)) return res.status(415).json({ error: 'Only photos, videos, recordings and PDFs can be sent.' });
+  const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!bytes.length) return res.status(400).json({ error: 'The file was empty.' });
+  const { total } = (await dbGet(`SELECT COALESCE(SUM(length(bytes)), 0) AS total FROM testify_files WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { total: 0 };
+  if (total + bytes.length > TESTIFY_MAX_INBOX) return res.status(413).json({ error: 'Your computer hasn\'t collected what you sent yet. Open Testify in OpenCase, then try again.' });
+  let name = String(req.get('x-file-name') || '');
+  try { name = decodeURIComponent(name); } catch {}
+  name = name.replace(/[\\/\x00-\x1f]/g, '_').slice(0, 120) || `Photo.${(type.split('/')[1] || 'bin').replace('jpeg', 'jpg')}`;
+  db.run(`INSERT INTO testify_files (user_id, case_key, name, type, bytes, received_at) VALUES (?, ?, ?, ?, ?, ?)`, [l.user_id, l.case_key, name, type, bytes, new Date().toISOString()], function (err) {
+    if (err) return res.status(500).json({ error: 'Could not keep the file.' });
+    res.json({ id: this.lastID });
+  });
+});
+app.post('/api/t/:token/note', express.json({ limit: '100kb' }), async (req, res) => {
+  const l = await testifyLink(req.params.token).catch(() => null);
+  if (!l) return res.status(404).json({ error: 'This Testify link was turned off.' });
+  const b = req.body || {};
+  const text = String(b.text || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000);
+  const files = (Array.isArray(b.files) ? b.files : []).map(Number).filter(Number.isInteger).slice(0, 40);
+  if (!text && !files.length) return res.status(400).json({ error: 'Write something first.' });
+  const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM testify_inbox WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { n: 0 };
+  if (n >= TESTIFY_MAX_NOTES) return res.status(413).json({ error: 'Your computer hasn\'t collected your notes yet. Open Testify in OpenCase, then try again.' });
+  const cid = /^[\w-]{8,64}$/.test(String(b.cid || '')) ? `${l.token}:${b.cid}` : '';
+  if (cid && testifySeen.has(cid)) return res.json({ received: true, at: testifySeen.get(cid), again: true });
+  const now = new Date().toISOString();
+  if (cid) { testifySeen.set(cid, now); if (testifySeen.size > 5000) testifySeen.delete(testifySeen.keys().next().value); }
+  try {
+    await dbRun(`INSERT INTO testify_inbox (user_id, case_key, text, at, files, received_at) VALUES (?, ?, ?, ?, ?, ?)`, [l.user_id, l.case_key, text, String(b.at || '').slice(0, 16), JSON.stringify(files), now]);
+    await dbRun(`UPDATE testify_links SET last_used = ? WHERE token = ?`, [now, l.token]);
+  } catch { return res.status(500).json({ error: 'Could not keep the note.' }); }
+  res.json({ received: true, at: now });
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {

@@ -3,6 +3,7 @@
 // file the phone sends as evidence (handleFiles, like a file dropped on the page). Closing the dialog ends the link.
 const QR_LIB_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 
+window.loadQrLibrary = loadQrLibrary;
 function loadQrLibrary() {
   if (window.qrcode) return Promise.resolve();
   return new Promise((resolve, reject) => {

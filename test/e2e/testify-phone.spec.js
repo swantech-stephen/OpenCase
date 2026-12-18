@@ -1,0 +1,70 @@
+// Testify's phone link: the page stays usable (home-screen manifest), a note with a photo sent from the phone lands
+// in the case's notes, a note written offline waits on the phone and sends later, and turning the link off ends it
+const { test, expect, openApp } = require("./helpers");
+
+test("Testify phone link: notes and photos from the phone, offline queue, turn off", async ({ page, browser }) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.evaluate(() => openTestify());
+  const main = page.locator("dialog[open]").first();
+  await main.getByRole("button", { name: "Phone link" }).click();
+  const linkDlg = page.locator("dialog[open]").last();
+  await linkDlg.getByRole("button", { name: "Make a phone link" }).click();
+  const shown = (await linkDlg.locator(".phone-qr-url").textContent()).trim();
+  expect(shown).toMatch(/\/t\/[0-9a-f]{40}\/$/);
+  await expect(linkDlg.locator(".phone-qr-code svg")).toBeVisible();
+  const url = new URL(new URL(shown).pathname, page.url()).href;
+
+  const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  const phone = await phoneCtx.newPage();
+  await phone.goto(url);
+  const manifest = await phone.evaluate(async () => (await fetch(document.querySelector("link[rel=manifest]").href)).json());
+  expect(manifest).toMatchObject({ name: "Testify", display: "standalone", start_url: new URL(url).pathname });
+  const jpeg = Buffer.from((await phone.evaluate(() => {
+    const c = document.createElement("canvas"); c.width = 40; c.height = 30;
+    const g = c.getContext("2d"); g.fillStyle = "#3c6"; g.fillRect(0, 0, 40, 30);
+    return c.toDataURL("image/jpeg");
+  })).split(",")[1], "base64");
+  await phone.locator("#tfText").fill("Water leaking through the ceiling again #landlord");
+  await phone.setInputFiles("#tfPick", [{ name: "ceiling.jpg", mimeType: "image/jpeg", buffer: jpeg }]);
+  await expect(phone.locator("#tfAttached li")).toContainText("Attached ✓");
+  await phone.getByRole("button", { name: "Save note" }).click();
+  await expect(phone.locator("#tfStatus")).toHaveText("Saved ✓");
+  await expect(phone.locator("#tfSent li")).toHaveCount(1);
+  if (process.env.TFP_SHOT) { await phone.locator("#tfText").fill("Landlord's guy came by, no notice. #landlord"); await phone.screenshot({ path: process.env.TFP_SHOT }); await phone.locator("#tfText").fill(""); }
+
+  // Installed and offline: the app opens from its saved copy, and a note waits on the phone until there's signal
+  await phone.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()) && !!navigator.serviceWorker.controller || (await navigator.serviceWorker.ready, location.reload(), false), null, { timeout: 15_000 }).catch(() => {});
+  await phone.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
+  await phoneCtx.setOffline(true);
+  await phone.reload();
+  await expect(phone.locator("#tfText")).toBeVisible();
+  await expect(phone.locator("#tfSent li")).toHaveCount(1);
+  await phone.locator("#tfText").fill("Written with no signal");
+  await phone.getByRole("button", { name: "Save note" }).click();
+  await expect(phone.locator("#tfStatus")).toContainText("No signal");
+  await expect(phone.locator("#tfSent li.is-waiting")).toHaveCount(1);
+  await phoneCtx.setOffline(false);
+  await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(phone.locator("#tfSent li.is-waiting")).toHaveCount(0);
+
+  // The workspace collects both
+  await linkDlg.getByRole("button", { name: "Close" }).click();
+  const got = await page.evaluate(() => collectTestifyPhone());
+  expect(got).toBe(2);
+  const notes = await page.evaluate(() => caseData.testify);
+  expect(notes.map(n => n.text)).toEqual(["Water leaking through the ceiling again #landlord", "Written with no signal"]);
+  expect(notes[0]).toMatchObject({ source: "phone" });
+  expect(notes[0].files).toHaveLength(1);
+  expect(notes[0].sha256).toMatch(/^[0-9a-f]{64}$/);
+  expect(await page.evaluate(uid => testifyFileLabel(uid), notes[0].files[0])).toBe("Exhibit 1");
+  expect(await page.evaluate(() => collectTestifyPhone())).toBe(0);
+
+  // Turning the link off ends it
+  await page.evaluate(() => { openTestifyPhoneLink(); });
+  await page.locator("dialog[open]").last().getByRole("button", { name: "Turn the link off" }).click();
+  await expect(page.locator("dialog[open]").last().getByRole("button", { name: "Make a phone link" })).toBeVisible();
+  const gone = await phone.goto(url);
+  expect(gone.status()).toBe(404);
+  await phoneCtx.close();
+});
