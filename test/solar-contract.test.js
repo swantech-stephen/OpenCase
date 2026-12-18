@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const S = require("../modules/solar-contract");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("contract, cancel window, bills, production and warnings", () => {
+  const c = {};
+  assert.ok(S.set(c, { deal: "barter" }).error);
+  assert.ok(S.set(c, { salesHow: "mail" }).error);
+  assert.ok(S.set(c, { problems: { aliens: true } }).error);
+  assert.ok(S.set(c, { cancelDays: "0" }).error);
+  assert.ok(S.addBill(c, { month: "March" }).error);
+  S.set(c, { signedOn: "2027-03-05", monthly: "180", promisedSavings: "120" });
+  assert.strictEqual(S.analysis(c).cancelBy, "2027-03-09", "Saturday counts, Sunday doesn't");
+  let w = S.warnings(c, { today: "2027-03-06" }).join(" ");
+  assert.match(w, /cancel without penalty until midnight on 2027-03-09/); assert.match(w, /Holder Rule/); assert.match(w, /fixture filing/); assert.match(w, /Information, not legal advice\.$/);
+  assert.match(S.warnings(c, { today: "2027-03-10" }).join(" "), /window has passed/);
+  S.addBill(c, { month: "2027-06", utility: "95", produced: "600", promised: "900" });
+  S.addBill(c, { month: "2027-05", utility: "105", payment: "180", produced: "700", promised: "900" });
+  assert.ok(S.addBill(c, { month: "2027-05" }).error);
+  assert.deepStrictEqual(S.read(c).bills.map(x => [x.id, x.month, x.payment]), [["B2", "2027-05", 18000], ["B1", "2027-06", 18000]]);
+  const A = S.analysis(c);
+  assert.deepStrictEqual([A.months, A.avgCost, A.productionPct], [2, 28000, 72]);
+  S.set(c, { problems: { notConnected: true, taxCredit: true, savings: true, signature: true, roof: true } });
+  w = S.warnings(c, { today: "2027-07-01" }).join(" ");
+  assert.match(w, /permission to operate/); assert.match(w, /made 72% of the promised power over 2 months/); assert.match(w, /isn't a check/); assert.match(w, /\$120\.00 a month/); assert.match(w, /audit trail/); assert.match(w, /roofer/);
+  S.set(c, { problems: { roof: false } });
+  assert.strictEqual(S.read(c).problems.roof, undefined);
+  S.updateBill(c, "B1", { produced: "900" });
+  assert.strictEqual(S.analysis(c).productionPct, 89);
+  assert.ok(S.updateBill(c, "B9", {}).error);
+  assert.ok(S.removeBill(c, "B1").removed);
+  S.set(c, { salesHow: "store", deal: "cash" });
+  w = S.warnings(c).join(" ");
+  assert.match(w, /no automatic cooling-off/); assert.doesNotMatch(w, /Holder Rule/);
+});
+
+test("deadlines and drafts", () => {
+  const c = {};
+  S.set(c, { company: "Sun <Co>", lender: "GreenLend", deal: "loan", signedOn: "2027-04-01", price: "38000", promisedSavings: "150", demandSentOn: "2027-06-01", responseDays: "20", problems: { notConnected: true } });
+  S.addBill(c, { month: "2027-05", utility: "200", payment: "210", produced: "300", promised: "800" });
+  assert.deepStrictEqual(DeadlineRules.list(c).filter(e => e.kind === "solar-contract").map(e => [e.id, e.due]).sort(), [["slr-answer", "2027-06-21"], ["slr-cancel", "2027-04-05"]]);
+  const cn = S.cancelHtml(c, { today: "2027-04-02" });
+  assert.match(cn, /Sun &lt;Co&gt;/); assert.match(cn, /GreenLend/); assert.match(cn, /NOTICE OF CANCELLATION/); assert.match(cn, /\$38,000\.00/); assert.match(cn, /lien/);
+  const d = S.demandHtml(c, {});
+  assert.match(d, /permission to operate/); assert.match(d, /produced 38%/); assert.match(d, /\$150\.00 a month/); assert.match(d, /\$410\.00/); assert.match(d, /within 20 days/);
+  assert.match(S.lenderHtml(c, {}), /16 C\.F\.R\. § 433\.2/);
+  S.set(c, { cancelledOn: "2027-04-03", answerOn: "2027-06-10" });
+  assert.strictEqual(DeadlineRules.list(c).filter(e => e.kind === "solar-contract").length, 0);
+});
