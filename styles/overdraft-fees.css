@@ -1,0 +1,32 @@
+/* Overdraft and bank fees (#1019) */
+.overdraft-fees { container-type: inline-size; }
+.overdraft-fees h4 { margin: 1rem 0 0.4rem; }
+.overdraft-fees h4.odf-first { margin-top: 0; }
+.overdraft-fees .odf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.overdraft-fees .odf-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.overdraft-fees .odf-grid label.odf-check, .overdraft-fees .odf-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.overdraft-fees .odf-flag, .overdraft-fees .odf-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.overdraft-fees .odf-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.overdraft-fees .odf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.overdraft-fees .odf-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.overdraft-fees .odf-list li.odf-empty { color: var(--text-muted, var(--text)); }
+.overdraft-fees .odf-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.overdraft-fees .odf-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.overdraft-fees .odf-add .field-input { flex: 1 1 12rem; }
+.overdraft-fees .odf-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.overdraft-fees .odf-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.overdraft-fees .odf-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.overdraft-fees .odf-grid label.odf-wide { grid-column: 1 / -1; }
+.overdraft-fees .odf-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.overdraft-fees .odf-info p { margin: 0.15rem 0; }
+.overdraft-fees .odf-total { margin: 0.5rem 0 0; }
+.overdraft-fees .odf-list li { flex-direction: column; align-items: stretch; }
+.overdraft-fees .odf-list li > .odf-row { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.overdraft-fees .odf-row > .btn { flex-shrink: 0; }
+.overdraft-fees .odf-next { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.overdraft-fees .odf-fields, .overdraft-fees .odf-add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: flex-end; }
+.overdraft-fees .odf-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.overdraft-fees .odf-mini .field-input { flex: none; }
+.overdraft-fees .odf-add .odf-short { flex: 1 1 7rem; min-width: 0; }
+.overdraft-fees .odf-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.overdraft-fees .odf-done { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--success, #2f855a); }
