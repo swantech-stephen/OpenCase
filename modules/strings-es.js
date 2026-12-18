@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Car add-on refunds": "Reembolsos de extras del auto",
+    "GAP, extended warranty and other extras: get the unused part back": "GAP, garant\u00eda extendida y otros extras: recuperar la parte no usada",
     "Phone, internet or cable bill": "Factura de tel\u00e9fono, internet o cable",
     "Promo price not honored, equipment fees, charges after cancelling": "Precio promocional no respetado, cargos por equipo, cobros despu\u00e9s de cancelar",
     "Disability benefits through work": "Beneficios por discapacidad del trabajo",
