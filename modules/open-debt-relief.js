@@ -60,24 +60,15 @@ window.renderDebtRelief = function renderDebtRelief(wrap) {
 window.openDebtRelief = async function openDebtRelief() {
   const D = DebtRelief, wrap = document.createElement("div");
   wrap.className = "debt-relief";
-  // Redraw keeps what's half typed in the add rows and the field that has focus, so clicking from one field
-  // to the next after a change doesn't lose the click.
-  const keyOf = el => !el || !wrap.contains(el) ? "" : el.id ? `#${el.id}` : el.dataset.drf ? `[data-drf="${el.dataset.drf}"]`
-    : el.dataset.drfId ? `[data-drf-id="${el.dataset.drfId}"][data-drf-field="${el.dataset.drfField}"]` : "";
-  const draw = () => {
-    const typed = [...wrap.querySelectorAll(".drf-add [id]")].map(el => [el.id, el.value]), focus = keyOf(document.activeElement);
-    renderDebtRelief(wrap);
-    for (const [id, val] of typed) { const el = wrap.querySelector(`#${id}`); if (el && val && el.tagName !== "SELECT") el.value = val; }
-    if (focus) wrap.querySelector(focus)?.focus();
-  };
-  const done = (r, later) => { if (r && r.error) { notify(r.error, "error"); return; } saveCaseState(); later ? setTimeout(draw, 0) : draw(); };
+  const draw = () => renderDebtRelief(wrap);
+  const done = r => { if (r && r.error) { notify(r.error, "error"); return; } saveCaseState(); draw(); };
   const v = id => wrap.querySelector(`#${id}`)?.value || "";
   draw();
   wrap.addEventListener("change", async ev => {
     const x = ev.target;
     if (x.matches(".drf-files")) { const n = await addDebtReliefDocs(x.files); notify(`Added ${n} file${n === 1 ? "" : "s"}.`, "info"); draw(); return; }
-    if (x.dataset.drfId) done(D.updateDebt(caseData, x.dataset.drfId, { [x.dataset.drfField]: x.value }), true);
-    else if (x.dataset.drf) done(D.set(caseData, { [x.dataset.drf]: x.value }), true);
+    if (x.dataset.drfId) done(D.updateDebt(caseData, x.dataset.drfId, { [x.dataset.drfField]: x.value }));
+    else if (x.dataset.drf) done(D.set(caseData, { [x.dataset.drf]: x.value }));
   });
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
