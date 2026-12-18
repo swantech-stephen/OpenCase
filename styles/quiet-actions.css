@@ -1,0 +1,11 @@
+/* With a mouse, a document card's small icon buttons stay faint until the card is pointed at or has keyboard
+   focus, so a long list of documents reads as documents rather than rows of buttons. Touch screens, which can't
+   point, always show them in full. */
+@media (hover: hover) and (pointer: fine) {
+  .exhibit-card > .exhibit-toolbar .btn-icon,
+  .page-card .row-actions .btn-icon { opacity: 0.4; transition: opacity 0.12s ease; }
+  .exhibit-card:hover > .exhibit-toolbar .btn-icon,
+  .exhibit-card:focus-within > .exhibit-toolbar .btn-icon,
+  .page-card:hover .row-actions .btn-icon,
+  .page-card:focus-within .row-actions .btn-icon { opacity: 1; }
+}

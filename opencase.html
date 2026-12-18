@@ -378,23 +378,26 @@
           <details class="menu">
             <summary class="btn">File</summary>
             <div class="menu-list">
+              <div class="menu-heading">Export and print</div>
               <button type="button" class="menu-item" onclick="exportPrintableBinder()">Export binder</button>
-              <div class="menu-divider"></div>
+              <button type="button" class="menu-item" onclick="exportGodsEyeStory()">Export chronology as a story (God's Eye View)</button>
+              <div class="menu-heading">Your cases</div>
               <button type="button" class="menu-item account-only" id="cloudLoadBtn">Load from cloud</button>
-              <button type="button" class="menu-item account-only" onclick="openCloudVersions()">Cloud versions</button>
               <button type="button" class="menu-item account-only" onclick="openMyCases()">My cases</button>
-              <button type="button" class="menu-item account-only" onclick="openCaseAccess()">People with access</button>
               <button type="button" class="menu-item account-only" onclick="openSharedCases()">Cases shared with me</button>
+              <button type="button" class="menu-item account-only" onclick="openCloudVersions()">Cloud versions</button>
+              <button type="button" class="menu-item" onclick="openCaseHistory()">History (undo earlier changes)</button>
+              <div class="menu-heading">Working with others</div>
+              <button type="button" class="menu-item account-only" onclick="openCaseAccess()">People with access</button>
               <button type="button" class="menu-item" onclick="openAllComments()">Comments</button>
+              <div class="menu-heading">Reminders</div>
               <button type="button" class="menu-item account-only" onclick="openEmailReminders()">Email reminders</button>
               <button type="button" class="menu-item" onclick="openAppNotifications()">App notifications</button>
               <button type="button" class="menu-item" onclick="installApp()">Install as an app</button>
-              <button type="button" class="menu-item" onclick="openCaseHistory()">History (undo earlier changes)</button>
-              <div class="menu-divider"></div>
+              <div class="menu-heading">Backup</div>
               <button type="button" class="menu-item" onclick="exportCaseBackup()">Download full backup (case and original files)</button>
               <button type="button" class="menu-item" onclick="exportCaseJSON()">Export case file (JSON, no original files)</button>
               <button type="button" class="menu-item" onclick="triggerImportJSON()">Import case file or restore a backup</button>
-              <button type="button" class="menu-item" onclick="exportGodsEyeStory()">Export chronology as a story (God's Eye View)</button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item is-danger" onclick="resetCaseData()">Start over with an empty case</button>
             </div>

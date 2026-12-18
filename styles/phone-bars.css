@@ -1,0 +1,17 @@
+/* Phones and narrow tablets: the case name sits next to "OpenCase" on the top bar's first row (it was squeezed
+   to a few letters at the end of the last row), and the Situations topics scroll sideways in one row instead
+   of taking half the screen. */
+@media (max-width: 900px) {
+  .app-bar .brand { order: -2; }
+  .app-bar .matter-heading { order: -1; flex: 1 1 calc(100% - 140px); }
+}
+@media (max-width: 640px) {
+  #situationLibrary .slib-topics { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  #situationLibrary .slib-topic-chip { flex: none; }
+}
+/* Phones: the toolbar's groups flow together so the buttons pack into fewer rows, and the Ctrl K hint (no
+   keyboard here) goes */
+@media (max-width: 640px) {
+  #workspace .header-actions .toolbar-group { display: contents; }
+  #workspace .toolbar-search-key { display: none; }
+}
