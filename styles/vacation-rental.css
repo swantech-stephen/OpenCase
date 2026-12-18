@@ -1,0 +1,24 @@
+/* Vacation rental or hotel problem (#979) */
+.vacation-rental { container-type: inline-size; }
+.vacation-rental h4 { margin: 1rem 0 0.4rem; }
+.vacation-rental h4.vrs-first { margin-top: 0; }
+.vacation-rental .vrs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.vacation-rental .vrs-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.vacation-rental .vrs-grid label.vrs-check, .vacation-rental .vrs-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.vacation-rental .vrs-flag, .vacation-rental .vrs-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.vacation-rental .vrs-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.vacation-rental .vrs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.vacation-rental .vrs-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.vacation-rental .vrs-list li.vrs-empty { color: var(--text-muted, var(--text)); }
+.vacation-rental .vrs-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.vacation-rental .vrs-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.vacation-rental .vrs-add .field-input { flex: 1 1 12rem; }
+.vacation-rental .vrs-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.vacation-rental .vrs-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.vacation-rental .vrs-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.vacation-rental .vrs-grid label.vrs-wide { grid-column: 1 / -1; }
+.vacation-rental .vrs-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.vacation-rental .vrs-info p { margin: 0.15rem 0; }
+.vacation-rental .vrs-total { margin: 0.5rem 0 0; }
+.vacation-rental .vrs-late { color: var(--danger, #c53030); }
+.vacation-rental .vrs-docs + .vrs-grid { margin-top: 0.6rem; }

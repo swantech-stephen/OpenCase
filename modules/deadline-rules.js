@@ -670,6 +670,9 @@
     // Co-signed a loan or lease: deadlines (cosigner.js)
     const cosignerMod = typeof module === "object" && module.exports ? require("./cosigner") : self.Cosigner;
     if (cosignerMod && caseData.cosigner && typeof caseData.cosigner === "object") cosignerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Vacation rental or hotel problem: deadlines (vacation-rental.js)
+    const vacationRentalMod = typeof module === "object" && module.exports ? require("./vacation-rental") : self.VacationRental;
+    if (vacationRentalMod && caseData.vacationRental && typeof caseData.vacationRental === "object") vacationRentalMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
