@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Will or estate dispute": "Disputa de testamento o herencia",
+    "Left out of a will, contest deadline, inventory and accounting": "Excluido de un testamento, plazo para impugnar, inventario y rendici\u00f3n de cuentas",
     "Housing voucher hearing": "Audiencia de vivienda p\u00fablica",
     "Section 8 or public housing ending: hearing request, file review, VAWA": "Fin de la Secci\u00f3n 8 o vivienda p\u00fablica: solicitud de audiencia, expediente, VAWA",
     "Military discharge upgrade": "Mejora de la baja militar",

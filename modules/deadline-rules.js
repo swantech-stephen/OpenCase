@@ -761,6 +761,9 @@
     // Housing voucher hearing: deadlines (housing-hearing.js)
     const housingHearingMod = typeof module === "object" && module.exports ? require("./housing-hearing") : self.HousingHearing;
     if (housingHearingMod && caseData.housingHearing && typeof caseData.housingHearing === "object") housingHearingMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Will or estate dispute: deadlines (estate-dispute.js)
+    const estateDisputeMod = typeof module === "object" && module.exports ? require("./estate-dispute") : self.EstateDispute;
+    if (estateDisputeMod && caseData.estateDispute && typeof caseData.estateDispute === "object") estateDisputeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
