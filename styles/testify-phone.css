@@ -1,0 +1,21 @@
+/* Testify's phone page (testify-phone.html) */
+.testify-phone h2 { font-size: 1rem; margin: 24px 0 4px; }
+.tf-phone-form textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.tf-phone-form button { width: 100%; font: inherit; font-weight: 600; }
+.tf-phone-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tf-phone-row .phone-upload-button { margin: 8px 0 0; }
+.tf-phone-status { font-weight: 600; min-height: 1.2em; }
+.tf-phone-sent { list-style: none; padding: 0; margin: 0; }
+.tf-phone-sent li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tf-phone-sent small { display: block; color: var(--text-muted); }
+.tf-phone-sent .is-waiting small { color: var(--warning); }
+.tf-phone-head { display: flex; align-items: center; gap: 10px; }
+.tf-phone-head h1 { margin: 0; flex: 1; }
+.tf-phone-net { color: var(--warning); font-weight: 600; font-size: 0.9rem; }
+.tf-phone-install { font: inherit; font-weight: 600; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--accent); background: var(--surface); color: var(--accent); }
+.tf-phone-form { margin-top: 12px; }
+.tf-phone-form textarea { font-size: 1.1rem; min-height: 9em; }
+.tf-phone-row { grid-template-columns: repeat(3, 1fr); }
+.tf-phone-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tf-phone-tags:empty { display: none; }
+.tf-phone-tags button { width: auto; font: inherit; font-size: 0.9rem; border: none; border-radius: 999px; padding: 6px 12px; background: var(--accent-soft); color: var(--accent); }

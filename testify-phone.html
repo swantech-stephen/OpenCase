@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1f3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Testify">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Testify</title>
+  <link rel="stylesheet" href="/styles/variables.css">
+  <link rel="stylesheet" href="/styles/phone-upload.css">
+  <link rel="stylesheet" href="/styles/testify-phone.css">
+</head>
+<body class="phone-upload testify-phone">
+  <main>
+    <header class="tf-phone-head"><h1>Testify</h1><span id="tfNet" class="tf-phone-net"></span><button type="button" id="tfInstall" class="tf-phone-install" hidden>Install app</button></header>
+    <form id="tfForm" class="tf-phone-form">
+      <textarea id="tfText" rows="7" placeholder="What happened? Jot it down. #tag it" aria-label="Note" autofocus></textarea>
+      <div id="tfTags" class="tf-phone-tags"></div>
+      <div class="tf-phone-row">
+        <label class="phone-upload-button">Photo<input type="file" id="tfCamera" accept="image/*" capture="environment" hidden></label>
+        <label class="phone-upload-button">Voice<input type="file" id="tfVoice" accept="audio/*" capture hidden></label>
+        <label class="phone-upload-button">Files<input type="file" id="tfPick" accept="image/*,video/*,audio/*,application/pdf" multiple hidden></label>
+      </div>
+      <ul id="tfAttached" class="phone-upload-list"></ul>
+      <button type="submit" class="phone-upload-button phone-upload-primary">Save note</button>
+    </form>
+    <p id="tfStatus" class="tf-phone-status" aria-live="polite"></p>
+    <h2>Sent from this phone</h2>
+    <ul id="tfSent" class="tf-phone-sent"></ul>
+    <p id="tfIosHint" class="phone-upload-note" hidden>To keep Testify on your home screen: tap Share, then Add to Home Screen.</p>
+    <p class="phone-upload-note">Notes go into Testify in the case on your computer, time-stamped when they arrive. With no signal they wait on this phone and send when you're back.</p>
+  </main>
+  <script src="/testify-phone-page.js"></script>
+</body>
+</html>

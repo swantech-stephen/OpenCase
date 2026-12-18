@@ -130,7 +130,9 @@ window.openTestify = async function openTestify(opts = {}) {
           <div class="tf-tags">${tags.map(t => `<button type="button" class="tf-tag${f.tag === t.tag ? " on" : ""}" data-tag="${tfEsc(t.tag)}">#${tfEsc(t.tag)} <span>${t.count}</span></button>`).join("") || `<p class="field-hint">${tr("Tags you use show here.")}</p>`}</div>
           <div class="tf-side-actions">
             <button type="button" class="btn btn-small tf-export">${tr("Download as Markdown")}</button>
-            <label class="btn btn-small">${tr("Import from Memos")}<input type="file" accept=".json,application/json" hidden class="tf-memos-input"></label>
+            <button type="button" class="btn btn-small tf-phone">${tr("Phone link")}</button>
+            <button type="button" class="btn btn-small tf-memos-server">${tr("Import from a Memos server")}</button>
+            <label class="btn btn-small">${tr("Import a Memos file")}<input type="file" accept=".json,application/json" hidden class="tf-memos-input"></label>
           </div>
         </aside>
       </div>`;
@@ -182,6 +184,8 @@ window.openTestify = async function openTestify(opts = {}) {
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "testify-notes.md" });
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
+    wrap.querySelector(".tf-phone").onclick = async () => { await openTestifyPhoneLink(); draw(); };
+    wrap.querySelector(".tf-memos-server").onclick = async () => { if (await openTestifyMemosServer()) draw(); };
     wrap.querySelector(".tf-memos-input").onchange = async e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -193,6 +197,10 @@ window.openTestify = async function openTestify(opts = {}) {
     };
   };
   await draw();
+  // What the phone sent comes in now, and every 20 seconds while this window is open
+  const collect = async () => { if (await collectTestifyPhone() && wrap.isConnected && !editing && !wrap.querySelector(".tf-input")?.value) draw(); };
+  collect();
+  const timer = setInterval(() => { if (!wrap.isConnected) clearInterval(timer); else collect(); }, 20000);
   openDialog({ title: tr("Testify"), content: wrap, actions: [{ label: tr("Close"), value: null }] });
   setTimeout(() => wrap.querySelector(".tf-input")?.focus(), 50);
 };
