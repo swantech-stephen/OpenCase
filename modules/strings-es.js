@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Sick pet from a seller": "Mascota enferma de un vendedor",
+    "Puppy lemon laws: vet bills, refund or replacement, papers": "Leyes de compra de mascotas: facturas del veterinario, reembolso o reemplazo, papeles",
     "Workplace safety (OSHA)": "Seguridad en el trabajo (OSHA)",
     "Report hazards at work and protect against retaliation": "Denunciar peligros en el trabajo y protegerse de represalias",
     "Will or estate dispute": "Disputa de testamento o herencia",

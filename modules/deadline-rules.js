@@ -769,6 +769,9 @@
     // Workplace safety (OSHA): deadlines (workplace-safety.js)
     const workplaceSafetyMod = typeof module === "object" && module.exports ? require("./workplace-safety") : self.WorkplaceSafety;
     if (workplaceSafetyMod && caseData.workplaceSafety && typeof caseData.workplaceSafety === "object") workplaceSafetyMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Sick pet from a seller: deadlines (pet-purchase.js)
+    const petPurchaseMod = typeof module === "object" && module.exports ? require("./pet-purchase") : self.PetPurchase;
+    if (petPurchaseMod && caseData.petPurchase && typeof caseData.petPurchase === "object") petPurchaseMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
