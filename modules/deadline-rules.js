@@ -730,6 +730,9 @@
     // Hospital financial assistance: deadlines (hospital-aid.js)
     const hospitalAidMod = typeof module === "object" && module.exports ? require("./hospital-aid") : self.HospitalAid;
     if (hospitalAidMod && caseData.hospitalAid && typeof caseData.hospitalAid === "object") hospitalAidMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Car lease end charges: deadlines (car-lease-end.js)
+    const carLeaseEndMod = typeof module === "object" && module.exports ? require("./car-lease-end") : self.CarLeaseEnd;
+    if (carLeaseEndMod && caseData.carLeaseEnd && typeof caseData.carLeaseEnd === "object") carLeaseEndMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

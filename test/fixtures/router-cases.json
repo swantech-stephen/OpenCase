@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "i turned in my leased car and they billed me $1,800 for wear and tear", "tools": ["car_lease_end"]},
+  {"text": "the lessor charged a disposition fee and too many extra miles", "tools": ["car_lease_end"]},
   {"text": "the hospital sent my er bill to collections and i can't afford it", "tools": ["hospital_aid"]},
   {"text": "can i get charity care for my hospital bill", "tools": ["hospital_aid"]},
   {"text": "my bank charged me five overdraft fees in one day on my debit card", "tools": ["overdraft_fees"]},
