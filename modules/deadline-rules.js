@@ -655,6 +655,9 @@
     // Wedding or event vendor: deadlines (event-vendor.js)
     const eventVendorMod = typeof module === "object" && module.exports ? require("./event-vendor") : self.EventVendor;
     if (eventVendorMod && caseData.eventVendor && typeof caseData.eventVendor === "object") eventVendorMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Police report: deadlines (police-report.js)
+    const policeReportMod = typeof module === "object" && module.exports ? require("./police-report") : self.PoliceReport;
+    if (policeReportMod && caseData.policeReport && typeof caseData.policeReport === "object") policeReportMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
