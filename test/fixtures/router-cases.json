@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "i got a parking ticket but the meter was broken", "tools": ["ticket_contest"]},
+  {"text": "how do i contest a red light camera ticket for a car i already sold", "tools": ["ticket_contest"]},
   {"text": "my homeowners insurance adjuster depreciated everything and paid half", "tools": ["property_claim"]},
   {"text": "the renters insurance company hasn't answered my claim after the fire", "tools": ["property_claim"]},
   {"text": "the debt settlement company took $2,000 in fees and hasn't settled anything", "tools": ["debt_relief"]},
