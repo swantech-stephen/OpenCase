@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my landlord is raising my rent by 20 percent next month", "tools": ["rent_increase"]},
+  {"text": "i got a notice that the rent went up in the middle of my lease", "tools": ["rent_increase"]},
   {"text": "the solar company promised my bill would go down but now i pay more", "tools": ["solar_contract"]},
   {"text": "my solar panels were installed months ago but never turned on", "tools": ["solar_contract"]},
   {"text": "my old employer sent a cease and desist saying my noncompete agreement stops me from working for a competitor", "tools": ["noncompete"]},

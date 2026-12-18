@@ -1,0 +1,26 @@
+/* Rent increase notice (#998) */
+.rent-increase { container-type: inline-size; }
+.rent-increase h4 { margin: 1rem 0 0.4rem; }
+.rent-increase h4.rin-first { margin-top: 0; }
+.rent-increase .rin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.rent-increase .rin-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.rent-increase .rin-grid label.rin-check, .rent-increase .rin-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.rent-increase .rin-flag, .rent-increase .rin-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.rent-increase .rin-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.rent-increase .rin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.rent-increase .rin-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.rent-increase .rin-list li.rin-empty { color: var(--text-muted, var(--text)); }
+.rent-increase .rin-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.rent-increase .rin-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.rent-increase .rin-add .field-input { flex: 1 1 12rem; }
+.rent-increase .rin-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.rent-increase .rin-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.rent-increase .rin-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.rent-increase .rin-grid label.rin-wide { grid-column: 1 / -1; }
+.rent-increase .rin-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.rent-increase .rin-info p { margin: 0.15rem 0; }
+.rent-increase .rin-total { margin: 0.5rem 0 0; }
+.rent-increase .rin-list + .rin-add { margin-top: 0.6rem; }
+.rent-increase .rin-add input[type="date"] { flex: 0 1 10rem; }
+.rent-increase .rin-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.rent-increase .rin-list li { flex-wrap: nowrap; }
