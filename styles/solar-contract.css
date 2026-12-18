@@ -1,0 +1,30 @@
+/* Solar or home energy contract (#992) */
+.solar-contract { container-type: inline-size; }
+.solar-contract h4 { margin: 1rem 0 0.4rem; }
+.solar-contract h4.slr-first { margin-top: 0; }
+.solar-contract .slr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.solar-contract .slr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.solar-contract .slr-grid label.slr-check, .solar-contract .slr-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.solar-contract .slr-flag, .solar-contract .slr-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.solar-contract .slr-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.solar-contract .slr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.solar-contract .slr-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.solar-contract .slr-list li.slr-empty { color: var(--text-muted, var(--text)); }
+.solar-contract .slr-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.solar-contract .slr-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.solar-contract .slr-add .field-input { flex: 1 1 12rem; }
+.solar-contract .slr-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.solar-contract .slr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.solar-contract .slr-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.solar-contract .slr-grid label.slr-wide { grid-column: 1 / -1; }
+.solar-contract .slr-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.solar-contract .slr-info p { margin: 0.15rem 0; }
+.solar-contract .slr-total { margin: 0.5rem 0 0; }
+.solar-contract .slr-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.35rem 0.75rem; }
+.solar-contract .slr-check { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.9rem; }
+.solar-contract .slr-bills { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.solar-contract .slr-bills th { text-align: left; font-weight: 600; padding: 0.2rem 0.3rem; color: var(--text-muted, var(--text)); }
+.solar-contract .slr-bills td { padding: 0.2rem 0.3rem; }
+.solar-contract .slr-bills .field-input { width: 100%; min-width: 4rem; }
+.solar-contract .slr-add .field-input { flex: 0 1 12rem; }
+.solar-contract .slr-bills td:first-child { white-space: nowrap; }

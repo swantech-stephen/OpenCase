@@ -688,6 +688,9 @@
     // Noncompete or nonsolicit agreement: deadlines (noncompete.js)
     const noncompeteMod = typeof module === "object" && module.exports ? require("./noncompete") : self.Noncompete;
     if (noncompeteMod && caseData.noncompete && typeof caseData.noncompete === "object") noncompeteMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Solar or home energy contract: deadlines (solar-contract.js)
+    const solarContractMod = typeof module === "object" && module.exports ? require("./solar-contract") : self.SolarContract;
+    if (solarContractMod && caseData.solarContract && typeof caseData.solarContract === "object") solarContractMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
