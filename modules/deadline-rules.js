@@ -731,6 +731,9 @@
     // Car lease end charges: deadlines (car-lease-end.js)
     const carLeaseEndMod = typeof module === "object" && module.exports ? require("./car-lease-end") : self.CarLeaseEnd;
     if (carLeaseEndMod && caseData.carLeaseEnd && typeof caseData.carLeaseEnd === "object") carLeaseEndMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Debt relief company fees: deadlines (debt-relief.js)
+    const debtReliefMod = typeof module === "object" && module.exports ? require("./debt-relief") : self.DebtRelief;
+    if (debtReliefMod && caseData.debtRelief && typeof caseData.debtRelief === "object") debtReliefMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

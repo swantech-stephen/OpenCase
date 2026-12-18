@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Debt relief company fees": "Cargos de empresas de alivio de deudas",
+    "Debt settlement or credit repair fees taken too early": "Cargos de liquidaci\u00f3n de deudas o reparaci\u00f3n de cr\u00e9dito cobrados antes de tiempo",
     "Car lease end charges": "Cargos al terminar el arrendamiento del auto",
     "Excess wear, mileage and turn-in fees on a returned lease": "Desgaste, millaje y cargos de devoluci\u00f3n de un auto arrendado",
     "Hospital financial assistance": "Asistencia financiera del hospital",
