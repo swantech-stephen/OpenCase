@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "i paid off my car loan early and want my gap insurance refund", "tools": ["car_addons"]},
+  {"text": "how do i get a refund on the extended warranty the dealer sold me after i traded the car", "tools": ["car_addons"]},
   {"text": "my internet bill went up even though they promised the promo price for two years", "tools": ["telecom_bill"]},
   {"text": "the cable company charged me for a modem i returned", "tools": ["telecom_bill"]},
   {"text": "my long term disability insurance through work denied my claim", "tools": ["work_disability"]},
