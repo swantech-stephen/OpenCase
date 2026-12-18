@@ -716,6 +716,9 @@
     // Landlord entry: deadlines (landlord-entry.js)
     const landlordEntryMod = typeof module === "object" && module.exports ? require("./landlord-entry") : self.LandlordEntry;
     if (landlordEntryMod && caseData.landlordEntry && typeof caseData.landlordEntry === "object") landlordEntryMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Buy now, pay later: deadlines (bnpl-dispute.js)
+    const bnplDisputeMod = typeof module === "object" && module.exports ? require("./bnpl-dispute") : self.BnplDispute;
+    if (bnplDisputeMod && caseData.bnplDispute && typeof caseData.bnplDispute === "object") bnplDisputeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

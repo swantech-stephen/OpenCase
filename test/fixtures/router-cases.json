@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "i returned the shoes but klarna keeps charging me installments and late fees", "tools": ["bnpl_dispute"]},
+  {"text": "afterpay is billing me for an order that never arrived", "tools": ["bnpl_dispute"]},
   {"text": "my landlord keeps coming into my apartment without any notice", "tools": ["landlord_entry"]},
   {"text": "the landlord let himself in at 10pm while i was gone", "tools": ["landlord_entry"]},
   {"text": "my roommate moved out and stopped paying her half of the rent", "tools": ["roommate_dispute"]},
