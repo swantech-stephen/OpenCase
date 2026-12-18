@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "the school still hasn't given me a copy of my son's student file after two months", "tools": ["school_records"]},
+  {"text": "how do i get the school to remove a false fight report from my daughter's records", "tools": ["school_records"]},
   {"text": "the puppy we bought from the pet store got parvo a week later and the vet bills are huge", "tools": ["pet_purchase"]},
   {"text": "the breeder sold us a sick kitten and won't refund us", "tools": ["pet_purchase"]},
   {"text": "my boss won't fix the blocked fire exit at the warehouse, how do i report it to osha", "tools": ["workplace_safety"]},
