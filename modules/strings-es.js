@@ -105,7 +105,7 @@
     "Step-by-step help": "Ayuda paso a paso",
     "What comes next in a situation, such as answering a protective order motion": "Qué sigue en una situación, como responder a una moción de orden de protección",
     "Plugins": "Complementos",
-    "Tools, jurisdictions and templates made by others": "Herramientas, jurisdicciones y plantillas hechas por otros",
+    "Tools, jurisdictions, templates and panels made by others": "Herramientas, jurisdicciones, plantillas y paneles hechos por otros",
     "Tour of the screen": "Recorrido por la pantalla",
     "Where everything is, one stop at a time": "Dónde está cada cosa, una parada a la vez",
     "Check against filings": "Comparar con lo presentado",

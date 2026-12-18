@@ -158,6 +158,8 @@
    * other side served (one per kind and served date), and deadlines on the clerk calendar. Each is
    * { id, type, kind, title, due, daysLeft, level, when, rule, steps, servedOn, method, count, done }.
    */
+  const sources = new Map();
+
   function list(caseData, { now = new Date() } = {}) {
     if (!caseData || typeof caseData !== "object") return [];
     const today = typeof now === "string" ? now : todayIso(now);
@@ -840,6 +842,16 @@
     const unpaidInvoice = typeof module === "object" && module.exports ? require("./unpaid-invoice") : self.UnpaidInvoice;
     if (unpaidInvoice && caseData.unpaidInvoice && typeof caseData.unpaidInvoice === "object") unpaidInvoice.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Deadlines a plugin adds (OpenCasePlugins.addDeadlines): each source returns { id, title, due, rule?, done? }
+    for (const [source, fn] of sources) {
+      let entries = [];
+      try { entries = fn(caseData) || []; } catch { entries = []; }
+      for (const e of entries) {
+        if (!e || !e.title || !isoOf(e.due)) continue;
+        push({ type: "plugin", kind: source, servedOn: "", method: "", count: 1, rule: "", steps: [], ...e, id: `${source}:${e.id || e.title}`, due: isoOf(e.due), done: !!e.done });
+      }
+    }
+
     // Deadlines that fall on a date the user can't make (unavailable-dates.js, #568)
     const away = typeof module === "object" && module.exports ? require("./unavailable-dates") : self.UnavailableDates;
     if (away && Array.isArray(caseData.unavailableDates) && caseData.unavailableDates.length) {
@@ -863,5 +875,9 @@
     return `${d.title}: ${d.when} (${pretty(d.due)})${d.rule ? `, ${d.rule}` : ""}`;
   }
 
-  return { WARN_DAYS, METHODS, METHOD_IDS, methodLabel, extraFor, periodFor, compute, warnLevel, list, warnings, line, pretty, isoOf };
+  /** A plugin's deadlines: fn(caseData) → [{ id, title, due, rule?, done? }], listed with the case's own */
+  function addSource(id, fn) { if (id && typeof fn === "function") sources.set(String(id), fn); }
+  function removeSource(id) { sources.delete(String(id)); }
+
+  return { WARN_DAYS, METHODS, METHOD_IDS, methodLabel, extraFor, periodFor, compute, warnLevel, list, warnings, line, pretty, isoOf, addSource, removeSource };
 });

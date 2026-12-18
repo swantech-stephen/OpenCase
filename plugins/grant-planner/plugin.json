@@ -1,0 +1,11 @@
+{
+  "id": "grant-planner",
+  "name": "Grant planner",
+  "version": "1.0.0",
+  "author": "OpenCase",
+  "description": "Plan what to ask a grant for and itemize it: the project, each grant's cap, match and deadline, a budget by category with quotes and justifications, checks against the cap and match, and drafts of the budget table, budget narrative, project summary and statement of need. Deadlines show in the deadline list, and the agent can do it all with the grant_planner tool.",
+  "scripts": ["grant-planner.js", "grant-planner-ui.js"],
+  "styles": ["grant-planner.css"],
+  "adds": { "tools": ["grant_planner"], "panels": ["grant-planner"] },
+  "access": ["case-read", "case-edit"]
+}

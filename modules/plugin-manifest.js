@@ -10,7 +10,7 @@
   const str = v => (v == null ? "" : String(v)).trim();
   const ID = /^[a-z0-9][a-z0-9-]{1,47}$/;
   const FILE = /^(?!.*\.\.)(?!\/)[A-Za-z0-9_\-./]{1,120}$/;
-  const ADDS = ["tools", "jurisdictions", "templates", "forms"];
+  const ADDS = ["tools", "jurisdictions", "templates", "forms", "panels"];
   // What a plugin can reach, as the user sees it before turning it on
   const ACCESS = {
     "case-read": "Reads the open case",
@@ -54,7 +54,7 @@
   function describe(plugin) {
     const adds = [];
     const n = (k, one, many) => { const c = (plugin.adds[k] || []).length; if (c) adds.push(`${c} ${c === 1 ? one : many} (${plugin.adds[k].join(", ")})`); };
-    n("tools", "agent tool", "agent tools"); n("jurisdictions", "jurisdiction", "jurisdictions"); n("templates", "template", "templates"); n("forms", "form", "forms");
+    n("tools", "agent tool", "agent tools"); n("jurisdictions", "jurisdiction", "jurisdictions"); n("templates", "template", "templates"); n("forms", "form", "forms"); n("panels", "panel", "panels");
     const access = plugin.access.map(a => a === "network" && plugin.hosts.length ? `${ACCESS[a]}: ${plugin.hosts.join(", ")}` : ACCESS[a]);
     return { adds, access: access.length ? access : ["Nothing beyond its own page code"] };
   }

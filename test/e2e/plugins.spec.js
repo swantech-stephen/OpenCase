@@ -28,7 +28,7 @@ test("turn on the example plugin, install one from a folder, remove it", async (
     const out = await AgentTools.call("count_words", { label: "Exhibit 1" }, { mode: "ask" });
     return { total: out.result.total, template: !!DocTemplates.get("example-cover-letter"), loaded: OpenCasePlugins.loaded["example-word-count"] };
   });
-  expect(r).toEqual({ total: 3, template: true, loaded: { tools: ["count_words"], jurisdictions: [], templates: ["example-cover-letter"], errors: [] } });
+  expect(r).toEqual({ total: 3, template: true, loaded: { tools: ["count_words"], jurisdictions: [], templates: ["example-cover-letter"], panels: [], errors: [] } });
 
   // Install a plugin from a folder: it starts off; turned on, it adds a jurisdiction and keeps data in the case
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oc-plugin-"));
