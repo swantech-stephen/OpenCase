@@ -671,6 +671,9 @@
     // Vacation rental or hotel problem: deadlines (vacation-rental.js)
     const vacationRentalMod = typeof module === "object" && module.exports ? require("./vacation-rental") : self.VacationRental;
     if (vacationRentalMod && caseData.vacationRental && typeof caseData.vacationRental === "object") vacationRentalMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Deactivated by a gig app: deadlines (gig-deactivation.js)
+    const gigDeactivationMod = typeof module === "object" && module.exports ? require("./gig-deactivation") : self.GigDeactivation;
+    if (gigDeactivationMod && caseData.gigDeactivation && typeof caseData.gigDeactivation === "object") gigDeactivationMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
