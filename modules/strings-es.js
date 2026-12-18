@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Lost or damaged package": "Paquete perdido o da\u00f1ado",
+    "Carrier claims and seller refunds for missing or broken deliveries": "Reclamos a la transportista y reembolsos del vendedor por entregas perdidas o rotas",
     "Buy now, pay later": "Compre ahora, pague despu\u00e9s",
     "Pay-in-4 plans still charging for a returned or missing order": "Planes de pago en cuotas que siguen cobrando por un pedido devuelto o no recibido",
     "Landlord entry": "Entradas del arrendador",

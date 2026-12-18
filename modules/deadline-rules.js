@@ -719,6 +719,9 @@
     // Buy now, pay later: deadlines (bnpl-dispute.js)
     const bnplDisputeMod = typeof module === "object" && module.exports ? require("./bnpl-dispute") : self.BnplDispute;
     if (bnplDisputeMod && caseData.bnplDispute && typeof caseData.bnplDispute === "object") bnplDisputeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Lost or damaged package: deadlines (package-claim.js)
+    const packageClaimMod = typeof module === "object" && module.exports ? require("./package-claim") : self.PackageClaim;
+    if (packageClaimMod && caseData.packageClaim && typeof caseData.packageClaim === "object") packageClaimMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
