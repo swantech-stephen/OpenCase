@@ -30,3 +30,4 @@
 .property-claim .prc-add .prc-short { flex: 1 1 7rem; min-width: 0; }
 .property-claim .prc-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
 .property-claim .prc-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; flex: 1 1 9.5rem; }
+.property-claim .prc-fields label.prc-check { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.4rem; align-self: end; padding-bottom: 0.5rem; }

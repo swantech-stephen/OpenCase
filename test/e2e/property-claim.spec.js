@@ -6,7 +6,8 @@ test("property claim: windows, depreciation owed, documents, draft, agent tool",
   await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); openPropertyClaim(); });
   const dialog = page.locator("dialog.app-dialog", { hasText: "Home or renters insurance claim" });
   await dialog.getByLabel("Insurer").fill("Acme Mutual");
-  await dialog.getByLabel("Policy", { exact: true }).selectOption("renters");
+  await dialog.getByLabel("Insurer").press("Tab");
+  await dialog.locator('[data-prc="kind"]').selectOption("renters");
   await dialog.getByLabel("Loss date").fill("2026-06-01");
   await dialog.getByLabel("Cause").selectOption("fire");
   await dialog.getByLabel("Reported on").fill("2026-06-02");
