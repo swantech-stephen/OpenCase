@@ -2,7 +2,7 @@
 (function () {
   AgentTools.register({
     name: "subpoena_followup",
-    description: "Follow up when a person or company outside the case ignored, objected to or only partly answered my subpoena: next steps, what's still missing, a letter, and a motion to compel compliance with the subpoena. Without an id, lists the subpoenas that need follow-up.",
+    description: "Follow up when a person or company outside the case ignored or never responded to, objected to or only partly answered my subpoena for records: next steps, what's still missing, a letter, and a motion to compel compliance with the subpoena. Without an id, lists the subpoenas that need follow-up.",
     parameters: { type: "object", properties: {
       id: { type: "string", description: "Subpoena id, e.g. SP1" },
       missing: { type: "array", items: { type: "string" }, description: "Items still missing" },

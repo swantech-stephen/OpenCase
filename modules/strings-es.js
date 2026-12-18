@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Tax preparer problems": "Problemas con el preparador de impuestos",
+    "Wrong returns, diverted refunds, fees and notices": "Declaraciones err\u00f3neas, reembolsos desviados, cargos y avisos",
     "Rent-to-own agreement": "Contrato de alquiler con opci\u00f3n a compra",
     "Total cost, fees, early purchase and reinstating": "Costo total, cargos, compra anticipada y reinstalaci\u00f3n",
     "Parking or traffic ticket": "Multa de estacionamiento o de tr\u00e1nsito",
