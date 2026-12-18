@@ -724,6 +724,9 @@
     // Lost or damaged package: deadlines (package-claim.js)
     const packageClaimMod = typeof module === "object" && module.exports ? require("./package-claim") : self.PackageClaim;
     if (packageClaimMod && caseData.packageClaim && typeof caseData.packageClaim === "object") packageClaimMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Overdraft and bank fees: deadlines (overdraft-fees.js)
+    const overdraftFeesMod = typeof module === "object" && module.exports ? require("./overdraft-fees") : self.OverdraftFees;
+    if (overdraftFeesMod && caseData.overdraftFees && typeof caseData.overdraftFees === "object") overdraftFeesMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

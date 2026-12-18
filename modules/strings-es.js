@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Overdraft and bank fees": "Cargos por sobregiro y del banco",
+    "Overdraft and NSF fees charged twice or without your opt-in": "Cargos por sobregiro y fondos insuficientes repetidos o sin su consentimiento",
     "Lost or damaged package": "Paquete perdido o da\u00f1ado",
     "Carrier claims and seller refunds for missing or broken deliveries": "Reclamos a la transportista y reembolsos del vendedor por entregas perdidas o rotas",
     "Buy now, pay later": "Compre ahora, pague despu\u00e9s",
