@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my internet bill went up even though they promised the promo price for two years", "tools": ["telecom_bill"]},
+  {"text": "the cable company charged me for a modem i returned", "tools": ["telecom_bill"]},
   {"text": "my long term disability insurance through work denied my claim", "tools": ["work_disability"]},
   {"text": "the insurer stopped my short-term disability benefits and i want to appeal the erisa denial", "tools": ["work_disability"]},
   {"text": "the mobile home park raised our lot rent again", "tools": ["mobile_home_park"]},

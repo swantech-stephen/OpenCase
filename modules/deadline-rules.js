@@ -698,6 +698,9 @@
     // Disability benefits through work: deadlines (work-disability.js)
     const workDisabilityMod = typeof module === "object" && module.exports ? require("./work-disability") : self.WorkDisability;
     if (workDisabilityMod && caseData.workDisability && typeof caseData.workDisability === "object") workDisabilityMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Phone, internet or cable bill: deadlines (telecom-bill.js)
+    const telecomBillMod = typeof module === "object" && module.exports ? require("./telecom-bill") : self.TelecomBill;
+    if (telecomBillMod && caseData.telecomBill && typeof caseData.telecomBill === "object") telecomBillMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

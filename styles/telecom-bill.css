@@ -1,0 +1,30 @@
+/* Phone, internet or cable bill dispute (#1001) */
+.telecom-bill { container-type: inline-size; }
+.telecom-bill h4 { margin: 1rem 0 0.4rem; }
+.telecom-bill h4.tel-first { margin-top: 0; }
+.telecom-bill .tel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.telecom-bill .tel-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.telecom-bill .tel-grid label.tel-check, .telecom-bill .tel-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.telecom-bill .tel-flag, .telecom-bill .tel-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.telecom-bill .tel-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.telecom-bill .tel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.telecom-bill .tel-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.telecom-bill .tel-list li.tel-empty { color: var(--text-muted, var(--text)); }
+.telecom-bill .tel-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.telecom-bill .tel-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.telecom-bill .tel-add .field-input { flex: 1 1 12rem; }
+.telecom-bill .tel-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.telecom-bill .tel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.telecom-bill .tel-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.telecom-bill .tel-grid label.tel-wide { grid-column: 1 / -1; }
+.telecom-bill .tel-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.telecom-bill .tel-info p { margin: 0.15rem 0; }
+.telecom-bill .tel-total { margin: 0.5rem 0 0; }
+.telecom-bill .tel-list + .tel-add { margin-top: 0.6rem; }
+.telecom-bill .tel-list li { flex-wrap: nowrap; }
+.telecom-bill .tel-row-actions { flex-wrap: nowrap; flex-shrink: 0; }
+.telecom-bill .tel-add { align-items: flex-end; }
+.telecom-bill .tel-add .tel-short { flex: 1 1 7rem; min-width: 0; }
+.telecom-bill .tel-add .tel-mini { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); flex: 0 1 9.5rem; }
+.telecom-bill .tel-add .tel-mini .field-input { flex: none; }
+.telecom-bill .tel-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
