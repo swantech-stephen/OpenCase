@@ -41,5 +41,5 @@ Scripts run in the page after OpenCase has loaded, with the same globals as its 
 
 ## A bigger example: the grant planner
 
-`plugins/grant-planner` plans and itemizes a grant application (project, each grant's cap, match, indirect rate and deadline, a budget by category with quotes and justifications, checks and drafts). It shows the pattern for a larger plugin: the logic in a file that also loads in Node (`grant-planner.js`, tested in `test/grant-planner.test.js`), and the panel, deadlines and agent tool in `grant-planner-ui.js`, all calling the same functions.
+`plugins/grant-planner` plans and itemizes a grant application (project, each grant's cap, match, indirect rate and deadline, a budget by category with quotes and justifications, checks and drafts), and reads the grant's own files: uploaded notices and quotes become suggestions to accept, read by the model in page-sized pieces when AI is on and by a plain text scan when it isn't (`grant-files.js`, `grant-files-ui.js`). It shows the pattern for a larger plugin: the logic in a file that also loads in Node (`grant-planner.js`, tested in `test/grant-planner.test.js`), and the panel, deadlines and agent tool in `grant-planner-ui.js`, all calling the same functions.
 

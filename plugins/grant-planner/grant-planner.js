@@ -49,7 +49,7 @@
     const d = caseData.plugins["grant-planner"] && typeof caseData.plugins["grant-planner"] === "object" ? caseData.plugins["grant-planner"] : (caseData.plugins["grant-planner"] = {});
     if (!d.project || typeof d.project !== "object") d.project = { title: "", need: "", goals: "", outcomes: "", timeline: "" };
     if (!Array.isArray(d.grants)) d.grants = [];
-    d.grants.forEach(g => { if (!Array.isArray(g.items)) g.items = []; });
+    d.grants.forEach(g => { for (const k of ["items", "docs", "sections", "requirements", "scoring", "allowed", "unallowed"]) if (!Array.isArray(g[k])) g[k] = []; });
     return d;
   }
 
@@ -81,9 +81,14 @@
       matchType: has("matchType") ? pick(MATCH_TYPES, str(f.matchType), "none") : old.matchType || "none",
       match: has("match") ? num(f.match) : old.match || 0,
       indirectRate: has("indirectRate") ? num(f.indirectRate) : old.indirectRate || 0,
-      eligibility: s("eligibility", 2000), notes: s("notes", 2000),
+      eligibility: s("eligibility", 4000), notes: s("notes", 2000),
       status: has("status") ? pick(STATUSES, str(f.status), "researching") : old.status || "researching",
-      items: Array.isArray(old.items) ? old.items : []
+      items: Array.isArray(old.items) ? old.items : [],
+      // From the grant's files (grant-files.js): what's attached, and what the notice asks for
+      docs: Array.isArray(old.docs) ? old.docs : [], sections: Array.isArray(old.sections) ? old.sections : [],
+      requirements: Array.isArray(old.requirements) ? old.requirements : [], scoring: Array.isArray(old.scoring) ? old.scoring : [],
+      allowed: Array.isArray(old.allowed) ? old.allowed : [], unallowed: Array.isArray(old.unallowed) ? old.unallowed : [],
+      sources: old.sources && typeof old.sources === "object" ? old.sources : {}
     };
   }
 
@@ -197,9 +202,32 @@
       if (!it.why && itemTotal(it) >= 1000) out.push({ level: "check", itemId: it.id, text: `"${name}" has no justification: say why the project needs it.` });
       if (num(it.matchShare) > itemTotal(it)) out.push({ level: "check", itemId: it.id, text: `"${name}": your share is more than the item costs.` });
     }
+    for (const h of unallowedHits(grant)) out.push({ level: "problem", itemId: h.item.id, text: `"${h.item.description}" may be a cost the notice doesn't allow: "${h.rule}".` });
+    const open = (grant.requirements || []).filter(r => !r.done);
+    if (open.length) out.push({ level: "check", text: `${open.length} of the notice's requirement${open.length === 1 ? "" : "s"} not checked off yet: ${open.slice(0, 3).map(r => r.text).join("; ")}${open.length > 3 ? "; …" : ""}` });
+    const todo = (grant.sections || []).filter(x => x.status !== "done");
+    if (todo.length) out.push({ level: "check", text: `${todo.length} section${todo.length === 1 ? "" : "s"} of the application not done: ${todo.slice(0, 4).map(x => x.title).join(", ")}${todo.length > 4 ? ", …" : ""}` });
+    for (const x of grant.sections || []) {
+      const m = String(x.limit || "").match(/(\d[\d,]*)\s*words?/i);
+      const words = String(x.text || "").split(/\s+/).filter(Boolean).length;
+      if (m && words > num(m[1])) out.push({ level: "problem", text: `"${x.title}" is ${words} words, over its ${num(m[1])}-word limit.` });
+    }
     const dl = isoOf(grant.deadline);
     if (dl && dl < today && (grant.status === "researching" || grant.status === "drafting")) out.push({ level: "problem", text: `The deadline (${dl}) has passed and this application isn't marked submitted.` });
     if (!dl && grant.status !== "awarded" && grant.status !== "declined") out.push({ level: "check", text: "No deadline entered." });
+    return out;
+  }
+
+  /** Line items that a "not allowed" cost from the notice names: "used equipment" vs "Used tractor" */
+  function unallowedHits(grant) {
+    const stop = new Set(["costs", "cost", "with", "that", "from", "other", "items", "purchase", "purchases", "funds", "including", "allowed", "allowable", "unallowable", "expenses", "this", "grant", "program"]);
+    const rules = (grant.unallowed || []).map(r => ({ r, words: str(r).toLowerCase().split(/\W+/).filter(w => w.length > 3 && !stop.has(w)) }));
+    const out = [];
+    for (const it of grant.items || []) {
+      const d = str(it.description).toLowerCase();
+      const hit = rules.find(x => x.words.length && x.words.some(w => new RegExp(`\\b${w.replace(/s$/, "")}s?\\b`).test(d)));
+      if (hit) out.push({ item: it, rule: hit.r });
+    }
     return out;
   }
 
@@ -270,7 +298,20 @@
     ].join("\n");
   }
 
+  /** Everything the notice asks for, as a list to work through */
+  function draftChecklist(caseData, grant) {
+    const out = [`Application checklist: ${grantName(grant)}`, ""];
+    if (isoOf(grant.deadline)) out.push(`Due: ${grant.deadline}${grant.sources && grant.sources.deadline ? ` (${grant.sources.deadline})` : ""}`, "");
+    if ((grant.sections || []).length) { out.push("Sections:"); for (const x of grant.sections) out.push(`[${x.status === "done" ? "x" : " "}] ${x.title}${x.limit ? ` (${x.limit})` : ""}${x.source ? ` (${x.source})` : ""}`); out.push(""); }
+    if ((grant.requirements || []).length) { out.push("Must do or attach:"); for (const r of grant.requirements) out.push(`[${r.done ? "x" : " "}] ${r.text}${r.source ? ` (${r.source})` : ""}`); out.push(""); }
+    if ((grant.scoring || []).length) { out.push("How it's scored:"); for (const x of grant.scoring) out.push(`- ${x.criterion}${x.points ? `: ${x.points} points` : ""}`); out.push(""); }
+    if ((grant.unallowed || []).length) out.push("Costs not allowed:", ...grant.unallowed.map(a => `- ${a}`), "");
+    if (![grant.sections, grant.requirements, grant.scoring, grant.unallowed].some(l => (l || []).length)) out.push("[Add the funder's notice to the grant's files and read it, or add sections and requirements by hand.]");
+    return out.join("\n").trim();
+  }
+
   const DRAFTS = {
+    "checklist": { label: "Application checklist", build: draftChecklist },
     "budget-table": { label: "Budget table", build: (c, g) => draftBudgetTable(g) },
     "budget-narrative": { label: "Budget narrative and justification", build: draftBudgetNarrative },
     "project-summary": { label: "Project summary", build: draftProjectSummary },
@@ -298,6 +339,10 @@
         return { id: g.id, name: grantName(g), status: g.status, deadline: g.deadline, cap: g.cap, matchType: g.matchType, match: g.match, indirectRate: g.indirectRate,
           total: t.total, request: t.request, matchProvided: t.match, matchRequired: t.required,
           items: g.items.map(i => ({ id: i.id, category: i.category, description: i.description, qty: i.qty, unitCost: i.unitCost, total: itemTotal(i), matchShare: itemMatch(i), vendor: i.vendor, quote: i.quote, why: i.why })),
+          files: (g.docs || []).map(x => ({ uid: x.uid, role: x.role, read: !!x.read })),
+          sections: (g.sections || []).map(x => ({ id: x.id, title: x.title, limit: x.limit, status: x.status, words: String(x.text || "").split(/\s+/).filter(Boolean).length })),
+          requirements: (g.requirements || []).map(r => ({ id: r.id, text: r.text, done: !!r.done })),
+          scoring: g.scoring || [], unallowed: g.unallowed || [],
           flags: check(g).map(f => f.text) };
       })
     };
@@ -306,6 +351,6 @@
   return {
     CATEGORIES, STATUSES, MATCH_TYPES, NOTICE, DRAFTS, money, num, data, addGrant, findGrant, updateGrant, removeGrant,
     addItem, updateItem, removeItem, copyItems, updateProject, itemTotal, itemMatch, totals, check, budgetRows, grantName,
-    draft, draftBudgetTable, draftBudgetNarrative, draftProjectSummary, draftNeedsStatement, deadlineEntries, summary
+    draft, draftChecklist, unallowedHits, draftBudgetTable, draftBudgetNarrative, draftProjectSummary, draftNeedsStatement, deadlineEntries, summary
   };
 });
