@@ -1,0 +1,31 @@
+/* Hospital financial assistance (#1020) */
+.hospital-aid { container-type: inline-size; }
+.hospital-aid h4 { margin: 1rem 0 0.4rem; }
+.hospital-aid h4.hfa-first { margin-top: 0; }
+.hospital-aid .hfa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.hospital-aid .hfa-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.hospital-aid .hfa-grid label.hfa-check, .hospital-aid .hfa-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.hospital-aid .hfa-flag, .hospital-aid .hfa-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.hospital-aid .hfa-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.hospital-aid .hfa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.hospital-aid .hfa-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.hospital-aid .hfa-list li.hfa-empty { color: var(--text-muted, var(--text)); }
+.hospital-aid .hfa-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.hospital-aid .hfa-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.hospital-aid .hfa-add .field-input { flex: 1 1 12rem; }
+.hospital-aid .hfa-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.hospital-aid .hfa-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.hospital-aid .hfa-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.hospital-aid .hfa-grid label.hfa-wide { grid-column: 1 / -1; }
+.hospital-aid .hfa-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.hospital-aid .hfa-info p { margin: 0.15rem 0; }
+.hospital-aid .hfa-total { margin: 0.5rem 0 0; }
+.hospital-aid .hfa-list li { flex-direction: column; align-items: stretch; }
+.hospital-aid .hfa-list li > .hfa-row { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.hospital-aid .hfa-row > .btn { flex-shrink: 0; }
+.hospital-aid .hfa-next { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.hospital-aid .hfa-fields, .hospital-aid .hfa-add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: flex-end; }
+.hospital-aid .hfa-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.hospital-aid .hfa-mini .field-input { flex: none; }
+.hospital-aid .hfa-add .hfa-short { flex: 1 1 7rem; min-width: 0; }
+.hospital-aid .hfa-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }

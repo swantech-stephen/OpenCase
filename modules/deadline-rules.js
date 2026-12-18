@@ -725,6 +725,9 @@
     // Overdraft and bank fees: deadlines (overdraft-fees.js)
     const overdraftFeesMod = typeof module === "object" && module.exports ? require("./overdraft-fees") : self.OverdraftFees;
     if (overdraftFeesMod && caseData.overdraftFees && typeof caseData.overdraftFees === "object") overdraftFeesMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Hospital financial assistance: deadlines (hospital-aid.js)
+    const hospitalAidMod = typeof module === "object" && module.exports ? require("./hospital-aid") : self.HospitalAid;
+    if (hospitalAidMod && caseData.hospitalAid && typeof caseData.hospitalAid === "object") hospitalAidMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

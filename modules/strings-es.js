@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Hospital financial assistance": "Asistencia financiera del hospital",
+    "Charity care for hospital bills and collection while you apply": "Atenci\u00f3n caritativa para facturas del hospital y cobros mientras solicita",
     "Overdraft and bank fees": "Cargos por sobregiro y del banco",
     "Overdraft and NSF fees charged twice or without your opt-in": "Cargos por sobregiro y fondos insuficientes repetidos o sin su consentimiento",
     "Lost or damaged package": "Paquete perdido o da\u00f1ado",
