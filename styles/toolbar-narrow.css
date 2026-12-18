@@ -1,0 +1,12 @@
+/* The workspace toolbar in a narrow column (a small window, or both side panels open): smaller buttons,
+   no group dividers at the start of a wrapped row, so the toolbar takes three or four rows instead of seven */
+#workspace .header-bar { container-type: inline-size; container-name: wsbar; }
+@container wsbar (max-width: 720px) {
+  #workspace .header-actions { gap: 6px; }
+  #workspace .header-actions .toolbar-group { gap: 6px; }
+  #workspace .header-actions .toolbar-group + .toolbar-group { padding-left: 0; border-left: 0; }
+  #workspace .header-actions .btn,
+  #workspace .header-actions .menu > summary.btn { padding: 5px 9px; font-size: 0.85rem; }
+  #workspace .header-actions .btn-featured { gap: 4px; }
+  #workspace .toolbar-search { flex-basis: 100%; max-width: none; }
+}

@@ -53,6 +53,10 @@ window.renderSituationPinned = function renderSituationPinned() {
   if (cur && cur.id !== "other") parts.push(pin(cur, `Your case: ${cur.label}`, "btn-primary"));
   if (guessKind && guessKind.id !== "other") parts.push(pin(guessKind, `Might fit: ${guessKind.label}`, ""));
   parts.push(`<button type="button" class="btn" data-slib-open="openCaseInterview">Not sure? Case interview</button>`);
+  // Situation tools opened lately, so going back to one is a single click
+  const items = [...document.querySelectorAll("#situationLibrary .slib-item")];
+  const { recent } = RecentTools.order(items, recentToolLabels(), b => recentToolLabelOf(b));
+  recent.slice(0, 4).forEach(b => parts.push(`<button type="button" class="btn btn-ghost slib-recent" data-slib-recent="${slibEsc(recentToolLabelOf(b))}" title="Opened recently">${slibEsc(recentToolLabelOf(b))}</button>`));
   box.innerHTML = parts.join("");
 };
 
@@ -96,6 +100,13 @@ window.setupSituationLibrary = function setupSituationLibrary() {
     if (e.target === dlg) return closeSituationLibrary(); // the backdrop
     const chip = e.target.closest(".slib-topic-chip");
     if (chip) return setSituationTopic(chip.dataset.topic);
+    const again = e.target.closest("[data-slib-recent]");
+    if (again) {
+      const want = again.dataset.slibRecent.toLowerCase();
+      const item = [...dlg.querySelectorAll(".slib-item")].find(b => recentToolLabelOf(b).trim().toLowerCase() === want);
+      if (item) item.click(); else closeSituationLibrary();
+      return;
+    }
     const pinned = e.target.closest("[data-slib-open]");
     if (pinned) {
       closeSituationLibrary();

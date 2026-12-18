@@ -51,7 +51,10 @@ window.commandPaletteMatches = function commandPaletteMatches(query) {
     ? all.filter(c => words.every(w => `${c.label} ${c.group} ${c.detail || ""}`.toLowerCase().includes(w)))
         .map(c => ({ c, score: (c.label.toLowerCase().startsWith(words[0]) ? 4 : 0) + words.filter(w => c.label.toLowerCase().includes(w)).length }))
         .sort((a, b) => b.score - a.score).map(x => x.c)
-    : all.slice(0, 12);
+    : (() => { // nothing typed: the tools used last come first
+        const { recent, rest } = RecentTools.order(all, recentToolLabels());
+        return [...recent.map(c => ({ ...c, group: "Recent" })), ...rest].slice(0, 12);
+      })();
   const items = commands.slice(0, words.length ? 8 : 12);
   const q = String(query || "").trim();
   if (q.length >= CaseSearch.MIN_QUERY) {
@@ -153,6 +156,7 @@ window.runCommandPaletteItem = function runCommandPaletteItem(index) {
   const item = commandPaletteState.items[index];
   if (!item || !item.run) return;
   closeCommandPalette(true);
+  if (item.kind === "command") rememberRecentTool(item.label);
   item.run();
 };
 

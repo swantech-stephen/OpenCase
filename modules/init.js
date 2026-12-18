@@ -25,6 +25,8 @@ document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
 document.addEventListener("DOMContentLoaded", () => setupDictationButton());
 document.addEventListener("DOMContentLoaded", () => setupSituationLibrary());
 document.addEventListener("DOMContentLoaded", () => setupMenuFit());
+document.addEventListener("DOMContentLoaded", () => setupMenuFilter());
+document.addEventListener("DOMContentLoaded", () => setupRecentTools());
 
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
   const button = e.currentTarget;

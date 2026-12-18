@@ -22,3 +22,9 @@
   overflow: hidden;
 }
 .menu-wide .menu-section:not(:has(.menu-item:not(.hidden):not([hidden]))) { display: none; }
+/* "Filter this menu" box (menu-filter.js): spans every column */
+.menu-wide .menu-filter { grid-column: 1 / -1; padding: 2px 2px 4px; }
+.menu-wide .menu-filter-input { width: 100%; }
+.menu-wide .menu-filter-empty { margin: 6px 2px 0; }
+.menu-wide .menu-item.menu-filtered-out { display: none; }
+.menu-wide .menu-section:not(:has(.menu-item:not(.hidden):not([hidden]):not(.menu-filtered-out))) { display: none; }
