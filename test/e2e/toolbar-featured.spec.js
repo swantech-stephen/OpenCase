@@ -5,7 +5,7 @@ test("case board, mock trial and phone upload are toolbar buttons of their own",
   await openApp(page);
   await page.evaluate(() => startEmptyCase());
   const group = page.locator(".toolbar-featured");
-  await expect(group.getByRole("button")).toHaveText(["Case board", "Mock trial", "Phone upload"].map(t => new RegExp(t)));
+  await expect(group.getByRole("button")).toHaveText(["Situations", "Case board", "Mock trial", "Phone upload"].map(t => new RegExp(t)));
   await expect(page.locator(".menu-list .menu-item", { hasText: /Case board|Mock trial|Add photos from phone/ })).toHaveCount(0);
 
   await group.getByRole("button", { name: /Case board/ }).click();

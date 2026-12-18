@@ -10,7 +10,7 @@ test("a new lawyer's appearance updates the case once filed; their new lawyer up
     Object.assign(caseData.caseInfo, { plaintiff: "Pat Doe", defendant: "Acme LLC", filingParty: "SELF", counselName: "", serveOnName: "Rory Sky, Esq., Counsel for Defendant" });
     saveCaseState();
   });
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^Who represents whom/ }).click();
   const box = page.locator("#counselBox");
   await expect(box.locator(".counsel-now")).toContainText("Representing yourself");

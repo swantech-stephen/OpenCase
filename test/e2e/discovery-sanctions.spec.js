@@ -12,7 +12,7 @@ test("record a discovery order, mark non-compliance, and draft the sanctions mot
     TimeCosts.add(caseData, { kind: "cost", date: "2026-02-10", amount: "25.50", category: "Copies and printing", description: "Copies of the motion to compel" });
     saveCaseState();
   });
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^After a discovery order/ }).click();
   const box = page.locator("#discoverySanctionsBox");
   await box.locator("[data-ds-add] input[name=title]").fill("Order granting motion to compel");

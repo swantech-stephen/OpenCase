@@ -8,7 +8,7 @@ test("jury demand: deadline, counts, the demand and the late motion", async ({ p
   await page.waitForFunction(() => caseData.timeline.length > 0);
   await page.evaluate(() => { caseData.caseInfo.jurisdiction = "US"; caseData.caseInfo.courtType = ""; CaseDocs.complaint(caseData) && (CaseDocs.complaint(caseData).pages = []); });
 
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /Jury demand/ }).click();
   const dialog = page.locator("dialog.app-dialog", { hasText: "Jury demand" });
   await expect(dialog.locator(".jd-status")).toContainText("No jury demand on record");

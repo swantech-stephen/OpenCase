@@ -10,7 +10,7 @@ test("emergency relief: factors from the case, pick harm facts, draft the papers
     caseData.timeline.push({ servedBy: "PLAINTIFF", date: "May 2, 2026", event: "Ulric Wolfe is still coming to Lot 3 every night and threatening to blow the brick house down.", status: "Pending" });
     normalizeCaseData(); saveCaseState(); renderAll();
   });
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^Ask the court to stop something now/ }).click();
   const box = page.locator("#emergencyReliefBox");
   await expect(box.locator(".er-factor")).toHaveCount(4);

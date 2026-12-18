@@ -52,7 +52,7 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 **Damages** (in the Relief section, or Case → Damages) itemizes the damages: category, item, date, amount and the exhibit page behind each line. **Find amounts in exhibits** proposes lines from the dollar amounts in the exhibits' text, and you keep or drop each one. It shows totals by category and, if you set a rate, simple prejudgment interest from each item's date (or a start date you choose). **Use total in prayer for relief** puts the total in the prayer for relief, the binder includes the schedule, and the agent can propose lines and read the totals when answering interrogatories about damages.
 
 **Payments** (Case → Payments) builds the money trail from your bank statements, invoices and receipts. **Find in exhibits** reads each statement line (date, description, amount), each invoice's and receipt's total, and lists them in date order with the page each came from and a running total paid out. A bank's CSV export can be imported too, tied to the exhibit it is. Flags point out invoices with no matching payment, receipts that match no payment, possible double payments, and months missing from the statements (worth asking for in discovery). Tick the lines that are your damages and **Add to Damages** puts them in the Damages list with their citations.
-**Case → Docket watch** links the case to its docket: paste a CourtListener docket address (federal courts, and the state courts CourtListener covers) or a court's RSS feed. The first check records what's already on the docket. After that OpenCase checks once a day while the case is open: new filings and orders appear in **Actions required** and on the clerk calendar, and they're listed in the reminder email. A new motion gets a response deadline (30 days in Georgia under Uniform Superior Court Rule 6.2; elsewhere set the days your local rules give), and a "due by" date written in a docket entry always wins. Free RECAP documents can be added to the clerk filings with **Add PDF to clerk filings**. For a court with no feed, paste its docket page instead and Actions required reminds you to look at it each week.
+**Discovery & court → Docket watch** links the case to its docket: paste a CourtListener docket address (federal courts, and the state courts CourtListener covers) or a court's RSS feed. The first check records what's already on the docket. After that OpenCase checks once a day while the case is open: new filings and orders appear in **Actions required** and on the clerk calendar, and they're listed in the reminder email. A new motion gets a response deadline (30 days in Georgia under Uniform Superior Court Rule 6.2; elsewhere set the days your local rules give), and a "due by" date written in a docket entry always wins. Free RECAP documents can be added to the clerk filings with **Add PDF to clerk filings**. For a court with no feed, paste its docket page instead and Actions required reminds you to look at it each week.
 
 **Case → People** lists the parties, witnesses, counsel, experts and organizations, with contact details, other names they go by and what they know. **Suggest from case details** proposes the parties and counsel from the caption; in Agent mode the agent proposes the people the documents name. Each person shows where they are mentioned (exhibit pages, chronology facts, discovery). Kept people can go on the case board as cards, **Make witness list** drafts a captioned witness list, the agent uses the list to answer "persons with knowledge" interrogatories, and the privilege log marks exhibits that mention someone listed as counsel.
 
@@ -153,6 +153,18 @@ The case workspace in the middle is split into tabs, so a large case isn't one l
 The **Search tools and your case** box at the top of the workspace, or **Ctrl+K** (Cmd+K on a Mac), opens the command palette: type part of any command in the menus ("produce", "backup", "calendar"), a tab ("go to discovery") or a tool (case board, people, damages) and press Enter. Typing two or more letters also searches the whole case, as Ctrl+F does: exhibit and transcript text (OCR included), the chronology, counts, discovery by served number, filings, people, damages lines and case board notes. Pick a match to jump to it. Tools are also found by what they do: "geotagged" finds Map, "redaction" finds Check for bad redactions.
 
 The **«** button beside **Documents** and the **»** beside **Activity** hide those panels so the workspace gets the full width; the slim rail left behind brings each back, and the choice is remembered. In the toolbar menus, the arrow keys move between items and Home and End jump to the first and last.
+
+### Toolbar menus and Situations
+
+The toolbar keeps the everyday work in five menus, each opening as a wide panel with one column per heading so every group is in view at once:
+
+- **Evidence**: Organize, Collect (phone, messages, mailbox, web pages), Review and Produce.
+- **Case**: Get started, People and facts, Dates and deadlines, Money and After judgment.
+- **Discovery & court**: discovery, depositions and subpoenas, evidence to keep or get, starting out and defaults, parties and pleadings, and service and getting to court.
+- **Motions & trial**: motions, their pleading, summary judgment, getting ready for trial, exhibits, at trial, and after a ruling or verdict.
+- **New document**, **File** and **Demos** as before.
+
+**Situations** (beside Case board) holds the tools for one kind of problem: a security deposit, unpaid wages, a towed car, a divorce, an IRS notice and over a hundred more. They're grouped by topic (home and renting, work and pay, money and debt, things you bought, cars and travel, insurance and benefits, family, injuries and privacy, and police, courts, schools and government). Type in the search box to find one by what happened ("kept my deposit", "towed"), pick a topic to narrow the list, and press Enter to open the first match. The kind of case you chose in Guided start is pinned at the top, or a guess from the case details, along with the case interview for when you're not sure yet. The command palette finds every situation tool too.
 
 ### Documents
 
@@ -292,7 +304,7 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 
 ### Correspondence and meet-and-confer log
 
-**Case → Correspondence and conferences** logs letters, emails, calls and conferences with opposing counsel: the date, how, with whom, the topic, what was said, the discovery requests it concerns, and the letter itself if it's an exhibit. An **agreed extension** moves the response date of each request ticked, and a **follow-up date** is flagged once it passes. **Make conference certificate** drafts a captioned certificate of good-faith conference from the entries, for all of them or for one request, ready to attach to a motion to compel.
+**Discovery & court → Correspondence and conferences** logs letters, emails, calls and conferences with opposing counsel: the date, how, with whom, the topic, what was said, the discovery requests it concerns, and the letter itself if it's an exhibit. An **agreed extension** moves the response date of each request ticked, and a **follow-up date** is flagged once it passes. **Make conference certificate** drafts a captioned certificate of good-faith conference from the entries, for all of them or for one request, ready to attach to a motion to compel.
 
 ### Settlement
 
@@ -344,11 +356,11 @@ The **Online / Offline** badge at the top opens **Privacy & network**.
 **Evidence → Their production** tracks the documents the other side produces for our requests for production:
 - Upload their documents as exhibits, then **log the production**: the date received, a name, and which exhibits it held. Bates numbers ("JONES000001") are read from the pages, and files named for a request ("RFP 3 - invoices.pdf", "Request Nos. 4-6") are linked to it. You can link or unlink documents for each request by hand.
 - Each of our requests shows their response, the documents received with their Bates ranges, and a flag when it needs follow-up: no response past the due date, an objection with nothing produced, a response saying "produced" with nothing received, or an objection with only some documents produced.
-- **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Case → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
+- **Draft deficiency letter** writes a meet-and-confer letter covering the flagged requests and logs it in **Discovery & court → Correspondence and conferences**, so the conference certificate for a motion to compel can cite it.
 
 ## Discovery deficiencies
 
-**Case → Discovery deficiencies** lists the other side's response to each of your interrogatories, requests for production and requests for admission, rated **Complete**, **Incomplete**, **Evasive**, **Objections only** or **No response**:
+**Discovery & court → Discovery deficiencies** lists the other side's response to each of your interrogatories, requests for production and requests for admission, rated **Complete**, **Incomplete**, **Evasive**, **Objections only** or **No response**:
 - The rating starts from the response's wording: only objections, a promise to supplement, "lacks knowledge" on an admission without saying a reasonable inquiry was made, or no response past the due date. Requests not yet due aren't flagged.
 - **Suggest ratings with AI** asks the AI to rate each one you haven't rated (one subagent per response, in the shared pool). Its ratings wait for you to **Accept** or **Dismiss**. You can always change a rating and add a note on what's missing.
 - **Draft letter** writes a meet-and-confer letter quoting each deficient request and response and saying what's wrong, and logs it in **Correspondence and conferences**.

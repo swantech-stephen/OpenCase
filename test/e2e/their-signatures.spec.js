@@ -14,7 +14,7 @@ test("their unsigned, unverified answers are flagged and go into the letter", as
       pages: [{ rawText: "DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST INTERROGATORIES\n\nINTERROGATORY NO. 1: Identify the roofer.\nRESPONSE: Acme Roofing, LLC.\n" }] });
     saveCaseState();
   });
-  await page.locator("details.menu summary", { hasText: "Case" }).first().click();
+  await page.locator("details.menu summary", { hasText: "Discovery & court" }).first().click();
   await page.getByRole("button", { name: /^Discovery deficiencies/ }).click();
   const dlg = page.locator(".app-dialog", { hasText: "Discovery deficiencies" });
   const sig = dlg.locator(".def-sig", { hasText: "Discovery 7" });

@@ -23,6 +23,8 @@ document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 document.addEventListener("DOMContentLoaded", () => { renderLanguagePicker(); if (currentLanguage() !== "en") setLanguage(currentLanguage()); });
 document.addEventListener("DOMContentLoaded", () => openWebCaptureFromHash());
 document.addEventListener("DOMContentLoaded", () => setupDictationButton());
+document.addEventListener("DOMContentLoaded", () => setupSituationLibrary());
+document.addEventListener("DOMContentLoaded", () => setupMenuFit());
 
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
   const button = e.currentTarget;
