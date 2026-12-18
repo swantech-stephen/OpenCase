@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "our airbnb host cancelled the night before and won't refund", "tools": ["vacation_rental"]},
+  {"text": "the vacation rental was filthy and nothing like the listing photos", "tools": ["vacation_rental"]},
   {"text": "I co-signed my nephew's car loan and now he stopped paying", "tools": ["cosigner"]},
   {"text": "how do I get released as cosigner on my daughter's private student loan", "tools": ["cosigner"]},
   {"text": "I posted bail for my son and the charges were dropped, how do I get the money back", "tools": ["bail_refund"]},
