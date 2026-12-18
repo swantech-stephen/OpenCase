@@ -694,6 +694,9 @@
     // Rent increase notice: deadlines (rent-increase.js)
     const rentIncreaseMod = typeof module === "object" && module.exports ? require("./rent-increase") : self.RentIncrease;
     if (rentIncreaseMod && caseData.rentIncrease && typeof caseData.rentIncrease === "object") rentIncreaseMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Mobile home park: deadlines (mobile-home-park.js)
+    const mobileHomeParkMod = typeof module === "object" && module.exports ? require("./mobile-home-park") : self.MobileHomePark;
+    if (mobileHomeParkMod && caseData.mobileHomePark && typeof caseData.mobileHomePark === "object") mobileHomeParkMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

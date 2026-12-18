@@ -1,0 +1,32 @@
+/* Mobile home park (#999) */
+.mobile-home-park { container-type: inline-size; }
+.mobile-home-park h4 { margin: 1rem 0 0.4rem; }
+.mobile-home-park h4.mhp-first { margin-top: 0; }
+.mobile-home-park .mhp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.mobile-home-park .mhp-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.mobile-home-park .mhp-grid label.mhp-check, .mobile-home-park .mhp-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.mobile-home-park .mhp-flag, .mobile-home-park .mhp-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.mobile-home-park .mhp-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.mobile-home-park .mhp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.mobile-home-park .mhp-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.mobile-home-park .mhp-list li.mhp-empty { color: var(--text-muted, var(--text)); }
+.mobile-home-park .mhp-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.mobile-home-park .mhp-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.mobile-home-park .mhp-add .field-input { flex: 1 1 12rem; }
+.mobile-home-park .mhp-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.mobile-home-park .mhp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.mobile-home-park .mhp-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.mobile-home-park .mhp-grid label.mhp-wide { grid-column: 1 / -1; }
+.mobile-home-park .mhp-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.mobile-home-park .mhp-info p { margin: 0.15rem 0; }
+.mobile-home-park .mhp-total { margin: 0.5rem 0 0; }
+.mobile-home-park .mhp-list + .mhp-add { margin-top: 0.6rem; }
+.mobile-home-park .mhp-list li { flex-wrap: nowrap; }
+.mobile-home-park .mhp-add { align-items: flex-end; }
+.mobile-home-park .mhp-add .mhp-mini { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); flex: 0 1 9.5rem; }
+.mobile-home-park .mhp-add .mhp-amt, .mobile-home-park .mhp-add .mhp-month, .mobile-home-park .mhp-add select { flex: 0 1 10rem; }
+.mobile-home-park .mhp-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.mobile-home-park .mhp-add .mhp-mini .field-input { flex: none; }
+.mobile-home-park .mhp-add .mhp-amt, .mobile-home-park .mhp-add .mhp-month { flex: 1 1 8rem; min-width: 0; }
+.mobile-home-park .mhp-add select { flex: 1 1 12rem; }
+.mobile-home-park .mhp-row-actions { flex-wrap: nowrap; flex-shrink: 0; }

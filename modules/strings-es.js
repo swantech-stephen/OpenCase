@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Mobile home park": "Parque de casas m\u00f3viles",
+    "Lot rent, park rules, utility bills, repairs and eviction": "Renta del lote, reglas del parque, facturas de servicios, reparaciones y desalojo",
     "Rent increase notice": "Aviso de aumento de renta",
     "Check a rent increase and respond: notice, lease, caps, retaliation": "Revisar un aumento de renta y responder: aviso, contrato, l\u00edmites, represalias",
     "Solar or home energy contract": "Contrato de paneles solares o energ\u00eda",
