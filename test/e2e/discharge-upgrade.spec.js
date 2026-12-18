@@ -5,7 +5,7 @@ test("discharge upgrade: board, liberal consideration, denial, documents, draft,
   await openApp(page);
   await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); openDischargeUpgrade(); });
   const dialog = page.locator("dialog.app-dialog", { hasText: "Military discharge upgrade" });
-  const sep = await page.evaluate(() => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 14); d.setUTCMonth(d.getUTCMonth() + 3); return d.toISOString().slice(0, 10); });
+  const sep = await page.evaluate(() => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 14); d.setUTCMonth(d.getUTCMonth() - 3); return d.toISOString().slice(0, 10); });
   await dialog.locator('[data-dsu-field="branch"]').selectOption("marines");
   await dialog.locator('[data-dsu-field="characterization"]').selectOption("oth");
   await dialog.locator('[data-dsu-field="separatedOn"]').fill(sep);
