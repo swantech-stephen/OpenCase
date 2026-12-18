@@ -152,6 +152,7 @@ import "./recent-tools.js";
 import "./recent-tools-ui.js";
 import "./situation-library.js";
 import "./menu-fit.js";
+import "./menu-filter.js";
 import "./side-panels.js";
 import "./case-sharing.js";
 import "./change-card-html.js";

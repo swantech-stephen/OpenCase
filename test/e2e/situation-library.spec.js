@@ -53,3 +53,27 @@ test("Situations lists the problem tools by topic, searches them and opens one",
   await page.locator(".command-palette-input").fill("towed car");
   await expect(page.locator(".command-palette-item").first()).toContainText("Towed car");
 });
+
+test("each wide toolbar menu has a filter box", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); renderAll(); });
+  const menu = page.locator("#workspace details.menu", { has: page.locator("summary", { hasText: /^Motions & trial$/ }) });
+  await menu.locator("summary").click();
+  const input = menu.locator(".menu-filter-input");
+  await expect(input).toBeVisible();
+  const all = await menu.locator(".menu-item:visible").count();
+  await input.fill("summary judgment");
+  const some = await menu.locator(".menu-item:visible").count();
+  expect(some).toBeGreaterThan(0);
+  expect(some).toBeLessThan(all);
+  await expect(menu.locator(".menu-heading:visible", { hasText: "At trial" })).toHaveCount(0);
+  if (process.env.SHOT2) await page.screenshot({ path: process.env.SHOT2 });
+  await input.fill("zzzz nothing");
+  await expect(menu.locator(".menu-filter-empty")).toBeVisible();
+  await input.press("Escape");
+  await expect(input).toHaveValue("");
+  await expect(menu).toHaveAttribute("open", "");
+  await input.fill("case law");
+  await input.press("Enter");
+  await expect(menu).not.toHaveAttribute("open", "");
+});

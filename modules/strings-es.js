@@ -656,6 +656,8 @@
     "Situations": "Situaciones",
     "Recent": "Recientes",
     "Opened recently": "Abierto hace poco",
+    "Filter this menu": "Filtrar este menú",
+    "No tool here matches. Try the search box above the toolbar, or Situations.": "Ninguna herramienta de aquí coincide. Pruebe el buscador encima de la barra de herramientas, o Situaciones.",
     "Tools for your situation": "Herramientas para su situación",
     "A deposit, unpaid wages, a ticket, a divorce: each kind of problem has its own tool with its dates, notes and drafts. Situations lists them by topic, and you can search them.": "Un depósito, salarios no pagados, una multa, un divorcio: cada tipo de problema tiene su propia herramienta con sus fechas, notas y borradores. Situaciones las muestra por tema y puede buscarlas.",
     "Tools for a particular kind of problem: renting, work, debt, cars, family and more": "Herramientas para un tipo de problema: alquiler, trabajo, deudas, autos, familia y más",
