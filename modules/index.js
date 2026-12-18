@@ -79,6 +79,7 @@ import "./notify.js";
 import "./open-dialog.js";
 import "./dialog-change-focus.js";
 import "./dialog-enter-key.js";
+import "./dialog-unsaved.js";
 import "./originals-of.js";
 import "./page-viewer-gestures.js";
 import "./page-viewer-icons.js";
