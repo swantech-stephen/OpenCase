@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Child care provider dispute": "Disputa con la guarder\u00eda",
+    "Deposits, tuition after notice, incidents and licensing": "Dep\u00f3sitos, cobros despu\u00e9s del aviso, incidentes y licencias",
     "Retirement plan claim": "Reclamo del plan de jubilaci\u00f3n",
     "401(k) deposits, pension claims and appeals": "Dep\u00f3sitos del 401(k), reclamos de pensi\u00f3n y apelaciones",
     "Tax preparer problems": "Problemas con el preparador de impuestos",

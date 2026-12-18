@@ -751,6 +751,9 @@
     // Retirement plan claim: deadlines (retirement-plan.js)
     const retirementPlanMod = typeof module === "object" && module.exports ? require("./retirement-plan") : self.RetirementPlan;
     if (retirementPlanMod && caseData.retirementPlan && typeof caseData.retirementPlan === "object") retirementPlanMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Child care provider dispute: deadlines (child-care-provider.js)
+    const childCareProviderMod = typeof module === "object" && module.exports ? require("./child-care-provider") : self.ChildCareProvider;
+    if (childCareProviderMod && caseData.childCareProvider && typeof caseData.childCareProvider === "object") childCareProviderMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

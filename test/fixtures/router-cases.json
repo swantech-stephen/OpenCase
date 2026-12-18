@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "the daycare kept charging me after i pulled my son out", "tools": ["child_care_provider"]},
+  {"text": "my daughter got hurt at preschool and they never gave me an incident report", "tools": ["child_care_provider"]},
   {"text": "my employer took 401k money out of my paycheck but it never showed up in my account", "tools": ["retirement_plan"]},
   {"text": "the pension plan denied my benefits, how do i appeal", "tools": ["retirement_plan"]},
   {"text": "my tax preparer kept my refund and put it in their account", "tools": ["tax_preparer"]},
