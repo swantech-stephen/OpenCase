@@ -680,6 +680,9 @@
     // Driver's license suspended: deadlines (license-suspension.js)
     const licenseSuspensionMod = typeof module === "object" && module.exports ? require("./license-suspension") : self.LicenseSuspension;
     if (licenseSuspensionMod && caseData.licenseSuspension && typeof caseData.licenseSuspension === "object") licenseSuspensionMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Property seized by police: deadlines (forfeiture.js)
+    const forfeitureMod = typeof module === "object" && module.exports ? require("./forfeiture") : self.Forfeiture;
+    if (forfeitureMod && caseData.forfeiture && typeof caseData.forfeiture === "object") forfeitureMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

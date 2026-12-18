@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Property seized by police": "Bienes incautados por la polic\u00eda",
+    "Civil forfeiture: file a claim in time and ask for your property back": "Decomiso civil: presentar un reclamo a tiempo y pedir la devoluci\u00f3n de sus bienes",
     "Driver's license suspended": "Licencia de conducir suspendida",
     "Ask for the hearing in time, get a restricted license and reinstate": "Pedir la audiencia a tiempo, obtener una licencia restringida y restablecerla",
     "Home warranty claim denied": "Reclamo de garant\u00eda del hogar denegado",
