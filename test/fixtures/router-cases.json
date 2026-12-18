@@ -396,5 +396,8 @@
   {"text": "the hospital still hasn't sent my medical records after 45 days", "tools": ["health_records_access"]},
   {"text": "my doctor wants $80 to email me a copy of my chart, is that allowed under HIPAA", "tools": ["health_records_access"]},
   {"text": "I got a letter saying my social security number was exposed in a data breach", "tools": ["data_breach"]},
-  {"text": "the hospital was hacked and my health information leaked, what should I do?", "tools": ["data_breach"]}
+  {"text": "the hospital was hacked and my health information leaked, what should I do?", "tools": ["data_breach"]},
+  {"text": "search my quick notes for anything I jotted about the thermostat", "tools": ["search_notes"]},
+  {"text": "save a note: the landlord came by today without notice #landlord", "tools": ["add_note"]},
+  {"text": "turn my Testify notes T3 and T4 into chronology facts", "tools": ["send_note"]}
 ]
