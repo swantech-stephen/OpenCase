@@ -32,13 +32,22 @@ window.openDialog = function openDialog({ title, message = "", content = null, a
       dialog.remove();
       resolve(value && value !== "cancel" ? value : null);
     };
+    // A panel with an item typed but not added asks before it closes (dialog-unsaved.js)
+    let asking = false;
+    const finishChecked = async (value) => {
+      if (asking) return;
+      asking = true;
+      const go = window.dialogUnsavedCheck ? await window.dialogUnsavedCheck(dialog) : "close";
+      asking = false;
+      if (go === "close") finish(value);
+    };
     dialog.querySelector("form").addEventListener("submit", (e) => {
       e.preventDefault();
-      finish(e.submitter?.value);
+      finishChecked(e.submitter?.value);
     });
     dialog.addEventListener("cancel", (e) => {
       e.preventDefault();
-      finish(null);
+      finishChecked(null);
     });
     dialog.addEventListener("close", () => finish(dialog.returnValue));
 
