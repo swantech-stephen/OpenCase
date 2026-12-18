@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "the dealer still hasn't given me the title and my temp tag expires next week", "tools": ["car_title"]},
+  {"text": "i paid off my car loan months ago but the lien is still on the title", "tools": ["car_title"]},
   {"text": "the daycare kept charging me after i pulled my son out", "tools": ["child_care_provider"]},
   {"text": "my daughter got hurt at preschool and they never gave me an incident report", "tools": ["child_care_provider"]},
   {"text": "my employer took 401k money out of my paycheck but it never showed up in my account", "tools": ["retirement_plan"]},

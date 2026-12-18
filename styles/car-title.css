@@ -1,0 +1,34 @@
+/* Car title or registration (#1036) */
+.car-title { container-type: inline-size; }
+.car-title h4 { margin: 1rem 0 0.4rem; }
+.car-title h4.ctt-first { margin-top: 0; }
+.car-title .ctt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.car-title .ctt-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.car-title .ctt-grid label.ctt-check, .car-title .ctt-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.car-title .ctt-flag, .car-title .ctt-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.car-title .ctt-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.car-title .ctt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.car-title .ctt-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.car-title .ctt-list li.ctt-empty { color: var(--text-muted, var(--text)); }
+.car-title .ctt-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.car-title .ctt-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.car-title .ctt-add .field-input { flex: 1 1 12rem; }
+.car-title .ctt-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.car-title .ctt-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.car-title .ctt-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.car-title .ctt-grid label.ctt-wide { grid-column: 1 / -1; }
+.car-title .ctt-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.car-title .ctt-info p { margin: 0.15rem 0; }
+.car-title .ctt-total { margin: 0.5rem 0 0; }
+.car-title .ctt-list li { flex-direction: column; align-items: stretch; }
+.car-title .ctt-list li > .ctt-row { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.car-title .ctt-row > .btn { flex-shrink: 0; }
+.car-title .ctt-next { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.car-title .ctt-fields, .car-title .ctt-add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: flex-end; }
+.car-title .ctt-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.car-title .ctt-mini .field-input { flex: none; }
+.car-title .ctt-add .ctt-short { flex: 1 1 7rem; min-width: 0; }
+.car-title .ctt-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.car-title .ctt-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; flex: 1 1 9.5rem; }
+.car-title .ctt-fields label.ctt-check { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.4rem; align-self: end; padding-bottom: 0.5rem; }
+.car-title h4 { margin: 0.75rem 0 0.25rem; }
