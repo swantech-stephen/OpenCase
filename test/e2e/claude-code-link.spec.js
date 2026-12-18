@@ -38,10 +38,12 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     expect(list).toEqual(["opencase_status"]);
     expect((await client.ask("tools/call", { name: "opencase_status", arguments: {} })).result.content[0].text).toMatch(/no tab is connected/);
 
-    // The person turns the link on in the app bar's Claude Code dialog
+    // The person turns the link on in the Claude Code dialog (Settings menu); the app bar then shows it's on
+    await page.locator("#settingsMenu > summary").click();
     await page.locator("#claudeCodeButton").click();
     await page.locator("#claudeCodeOn").check();
     await expect(page.locator("#claudeCodeButton")).toHaveText("Claude Code: on");
+    await expect(page.locator("#claudeCodeStatus")).toBeVisible();
     await expect(page.locator("#claudeCodeBox .cc-state")).toContainText("can read the case");
     list = (await client.ask("tools/list")).result.tools.map(t => t.name);
     expect(list).toContain("get_case_overview");

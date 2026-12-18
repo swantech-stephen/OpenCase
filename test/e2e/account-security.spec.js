@@ -24,6 +24,7 @@ test("two-factor sign-in, recovery codes, signing out other browsers and sign-in
   const email = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).user.email);
 
   // Set up two-factor sign-in
+  await page.locator("#settingsMenu > summary").click();
   await page.getByRole("button", { name: "Security" }).click();
   const dialog = page.locator("dialog.app-dialog");
   await dialog.getByRole("button", { name: "Set up two-factor sign-in" }).click();
@@ -62,6 +63,7 @@ test("two-factor sign-in, recovery codes, signing out other browsers and sign-in
   expect((await post(third, "/api/auth/2fa", { ticket: ticket2, code: codes[0] })).status).toBe(400);
 
   // Sign out everywhere else: the other browsers lose access, this one keeps it
+  await page.locator("#settingsMenu > summary").click();
   await page.getByRole("button", { name: "Security" }).click();
   await expect(dialog).toContainText("(this browser)");
   await expect(dialog).toContainText("9 recovery codes left");

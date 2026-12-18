@@ -146,6 +146,8 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
     btn.textContent = !claudeCodeLink.on ? "Claude Code" : claudeCodeLink.connected ? "Claude Code: on" : "Claude Code: connecting";
     btn.classList.toggle("is-on", claudeCodeLink.on && claudeCodeLink.connected);
   }
+  const chip = document.getElementById("claudeCodeStatus");
+  if (chip) chip.hidden = !(claudeCodeLink.on && claudeCodeLink.connected);
   const box = document.getElementById("claudeCodeBox");
   if (!box) return;
   const state = box.querySelector(".cc-state");

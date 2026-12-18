@@ -23,7 +23,7 @@ function settings() {
   };
 }
 
-const HOW = "Open OpenCase in your browser, click \"Claude Code\" in the top bar, press \"Make a link token\" and tick \"Connect Claude Code\".";
+const HOW = "Open OpenCase in your browser, open Settings → Claude Code in the top bar, press \"Make a link token\" and tick \"Connect Claude Code\".";
 
 async function api(method, route, body) {
   const { url, token } = settings();

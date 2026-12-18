@@ -1,0 +1,4 @@
+/* The app bar's Settings menu (AI settings, Claude Code, Security, Theme): a light list under the dark bar */
+.app-bar .app-bar-menu > .menu-list { color: var(--text); min-width: 280px; }
+.app-bar .app-bar-menu .menu-item { color: var(--text); font-weight: 400; }
+.app-bar .app-bar-menu .menu-item.claude-code-btn.is-on { color: var(--success); }

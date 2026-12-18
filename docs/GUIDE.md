@@ -236,7 +236,7 @@ The logic is in `modules/discovery-ingest.js`. `node test-fixtures/make-discover
 
 ## AI features
 
-Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **AI settings** in the top bar. Everything else in OpenCase works without AI.
+Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **Settings → AI settings** in the top bar. Everything else in OpenCase works without AI.
 
 | Provider | Where the call is made | Needs |
 | --- | --- | --- |
@@ -324,7 +324,7 @@ Settings and AI actions report plain messages: a rejected key, a rate limit (wit
 
 ## Security
 
-The **Security** button at the top (accounts only):
+**Settings → Security** in the top bar (accounts only):
 - **Two-factor sign-in:** set it up with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and the like) by entering the key it shows, then a code. You get 10 one-time **recovery codes** for when you lose your phone; save them somewhere safe. Turning it off, or making new recovery codes, asks for your password.
 - **Signed in:** the browsers signed in to your account, and **Sign out everywhere else**.
 - **Recent sign-ins:** successful and failed sign-ins, with the browser and address.
