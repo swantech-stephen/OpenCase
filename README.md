@@ -113,7 +113,7 @@ Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events
 <img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
 </p>
 
-**Work the case from Claude Code.** Install the OpenCase plugin (`/plugin marketplace add swantech-stephen/OpenCase`, then `/plugin install opencase@opencase`), turn on **Claude Code** in OpenCase, and Claude Code gets the same tools as OpenCase's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
+**Work the case from Claude Code.** Install the OpenCase plugin (`/plugin marketplace add swantech-stephen/OpenCase`, then `/plugin install opencase@opencase`), turn on **Settings → Claude Code** in OpenCase, and Claude Code gets the same tools as OpenCase's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
 ## Court-ready output
 

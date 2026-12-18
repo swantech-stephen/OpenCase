@@ -12,7 +12,7 @@ Work on the case open in [OpenCase](../README.md) from [Claude Code](https://cla
    /plugin install opencase@opencase
    ```
 
-3. In OpenCase, click **Claude Code** in the top bar:
+3. In OpenCase, open **Settings → Claude Code** in the top bar:
    - press **Make a link token** (on the same computer it's saved to `~/.opencase/claude-code.json`, where the plugin finds it);
    - tick **Connect Claude Code**;
    - tick **Let Claude Code change the case** if you want it to make changes, not just read.
