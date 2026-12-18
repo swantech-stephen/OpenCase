@@ -1,0 +1,35 @@
+/* Parking or traffic ticket (#1031) */
+.ticket-contest { container-type: inline-size; }
+.ticket-contest h4 { margin: 1rem 0 0.4rem; }
+.ticket-contest h4.tkt-first { margin-top: 0; }
+.ticket-contest .tkt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.ticket-contest .tkt-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.ticket-contest .tkt-grid label.tkt-check, .ticket-contest .tkt-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.ticket-contest .tkt-flag, .ticket-contest .tkt-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.ticket-contest .tkt-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.ticket-contest .tkt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.ticket-contest .tkt-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.ticket-contest .tkt-list li.tkt-empty { color: var(--text-muted, var(--text)); }
+.ticket-contest .tkt-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.ticket-contest .tkt-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.ticket-contest .tkt-add .field-input { flex: 1 1 12rem; }
+.ticket-contest .tkt-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.ticket-contest .tkt-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.ticket-contest .tkt-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.ticket-contest .tkt-grid label.tkt-wide { grid-column: 1 / -1; }
+.ticket-contest .tkt-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.ticket-contest .tkt-info p { margin: 0.15rem 0; }
+.ticket-contest .tkt-total { margin: 0.5rem 0 0; }
+.ticket-contest .tkt-list li { flex-direction: column; align-items: stretch; }
+.ticket-contest .tkt-list li > .tkt-row { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.ticket-contest .tkt-row > .btn { flex-shrink: 0; }
+.ticket-contest .tkt-next { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.ticket-contest .tkt-fields, .ticket-contest .tkt-add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: flex-end; }
+.ticket-contest .tkt-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.ticket-contest .tkt-mini .field-input { flex: none; }
+.ticket-contest .tkt-add .tkt-short { flex: 1 1 7rem; min-width: 0; }
+.ticket-contest .tkt-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.ticket-contest .tkt-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; flex: 1 1 9.5rem; }
+.ticket-contest .tkt-defenses { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.35rem 0 0; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.ticket-contest .tkt-defenses legend { font-size: 0.85rem; padding: 0 0.3rem; }
+.ticket-contest .tkt-defenses .tkt-check { flex: 0 1 auto; }
