@@ -692,6 +692,7 @@
     "Nothing to undo": "Nada que deshacer",
     "Undo": "Deshacer",
     "Case law": "Jurisprudencia",
+    "Search court opinions and keep the ones you cite": "Busque decisiones judiciales y guarde las que cite",
     "Export binder": "Exportar carpeta",
     "Save to cloud": "Guardar en la nube",
     "Share": "Compartir",

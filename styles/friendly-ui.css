@@ -98,3 +98,7 @@
 
 /* "Our side" stays on one line */
 #workspace .role-selector-container .field-label { white-space: nowrap; }
+
+/* "Our side" sits beside the workspace title, which leaves the menu row room for every menu */
+#workspace .header-bar > .role-selector-container { margin-right: auto; }
+#workspace .header-bar > .role-selector-container .field-input { width: auto; }
