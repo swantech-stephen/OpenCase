@@ -755,6 +755,9 @@
     // Car title or registration: deadlines (car-title.js)
     const carTitleMod = typeof module === "object" && module.exports ? require("./car-title") : self.CarTitle;
     if (carTitleMod && caseData.carTitle && typeof caseData.carTitle === "object") carTitleMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Military discharge upgrade: deadlines (discharge-upgrade.js)
+    const dischargeUpgradeMod = typeof module === "object" && module.exports ? require("./discharge-upgrade") : self.DischargeUpgrade;
+    if (dischargeUpgradeMod && caseData.dischargeUpgrade && typeof caseData.dischargeUpgrade === "object") dischargeUpgradeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
