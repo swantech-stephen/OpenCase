@@ -1,0 +1,42 @@
+/* Grant planner plugin panel */
+.app-dialog:has(.grant-planner) { width: min(1080px, calc(100vw - 32px)); }
+.grant-planner { display: grid; gap: 12px; max-width: 980px; }
+.grant-planner label { display: grid; gap: 4px; font-size: 0.9em; color: var(--text-muted, var(--text)); }
+.grant-planner .gp-wide { margin-top: 6px; }
+.grant-planner .gp-project { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
+.grant-planner .gp-grant { border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); padding: 12px; background: var(--surface); display: grid; gap: 8px; }
+.grant-planner .gp-grant-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.grant-planner .gp-grant-head strong { flex: 1 1 200px; }
+.grant-planner .gp-status { width: auto; }
+.grant-planner .gp-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.grant-planner .gp-table-wrap { overflow-x: auto; }
+.grant-planner .gp-table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 0.9em; }
+.grant-planner .gp-table th { text-align: left; font-weight: 600; padding: 4px; border-bottom: 1px solid var(--border); }
+.grant-planner .gp-table td { padding: 2px 4px; vertical-align: middle; }
+.grant-planner .gp-table .gp-num { width: 90px; }
+.grant-planner .gp-table td:nth-child(2) { min-width: 180px; }
+.grant-planner .gp-table select { min-width: 120px; }
+.grant-planner .gp-money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grant-planner .gp-why-row td { padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+.grant-planner .gp-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grant-planner .gp-copy-from { width: auto; }
+.grant-planner .gp-totals ul { margin: 0; padding-left: 18px; }
+.grant-planner .gp-flags { margin: 0; padding-left: 18px; }
+.grant-planner .gp-flag.is-problem { color: var(--danger, #b42318); }
+.grant-planner .gp-flag.is-check { color: var(--warning, #9a6700); }
+.grant-planner .gp-ok { color: var(--success, #1a7f37); margin: 0; }
+.grant-planner .gp-draft textarea { width: 100%; font-family: var(--font-mono, monospace); }
+.plugin-panels-menu:empty { display: none; }
+.grant-planner h4 { margin: 6px 0 0; }
+.grant-planner h5 { margin: 8px 0 2px; font-size: 0.9em; }
+.grant-planner .gp-files, .grant-planner .gp-sections, .grant-planner .gp-reqs, .grant-planner .gp-score, .grant-planner .gp-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.grant-planner .gp-files li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.grant-planner .gp-file-name { flex: 1 1 220px; }
+.grant-planner .gp-role, .grant-planner .gp-attach, .grant-planner .gp-sec-status { width: auto; }
+.grant-planner .gp-pending { border: 1px solid var(--accent, var(--border-strong, var(--border))); border-radius: var(--radius); padding: 8px 12px; background: var(--surface-alt, var(--surface)); }
+.grant-planner .gp-picks label { display: block; color: var(--text); font-size: 0.92em; }
+.grant-planner .gp-sections li { display: flex; gap: 8px; align-items: flex-start; }
+.grant-planner .gp-sections details { flex: 1; }
+.grant-planner .gp-sections summary { cursor: pointer; padding: 4px 0; }
+.grant-planner .gp-sections textarea { width: 100%; margin-top: 4px; }
+.grant-planner .gp-reqs label { display: inline; color: var(--text); }

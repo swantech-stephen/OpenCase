@@ -7,6 +7,8 @@
 //   OpenCasePlugins.registerTool({ name, description, parameters, edits, guide, run })  → AgentTools.register
 //   OpenCasePlugins.addJurisdiction({ id, name, base, rules })                          → Jurisdictions.addJurisdiction
 //   OpenCasePlugins.addTemplate({ id, phase, title, format, sections })                  → DocTemplates.addTemplate
+//   OpenCasePlugins.addPanel({ id, title, description, open })                          → a button under Case → More (and in search)
+//   OpenCasePlugins.addDeadlines(fn)   → fn(caseData) returns [{ id, title, due, rule?, done? }] for the Deadlines list
 //   OpenCasePlugins.data()  → this plugin's own object in the case (caseData.plugins[id]), kept when it is turned off
 const plEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -31,6 +33,23 @@ window.OpenCasePlugins = window.OpenCasePlugins || {
     this.record("templates", r.template.id);
     return r.template;
   },
+  panels: [],
+  addPanel(def) {
+    const id = String(def && def.id || "").trim();
+    if (!/^[a-z0-9][a-z0-9-]{1,47}$/.test(id) || !def.title || typeof def.open !== "function") throw new Error("addPanel needs an id, a title and an open function.");
+    if (this.panels.some(p => p.id === id)) throw new Error(`A panel ${id} is already added.`);
+    const panel = { id, title: String(def.title), description: String(def.description || ""), open: def.open, plugin: this.current };
+    this.panels.push(panel);
+    this.record("panels", id);
+    window.renderPluginPanels?.();
+    return panel;
+  },
+  addDeadlines(fn) {
+    const id = this.current || "plugin";
+    DeadlineRules.addSource(id, fn);
+    window.renderDeadlines?.();
+  },
+  openPanel(id) { const p = this.panels.find(x => x.id === id); if (p) p.open(); return !!p; },
   data(id = this.current) {
     if (!caseData.plugins || typeof caseData.plugins !== "object") caseData.plugins = {};
     if (!caseData.plugins[id] || typeof caseData.plugins[id] !== "object") caseData.plugins[id] = {};
@@ -56,7 +75,7 @@ window.loadPlugins = async function loadPlugins() {
     list = (await res.json()).plugins || [];
   } catch { return OpenCasePlugins.loaded; }
   for (const p of list.filter(x => x.enabled && !OpenCasePlugins.loaded[x.id])) {
-    const entry = OpenCasePlugins.loaded[p.id] = { tools: [], jurisdictions: [], templates: [], errors: [] };
+    const entry = OpenCasePlugins.loaded[p.id] = { tools: [], jurisdictions: [], templates: [], panels: [], errors: [] };
     OpenCasePlugins.current = p.id;
     const errorsBefore = [];
     const onError = ev => { if (String(ev.filename || "").includes(`/plugins/${p.id}/`)) errorsBefore.push(ev.message); };
@@ -71,6 +90,14 @@ window.loadPlugins = async function loadPlugins() {
     if (entry.errors.length) console.warn(`Plugin ${p.id}:`, entry.errors.join("; "));
   }
   return OpenCasePlugins.loaded;
+};
+
+/** The plugins' panels, as buttons under Case → More (the search box finds them there too) */
+window.renderPluginPanels = function renderPluginPanels() {
+  const box = document.getElementById("pluginPanelsMenu");
+  if (!box) return;
+  box.innerHTML = OpenCasePlugins.panels.map(p => `<button type="button" class="menu-item" data-plugin-panel="${plEsc(p.id)}"><span class="menu-item-title">${plEsc(p.title)}</span>${p.description ? `<span class="menu-item-desc">${plEsc(p.description)}</span>` : ""}</button>`).join("");
+  box.querySelectorAll("[data-plugin-panel]").forEach(b => b.addEventListener("click", () => OpenCasePlugins.openPanel(b.dataset.pluginPanel)));
 };
 
 async function plApi(method, url, body) {
