@@ -1,0 +1,34 @@
+/* Housing voucher or public housing hearing (#1038) */
+.housing-hearing { container-type: inline-size; }
+.housing-hearing h4 { margin: 1rem 0 0.4rem; }
+.housing-hearing h4.phh-first { margin-top: 0; }
+.housing-hearing .phh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.housing-hearing .phh-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.housing-hearing .phh-grid label.phh-check, .housing-hearing .phh-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.housing-hearing .phh-flag, .housing-hearing .phh-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.housing-hearing .phh-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.housing-hearing .phh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.housing-hearing .phh-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.housing-hearing .phh-list li.phh-empty { color: var(--text-muted, var(--text)); }
+.housing-hearing .phh-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.housing-hearing .phh-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.housing-hearing .phh-add .field-input { flex: 1 1 12rem; }
+.housing-hearing .phh-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.housing-hearing .phh-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.housing-hearing .phh-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.housing-hearing .phh-grid label.phh-wide { grid-column: 1 / -1; }
+.housing-hearing .phh-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.housing-hearing .phh-info p { margin: 0.15rem 0; }
+.housing-hearing .phh-total { margin: 0.5rem 0 0; }
+.housing-hearing .phh-list li { flex-direction: column; align-items: stretch; }
+.housing-hearing .phh-list li > .phh-row { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.housing-hearing .phh-row > .btn { flex-shrink: 0; }
+.housing-hearing .phh-next { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.housing-hearing .phh-fields, .housing-hearing .phh-add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: flex-end; }
+.housing-hearing .phh-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.housing-hearing .phh-mini .field-input { flex: none; }
+.housing-hearing .phh-add .phh-short { flex: 1 1 7rem; min-width: 0; }
+.housing-hearing .phh-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.housing-hearing .phh-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; flex: 1 1 9.5rem; }
+.housing-hearing .phh-fields label.phh-check { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.4rem; align-self: end; padding-bottom: 0.5rem; }
+.housing-hearing h4 { margin: 0.75rem 0 0.25rem; }
