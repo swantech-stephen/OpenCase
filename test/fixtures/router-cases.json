@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my roommate moved out and stopped paying her half of the rent", "tools": ["roommate_dispute"]},
+  {"text": "my roommate kept the whole deposit refund and owes me for utilities", "tools": ["roommate_dispute"]},
   {"text": "how do i get pmi removed from my mortgage", "tools": ["pmi_removal"]},
   {"text": "my lender is still charging private mortgage insurance even though i owe less than 78 percent", "tools": ["pmi_removal"]},
   {"text": "i got a toll violation notice with huge fees for a car i already sold", "tools": ["toll_bills"]},

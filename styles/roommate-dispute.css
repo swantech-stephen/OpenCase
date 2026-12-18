@@ -1,0 +1,30 @@
+/* Roommate or co-tenant dispute (#1010) */
+.roommate-dispute { container-type: inline-size; }
+.roommate-dispute h4 { margin: 1rem 0 0.4rem; }
+.roommate-dispute h4.rmd-first { margin-top: 0; }
+.roommate-dispute .rmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.roommate-dispute .rmd-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.roommate-dispute .rmd-grid label.rmd-check, .roommate-dispute .rmd-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.roommate-dispute .rmd-flag, .roommate-dispute .rmd-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.roommate-dispute .rmd-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.roommate-dispute .rmd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.roommate-dispute .rmd-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.roommate-dispute .rmd-list li.rmd-empty { color: var(--text-muted, var(--text)); }
+.roommate-dispute .rmd-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.roommate-dispute .rmd-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.roommate-dispute .rmd-add .field-input { flex: 1 1 12rem; }
+.roommate-dispute .rmd-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.roommate-dispute .rmd-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.roommate-dispute .rmd-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.roommate-dispute .rmd-grid label.rmd-wide { grid-column: 1 / -1; }
+.roommate-dispute .rmd-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.roommate-dispute .rmd-info p { margin: 0.15rem 0; }
+.roommate-dispute .rmd-total { margin: 0.5rem 0 0; }
+.roommate-dispute .rmd-list li { flex-wrap: nowrap; }
+.roommate-dispute .rmd-row-actions { flex-wrap: nowrap; flex-shrink: 0; align-items: flex-end; }
+.roommate-dispute .rmd-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 0 1 9.5rem; }
+.roommate-dispute .rmd-mini .field-input { flex: none; }
+.roommate-dispute .rmd-add { align-items: flex-end; }
+.roommate-dispute .rmd-add .rmd-short { flex: 1 1 7rem; min-width: 0; }
+.roommate-dispute .rmd-me { color: var(--text-muted, var(--text)); font-size: 0.9rem; }
+.roommate-dispute .rmd-demand { margin-top: 0.75rem; }

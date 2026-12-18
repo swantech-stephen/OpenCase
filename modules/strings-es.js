@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Roommate dispute": "Disputa entre compa\u00f1eros de vivienda",
+    "Split rent, bills and the deposit; who owes what": "Renta, cuentas y dep\u00f3sito compartidos; qui\u00e9n debe qu\u00e9",
     "Remove PMI": "Quitar el seguro hipotecario (PMI)",
     "When mortgage insurance can be cancelled or must end": "Cu\u00e1ndo se puede cancelar o debe terminar el seguro hipotecario",
     "Toll bills": "Cobros de peaje",
