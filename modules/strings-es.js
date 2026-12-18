@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Buy now, pay later": "Compre ahora, pague despu\u00e9s",
+    "Pay-in-4 plans still charging for a returned or missing order": "Planes de pago en cuotas que siguen cobrando por un pedido devuelto o no recibido",
     "Landlord entry": "Entradas del arrendador",
     "Log entries without notice; ask for proper notice": "Registrar entradas sin aviso y pedir aviso previo",
     "Roommate dispute": "Disputa entre compa\u00f1eros de vivienda",
