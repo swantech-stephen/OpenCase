@@ -748,6 +748,9 @@
     // Tax preparer problems: deadlines (tax-preparer.js)
     const taxPreparerMod = typeof module === "object" && module.exports ? require("./tax-preparer") : self.TaxPreparer;
     if (taxPreparerMod && caseData.taxPreparer && typeof caseData.taxPreparer === "object") taxPreparerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Retirement plan claim: deadlines (retirement-plan.js)
+    const retirementPlanMod = typeof module === "object" && module.exports ? require("./retirement-plan") : self.RetirementPlan;
+    if (retirementPlanMod && caseData.retirementPlan && typeof caseData.retirementPlan === "object") retirementPlanMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
