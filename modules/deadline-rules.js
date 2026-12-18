@@ -752,6 +752,9 @@
     // Child care provider dispute: deadlines (child-care-provider.js)
     const childCareProviderMod = typeof module === "object" && module.exports ? require("./child-care-provider") : self.ChildCareProvider;
     if (childCareProviderMod && caseData.childCareProvider && typeof caseData.childCareProvider === "object") childCareProviderMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Car title or registration: deadlines (car-title.js)
+    const carTitleMod = typeof module === "object" && module.exports ? require("./car-title") : self.CarTitle;
+    if (carTitleMod && caseData.carTitle && typeof caseData.carTitle === "object") carTitleMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
