@@ -22,10 +22,9 @@ window.filterMenu = function filterMenu(list, query) {
 window.setupMenuFilter = function setupMenuFilter() {
   document.querySelectorAll("#workspace details.menu > .menu-list.menu-wide").forEach(list => {
     if (list.querySelector(".menu-filter")) return;
-    const name = (list.parentElement.querySelector(":scope > summary")?.textContent || "").trim();
     const box = document.createElement("div");
     box.className = "menu-filter";
-    box.innerHTML = `<input type="search" class="field-input menu-filter-input" placeholder="Filter this menu" aria-label="Filter the ${name.replace(/"/g, "")} menu">`
+    box.innerHTML = `<input type="search" class="field-input menu-filter-input" placeholder="Filter this menu" aria-label="Filter this menu">`
       + `<p class="menu-filter-empty field-hint" hidden>No tool here matches. Try the search box above the toolbar, or Situations.</p>`;
     list.prepend(box);
     const input = box.querySelector("input");
