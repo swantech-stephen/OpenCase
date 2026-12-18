@@ -764,6 +764,9 @@
     // Will or estate dispute: deadlines (estate-dispute.js)
     const estateDisputeMod = typeof module === "object" && module.exports ? require("./estate-dispute") : self.EstateDispute;
     if (estateDisputeMod && caseData.estateDispute && typeof caseData.estateDispute === "object") estateDisputeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Workplace safety (OSHA): deadlines (workplace-safety.js)
+    const workplaceSafetyMod = typeof module === "object" && module.exports ? require("./workplace-safety") : self.WorkplaceSafety;
+    if (workplaceSafetyMod && caseData.workplaceSafety && typeof caseData.workplaceSafety === "object") workplaceSafetyMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

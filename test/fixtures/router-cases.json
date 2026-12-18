@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my boss won't fix the blocked fire exit at the warehouse, how do i report it to osha", "tools": ["workplace_safety"]},
+  {"text": "i got fired a week after i complained to osha about safety hazards", "tools": ["workplace_safety"]},
   {"text": "my brother is the executor and won't show me the estate accounting", "tools": ["estate_dispute"]},
   {"text": "i was left out of my mom's will and want to contest it", "tools": ["estate_dispute"]},
   {"text": "the housing authority sent a notice terminating my section 8 voucher", "tools": ["housing_hearing"]},

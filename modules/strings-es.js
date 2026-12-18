@@ -353,6 +353,8 @@
     "Appeal an assessment: the deadline, record errors and comparable sales": "Apele una tasación: el plazo, los errores en el registro y las ventas comparables",
     "Code enforcement notice": "Aviso de infracción del código municipal",
     "A city notice of violation: fix-by and appeal dates, photos and daily fines": "Un aviso de infracción de la ciudad: fechas para corregir y apelar, fotos y multas diarias",
+    "Workplace safety (OSHA)": "Seguridad en el trabajo (OSHA)",
+    "Report hazards at work and protect against retaliation": "Denunciar peligros en el trabajo y protegerse de represalias",
     "Will or estate dispute": "Disputa de testamento o herencia",
     "Left out of a will, contest deadline, inventory and accounting": "Excluido de un testamento, plazo para impugnar, inventario y rendici\u00f3n de cuentas",
     "Housing voucher hearing": "Audiencia de vivienda p\u00fablica",
