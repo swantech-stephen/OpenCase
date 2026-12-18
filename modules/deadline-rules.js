@@ -713,6 +713,9 @@
     // Roommate dispute: deadlines (roommate-dispute.js)
     const roommateDisputeMod = typeof module === "object" && module.exports ? require("./roommate-dispute") : self.RoommateDispute;
     if (roommateDisputeMod && caseData.roommateDispute && typeof caseData.roommateDispute === "object") roommateDisputeMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Landlord entry: deadlines (landlord-entry.js)
+    const landlordEntryMod = typeof module === "object" && module.exports ? require("./landlord-entry") : self.LandlordEntry;
+    if (landlordEntryMod && caseData.landlordEntry && typeof caseData.landlordEntry === "object") landlordEntryMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));

@@ -1,0 +1,29 @@
+/* Landlord entry and privacy (#1011) */
+.landlord-entry { container-type: inline-size; }
+.landlord-entry h4 { margin: 1rem 0 0.4rem; }
+.landlord-entry h4.lne-first { margin-top: 0; }
+.landlord-entry .lne-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.landlord-entry .lne-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.landlord-entry .lne-grid label.lne-check, .landlord-entry .lne-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.landlord-entry .lne-flag, .landlord-entry .lne-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.landlord-entry .lne-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.landlord-entry .lne-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.landlord-entry .lne-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.landlord-entry .lne-list li.lne-empty { color: var(--text-muted, var(--text)); }
+.landlord-entry .lne-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.landlord-entry .lne-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.landlord-entry .lne-add .field-input { flex: 1 1 12rem; }
+.landlord-entry .lne-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.landlord-entry .lne-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.landlord-entry .lne-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.landlord-entry .lne-grid label.lne-wide { grid-column: 1 / -1; }
+.landlord-entry .lne-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.landlord-entry .lne-info p { margin: 0.15rem 0; }
+.landlord-entry .lne-total { margin: 0.5rem 0 0; }
+.landlord-entry .lne-list li { flex-wrap: nowrap; }
+.landlord-entry .lne-list li > .btn { flex-shrink: 0; }
+.landlord-entry .lne-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.landlord-entry .lne-mini .field-input { flex: none; }
+.landlord-entry .lne-add { align-items: flex-end; }
+.landlord-entry .lne-add .lne-short { flex: 1 1 9rem; min-width: 0; }
+.landlord-entry .lne-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
