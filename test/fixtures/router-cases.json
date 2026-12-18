@@ -222,6 +222,8 @@
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
+  {"text": "my tax preparer kept my refund and put it in their account", "tools": ["tax_preparer"]},
+  {"text": "the guy who did my taxes put a fake business on my return", "tools": ["tax_preparer"]},
   {"text": "the rent to own store says i owe late fees on my couch", "tools": ["rent_to_own"]},
   {"text": "i missed a payment on my lease-to-own tv, can they take it back", "tools": ["rent_to_own"]},
   {"text": "i got a parking ticket but the meter was broken", "tools": ["ticket_contest"]},

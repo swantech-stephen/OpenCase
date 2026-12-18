@@ -743,6 +743,9 @@
     // Rent-to-own agreement: deadlines (rent-to-own.js)
     const rentToOwnMod = typeof module === "object" && module.exports ? require("./rent-to-own") : self.RentToOwn;
     if (rentToOwnMod && caseData.rentToOwn && typeof caseData.rentToOwn === "object") rentToOwnMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Tax preparer problems: deadlines (tax-preparer.js)
+    const taxPreparerMod = typeof module === "object" && module.exports ? require("./tax-preparer") : self.TaxPreparer;
+    if (taxPreparerMod && caseData.taxPreparer && typeof caseData.taxPreparer === "object") taxPreparerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Code enforcement notice: fix-by, appeal and hearing dates (code-enforcement.js)
     const codeEnforcement = typeof module === "object" && module.exports ? require("./code-enforcement") : self.CodeEnforcement;
     if (codeEnforcement && caseData.codeEnforcement && typeof caseData.codeEnforcement === "object") codeEnforcement.deadlineEntries(caseData, { today }).forEach(e => push(e));
