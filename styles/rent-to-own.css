@@ -1,0 +1,35 @@
+/* Rent-to-own agreement (#1032) */
+.rent-to-own { container-type: inline-size; }
+.rent-to-own h4 { margin: 1rem 0 0.4rem; }
+.rent-to-own h4.rto-first { margin-top: 0; }
+.rent-to-own .rto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.rent-to-own .rto-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.rent-to-own .rto-grid label.rto-check, .rent-to-own .rto-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.rent-to-own .rto-flag, .rent-to-own .rto-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.rent-to-own .rto-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.rent-to-own .rto-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.rent-to-own .rto-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.rent-to-own .rto-list li.rto-empty { color: var(--text-muted, var(--text)); }
+.rent-to-own .rto-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.rent-to-own .rto-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.rent-to-own .rto-add .field-input { flex: 1 1 12rem; }
+.rent-to-own .rto-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.rent-to-own .rto-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.rent-to-own .rto-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.rent-to-own .rto-grid label.rto-wide { grid-column: 1 / -1; }
+.rent-to-own .rto-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.rent-to-own .rto-info p { margin: 0.15rem 0; }
+.rent-to-own .rto-total { margin: 0.5rem 0 0; }
+.rent-to-own .rto-list li { flex-direction: column; align-items: stretch; }
+.rent-to-own .rto-list li > .rto-row { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.rent-to-own .rto-row > .btn { flex-shrink: 0; }
+.rent-to-own .rto-next { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.rent-to-own .rto-fields, .rent-to-own .rto-add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: flex-end; }
+.rent-to-own .rto-mini { display: flex; flex-direction: column; font-size: 0.8rem; flex: 1 1 9.5rem; }
+.rent-to-own .rto-mini .field-input { flex: none; }
+.rent-to-own .rto-add .rto-short { flex: 1 1 7rem; min-width: 0; }
+.rent-to-own .rto-near { margin-left: 0.4rem; font-size: 0.8rem; font-style: normal; color: var(--warning, #b7791f); }
+.rent-to-own .rto-check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; flex: 1 1 9.5rem; }
+.rent-to-own .rto-shown { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.rent-to-own .rto-check { display: flex; flex-direction: row; align-items: center; gap: 0.4rem; }
+.rent-to-own h4 { margin: 0.75rem 0 0.25rem; }
