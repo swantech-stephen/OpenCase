@@ -1,0 +1,11 @@
+/* Records overview (#1114) */
+.records-overview { width: min(720px, 100%); }
+.records-overview h4 { margin: 14px 0 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, var(--text)); }
+.records-overview .ro-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.records-overview .ro-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.records-overview .ro-flagged { border-color: var(--warning-border); box-shadow: inset 3px 0 0 var(--warning-border); }
+.records-overview .ro-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.records-overview .ro-count { font-size: 0.8rem; color: var(--text-muted, var(--text)); white-space: nowrap; }
+.records-overview .ro-flag { margin: 0; font-size: 0.85rem; }
+.records-overview .ro-card .btn { align-self: flex-start; margin-top: auto; }
+.records-overview .ro-clear { color: var(--text-muted, var(--text)); }

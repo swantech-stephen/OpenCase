@@ -635,6 +635,7 @@
 @import "./styles/home-inventory.css";
 @import "./styles/vehicle-log.css";
 @import "./styles/insurance-policies.css";
+@import "./styles/records-overview.css";
 @import "./styles/police-report.css";
 @import "./styles/event-vendor.css";
 @import "./styles/jury-duty.css";

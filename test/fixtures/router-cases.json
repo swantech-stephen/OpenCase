@@ -1,4 +1,6 @@
 [
+  {"text": "give me an overview of all my records and what needs attention", "tools": ["records_overview"]},
+  {"text": "show me a records overview, what do i have on file", "tools": ["records_overview"]},
   {"text": "which of my insurance policies covers the barn and when does it renew", "tools": ["insurance_policies"]},
   {"text": "add my auto insurance policy number and the declarations page limits", "tools": ["insurance_policies"]},
   {"text": "the dealer has fixed my truck's transmission three times, log the repair orders with the odometer", "tools": ["vehicle_log"]},
