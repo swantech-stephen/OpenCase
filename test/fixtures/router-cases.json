@@ -1,4 +1,6 @@
 [
+  {"text": "hail wiped out my corn, how do I file a crop insurance claim", "tools": ["crop_insurance"]},
+  {"text": "the adjuster's appraisal on my soybeans is way too low and they denied the claim", "tools": ["crop_insurance"]},
   {"text": "track what my customer agreed to in our contract and whether they paid on time", "tools": ["contracts"]},
   {"text": "my supplier is behind on the delivery they promised in our agreement, draft a notice of breach", "tools": ["contracts"]},
   {"text": "help me make a list of where my passport, deed and will are kept", "tools": ["important_papers"]},
