@@ -210,6 +210,8 @@
               <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Journal</span><span class="menu-item-desc">What happened each day, in your words</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Contacts, companies and agencies</span></button>
               <button type="button" class="menu-item" onclick="openRenewals()"><span class="menu-item-title">Dates and renewals</span><span class="menu-item-desc">Every due date in one list</span></button>
+              <button type="button" class="menu-item" onclick="openEquipment()"><span class="menu-item-title">Equipment and property</span><span class="menu-item-desc">What you own, its warranty and service log</span></button>
+              <button type="button" class="menu-item" data-farm-only onclick="openFarmLogs()"><span class="menu-item-title">Fields and animals</span><span class="menu-item-desc">Field work, spraying records, the herd and withdrawal times</span></button>
               <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Money</span><span class="menu-item-desc">Payments from statements, invoices and receipts</span></button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" onclick="openPlugins()"><span class="menu-item-title">Plugins</span><span class="menu-item-desc">Grant planner and other add-ons</span></button>
@@ -451,6 +453,7 @@
           <li>Jot things down in <strong>Testify</strong> as they happen, from here or your phone.</li>
           <li>Put what happened, and when, in the <strong>chronology</strong>.</li>
           <li>Add <strong>dates and renewals</strong> (licenses, leases, insurance) so nothing lapses. <button type="button" class="btn btn-small" onclick="openRenewals()">Dates and renewals</button></li>
+          <li>Keep the <strong>money</strong> and <strong>what you own</strong> in one place, ready for taxes, an insurer or a lender. <button type="button" class="btn btn-small" onclick="openPayments()">Money</button> <button type="button" class="btn btn-small" onclick="openEquipment()">Equipment and property</button> <button type="button" class="btn btn-small" data-farm-only onclick="openFarmLogs()">Fields and animals</button></li>
         </ol>
         <ol data-court>
           <li>Fill in the <strong>case details</strong>: court, county, parties and who is filing.</li>
