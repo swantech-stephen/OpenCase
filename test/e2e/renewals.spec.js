@@ -15,6 +15,11 @@ test("dates and renewals feed the deadline list, and the records start card poin
   await expect(page.locator("#deadlinesTitle").getByText("Coming up")).toBeVisible();
   await expect(page.locator("#deadlinesTitle").getByText("Deadlines")).toBeHidden();
   await expect(page.locator("#deadlinesList")).toContainText("Nothing coming up");
+  await expect(card.getByRole("button", { name: "Fields and animals" })).toBeVisible();
+  await page.evaluate(() => { MatterType.set(caseData, "business"); applyMatterType(); });
+  await expect(card.getByRole("button", { name: "Fields and animals" })).toBeHidden();
+  await expect(card.getByRole("button", { name: "Equipment and property" })).toBeVisible();
+  await page.evaluate(() => { MatterType.set(caseData, "farm"); applyMatterType(); });
 
   await card.getByRole("button", { name: "Dates and renewals" }).click();
   const dlg = page.locator("dialog[open]").last();

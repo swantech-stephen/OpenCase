@@ -6,7 +6,7 @@ test("equipment: add, log service, deadline, inventory CSV, sold", async ({ page
   await openApp(page);
   await page.evaluate(() => { startEmptyCase(); MatterType.set(caseData, "farm"); applyMatterType(); renderAll(); });
   await page.locator("details.menu[data-records-only] > summary").click();
-  await page.getByRole("button", { name: /Equipment and property/ }).click();
+  await page.locator(".menu-item", { hasText: "Equipment and property" }).click();
   const dlg = page.locator("dialog[open]").last();
   await expect(dlg.locator(".eq-empty")).toBeVisible();
   await dlg.locator("[data-eq-add]").click();
