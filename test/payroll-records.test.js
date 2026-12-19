@@ -1,0 +1,35 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const PR = require("../modules/payroll-records");
+
+test("payroll records: workers, hours, periods, warnings, record", () => {
+  const c = {}, today = "2099-03-30";
+  assert.match(PR.addWorker(c, {}).error, /worker's name/);
+  const w = PR.addWorker(c, { name: "Sam Ortiz", role: "Farmhand", rate: "15", startOn: "2099-02-01" }).worker;
+  assert.deepEqual([w.id, w.rate], ["W1", 1500]);
+  assert.match(PR.addTime(c, "W1", { on: "2099-03-02", hours: 30 }).error, /0 to 24/);
+  for (const [d, h] of [["2099-03-02", 10], ["2099-03-03", 10], ["2099-03-04", 10], ["2099-03-05", 10], ["2099-03-06", 6], ["2099-03-09", 8]]) PR.addTime(c, "W1", { on: d, hours: h });
+  assert.equal(PR.weekOf("2099-03-06"), "2099-03-01");
+  assert.match(PR.addPeriod(c, "W1", { from: "2099-03-07", to: "2099-03-01" }).error, /ends before it starts/);
+  PR.addPeriod(c, "W1", { from: "2099-03-01", to: "2099-03-07", gross: "600", deductions: "80" });
+  const a = PR.analysis(c).W1;
+  assert.deepEqual(a.overWeeks, [{ week: "2099-03-01", hours: 46 }]);
+  assert.deepEqual(a.periods[0], { id: "PP1", hours: 46, straight: 69000, short: 9000, net: 52000 });
+  assert.deepEqual(a.unpaidDays, ["2099-03-09"]);
+  const warn = PR.warnings(c, { today }).join("\n");
+  assert.match(warn, /note where the I-9 and W-4 are kept/);
+  assert.match(warn, /46 hours in the week of 2099-03-01/);
+  assert.match(warn, /\$600\.00 gross for 46 hours at \$15\.00, \$90\.00 less than hours × rate/);
+  assert.match(warn, /1 day worked \(2099-03-09\) aren't in any pay period/);
+  assert.match(warn, /1 pay period has no pay stub/);
+  PR.updatePeriod(c, "PP1", { stub: true, gross: 690 });
+  PR.updateWorker(c, "W1", { i9: true, w4: "yes" });
+  const warn2 = PR.warnings(c, { today }).join("\n");
+  assert.doesNotMatch(warn2, /I-9|less than|pay stub/);
+  const html = PR.recordHtml(c, "W1", { from: "2099-03-01", to: "2099-03-07" });
+  assert.match(html, /Sam Ortiz[\s\S]*Farmhand · Hourly \$15\.00 an hour/);
+  assert.match(html, /<strong>46<\/strong>/);
+  assert.match(html, /\$610\.00/);
+  assert.equal(PR.remove(c, "W1").removed, "W1");
+  assert.equal(PR.read(c).time.length, 0);
+});
