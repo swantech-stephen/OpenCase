@@ -1,6 +1,5 @@
 // Function Module: Special education (#837). The child and school, dated requests, deadlines, a log of meetings and
 // calls, and drafts of requests, a disagreement letter and a complaint outline. Logic in special-education.js.
-window.spedEsc = function spedEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the evaluation request ("eval"), records request ("records"), meeting request ("meeting"), disagreement ("disagree") or complaint outline ("complaint") */
 window.draftSpecialEdDoc = function draftSpecialEdDoc(which = "eval") {
@@ -18,7 +17,7 @@ window.draftSpecialEdDoc = function draftSpecialEdDoc(which = "eval") {
 };
 
 window.renderSpecialEducation = function renderSpecialEducation(wrap) {
-  const S = SpecialEducation, e = spedEsc, t = S.read(caseData), d = S.dates(caseData);
+  const S = SpecialEducation, e = esc, t = S.read(caseData), d = S.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-sped="${k}" value="${e(t[k] || "")}"${type === "num" ? ' inputmode="numeric"' : ""}></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-sped="${k}"><option value="">—</option>${Object.entries(opts).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(typeof l === "string" ? l : l.name)}</option>`).join("")}</select></label>`;
   const due = [d.evalBy && `evaluation due <strong>${e(d.evalBy)}</strong>`, d.recordsBy && `records due ${e(d.recordsBy)}`, d.annualReviewBy && `annual review ${e(d.annualReviewBy)}`, d.reevalBy && `reevaluation ${e(d.reevalBy)}`].filter(Boolean);

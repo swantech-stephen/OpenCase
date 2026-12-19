@@ -1,6 +1,5 @@
 // Function Module: Disability benefits through work (#1000). The plan, the denial, evidence for the appeal, dates,
 // documents (exhibits) and drafts. Logic in work-disability.js.
-window.wdcEsc = function wdcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a claim file request ("file"), the appeal ("appeal") or a request for more time ("extension") */
 window.draftWorkDisabilityDoc = function draftWorkDisabilityDoc(which = "file") {
@@ -30,7 +29,7 @@ window.addWorkDisabilityDocs = async function addWorkDisabilityDocs(files) {
 };
 
 window.renderWorkDisability = function renderWorkDisability(wrap) {
-  const W = WorkDisability, e = wdcEsc, t = W.read(caseData), A = W.analysis(caseData);
+  const W = WorkDisability, e = esc, t = W.read(caseData), A = W.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-wdc="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-wdc="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, l, map, blank) => `<label>${l} <select class="field-input" data-wdc="${k}">${blank ? `<option value="">${e(blank)}</option>` : ""}${Object.entries(map).filter(([v]) => v).map(([v, x]) => `<option value="${v}"${v === t[k] ? " selected" : ""}>${e(x)}</option>`).join("")}</select></label>`;

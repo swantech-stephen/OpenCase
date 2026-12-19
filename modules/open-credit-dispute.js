@@ -1,6 +1,5 @@
 // Function Module: Credit report errors (#785). Each wrong item, a dispute to each bureau and the furnisher, the 30
 // (or 45) days to answer, the results, and the letters. Logic in credit-dispute.js.
-window.cdEsc = function cdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.cdDate = function cdDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : ""; };
 
 /** Drafts the dispute letter to a bureau or furnisher for the items it reports; returns { title } or { error } */
@@ -17,7 +16,7 @@ window.draftCreditDispute = function draftCreditDispute(to) {
 };
 
 window.renderCreditDispute = function renderCreditDispute(wrap) {
-  const C = CreditDispute, e = cdEsc, s = C.read(caseData), list = C.disputes(caseData);
+  const C = CreditDispute, e = esc, s = C.read(caseData), list = C.disputes(caseData);
   const targets = [...Object.keys(C.BUREAUS), ...[...new Set(s.items.map(i => i.furnisher))].map(f => `furnisher:${f}`)];
   const tLabel = t => C.BUREAUS[t] || t.replace(/^furnisher:/, "") + " (furnisher)";
   wrap.innerHTML = `

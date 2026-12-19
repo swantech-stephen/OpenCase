@@ -1,6 +1,5 @@
 // Function Module: Car dealer problems. The car and the deal, what went wrong, contacts with the dealer, the rules that
 // often apply and drafts. Logic in car-dealer.js.
-window.cdlEsc = function cdlEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the demand to the dealer ("demand"), the Holder Rule letter to the lender ("lender") or the complaint summary ("complaint") */
 window.draftCarDealerDoc = function draftCarDealerDoc(which = "demand") {
@@ -16,7 +15,7 @@ window.draftCarDealerDoc = function draftCarDealerDoc(which = "demand") {
 };
 
 window.renderCarDealer = function renderCarDealer(wrap) {
-  const D = CarDealer, e = cdlEsc, t = D.read(caseData), d = D.dates(caseData), has = k => t.problems.includes(k);
+  const D = CarDealer, e = esc, t = D.read(caseData), d = D.dates(caseData), has = k => t.problems.includes(k);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-cdl="${k}" value="${e(type === "num" ? (t[k] ? (k === "price" ? (t[k] / 100).toFixed(2) : t[k]) : "") : t[k])}"></label>`;
   wrap.innerHTML = `
     <h4 class="cdl-first">What went wrong</h4>

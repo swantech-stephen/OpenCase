@@ -1,6 +1,5 @@
 // Function Module: Benefits hearing (#814). Notices, deadlines, keeping benefits during the appeal, proof and drafts.
 // Logic in benefits-hearing.js.
-window.bhEsc = function bhEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the hearing request (which = "request", target = notice id), the case file request ("file") or the hearing
  *  statement ("statement", target = notice id); returns { title } or { error } */
@@ -20,7 +19,7 @@ window.draftBenefitsDoc = function draftBenefitsDoc(which, target) {
 };
 
 window.renderBenefitsHearing = function renderBenefitsHearing(wrap) {
-  const B = BenefitsHearing, e = bhEsc, t = B.read(caseData), ds = B.dates(caseData);
+  const B = BenefitsHearing, e = esc, t = B.read(caseData), ds = B.dates(caseData);
   const opts = (map, cur, f = x => x) => Object.entries(map).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(f(l))}</option>`).join("");
   const fl = (k, label, type = "text") => `<label>${e(label)} <input type="${type}" class="field-input" data-bh="${k}" value="${e(t[k])}"></label>`;
   const have = new Set(t.proof.map(p => p.what.toLowerCase()));

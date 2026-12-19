@@ -1,6 +1,6 @@
 // Judicial notice (#520): pick the facts from court records, government sources, weather records and maps that the
 // court can accept without a witness, and draft the request. The logic is in judicial-notice.js.
-const jnEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 window.judicialNoticeLaw = function judicialNoticeLaw() {
   try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
@@ -9,7 +9,7 @@ window.judicialNoticeLaw = function judicialNoticeLaw() {
 /** A chronology fact marked as covered by judicial notice */
 window.judicialNoticeBadge = function judicialNoticeBadge(item) {
   if (!item || typeof item !== "object" || !item.judicialNotice) return "";
-  return `<span class="badge badge-jn" title="In the request for judicial notice (${jnEsc(item.judicialNotice)}): if the court grants it, no witness is needed for this fact">Judicial notice</span>`;
+  return `<span class="badge badge-jn" title="In the request for judicial notice (${esc(item.judicialNotice)}): if the court grants it, no witness is needed for this fact">Judicial notice</span>`;
 };
 
 window.addJudicialNoticeFact = function addJudicialNoticeFact(fields) {
@@ -46,22 +46,22 @@ window.openJudicialNotice = function openJudicialNotice() {
   const draw = () => {
     const sugg = J.suggestions(caseData, CaseDocs.exhibits(caseData));
     const facts = J.list(caseData);
-    wrap.innerHTML = `<p class="field-hint">Some facts can be proved without a witness: what a court record shows was filed, what an official government source says, past weather from the National Weather Service, distances on a map. You ask the court to "take judicial notice" of them (${jnEsc(J.rulesOf(judicialNoticeLaw()).cite)}).</p>
+    wrap.innerHTML = `<p class="field-hint">Some facts can be proved without a witness: what a court record shows was filed, what an official government source says, past weather from the National Weather Service, distances on a map. You ask the court to "take judicial notice" of them (${esc(J.rulesOf(judicialNoticeLaw()).cite)}).</p>
       <h3 class="jn-h">Sources in your case</h3>
-      ${sugg.length ? `<ul class="jn-sugg">${sugg.map(s => `<li><strong>${jnEsc(s.exhibit)}</strong> ${jnEsc(s.name)} <span class="jn-kind">${jnEsc(s.label)}</span>${s.requested ? ` <span class="field-hint">in the request</span>` : ""}
-          ${s.url ? `<br><span class="field-hint">${jnEsc(s.url)}${s.at ? `, captured ${jnEsc(s.at.slice(0, 10))}` : ""}</span>` : ""}
-          <br><span class="field-hint">${jnEsc(s.why)}</span>
-          <br><button type="button" class="btn btn-sm jn-use" data-ex="${jnEsc(s.exhibit)}" data-kind="${jnEsc(s.kind)}">Use for a fact</button></li>`).join("")}</ul>`
+      ${sugg.length ? `<ul class="jn-sugg">${sugg.map(s => `<li><strong>${esc(s.exhibit)}</strong> ${esc(s.name)} <span class="jn-kind">${esc(s.label)}</span>${s.requested ? ` <span class="field-hint">in the request</span>` : ""}
+          ${s.url ? `<br><span class="field-hint">${esc(s.url)}${s.at ? `, captured ${esc(s.at.slice(0, 10))}` : ""}</span>` : ""}
+          <br><span class="field-hint">${esc(s.why)}</span>
+          <br><button type="button" class="btn btn-sm jn-use" data-ex="${esc(s.exhibit)}" data-kind="${esc(s.kind)}">Use for a fact</button></li>`).join("")}</ul>`
         : `<p class="muted">No exhibit looks like a court record, government source, weather record or map. Capture the official page first (Evidence → Capture a web page), so the copy has its address, time and hash.</p>`}
       <div class="jn-form" hidden>
         <label>The fact, in one sentence <input class="field-input" name="text" placeholder="On April 2, 2026, 2.1 inches of rain fell at Atlanta's airport"></label>
         <label>Source <input class="field-input" name="exhibit" readonly></label>
-        <fieldset class="jn-facts"><legend>Chronology facts it covers</legend>${tl().map((t, i) => t && typeof t === "object" ? `<label><input type="checkbox" name="fact" value="${i}"> ${jnEsc(t.date || "")} ${jnEsc(String(t.event || "").replace(/#\[([^\]]+)\]/g, "($1)").slice(0, 120))}</label>` : "").join("") || `<span class="muted">No chronology facts.</span>`}</fieldset>
+        <fieldset class="jn-facts"><legend>Chronology facts it covers</legend>${tl().map((t, i) => t && typeof t === "object" ? `<label><input type="checkbox" name="fact" value="${i}"> ${esc(t.date || "")} ${esc(String(t.event || "").replace(/#\[([^\]]+)\]/g, "($1)").slice(0, 120))}</label>` : "").join("") || `<span class="muted">No chronology facts.</span>`}</fieldset>
         <button type="button" class="btn btn-primary jn-add">Add the fact</button>
       </div>
       <h3 class="jn-h">Facts to ask about</h3>
-      ${facts.length ? `<ol class="jn-facts-list">${facts.map(f => `<li><strong>${jnEsc(f.id)}</strong> ${jnEsc(f.text)} <span class="field-hint">(${jnEsc(f.exhibit)}${f.factIndexes.length ? `; covers ${f.factIndexes.length} chronology fact${f.factIndexes.length === 1 ? "" : "s"}` : ""})</span>
-          <button type="button" class="btn btn-sm jn-remove" data-id="${jnEsc(f.id)}">Remove</button></li>`).join("")}</ol>
+      ${facts.length ? `<ol class="jn-facts-list">${facts.map(f => `<li><strong>${esc(f.id)}</strong> ${esc(f.text)} <span class="field-hint">(${esc(f.exhibit)}${f.factIndexes.length ? `; covers ${f.factIndexes.length} chronology fact${f.factIndexes.length === 1 ? "" : "s"}` : ""})</span>
+          <button type="button" class="btn btn-sm jn-remove" data-id="${esc(f.id)}">Remove</button></li>`).join("")}</ol>
         <button type="button" class="btn btn-primary jn-draft">Draft the request</button>` : `<p class="muted">None yet.</p>`}
       <p class="field-hint">The court notices the fact, not everything in the source. State each one narrowly. This is information, not legal advice.</p>`;
   };

@@ -1,6 +1,5 @@
 // Function Module: Disclosure statement (#694). Case → Disclosure statement: who has to file one (business parties, and
 // everyone in a diversity case), whether theirs is on file, and the draft of ours.
-window.dsEsc = function dsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.dsOpts = function dsOpts() {
   const ctx = getDocumentContext(), info = ctx.info || {};
   const P = DisclosureStatement.splitParties(info.plaintiff || ctx.plaintiff), D = DisclosureStatement.splitParties(info.defendant || ctx.defendant);
@@ -27,16 +26,16 @@ window.renderDisclosureStatement = function renderDisclosureStatement(wrap) {
     <p class="field-hint">In federal court, businesses (and, in a case based on the parties being from different states, every party) file a short statement saying who owns them or where they're a citizen, so the judge can check for conflicts.</p>
     <label class="ds-check"><input type="checkbox" data-ds="diversity"${v.diversity ? " checked" : ""}> The case is in federal court because the parties are from different states (diversity)</label>
     <div class="ds-fields">
-      <label>We are <select class="field-input" data-ds="entity">${Object.entries(D.ENTITIES).map(([k, d]) => `<option value="${k}"${ent === k ? " selected" : ""}>${dsEsc(d)}</option>`).join("")}</select></label>
-      <label>Our statement filed on <input type="date" class="field-input" data-ds="filedOn" value="${dsEsc(v.filedOn || "")}"></label>
+      <label>We are <select class="field-input" data-ds="entity">${Object.entries(D.ENTITIES).map(([k, d]) => `<option value="${k}"${ent === k ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
+      <label>Our statement filed on <input type="date" class="field-input" data-ds="filedOn" value="${esc(v.filedOn || "")}"></label>
     </div>
     ${ent !== "individual" && ent !== "government" ? `<div class="ds-fields">
-      <label>Parent corporations (one per line) <textarea class="field-input" rows="2" data-ds="parents">${dsEsc(v.parents.join("\n"))}</textarea></label>
-      <label>Public companies owning 10% or more <textarea class="field-input" rows="2" data-ds="owners">${dsEsc(v.owners.join("\n"))}</textarea></label></div>` : ""}
-    ${v.diversity && ["llc", "partnership", "other"].includes(ent) ? `<label class="ds-block">Members and their state, one per line (Ann Lee, Florida) <textarea class="field-input" rows="3" data-ds="members">${dsEsc(v.members.map(m => `${m.name}, ${m.citizenship}`).join("\n"))}</textarea></label>` : ""}
-    ${v.diversity && !["llc", "partnership", "other"].includes(ent) ? `<label class="ds-block">${ent === "individual" ? "State we live in and intend to stay" : "State of incorporation and principal place of business"} <input class="field-input" data-ds="citizenship" value="${dsEsc(v.citizenship || "")}"></label>` : ""}
-    ${r.theirs.length ? `<h4>The other side</h4><ul class="ds-theirs">${r.theirs.map((t, i) => `<li><strong>${dsEsc(t.name)}</strong> <span class="muted">${dsEsc(D.ENTITIES[t.entity])}${t.required ? "" : ", not required"}</span>${t.required ? ` <label>Filed on <input type="date" class="field-input" data-ds-their="${i}" value="${dsEsc(t.filedOn)}" aria-label="${dsEsc(t.name)} statement filed on"></label>` : ""}</li>`).join("")}</ul>` : ""}
-    ${D.warnings(caseData, o).map(w => `<p class="field-hint ds-warn">${dsEsc(w)}</p>`).join("")}
+      <label>Parent corporations (one per line) <textarea class="field-input" rows="2" data-ds="parents">${esc(v.parents.join("\n"))}</textarea></label>
+      <label>Public companies owning 10% or more <textarea class="field-input" rows="2" data-ds="owners">${esc(v.owners.join("\n"))}</textarea></label></div>` : ""}
+    ${v.diversity && ["llc", "partnership", "other"].includes(ent) ? `<label class="ds-block">Members and their state, one per line (Ann Lee, Florida) <textarea class="field-input" rows="3" data-ds="members">${esc(v.members.map(m => `${m.name}, ${m.citizenship}`).join("\n"))}</textarea></label>` : ""}
+    ${v.diversity && !["llc", "partnership", "other"].includes(ent) ? `<label class="ds-block">${ent === "individual" ? "State we live in and intend to stay" : "State of incorporation and principal place of business"} <input class="field-input" data-ds="citizenship" value="${esc(v.citizenship || "")}"></label>` : ""}
+    ${r.theirs.length ? `<h4>The other side</h4><ul class="ds-theirs">${r.theirs.map((t, i) => `<li><strong>${esc(t.name)}</strong> <span class="muted">${esc(D.ENTITIES[t.entity])}${t.required ? "" : ", not required"}</span>${t.required ? ` <label>Filed on <input type="date" class="field-input" data-ds-their="${i}" value="${esc(t.filedOn)}" aria-label="${esc(t.name)} statement filed on"></label>` : ""}</li>`).join("")}</ul>` : ""}
+    ${D.warnings(caseData, o).map(w => `<p class="field-hint ds-warn">${esc(w)}</p>`).join("")}
     ${r.ours.required ? `<div class="ds-actions"><button type="button" class="btn btn-primary" data-ds-draft>Draft our statement</button></div>` : r.federal ? `<p class="field-hint">We don't appear to need one. A person needs one only in a diversity case.</p>` : ""}
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

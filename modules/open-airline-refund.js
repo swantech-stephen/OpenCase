@@ -1,6 +1,5 @@
 // Function Module: Airline refunds and delays (#839). What happened to the flight or bag, what was paid and spent, and
 // drafts of a refund request, a bag claim and a DOT complaint. Logic in airline-refund.js.
-window.flyEsc = function flyEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the refund or compensation request ("refund"), bag claim ("bag") or DOT complaint ("complaint") */
 window.draftAirlineDoc = function draftAirlineDoc(which = "refund") {
@@ -16,7 +15,7 @@ window.draftAirlineDoc = function draftAirlineDoc(which = "refund") {
 };
 
 window.renderAirlineRefund = function renderAirlineRefund(wrap) {
-  const A = AirlineRefund, e = flyEsc, t = A.read(caseData), d = A.dates(caseData), owed = A.refundOwed(caseData);
+  const A = AirlineRefund, e = esc, t = A.read(caseData), d = A.dates(caseData), owed = A.refundOwed(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-fly="${k}" value="${e(t[k] || "")}"${type === "num" ? ' inputmode="decimal"' : ""}></label>`;
   const amt = (k, label) => `<label>${label} <input class="field-input" data-fly="${k}" value="${t[k] ? (t[k] / 100).toFixed(2) : ""}" inputmode="decimal"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-fly="${k}"><option value="">—</option>${Object.entries(opts).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

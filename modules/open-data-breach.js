@@ -1,5 +1,4 @@
 // Function Module: Data breach notice (#938). Breaches, the steps by data type, the harm log and drafts. Logic in data-breach.js.
-window.dbnEsc = function dbnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the letter to the company ("request") or the losses and time summary ("harm") for a breach */
 window.draftDataBreachDoc = function draftDataBreachDoc(which = "request", breachId = "") {
@@ -15,7 +14,7 @@ window.draftDataBreachDoc = function draftDataBreachDoc(which = "request", breac
 };
 
 window.renderDataBreach = function renderDataBreach(wrap) {
-  const D = DataBreach, e = dbnEsc, t = D.read(caseData), T = D.totals(caseData), S = D.stepsFor(caseData);
+  const D = DataBreach, e = esc, t = D.read(caseData), T = D.totals(caseData), S = D.stepsFor(caseData);
   const bd = (b, k, label) => `<label>${label} <input type="date" class="field-input" data-dbn-breach="${e(b.id)}" data-field="${k}" value="${e(b[k])}"></label>`;
   wrap.innerHTML = `
     <h4 class="dbn-first">Breaches</h4>

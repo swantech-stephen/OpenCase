@@ -1,6 +1,5 @@
 // Function Module: Ask the judge to step aside (#669). Case → Ask the judge to step aside: grounds, facts with their
 // sources, the deadline, warnings, and the motion with the affidavit and certificate of good faith.
-window.rcEsc = function rcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rcLaw = function rcLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion and the affidavit; returns { title } or { error } */
@@ -24,17 +23,17 @@ window.renderRecusal = function renderRecusal(wrap) {
   wrap.innerHTML = `
     <p class="field-hint">If there's a real reason to question the judge's impartiality, you can ask the judge to step aside. The motion needs specific facts, each with a source, sworn in an affidavit, and it must be filed promptly.</p>
     <div class="rc-fields">
-      <label>Judge <input class="field-input" data-rc="judge" value="${rcEsc(r.judge || "")}"></label>
-      <label>First learned the facts on <input class="field-input" type="date" data-rc="learnedOn" value="${rcEsc(r.learnedOn || "")}"></label>
-      <label>Next hearing or trial <input class="field-input" type="date" data-rc="hearingOn" value="${rcEsc(r.hearingOn || "")}"></label>
-      <label>Filed on <input class="field-input" type="date" data-rc="filedOn" value="${rcEsc(r.filedOn || "")}"></label>
+      <label>Judge <input class="field-input" data-rc="judge" value="${esc(r.judge || "")}"></label>
+      <label>First learned the facts on <input class="field-input" type="date" data-rc="learnedOn" value="${esc(r.learnedOn || "")}"></label>
+      <label>Next hearing or trial <input class="field-input" type="date" data-rc="hearingOn" value="${esc(r.hearingOn || "")}"></label>
+      <label>Filed on <input class="field-input" type="date" data-rc="filedOn" value="${esc(r.filedOn || "")}"></label>
     </div>
-    ${due ? `<p class="rc-due">File by <strong>${rcEsc(fmt(due))}</strong> (${rcEsc(Recusal.RULES.GA.timing)}).</p>` : ""}
-    <fieldset class="rc-grounds"><legend>Grounds</legend>${Object.entries(Recusal.GROUNDS).map(([k, g]) => `<label><input type="checkbox" data-rc-ground="${k}"${r.grounds.includes(k) ? " checked" : ""}> ${rcEsc(g.label)}</label>`).join("")}</fieldset>
+    ${due ? `<p class="rc-due">File by <strong>${esc(fmt(due))}</strong> (${esc(Recusal.RULES.GA.timing)}).</p>` : ""}
+    <fieldset class="rc-grounds"><legend>Grounds</legend>${Object.entries(Recusal.GROUNDS).map(([k, g]) => `<label><input type="checkbox" data-rc-ground="${k}"${r.grounds.includes(k) ? " checked" : ""}> ${esc(g.label)}</label>`).join("")}</fieldset>
     <h4>Facts</h4>
-    <ol class="rc-facts">${r.facts.map((f, i) => `<li>${rcEsc(f.text)} <span class="muted">${f.source ? `Source: ${rcEsc(f.source)}` : "No source"}</span> <button type="button" class="btn btn-sm" data-rc-remove="${i}" aria-label="Remove fact ${i + 1}">Remove</button></li>`).join("")}</ol>
+    <ol class="rc-facts">${r.facts.map((f, i) => `<li>${esc(f.text)} <span class="muted">${f.source ? `Source: ${esc(f.source)}` : "No source"}</span> <button type="button" class="btn btn-sm" data-rc-remove="${i}" aria-label="Remove fact ${i + 1}">Remove</button></li>`).join("")}</ol>
     <div class="rc-add"><input class="field-input" data-rc-fact placeholder="A specific fact" aria-label="A specific fact"><input class="field-input" data-rc-source placeholder="Where it comes from" aria-label="Source"><button type="button" class="btn" data-rc-add>Add fact</button></div>
-    ${Recusal.warnings(caseData, { law }).map(w => `<p class="field-hint rc-warn">${rcEsc(w)}</p>`).join("")}
+    ${Recusal.warnings(caseData, { law }).map(w => `<p class="field-hint rc-warn">${esc(w)}</p>`).join("")}
     <div class="rc-actions"><button type="button" class="btn btn-primary" data-rc-draft>Draft motion and affidavit</button></div>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

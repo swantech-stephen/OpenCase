@@ -1,6 +1,5 @@
 // Function Module: Defamation (#899). Each false statement with its words, place, date and why it's false; the harm;
 // the time limit per statement; retraction rules; and drafts. Logic in defamation.js.
-window.dfmEsc = function dfmEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the retraction demand ("retraction"), a preservation request to the platform ("preserve") or the timeline ("timeline") */
 window.draftDefamationDoc = function draftDefamationDoc(which = "retraction", opts = {}) {
@@ -16,7 +15,7 @@ window.draftDefamationDoc = function draftDefamationDoc(which = "retraction", op
 };
 
 window.renderDefamation = function renderDefamation(wrap) {
-  const D = Defamation, e = dfmEsc, t = D.read(caseData), d = D.dates(caseData), r = D.retractionRule(caseData);
+  const D = Defamation, e = esc, t = D.read(caseData), d = D.dates(caseData), r = D.retractionRule(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-dfm="${k}" value="${e(t[k])}"></label>`;
   const limitOf = sid => (d.rows.find(x => x.id === sid) || {}).limitBy;
   wrap.innerHTML = `

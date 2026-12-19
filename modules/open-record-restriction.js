@@ -1,6 +1,5 @@
 // Function Module: Clear a record (#807). Each arrest or case, the state checklist and waiting periods, requests and
 // letters. Logic in record-restriction.js.
-window.rrEsc = function rrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request to a prosecutor or agency ("request"), the petition outline ("petition") or a background check
  *  dispute ("background"); returns { title } or { error } */
@@ -17,7 +16,7 @@ window.draftRecordDoc = function draftRecordDoc(which = "request", { to = "" } =
 };
 
 window.renderRecordRestriction = function renderRecordRestriction(wrap) {
-  const R = RecordRestriction, e = rrEsc, t = R.read(caseData), rv = R.review(caseData);
+  const R = RecordRestriction, e = esc, t = R.read(caseData), rv = R.review(caseData);
   const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(l)}</option>`).join("");
   wrap.innerHTML = `
     <p class="field-hint">List every arrest or case, even ones that were dropped. The court, prosecutor or agency decides what can be cleared; the notes below are starting points to check.</p>

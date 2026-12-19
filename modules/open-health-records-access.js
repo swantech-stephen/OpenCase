@@ -1,6 +1,5 @@
 // Function Module: Your health records (#947). Requests under HIPAA's right of access, the answer dates, fees, the
 // records that came back, and drafts. Logic in health-records-access.js.
-window.hraEsc = function hraEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request ("request"), a follow-up ("followup") or an HHS OCR complaint summary ("ocr") for one request */
 window.draftHealthRecordsDoc = function draftHealthRecordsDoc(id, which = "request") {
@@ -33,7 +32,7 @@ window.addHealthRecordsFiles = async function addHealthRecordsFiles(id, files) {
 };
 
 window.renderHealthRecordsAccess = function renderHealthRecordsAccess(wrap) {
-  const H = HealthRecordsAccess, e = hraEsc, t = H.read(caseData);
+  const H = HealthRecordsAccess, e = esc, t = H.read(caseData);
   const opt = (map, v, blank = "") => (blank ? `<option value="">${e(blank)}</option>` : "") + Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const amt = c => (c ? (c / 100).toFixed(2) : "");
   const card = r => {

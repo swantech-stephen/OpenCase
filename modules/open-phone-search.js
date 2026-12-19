@@ -5,7 +5,7 @@
 
 window.phoneSearch = null; // { source, scan, profile, conversations, media, threads, suggestions: [], photos: [], others: [], running, done, failed }
 
-const psEsc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const psDay = at => String(at || "").slice(0, 10);
 const psWhen = at => String(at || "").replace("T", " ").slice(0, 16);
 
@@ -31,7 +31,7 @@ window.openPhoneSearch = async function openPhoneSearch() {
   const box = document.createElement("div");
   box.className = "phone-search-pick";
   const iphone = sources.iphone || [], android = (sources.android && sources.android.devices) || [];
-  const opt = (kind, id, label, detail, disabled) => `<label class="phone-search-source"><input type="radio" name="psSource" value="${kind}:${psEsc(id)}" ${disabled ? "disabled" : ""}> <strong>${psEsc(label)}</strong> <span class="muted">${psEsc(detail)}</span></label>`;
+  const opt = (kind, id, label, detail, disabled) => `<label class="phone-search-source"><input type="radio" name="psSource" value="${kind}:${esc(id)}" ${disabled ? "disabled" : ""}> <strong>${esc(label)}</strong> <span class="muted">${esc(detail)}</span></label>`;
   box.innerHTML = `
     <p class="muted">OpenCase reads the phone on this computer and changes nothing on it. Subagents then look through its texts and photos for anything about the case, and you tick what to add as evidence.</p>
     <fieldset><legend>iPhone</legend>
@@ -81,15 +81,15 @@ async function choosePhoneScope(scan) {
     const threads = PhoneTriage.rankThreads(p, scan.conversations, { all });
     const { images, others } = PhoneTriage.pickMedia(p, scan.media);
     box.querySelector(".phone-search-threads").innerHTML = threads.length ? threads.map(t => `
-      <label><input type="checkbox" data-thread="${psEsc(t.id)}" ${t.picked ? "checked" : ""}> <strong>${psEsc(t.title)}</strong>
-      <span class="muted">${t.messages} message${t.messages === 1 ? "" : "s"} in range · ${psDay(t.first)} – ${psDay(t.last)}${t.why ? ` · ${psEsc(t.why)}` : ""}</span></label>`).join("")
+      <label><input type="checkbox" data-thread="${esc(t.id)}" ${t.picked ? "checked" : ""}> <strong>${esc(t.title)}</strong>
+      <span class="muted">${t.messages} message${t.messages === 1 ? "" : "s"} in range · ${psDay(t.first)} – ${psDay(t.last)}${t.why ? ` · ${esc(t.why)}` : ""}</span></label>`).join("")
       : `<p class="muted">No conversation in this range ${all ? "" : "is with the case's people or mentions the case. Tick <strong>Show every conversation</strong> to choose others"}.</p>`;
     box.querySelector("[data-photocount]").textContent = `${images.length} photo${images.length === 1 ? "" : "s"} in range${others.length ? `, plus ${others.length} other file${others.length === 1 ? "" : "s"} (videos, recordings, PDFs) listed for you to look at` : ""}`;
     return { profile: p, images, others };
   };
   box.innerHTML = `
-    <p class="muted">${psEsc(scan.source.name)}: ${scan.conversations.length} conversation${scan.conversations.length === 1 ? "" : "s"}, ${scan.media.length} photo${scan.media.length === 1 ? "" : "s"} and file${scan.media.length === 1 ? "" : "s"}. The likeliest conversations are ticked: those with the case's people (names, a/k/a names and numbers) or that mention the case.</p>
-    <fieldset><legend>Dates</legend><label>From <input type="date" data-from value="${psEsc(profile.from)}"></label> <label>To <input type="date" data-to value="${psEsc(profile.to)}"></label>
+    <p class="muted">${esc(scan.source.name)}: ${scan.conversations.length} conversation${scan.conversations.length === 1 ? "" : "s"}, ${scan.media.length} photo${scan.media.length === 1 ? "" : "s"} and file${scan.media.length === 1 ? "" : "s"}. The likeliest conversations are ticked: those with the case's people (names, a/k/a names and numbers) or that mention the case.</p>
+    <fieldset><legend>Dates</legend><label>From <input type="date" data-from value="${esc(profile.from)}"></label> <label>To <input type="date" data-to value="${esc(profile.to)}"></label>
       <p class="field-hint">Set from the chronology, with ${45} days either side. Clear both to search everything.</p></fieldset>
     <label>Also look for these words (optional, comma-separated) <input type="text" data-words placeholder="truck, deposit, Venmo"></label>
     <fieldset><legend>Conversations</legend><label><input type="checkbox" data-allthreads> Show every conversation</label><div class="phone-search-threads"></div></fieldset>
@@ -189,7 +189,7 @@ window.closePhoneSearchPanel = function closePhoneSearchPanel() {
 };
 
 function psMessagesHtml(conv, from, to) {
-  return (conv.messages || []).slice(from - 1, to).map((m, i) => `<div class="phone-search-msg"><span class="muted">#${from + i} ${psEsc(psWhen(m.at))}</span> <strong>${psEsc(m.sender)}:</strong> ${psEsc(m.text)}${(m.attachments || []).length ? ` <span class="muted">[${psEsc(m.attachments.join(", "))}]</span>` : ""}</div>`).join("");
+  return (conv.messages || []).slice(from - 1, to).map((m, i) => `<div class="phone-search-msg"><span class="muted">#${from + i} ${esc(psWhen(m.at))}</span> <strong>${esc(m.sender)}:</strong> ${esc(m.text)}${(m.attachments || []).length ? ` <span class="muted">[${esc(m.attachments.join(", "))}]</span>` : ""}</div>`).join("");
 }
 
 window.renderPhoneSearchPanel = function renderPhoneSearchPanel() {
@@ -199,24 +199,24 @@ window.renderPhoneSearchPanel = function renderPhoneSearchPanel() {
   const convOf = id => s.scan.conversations.find(c => c.id === id);
   const picked = s.suggestions.filter(x => x.checked).length + s.photos.filter(x => x.checked).length + s.others.filter(x => x.checked).length;
   panel.innerHTML = `
-    <header class="phone-search-head"><h2>Search a phone · ${psEsc(s.source.name)}</h2>
+    <header class="phone-search-head"><h2>Search a phone · ${esc(s.source.name)}</h2>
       <button type="button" class="btn btn-sm" onclick="closePhoneSearchPanel()" aria-label="Close">✕</button></header>
     <p class="phone-search-progress" aria-live="polite">${s.running ? `Searching… ${s.done} of ${s.jobs} done` : `Done: ${s.jobs} search${s.jobs === 1 ? "" : "es"}`}${s.failed ? ` · ${s.failed} failed` : ""}${s.running ? ` <button type="button" class="btn btn-sm" onclick="stopPhoneSearch()">Stop</button>` : ""}</p>
-    ${s.failed ? `<details class="phone-search-errors"><summary>What failed</summary><ul>${s.notes.slice(0, 20).map(n => `<li>${psEsc(n)}</li>`).join("")}</ul></details>` : ""}
+    ${s.failed ? `<details class="phone-search-errors"><summary>What failed</summary><ul>${s.notes.slice(0, 20).map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>` : ""}
     <p class="field-hint">Suggestions only: tick what to keep. Strong ones start ticked. Each becomes an exhibit with its original file and a note of where on the phone it came from.</p>
     <h3>Messages (${s.suggestions.length})</h3>
     ${s.suggestions.length ? s.suggestions.map((x, i) => { const conv = convOf(x.convId); return `
       <div class="phone-search-item ${x.strength}">
-        <label><input type="checkbox" ${x.checked ? "checked" : ""} onchange="phoneSearchTick('suggestions', ${i}, this.checked)"> <strong>${psEsc(x.title)}</strong> · messages ${x.from}${x.to !== x.from ? `–${x.to}` : ""} · <span class="phone-search-strength">${x.strength}</span></label>
-        <p>${psEsc(x.reason)}</p>
+        <label><input type="checkbox" ${x.checked ? "checked" : ""} onchange="phoneSearchTick('suggestions', ${i}, this.checked)"> <strong>${esc(x.title)}</strong> · messages ${x.from}${x.to !== x.from ? `–${x.to}` : ""} · <span class="phone-search-strength">${x.strength}</span></label>
+        <p>${esc(x.reason)}</p>
         <details><summary>Read them</summary>${conv ? psMessagesHtml(conv, x.from, x.to) : ""}</details>
       </div>`; }).join("") : `<p class="muted">${s.running ? "None yet." : "None found."}</p>`}
     <h3>Photos (${s.photos.length})</h3>
     <div class="phone-search-photos">${s.photos.map((x, i) => `
       <label class="phone-search-photo ${x.strength}"><input type="checkbox" ${x.checked ? "checked" : ""} onchange="phoneSearchTick('photos', ${i}, this.checked)">
-        <img src="${x.dataUrl}" alt="${psEsc(x.name)}" loading="lazy"><span><strong>${psEsc(x.name)}</strong> <span class="muted">${psEsc(psWhen(x.at))} · ${psEsc(x.strength)}</span><br>${psEsc(x.reason)}</span></label>`).join("") || `<p class="muted">${s.running ? "None yet." : "None found."}</p>`}</div>
+        <img src="${x.dataUrl}" alt="${esc(x.name)}" loading="lazy"><span><strong>${esc(x.name)}</strong> <span class="muted">${esc(psWhen(x.at))} · ${esc(x.strength)}</span><br>${esc(x.reason)}</span></label>`).join("") || `<p class="muted">${s.running ? "None yet." : "None found."}</p>`}</div>
     ${s.others.length ? `<details><summary>Other files in the date range (${s.others.length}): videos, recordings and PDFs aren't looked at by the AI</summary>${s.others.slice(0, 300).map((x, i) => `
-      <label class="phone-search-other"><input type="checkbox" ${x.checked ? "checked" : ""} onchange="phoneSearchTick('others', ${i}, this.checked)"> ${psEsc(x.name)} <span class="muted">${psEsc(psWhen(x.at))} · ${psEsc(x.source)} · <a href="/api/phone/scan/${s.scan.scanId}/media/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">open</a></span></label>`).join("")}</details>` : ""}
+      <label class="phone-search-other"><input type="checkbox" ${x.checked ? "checked" : ""} onchange="phoneSearchTick('others', ${i}, this.checked)"> ${esc(x.name)} <span class="muted">${esc(psWhen(x.at))} · ${esc(x.source)} · <a href="/api/phone/scan/${s.scan.scanId}/media/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">open</a></span></label>`).join("")}</details>` : ""}
     <footer class="phone-search-foot"><button type="button" class="btn btn-primary" ${picked && !s.adding ? "" : "disabled"} onclick="addPhoneSearchPicks()">${s.adding ? "Adding…" : `Add ${picked} to the case`}</button></footer>`;
 };
 

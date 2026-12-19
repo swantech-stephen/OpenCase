@@ -1,6 +1,5 @@
 // Function Module: Servicemember protections (#873). Service dates, each matter (lawsuit, default, interest, lease,
 // eviction, foreclosure), the dates that matter and drafts. Logic in scra.js.
-window.scraEsc = function scraEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the 6% interest request ("interest"), lease notice ("lease"), stay request ("stay") or default letter ("default") */
 window.draftScraDoc = function draftScraDoc(which = "interest", matterId = "") {
@@ -14,7 +13,7 @@ window.draftScraDoc = function draftScraDoc(which = "interest", matterId = "") {
 };
 
 window.renderScra = function renderScra(wrap) {
-  const S = Scra, e = scraEsc, t = S.read(caseData), d = S.dates(caseData);
+  const S = Scra, e = esc, t = S.read(caseData), d = S.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-scra="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-scra="${k}"><option value="">—</option>${opts.map(([v, l]) => `<option value="${e(v)}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const draftFor = { interest: "interest", lease: "lease", lawsuit: "stay", default: "default" };

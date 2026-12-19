@@ -1,6 +1,5 @@
 // Function Module: Toll bills and violation fees (#1008). The car, each notice with why it can be disputed, documents
 // (exhibits) and drafts. Logic in toll-bills.js.
-window.tolEsc = function tolEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a dispute to the agency ("dispute"), a request to pay the tolls and waive the fees ("waive") or a dispute to the rental company ("rental") */
 window.draftTollBillsDoc = function draftTollBillsDoc(which = "dispute") {
@@ -30,7 +29,7 @@ window.addTollBillsDocs = async function addTollBillsDocs(files) {
 };
 
 window.renderTollBills = function renderTollBills(wrap) {
-  const T = TollBills, e = tolEsc, t = T.read(caseData), A = T.analysis(caseData);
+  const T = TollBills, e = esc, t = T.read(caseData), A = T.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-tol="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-tol="${k}" value="${e(t[k])}"></label>`;
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");

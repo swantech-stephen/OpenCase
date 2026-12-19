@@ -1,6 +1,5 @@
 // Function Module: Deposition by written questions (#671). Discovery → Deposition by written questions: the witness,
 // the officer, the questions for each round with their dates, the notice, and the answers as a transcript.
-window.wdEsc = function wdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.wdLaw = function wdLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US") === "GA" ? "GA" : "US"; };
 window.wdOpenId = "";
 
@@ -23,31 +22,31 @@ window.renderWrittenDepo = function renderWrittenDepo(wrap) {
   const law = wdLaw(), fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const exhibits = CaseDocs.exhibits(caseData).filter(ex => !ex.deposition).slice(0, 200);
   wrap.innerHTML = `
-    <p class="field-hint">A court reporter reads your questions to the witness and records the answers; no lawyer has to be there (${wdEsc(WrittenDepo.RULES[law].cite)}). It costs far less than an oral deposition, and is the usual way to get a business's records authenticated.</p>
+    <p class="field-hint">A court reporter reads your questions to the witness and records the answers; no lawyer has to be there (${esc(WrittenDepo.RULES[law].cite)}). It costs far less than an oral deposition, and is the usual way to get a business's records authenticated.</p>
     <ul class="wd-list">${WrittenDepo.list(caseData).map(w => {
       const sch = WrittenDepo.schedule(w, { law });
       const qs = WrittenDepo.allQuestions(w);
-      return `<li class="wd-item" data-id="${wdEsc(w.id)}"><details${wdOpenId === w.id ? " open" : ""}><summary><strong>${wdEsc(w.id)}</strong> ${wdEsc(w.deponent)}${w.custodian ? " · records custodian" : ""} · ${w.direct.length} direct question${w.direct.length === 1 ? "" : "s"}${w.transcript ? " · transcript added" : ""}</summary>
+      return `<li class="wd-item" data-id="${esc(w.id)}"><details${wdOpenId === w.id ? " open" : ""}><summary><strong>${esc(w.id)}</strong> ${esc(w.deponent)}${w.custodian ? " · records custodian" : ""} · ${w.direct.length} direct question${w.direct.length === 1 ? "" : "s"}${w.transcript ? " · transcript added" : ""}</summary>
         <div class="wd-fields">
           <label class="wd-check"><input type="checkbox" data-wd="custodian"${w.custodian ? " checked" : ""}> Records custodian</label>
-          <label>Officer (court reporter) <input class="field-input" data-wd="officer" value="${wdEsc(w.officer)}"></label>
-          ${w.custodian ? `<label>Business <input class="field-input" data-wd="organization" value="${wdEsc(w.organization)}"></label>
-          <label>Records <input class="field-input" data-wd="records" value="${wdEsc(w.records)}"></label>` : ""}
-          <label>Notice served on <input class="field-input" type="date" data-wd="servedOn" value="${wdEsc(w.servedOn)}"></label>
-          <label>Cross questions served on <input class="field-input" type="date" data-wd="crossOn" value="${wdEsc(w.crossOn)}"></label>
-          <label>Redirect served on <input class="field-input" type="date" data-wd="redirectOn" value="${wdEsc(w.redirectOn)}"></label>
-          <label>Answers received <input class="field-input" type="date" data-wd="answeredOn" value="${wdEsc(w.answeredOn)}"></label>
+          <label>Officer (court reporter) <input class="field-input" data-wd="officer" value="${esc(w.officer)}"></label>
+          ${w.custodian ? `<label>Business <input class="field-input" data-wd="organization" value="${esc(w.organization)}"></label>
+          <label>Records <input class="field-input" data-wd="records" value="${esc(w.records)}"></label>` : ""}
+          <label>Notice served on <input class="field-input" type="date" data-wd="servedOn" value="${esc(w.servedOn)}"></label>
+          <label>Cross questions served on <input class="field-input" type="date" data-wd="crossOn" value="${esc(w.crossOn)}"></label>
+          <label>Redirect served on <input class="field-input" type="date" data-wd="redirectOn" value="${esc(w.redirectOn)}"></label>
+          <label>Answers received <input class="field-input" type="date" data-wd="answeredOn" value="${esc(w.answeredOn)}"></label>
         </div>
-        ${sch.cross || sch.redirect || sch.recross ? `<p class="wd-dates">${[sch.cross && `Cross by ${fmt(sch.cross)}`, sch.redirect && `redirect by ${fmt(sch.redirect)}`, sch.recross && `recross by ${fmt(sch.recross)}`].filter(Boolean).map(wdEsc).join(" · ")}</p>` : ""}
-        ${WrittenDepo.ROUNDS.map(r => `<label>${WrittenDepo.ROUND_LABEL[r]} questions, one a line <textarea class="field-input" rows="${r === "direct" ? 6 : 2}" data-wd="${r}">${wdEsc((w[r] || []).join("\n"))}</textarea></label>`).join("")}
+        ${sch.cross || sch.redirect || sch.recross ? `<p class="wd-dates">${[sch.cross && `Cross by ${fmt(sch.cross)}`, sch.redirect && `redirect by ${fmt(sch.redirect)}`, sch.recross && `recross by ${fmt(sch.recross)}`].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
+        ${WrittenDepo.ROUNDS.map(r => `<label>${WrittenDepo.ROUND_LABEL[r]} questions, one a line <textarea class="field-input" rows="${r === "direct" ? 6 : 2}" data-wd="${r}">${esc((w[r] || []).join("\n"))}</textarea></label>`).join("")}
         <div class="wd-actions">
-          <label class="wd-pick">Exhibits for the witness to identify (optional) <select class="field-input" data-wd-exhibits multiple size="3">${exhibits.map(ex => `<option value="${wdEsc(ex.id)}">${wdEsc(ex.id)}${ex.name && ex.name !== ex.id ? ` · ${wdEsc(ex.name)}` : ""}</option>`).join("")}</select></label>
+          <label class="wd-pick">Exhibits for the witness to identify (optional) <select class="field-input" data-wd-exhibits multiple size="3">${exhibits.map(ex => `<option value="${esc(ex.id)}">${esc(ex.id)}${ex.name && ex.name !== ex.id ? ` · ${esc(ex.name)}` : ""}</option>`).join("")}</select></label>
           <button type="button" class="btn btn-sm" data-wd-fill>Suggest direct questions</button>
           <button type="button" class="btn btn-sm btn-primary" data-wd-notice>Draft notice</button>
         </div>
-        ${WrittenDepo.missing(w, { law }).map(m => `<p class="field-hint wd-missing">${wdEsc(m)}</p>`).join("")}
+        ${WrittenDepo.missing(w, { law }).map(m => `<p class="field-hint wd-missing">${esc(m)}</p>`).join("")}
         ${qs.length ? `<details class="wd-answers"${w.answeredOn ? " open" : ""}><summary>Answers</summary>
-          ${qs.map((q, i) => `<label><span class="muted">${wdEsc(WrittenDepo.ROUND_LABEL[q.round])} ${q.n}.</span> ${wdEsc(q.text)}<textarea class="field-input" rows="2" data-wd-answer="${i}">${wdEsc((w.answers || [])[i] || "")}</textarea></label>`).join("")}
+          ${qs.map((q, i) => `<label><span class="muted">${esc(WrittenDepo.ROUND_LABEL[q.round])} ${q.n}.</span> ${esc(q.text)}<textarea class="field-input" rows="2" data-wd-answer="${i}">${esc((w.answers || [])[i] || "")}</textarea></label>`).join("")}
           <div class="wd-actions"><button type="button" class="btn btn-sm" data-wd-transcript>${w.transcript ? "Update the transcript" : "Add as a transcript"}</button></div></details>` : ""}
       </details></li>`;
     }).join("") || `<li class="muted">None yet.</li>`}</ul>

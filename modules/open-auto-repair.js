@@ -1,6 +1,5 @@
 // Function Module: Auto repair shop dispute (#912). The estimate, each charge and who approved it, contacts with the shop,
 // the rules that often apply and drafts. Logic in auto-repair.js.
-window.arpEsc = function arpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the dispute letter ("dispute"), the request for records and old parts ("parts") or the complaint summary ("complaint") */
 window.draftAutoRepairDoc = function draftAutoRepairDoc(which = "dispute") {
@@ -16,7 +15,7 @@ window.draftAutoRepairDoc = function draftAutoRepairDoc(which = "dispute") {
 };
 
 window.renderAutoRepair = function renderAutoRepair(wrap) {
-  const A = AutoRepair, e = arpEsc, t = A.read(caseData), s = A.totals(caseData), d = A.dates(caseData), has = k => t.problems.includes(k);
+  const A = AutoRepair, e = esc, t = A.read(caseData), s = A.totals(caseData), d = A.dates(caseData), has = k => t.problems.includes(k);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-arp="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k])}"></label>`;
   const box = (k, label) => `<label class="arp-check"><input type="checkbox" data-arp="${k}"${t[k] ? " checked" : ""}> ${label}</label>`;
   wrap.innerHTML = `

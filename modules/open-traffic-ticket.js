@@ -1,6 +1,5 @@
 // Function Module: Traffic ticket (#854). The citation, the court date, the choices, how the speed was measured,
 // evidence of the scene, a missed date, the license, and drafts. Logic in traffic-ticket.js.
-window.trfEsc = function trfEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the not-guilty plea ("plea"), the records request ("records"), the motion to reset ("reset") or the trial outline ("outline") */
 window.draftTrafficDoc = function draftTrafficDoc(which = "plea") {
@@ -17,7 +16,7 @@ window.draftTrafficDoc = function draftTrafficDoc(which = "plea") {
 };
 
 window.renderTrafficTicket = function renderTrafficTicket(wrap) {
-  const T = TrafficTicket, e = trfEsc, t = T.read(caseData);
+  const T = TrafficTicket, e = esc, t = T.read(caseData);
   const val = k => (k === "fine" ? (t.fine ? (t.fine / 100).toFixed(2) : "") : ["points", "speed", "limit"].includes(k) ? (t[k] || "") : t[k]);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-trf="${k}" value="${e(val(k))}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-trf="${k}"><option value="">—</option>${Object.entries(map).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}</select></label>`;

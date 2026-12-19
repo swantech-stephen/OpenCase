@@ -1,6 +1,5 @@
 // Function Module: Solar panel or home energy contract problems (#992). The contract, problems, monthly bills, the
 // demand, documents (exhibits) and drafts. Logic in solar-contract.js.
-window.slrEsc = function slrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a cancellation ("cancel"), a demand to fix or unwind ("demand") or a lender dispute ("lender") */
 window.draftSolarContractDoc = function draftSolarContractDoc(which = "demand") {
@@ -30,7 +29,7 @@ window.addSolarContractDocs = async function addSolarContractDocs(files) {
 };
 
 window.renderSolarContract = function renderSolarContract(wrap) {
-  const S = SolarContract, e = slrEsc, t = S.read(caseData), A = S.analysis(caseData);
+  const S = SolarContract, e = esc, t = S.read(caseData), A = S.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-slr="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-slr="${k}" value="${$(t[k])}"></label>`;

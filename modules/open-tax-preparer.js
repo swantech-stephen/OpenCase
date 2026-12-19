@@ -1,6 +1,5 @@
 // Function Module: Tax preparer errors or fraud (#1033). The preparer, returns, notices, documents (exhibits) and
 // drafts. Logic in tax-preparer.js.
-window.tprEsc = function tprEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a demand to the preparer ("demand"), an IRS complaint cover note ("irs") or a state complaint ("state") */
 window.draftTaxPreparerDoc = function draftTaxPreparerDoc(which = "demand") {
@@ -29,7 +28,7 @@ window.addTaxPreparerDocs = async function addTaxPreparerDocs(files) {
 };
 
 window.renderTaxPreparer = function renderTaxPreparer(wrap) {
-  const T = TaxPreparer, e = tprEsc, t = T.read(caseData), A = T.analysis(caseData);
+  const T = TaxPreparer, e = esc, t = T.read(caseData), A = T.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const cash = c => (c ? (c / 100).toFixed(2) : "");
   const flag = (on, s) => (on ? ` <em class="tpr-near">${s}</em>` : "");

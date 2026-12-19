@@ -1,6 +1,5 @@
 // Function Module: Federal court: removal or remand (#658). Case → Federal court: whether the case could be
 // removed, the 30-day dates, the remand checklist and draft, and switching the case's court after removal.
-window.rmEsc = function rmEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rmPicked = null;
 
 /** Drafts the motion to remand and the proposed order; returns { title } or { error } */
@@ -24,9 +23,9 @@ window.renderRemoval = function renderRemoval(wrap) {
   if (!r.forumState && info.jurisdiction && info.jurisdiction !== "US") r.forumState = String(info.jurisdiction).toUpperCase();
   const grounds = Removal.remandGrounds(caseData);
   if (!rmPicked) rmPicked = new Set(grounds.map(g => g.id));
-  const field = (k, label, type = "text", val = r[k], extra = "") => `<label>${label} <input class="field-input" type="${type}" data-rm="${k}" value="${rmEsc(val == null ? "" : val)}"${extra}></label>`;
+  const field = (k, label, type = "text", val = r[k], extra = "") => `<label>${label} <input class="field-input" type="${type}" data-rm="${k}" value="${esc(val == null ? "" : val)}"${extra}></label>`;
   wrap.innerHTML = `
-    <p class="field-hint">A case filed in state court can be moved (removed) to federal court if it could have been filed there, within 30 days of service (${rmEsc(Removal.LAW.time)}). A removed case can be sent back (remanded) (${rmEsc(Removal.LAW.remand)}).</p>
+    <p class="field-hint">A case filed in state court can be moved (removed) to federal court if it could have been filed there, within 30 days of service (${esc(Removal.LAW.time)}). A removed case can be sent back (remanded) (${esc(Removal.LAW.remand)}).</p>
     <div class="rm-fields">
       ${field("forumState", "State where it was filed")}
       ${field("servedOn", "Defendant served on", "date")}
@@ -39,18 +38,18 @@ window.renderRemoval = function renderRemoval(wrap) {
         <option value=""${r.consented == null ? " selected" : ""}>Not known</option><option value="true"${r.consented === true ? " selected" : ""}>Yes</option><option value="false"${r.consented === false ? " selected" : ""}>No</option></select></label>
     </div>
     <section class="rm-assess"><h4>${a.removable ? "Looks removable" : "Doesn't look removable"}</h4>
-      <ul>${a.notes.map(n => `<li>${rmEsc(n)}</li>`).join("")}</ul>
-      ${r.servedOn && !r.removedOn ? `<p class="rm-date">Last day to remove: <strong>${rmEsc(fmt(Removal.removeBy(caseData)))}</strong></p>` : ""}
+      <ul>${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+      ${r.servedOn && !r.removedOn ? `<p class="rm-date">Last day to remove: <strong>${esc(fmt(Removal.removeBy(caseData)))}</strong></p>` : ""}
     </section>
     ${r.removedOn ? `<section class="rm-remand"><h4>Motion to remand</h4>
-      <p class="rm-date">Due for procedural defects: <strong>${rmEsc(fmt(Removal.remandBy(caseData)))}</strong>. Lack of jurisdiction can be raised any time before final judgment.</p>
-      ${grounds.length ? grounds.map(g => `<label class="rm-ground"><input type="checkbox" data-rm-ground="${g.id}"${rmPicked.has(g.id) ? " checked" : ""}> <strong>${rmEsc(g.label)}</strong> <span class="muted">${rmEsc(g.why)}</span></label>`).join("") : `<p class="muted">No grounds found from what's entered. You can still draft the motion and state your own.</p>`}
+      <p class="rm-date">Due for procedural defects: <strong>${esc(fmt(Removal.remandBy(caseData)))}</strong>. Lack of jurisdiction can be raised any time before final judgment.</p>
+      ${grounds.length ? grounds.map(g => `<label class="rm-ground"><input type="checkbox" data-rm-ground="${g.id}"${rmPicked.has(g.id) ? " checked" : ""}> <strong>${esc(g.label)}</strong> <span class="muted">${esc(g.why)}</span></label>`).join("") : `<p class="muted">No grounds found from what's entered. You can still draft the motion and state your own.</p>`}
       <div class="rm-actions"><button type="button" class="btn btn-primary" data-rm-draft>Draft motion to remand and order</button></div>
     </section>` : ""}
-    ${Removal.missing(caseData).map(m => `<p class="field-hint rm-missing">${rmEsc(m)}</p>`).join("")}
+    ${Removal.missing(caseData).map(m => `<p class="field-hint rm-missing">${esc(m)}</p>`).join("")}
     <div class="rm-actions">
       ${info.jurisdiction === "US" ? (r.stateCourt ? `<button type="button" class="btn" data-rm-back>Case was remanded: switch back to the state court</button>` : "")
-        : `<label>Federal district <input class="field-input" data-rm-district value="${rmEsc(r.federalDistrict || "")}" placeholder="Northern District of Georgia"></label><button type="button" class="btn" data-rm-federal>Case was removed: switch to federal court</button>`}
+        : `<label>Federal district <input class="field-input" data-rm-district value="${esc(r.federalDistrict || "")}" placeholder="Northern District of Georgia"></label><button type="button" class="btn" data-rm-federal>Case was removed: switch to federal court</button>`}
     </div>
     <p class="field-hint">Switching changes the court in captions and the rules used for deadlines. Check your court's rules; this is information, not legal advice.</p>`;
 };

@@ -1,7 +1,7 @@
 // Subpoenas to people outside the case (issue #319): the window that drafts each subpoena from the record, records its
 // service and the notice to the other parties, keeps objections, and files what comes back as tagged evidence.
 // The logic is in subpoenas.js.
-const spEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const spToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 /** Adds or edits a subpoena */
@@ -57,7 +57,7 @@ window.printSubpoenaDraft = function printSubpoenaDraft(id) {
   const w = window.open("", "_blank");
   if (!w) return notify("Allow pop-ups to print the draft subpoena.", "error");
   const requester = caseData.caseInfo?.counselName || (PartySide.ourSide(caseData.partyRole) === "DEFENDANT" ? caseData.caseInfo?.defendant : caseData.caseInfo?.plaintiff) || "";
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Subpoena ${spEsc(s.id)}</title><style>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Subpoena ${esc(s.id)}</title><style>
     body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.6; margin: 1in; color: #111; }
     h1 { text-align: center; font-size: 14pt; text-transform: uppercase; } .sp-caption { text-align: center; } .sp-sign { margin-top: 36pt; }
     .sp-note { font-family: system-ui, sans-serif; font-size: 9pt; color: #555; border-top: 1px solid #ccc; padding-top: 6pt; }
@@ -70,19 +70,19 @@ window.openSubpoenas = async function openSubpoenas() {
   const wrap = document.createElement("div");
   wrap.className = "sp";
   let editing = null;
-  const form = s => `<div class="sp-form" role="group" aria-label="${s ? `Edit ${spEsc(s.id)}` : "New subpoena"}">
+  const form = s => `<div class="sp-form" role="group" aria-label="${s ? `Edit ${esc(s.id)}` : "New subpoena"}">
       <div class="sp-row">
-        <label>Who it's for <input class="field-input" name="recipient" value="${spEsc(s?.recipient || "")}" placeholder="Bank, phone company, employer, witness…"></label>
+        <label>Who it's for <input class="field-input" name="recipient" value="${esc(s?.recipient || "")}" placeholder="Bank, phone company, employer, witness…"></label>
         <label>What it asks for <select class="field-input" name="kind">${Object.entries(Subpoenas.KINDS).map(([k, v]) => `<option value="${k}"${(s?.kind || "documents") === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       </div>
-      <label>Their address <input class="field-input" name="address" value="${spEsc(s?.address || "")}"></label>
-      <label>Documents to produce, one per line <textarea class="field-input" name="items" rows="4">${spEsc((s?.items || []).join("\n"))}</textarea></label>
+      <label>Their address <input class="field-input" name="address" value="${esc(s?.address || "")}"></label>
+      <label>Documents to produce, one per line <textarea class="field-input" name="items" rows="4">${esc((s?.items || []).join("\n"))}</textarea></label>
       <div class="sp-row">
-        <label>Respond by <input class="field-input" type="date" name="dueOn" value="${spEsc(s?.dueOn || "")}"></label>
-        <label>Place <input class="field-input" name="place" value="${spEsc(s?.place || "")}"></label>
-        <label>Issued on <input class="field-input" type="date" name="issuedOn" value="${spEsc(s?.issuedOn || "")}"></label>
+        <label>Respond by <input class="field-input" type="date" name="dueOn" value="${esc(s?.dueOn || "")}"></label>
+        <label>Place <input class="field-input" name="place" value="${esc(s?.place || "")}"></label>
+        <label>Issued on <input class="field-input" type="date" name="issuedOn" value="${esc(s?.issuedOn || "")}"></label>
       </div>
-      ${s ? `<label>Objections or response <textarea class="field-input" name="objections" rows="2">${spEsc(s.objections || "")}</textarea></label>` : ""}
+      ${s ? `<label>Objections or response <textarea class="field-input" name="objections" rows="2">${esc(s.objections || "")}</textarea></label>` : ""}
       <div class="sp-actions"><button type="button" class="btn btn-primary sp-save">${s ? "Save changes" : "Add subpoena"}</button>${s ? `<button type="button" class="btn sp-cancel">Cancel</button>` : ""}</div>
     </div>`;
   const draw = () => {
@@ -92,9 +92,9 @@ window.openSubpoenas = async function openSubpoenas() {
       <ol class="sp-list">${list.map(s => {
         if (editing === s.id) return `<li class="sp-entry">${form(s)}</li>`;
         const st = Subpoenas.status(caseData, s, spToday());
-        return `<li class="sp-entry" data-id="${spEsc(s.id)}">
-          <div class="sp-head"><strong>${spEsc(s.id)}</strong> ${spEsc(s.recipient)} <span class="sp-badge sp-${st.state}">${spEsc(st.text)}</span></div>
-          <p class="sp-meta">${spEsc(Subpoenas.KINDS[s.kind])}${s.items.length ? ` · ${s.items.length} item${s.items.length === 1 ? "" : "s"}` : ""}${s.dueOn ? ` · due ${spEsc(s.dueOn)}` : ""} · notice ${s.noticeId ? "logged" : "not logged"}${s.produced?.length ? ` · ${s.produced.map(u => spEsc(journalExhibitLabel(u) || "(removed)")).join(", ")}` : ""}</p>
+        return `<li class="sp-entry" data-id="${esc(s.id)}">
+          <div class="sp-head"><strong>${esc(s.id)}</strong> ${esc(s.recipient)} <span class="sp-badge sp-${st.state}">${esc(st.text)}</span></div>
+          <p class="sp-meta">${esc(Subpoenas.KINDS[s.kind])}${s.items.length ? ` · ${s.items.length} item${s.items.length === 1 ? "" : "s"}` : ""}${s.dueOn ? ` · due ${esc(s.dueOn)}` : ""} · notice ${s.noticeId ? "logged" : "not logged"}${s.produced?.length ? ` · ${s.produced.map(u => esc(journalExhibitLabel(u) || "(removed)")).join(", ")}` : ""}</p>
           <div class="sp-actions">
             <button type="button" class="btn btn-sm sp-edit">Edit</button>
             <button type="button" class="btn btn-sm sp-draft">Draft</button>
@@ -106,9 +106,9 @@ window.openSubpoenas = async function openSubpoenas() {
             <button type="button" class="btn btn-sm sp-close">${s.closed ? "Reopen" : "Close"}</button>
           </div>
           ${medicalRecordsPanelHtml(s)}
-          <div class="sp-serve-form" hidden role="group" aria-label="Service of ${spEsc(s.id)}">
-            <label>Date served <input class="field-input" type="date" name="on" value="${spEsc(spToday())}"></label>
-            <label>How <select class="field-input" name="method">${ServiceLog.METHODS.map(m => `<option value="${m.id}">${spEsc(m.label)}</option>`).join("")}</select></label>
+          <div class="sp-serve-form" hidden role="group" aria-label="Service of ${esc(s.id)}">
+            <label>Date served <input class="field-input" type="date" name="on" value="${esc(spToday())}"></label>
+            <label>How <select class="field-input" name="method">${ServiceLog.METHODS.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join("")}</select></label>
             <label>Served by <input class="field-input" name="by"></label>
             <button type="button" class="btn btn-primary btn-sm sp-serve-save">Save service</button>
           </div>

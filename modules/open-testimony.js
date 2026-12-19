@@ -4,7 +4,7 @@
 // notes the person keeps (the agent proposes them with remember; they are never kept on their own). The AI reads
 // both before it asks anything. Logic is in testimony.js; the agent tools are agent-tool-testimony.js.
 
-const tsEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const tsDay = at => (at ? new Date(at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
 
 var testimonyUI = { box: null, query: "", editing: null, editingNote: null };
@@ -23,7 +23,7 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
   wrap.innerHTML = `
     <p class="field-hint">Everything you've told OpenCase about what happened, in your own words and dated, so you never have to say it twice or lose track of it. The AI reads this before it asks you anything.</p>
     <div class="ts-bar">
-      <input type="search" class="field-input ts-search" placeholder="Find a name, date or event" aria-label="Find in my statements" value="${tsEsc(q)}">
+      <input type="search" class="field-input ts-search" placeholder="Find a name, date or event" aria-label="Find in my statements" value="${esc(q)}">
       <button type="button" class="btn ts-copy">Copy all</button>
       <button type="button" class="btn ts-download">Download</button>
     </div>
@@ -35,14 +35,14 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
     </details>
     <h3 class="ts-heading">Statements <span class="ts-count">${q ? `${statements.length} of ${total.statements}` : total.statements}</span></h3>
     <ol class="ts-list">${statements.map(s => testimonyUI.editing === s.id ? `
-      <li class="ts-item" data-id="${tsEsc(s.id)}">
-        <textarea class="field-input ts-edit-text" rows="5" aria-label="Edit statement">${tsEsc(s.text)}</textarea>
+      <li class="ts-item" data-id="${esc(s.id)}">
+        <textarea class="field-input ts-edit-text" rows="5" aria-label="Edit statement">${esc(s.text)}</textarea>
         <div class="ts-actions"><button type="button" class="btn btn-sm btn-primary ts-save">Save</button><button type="button" class="btn btn-sm ts-cancel">Cancel</button></div>
       </li>` : `
-      <li class="ts-item" data-id="${tsEsc(s.id)}">
-        <div class="ts-meta"><span>${tsEsc(tsDay(s.at))}</span><span class="ts-source ts-source-${tsEsc(s.source)}">${tsEsc(Testimony.SOURCES[s.source] || s.source)}</span>${s.edited ? `<span>edited</span>` : ""}</div>
-        ${s.question ? `<p class="ts-question">Asked: ${tsEsc(s.question)}</p>` : ""}
-        <p class="ts-text">${tsEsc(s.text).replace(/\n/g, "<br>")}</p>
+      <li class="ts-item" data-id="${esc(s.id)}">
+        <div class="ts-meta"><span>${esc(tsDay(s.at))}</span><span class="ts-source ts-source-${esc(s.source)}">${esc(Testimony.SOURCES[s.source] || s.source)}</span>${s.edited ? `<span>edited</span>` : ""}</div>
+        ${s.question ? `<p class="ts-question">Asked: ${esc(s.question)}</p>` : ""}
+        <p class="ts-text">${esc(s.text).replace(/\n/g, "<br>")}</p>
         <div class="ts-actions">${s.source === "interview"
           ? `<button type="button" class="btn btn-sm ts-interview">Open the interview</button>`
           : `<button type="button" class="btn btn-sm ts-edit">Edit</button><button type="button" class="btn btn-sm ts-remove">Remove</button>`}</div>
@@ -50,10 +50,10 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
     <h3 class="ts-heading">Case memory <span class="ts-count">${total.notes}</span></h3>
     <p class="field-hint">Short notes the AI keeps in mind in every chat. It can suggest one; you decide.</p>
     <ul class="ts-notes">${notes.map(n => testimonyUI.editingNote === n.id ? `
-      <li class="ts-note" data-note="${tsEsc(n.id)}"><input class="field-input ts-note-edit" maxlength="${Testimony.MAX_NOTE}" value="${tsEsc(n.text)}" aria-label="Edit note">
+      <li class="ts-note" data-note="${esc(n.id)}"><input class="field-input ts-note-edit" maxlength="${Testimony.MAX_NOTE}" value="${esc(n.text)}" aria-label="Edit note">
         <button type="button" class="btn btn-sm btn-primary ts-note-save">Save</button><button type="button" class="btn btn-sm ts-note-cancel">Cancel</button></li>` : `
-      <li class="ts-note${n.status === "pending" ? " is-pending" : ""}" data-note="${tsEsc(n.id)}">
-        <span class="ts-note-text">${tsEsc(n.text)}${n.source ? ` <span class="ts-note-source">(${tsEsc(n.source)})</span>` : ""}</span>
+      <li class="ts-note${n.status === "pending" ? " is-pending" : ""}" data-note="${esc(n.id)}">
+        <span class="ts-note-text">${esc(n.text)}${n.source ? ` <span class="ts-note-source">(${esc(n.source)})</span>` : ""}</span>
         ${n.status === "pending"
           ? `<span class="ts-note-ask">Suggested by the AI</span><button type="button" class="btn btn-sm btn-primary ts-note-keep">Keep</button><button type="button" class="btn btn-sm ts-note-dismiss">Dismiss</button>`
           : `<button type="button" class="btn btn-sm ts-note-change">Edit</button><button type="button" class="btn btn-sm ts-note-remove">Remove</button>`}

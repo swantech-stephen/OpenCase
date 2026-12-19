@@ -1,6 +1,5 @@
 // Function Module: Homeowners or renters insurance claim (#1030). The policy, the claim, the contents inventory,
 // documents (exhibits) and drafts. Logic in property-claim.js.
-window.prcEsc = function prcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a proof of loss cover letter ("proof"), a claim file request ("file"), an appraisal demand ("appraisal") or an insurance department complaint ("complaint") */
 window.draftPropertyClaimDoc = function draftPropertyClaimDoc(which = "proof") {
@@ -30,7 +29,7 @@ window.addPropertyClaimDocs = async function addPropertyClaimDocs(files) {
 };
 
 window.renderPropertyClaim = function renderPropertyClaim(wrap) {
-  const P = PropertyClaim, e = prcEsc, t = P.read(caseData), A = P.analysis(caseData);
+  const P = PropertyClaim, e = esc, t = P.read(caseData), A = P.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const cents = c => (c ? (c / 100).toFixed(2) : "");
   const inp = (k, l, type = "text", val = t[k]) => `<label class="prc-mini">${l}<input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-prc="${k}" value="${e(val || "")}"></label>`;

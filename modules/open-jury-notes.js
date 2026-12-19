@@ -1,6 +1,5 @@
 // Function Module: Notes from the jury (#739). Trial → Notes from the jury: log each note word for word, our proposed
 // answer with suggestions, the court's answer and our objection, a script, and a filing for the record.
-window.jnEsc = function jnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.jnOpts = function jnOpts() { const ctx = getDocumentContext(); return { party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" }; };
 
 window.draftJuryNotes = function draftJuryNotes() {
@@ -13,7 +12,7 @@ window.draftJuryNotes = function draftJuryNotes() {
 };
 
 window.renderJuryNotes = function renderJuryNotes(wrap) {
-  const J = JuryNotes, e = jnEsc, notes = J.state(caseData);
+  const J = JuryNotes, e = esc, notes = J.state(caseData);
   const opts = (map, cur) => Object.entries(map).map(([k, t]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(t)}</option>`).join("");
   wrap.innerHTML = `
     <p class="field-hint">When the jury sends a note, copy it word for word. Propose an answer, record the court's answer, and object on the record before it goes to the jury if you disagree.</p>

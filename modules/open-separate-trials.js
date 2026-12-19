@@ -1,6 +1,5 @@
 // Function Module: Separate trials (#753). Before trial → Split the trial into phases: pick how to split it, assign the
 // claims and witnesses to each phase, give the reasons, and draft the motion.
-window.stEsc = function stEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.stOpts = function stOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 
 window.draftSeparateTrials = function draftSeparateTrials() {
@@ -13,7 +12,7 @@ window.draftSeparateTrials = function draftSeparateTrials() {
 };
 
 window.renderSeparateTrials = function renderSeparateTrials(wrap) {
-  const S = SeparateTrials, e = stEsc, o = stOpts(), st = S.state(caseData);
+  const S = SeparateTrials, e = esc, o = stOpts(), st = S.state(caseData);
   const counts = (caseData.counts || []).filter(x => x && x.id), people = (caseData.people || []).filter(p => p && p.id && !p.proposed && /witness|expert|party/i.test(p.role || ""));
   const box = (ph, kind, id, label) => `<label class="st-box"><input type="checkbox" data-st-toggle="${kind}" value="${e(id)}"${ph[kind].includes(id) ? " checked" : ""}> ${e(label)}</label>`;
   wrap.innerHTML = `

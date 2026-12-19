@@ -1,7 +1,6 @@
 // Function Module: Challenge their expert (#728). Pick one of their experts from Experts, mark each factor courts weigh
 // as weak or fine with a note and a record cite, choose exclude or limit (and which opinions), enter the deadline from
 // the scheduling order, then draft the motion and a proposed order.
-window.ecEsc = function ecEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ecOpts = function ecOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
@@ -22,7 +21,7 @@ window.draftExpertChallenge = function draftExpertChallenge(id) {
 };
 
 window.renderExpertChallenge = function renderExpertChallenge(wrap) {
-  const E = ExpertChallenge, e = ecEsc, o = ecOpts(), all = E.state(caseData), theirs = E.theirExperts(caseData);
+  const E = ExpertChallenge, e = esc, o = ecOpts(), all = E.state(caseData), theirs = E.theirExperts(caseData);
   if (!all.some(c => c.id === ecCurrent)) ecCurrent = all.length ? all[all.length - 1].id : null;
   const c = ecCurrent ? E.find(caseData, ecCurrent) : null;
   const x = c && Experts.list(caseData).find(z => z.id === c.expertId);

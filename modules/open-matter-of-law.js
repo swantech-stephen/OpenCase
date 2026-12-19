@@ -1,7 +1,6 @@
 // Function Module: Judgment as a matter of law (#734). Trial → Judgment as a matter of law: grounds suggested from
 // the proof chart, when each was raised in court, a script to say it, the written motion, and after the verdict the
 // renewed motion limited to the grounds raised, with its deadline.
-window.jmEsc = function jmEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.jmOpts = function jmOpts() {
   const ctx = getDocumentContext(), them = String(PartySide.theirSide(caseData.partyRole)).toLowerCase();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]", other: them[0].toUpperCase() + them.slice(1) };
@@ -17,7 +16,7 @@ window.draftMatterOfLaw = function draftMatterOfLaw(renewed) {
 };
 
 window.renderMatterOfLaw = function renderMatterOfLaw(wrap) {
-  const M = MatterOfLaw, e = jmEsc, o = jmOpts(), N = M.names(o.law), v = M.state(caseData), sug = M.suggestions(caseData), by = M.renewBy(caseData, o);
+  const M = MatterOfLaw, e = esc, o = jmOpts(), N = M.names(o.law), v = M.state(caseData), sug = M.suggestions(caseData), by = M.renewBy(caseData, o);
   wrap.innerHTML = `
     <p class="field-hint">If the other side hasn't proved an element, you can ask the judge to decide it without the jury: the ${e(N.first)} (${e(N.firstRule)}), when they rest and again at the close of the evidence. After the verdict you can renew it, but only on the grounds you raised before the jury got the case.</p>
     ${sug.length ? `<h4>Suggested from the proof chart</h4><ul class="jm-sug">${sug.map((s, i) => `<li><span class="jm-chip jm-${e(s.strength)}">${s.strength === "strong" ? "Strong" : "Weak"}</span><span>${e(s.text)}<span class="field-hint">${e(s.note)}</span></span><button type="button" class="btn btn-small" data-jm-use="${i}">Add</button></li>`).join("")}</ul>` : ""}

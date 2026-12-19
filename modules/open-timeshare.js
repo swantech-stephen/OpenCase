@@ -1,6 +1,5 @@
 // Function Module: Getting out of a timeshare (#968). The contract and fees, sales promises, requests to the resort,
 // an exit company, documents (exhibits) and drafts. Logic in timeshare.js.
-window.tmsEsc = function tmsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a deed-back request ("deedback"), an attorney general complaint ("complaint") or an exit company refund letter ("exit") */
 window.draftTimeshareDoc = function draftTimeshareDoc(which = "deedback") {
@@ -30,7 +29,7 @@ window.addTimeshareDocs = async function addTimeshareDocs(files, promiseId = "")
 };
 
 window.renderTimeshare = function renderTimeshare(wrap) {
-  const T = Timeshare, e = tmsEsc, t = T.read(caseData), A = T.analysis(caseData);
+  const T = Timeshare, e = esc, t = T.read(caseData), A = T.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const lab = u => e(journalExhibitLabel?.(u) || "(removed)");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-tms="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;

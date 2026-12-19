@@ -1,6 +1,5 @@
 // Function Module: Life insurance claim (#962). The policy, the claim, each letter and document (exhibits), the
 // appeal date and drafts. Logic in life-insurance.js.
-window.lfiEsc = function lfiEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a request for the claim file ("file"), an appeal ("appeal") or a state insurance department complaint ("complaint") */
 window.draftLifeInsuranceDoc = function draftLifeInsuranceDoc(which = "file") {
@@ -31,7 +30,7 @@ window.addLifeInsuranceDocs = async function addLifeInsuranceDocs(files) {
 };
 
 window.renderLifeInsurance = function renderLifeInsurance(wrap) {
-  const L = LifeInsurance, e = lfiEsc, t = L.read(caseData), A = L.analysis(caseData);
+  const L = LifeInsurance, e = esc, t = L.read(caseData), A = L.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-lfi="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-lfi="${k}" value="${$(t[k])}"></label>`;

@@ -1,7 +1,6 @@
 // Function Module: Rule 12 defenses (#713). Case → Motion to dismiss (Rule 12): for the side raising defenses, the
 // seven defenses with a plain question each and which are waived if left out; for the side answering a motion to
 // dismiss, each argument with a response or "amend instead", and the 21-day window to amend.
-window.r12Esc = function r12Esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.r12Opts = function r12Opts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Defendant" };
@@ -20,7 +19,7 @@ window.draftRule12 = function draftRule12() {
 };
 
 window.renderRule12 = function renderRule12(wrap) {
-  const R = Rule12, v = R.state(caseData), o = r12Opts(), e = r12Esc;
+  const R = Rule12, v = R.state(caseData), o = r12Opts(), e = esc;
   const sel = (attr, opts, val, label) => `<select class="field-input" ${attr} aria-label="${e(label)}">${Object.entries(opts).map(([k, d]) => `<option value="${k}"${val === k ? " selected" : ""}>${e(d)}</option>`).join("")}</select>`;
   const due = R.amendDue(caseData, o);
   const moving = `

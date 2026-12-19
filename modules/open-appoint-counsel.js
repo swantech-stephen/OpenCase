@@ -1,6 +1,5 @@
 // Function Module: Ask the court to appoint a lawyer (#710). Case → Ask for a volunteer lawyer: what makes the case
 // hard to handle alone, who was contacted and their answer, places to try first, and the drafted motion.
-window.acEsc = function acEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.acOpts = function acOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
@@ -16,17 +15,17 @@ window.draftCounselMotion = function draftCounselMotion() {
 
 window.renderAppointCounsel = function renderAppointCounsel(wrap) {
   const A = AppointCounsel, v = A.state(caseData), o = acOpts();
-  const sel = (attr, opts, val, label) => `<select class="field-input" ${attr} aria-label="${acEsc(label)}">${Object.entries(opts).map(([k, d]) => `<option value="${k}"${val === k ? " selected" : ""}>${acEsc(d)}</option>`).join("")}</select>`;
+  const sel = (attr, opts, val, label) => `<select class="field-input" ${attr} aria-label="${esc(label)}">${Object.entries(opts).map(([k, d]) => `<option value="${k}"${val === k ? " selected" : ""}>${esc(d)}</option>`).join("")}</select>`;
   wrap.innerHTML = `
     <p class="field-hint">There's usually no right to a lawyer in a civil case, but the court can ask a volunteer lawyer to take it. Courts weigh how hard the case is against your ability to handle it, and whether you tried to find a lawyer first.</p>
     <h4>Places to try first</h4>
-    <ul class="ac-places">${A.places(o.law).map(p => `<li>${acEsc(p)}</li>`).join("")}</ul>
+    <ul class="ac-places">${A.places(o.law).map(p => `<li>${esc(p)}</li>`).join("")}</ul>
     <h4>What makes the case hard to handle alone</h4>
-    <div class="ac-reasons">${Object.entries(A.REASONS).map(([k, d]) => `<label><input type="checkbox" data-ac-reason="${k}"${v.reasons.includes(k) ? " checked" : ""}> ${acEsc(d)}</label>`).join("")}</div>
-    <textarea class="field-input ac-details" data-ac="details" placeholder="In your own words: what you tried to do and couldn't" aria-label="Details">${acEsc(v.details)}</textarea>
+    <div class="ac-reasons">${Object.entries(A.REASONS).map(([k, d]) => `<label><input type="checkbox" data-ac-reason="${k}"${v.reasons.includes(k) ? " checked" : ""}> ${esc(d)}</label>`).join("")}</div>
+    <textarea class="field-input ac-details" data-ac="details" placeholder="In your own words: what you tried to do and couldn't" aria-label="Details">${esc(v.details)}</textarea>
     <h4>Lawyers and programs you contacted</h4>
-    <ul class="ac-contacts">${v.contacts.map((c, i) => `<li><span><strong>${acEsc(c.who)}</strong> · ${acEsc(A.KINDS[c.kind])}${c.on ? ` · ${acEsc(c.on)}` : ""}</span>
-      ${sel(`data-ac-answer="${i}"`, A.ANSWERS, c.answer, `Answer from ${c.who}`)}<button type="button" class="btn btn-small" data-ac-remove="${i}" aria-label="Remove ${acEsc(c.who)}">Remove</button></li>`).join("") || `<li class="field-hint">None yet.</li>`}</ul>
+    <ul class="ac-contacts">${v.contacts.map((c, i) => `<li><span><strong>${esc(c.who)}</strong> · ${esc(A.KINDS[c.kind])}${c.on ? ` · ${esc(c.on)}` : ""}</span>
+      ${sel(`data-ac-answer="${i}"`, A.ANSWERS, c.answer, `Answer from ${c.who}`)}<button type="button" class="btn btn-small" data-ac-remove="${i}" aria-label="Remove ${esc(c.who)}">Remove</button></li>`).join("") || `<li class="field-hint">None yet.</li>`}</ul>
     <div class="ac-add">
       <input class="field-input" data-ac-new="who" placeholder="Name of the lawyer or program" aria-label="Who you contacted">
       ${sel('data-ac-new="kind"', A.KINDS, "legalAid", "Kind")}
@@ -34,9 +33,9 @@ window.renderAppointCounsel = function renderAppointCounsel(wrap) {
       ${sel('data-ac-new="answer"', A.ANSWERS, "", "Their answer")}
       <button type="button" class="btn" data-ac-add>Add</button>
     </div>
-    <div class="ac-fields"><label>Motion filed on <input type="date" class="field-input" data-ac="filedOn" value="${acEsc(v.filedOn)}"></label>
+    <div class="ac-fields"><label>Motion filed on <input type="date" class="field-input" data-ac="filedOn" value="${esc(v.filedOn)}"></label>
       <label>Ruling ${sel('data-ac="outcome"', A.OUTCOMES, v.outcome, "Ruling")}</label></div>
-    ${A.warnings(caseData, o).map(t => `<p class="field-hint ac-warn">${acEsc(t)}</p>`).join("")}
+    ${A.warnings(caseData, o).map(t => `<p class="field-hint ac-warn">${esc(t)}</p>`).join("")}
     <div class="ac-actions"><button type="button" class="btn btn-primary" data-ac-draft>Draft the motion</button></div>`;
 };
 

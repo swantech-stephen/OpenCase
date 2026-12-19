@@ -1,6 +1,5 @@
 // Function Module: Hospital financial assistance (#1020). The hospital and its policy, household and income, bills,
 // collection steps, documents (exhibits) and drafts. Logic in hospital-aid.js.
-window.hfaEsc = function hfaEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the application cover letter ("application"), a request to pause collection ("pause") or an appeal ("appeal") */
 window.draftHospitalAidDoc = function draftHospitalAidDoc(which = "application") {
@@ -31,7 +30,7 @@ window.addHospitalAidDocs = async function addHospitalAidDocs(files) {
 };
 
 window.renderHospitalAid = function renderHospitalAid(wrap) {
-  const H = HospitalAid, e = hfaEsc, t = H.read(caseData), A = H.analysis(caseData);
+  const H = HospitalAid, e = esc, t = H.read(caseData), A = H.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const inp = (k, l, type = "text", val = t[k]) => `<label class="hfa-mini">${l}<input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-hfa="${k}" value="${e(val || "")}"></label>`;
   const flag = (on, s) => (on ? ` <em class="hfa-near">${s}</em>` : "");

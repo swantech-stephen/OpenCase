@@ -1,6 +1,5 @@
 // Function Module: Phone, internet or cable bill dispute (#1001). The promised price, bills, equipment, outages, calls,
 // documents (exhibits) and drafts. Logic in telecom-bill.js.
-window.telEsc = function telEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a dispute to the provider ("dispute"), an FCC or state commission complaint ("fcc") or a card dispute ("card") */
 window.draftTelecomBillDoc = function draftTelecomBillDoc(which = "dispute") {
@@ -30,7 +29,7 @@ window.addTelecomBillDocs = async function addTelecomBillDocs(files) {
 };
 
 window.renderTelecomBill = function renderTelecomBill(wrap) {
-  const T = TelecomBill, e = telEsc, t = T.read(caseData), A = T.analysis(caseData);
+  const T = TelecomBill, e = esc, t = T.read(caseData), A = T.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-tel="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-tel="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, l, map, blank) => `<label>${l} <select class="field-input" data-tel="${k}">${blank ? `<option value="">${e(blank)}</option>` : ""}${Object.entries(map).map(([v, x]) => `<option value="${v}"${v === t[k] ? " selected" : ""}>${e(x)}</option>`).join("")}</select></label>`;

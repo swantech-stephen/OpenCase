@@ -1,6 +1,5 @@
 // Function Module: Breaking a lease early (#961). The lease, the reason and proof (exhibits), notice and move-out
 // dates, rent at stake and drafts. Logic in lease-break.js.
-window.lbkEsc = function lbkEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the notice ("notice"), a move-out inspection request ("inspection") or the re-renting letter ("rerent") */
 window.draftLeaseBreakDoc = function draftLeaseBreakDoc(which = "notice") {
@@ -31,7 +30,7 @@ window.addLeaseBreakProof = async function addLeaseBreakProof(files) {
 };
 
 window.renderLeaseBreak = function renderLeaseBreak(wrap) {
-  const L = LeaseBreak, e = lbkEsc, t = L.read(caseData), A = L.analysis(caseData), R = L.REASONS[t.reason];
+  const L = LeaseBreak, e = esc, t = L.read(caseData), A = L.analysis(caseData), R = L.REASONS[t.reason];
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-lbk="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-lbk="${k}" value="${$(t[k])}"></label>`;

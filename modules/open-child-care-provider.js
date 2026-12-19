@@ -1,6 +1,5 @@
 // Function Module: Child care provider dispute (#1035). The provider and contract, weekly charges, incidents,
 // documents (exhibits) and drafts. Logic in child-care-provider.js.
-window.ccpEsc = function ccpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a demand for money back ("demand"), a records request ("records") or a licensing complaint ("complaint") */
 window.draftChildCareDoc = function draftChildCareDoc(which = "demand") {
@@ -29,7 +28,7 @@ window.addChildCareDocs = async function addChildCareDocs(files) {
 };
 
 window.renderChildCareProvider = function renderChildCareProvider(wrap) {
-  const C = ChildCareProvider, e = ccpEsc, t = C.read(caseData), A = C.analysis(caseData);
+  const C = ChildCareProvider, e = esc, t = C.read(caseData), A = C.analysis(caseData);
   const cash = c => (c ? (c / 100).toFixed(2) : "");
   const f = (k, l, type = "text") => `<label class="ccp-mini">${l}<input${type === "date" ? ' type="date"' : ""}${type === "money" || type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-ccp-field="${k}" value="${e(type === "money" ? cash(t[k]) : type === "num" ? t[k] || "" : t[k])}"></label>`;
   const chk = (x, k, l) => `<label class="ccp-check"><input type="checkbox" data-ccp-id="${e(x.id)}" data-ccp-flag="${k}"${x[k] ? " checked" : ""}> ${l}</label>`;

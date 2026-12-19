@@ -1,6 +1,5 @@
 // Function Module: Medical leave denied, or fired for taking leave (#921). The employer, FMLA eligibility, the leave
 // log, the key dates and drafts. Logic in medical-leave.js.
-window.fmlEsc = function fmlEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the leave request ("request"), the certification cover letter ("cert") or the Department of Labor summary ("whd") */
 window.draftMedicalLeaveDoc = function draftMedicalLeaveDoc(which = "request") {
@@ -16,7 +15,7 @@ window.draftMedicalLeaveDoc = function draftMedicalLeaveDoc(which = "request") {
 };
 
 window.renderMedicalLeave = function renderMedicalLeave(wrap) {
-  const M = MedicalLeave, e = fmlEsc, t = M.read(caseData), E = M.eligibility(caseData), U = M.used(caseData);
+  const M = MedicalLeave, e = esc, t = M.read(caseData), E = M.eligibility(caseData), U = M.used(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="numeric"' : ""} class="field-input" data-fml="${k}" value="${e(type === "num" ? (t[k] || "") : t[k])}"></label>`;
   const mark = ok => (ok === true ? '<span class="fml-yes">Yes</span>' : ok === false ? '<span class="fml-no">No</span>' : '<span class="fml-unknown">Not known</span>');
   wrap.innerHTML = `

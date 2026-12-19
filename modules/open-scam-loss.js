@@ -1,6 +1,5 @@
 // Function Module: Scam or fraud loss (#845). Each payment and how it was sent, the windows that matter, the reports
 // made, and drafts of a dispute, a wire recall request and a report summary. Logic in scam-loss.js.
-window.scmEsc = function scmEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the bank or card dispute ("dispute"), wire recall request ("wire") or report summary ("summary") */
 window.draftScamDoc = function draftScamDoc(which = "summary") {
@@ -16,7 +15,7 @@ window.draftScamDoc = function draftScamDoc(which = "summary") {
 };
 
 window.renderScamLoss = function renderScamLoss(wrap) {
-  const S = ScamLoss, e = scmEsc, t = S.read(caseData), tot = S.totals(caseData);
+  const S = ScamLoss, e = esc, t = S.read(caseData), tot = S.totals(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-scm="${k}" value="${e(t[k])}"></label>`;
   const methodOpts = `<option value="">How was it sent?</option>${Object.entries(S.METHODS).map(([k, m]) => `<option value="${k}">${e(m.label)}</option>`).join("")}`;
   wrap.innerHTML = `

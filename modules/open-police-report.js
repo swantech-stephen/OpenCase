@@ -1,6 +1,5 @@
 // Function Module: Police report (#971). The report, what's wrong or missing with proof (exhibits), requests to the
 // agency and drafts. Logic in police-report.js.
-window.plrEsc = function plrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a copy request ("copy"), a supplemental statement ("supplement") or a correction request ("correction") */
 window.draftPoliceReportDoc = function draftPoliceReportDoc(which = "copy") {
@@ -31,7 +30,7 @@ window.addPoliceReportProof = async function addPoliceReportProof(files, errorId
 };
 
 window.renderPoliceReport = function renderPoliceReport(wrap) {
-  const P = PoliceReport, e = plrEsc, t = P.read(caseData);
+  const P = PoliceReport, e = esc, t = P.read(caseData);
   const lab = u => e(journalExhibitLabel?.(u) || "(removed)");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-plr="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-plr="${k}" value="${e(t[k])}"></label>`;

@@ -1,6 +1,5 @@
 // Function Module: Moving company claims (#900). The mover, the shipment, items, the claim's clock and the
 // estimate, with drafts. Logic in moving-claim.js.
-window.mvcEsc = function mvcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the written claim ("claim"), a follow-up ("followup"), the FMCSA complaint summary ("complaint") or an arbitration request ("arbitration") */
 window.draftMovingClaimDoc = function draftMovingClaimDoc(which = "claim") {
@@ -17,7 +16,7 @@ window.draftMovingClaimDoc = function draftMovingClaimDoc(which = "claim") {
 };
 
 window.renderMovingClaim = function renderMovingClaim(wrap) {
-  const M = MovingClaim, e = mvcEsc, t = M.read(caseData), d = M.dates(caseData), tot = M.totals(caseData), s = M.stage(caseData);
+  const M = MovingClaim, e = esc, t = M.read(caseData), d = M.dates(caseData), tot = M.totals(caseData), s = M.stage(caseData);
   const cents = k => (t[k] ? (t[k] / 100).toFixed(2) : "");
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-mvc="${k}" value="${e(type === "num" ? cents(k) : t[k])}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-mvc="${k}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

@@ -325,13 +325,13 @@ window.mtFullHtml = function mtFullHtml(t) {
   const busy = mockTrialUI.running ? "disabled" : "";
   const stages = MockTrial.FULL_STAGES;
   const started = f.stage > 0 || t.transcript.length > 0;
-  const stageBar = `<ol class="mt-phases mt-full-stages">${stages.map((s, i) => `<li class="${t.done || i < f.stage ? "is-done" : i === f.stage && started ? "is-current" : ""}">${mtEsc(s.label)}</li>`).join("")}</ol>`;
+  const stageBar = `<ol class="mt-phases mt-full-stages">${stages.map((s, i) => `<li class="${t.done || i < f.stage ? "is-done" : i === f.stage && started ? "is-current" : ""}">${esc(s.label)}</li>`).join("")}</ol>`;
   const claims = MockTrial.claims(caseData);
   if (!started) {
     const people = MockTrial.witnesses(caseData);
     const planOf = id => (f.plan.find(p => p.id === id) || {}).side || "";
-    const rows = people.map(p => `<tr><td>${mtEsc(p.name)} <span class="muted">${mtEsc(p.role || "")}</span></td><td>
-      <select class="field-input" aria-label="Who calls ${mtEsc(p.name)}" onchange="mockTrialFullPlan('${mtEsc(p.id)}', this.value)" ${busy}>
+    const rows = people.map(p => `<tr><td>${esc(p.name)} <span class="muted">${esc(p.role || "")}</span></td><td>
+      <select class="field-input" aria-label="Who calls ${esc(p.name)}" onchange="mockTrialFullPlan('${esc(p.id)}', this.value)" ${busy}>
         <option value="" ${!planOf(p.id) ? "selected" : ""}>Not called</option>
         <option value="PLAINTIFF" ${planOf(p.id) === "PLAINTIFF" ? "selected" : ""}>Plaintiff calls</option>
         <option value="DEFENDANT" ${planOf(p.id) === "DEFENDANT" ? "selected" : ""}>Defendant calls</option>
@@ -340,7 +340,7 @@ window.mtFullHtml = function mtFullHtml(t) {
     const written = (f.ours.opening.trim() ? 1 : 0) + (f.ours.closing.trim() ? 1 : 0);
     return `<div class="mt-full">
       ${stageBar}
-      <p>The whole trial, start to finish: jury selection, openings, each side's witnesses on direct and cross with objections and exhibits, the motion for directed verdict, closings, the judge's charge and deliberation. The AI plays the judge, both lawyers and the witnesses. ${claims.length ? `The jury decides ${claims.map(c => mtEsc(c.label)).join(", ")}.` : `<strong>Add a claim (count) first.</strong>`}</p>
+      <p>The whole trial, start to finish: jury selection, openings, each side's witnesses on direct and cross with objections and exhibits, the motion for directed verdict, closings, the judge's charge and deliberation. The AI plays the judge, both lawyers and the witnesses. ${claims.length ? `The jury decides ${claims.map(c => esc(c.label)).join(", ")}.` : `<strong>Add a claim (count) first.</strong>`}</p>
       <h3>Witnesses</h3>
       ${people.length ? `<table class="mt-plan"><tbody>${rows}</tbody></table>` : `<p class="muted">No witnesses yet. Add people under People, or the parties in the case details.</p>`}
       <h3>Who argues your side</h3>
@@ -351,11 +351,11 @@ window.mtFullHtml = function mtFullHtml(t) {
       <h3>${f.you ? "Prepared in advance (optional)" : "Your side (optional)"}</h3>
       ${typeof Speeches !== "undefined" && (Speeches.state(caseData).opening.text.trim() || Speeches.state(caseData).closing.text.trim()) ? `<p><button type="button" class="btn" onclick="mockTrialUseSpeeches()" ${busy}>Use my saved opening and closing</button></p>` : ""}
       <label class="mt-label" for="mtFullOpening">Your opening statement <span class="muted">(leave empty and ${f.you ? "you give it when your turn comes" : "the AI gives it"})</span></label>
-      <textarea id="mtFullOpening" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.opening = this.value" ${busy}>${mtEsc(f.ours.opening)}</textarea>
+      <textarea id="mtFullOpening" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.opening = this.value" ${busy}>${esc(f.ours.opening)}</textarea>
       <label class="mt-label" for="mtFullClosing">Your closing argument <span class="muted">(leave empty and ${f.you ? "you give it when your turn comes" : "the AI argues it from the trial record"})</span></label>
-      <textarea id="mtFullClosing" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.closing = this.value" ${busy}>${mtEsc(f.ours.closing)}</textarea>
+      <textarea id="mtFullClosing" class="field-input" rows="3" oninput="mockTrialUI.trial.full.ours.closing = this.value" ${busy}>${esc(f.ours.closing)}</textarea>
       <label class="mt-check"><input type="checkbox" id="mtFullThorough" ${f.thorough !== false ? "checked" : ""} onchange="mockTrialUI.trial.full.thorough = this.checked; renderMockTrial()" ${busy}> <span><strong>Thorough</strong>: the lawyers question each witness until they have covered everything that matters, with redirect and recross, and argue from the whole case file. There is no limit on AI calls, so this suits a model on your own computer; the count shows as it runs.</span></label>
-      <label class="mt-check"><input type="checkbox" id="mtFullProSe" ${f.proSe ? "checked" : ""} onchange="mockTrialUI.trial.full.proSe = this.checked; renderMockTrial()" ${busy}> <span><strong>${mtEsc(MockTrial.partyName(caseData, mtSide()))} represents themselves (pro se)</strong>: your side is argued by you as the party, in plain words, the way you would do it in court. Untick it to have your side argued by a lawyer (${mtEsc(MockTrial.advocate(caseData, { full: { ...f, proSe: false } }, mtSide()).name)}, a made-up name). The other side always has a lawyer (${mtEsc(MockTrial.advocate(caseData, t, MockTrial.otherSide(mtSide())).name)}).</span></label>
+      <label class="mt-check"><input type="checkbox" id="mtFullProSe" ${f.proSe ? "checked" : ""} onchange="mockTrialUI.trial.full.proSe = this.checked; renderMockTrial()" ${busy}> <span><strong>${esc(MockTrial.partyName(caseData, mtSide()))} represents themselves (pro se)</strong>: your side is argued by you as the party, in plain words, the way you would do it in court. Untick it to have your side argued by a lawyer (${esc(MockTrial.advocate(caseData, { full: { ...f, proSe: false } }, mtSide()).name)}, a made-up name). The other side always has a lawyer (${esc(MockTrial.advocate(caseData, t, MockTrial.otherSide(mtSide())).name)}).</span></label>
       <label class="mt-check"><input type="checkbox" id="mtFullJuryLookups" ${f.juryLookups !== false ? "checked" : ""} onchange="mockTrialUI.trial.full.juryLookups = this.checked" ${busy}> <span><strong>Jurors can look things up</strong>: in the jury room each juror can search the testimony, have it read back, and read the admitted exhibits before voting, like asking the judge for a read-back. Needs a model that can use tools; without one they vote from what fits.</span></label>
       <label class="mt-check"><input type="checkbox" id="mtFullJuryByCount" ${f.juryByCount !== false ? "checked" : ""} onchange="mockTrialUI.trial.full.juryByCount = this.checked" ${busy}> <span><strong>Jurors decide count by count</strong>: each juror votes on each count in its own request, going through that count's elements, so one count's verdict doesn't carry over to the others. Takes one AI call per count for each juror.</span></label>
       <label class="mt-check"><input type="checkbox" ${f.pause ? "checked" : ""} onchange="mockTrialUI.trial.full.pause = this.checked" ${busy}> Pause after each stage</label>
@@ -365,16 +365,16 @@ window.mtFullHtml = function mtFullHtml(t) {
       </div>
     </div>`;
   }
-  const log = t.transcript.map((e, i) => `<div class="mt-line mt-line-${mtEsc(e.role)} ${e.stricken ? "is-stricken" : ""}" data-line="${i}">
-      <span class="mt-speaker">${mtEsc(e.speaker)}</span>
-      <span class="mt-text">${mtEsc(e.text)}</span>
+  const log = t.transcript.map((e, i) => `<div class="mt-line mt-line-${esc(e.role)} ${e.stricken ? "is-stricken" : ""}" data-line="${i}">
+      <span class="mt-speaker">${esc(e.speaker)}</span>
+      <span class="mt-text">${esc(e.text)}</span>
     </div>`).join("");
   const next = stages[f.stage];
   let controls = "";
   if (!t.done && f.turn && !mockTrialUI.running) controls = `${mtYouTurnHtml(t)}<div class="mt-actions"><button type="button" class="btn-action" onclick="mockTrialFullNew()">Start over</button></div>`;
   else if (f.turn) controls = mtYouTurnHtml(t);
   else if (t.done) controls = `<button type="button" class="btn-action" onclick="mockTrialFullNew()" ${busy}>New trial</button>`;
-  else if (!mockTrialUI.running && next) controls = `<button type="button" class="btn btn-primary" onclick="mockTrialFullRun()">${f.pause ? "Continue" : "Resume"}: ${mtEsc(next.label.toLowerCase())}</button>
+  else if (!mockTrialUI.running && next) controls = `<button type="button" class="btn btn-primary" onclick="mockTrialFullRun()">${f.pause ? "Continue" : "Resume"}: ${esc(next.label.toLowerCase())}</button>
     <label class="mt-check"><input type="checkbox" ${f.pause ? "checked" : ""} onchange="mockTrialUI.trial.full.pause = this.checked; renderMockTrial()"> Pause after each stage</label>
     <button type="button" class="btn-action" onclick="mockTrialFullNew()">Start over</button>`;
   return `<div class="mt-full mt-court">
@@ -382,7 +382,7 @@ window.mtFullHtml = function mtFullHtml(t) {
     ${t.calls && !mockTrialUI.running ? `<p class="muted mt-calls-total">${t.calls} AI call${t.calls === 1 ? "" : "s"} in this trial.</p>` : ""}
     <div class="mt-transcript" aria-live="polite">${log}</div>
     <div class="mt-controls"><div class="mt-actions">${controls}</div>
-      <p class="muted">Admitted: ${t.admitted.length ? mtEsc(MockTrial.admittedLabel(t)) : "none yet"}${MockTrial.excludedLabel(t) ? ` · Excluded: ${mtEsc(MockTrial.excludedLabel(t))}` : ""}${f.struck.length ? ` · Struck from the jury: ${mtEsc(f.struck.map(s => s.name).join(", "))}` : ""}</p>
+      <p class="muted">Admitted: ${t.admitted.length ? esc(MockTrial.admittedLabel(t)) : "none yet"}${MockTrial.excludedLabel(t) ? ` · Excluded: ${esc(MockTrial.excludedLabel(t))}` : ""}${f.struck.length ? ` · Struck from the jury: ${esc(f.struck.map(s => s.name).join(", "))}` : ""}</p>
     </div>
     ${mtResultsHtml(t)}
   </div>`;

@@ -1,6 +1,5 @@
 // Function Module: Unpaid wages and overtime (#781). A week-by-week log, the shortfall with overtime and the minimum
 // wage, the federal time limit, a demand letter, and the total sent to Damages. Logic in wage-claim.js.
-window.wcEsc = function wcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Puts the unpaid total on one "Lost wages" line in Damages (updates it, or removes it at zero); returns the amount */
 window.syncWageDamages = function syncWageDamages() {
@@ -25,7 +24,7 @@ window.draftWageDemand = function draftWageDemand() {
 };
 
 window.renderWageClaim = function renderWageClaim(wrap) {
-  const W = WageClaim, e = wcEsc, s = W.read(caseData), list = W.weeks(caseData), t = W.totals(caseData), m = W.money;
+  const W = WageClaim, e = esc, s = W.read(caseData), list = W.weeks(caseData), t = W.totals(caseData), m = W.money;
   const rateText = c => (c ? (c / 100).toFixed(2) : "");
   wrap.innerHTML = `
     <p class="field-hint">Owed overtime or paid less than you earned? Log each week: hours worked and what you were paid. Hours over 40 in a week are figured at 1.5 times your rate.</p>

@@ -1,6 +1,5 @@
 // Function Module: A party died or can't act (#682). Case → A party died or can't act: record the event, the
 // statement of death, the representative, the 90-day federal clock, and draft the statement and the motion.
-window.spEsc = function spEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.spLaw = function spLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the statement of death ("suggestion") or the motion for one event; returns { title } or { error } */
@@ -25,19 +24,19 @@ window.draftSubstitution = function draftSubstitution(id, what = "motion") {
 window.renderSubstituteParty = function renderSubstituteParty(wrap) {
   const s = SubstituteParty.state(caseData), law = spLaw();
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
-  const field = (ev, k, label, type = "text") => `<label>${spEsc(label)} <input class="field-input" type="${type}" data-sp-ev="${spEsc(ev.id)}" data-k="${k}" value="${spEsc(ev[k] || "")}"></label>`;
+  const field = (ev, k, label, type = "text") => `<label>${esc(label)} <input class="field-input" type="${type}" data-sp-ev="${esc(ev.id)}" data-k="${k}" value="${esc(ev[k] || "")}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">If a party dies, the case goes on only if someone takes their place. A minor, or a person who can't act for themselves, sues or defends through a guardian or next friend.</p>
     ${s.events.map(ev => {
       const due = SubstituteParty.dueOn(ev, { law });
-      return `<section class="sp-event" data-sp-id="${spEsc(ev.id)}">
-        <h4>${spEsc(ev.party)} <span class="muted">${spEsc(SubstituteParty.KINDS[ev.kind])}</span></h4>
-        ${due ? `<p class="sp-due">Move to substitute by <strong>${spEsc(fmt(due))}</strong></p>` : ""}
+      return `<section class="sp-event" data-sp-id="${esc(ev.id)}">
+        <h4>${esc(ev.party)} <span class="muted">${esc(SubstituteParty.KINDS[ev.kind])}</span></h4>
+        ${due ? `<p class="sp-due">Move to substitute by <strong>${esc(fmt(due))}</strong></p>` : ""}
         <div class="sp-fields">
           ${field(ev, "date", ev.kind === "minor" ? "Date of birth" : ev.kind === "death" ? "Date of death" : "Date", "date")}
           ${ev.kind === "death" ? field(ev, "suggestionServedOn", "Statement of death served on", "date") : ""}
           ${field(ev, "representative", ev.kind === "minor" ? "Guardian or next friend" : "Representative")}
-          <label>Acting as <select class="field-input" data-sp-ev="${spEsc(ev.id)}" data-k="capacity"><option value=""></option>${SubstituteParty.CAPACITIES.map(c => `<option${ev.capacity === c ? " selected" : ""}>${spEsc(c)}</option>`).join("")}</select></label>
+          <label>Acting as <select class="field-input" data-sp-ev="${esc(ev.id)}" data-k="capacity"><option value=""></option>${SubstituteParty.CAPACITIES.map(c => `<option${ev.capacity === c ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
           ${field(ev, "appointedBy", "Appointed by (court)")}
           ${field(ev, "movedOn", "Motion filed on", "date")}
         </div>
@@ -45,12 +44,12 @@ window.renderSubstituteParty = function renderSubstituteParty(wrap) {
       </section>`;
     }).join("")}
     <div class="sp-add">
-      <select class="field-input" data-sp-new="kind" aria-label="What happened">${Object.entries(SubstituteParty.KINDS).map(([k, v]) => `<option value="${k}">${spEsc(v)}</option>`).join("")}</select>
+      <select class="field-input" data-sp-new="kind" aria-label="What happened">${Object.entries(SubstituteParty.KINDS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
       <input class="field-input" data-sp-new="party" placeholder="Party's name" aria-label="Party's name">
       <select class="field-input" data-sp-new="side" aria-label="Side"><option value="plaintiff">Plaintiff</option><option value="defendant">Defendant</option></select>
       <button type="button" class="btn" data-sp-add>Add</button>
     </div>
-    ${SubstituteParty.warnings(caseData, { law }).map(w => `<p class="field-hint sp-warn">${spEsc(w)}</p>`).join("")}
+    ${SubstituteParty.warnings(caseData, { law }).map(w => `<p class="field-hint sp-warn">${esc(w)}</p>`).join("")}
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };
 

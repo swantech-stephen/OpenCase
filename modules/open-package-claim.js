@@ -1,6 +1,5 @@
 // Function Module: Lost or damaged package claim (#1018). Each shipment with its claim window and flags, documents
 // (exhibits) and drafts. Logic in package-claim.js.
-window.pkgEsc = function pkgEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a carrier claim ("carrier"), a seller refund request ("seller") or a card or bank dispute ("card") */
 window.draftPackageClaimDoc = function draftPackageClaimDoc(which = "carrier", id = "") {
@@ -33,7 +32,7 @@ window.addPackageClaimDocs = async function addPackageClaimDocs(files) {
 };
 
 window.renderPackageClaim = function renderPackageClaim(wrap) {
-  const P = PackageClaim, e = pkgEsc, t = P.read(caseData), A = P.analysis(caseData);
+  const P = PackageClaim, e = esc, t = P.read(caseData), A = P.analysis(caseData);
   const opts = (map, cur, blank = "") => `${blank ? `<option value="">${e(blank)}</option>` : ""}${Object.entries(map).filter(([v]) => v || !blank).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(typeof x === "string" ? x : x.label)}</option>`).join("")}`;
   const f = (x, k, l, type = "text") => `<label class="pkg-mini">${l}<input${type === "date" ? ' type="date"' : type === "money" ? ' inputmode="decimal"' : ""} class="field-input" data-pkg-id="${e(x.id)}" data-pkg-field="${k}" value="${type === "money" ? (x[k] ? (x[k] / 100).toFixed(2) : "") : e(x[k])}"></label>`;
   const flag = (r, k, s) => (r[k] ? ` <em class="pkg-near">${s}</em>` : "");

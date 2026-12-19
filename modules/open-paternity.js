@@ -1,6 +1,5 @@
 // Function Module: Paternity (#889). The child, the parents, an acknowledgment, the steps, the test, and drafts. Logic
 // in paternity.js.
-window.ptnEsc = function ptnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the petition worksheet ("petition"), the request for genetic testing ("test") or the letter to the child
  * support agency ("agency") */
@@ -17,7 +16,7 @@ window.draftPaternityDoc = function draftPaternityDoc(which = "petition") {
 };
 
 window.renderPaternity = function renderPaternity(wrap) {
-  const P = Paternity, e = ptnEsc, t = P.read(caseData), d = P.dates(caseData), today = new Date().toISOString().slice(0, 10);
+  const P = Paternity, e = esc, t = P.read(caseData), d = P.dates(caseData), today = new Date().toISOString().slice(0, 10);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-ptn="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-ptn="${k}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const due = t.role === "alleged" && d.responseDue && !t.done.response ? `Response due ${d.responseDue}` : d.rescindBy && d.rescindBy >= today ? `Rescind by ${d.rescindBy}` : t.hearingOn && t.hearingOn >= today ? `Hearing ${t.hearingOn}` : "";

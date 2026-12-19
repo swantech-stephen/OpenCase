@@ -1,6 +1,6 @@
 // Counterclaims window (#578): for a defendant, possible claims of our own from our facts, the rule on raising
 // them with the answer, adding one as a Count, and drafting the counterclaim section. Logic in counterclaims.js.
-const ccEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 window.counterclaimsUI = { busy: false, box: null, ai: [] };
 
 /** Adds a counterclaim as one of our Counts, with its elements on the board (same as Add as counterclaim) */
@@ -34,7 +34,7 @@ window.draftCounterclaims = function draftCounterclaims(ids = null) {
   const t = Counterclaims.timing(caseData);
   const title = t.word === "cross-complaint" ? "CROSS-COMPLAINT" : "COUNTERCLAIM";
   const heads = new Map(s.heads.map(h => [h.at, h.title]));
-  const body = s.paragraphs.map(p => `${heads.has(p.n) ? `<p style="text-align:center; font-weight:bold; margin-top: 18pt;">${ccEsc(heads.get(p.n))}</p>` : ""}<p>${p.n}. ${ccEsc(p.text)}</p>`).join("");
+  const body = s.paragraphs.map(p => `${heads.has(p.n) ? `<p style="text-align:center; font-weight:bold; margin-top: 18pt;">${esc(heads.get(p.n))}</p>` : ""}<p>${p.n}. ${esc(p.text)}</p>`).join("");
   const prayer = `<p style="margin-top: 12pt;">WHEREFORE, ${ourName} asks the Court to enter judgment for ${ourName} on these counterclaims, award damages in an amount to be proved, costs, and any other relief the Court finds just.</p>`;
   const html = `<div data-template="counterclaim" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
@@ -48,11 +48,11 @@ window.draftCounterclaims = function draftCounterclaims(ids = null) {
 };
 
 function ccClaimHtml(c, i, source) {
-  const facts = (c.facts || []).map(n => { const t = (caseData.timeline || [])[n - 1]; return t ? `<li>Fact ${n}: ${ccEsc(String(t.event || "").replace(/#\[[^\]]*\]/g, "").trim())}</li>` : ""; }).join("");
+  const facts = (c.facts || []).map(n => { const t = (caseData.timeline || [])[n - 1]; return t ? `<li>Fact ${n}: ${esc(String(t.event || "").replace(/#\[[^\]]*\]/g, "").trim())}</li>` : ""; }).join("");
   return `<li data-src="${source}" data-i="${i}">
-    <div class="cc-title">${ccEsc(c.title)}${c.against && c.against !== "Plaintiff" ? ` <span class="muted">against ${ccEsc(c.against)}</span>` : ""}${source === "ai" ? ` <span class="muted">· AI</span>` : ""}</div>
-    ${c.why ? `<div class="muted cc-why">${ccEsc(c.why)}</div>` : ""}
-    ${c.elements.length ? `<div class="cc-label">Usually needs proven</div><ul class="cc-elements">${c.elements.map(e => `<li>${ccEsc(e)}</li>`).join("")}</ul>` : ""}
+    <div class="cc-title">${esc(c.title)}${c.against && c.against !== "Plaintiff" ? ` <span class="muted">against ${esc(c.against)}</span>` : ""}${source === "ai" ? ` <span class="muted">· AI</span>` : ""}</div>
+    ${c.why ? `<div class="muted cc-why">${esc(c.why)}</div>` : ""}
+    ${c.elements.length ? `<div class="cc-label">Usually needs proven</div><ul class="cc-elements">${c.elements.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
     ${facts ? `<div class="cc-label">Your facts that may support it</div><ul class="cc-facts">${facts}</ul>` : ""}
     <div class="cc-row"><button type="button" class="btn btn-sm btn-primary" data-add>Add as counterclaim</button></div></li>`;
 }
@@ -71,12 +71,12 @@ function drawCounterclaims() {
   wrap.innerHTML = `
     <p class="field-hint">Claims of your own you might bring against the plaintiff (or someone else), from the facts in your chronology. These are possibilities to look into, not legal advice.</p>
     <div class="cc-rule" role="note">
-      <p><strong>When:</strong> ${ccEsc(t.due)}</p>
-      <p>${ccEsc(t.note)}${t.thirdParty ? ` Claims against someone who isn't a party yet use a third-party complaint (${ccEsc(t.thirdParty)}).` : ""}</p>
-      ${t.source ? `<p><a href="${ccEsc(t.source)}" target="_blank" rel="noopener">Check the rule</a></p>` : ""}
+      <p><strong>When:</strong> ${esc(t.due)}</p>
+      <p>${esc(t.note)}${t.thirdParty ? ` Claims against someone who isn't a party yet use a third-party complaint (${esc(t.thirdParty)}).` : ""}</p>
+      ${t.source ? `<p><a href="${esc(t.source)}" target="_blank" rel="noopener">Check the rule</a></p>` : ""}
     </div>
     <h3>Your counterclaims <span class="muted">${mine.length}</span></h3>
-    ${mine.length ? `<ul class="cc-mine">${mine.map(c => `<li>${ccEsc(c.title)}${c.against && c.against !== "Plaintiff" ? ` <span class="muted">against ${ccEsc(c.against)}</span>` : ""}</li>`).join("")}</ul>
+    ${mine.length ? `<ul class="cc-mine">${mine.map(c => `<li>${esc(c.title)}${c.against && c.against !== "Plaintiff" ? ` <span class="muted">against ${esc(c.against)}</span>` : ""}</li>`).join("")}</ul>
       <div class="cc-actions"><button type="button" class="btn btn-sm" data-draft>Draft the ${t.word} section</button>
         <button type="button" class="btn btn-sm" data-board>Open the proof chart</button></div>`
       : `<p class="muted">None yet.</p>`}

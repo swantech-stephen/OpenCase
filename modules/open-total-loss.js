@@ -1,6 +1,5 @@
 // Function Module: Total-loss offer (#960). The claim and the car, comparable listings against the offer, errors in
 // the valuation report with proof (exhibits), and drafts. Logic in total-loss.js.
-window.tlvEsc = function tlvEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the counteroffer ("counter"), an appraisal demand ("appraisal") or an insurance department complaint ("complaint") */
 window.draftTotalLossDoc = function draftTotalLossDoc(which = "counter") {
@@ -33,7 +32,7 @@ window.addTotalLossProof = async function addTotalLossProof(id, files) {
 };
 
 window.renderTotalLoss = function renderTotalLoss(wrap) {
-  const T = TotalLoss, e = tlvEsc, t = T.read(caseData), A = T.analysis(caseData);
+  const T = TotalLoss, e = esc, t = T.read(caseData), A = T.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-tlv="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-tlv="${k}" value="${$(t[k])}"></label>`;

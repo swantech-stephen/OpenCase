@@ -1,6 +1,6 @@
 // Opening statement and closing argument (#543): the window to build each from the record, edit it, set a target
 // length, reword it with AI (optional), and practice it aloud with a timer. Logic in speeches.js.
-const spEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 window.setSpeech = function setSpeech(kind, fields) {
   const r = Speeches.set(caseData, kind, fields || {});
@@ -55,7 +55,7 @@ window.openSpeeches = function openSpeeches(kind = "opening") {
   const draw = (info = null) => {
     const s = S.state(caseData)[current];
     const built = info || null;
-    wrap.innerHTML = `<p class="field-hint">${spEsc(S.CHECK)} The draft uses only what's in the case; anything missing is a [bracketed] slot for you to fill or cut.</p>
+    wrap.innerHTML = `<p class="field-hint">${esc(S.CHECK)} The draft uses only what's in the case; anything missing is a [bracketed] slot for you to fill or cut.</p>
       <div class="sp-tabs" role="tablist">
         ${S.KINDS.map(k => `<button type="button" role="tab" class="btn ${k === current ? "btn-primary" : ""}" aria-selected="${k === current}" data-kind="${k}">${k === "opening" ? "Opening statement" : "Closing argument"}</button>`).join("")}
       </div>
@@ -64,10 +64,10 @@ window.openSpeeches = function openSpeeches(kind = "opening") {
         <button type="button" class="btn sp-build">${s.text.trim() ? "Rebuild from the record" : "Build from the record"}</button>
         <button type="button" class="btn sp-reword" title="Optional: the AI rewords your draft for speaking, without adding facts">Reword with AI</button>
       </div>
-      ${built && built.skipped && built.skipped.length ? `<div class="sp-skipped"><strong>Left out, not in evidence:</strong> ${built.skipped.map(x => `${spEsc(x.label)} (${spEsc(x.status)})`).join(", ")}</div>` : ""}
+      ${built && built.skipped && built.skipped.length ? `<div class="sp-skipped"><strong>Left out, not in evidence:</strong> ${built.skipped.map(x => `${esc(x.label)} (${esc(x.status)})`).join(", ")}</div>` : ""}
       ${built && built.trimmed ? `<p class="field-hint">${built.trimmed} item${built.trimmed === 1 ? "" : "s"} left out to fit the target length.</p>` : ""}
       ${current === "closing" && !built ? `<p class="field-hint">Once the trial log has exhibits (Live trial), the closing argues only the ones admitted.</p>` : ""}
-      <textarea class="field-input sp-text" rows="16" aria-label="${current === "opening" ? "Opening statement" : "Closing argument"}">${spEsc(s.text)}</textarea>
+      <textarea class="field-input sp-text" rows="16" aria-label="${current === "opening" ? "Opening statement" : "Closing argument"}">${esc(s.text)}</textarea>
       <div class="sp-meter" aria-live="polite"></div>
       <div class="sp-practice">
         <button type="button" class="btn sp-time">${speechPractice ? "Stop" : "Practice: start the timer"}</button>

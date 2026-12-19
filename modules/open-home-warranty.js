@@ -1,6 +1,5 @@
 // Function Module: Home warranty claim denied (#991). The contract, each claim with its decision and costs, the
 // appeal, documents (exhibits) and drafts. Logic in home-warranty.js.
-window.hwcEsc = function hwcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an appeal ("appeal"), a reimbursement demand ("reimburse") or a regulator complaint ("complaint") */
 window.draftHomeWarrantyDoc = function draftHomeWarrantyDoc(which = "appeal") {
@@ -30,7 +29,7 @@ window.addHomeWarrantyDocs = async function addHomeWarrantyDocs(files) {
 };
 
 window.renderHomeWarranty = function renderHomeWarranty(wrap) {
-  const H = HomeWarranty, e = hwcEsc, t = H.read(caseData), A = H.analysis(caseData);
+  const H = HomeWarranty, e = esc, t = H.read(caseData), A = H.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-hwc="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-hwc="${k}" value="${$(t[k])}"></label>`;

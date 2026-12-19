@@ -1,6 +1,6 @@
 // Settlement agreement (#523): write the agreement from plain terms, or check the one they sent.
 // The logic is in settlement-agreement.js; the dates go to the End the case checklist (end-case.js).
-const saEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** The saved terms, or terms prefilled from the latest offer in the Settlement log */
 window.settlementAgreementTerms = function settlementAgreementTerms() {
@@ -38,18 +38,18 @@ window.openSettlementAgreement = function openSettlementAgreement() {
   const t = settlementAgreementTerms();
   const wrap = document.createElement("div");
   wrap.className = "sa";
-  const opt = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${saEsc(l)}</option>`).join("");
+  const opt = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(l)}</option>`).join("");
   wrap.innerHTML = `<div class="sa-tabs" role="tablist">
       <button type="button" class="btn btn-sm sa-tab is-active" data-tab="write" role="tab" aria-selected="true">Write ours</button>
       <button type="button" class="btn btn-sm sa-tab" data-tab="check" role="tab" aria-selected="false">Check theirs</button></div>
     <div class="sa-pane" data-pane="write">
       <p class="field-hint">Fill in what was agreed. The draft releases only the claims in this case, and only after payment clears. Read it, and have the other side sign it, before you dismiss anything.</p>
       <div class="sa-grid">
-        <label>Who pays <input class="field-input" name="payer" value="${saEsc(t.payer)}"></label>
-        <label>Who is paid <input class="field-input" name="payee" value="${saEsc(t.payee)}"></label>
-        <label>Amount <input class="field-input" name="amount" inputmode="decimal" value="${t.amount ? saEsc(A.money(t.amount)) : ""}" placeholder="$5,000"></label>
-        <label>Paid by <input type="date" class="field-input" name="payBy" value="${saEsc(t.payBy)}"></label>
-        <label>How it is paid <input class="field-input" name="method" value="${saEsc(t.method)}"></label>
+        <label>Who pays <input class="field-input" name="payer" value="${esc(t.payer)}"></label>
+        <label>Who is paid <input class="field-input" name="payee" value="${esc(t.payee)}"></label>
+        <label>Amount <input class="field-input" name="amount" inputmode="decimal" value="${t.amount ? esc(A.money(t.amount)) : ""}" placeholder="$5,000"></label>
+        <label>Paid by <input type="date" class="field-input" name="payBy" value="${esc(t.payBy)}"></label>
+        <label>How it is paid <input class="field-input" name="method" value="${esc(t.method)}"></label>
         <label>Release <select class="field-input" name="release">${opt(A.RELEASES, t.release)}</select></label>
         <label>Dismissal <select class="field-input" name="prejudice"><option value="with"${t.prejudice === "with" ? " selected" : ""}>With prejudice (can't be refiled)</option><option value="without"${t.prejudice === "without" ? " selected" : ""}>Without prejudice</option></select></label>
         <label>Who files it <select class="field-input" name="whoFiles"><option value="plaintiff"${t.whoFiles === "plaintiff" ? " selected" : ""}>Plaintiff</option><option value="defendant"${t.whoFiles === "defendant" ? " selected" : ""}>Defendant</option><option value="both"${t.whoFiles === "both" ? " selected" : ""}>Both, jointly</option></select></label>
@@ -62,7 +62,7 @@ window.openSettlementAgreement = function openSettlementAgreement() {
         <label><input type="checkbox" name="confidential"${t.confidential ? " checked" : ""}> Keep the amount confidential (no money penalty)</label>
         <label><input type="checkbox" name="taxes"${t.taxes ? " checked" : ""}> Each side handles its own taxes</label>
       </div>
-      <label class="sa-other">Other terms <textarea class="field-input" name="other" rows="2">${saEsc(t.other)}</textarea></label>
+      <label class="sa-other">Other terms <textarea class="field-input" name="other" rows="2">${esc(t.other)}</textarea></label>
       <button type="button" class="btn btn-primary sa-draft">Draft the agreement</button>
     </div>
     <div class="sa-pane" data-pane="check" hidden>
@@ -92,7 +92,7 @@ window.openSettlementAgreement = function openSettlementAgreement() {
     } else if (ev.target.closest(".sa-check")) {
       const flags = checkTheirAgreement(wrap.querySelector(".sa-theirs").value);
       wrap.querySelector(".sa-flags").innerHTML = flags.length
-        ? `<p><strong>${flags.length}</strong> thing${flags.length === 1 ? "" : "s"} to ask about:</p><ul class="sa-flag-list">${flags.map(f => `<li><strong>${saEsc(f.label)}</strong><br><span class="field-hint">${saEsc(f.why)}</span></li>`).join("")}</ul>`
+        ? `<p><strong>${flags.length}</strong> thing${flags.length === 1 ? "" : "s"} to ask about:</p><ul class="sa-flag-list">${flags.map(f => `<li><strong>${esc(f.label)}</strong><br><span class="field-hint">${esc(f.why)}</span></li>`).join("")}</ul>`
         : `<p>None of the common problem terms were found. Still read every paragraph before signing.</p>`;
     }
   });

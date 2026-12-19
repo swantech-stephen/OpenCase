@@ -1,6 +1,5 @@
 // Function Module: Wedding or event vendor (#970). The contract and clauses, payments, what happened, documents
 // (exhibits), the refund owed and drafts. Logic in event-vendor.js.
-window.evtEsc = function evtEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the demand letter ("demand"), a card dispute statement ("card") or an attorney general complaint ("complaint") */
 window.draftEventVendorDoc = function draftEventVendorDoc(which = "demand") {
@@ -31,7 +30,7 @@ window.addEventVendorDocs = async function addEventVendorDocs(files) {
 };
 
 window.renderEventVendor = function renderEventVendor(wrap) {
-  const V = EventVendor, e = evtEsc, t = V.read(caseData), A = V.analysis(caseData);
+  const V = EventVendor, e = esc, t = V.read(caseData), A = V.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-evt="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const wide = (k, l, ph = "") => `<label class="evt-wide">${l} <textarea class="field-input" rows="2" data-evt="${k}"${ph ? ` placeholder="${e(ph)}"` : ""}>${e(t[k])}</textarea></label>`;

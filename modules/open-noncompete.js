@@ -1,6 +1,5 @@
 // Function Module: Noncompete or nonsolicit agreement (#990). The agreement, quoted clauses, the job change, a letter
 // received, documents (exhibits) and drafts. Logic in noncompete.js.
-window.ncpEsc = function ncpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a reply to a cease-and-desist ("reply"), a request for the signed agreement ("copy") or lawyer questions ("questions") */
 window.draftNoncompeteDoc = function draftNoncompeteDoc(which = "reply") {
@@ -30,7 +29,7 @@ window.addNoncompeteDocs = async function addNoncompeteDocs(files) {
 };
 
 window.renderNoncompete = function renderNoncompete(wrap) {
-  const N = Noncompete, e = ncpEsc, t = N.read(caseData), A = N.analysis(caseData);
+  const N = Noncompete, e = esc, t = N.read(caseData), A = N.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-ncp="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-ncp="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, l, map) => `<label>${l} <select class="field-input" data-ncp="${k}">${Object.entries(map).map(([v, x]) => `<option value="${v}"${v === t[k] ? " selected" : ""}>${e(x)}</option>`).join("")}</select></label>`;

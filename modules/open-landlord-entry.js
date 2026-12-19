@@ -1,6 +1,5 @@
 // Function Module: Landlord entry and privacy (#1011). The notice rule, each entry with its flags, documents (exhibits)
 // and drafts. Logic in landlord-entry.js.
-window.lneEsc = function lneEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a letter asking for proper notice ("notice"), the entry log ("log") or a housing office complaint ("housing") */
 window.draftLandlordEntryDoc = function draftLandlordEntryDoc(which = "notice") {
@@ -30,7 +29,7 @@ window.addLandlordEntryDocs = async function addLandlordEntryDocs(files) {
 };
 
 window.renderLandlordEntry = function renderLandlordEntry(wrap) {
-  const L = LandlordEntry, e = lneEsc, t = L.read(caseData), A = L.analysis(caseData);
+  const L = LandlordEntry, e = esc, t = L.read(caseData), A = L.analysis(caseData);
   const txt = (k, l) => `<label>${l} <input class="field-input" data-lne="${k}" value="${e(t[k])}"></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-lne="${k}" value="${e(t[k])}"></label>`;
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");

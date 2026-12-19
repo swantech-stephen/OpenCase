@@ -1,6 +1,5 @@
 // Function Module: Disability access (#902). The place, the barrier or need, what was asked and answered, which law
 // usually applies, the complaint and lawsuit time limits, and drafts. Logic in disability-access.js.
-window.daxEsc = function daxEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request ("request"), a follow-up ("followup"), the agency complaint ("complaint") or a court ADA request ("court") */
 window.draftDisabilityAccessDoc = function draftDisabilityAccessDoc(which = "request") {
@@ -17,7 +16,7 @@ window.draftDisabilityAccessDoc = function draftDisabilityAccessDoc(which = "req
 };
 
 window.renderDisabilityAccess = function renderDisabilityAccess(wrap) {
-  const D = DisabilityAccess, e = daxEsc, t = D.read(caseData), L = D.law(caseData), d = D.dates(caseData);
+  const D = DisabilityAccess, e = esc, t = D.read(caseData), L = D.law(caseData), d = D.dates(caseData);
   const inp = (k, label, type = "text") => `<label${type === "wide" ? ' class="dax-span"' : ""}>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-dax="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, map) => `<label class="dax-span">${label} <select class="field-input" data-dax="${k}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `

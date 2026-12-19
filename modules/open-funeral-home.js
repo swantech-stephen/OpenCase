@@ -1,5 +1,4 @@
 // Function Module: Funeral home charges (#937). The arrangements, the charges, Funeral Rule flags and drafts. Logic in funeral-home.js.
-window.fnhEsc = function fnhEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request to the funeral home ("request"), or a complaint summary for the state board ("board") or the FTC ("ftc") */
 window.draftFuneralHomeDoc = function draftFuneralHomeDoc(which = "request") {
@@ -14,7 +13,7 @@ window.draftFuneralHomeDoc = function draftFuneralHomeDoc(which = "request") {
 };
 
 window.renderFuneralHome = function renderFuneralHome(wrap) {
-  const F = FuneralHome, e = fnhEsc, t = F.read(caseData), T = F.totals(caseData), R = F.refundItems(caseData);
+  const F = FuneralHome, e = esc, t = F.read(caseData), T = F.totals(caseData), R = F.refundItems(caseData);
   const opt = (map, v) => `<option value=""${v ? "" : " selected"}>Not sure</option>` + Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const amt = c => (c ? (c / 100).toFixed(2) : "");
   wrap.innerHTML = `

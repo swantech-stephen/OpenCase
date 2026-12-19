@@ -1,6 +1,5 @@
 // Function Module: Robocalls and junk texts (#880). The caller, consent, Do Not Call and stop dates, the call log
 // (typed or pasted), which calls may count, the total the law allows and drafts. Logic in robocalls.js.
-window.rbcEsc = function rbcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the stop letter ("stop"), the demand letter ("demand") or the small claims statement ("claim") */
 window.draftRobocallsDoc = function draftRobocallsDoc(which = "demand") {
@@ -16,7 +15,7 @@ window.draftRobocallsDoc = function draftRobocallsDoc(which = "demand") {
 };
 
 window.renderRobocalls = function renderRobocalls(wrap) {
-  const R = Robocalls, e = rbcEsc, t = R.read(caseData), s = R.totals(caseData), f = R.flagged(caseData);
+  const R = Robocalls, e = esc, t = R.read(caseData), s = R.totals(caseData), f = R.flagged(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-rbc="${k}" value="${e(t[k])}"></label>`;
   const opts = (m, v) => Object.entries(m).map(([k, l]) => `<option value="${k}"${v === k ? " selected" : ""}>${e(l)}</option>`).join("");
   wrap.innerHTML = `

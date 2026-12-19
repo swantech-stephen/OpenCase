@@ -1,7 +1,6 @@
 // Function Module: Preserve the record (#733). Trial → Preserve the record (also from Live trial): every objection
 // ruling and excluded exhibit with what it still needs, and the offers of proof: the blocked question or exhibit,
 // what it would have shown, why it matters and why it's admissible, a script to say it and a written proffer.
-window.opEsc = function opEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.opOpts = function opOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
@@ -20,7 +19,7 @@ window.draftOfferOfProof = function draftOfferOfProof(id) {
 };
 
 window.renderOffersOfProof = function renderOffersOfProof(wrap) {
-  const P = OffersOfProof, e = opEsc, rows = P.review(caseData), offers = P.state(caseData), o = opOpts();
+  const P = OffersOfProof, e = esc, rows = P.review(caseData), offers = P.state(caseData), o = opOpts();
   if (!offers.some(x => x.id === opCurrent)) opCurrent = null;
   const ws = LiveTrial.witnesses(caseData);
   const nameOf = id => (People.list(caseData).find(p => p.id === id) || {}).name || "";

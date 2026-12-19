@@ -1,7 +1,6 @@
 // Function Module: Subpoena follow-up (#759). Subpoenas → Follow up: when a person outside the case ignores, objects
 // to or only partly answers a subpoena. The steps, what's still missing, the letter and the motion to compel
 // compliance. The logic is in subpoena-followup.js.
-window.sfEsc = function sfEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.sfOpts = function sfOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", today: new Date().toISOString().slice(0, 10) }; };
 
 window.draftSubpoenaFollowup = function draftSubpoenaFollowup(id, which = "motion") {
@@ -24,7 +23,7 @@ window.draftSubpoenaFollowup = function draftSubpoenaFollowup(id, which = "motio
 };
 
 window.renderSubpoenaFollowup = function renderSubpoenaFollowup(wrap, id) {
-  const e = sfEsc, o = sfOpts(), p = SubpoenaFollowup.plan(caseData, id, o);
+  const e = esc, o = sfOpts(), p = SubpoenaFollowup.plan(caseData, id, o);
   if (p.error) { wrap.innerHTML = `<p>${e(p.error)}</p>`; return; }
   const f = p.followup;
   const STATES = { none: "Nothing to follow up", waiting: "Waiting for the response date", ignored: "No response", objected: "They objected", partial: "Only part produced", motion: "Motion filed", ordered: "Court ordered compliance" };

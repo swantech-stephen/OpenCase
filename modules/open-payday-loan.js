@@ -1,6 +1,5 @@
 // Function Module: Payday or title loan (#930). The loan, its APR, stopping the bank pulls, a log of payments and
 // bounced pulls, and drafts. Logic in payday-loan.js.
-window.pdlEsc = function pdlEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the revocation to the lender ("revoke"), stop-payment to the bank ("stop"), payment plan request ("plan") or complaint ("complaint") */
 window.draftPaydayLoanDoc = function draftPaydayLoanDoc(which = "revoke") {
@@ -20,7 +19,7 @@ window.draftPaydayLoanDoc = function draftPaydayLoanDoc(which = "revoke") {
 };
 
 window.renderPaydayLoan = function renderPaydayLoan(wrap) {
-  const P = PaydayLoan, e = pdlEsc, t = P.read(caseData), T = P.totals(caseData), A = P.apr(caseData), S = P.stopBy(caseData);
+  const P = PaydayLoan, e = esc, t = P.read(caseData), T = P.totals(caseData), A = P.apr(caseData), S = P.stopBy(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : type === "int" ? ' inputmode="numeric"' : ""} class="field-input" data-pdl="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : type === "int" ? (t[k] || "") : t[k])}"></label>`;
   const sel = (k, label, list) => `<label>${label} <select class="field-input" data-pdl="${k}">${Object.entries(list).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const chk = (k, label) => `<label class="pdl-check"><input type="checkbox" data-pdl="${k}"${t[k] ? " checked" : ""}> ${label}</label>`;

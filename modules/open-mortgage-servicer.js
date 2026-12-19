@@ -1,6 +1,5 @@
 // Function Module: Mortgage servicer errors (#978). The loan, errors, notices of error and requests for information
 // with the servicer's deadlines, documents (exhibits) and drafts. Logic in mortgage-servicer.js.
-window.msvEsc = function msvEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts letter L1.. (a notice of error or request for information), or "cfpb" for a CFPB complaint */
 window.draftMortgageServicerDoc = function draftMortgageServicerDoc(which) {
@@ -35,7 +34,7 @@ window.addMortgageServicerDocs = async function addMortgageServicerDocs(files) {
 };
 
 window.renderMortgageServicer = function renderMortgageServicer(wrap) {
-  const M = MortgageServicer, e = msvEsc, t = M.read(caseData), A = M.analysis(caseData);
+  const M = MortgageServicer, e = esc, t = M.read(caseData), A = M.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-msv="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-msv="${k}" value="${e(t[k])}"></label>`;
   const opts = (map, v) => Object.entries(map).map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(x)}</option>`).join("");

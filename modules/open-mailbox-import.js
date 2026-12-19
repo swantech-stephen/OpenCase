@@ -8,7 +8,7 @@
 
 window.mailboxImport = null; // { files, emails, convs, profile, suggestions, running, done, jobs, failed, notes, stopped, adding, reading }
 
-const mbEsc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const mbWhen = at => { const s = String(at || ""); const z = s.match(/([+-]\d{2}:\d{2})$/); return s.replace("T", " ").slice(0, 16) + (z ? ` (UTC${z[1]})` : ""); };
 const MB_CHUNK = 16 * 1024 * 1024;
 const MB_TEXT = 20000; // characters of each email kept while choosing
@@ -88,15 +88,15 @@ async function chooseMailboxScope(state) {
     const ranked = MailboxImport.rank(p, state.convs, { all });
     const shown = ranked.slice(0, 400);
     box.querySelector(".mailbox-threads").innerHTML = shown.length ? shown.map(t => `
-      <label><input type="checkbox" data-thread="${mbEsc(t.id)}" ${t.picked ? "checked" : ""}> <strong>${mbEsc(t.subject)}</strong>
-      <span class="muted">${t.count} email${t.count === 1 ? "" : "s"} · ${mbEsc(String(t.first).slice(0, 10))} – ${mbEsc(String(t.last).slice(0, 10))}${t.why ? ` · ${mbEsc(t.why)}` : ""}</span></label>`).join("")
+      <label><input type="checkbox" data-thread="${esc(t.id)}" ${t.picked ? "checked" : ""}> <strong>${esc(t.subject)}</strong>
+      <span class="muted">${t.count} email${t.count === 1 ? "" : "s"} · ${esc(String(t.first).slice(0, 10))} – ${esc(String(t.last).slice(0, 10))}${t.why ? ` · ${esc(t.why)}` : ""}</span></label>`).join("")
       + (ranked.length > shown.length ? `<p class="muted">Showing the first ${shown.length} of ${ranked.length}. Narrow the dates or words to see others.</p>` : "")
       : `<p class="muted">No conversation in this range ${all ? "" : "is with the case's people or mentions the case. Tick <strong>Show every conversation</strong> to choose others"}.</p>`;
     return p;
   };
   box.innerHTML = `
     <p class="muted">${state.emails.length} email${state.emails.length === 1 ? "" : "s"} in ${state.convs.length} conversation${state.convs.length === 1 ? "" : "s"}${state.dropped ? ` (${state.dropped} repeated cop${state.dropped === 1 ? "y" : "ies"} skipped)` : ""}${state.failed ? `, ${state.failed} couldn't be read` : ""}. The likeliest conversations are ticked: those with the case's people (names, a/k/a names and email addresses under People) or that mention the case.</p>
-    <fieldset><legend>Dates</legend><label>From <input type="date" data-from value="${mbEsc(profile.from)}"></label> <label>To <input type="date" data-to value="${mbEsc(profile.to)}"></label>
+    <fieldset><legend>Dates</legend><label>From <input type="date" data-from value="${esc(profile.from)}"></label> <label>To <input type="date" data-to value="${esc(profile.to)}"></label>
       <p class="field-hint">Set from the chronology, with 45 days either side. Clear both to look at everything.</p></fieldset>
     <label>Also look for these words (optional, comma-separated) <input type="text" data-words placeholder="invoice, deposit, lease"></label>
     <fieldset><legend>Conversations</legend><label><input type="checkbox" data-all> Show every conversation</label>
@@ -184,20 +184,20 @@ window.renderMailboxPanel = function renderMailboxPanel() {
   const picked = s.suggestions.filter(x => x.checked).length;
   let lastThread = null;
   const rows = mbSorted(s).map(({ x, i }) => {
-    const head = x.thread !== lastThread ? `<h4 class="mailbox-thread">${mbEsc((s.subjects || {})[x.thread] || "(no subject)")} <button type="button" class="btn btn-sm" onclick="mailboxTickThread('${mbEsc(x.thread)}')">Tick this conversation</button></h4>` : "";
+    const head = x.thread !== lastThread ? `<h4 class="mailbox-thread">${esc((s.subjects || {})[x.thread] || "(no subject)")} <button type="button" class="btn btn-sm" onclick="mailboxTickThread('${esc(x.thread)}')">Tick this conversation</button></h4>` : "";
     lastThread = x.thread;
     return `${head}<div class="phone-search-item mailbox-item ${x.strength}">
-      <label><input type="checkbox" ${x.checked ? "checked" : ""} onchange="mailboxTick(${i}, this.checked)"> <span class="muted">${mbEsc(mbWhen(x.e.local || x.e.date))}</span> <strong>${mbEsc(x.e.from)}</strong> → ${mbEsc(x.e.to)}${x.strength !== "listed" ? ` · <span class="phone-search-strength">${mbEsc(x.strength)}</span>` : ""}</label>
-      <p><strong>${mbEsc(x.e.subject || "(no subject)")}</strong>${x.e.attachments.length ? ` <span class="muted">· ${x.e.attachments.length} attachment${x.e.attachments.length === 1 ? "" : "s"}</span>` : ""}</p>
-      ${x.reason ? `<p>${mbEsc(x.reason)}</p>` : ""}
-      ${x.privilege ? `<p class="mailbox-privilege" role="note">May be privileged: ${mbEsc(x.privilege)}. Check before producing it.</p>` : ""}
-      <details><summary>Read it</summary><pre class="mailbox-body">${mbEsc(String(x.e.text || "").slice(0, 4000))}</pre></details></div>`;
+      <label><input type="checkbox" ${x.checked ? "checked" : ""} onchange="mailboxTick(${i}, this.checked)"> <span class="muted">${esc(mbWhen(x.e.local || x.e.date))}</span> <strong>${esc(x.e.from)}</strong> → ${esc(x.e.to)}${x.strength !== "listed" ? ` · <span class="phone-search-strength">${esc(x.strength)}</span>` : ""}</label>
+      <p><strong>${esc(x.e.subject || "(no subject)")}</strong>${x.e.attachments.length ? ` <span class="muted">· ${x.e.attachments.length} attachment${x.e.attachments.length === 1 ? "" : "s"}</span>` : ""}</p>
+      ${x.reason ? `<p>${esc(x.reason)}</p>` : ""}
+      ${x.privilege ? `<p class="mailbox-privilege" role="note">May be privileged: ${esc(x.privilege)}. Check before producing it.</p>` : ""}
+      <details><summary>Read it</summary><pre class="mailbox-body">${esc(String(x.e.text || "").slice(0, 4000))}</pre></details></div>`;
   }).join("");
   panel.innerHTML = `
     <header class="phone-search-head"><h2>Import a mailbox</h2>
       <button type="button" class="btn btn-sm" onclick="closeMailboxPanel()" aria-label="Close">✕</button></header>
     <p class="phone-search-progress" aria-live="polite">${s.reading ? `Reading… ${s.read} email${s.read === 1 ? "" : "s"}` : s.running ? `Searching… ${s.done} of ${s.jobs} done <button type="button" class="btn btn-sm" onclick="stopMailboxSearch()">Stop</button>` : s.jobs ? `Done: ${s.jobs} search${s.jobs === 1 ? "" : "es"}` : `${s.emails.length} emails read`}${s.failed ? ` · ${s.failed} failed` : ""}</p>
-    ${s.failed ? `<details class="phone-search-errors"><summary>What failed</summary><ul>${s.notes.slice(0, 20).map(n => `<li>${mbEsc(n)}</li>`).join("")}</ul></details>` : ""}
+    ${s.failed ? `<details class="phone-search-errors"><summary>What failed</summary><ul>${s.notes.slice(0, 20).map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>` : ""}
     ${s.reading ? "" : `<p class="field-hint">Suggestions only: tick what to keep${s.jobs ? "; strong ones start ticked" : ""}. Each email becomes an exhibit with its original .eml file; its attachments become exhibits linked to it. Emails already in the case are skipped.</p>
     ${!s.running && !s.suggestions.length && s.order ? `<p class="muted">Nothing found. <button type="button" class="btn btn-sm" onclick="chooseMailboxAgain()">Choose other conversations</button></p>` : ""}
     ${rows}

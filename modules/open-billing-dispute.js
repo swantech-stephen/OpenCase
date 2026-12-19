@@ -1,6 +1,5 @@
 // Function Module: Card billing errors and chargebacks (#806). A tab per charge, the merchant contacts, the
 // 60-day notice and the issuer's dates, and letters. Logic in billing-dispute.js.
-window.bdEsc = function bdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the merchant letter (which = "merchant") or the billing-error notice ("notice"); returns { title } or { error } */
 window.draftBillingLetter = function draftBillingLetter(id, which = "notice") {
@@ -15,7 +14,7 @@ window.draftBillingLetter = function draftBillingLetter(id, which = "notice") {
 };
 
 window.renderBillingDispute = function renderBillingDispute(wrap, view) {
-  const B = BillingDispute, e = bdEsc, all = B.list(caseData);
+  const B = BillingDispute, e = esc, all = B.list(caseData);
   if (!view.id || !B.find(caseData, view.id)) view.id = all[0] ? all[0].id : "";
   const c = B.find(caseData, view.id), s = c ? B.status(c) : null;
   const f = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-bd="${k}" value="${e(k === "amount" ? (c.amount / 100).toFixed(2) : c[k] || "")}" ${attrs}></label>`;

@@ -1,7 +1,6 @@
 // Function Module: Inspect a place or thing (#766). Discovery → Inspect a place or thing: each request to enter land
 // or inspect, measure, photograph or test a thing, its answer, the visit, and the drafted request. Logic in
 // entry-inspection.js.
-window.eiEsc = function eiEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.eiLaw = function eiLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.eiOpenId = "";
 
@@ -21,7 +20,7 @@ window.draftEntryInspection = function draftEntryInspection(id) {
 };
 
 window.renderEntryInspection = function renderEntryInspection(wrap) {
-  const E = EntryInspection, e = eiEsc, law = eiLaw(), today = new Date().toISOString().slice(0, 10);
+  const E = EntryInspection, e = esc, law = eiLaw(), today = new Date().toISOString().slice(0, 10);
   const exhibits = CaseDocs.exhibits(caseData).map((d, n) => ({ key: d.name || `Exhibit ${n + 1}`, label: `Exhibit ${n + 1}${d.name ? ` (${d.name})` : ""}` }));
   const field = (i, k, label, type = "text", extra = "") => `<label>${e(label)} <input class="field-input" type="${type}" data-ei="${k}" value="${e(i[k] || "")}"${extra}></label>`;
   const select = (i, k, label, opts) => `<label>${e(label)} <select class="field-input" data-ei="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}"${(i[k] || "") === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

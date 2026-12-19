@@ -1,6 +1,5 @@
 // Function Module: Vacation rental or hotel problem (#979). The booking, problems, when each was reported, money,
 // documents (exhibits) and drafts. Logic in vacation-rental.js.
-window.vrsEsc = function vrsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a platform claim ("claim") or a demand to the host or hotel ("demand") */
 window.draftVacationRentalDoc = function draftVacationRentalDoc(which = "claim") {
@@ -30,7 +29,7 @@ window.addVacationRentalDocs = async function addVacationRentalDocs(files) {
 };
 
 window.renderVacationRental = function renderVacationRental(wrap) {
-  const V = VacationRental, e = vrsEsc, t = V.read(caseData), A = V.analysis(caseData), platform = !["hotel", "direct"].includes(t.platform);
+  const V = VacationRental, e = esc, t = V.read(caseData), A = V.analysis(caseData), platform = !["hotel", "direct"].includes(t.platform);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-vrs="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-vrs="${k}" value="${$(t[k])}"></label>`;

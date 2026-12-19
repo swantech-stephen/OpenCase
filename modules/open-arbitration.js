@@ -1,7 +1,6 @@
 // Function Module: Arbitration clause (#680). Case → Arbitration clause: paste the clause, see what its words show
 // (delegation, carve-outs, class waiver, opt-out), check waiver by litigating first, and draft a motion to compel and
 // stay, or an opposition.
-window.arEsc = function arEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.arLaw = function arLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion or the opposition; returns { title } or { error } */
@@ -28,17 +27,17 @@ window.renderArbitration = function renderArbitration(wrap) {
       <label><input type="radio" name="ar-side" value="oppose"${!compel ? " checked" : ""}> Opposing arbitration (I want to stay in court)</label>
       <label><input type="radio" name="ar-side" value="compel"${compel ? " checked" : ""}> Asking the court to send the case to arbitration</label>
     </fieldset>
-    <label class="ar-block">The arbitration clause, word for word <textarea class="field-input" rows="5" data-ar="clause">${arEsc(a.clause || "")}</textarea></label>
+    <label class="ar-block">The arbitration clause, word for word <textarea class="field-input" rows="5" data-ar="clause">${esc(a.clause || "")}</textarea></label>
     <div class="ar-fields">
-      <label>Where it comes from <input class="field-input" data-ar="source" value="${arEsc(a.source || "")}" placeholder="Contract name, section, page"></label>
-      <label>How the other side ${compel ? "" : "says you "}agreed <select class="field-input" data-ar="agreed"><option value=""></option>${Object.entries(Arbitration.AGREED).map(([k, v]) => `<option value="${k}"${a.agreed === k ? " selected" : ""}>${arEsc(v)}</option>`).join("")}</select></label>
-      <label>${compel ? "You" : "They"} first appeared in the case on <input class="field-input" type="date" data-ar="appearedOn" value="${arEsc(a.appearedOn || "")}"></label>
-      <label>Arbitration first demanded on <input class="field-input" type="date" data-ar="demandedOn" value="${arEsc(a.demandedOn || "")}"></label>
+      <label>Where it comes from <input class="field-input" data-ar="source" value="${esc(a.source || "")}" placeholder="Contract name, section, page"></label>
+      <label>How the other side ${compel ? "" : "says you "}agreed <select class="field-input" data-ar="agreed"><option value=""></option>${Object.entries(Arbitration.AGREED).map(([k, v]) => `<option value="${k}"${a.agreed === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+      <label>${compel ? "You" : "They"} first appeared in the case on <input class="field-input" type="date" data-ar="appearedOn" value="${esc(a.appearedOn || "")}"></label>
+      <label>Arbitration first demanded on <input class="field-input" type="date" data-ar="demandedOn" value="${esc(a.demandedOn || "")}"></label>
     </div>
-    ${found.length ? `<h4>What the clause says</h4><ul class="ar-found">${found.map(f => `<li><strong>${arEsc(f.label)}</strong><br><span class="muted">"…${arEsc(f.quote)}…"</span></li>`).join("")}</ul>` : ""}
-    <fieldset class="ar-steps"><legend>Before asking for arbitration, the side that wants it…</legend>${Object.entries(Arbitration.STEPS).map(([k, v]) => `<label><input type="checkbox" data-ar-step="${k}"${a.steps.includes(k) ? " checked" : ""}> ${arEsc(v)}</label>`).join("")}</fieldset>
-    ${!compel ? `<fieldset class="ar-grounds"><legend>Grounds for opposing</legend>${Object.entries(Arbitration.GROUNDS).map(([k, g]) => `<label><input type="checkbox" data-ar-ground="${k}"${a.grounds.includes(k) ? " checked" : ""}> ${arEsc(g.label)}</label>`).join("")}</fieldset>` : ""}
-    ${Arbitration.warnings(caseData, { law }).map(w => `<p class="field-hint ar-warn">${arEsc(w)}</p>`).join("")}
+    ${found.length ? `<h4>What the clause says</h4><ul class="ar-found">${found.map(f => `<li><strong>${esc(f.label)}</strong><br><span class="muted">"…${esc(f.quote)}…"</span></li>`).join("")}</ul>` : ""}
+    <fieldset class="ar-steps"><legend>Before asking for arbitration, the side that wants it…</legend>${Object.entries(Arbitration.STEPS).map(([k, v]) => `<label><input type="checkbox" data-ar-step="${k}"${a.steps.includes(k) ? " checked" : ""}> ${esc(v)}</label>`).join("")}</fieldset>
+    ${!compel ? `<fieldset class="ar-grounds"><legend>Grounds for opposing</legend>${Object.entries(Arbitration.GROUNDS).map(([k, g]) => `<label><input type="checkbox" data-ar-ground="${k}"${a.grounds.includes(k) ? " checked" : ""}> ${esc(g.label)}</label>`).join("")}</fieldset>` : ""}
+    ${Arbitration.warnings(caseData, { law }).map(w => `<p class="field-hint ar-warn">${esc(w)}</p>`).join("")}
     <div class="ar-actions"><button type="button" class="btn btn-primary" data-ar-draft>${compel ? "Draft motion to compel" : "Draft opposition"}</button></div>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

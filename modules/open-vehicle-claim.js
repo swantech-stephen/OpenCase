@@ -1,6 +1,5 @@
 // Function Module: Vehicle repairs and lemon law (#793). The vehicle, repair visits, attempts per problem and days
 // out of service against the state's numbers, and a notice to the manufacturer. Logic in vehicle-claim.js.
-window.vcEsc = function vcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the notice to the manufacturer; returns { title } or { error } */
 window.draftVehicleNotice = function draftVehicleNotice() {
@@ -13,7 +12,7 @@ window.draftVehicleNotice = function draftVehicleNotice() {
 };
 
 window.renderVehicleClaim = function renderVehicleClaim(wrap) {
-  const V = VehicleClaim, e = vcEsc, v = V.read(caseData), k = V.check(caseData), st = V.stateOf(caseData);
+  const V = VehicleClaim, e = esc, v = V.read(caseData), k = V.check(caseData), st = V.stateOf(caseData);
   const field = (key, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-vc="${key}" value="${e(v[key] == null ? "" : v[key])}" ${attrs}></label>`;
   wrap.innerHTML = `
     <p class="field-hint">A car or truck that keeps going back to the shop? Keep every repair visit here. The count of attempts and days out of service is what the lemon laws look at.</p>

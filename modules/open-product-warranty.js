@@ -1,6 +1,5 @@
 // Function Module: Defective product or warranty (#863). The product, the purchase, the warranty, repair requests,
 // safety, dates and drafts. Logic in product-warranty.js.
-window.pwyEsc = function pwyEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the notice of breach ("notice"), the demand ("demand") or the small claims statement ("small") */
 window.draftProductWarrantyDoc = function draftProductWarrantyDoc(which = "notice") {
@@ -16,7 +15,7 @@ window.draftProductWarrantyDoc = function draftProductWarrantyDoc(which = "notic
 };
 
 window.renderProductWarranty = function renderProductWarranty(wrap) {
-  const P = ProductWarranty, e = pwyEsc, t = P.read(caseData), d = P.dates(caseData);
+  const P = ProductWarranty, e = esc, t = P.read(caseData), d = P.dates(caseData);
   const val = k => k === "price" ? (t.price ? (t.price / 100).toFixed(2) : "") : t[k] || "";
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "number" ? ' type="number" min="0"' : ""} class="field-input" data-pwy="${k}" value="${e(val(k))}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-pwy="${k}"><option value="">—</option>${Object.entries(map).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

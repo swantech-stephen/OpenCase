@@ -1,6 +1,5 @@
 // Function Module: Change of address (#776). Enter the new address, phone or email; every new draft's signature block
 // uses it, and the notice to the court and the other side is tracked and drafted. Logic in contact-change.js.
-window.ccEsc = function ccEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ccWatching = function ccWatching() { return !!(caseData.docketWatch && caseData.docketWatch.url); };
 
 /** Drafts the notice for a change (the latest by default); returns { title } or { error } */
@@ -16,7 +15,7 @@ window.draftContactChange = function draftContactChange(id) {
 };
 
 window.renderContactChange = function renderContactChange(wrap) {
-  const CC = ContactChange, e = ccEsc, now = CC.current(caseData), c = CC.latest(caseData);
+  const CC = ContactChange, e = esc, now = CC.current(caseData), c = CC.latest(caseData);
   const steps = CC.checklist(c, { watching: ccWatching() });
   wrap.innerHTML = `
     <p class="field-hint">Moved, or have a new phone or email? Tell the court and the other side, or you can miss notices, hearings and orders.</p>

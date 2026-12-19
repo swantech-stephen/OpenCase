@@ -1,6 +1,5 @@
 // Function Module: Move the case (#670). Case → Move the case: where each defendant lives and where the events
 // happened, the places the case can be brought, the waiver warning, and a motion to transfer (or change) venue.
-window.vnEsc = function vnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.vnLaw = function vnLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion; returns { title } or { error } */
@@ -23,34 +22,34 @@ window.renderVenue = function renderVenue(wrap) {
   const role = (getDocumentContext().activeRole) || "Plaintiff";
   const a = Venue.assess(caseData, { law });
   const verdict = a.currentProper == null ? "" : a.currentProper
-    ? `<p class="vn-ok">${vnEsc(v.current)} looks like a proper ${vnEsc(a.unit)}.</p>`
-    : `<p class="vn-bad">${vnEsc(v.current || "The current court")} doesn't match any of the places below.</p>`;
+    ? `<p class="vn-ok">${esc(v.current)} looks like a proper ${esc(a.unit)}.</p>`
+    : `<p class="vn-bad">${esc(v.current || "The current court")} doesn't match any of the places below.</p>`;
   wrap.innerHTML = `
     <p class="field-hint">Is the case in the right place? Venue depends on where the defendants live and where the events happened. A case in the wrong place can be moved, and even a proper one can sometimes be moved for convenience.</p>
     <div class="vn-fields">
-      <label>Case is now in (${vnEsc(a.unit)}) <input class="field-input" data-vn="current" value="${vnEsc(v.current || "")}"></label>
-      <label>Move it to <input class="field-input" data-vn="proposed" value="${vnEsc(v.proposed || "")}"></label>
-      <label>First response filed on <input class="field-input" type="date" data-vn="respondedOn" value="${vnEsc(v.respondedOn || "")}"></label>
-      <label>Venue objection raised on <input class="field-input" type="date" data-vn="objectedOn" value="${vnEsc(v.objectedOn || "")}"></label>
+      <label>Case is now in (${esc(a.unit)}) <input class="field-input" data-vn="current" value="${esc(v.current || "")}"></label>
+      <label>Move it to <input class="field-input" data-vn="proposed" value="${esc(v.proposed || "")}"></label>
+      <label>First response filed on <input class="field-input" type="date" data-vn="respondedOn" value="${esc(v.respondedOn || "")}"></label>
+      <label>Venue objection raised on <input class="field-input" type="date" data-vn="objectedOn" value="${esc(v.objectedOn || "")}"></label>
     </div>
     <h4>Defendants</h4>
     <table class="vn-defs"><thead><tr><th>Name</th><th>Lives in (or registered office)</th><th>State</th><th>Company</th></tr></thead><tbody>
-      ${v.defendants.map((d, i) => `<tr><td><input class="field-input" data-vn-def="${i}" data-k="name" value="${vnEsc(d.name)}" aria-label="Defendant ${i + 1} name"></td>
-        <td><input class="field-input" data-vn-def="${i}" data-k="place" value="${vnEsc(d.place)}" aria-label="Where defendant ${i + 1} lives"></td>
-        <td><input class="field-input vn-state" data-vn-def="${i}" data-k="state" value="${vnEsc(d.state)}" aria-label="Defendant ${i + 1} state"></td>
+      ${v.defendants.map((d, i) => `<tr><td><input class="field-input" data-vn-def="${i}" data-k="name" value="${esc(d.name)}" aria-label="Defendant ${i + 1} name"></td>
+        <td><input class="field-input" data-vn-def="${i}" data-k="place" value="${esc(d.place)}" aria-label="Where defendant ${i + 1} lives"></td>
+        <td><input class="field-input vn-state" data-vn-def="${i}" data-k="state" value="${esc(d.state)}" aria-label="Defendant ${i + 1} state"></td>
         <td><input type="checkbox" data-vn-def="${i}" data-k="corporation"${d.corporation ? " checked" : ""} aria-label="Defendant ${i + 1} is a company"></td></tr>`).join("")}
     </tbody></table>
     <button type="button" class="btn btn-sm" data-vn-adddef>Add defendant</button>
-    <label class="vn-block">Where the events happened (one per line) <textarea class="field-input" rows="2" data-vn="events">${vnEsc(v.events.join("\n"))}</textarea></label>
+    <label class="vn-block">Where the events happened (one per line) <textarea class="field-input" rows="2" data-vn="events">${esc(v.events.join("\n"))}</textarea></label>
     ${verdict}
-    ${a.proper.length ? `<h4>Places the case can be brought</h4><ul class="vn-proper">${a.proper.map(p => `<li><strong>${vnEsc(p.place)}</strong>: ${vnEsc(p.why.join("; "))}</li>`).join("")}</ul>` : ""}
+    ${a.proper.length ? `<h4>Places the case can be brought</h4><ul class="vn-proper">${a.proper.map(p => `<li><strong>${esc(p.place)}</strong>: ${esc(p.why.join("; "))}</li>`).join("")}</ul>` : ""}
     <fieldset class="vn-basis"><legend>Reason to move it</legend>
       <label><input type="radio" name="vn-basis" value="improper"${v.basis === "improper" ? " checked" : ""}> It's in the wrong place</label>
       <label><input type="radio" name="vn-basis" value="convenience"${v.basis === "convenience" ? " checked" : ""}> Another place is more convenient for witnesses and evidence</label>
     </fieldset>
-    ${v.basis === "convenience" ? `<label class="vn-block">Why (one per line: each witness and where they are, where the evidence is) <textarea class="field-input" rows="3" data-vn="reasons">${vnEsc(v.reasons.join("\n"))}</textarea></label>
-      <details class="vn-factors"><summary>What courts weigh</summary><ul>${Venue.FACTORS.map(f => `<li>${vnEsc(f)}</li>`).join("")}</ul></details>` : ""}
-    ${Venue.warnings(caseData, { law, role }).map(w => `<p class="field-hint vn-warn">${vnEsc(w)}</p>`).join("")}
+    ${v.basis === "convenience" ? `<label class="vn-block">Why (one per line: each witness and where they are, where the evidence is) <textarea class="field-input" rows="3" data-vn="reasons">${esc(v.reasons.join("\n"))}</textarea></label>
+      <details class="vn-factors"><summary>What courts weigh</summary><ul>${Venue.FACTORS.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>` : ""}
+    ${Venue.warnings(caseData, { law, role }).map(w => `<p class="field-hint vn-warn">${esc(w)}</p>`).join("")}
     <div class="vn-actions"><button type="button" class="btn btn-primary" data-vn-draft>Draft the motion</button></div>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

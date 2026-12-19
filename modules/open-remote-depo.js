@@ -1,7 +1,6 @@
 // Function Module: Remote depositions (#716). Discovery → Depose by video or phone: pick a deposition (or name the
 // witness), set the terms, track the other side's answer, draft the stipulation or the motion, and tick off the day's
 // checklist.
-window.rdEsc = function rdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rdOpts = function rdOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
@@ -23,7 +22,7 @@ window.draftRemoteDepo = function draftRemoteDepo(id, kind = "stipulation") {
 };
 
 window.renderRemoteDepo = function renderRemoteDepo(wrap) {
-  const R = RemoteDepo, all = R.list(caseData), e = rdEsc, o = rdOpts();
+  const R = RemoteDepo, all = R.list(caseData), e = esc, o = rdOpts();
   if (!all.some(d => d.id === remoteDepoSelected)) remoteDepoSelected = all.length ? all[all.length - 1].id : "";
   const d = R.find(caseData, remoteDepoSelected);
   const linked = new Set(all.map(x => x.noticeId).filter(Boolean));

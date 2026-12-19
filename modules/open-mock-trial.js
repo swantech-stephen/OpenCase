@@ -3,7 +3,6 @@
 // tally and debrief are in mock-trial.js; this file runs the AI calls and draws the room.
 
 window.MT_MODE_NAMES = { stress: "Stress test", trial: "Courtroom", full: "Full trial" };
-window.mtEsc = v => esc(v == null ? "" : String(v));
 window.mtSide = () => MockTrial.ourSide(caseData);
 window.mtWord = side => (side === "DEFENDANT" ? "Defendant" : "Plaintiff");
 // A full trial names who argues each side (a made-up lawyer, or our party pro se); older runs say "Counsel for the …"
@@ -121,15 +120,15 @@ window.mockTrialSetTab = function mockTrialSetTab(tab) {
 window.mtSeatHtml = function mtSeatHtml(j) {
   const st = mockTrialUI.status[j.id] || {};
   const lean = st.lean === "proven" ? "is-proven" : st.lean === "not_proven" ? "is-not-proven" : "";
-  return `<button type="button" class="mt-seat ${lean} ${st.busy ? "is-busy" : ""}" data-juror="${mtEsc(j.id)}" onclick="mockTrialEditJuror('${mtEsc(j.id)}')" title="${mtEsc(MockTrial.personaText(j))}" ${mockTrialUI.running ? "disabled" : ""}>
-    <span class="mt-seat-name">${mtEsc(j.name)}, ${j.age}</span>
-    <span class="mt-seat-job">${mtEsc(j.occupation)}</span>
+  return `<button type="button" class="mt-seat ${lean} ${st.busy ? "is-busy" : ""}" data-juror="${esc(j.id)}" onclick="mockTrialEditJuror('${esc(j.id)}')" title="${esc(MockTrial.personaText(j))}" ${mockTrialUI.running ? "disabled" : ""}>
+    <span class="mt-seat-name">${esc(j.name)}, ${j.age}</span>
+    <span class="mt-seat-job">${esc(j.occupation)}</span>
     <span class="mt-seat-traits">
-      <span title="${mtEsc(MockTrial.ATTITUDES.institutions.label)}">Trust ${j.institutions > 0 ? "+" : ""}${j.institutions}</span>
-      <span title="${mtEsc(MockTrial.ATTITUDES.lawsuits.label)}">Suits ${j.lawsuits > 0 ? "+" : ""}${j.lawsuits}</span>
-      <span title="${mtEsc(MockTrial.ATTITUDES.proof.label)}">Proof ${j.proof}/5</span>
+      <span title="${esc(MockTrial.ATTITUDES.institutions.label)}">Trust ${j.institutions > 0 ? "+" : ""}${j.institutions}</span>
+      <span title="${esc(MockTrial.ATTITUDES.lawsuits.label)}">Suits ${j.lawsuits > 0 ? "+" : ""}${j.lawsuits}</span>
+      <span title="${esc(MockTrial.ATTITUDES.proof.label)}">Proof ${j.proof}/5</span>
     </span>
-    ${st.text ? `<span class="mt-seat-bubble" role="status">${mtEsc(st.text)}</span>` : ""}
+    ${st.text ? `<span class="mt-seat-bubble" role="status">${esc(st.text)}</span>` : ""}
   </button>`;
 }
 
@@ -175,13 +174,13 @@ window.mockTrialEditJuror = async function mockTrialEditJuror(id) {
   if (!j || mockTrialUI.running) return;
   const form = document.createElement("div");
   form.className = "mt-juror-form";
-  const opts = (key, sel) => Object.entries(MockTrial.ATTITUDES[key].values).sort((a, b) => Number(a[0]) - Number(b[0])).map(([v, label]) => `<option value="${v}" ${String(sel) === v ? "selected" : ""}>${mtEsc(label)}</option>`).join("");
+  const opts = (key, sel) => Object.entries(MockTrial.ATTITUDES[key].values).sort((a, b) => Number(a[0]) - Number(b[0])).map(([v, label]) => `<option value="${v}" ${String(sel) === v ? "selected" : ""}>${esc(label)}</option>`).join("");
   form.innerHTML = `
-    <label>Name <input class="field-input" data-f="name" value="${mtEsc(j.name)}"></label>
+    <label>Name <input class="field-input" data-f="name" value="${esc(j.name)}"></label>
     <label>Age <input class="field-input" data-f="age" type="number" min="18" max="99" value="${j.age}"></label>
-    <label>Occupation <input class="field-input" data-f="occupation" value="${mtEsc(j.occupation)}"></label>
-    <label>Life experience <textarea class="field-input" data-f="background" rows="2">${mtEsc(j.background)}</textarea></label>
-    ${Object.keys(MockTrial.ATTITUDES).map(k => `<label>${mtEsc(MockTrial.ATTITUDES[k].label)} <select class="field-input" data-f="${k}">${opts(k, j[k])}</select></label>`).join("")}
+    <label>Occupation <input class="field-input" data-f="occupation" value="${esc(j.occupation)}"></label>
+    <label>Life experience <textarea class="field-input" data-f="background" rows="2">${esc(j.background)}</textarea></label>
+    ${Object.keys(MockTrial.ATTITUDES).map(k => `<label>${esc(MockTrial.ATTITUDES[k].label)} <select class="field-input" data-f="${k}">${opts(k, j[k])}</select></label>`).join("")}
     <p class="muted">Personas use attitudes and life experience only, never race, religion or other protected traits.</p>`;
   const choice = await openDialog({ title: `Juror: ${j.name}`, content: form, actions: [{ label: "Cancel", value: "cancel" }, { label: "Save", value: "save", variant: "primary" }] });
   if (choice !== "save") return;
@@ -392,7 +391,7 @@ window.mtResultsHtml = function mtResultsHtml(t) {
     const win = MockTrial.ourWin(caseData, x);
     const word = x.directed ? "Directed verdict" : x.result === "hung" ? "Hung jury" : x.result === "proven" ? "Proven" : "Not proven";
     return `<div class="mt-verdict ${win === true ? "is-win" : win === false ? "is-loss" : "is-hung"}">
-      <strong>${mtEsc(x.claim)}</strong> <span>${mtEsc(x.title)}${x.side !== us ? " (their claim)" : ""}</span>
+      <strong>${esc(x.claim)}</strong> <span>${esc(x.title)}${x.side !== us ? " (their claim)" : ""}</span>
       <span class="mt-verdict-result">${word}${x.directed ? " for the defendant, before the jury" : ` · ${x.proven} proven, ${x.notProven} not`}</span>
     </div>`;
   }).join("");
@@ -400,25 +399,25 @@ window.mtResultsHtml = function mtResultsHtml(t) {
   const list = (items, fmt) => (items && items.length ? `<ul>${items.map(fmt).join("")}</ul>` : `<p class="muted">None.</p>`);
   const jurors = t.ballots.filter(b => b.final || b.first).map(b => {
     const bal = b.final || b.first;
-    return `<details class="mt-ballot"><summary><strong>${mtEsc(b.name)}</strong> ${bal.votes.map(v => `${mtEsc(v.claim)} ${v.finding === "proven" ? "proven" : v.finding ? "not proven" : "no vote"}${v.finding ? ` (${v.confidence}/5)` : ""}`).join(" · ")}</summary>
-      ${bal.votes.map(v => (v.reason ? `<p><strong>${mtEsc(v.claim)}:</strong> ${mtEsc(v.reason)}</p>` : "")).join("")}
-      ${bal.thoughts ? `<p class="muted">${mtEsc(bal.thoughts)}</p>` : ""}
+    return `<details class="mt-ballot"><summary><strong>${esc(b.name)}</strong> ${bal.votes.map(v => `${esc(v.claim)} ${v.finding === "proven" ? "proven" : v.finding ? "not proven" : "no vote"}${v.finding ? ` (${v.confidence}/5)` : ""}`).join(" · ")}</summary>
+      ${bal.votes.map(v => (v.reason ? `<p><strong>${esc(v.claim)}:</strong> ${esc(v.reason)}</p>` : "")).join("")}
+      ${bal.thoughts ? `<p class="muted">${esc(bal.thoughts)}</p>` : ""}
     </details>`;
   }).join("");
   return `<section class="mt-results" aria-label="Verdict and debrief">
     <h3>Verdict</h3>
     <div class="mt-verdicts">${v}</div>
     <h3>What to strengthen</h3>
-    ${d.lost && d.lost.length ? `<p><strong>Lost:</strong> ${mtEsc(d.lost.join(", "))}.${d.hung && d.hung.length ? ` <strong>Hung:</strong> ${mtEsc(d.hung.join(", "))}.` : ""}</p>` : d.hung && d.hung.length ? `<p><strong>Hung:</strong> ${mtEsc(d.hung.join(", "))}.</p>` : ""}
+    ${d.lost && d.lost.length ? `<p><strong>Lost:</strong> ${esc(d.lost.join(", "))}.${d.hung && d.hung.length ? ` <strong>Hung:</strong> ${esc(d.hung.join(", "))}.` : ""}</p>` : d.hung && d.hung.length ? `<p><strong>Hung:</strong> ${esc(d.hung.join(", "))}.</p>` : ""}
     <div class="mt-debrief">
-      <div><h4>Weak points jurors named</h4>${list(d.weak, w => `<li>${mtEsc(w.text)}${w.n > 1 ? ` <span class="muted">(${w.n} jurors)</span>` : ""}</li>`)}</div>
-      <div><h4>Gaps in the proof chart</h4>${list(d.gaps, g => `<li><strong>${mtEsc(g.claim)}:</strong> ${mtEsc(g.element)} <span class="muted">(${g.status === "none" ? "no proof" : "disputed"})</span> ${mtEsc(g.advice)}</li>`)}</div>
-      <div><h4>What persuaded them</h4>${list(d.persuasive, w => `<li>${mtEsc(w.text)}${w.n > 1 ? ` <span class="muted">(${w.n} jurors)</span>` : ""}</li>`)}</div>
-      <div><h4>Swing jurors</h4>${list([...(d.switched || []).map(s => ({ ...s, kind: "switched" })), ...(d.unsure || []).map(s => ({ ...s, kind: "unsure" }))], s => `<li><strong>${mtEsc(s.name)}</strong> ${s.kind === "switched" ? `changed to ${s.to === "proven" ? "proven" : "not proven"}` : "was unsure"} on ${mtEsc(s.claim)}${s.reason ? `: ${mtEsc(s.reason)}` : ""}</li>`)}</div>
+      <div><h4>Weak points jurors named</h4>${list(d.weak, w => `<li>${esc(w.text)}${w.n > 1 ? ` <span class="muted">(${w.n} jurors)</span>` : ""}</li>`)}</div>
+      <div><h4>Gaps in the proof chart</h4>${list(d.gaps, g => `<li><strong>${esc(g.claim)}:</strong> ${esc(g.element)} <span class="muted">(${g.status === "none" ? "no proof" : "disputed"})</span> ${esc(g.advice)}</li>`)}</div>
+      <div><h4>What persuaded them</h4>${list(d.persuasive, w => `<li>${esc(w.text)}${w.n > 1 ? ` <span class="muted">(${w.n} jurors)</span>` : ""}</li>`)}</div>
+      <div><h4>Swing jurors</h4>${list([...(d.switched || []).map(s => ({ ...s, kind: "switched" })), ...(d.unsure || []).map(s => ({ ...s, kind: "unsure" }))], s => `<li><strong>${esc(s.name)}</strong> ${s.kind === "switched" ? `changed to ${s.to === "proven" ? "proven" : "not proven"}` : "was unsure"} on ${esc(s.claim)}${s.reason ? `: ${esc(s.reason)}` : ""}</li>`)}</div>
     </div>
     <details class="mt-closings"><summary>Closing arguments</summary>
-      <h4>${mtEsc(mtUs())}${t.oursDrafted ? " (drafted by the AI)" : ""}</h4><p>${mtEsc(t.closings.ours)}</p>
-      <h4>${mtEsc(mtThem())}</h4><p>${mtEsc(t.closings.theirs)}</p>
+      <h4>${esc(mtUs())}${t.oursDrafted ? " (drafted by the AI)" : ""}</h4><p>${esc(t.closings.ours)}</p>
+      <h4>${esc(mtThem())}</h4><p>${esc(t.closings.theirs)}</p>
     </details>
     <h3>Each juror</h3>
     ${jurors}
@@ -432,13 +431,13 @@ window.mtPastHtml = function mtPastHtml() {
   if (mockTrialUI.viewing) {
     const t = runs.find(r => r.id === mockTrialUI.viewing);
     if (t) return `<div class="mt-past"><button type="button" class="btn-action" onclick="mockTrialUI.viewing = null; renderMockTrial()">← All runs</button>
-      <p class="muted">${MT_MODE_NAMES[t.mode] || "Stress test"} · ${mtEsc(new Date(t.at).toLocaleString())} · ${t.panel.length} jurors, ${t.rule}</p>
-      ${t.transcript.length ? `<details><summary>Transcript (${t.transcript.length} lines)</summary><pre class="mt-pre">${mtEsc(MockTrial.recordText(t))}</pre></details>` : ""}
+      <p class="muted">${MT_MODE_NAMES[t.mode] || "Stress test"} · ${esc(new Date(t.at).toLocaleString())} · ${t.panel.length} jurors, ${t.rule}</p>
+      ${t.transcript.length ? `<details><summary>Transcript (${t.transcript.length} lines)</summary><pre class="mt-pre">${esc(MockTrial.recordText(t))}</pre></details>` : ""}
       ${mtResultsHtml(t)}</div>`;
   }
   if (!runs.length) return `<p class="muted">No runs yet. The last ${MockTrial.KEEP} are kept with the case.</p>`;
-  return `<ul class="mt-runs">${runs.map(t => `<li><button type="button" class="btn-link" onclick="mockTrialUI.viewing = '${mtEsc(t.id)}'; renderMockTrial()">${mtEsc(new Date(t.at).toLocaleString())}</button>
-    ${MT_MODE_NAMES[t.mode] || "Stress test"} · ${t.panel.length} jurors · ${t.done ? mtEsc(MockTrial.verdictLine(t.verdicts)) : "not finished"}</li>`).join("")}</ul>`;
+  return `<ul class="mt-runs">${runs.map(t => `<li><button type="button" class="btn-link" onclick="mockTrialUI.viewing = '${esc(t.id)}'; renderMockTrial()">${esc(new Date(t.at).toLocaleString())}</button>
+    ${MT_MODE_NAMES[t.mode] || "Stress test"} · ${t.panel.length} jurors · ${t.done ? esc(MockTrial.verdictLine(t.verdicts)) : "not finished"}</li>`).join("")}</ul>`;
 }
 
 window.renderMockTrial = function renderMockTrial() {
@@ -457,7 +456,7 @@ window.renderMockTrial = function renderMockTrial() {
       ${popOutButtonHtml("mock-trial", { disabled: mtInProgress(), why: "A trial is under way in this window: finish it or start over before moving it to its own window" })}
       <button type="button" class="btn" onclick="closeMockTrial()" aria-label="Close mock trial">Close</button>
     </header>
-    <p class="mt-disclaimer">${mtEsc(MockTrial.DISCLAIMER)}</p>
+    <p class="mt-disclaimer">${esc(MockTrial.DISCLAIMER)}</p>
     ${mockTrialUI.running ? `<div class="mt-running"><span class="mt-progress" role="status">Working…</span><span class="mt-calls muted">${mtCallsText(mockTrialUI.trial)}</span><button type="button" class="btn-action" onclick="mockTrialStop()">Stop</button></div>` : ""}
     <div class="mt-body">
       ${mtJuryBoxHtml(t)}

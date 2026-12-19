@@ -1,7 +1,6 @@
 // Function Module: Claims against others (#692, #693). Case → Bring in another party: a third-party complaint against
 // someone new who may owe us for what we're sued for, or a cross-claim against a co-party; the warnings, the drafts,
 // and the no-leave deadline on Deadlines.
-window.ocEsc = function ocEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ocOpts = function ocOpts() {
   const ctx = getDocumentContext(), info = ctx.info || {};
   const split = s => String(s || "").split(/\s*(?:;|,? and |&)\s*/i).map(x => x.trim()).filter(Boolean);
@@ -28,24 +27,24 @@ window.renderOtherClaims = function renderOtherClaims(wrap) {
   const O = OtherClaims, v = O.state(caseData), o = ocOpts(), by = O.noLeaveBy(caseData, o);
   wrap.innerHTML = `
     <p class="field-hint">If someone who isn't in the case may have to pay us back for what we're sued for, a third-party complaint brings them in. A claim against someone already on our side of the case is a cross-claim.</p>
-    <div class="oc-fields"><label>Our answer was served on <input type="date" class="field-input" data-oc-answer value="${ocEsc(v.answerServedOn || "")}"></label>
-      ${by ? `<p class="oc-by">Third-party complaint without leave by <strong>${ocEsc(window.DiscoveryResponse?.formatDate ? DiscoveryResponse.formatDate(by) : by)}</strong></p>` : ""}</div>
+    <div class="oc-fields"><label>Our answer was served on <input type="date" class="field-input" data-oc-answer value="${esc(v.answerServedOn || "")}"></label>
+      ${by ? `<p class="oc-by">Third-party complaint without leave by <strong>${esc(window.DiscoveryResponse?.formatDate ? DiscoveryResponse.formatDate(by) : by)}</strong></p>` : ""}</div>
     ${v.items.map(item => `
-      <section class="oc-item" data-oc-id="${ocEsc(item.id)}">
-        <h4>${ocEsc(item.kind === "third-party" ? "Third-party complaint" : "Cross-claim")} against ${ocEsc(item.against)} <button type="button" class="btn btn-sm" data-oc-remove aria-label="Remove the claim against ${ocEsc(item.against)}">Remove</button></h4>
-        <label class="oc-block">Basis <select class="field-input" data-oc="basis">${Object.entries(O.BASES).map(([k, d]) => `<option value="${k}"${item.basis === k ? " selected" : ""}>${ocEsc(d)}</option>`).join("")}</select></label>
-        <label class="oc-block">The facts that make them liable <textarea class="field-input" rows="3" data-oc="facts">${ocEsc(item.facts)}</textarea></label>
-        <div class="oc-fields"><label>What we ask for <input class="field-input" data-oc="relief" value="${ocEsc(item.relief)}" placeholder="All or part of any amount we're found to owe"></label>
-          <label>Filed on <input type="date" class="field-input" data-oc="filedOn" value="${ocEsc(item.filedOn)}"></label></div>
-        ${O.warnings(caseData, item, o).map(w => `<p class="field-hint oc-warn">${ocEsc(w)}</p>`).join("")}
+      <section class="oc-item" data-oc-id="${esc(item.id)}">
+        <h4>${esc(item.kind === "third-party" ? "Third-party complaint" : "Cross-claim")} against ${esc(item.against)} <button type="button" class="btn btn-sm" data-oc-remove aria-label="Remove the claim against ${esc(item.against)}">Remove</button></h4>
+        <label class="oc-block">Basis <select class="field-input" data-oc="basis">${Object.entries(O.BASES).map(([k, d]) => `<option value="${k}"${item.basis === k ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
+        <label class="oc-block">The facts that make them liable <textarea class="field-input" rows="3" data-oc="facts">${esc(item.facts)}</textarea></label>
+        <div class="oc-fields"><label>What we ask for <input class="field-input" data-oc="relief" value="${esc(item.relief)}" placeholder="All or part of any amount we're found to owe"></label>
+          <label>Filed on <input type="date" class="field-input" data-oc="filedOn" value="${esc(item.filedOn)}"></label></div>
+        ${O.warnings(caseData, item, o).map(w => `<p class="field-hint oc-warn">${esc(w)}</p>`).join("")}
         <div class="oc-actions"><button type="button" class="btn btn-primary" data-oc-draft>Draft the ${item.kind === "third-party" ? "third-party complaint" : "cross-claim"}</button>
           ${O.needsLeave(caseData, item, o) ? `<button type="button" class="btn" data-oc-leave>Draft motion for leave</button>` : ""}</div>
       </section>`).join("")}
     <fieldset class="oc-add"><legend>Add a claim</legend>
-      <select class="field-input" data-oc-new="kind" aria-label="Kind of claim"><option value="">Kind of claim</option>${Object.entries(O.KINDS).map(([k, d]) => `<option value="${k}">${ocEsc(d)}</option>`).join("")}</select>
+      <select class="field-input" data-oc-new="kind" aria-label="Kind of claim"><option value="">Kind of claim</option>${Object.entries(O.KINDS).map(([k, d]) => `<option value="${k}">${esc(d)}</option>`).join("")}</select>
       <input class="field-input" data-oc-new="against" placeholder="Against whom" aria-label="Against whom" list="oc-parties">
-      <datalist id="oc-parties">${o.parties.map(p => `<option value="${ocEsc(p)}">`).join("")}</datalist>
-      <select class="field-input" data-oc-new="basis" aria-label="Basis"><option value="">Basis</option>${Object.entries(O.BASES).map(([k, d]) => `<option value="${k}">${ocEsc(d)}</option>`).join("")}</select>
+      <datalist id="oc-parties">${o.parties.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
+      <select class="field-input" data-oc-new="basis" aria-label="Basis"><option value="">Basis</option>${Object.entries(O.BASES).map(([k, d]) => `<option value="${k}">${esc(d)}</option>`).join("")}</select>
       <button type="button" class="btn" data-oc-add>Add</button>
     </fieldset>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;

@@ -1,6 +1,5 @@
 // Function Module: Contractor dispute (#798). The contract, payments, how much was done, defects with estimates,
 // lien waivers, the amount to claim (sent to Damages) and a demand letter. Logic in contractor-dispute.js.
-window.cdEsc = function cdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Keeps one Damages line equal to the claim; returns the amount in cents */
 window.syncContractorDamages = function syncContractorDamages() {
@@ -26,7 +25,7 @@ window.draftContractorDemand = function draftContractorDemand() {
 };
 
 window.renderContractorDispute = function renderContractorDispute(wrap) {
-  const C = ContractorDispute, e = cdEsc, c = C.read(caseData), t = C.totals(caseData);
+  const C = ContractorDispute, e = esc, c = C.read(caseData), t = C.totals(caseData);
   const amt = v => (v == null ? "" : (v / 100).toFixed(2));
   const f = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-cd="${k}" value="${e(/^(price|completeCost)$/.test(k) ? amt(c[k]) : c[k] == null ? "" : c[k])}" ${attrs}></label>`;
   const rm = (list, id) => `<button type="button" class="btn btn-small" data-cd-del="${list}:${e(id)}" aria-label="Remove ${e(id)}">Remove</button>`;

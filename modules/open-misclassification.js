@@ -1,6 +1,5 @@
 // Function Module: Worker misclassified as an independent contractor (#913). The company, the questions agencies ask
 // about the work, pay and hours, and drafts. Logic in misclassification.js.
-window.mclEsc = function mclEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the SS-8 worksheet ("ss8") or the summary for the labor agency ("agency") */
 window.draftMisclassificationDoc = function draftMisclassificationDoc(which = "agency") {
@@ -15,7 +14,7 @@ window.draftMisclassificationDoc = function draftMisclassificationDoc(which = "a
 };
 
 window.renderMisclassification = function renderMisclassification(wrap) {
-  const M = Misclassification, e = mclEsc, t = M.read(caseData), L = M.lean(caseData), P = M.payCheck(caseData);
+  const M = Misclassification, e = esc, t = M.read(caseData), L = M.lean(caseData), P = M.payCheck(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-mcl="${k}" value="${e(t[k])}"></label>`;
   const groups = [...new Set(M.FACTORS.map(f => f.group))];
   wrap.innerHTML = `

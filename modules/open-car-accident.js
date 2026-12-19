@@ -1,6 +1,5 @@
 // Function Module: Car accident, property damage (#855). The crash, the other driver and insurers, damages, witnesses,
 // the time limit and the demand, with drafts. Logic in car-accident.js.
-window.cwrEsc = function cwrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the claim letter to the other insurer ("claim"), the demand letter ("demand") or the small claims statement ("smallclaims") */
 window.draftCarAccidentDoc = function draftCarAccidentDoc(which = "demand") {
@@ -16,7 +15,7 @@ window.draftCarAccidentDoc = function draftCarAccidentDoc(which = "demand") {
 };
 
 window.renderCarAccident = function renderCarAccident(wrap) {
-  const C = CarAccident, e = cwrEsc, t = C.read(caseData), d = C.dates(caseData), tot = C.totals(caseData);
+  const C = CarAccident, e = esc, t = C.read(caseData), d = C.dates(caseData), tot = C.totals(caseData);
   const states = Object.keys(window.Limitations?.LIMITS || {});
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-cwr="${k}" value="${e(k === "offer" ? (t.offer ? (t.offer / 100).toFixed(2) : "") : t[k])}"></label>`;
   const chk = (k, label) => `<label class="cwr-check"><input type="checkbox" data-cwr="${k}"${t[k] ? " checked" : ""}> ${label}</label>`;

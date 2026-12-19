@@ -1,6 +1,5 @@
 // Function Module: Parking or traffic ticket contest (#1031). Tickets with their windows, defenses and stages,
 // documents (exhibits) and drafts. Logic in ticket-contest.js.
-window.tktEsc = function tktEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a written contest ("contest"), a hearing request ("hearing") or an appeal ("appeal"), for one ticket or all open ones */
 window.draftTicketDoc = function draftTicketDoc(which = "contest", id = "") {
@@ -31,7 +30,7 @@ window.addTicketDocs = async function addTicketDocs(files) {
 };
 
 window.renderTicketContest = function renderTicketContest(wrap) {
-  const T = TicketContest, e = tktEsc, t = T.read(caseData), A = T.analysis(caseData);
+  const T = TicketContest, e = esc, t = T.read(caseData), A = T.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const flag = (on, s) => (on ? ` <em class="tkt-near">${s}</em>` : "");
   const f = (x, k, l, type = "text") => `<label class="tkt-mini">${l}<input${type === "date" ? ' type="date"' : ""} class="field-input" data-tkt-id="${e(x.id)}" data-tkt-field="${k}" value="${e(x[k])}"></label>`;

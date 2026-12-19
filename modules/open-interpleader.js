@@ -1,6 +1,5 @@
 // Function Module: Interpleader (#698). Case → Money several people claim: the fund, the claimants, the warnings, and
 // the holder's complaint and deposit motion or a claimant's answer.
-window.ipEsc = function ipEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ipOpts = function ipOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), holder: ctx.activeRole || "Plaintiff", claimant: ctx.activeRole || "Defendant" };
@@ -26,13 +25,13 @@ window.renderInterpleader = function renderInterpleader(wrap) {
   wrap.innerHTML = `
     <p class="field-hint">When several people claim the same money or property, the one holding it can hand it to the court and let them sort it out.</p>
     <div class="ip-fields">
-      <label>Your side <select class="field-input" data-ip="role">${Object.entries(I.ROLES).map(([k, d]) => `<option value="${k}"${v.role === k ? " selected" : ""}>${ipEsc(d)}</option>`).join("")}</select></label>
+      <label>Your side <select class="field-input" data-ip="role">${Object.entries(I.ROLES).map(([k, d]) => `<option value="${k}"${v.role === k ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
       <label>Amount <input class="field-input" data-ip="amount" inputmode="decimal" value="${v.amount ? (v.amount / 100).toFixed(2) : ""}" placeholder="$0.00"></label>
-      <label>What it is <input class="field-input" data-ip="fund" value="${ipEsc(v.fund)}" placeholder="e.g. life insurance proceeds on policy no. 123"></label>
-      <label>Held by <input class="field-input" data-ip="heldBy" value="${ipEsc(v.heldBy)}" placeholder="e.g. the insurer"></label>
+      <label>What it is <input class="field-input" data-ip="fund" value="${esc(v.fund)}" placeholder="e.g. life insurance proceeds on policy no. 123"></label>
+      <label>Held by <input class="field-input" data-ip="heldBy" value="${esc(v.heldBy)}" placeholder="e.g. the insurer"></label>
     </div>
     <h4>Claimants</h4>
-    <ol class="ip-claimants">${v.claimants.map((c, i) => `<li><strong>${ipEsc(c.name)}</strong>${c.me ? " (me)" : ""}${c.state ? `, ${ipEsc(c.state)}` : ""}${c.amount ? `, claims $${(c.amount / 100).toFixed(2)}` : ""}${c.basis ? ` <span class="muted">${ipEsc(c.basis)}</span>` : ""} <button type="button" class="btn btn-sm" data-ip-remove="${i}" aria-label="Remove ${ipEsc(c.name)}">Remove</button></li>`).join("")}</ol>
+    <ol class="ip-claimants">${v.claimants.map((c, i) => `<li><strong>${esc(c.name)}</strong>${c.me ? " (me)" : ""}${c.state ? `, ${esc(c.state)}` : ""}${c.amount ? `, claims $${(c.amount / 100).toFixed(2)}` : ""}${c.basis ? ` <span class="muted">${esc(c.basis)}</span>` : ""} <button type="button" class="btn btn-sm" data-ip-remove="${i}" aria-label="Remove ${esc(c.name)}">Remove</button></li>`).join("")}</ol>
     <div class="ip-add">
       <input class="field-input" data-ip-new="name" placeholder="Name" aria-label="Claimant name">
       <input class="field-input" data-ip-new="state" placeholder="State" maxlength="2" aria-label="State">
@@ -41,9 +40,9 @@ window.renderInterpleader = function renderInterpleader(wrap) {
       ${holder ? "" : `<label class="ip-me"><input type="checkbox" data-ip-new="me"> This is me</label>`}
       <button type="button" class="btn" data-ip-add>Add</button>
     </div>
-    ${holder ? `<div class="ip-fields"><label>Deposited with the court on <input type="date" class="field-input" data-ip="depositedOn" value="${ipEsc(v.depositedOn)}"></label>
+    ${holder ? `<div class="ip-fields"><label>Deposited with the court on <input type="date" class="field-input" data-ip="depositedOn" value="${esc(v.depositedOn)}"></label>
       <label class="ip-check"><input type="checkbox" data-ip="discharged"${v.discharged ? " checked" : ""}> The court discharged me</label></div>` : ""}
-    ${I.warnings(caseData, ipOpts()).map(w => `<p class="field-hint ip-warn">${ipEsc(w)}</p>`).join("")}
+    ${I.warnings(caseData, ipOpts()).map(w => `<p class="field-hint ip-warn">${esc(w)}</p>`).join("")}
     <div class="ip-actions">${holder ? `<button type="button" class="btn btn-primary" data-ip-draft="complaint">Draft the complaint</button><button type="button" class="btn" data-ip-draft="deposit">Draft the deposit motion</button>`
       : `<button type="button" class="btn btn-primary" data-ip-draft="answer">Draft my answer and claim</button>`}</div>`;
 };

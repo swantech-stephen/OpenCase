@@ -1,6 +1,5 @@
 // Function Module: Personal data requests (#892). Each request to a company, its clock, the answer and the appeal,
 // with drafts. Logic in data-requests.js.
-window.dsrEsc = function dsrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request ("request"), a follow-up when overdue ("followup"), an appeal ("appeal") or a complaint to the regulator ("complaint") for one request */
 window.draftDataRequestDoc = function draftDataRequestDoc(which = "request", rid = "") {
@@ -18,7 +17,7 @@ window.draftDataRequestDoc = function draftDataRequestDoc(which = "request", rid
 };
 
 window.renderDataRequests = function renderDataRequests(wrap) {
-  const D = DataRequests, e = dsrEsc, items = D.list(caseData), today = new Date().toISOString().slice(0, 10);
+  const D = DataRequests, e = esc, items = D.list(caseData), today = new Date().toISOString().slice(0, 10);
   const opts = (map, v, blank) => `${blank ? '<option value="">—</option>' : ""}${Object.entries(map).map(([k, l]) => `<option value="${k}"${v === k ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}`;
   const next = items.map(r => ({ r, s: D.status(r, { today }) })).filter(x => x.s.due && x.s.due >= today).sort((a, b) => a.s.due.localeCompare(b.s.due))[0];
   const late = items.filter(r => D.status(r, { today }).stage === "overdue").length;

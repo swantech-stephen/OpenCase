@@ -1,6 +1,5 @@
 // Function Module: Screening report errors (#915). The denial, the screening company, each wrong item, the dispute
 // dates and drafts. Logic in screening-report.js.
-window.srpEsc = function srpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request for the free copy ("request"), the dispute ("dispute") or the note to the landlord or employer ("user") */
 window.draftScreeningReportDoc = function draftScreeningReportDoc(which = "dispute") {
@@ -16,7 +15,7 @@ window.draftScreeningReportDoc = function draftScreeningReportDoc(which = "dispu
 };
 
 window.renderScreeningReport = function renderScreeningReport(wrap) {
-  const S = ScreeningReport, e = srpEsc, t = S.read(caseData), d = S.dates(caseData);
+  const S = ScreeningReport, e = esc, t = S.read(caseData), d = S.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-srp="${k}" value="${e(t[k])}"></label>`;
   wrap.innerHTML = `
     <h4 class="srp-first">The denial</h4>

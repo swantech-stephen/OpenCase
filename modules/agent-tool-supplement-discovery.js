@@ -22,7 +22,7 @@
       if (args.draft) { const r = draftSupplementalResponse(); if (r.error) return ctx.fail(r.error); drafted = r.title; changes.push("drafted the response"); }
       if (args.servedOn) { const r = S.recordServed(caseData, args.servedOn); if (r.error) return ctx.fail(r.error); changes.push(`served ${args.servedOn}`); }
       if (changes.length) saveCaseState();
-      const r = S.review(caseData, sdOpts());
+      const r = S.review(caseData, supOpts());
       return { result: { promised: r.promised, newSince: r.newSince, undisclosed: r.undisclosed, pending: r.pending.map(p => ({ kind: p.kind, number: p.number })), served: r.served, warnings: r.warnings, drafted },
         step: changes.length ? { text: `Discovery supplement: ${changes.join(", ")}` } : undefined };
     }

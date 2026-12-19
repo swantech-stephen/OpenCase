@@ -1,6 +1,5 @@
 // Function Module: School discipline (#861). The incident, the hearing, the student's rights, IEP/504 protections,
 // the decision and the appeal, with drafts. Logic in school-discipline.js.
-window.sdxEsc = function sdxEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the evidence request ("evidence"), a request to postpone ("postpone"), the student's statement ("statement") or the appeal ("appeal") */
 window.draftSchoolDisciplineDoc = function draftSchoolDisciplineDoc(which = "evidence") {
@@ -17,7 +16,7 @@ window.draftSchoolDisciplineDoc = function draftSchoolDisciplineDoc(which = "evi
 };
 
 window.renderSchoolDiscipline = function renderSchoolDiscipline(wrap) {
-  const S = SchoolDiscipline, e = sdxEsc, t = S.read(caseData), d = S.dates(caseData);
+  const S = SchoolDiscipline, e = esc, t = S.read(caseData), d = S.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "number" ? ' type="number" min="0"' : ""} class="field-input" data-sdx="${k}" value="${e(t[k] || (type === "number" ? "" : ""))}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-sdx="${k}"><option value="">—</option>${Object.entries(map).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}</select></label>`;
   const due = !t.decisionOn && t.hearingOn ? ["Hearing", t.hearingOn] : d.appealBy && !t.appealFiledOn ? ["Appeal by", d.appealBy] : null;

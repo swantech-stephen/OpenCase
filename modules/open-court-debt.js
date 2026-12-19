@@ -1,7 +1,6 @@
 // Function Module: Court fines and fees (#830). Each case owed, payments, what happens if unpaid, the ability-to-pay
 // numbers from Fee waiver, and drafts of a request, an ability-to-pay statement and a license reinstatement letter.
 // Logic in court-debt.js.
-window.cdbEsc = function cdbEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the request ("request", with ask plan|service|reduced), the statement ("statement") or the license letter ("license") */
 window.draftCourtDebtDoc = function draftCourtDebtDoc(which = "request", { id = "", ask = "plan" } = {}) {
@@ -18,7 +17,7 @@ window.draftCourtDebtDoc = function draftCourtDebtDoc(which = "request", { id = 
 };
 
 window.renderCourtDebt = function renderCourtDebt(wrap) {
-  const D = CourtDebt, e = cdbEsc, b = D.balances(caseData), fin = D.finances(caseData);
+  const D = CourtDebt, e = esc, b = D.balances(caseData), fin = D.finances(caseData);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${v === k ? " selected" : ""}>${e(l)}</option>`).join("");
   wrap.innerHTML = `
     <p class="field-hint">If you can't pay a fine or court fee, ask the court before it's due. Many courts offer a payment plan, community service or a reduction.</p>

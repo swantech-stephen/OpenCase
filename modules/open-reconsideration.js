@@ -1,5 +1,5 @@
 // Ask the judge to reconsider (#532): the window for motions after a ruling or verdict. Logic in reconsideration.js.
-const rcEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rcToday = () => new Date().toISOString().slice(0, 10);
 
 window.addReconsideration = function addReconsideration(fields) {
@@ -40,43 +40,43 @@ window.openReconsideration = function openReconsideration() {
   const wrap = document.createElement("div");
   wrap.className = "rc";
   const docs = () => CaseDocs.exhibits(caseData).map(x => ({ v: x.id, label: `${x.id}${x.name ? `: ${x.name}` : ""}` }));
-  const kindOpts = sel => Object.entries(R.KINDS).map(([id, k]) => `<option value="${id}"${id === sel ? " selected" : ""}>${rcEsc(k.label)}</option>`).join("");
+  const kindOpts = sel => Object.entries(R.KINDS).map(([id, k]) => `<option value="${id}"${id === sel ? " selected" : ""}>${esc(k.label)}</option>`).join("");
   const card = m => {
     const d = R.deadline(caseData, m), issues = R.check(caseData, m, { today: rcToday() }), gs = R.groundsFor(m.kind);
     return `<section class="rc-card" data-m="${m.id}">
       <div class="rc-head"><select class="field-input" name="kind" aria-label="Kind of motion">${kindOpts(m.kind)}</select>
-        <button type="button" class="btn-action btn-danger" data-act="remove" aria-label="Delete ${rcEsc(m.id)}">✕</button></div>
+        <button type="button" class="btn-action btn-danger" data-act="remove" aria-label="Delete ${esc(m.id)}">✕</button></div>
       <div class="rc-grid">
-        <label>Ruling or judgment <input class="field-input" name="title" value="${rcEsc(m.ruling.title)}" placeholder="Order denying motion to compel"></label>
-        <label>Entered on <input type="date" class="field-input" name="date" value="${rcEsc(m.ruling.date)}"></label>
+        <label>Ruling or judgment <input class="field-input" name="title" value="${esc(m.ruling.title)}" placeholder="Order denying motion to compel"></label>
+        <label>Entered on <input type="date" class="field-input" name="date" value="${esc(m.ruling.date)}"></label>
         <label>Days to file <input type="number" min="1" class="field-input" name="days" value="${m.days || ""}" placeholder="${d.days || "from your rule"}"></label>
       </div>
-      <label>What the ruling says (its own words) <textarea class="field-input" name="quote" rows="2">${rcEsc(m.ruling.quote)}</textarea></label>
-      <p class="rc-deadline" role="status">${d.due ? `File by <strong>${rcEsc(d.due)}</strong>${d.rolled ? ` (moved from ${rcEsc(d.rolled)})` : ""}` : d.missing === "date" ? "Enter the date the ruling was entered." : "No fixed period here: enter the days from your court's rule."}${d.cite ? ` · ${rcEsc(d.cite)}` : ""}. ${rcEsc(d.note)}</p>
-      ${d.appeal ? `<p class="rc-appeal"><strong>Appeal deadline:</strong> ${rcEsc(d.appeal)}</p>` : ""}
+      <label>What the ruling says (its own words) <textarea class="field-input" name="quote" rows="2">${esc(m.ruling.quote)}</textarea></label>
+      <p class="rc-deadline" role="status">${d.due ? `File by <strong>${esc(d.due)}</strong>${d.rolled ? ` (moved from ${esc(d.rolled)})` : ""}` : d.missing === "date" ? "Enter the date the ruling was entered." : "No fixed period here: enter the days from your court's rule."}${d.cite ? ` · ${esc(d.cite)}` : ""}. ${esc(d.note)}</p>
+      ${d.appeal ? `<p class="rc-appeal"><strong>Appeal deadline:</strong> ${esc(d.appeal)}</p>` : ""}
       <h4>Grounds</h4>
-      <ol class="rc-grounds">${m.grounds.map(g => `<li><strong>${rcEsc((R.GROUNDS[g.kind] || {}).label || g.kind)}</strong>: ${rcEsc(g.text)}${g.cites.length ? ` <span class="muted">(${rcEsc(g.cites.join("; "))})</span>` : ""}
+      <ol class="rc-grounds">${m.grounds.map(g => `<li><strong>${esc((R.GROUNDS[g.kind] || {}).label || g.kind)}</strong>: ${esc(g.text)}${g.cites.length ? ` <span class="muted">(${esc(g.cites.join("; "))})</span>` : ""}
         <button type="button" class="btn-action" data-act="drop-ground" data-g="${g.id}" aria-label="Remove ground">✕</button></li>`).join("")}</ol>
       <div class="rc-add-ground">
-        <select class="field-input" name="gkind" aria-label="Ground">${gs.map(g => `<option value="${g.id}">${rcEsc(g.label)}</option>`).join("")}</select>
-        <p class="field-hint rc-ask">${rcEsc(gs[0] ? gs[0].ask : "")}</p>
+        <select class="field-input" name="gkind" aria-label="Ground">${gs.map(g => `<option value="${g.id}">${esc(g.label)}</option>`).join("")}</select>
+        <p class="field-hint rc-ask">${esc(gs[0] ? gs[0].ask : "")}</p>
         <textarea class="field-input" name="gtext" rows="2" placeholder="Explain it"></textarea>
         <input class="field-input" name="gcites" list="rc-cites" placeholder="Record cites, separated by ; (Exhibit 3; Tr. 12:4-9)">
         <button type="button" class="btn" data-act="add-ground">Add ground</button>
       </div>
-      ${issues.length ? `<ul class="rc-issues">${issues.map(i => `<li class="rc-${i.level}">${rcEsc(i.text)}</li>`).join("")}</ul>` : `<p class="rc-ok">Ready to draft.</p>`}
-      <label>Relief requested (optional) <input class="field-input" name="relief" value="${rcEsc(m.relief)}"></label>
+      ${issues.length ? `<ul class="rc-issues">${issues.map(i => `<li class="rc-${i.level}">${esc(i.text)}</li>`).join("")}</ul>` : `<p class="rc-ok">Ready to draft.</p>`}
+      <label>Relief requested (optional) <input class="field-input" name="relief" value="${esc(m.relief)}"></label>
       <div class="rc-actions"><button type="button" class="btn btn-primary" data-act="draft">Draft the motion</button>
         <button type="button" class="btn" data-act="order">Draft a proposed order</button>
-        <label>Filed on <input type="date" class="field-input" name="filedOn" value="${rcEsc(m.filedOn)}"></label></div>
+        <label>Filed on <input type="date" class="field-input" name="filedOn" value="${esc(m.filedOn)}"></label></div>
     </section>`;
   };
   const draw = () => {
     const ms = R.list(caseData);
-    wrap.innerHTML = `<p class="field-hint">After a ruling or verdict you disagree with, you can usually ask the same judge to look again, but the window is short and some of these motions change the time to appeal. ${rcEsc(R.CHECK)}</p>
+    wrap.innerHTML = `<p class="field-hint">After a ruling or verdict you disagree with, you can usually ask the same judge to look again, but the window is short and some of these motions change the time to appeal. ${esc(R.CHECK)}</p>
       <div class="rc-new"><select class="field-input" name="newKind" aria-label="New motion">${kindOpts("reconsider")}</select>
         <button type="button" class="btn btn-primary" data-act="new">Start a motion</button></div>
-      <datalist id="rc-cites">${docs().map(o => `<option value="${rcEsc(o.v)}">${rcEsc(o.label)}</option>`).join("")}</datalist>
+      <datalist id="rc-cites">${docs().map(o => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join("")}</datalist>
       ${ms.length ? ms.map(card).join("") : `<p class="muted">No motions yet.</p>`}`;
   };
   const fieldOf = el => el.closest("[data-m]")?.dataset.m;

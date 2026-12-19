@@ -1,7 +1,6 @@
 // Function Module: Prove damages after a default (#768). The proof packet: each damages item with the exhibit or
 // witness behind it, the hearing and notice, and the declaration, exhibit list and proposed judgment. Logic in
 // default-damages.js; the items come from Damages.
-window.ddEsc = function ddEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ddLaw = function ddLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 
 /** Drafts "declaration", "exhibits" or "judgment"; returns { title } or { error } */
@@ -21,7 +20,7 @@ window.draftDefaultDamages = function draftDefaultDamages(which = "declaration")
 };
 
 window.renderDefaultDamages = function renderDefaultDamages(wrap) {
-  const DD = DefaultDamages, e = ddEsc, h = DD.state(caseData), law = ddLaw(), s = DD.summary(caseData), money = Damages.money;
+  const DD = DefaultDamages, e = esc, h = DD.state(caseData), law = ddLaw(), s = DD.summary(caseData), money = Damages.money;
   const list = DD.items(caseData), check = DD.checklist(caseData);
   wrap.innerHTML = `
     <p class="field-hint">A default settles who is responsible, but you still have to prove how much, unless it's a fixed sum you can compute from the papers (${e(DD.RULES[law].proof)}).</p>

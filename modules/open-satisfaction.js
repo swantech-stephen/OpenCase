@@ -1,7 +1,6 @@
 // Function Module: Satisfaction of judgment (#767). After winning or losing → Judgment paid: clear the record:
 // what's paid, the satisfaction, each recorded lien or writ to cancel, and the satisfaction or the request for one.
 // Logic in satisfaction.js; the balance comes from Collect a judgment.
-window.satEsc = function satEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the satisfaction ("full" or "partial") or the request letter ("demand"); returns { title } or { error } */
 window.draftSatisfaction = function draftSatisfaction(which = "full") {
@@ -25,7 +24,7 @@ window.draftSatisfaction = function draftSatisfaction(which = "full") {
 };
 
 window.renderSatisfaction = function renderSatisfaction(wrap) {
-  const S = Satisfaction, e = satEsc, s = S.state(caseData), st = S.standing(caseData), money = JudgmentCollection.money, list = S.checklist(caseData);
+  const S = Satisfaction, e = esc, s = S.state(caseData), st = S.standing(caseData), money = JudgmentCollection.money, list = S.checklist(caseData);
   const date = (k, label, v) => `<label>${e(label)} <input type="date" class="field-input" data-sat="${k}" value="${e(v || "")}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">When a money judgment is paid, the court record and every place it was recorded should say so. The person who was paid files a satisfaction; the person who paid can ask for one in writing.</p>

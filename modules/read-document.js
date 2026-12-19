@@ -149,8 +149,3 @@ window.readDocument = async function readDocument({
     window.docReadRunning = false;
   }
 };
-
-// Backward-compatible wrapper: defaults to reading the Answer
-window.readTheAnswer = function readTheAnswer(opts = {}) {
-  return window.readDocument({ ...opts, docType: opts.docType || "answer" });
-};

@@ -1,6 +1,5 @@
 // Function Module: Car title or registration problem (#1036). The vehicle, sale, title, lien, contacts, documents
 // (exhibits) and drafts. Logic in car-title.js.
-window.cttEsc = function cttEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a demand to deliver the title ("title"), a demand to release the lien ("release") or a complaint ("complaint") */
 window.draftCarTitleDoc = function draftCarTitleDoc(which = "title") {
@@ -28,7 +27,7 @@ window.addCarTitleDocs = async function addCarTitleDocs(files) {
 };
 
 window.renderCarTitle = function renderCarTitle(wrap) {
-  const C = CarTitle, e = cttEsc, t = C.read(caseData), A = C.analysis(caseData);
+  const C = CarTitle, e = esc, t = C.read(caseData), A = C.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const f = (k, l, type = "text") => `<label class="ctt-mini">${l}<input${type === "date" ? ' type="date"' : ""}${type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-ctt-field="${k}" value="${e(k === "price" ? (t.price ? (t.price / 100).toFixed(2) : "") : k === "releaseDays" ? t.releaseDays || "" : t[k])}"></label>`;
   const s = (k, l, map) => `<label class="ctt-mini">${l}<select class="field-input" data-ctt-field="${k}">${opts(map, t[k])}</select></label>`;

@@ -1,6 +1,5 @@
 // Function Module: Deactivated by a gig app (#980). The account, stated reason, counter-evidence, held earnings, the
 // appeal and data request, documents (exhibits) and drafts. Logic in gig-deactivation.js.
-window.gigEsc = function gigEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an appeal ("appeal"), a data request ("data") or a demand for held earnings ("payment") */
 window.draftGigDeactivationDoc = function draftGigDeactivationDoc(which = "appeal") {
@@ -30,7 +29,7 @@ window.addGigDeactivationDocs = async function addGigDeactivationDocs(files) {
 };
 
 window.renderGigDeactivation = function renderGigDeactivation(wrap) {
-  const G = GigDeactivation, e = gigEsc, t = G.read(caseData), A = G.analysis(caseData);
+  const G = GigDeactivation, e = esc, t = G.read(caseData), A = G.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-gig="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-gig="${k}" value="${$(t[k])}"></label>`;

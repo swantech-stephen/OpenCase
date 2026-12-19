@@ -1,6 +1,5 @@
 // Function Module: Tenant repairs (#805). Each problem with photos, the written requests, an inspection, the
 // state's remedies to check and letters. Logic in tenant-repairs.js.
-window.trEsc = function trEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the repair request (which = "request") or the inspection request ("inspection"); returns { title } or { error } */
 window.draftTenantLetter = function draftTenantLetter(which = "request") {
@@ -15,7 +14,7 @@ window.draftTenantLetter = function draftTenantLetter(which = "request") {
 };
 
 window.renderTenantRepairs = function renderTenantRepairs(wrap) {
-  const T = TenantRepairs, e = trEsc, t = T.read(caseData), st = T.status(caseData);
+  const T = TenantRepairs, e = esc, t = T.read(caseData), st = T.status(caseData);
   const exhibits = (caseData.exhibits || []).map((x, i) => ({ id: String(x.id || i), label: `${x.label || x.number || `Exhibit ${i + 1}`}${x.title ? `: ${x.title}` : ""}` }));
   const fl = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-tr="${k}" value="${e(t[k])}" ${attrs}></label>`;
   wrap.innerHTML = `

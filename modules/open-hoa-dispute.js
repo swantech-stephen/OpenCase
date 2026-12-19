@@ -1,6 +1,5 @@
 // Function Module: HOA dispute (#800). Notices and fines, the ledger, governing document sections, a records
 // request and a hearing request. Logic in hoa-dispute.js.
-window.hoaEsc = function hoaEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the records request (which = "records") or a hearing request for noticeId; returns { title } or { error } */
 window.draftHoaLetter = function draftHoaLetter(which = "records", noticeId = "") {
@@ -17,7 +16,7 @@ window.draftHoaLetter = function draftHoaLetter(which = "records", noticeId = ""
 };
 
 window.renderHoaDispute = function renderHoaDispute(wrap) {
-  const H = HoaDispute, e = hoaEsc, h = H.read(caseData), t = H.totals(caseData);
+  const H = HoaDispute, e = esc, h = H.read(caseData), t = H.totals(caseData);
   const f = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-hoa="${k}" value="${e(h[k])}" ${attrs}></label>`;
   const opts = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(typeof v === "string" ? v : v.name)}</option>`).join("");
   const rm = (list, id) => `<button type="button" class="btn btn-small" data-hoa-del="${list}:${e(id)}" aria-label="Remove ${e(id)}">Remove</button>`;

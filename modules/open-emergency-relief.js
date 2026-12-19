@@ -1,7 +1,6 @@
 // Function Module: Ask the court to stop something now (#642). A motion for a temporary restraining order or a
 // preliminary injunction: the four factors from the case, the facts showing harm now, notice and bond, and drafts.
 window.erLaw = function erLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
-window.erEsc = function erEsc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the motion, declaration, proposed order and (without notice) the certification; returns their titles */
 window.draftEmergencyRelief = function draftEmergencyRelief() {
@@ -29,7 +28,7 @@ window.draftEmergencyRelief = function draftEmergencyRelief() {
 window.renderEmergencyRelief = function renderEmergencyRelief() {
   const box = document.querySelector("#emergencyReliefBox");
   if (!box) return;
-  const e = erEsc;
+  const e = esc;
   const law = erLaw();
   const rec = EmergencyRelief.state(caseData);
   const factors = EmergencyRelief.factors(caseData);

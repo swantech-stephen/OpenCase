@@ -1,7 +1,6 @@
 // Function Module: Sur-reply and supplemental authority (#711). Case → New points in their reply: pick their motion
 // and their reply, see what's new (arguments, exhibits, cases), answer it, and draft the motion for leave and the
 // proposed sur-reply; and record new decisions for a notice of supplemental authority or a FRAP 28(j) letter.
-window.srEsc = function srEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.srOpts = function srOpts() {
   const ctx = getDocumentContext(), role = ctx.activeRole || "Plaintiff";
   return { party: role, other: /defendant/i.test(role) ? "Plaintiff" : "Defendant" };
@@ -40,7 +39,7 @@ window.draftSurReply = function draftSurReply(kind = "leave", index = 0) {
 };
 
 window.renderSurReply = function renderSurReply(wrap) {
-  const S = SurReply, v = S.state(caseData), e = srEsc, docs = MotionBuilder.motionChoices(caseData);
+  const S = SurReply, v = S.state(caseData), e = esc, docs = MotionBuilder.motionChoices(caseData);
   const pick = (attr, label) => `<label>${e(label)} <select class="field-input" ${attr}><option value="">(paste it below)</option>${docs.map(d => `<option value="${e(d.ref)}">${e(d.title)}${d.from ? ` (${e(d.from)})` : ""}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `
     <p class="field-hint">If their reply brief raises something new that wasn't in their motion, you can ask leave to file a short sur-reply on just that. If a new decision comes out while the motion is pending, file a notice of supplemental authority.</p>

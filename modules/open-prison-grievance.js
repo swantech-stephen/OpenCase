@@ -1,6 +1,5 @@
 // Function Module: Prison grievances (#890). The facility's process, each grievance and its levels, sick calls,
 // witnesses and drafts. Logic in prison-grievance.js.
-window.pgvEsc = function pgvEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the grievance or appeal for one grievance ("grievance", with its id), the request for grievance records
  * ("records") or the exhaustion timeline ("timeline") */
@@ -22,7 +21,7 @@ window.draftPrisonGrievanceDoc = function draftPrisonGrievanceDoc(which = "timel
 };
 
 window.renderPrisonGrievance = function renderPrisonGrievance(wrap) {
-  const P = PrisonGrievance, e = pgvEsc, t = P.read(caseData), today = new Date().toISOString().slice(0, 10);
+  const P = PrisonGrievance, e = esc, t = P.read(caseData), today = new Date().toISOString().slice(0, 10);
   const inp = (k, label) => `<label>${label} <input class="field-input" data-pgv="${k}" value="${e(t[k])}"></label>`;
   const open = t.grievances.map(g => ({ g, s: P.status(caseData, g) })).filter(x => x.s.due && x.s.due >= today && x.s.stage !== "waiting").sort((a, b) => a.s.due.localeCompare(b.s.due))[0];
   const stepRow = (g, lv, s) => {

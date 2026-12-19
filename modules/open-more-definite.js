@@ -1,6 +1,5 @@
 // Function Module: More definite statement (#691). Case → Too vague to answer: list the paragraphs that can't be
 // answered and why, see the timing warnings, and draft the motion. The answer deadline after the ruling is on Deadlines.
-window.mdEsc = function mdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.mdOpts = function mdOpts() {
   const ctx = getDocumentContext();
   const answer = (DeadlineRules.list(caseData) || []).find(e => e.id === "answer" && !e.done);
@@ -19,22 +18,22 @@ window.draftMoreDefinite = function draftMoreDefinite() {
 
 window.renderMoreDefinite = function renderMoreDefinite(wrap) {
   const M = MoreDefinite, v = M.state(caseData);
-  const date = (k, label) => `<label>${mdEsc(label)} <input type="date" class="field-input" data-md="${k}" value="${mdEsc(v[k] || "")}"></label>`;
+  const date = (k, label) => `<label>${esc(label)} <input type="date" class="field-input" data-md="${k}" value="${esc(v[k] || "")}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">If a complaint or counterclaim is so vague you can't tell what you're accused of, you can ask the court to make the other side clarify it before you answer.</p>
-    <label class="md-block">Which pleading <select class="field-input" data-md="pleading">${Object.entries(M.PLEADINGS).map(([k, d]) => `<option value="${k}"${v.pleading === k ? " selected" : ""}>${mdEsc(d)}</option>`).join("")}</select></label>
+    <label class="md-block">Which pleading <select class="field-input" data-md="pleading">${Object.entries(M.PLEADINGS).map(([k, d]) => `<option value="${k}"${v.pleading === k ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
     <h4>Paragraphs you can't answer</h4>
-    <ol class="md-paras">${v.paragraphs.map((x, i) => `<li>¶ ${mdEsc(x.para)}: ${mdEsc(M.PROBLEMS[x.problem])}${x.detail ? ` <span class="muted">(${mdEsc(x.detail)})</span>` : ""} <button type="button" class="btn btn-sm" data-md-remove="${i}" aria-label="Remove paragraph ${mdEsc(x.para)}">Remove</button></li>`).join("")}</ol>
+    <ol class="md-paras">${v.paragraphs.map((x, i) => `<li>¶ ${esc(x.para)}: ${esc(M.PROBLEMS[x.problem])}${x.detail ? ` <span class="muted">(${esc(x.detail)})</span>` : ""} <button type="button" class="btn btn-sm" data-md-remove="${i}" aria-label="Remove paragraph ${esc(x.para)}">Remove</button></li>`).join("")}</ol>
     <div class="md-add">
       <input class="field-input" data-md-new="para" placeholder="¶ number" aria-label="Paragraph number">
-      <select class="field-input" data-md-new="problem" aria-label="What's unclear"><option value="">What's unclear?</option>${Object.entries(M.PROBLEMS).map(([k, d]) => `<option value="${k}">${mdEsc(d)}</option>`).join("")}</select>
+      <select class="field-input" data-md-new="problem" aria-label="What's unclear"><option value="">What's unclear?</option>${Object.entries(M.PROBLEMS).map(([k, d]) => `<option value="${k}">${esc(d)}</option>`).join("")}</select>
       <input class="field-input" data-md-new="detail" placeholder="Details (optional)" aria-label="Details">
       <button type="button" class="btn" data-md-add>Add</button>
     </div>
     <div class="md-fields">${date("filedOn", "Motion filed on")}
       <label>Ruling <select class="field-input" data-md="ruling"><option value="">Not yet</option><option value="granted"${v.ruling === "granted" ? " selected" : ""}>Granted</option><option value="denied"${v.ruling === "denied" ? " selected" : ""}>Denied</option></select></label>
       ${v.ruling ? date("ruledOn", "Ruled on") : ""}${v.ruling === "granted" ? date("statementServedOn", "Clearer pleading served on") : ""}</div>
-    ${M.warnings(caseData, mdOpts()).map(w => `<p class="field-hint md-warn">${mdEsc(w)}</p>`).join("")}
+    ${M.warnings(caseData, mdOpts()).map(w => `<p class="field-hint md-warn">${esc(w)}</p>`).join("")}
     <div class="md-actions"><button type="button" class="btn btn-primary" data-md-draft>Draft the motion</button></div>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

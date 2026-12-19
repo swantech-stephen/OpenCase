@@ -1,6 +1,5 @@
 // Function Module: Buy now, pay later dispute (#1012). Each plan with its schedule and flags, documents (exhibits)
 // and drafts. Logic in bnpl-dispute.js.
-window.bnpEsc = function bnpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a lender dispute ("lender"), a merchant refund request ("merchant"), a CFPB complaint ("cfpb") or a card or bank dispute ("card") */
 window.draftBnplDisputeDoc = function draftBnplDisputeDoc(which = "lender", id = "") {
@@ -34,7 +33,7 @@ window.addBnplDisputeDocs = async function addBnplDisputeDocs(files) {
 };
 
 window.renderBnplDispute = function renderBnplDispute(wrap) {
-  const B = BnplDispute, e = bnpEsc, t = B.read(caseData), A = B.analysis(caseData);
+  const B = BnplDispute, e = esc, t = B.read(caseData), A = B.analysis(caseData);
   const opts = (map, cur, blank = "") => `${blank ? `<option value="">${e(blank)}</option>` : ""}${Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("")}`;
   const f = (x, k, l, type = "text") => `<label class="bnp-mini">${l}<input${type === "date" ? ' type="date"' : ' inputmode="decimal"'} class="field-input" data-bnp-id="${e(x.id)}" data-bnp-field="${k}" value="${type === "money" ? (x[k] ? (x[k] / 100).toFixed(2) : "") : e(x[k])}"></label>`;
   wrap.innerHTML = `

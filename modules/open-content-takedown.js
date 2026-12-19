@@ -1,6 +1,5 @@
 // Function Module: Content takedown (#847). Each item to get removed, its route, capture and report dates, and the
 // drafts. Logic in content-takedown.js.
-window.tkdEsc = function tkdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a DMCA notice ("dmca"), an impersonation report ("impersonation"), an intimate image removal request ("intimate") or a follow-up ("followup") */
 window.draftTakedownDoc = function draftTakedownDoc(which = "followup", iid = "") {
@@ -17,7 +16,7 @@ window.draftTakedownDoc = function draftTakedownDoc(which = "followup", iid = ""
 };
 
 window.renderContentTakedown = function renderContentTakedown(wrap) {
-  const C = ContentTakedown, e = tkdEsc, t = C.read(caseData), tot = C.totals(caseData);
+  const C = ContentTakedown, e = esc, t = C.read(caseData), tot = C.totals(caseData);
   const STATUS = { found: "Found", captured: "Captured", reported: "Reported", overdue: "Still up: follow up", removed: "Removed" };
   const DOC = { copyright: ["dmca", "Draft DMCA notice"], impersonation: ["impersonation", "Draft report"], intimate: ["intimate", "Draft removal request"] };
   const date = (i, k, label) => `<label class="tkd-mini">${label} <input type="date" class="field-input" data-tkd-item="${e(i.id)}" data-field="${k}" value="${e(i[k])}"></label>`;

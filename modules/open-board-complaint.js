@@ -1,6 +1,5 @@
 // Function Module: Licensing board complaint (#931). Who, what happened (from the chronology), the exhibits to
 // attach, the status log and drafts. Logic in board-complaint.js.
-window.lbcEsc = function lbcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the complaint ("complaint"), the cover letter ("cover") or a fund or bond claim ("fund") */
 window.draftBoardComplaintDoc = function draftBoardComplaintDoc(which = "complaint") {
@@ -15,7 +14,7 @@ window.draftBoardComplaintDoc = function draftBoardComplaintDoc(which = "complai
 };
 
 window.renderBoardComplaint = function renderBoardComplaint(wrap) {
-  const B = BoardComplaint, e = lbcEsc, t = B.read(caseData), P = B.PROFESSIONS[t.profession], S = B.status(caseData), ex = B.exhibits(caseData);
+  const B = BoardComplaint, e = esc, t = B.read(caseData), P = B.PROFESSIONS[t.profession], S = B.status(caseData), ex = B.exhibits(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-lbc="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k])}"${k === "board" ? ` placeholder="${e(P.board)}"` : ""}></label>`;
   const hasTimeline = Array.isArray(caseData.timeline) && caseData.timeline.length;
   wrap.innerHTML = `

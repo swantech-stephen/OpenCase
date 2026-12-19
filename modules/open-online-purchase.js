@@ -1,6 +1,5 @@
 // Function Module: Online marketplace purchase (#911). Where it was bought, the order, what went wrong, the platform's
 // claim window and the card dispute window side by side, contacts and drafts. Logic in online-purchase.js.
-window.mkpEsc = function mkpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the message to the seller ("seller"), the claim statement ("claim") or the card dispute letter ("card") */
 window.draftOnlinePurchaseDoc = function draftOnlinePurchaseDoc(which = "seller") {
@@ -16,7 +15,7 @@ window.draftOnlinePurchaseDoc = function draftOnlinePurchaseDoc(which = "seller"
 };
 
 window.renderOnlinePurchase = function renderOnlinePurchase(wrap) {
-  const O = OnlinePurchase, e = mkpEsc, t = O.read(caseData), wins = O.windows(caseData);
+  const O = OnlinePurchase, e = esc, t = O.read(caseData), wins = O.windows(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-mkp="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k])}"></label>`;
   const sel = (k, label, opts, blank) => `<label>${label} <select class="field-input" data-mkp="${k}"><option value="">${blank}</option>${Object.entries(opts).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `
