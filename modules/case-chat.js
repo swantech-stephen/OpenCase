@@ -114,6 +114,7 @@ window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseConte
 
   return [
     `CASE DETAILS:`,
+    MatterType.contextLine(caseData),
     `Our Role: ${role}`,
     `Jurisdiction: ${Jurisdictions.forInfo(info).name}`,
     `Court: ${info.courtType || Jurisdictions.forInfo(info).defaultCourtType} of ${info.county || '[' + Jurisdictions.forInfo(info).locationLabel + ']'}`,

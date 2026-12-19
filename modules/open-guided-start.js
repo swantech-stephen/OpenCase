@@ -6,7 +6,7 @@
 window.openGuidedStart = async function openGuidedStart() {
   const wrap = document.createElement("div");
   wrap.className = "guided-start";
-  const answers = { side: caseData.partyRole || "", ...(caseData.caseInfo || {}) };
+  const answers = { side: caseData.partyRole || "", ...(caseData.caseInfo || {}), matter: MatterType.of(caseData) };
   let step = 0;
   let uploaded = 0;
   const steps = GuidedStart.STEPS;
@@ -28,7 +28,16 @@ window.openGuidedStart = async function openGuidedStart() {
       const J = Jurisdictions.list();
       const guess = CaseKinds.suggest(caseData);
       if (answers.caseKind == null) answers.caseKind = caseData.caseInfo?.caseKind || guess?.id || "";
-      return `
+      const matter = `
+        <fieldset class="guided-side guided-matter">
+          <legend>What is this for?</legend>
+          ${MatterType.TYPES.map(t => `
+            <label class="guided-option"><input type="radio" name="guidedMatter" value="${esc(t.id)}"${answers.matter === t.id ? " checked" : ""}>
+              <span><strong>${esc(t.label)}</strong><span class="muted">${esc(t.detail)}</span></span></label>`).join("")}
+        </fieldset>`;
+      if (answers.matter !== "lawsuit") return `${matter}
+        <p class="muted">The court tools are hidden for this matter. You can change this any time from Case → Kind of matter.</p>`;
+      return `${matter}
         <fieldset class="guided-side">
           <legend>Which side are you on?</legend>
           ${GuidedStart.SIDES.map(s => `
@@ -54,6 +63,11 @@ window.openGuidedStart = async function openGuidedStart() {
         <label class="guided-option"><input type="checkbox" name="guidedSmallClaims"${answers.smallClaims ? " checked" : ""}>
           <span><strong>It's a small claims case</strong><span class="muted">Shows the tools small claims uses: the limit check, statement of claim and hearing kit.</span></span></label>`;
     }
+    if (id === "papers" && !MatterType.isCourt(caseData)) return `
+        <p>Add the records for this matter: contracts, letters, receipts, photos, statements, applications. OpenCase reads them so you can search them and find dates and amounts.</p>
+        <div class="guided-choices"><button type="button" class="btn btn-primary" data-upload="evidence">Upload records</button></div>
+        <input type="file" data-file="evidence" hidden multiple>
+        <p class="muted" data-upload-status role="status">${uploaded ? `${uploaded} file${uploaded === 1 ? "" : "s"} added.` : "PDFs, Word files, photos and scans all work."}</p>`;
     if (id === "papers") {
       const complaint = CaseDocs.complaint(caseData);
       const hasComplaint = Boolean(complaint?.pages?.length);
@@ -87,6 +101,8 @@ window.openGuidedStart = async function openGuidedStart() {
   const readAnswers = () => {
     const side = wrap.querySelector('input[name="guidedSide"]:checked');
     if (side) answers.side = side.value;
+    const matter = wrap.querySelector('input[name="guidedMatter"]:checked');
+    if (matter) answers.matter = matter.value;
     const sc = wrap.querySelector('input[name="guidedSmallClaims"]');
     if (sc) answers.smallClaims = sc.checked;
     wrap.querySelectorAll("[data-answer]").forEach(el => { answers[el.dataset.answer] = el.value; });
@@ -94,6 +110,8 @@ window.openGuidedStart = async function openGuidedStart() {
 
   const saveAnswers = () => {
     readAnswers();
+    if (answers.matter && answers.matter !== MatterType.of(caseData)) setMatterType(answers.matter);
+    if (answers.matter !== "lawsuit") return;
     const before = JSON.stringify([caseData.partyRole, caseData.caseInfo]);
     const probe = JSON.parse(JSON.stringify({ partyRole: caseData.partyRole, caseInfo: caseData.caseInfo || {} }));
     const kindChanged = str(caseData.caseInfo?.caseKind) !== str(answers.caseKind);
@@ -137,6 +155,7 @@ window.openGuidedStart = async function openGuidedStart() {
     on("[data-finish]", () => finish("done"));
     on("[data-sample]", e => { finish("sample"); loadSampleMatter(e.currentTarget.dataset.sample); });
     on("[data-upload]", e => wrap.querySelector(`[data-file="${e.currentTarget.dataset.upload}"]`).click());
+    wrap.querySelectorAll('input[name="guidedMatter"]').forEach(r => r.addEventListener("change", () => { readAnswers(); draw(); }));
     wrap.querySelectorAll("[data-file]").forEach(input => input.addEventListener("change", () => upload(input, input.dataset.file)));
     on("[data-read-complaint]", () => ingestComplaint());
     on("[data-ai-settings]", async () => {

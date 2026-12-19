@@ -4,6 +4,7 @@
 // issue #70). Use renderAllNow() where a caller truly needs a second fresh render in the same burst.
 window.renderAllNow = function renderAllNow() {
   syncRoleUI();
+  applyMatterType();
   renderMatterHeader();
   window.applySmallClaimsMode?.();
   renderDocumentList(); // exhibits, the answer and discovery documents (issue #82)
