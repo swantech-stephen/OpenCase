@@ -18,7 +18,7 @@
       if (args.include) includeBillOfCostsLine(args.include, true);
       let draft;
       if (args.draft) { const out = draftBillOfCosts(); if (out.error) return ctx.fail(out.error); draft = out.draft.title; }
-      return { result: { lines: BillOfCosts.lines(caseData), totals: BillOfCosts.totals(caseData), deadline: BillOfCosts.deadline(caseData, billOfCostsLaw()), draft, check: BillOfCosts.CHECK },
+      return { result: { lines: BillOfCosts.lines(caseData), totals: BillOfCosts.totals(caseData), deadline: BillOfCosts.deadline(caseData, lawGaUs()), draft, check: BillOfCosts.CHECK },
         step: draft ? { text: "Drafted the bill of costs" } : undefined };
     }
   });

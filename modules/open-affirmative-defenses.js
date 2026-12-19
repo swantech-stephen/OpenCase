@@ -8,8 +8,6 @@ window.reviewAffirmativeDefenses = function reviewAffirmativeDefenses() {
   return AffirmativeDefenses.analyze(caseData);
 };
 
-const adLaw = () => { try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; } };
-
 /** Adds an interrogatory and a document request asking for the facts behind defense n: { added, error? } */
 window.addDefenseDiscovery = function addDefenseDiscovery(n, { kinds = ["interrogatory", "rfp"] } = {}) {
   const r = reviewAffirmativeDefenses();
@@ -44,7 +42,7 @@ window.draftDefenseMotion = function draftDefenseMotion(numbers = null) {
   const title = "MOTION TO STRIKE AFFIRMATIVE DEFENSES";
   const html = `<div data-template="strike-defenses" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
-    ${AffirmativeDefenses.motionBody(picked, { law: adLaw(), filer: ctx.activeParty || ctx.activeRole || "The undersigned", other: ctx.opposingParty || "the other party" })}
+    ${AffirmativeDefenses.motionBody(picked, { law: lawGaUs(), filer: ctx.activeParty || ctx.activeRole || "The undersigned", other: ctx.opposingParty || "the other party" })}
     ${chrome.signatureBlock(ctx)}</div>`;
   createDraft("strike-defenses", "Motion to Strike Affirmative Defenses", html);
   saveCaseState();
@@ -58,7 +56,7 @@ window.openAffirmativeDefenses = function openAffirmativeDefenses() {
   box.id = "affirmativeDefensesBox";
   const draw = () => {
     const r = reviewAffirmativeDefenses();
-    const L = AffirmativeDefenses.lawOf(adLaw());
+    const L = AffirmativeDefenses.lawOf(lawGaUs());
     box.innerHTML = r.error && !r.defenses.length ? `<p>${esc(r.error)}</p>` : `
       <p class="field-hint">Each affirmative defense in the Answer, with the facts pled behind it. A defense with no facts can be asked about in discovery or challenged with a motion to strike (${esc(L.cite)}, usually ${esc(L.time)}). Courts differ on how much a defense must plead; this is a reading aid, not legal advice.</p>
       <p class="ad-summary"><strong>${r.defenses.length}</strong> defense${r.defenses.length === 1 ? "" : "s"}; <strong>${r.flagged}</strong> flagged.</p>

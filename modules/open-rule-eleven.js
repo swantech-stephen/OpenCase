@@ -3,21 +3,15 @@
 const r11Esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Today as YYYY-MM-DD in local time */
-window.rule11Today = function rule11Today() {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
 
 /** Georgia's statute for a Georgia case, Rule 11 otherwise */
-window.rule11Law = function rule11Law() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 /** The self-check of a draft (the open one by default) */
 window.rule11CheckDraft = function rule11CheckDraft(draftId) {
   if (!draftId && typeof flushActiveDraft === "function") flushActiveDraft();
   const d = (caseData.drafts || []).find(x => x.id === (draftId || activeDraftId)) || (caseData.drafts || [])[0];
   if (!d) return { error: "There is no draft to check." };
-  return { draft: d, ...RuleEleven.selfCheck(d.html, { citationCheck: d.citationCheck, law: rule11Law() }) };
+  return { draft: d, ...RuleEleven.selfCheck(d.html, { citationCheck: d.citationCheck, law: lawGaUs() }) };
 };
 
 /** The Rule 11 self-check of the open draft, in a dialog */
@@ -41,14 +35,14 @@ window.openRule11SelfCheck = async function openRule11SelfCheck(draftId) {
 
 /** Adds a safe-harbor notice for one of their filings */
 window.saveRule11Notice = function saveRule11Notice(fields) {
-  const out = RuleEleven.add(caseData, { law: rule11Law(), ...fields });
+  const out = RuleEleven.add(caseData, { law: lawGaUs(), ...fields });
   if (!out.error) { saveCaseState(); renderAll(); }
   return out;
 };
 
 /** Records that the letter was served: logs it in Correspondence and calendars the safe-harbor date */
 window.markRule11Served = function markRule11Served(id, date, method = "Email") {
-  const out = RuleEleven.markServed(caseData, id, { date: date || rule11Today(), method, correspondence: Correspondence });
+  const out = RuleEleven.markServed(caseData, id, { date: date || DiscoveryResponse.todayIso(), method, correspondence: Correspondence });
   if (!out.error) { saveCaseState(); renderAll(); }
   return out;
 };
@@ -61,7 +55,7 @@ window.printRule11Letter = function printRule11Letter(id) {
   if (!w) return notify("Allow pop-ups to print the letter.", "error");
   const ctx = getDocumentContext();
   const info = caseData.caseInfo || {};
-  const body = RuleEleven.letterHtml(e, { to: ctx.opposingParty || "", from: ctx.activeParty || "", today: rule11Today(), caseName: [info.plaintiff, info.defendant].filter(Boolean).join(" v. "), caseNumber: info.caseNumber || "" });
+  const body = RuleEleven.letterHtml(e, { to: ctx.opposingParty || "", from: ctx.activeParty || "", today: DiscoveryResponse.todayIso(), caseName: [info.plaintiff, info.defendant].filter(Boolean).join(" v. "), caseNumber: info.caseNumber || "" });
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Safe-harbor letter ${r11Esc(e.id)}</title><style>
     body { font-family: Georgia, serif; font-size: 12pt; line-height: 1.5; margin: 1in; color: #111; }
     @media print { .no-print { display: none; } }
@@ -91,9 +85,9 @@ window.openRule11Notices = function openRule11Notices() {
   wrap.className = "r11";
   const R = RuleEleven;
   const draw = () => {
-    const law = R.lawOf(rule11Law());
+    const law = R.lawOf(lawGaUs());
     const list = R.list(caseData);
-    const today = rule11Today();
+    const today = DiscoveryResponse.todayIso();
     wrap.innerHTML = `<p class="field-hint">If the other side files something with no factual or legal basis, you can ask the court for sanctions (${r11Esc(law.cite)}). ${r11Esc(law.safeHarbor)} Courts expect this to be rare; a weak motion can backfire.</p>
       <details class="r11-new"${list.length ? "" : " open"}><summary class="btn">New notice about their filing</summary>
         <div class="r11-form">

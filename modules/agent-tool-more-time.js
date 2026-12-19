@@ -13,7 +13,7 @@
     edits: true,
     guide: "ask_for_more_time lists deadlines and hearings and drafts an extension or continuance motion with a proposed order; it files nothing.",
     run: async (args, ctx) => {
-      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const today = DiscoveryResponse.todayIso();
       const targets = MoreTime.targets(caseData, { now: today });
       if (!args.target_key) {
         return { result: { ok: true, rule: MoreTime.rule(caseData), targets: targets.map(t => ({ key: t.key, kind: t.kind, label: t.label, due: t.due })),

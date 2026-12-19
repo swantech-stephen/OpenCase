@@ -3,7 +3,7 @@
 window.mdOpts = function mdOpts() {
   const ctx = getDocumentContext();
   const answer = (DeadlineRules.list(caseData) || []).find(e => e.id === "answer" && !e.done);
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), movant: ctx.activeRole || "Defendant", opposing: ctx.opposingRole || "Plaintiff", answerDue: (answer && answer.due) || "" };
+  return { law: lawId(), movant: ctx.activeRole || "Defendant", opposing: ctx.opposingRole || "Plaintiff", answerDue: (answer && answer.due) || "" };
 };
 
 /** Drafts the motion; returns { title } or { error } */

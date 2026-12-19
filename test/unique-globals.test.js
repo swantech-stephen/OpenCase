@@ -1,5 +1,5 @@
 // Every browser module shares one window, so two files that define the same global name silently override each
-// other: whichever loads last wins (sdOpts in the summary-judgment and supplement drafts, readTheAnswer). This
+// other: whichever loads last wins (two drafts once both defined sdOpts; readTheAnswer was in two files). This
 // fails when a top-level window.<name> or a shared module's namespace is defined twice, and when a module adds its
 // own copy of the HTML escape helper instead of using esc() from esc.js.
 const test = require("node:test");

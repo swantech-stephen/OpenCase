@@ -63,8 +63,6 @@ window.readTheirPrivilegeLog = async function readTheirPrivilegeLog(text, { sour
   return { entries: TheirPrivilegeLog.review(caseData), usedAI };
 };
 
-const tplLaw = () => { try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; } };
-
 /** Drafts the deficiency letter for the flagged entries: { draft, count, error? } */
 window.draftPrivilegeLogLetter = function draftPrivilegeLogLetter({ respondBy = "" } = {}) {
   const list = TheirPrivilegeLog.flagged(caseData);
@@ -75,7 +73,7 @@ window.draftPrivilegeLogLetter = function draftPrivilegeLogLetter({ respondBy = 
     <p>${esc(new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))}</p>
     <p>Re: ${esc(`${caseData.caseInfo?.plaintiff || "Plaintiff"} v. ${caseData.caseInfo?.defendant || "Defendant"}`)}${caseData.caseInfo?.caseNumber ? `, Case No. ${esc(caseData.caseInfo.caseNumber)}` : ""}: your privilege log</p>
     <p>Dear ${esc(ctx.opposingCounsel?.name || ctx.opposingCounselName || "Counsel")}:</p>
-    ${TheirPrivilegeLog.letterHtml(caseData, { law: tplLaw(), respondBy })}
+    ${TheirPrivilegeLog.letterHtml(caseData, { law: lawGaUs(), respondBy })}
     <p>Sincerely,</p>${chrome.signatureBlock(ctx)}</div>`;
   createDraft("privilege-log-letter", "Letter: Privilege Log Deficiencies", html);
   saveCaseState();

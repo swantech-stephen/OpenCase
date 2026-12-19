@@ -3,7 +3,7 @@
 // and draft the claim of exemption with a request for a hearing.
 window.geOpts = function geOpts() {
   const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), debtor: ctx.activeRole || "Defendant" };
+  return { law: lawId(), debtor: ctx.activeRole || "Defendant" };
 };
 window.geMoney = function geMoney(c) { return c ? (c / 100).toFixed(2) : ""; };
 

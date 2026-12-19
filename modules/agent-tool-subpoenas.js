@@ -7,7 +7,7 @@
     edits: false,
     guide: "list_subpoenas shows each subpoena to an outside person and where it stands.",
     run: async () => {
-      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const today = DiscoveryResponse.todayIso();
       return { result: { ok: true, subpoenas: Subpoenas.list(caseData).map(s => ({ id: s.id, recipient: s.recipient, kind: s.kind, items: s.items, dueOn: s.dueOn, status: Subpoenas.status(caseData, s, today).text, produced: (s.produced || []).map(u => journalExhibitLabel(u)) })) } };
     }
   });

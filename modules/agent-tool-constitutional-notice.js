@@ -27,7 +27,7 @@
         if (args.draft) { drafted = draftConstitutionalNotice(); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      return { result: { ...ConstitutionalNotice.state(caseData), found: ConstitutionalNotice.detect(caseData), warnings: ConstitutionalNotice.warnings(caseData, cnOpts()), drafted,
+      return { result: { ...ConstitutionalNotice.state(caseData), found: ConstitutionalNotice.detect(caseData), warnings: ConstitutionalNotice.warnings(caseData, lawPartyOpts()), drafted,
         note: "Check your court's rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted the notice of constitutional question" : "Checked the constitutional challenge" } };
     }

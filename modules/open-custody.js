@@ -33,7 +33,7 @@ window.custodyReport = function custodyReport(exhibits) {
       ${docTitleBlock(title.toUpperCase())}
       <p>This report lists, for each exhibit, when each file was received, how it was collected, the SHA-256 hash value recorded for it, each later check of that value, and each time it was produced. Times are UTC. A SHA-256 hash value is a digital fingerprint: if a file changes at all, its value changes.</p>
       ${Custody.reportHtml(caseData, exhibits)}
-      <p style="margin-top:18pt">Prepared on ${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} from the records kept in OpenCase.</p>
+      <p style="margin-top:18pt">Prepared on ${DiscoveryResponse.todayIso()} from the records kept in OpenCase.</p>
     </div>`;
   createDraft("custody_report", title, html);
 };

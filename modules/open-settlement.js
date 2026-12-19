@@ -4,7 +4,7 @@
 window.openSettlement = async function openSettlement() {
   const wrap = document.createElement("div");
   wrap.className = "settle";
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const D = Damages;
   const draw = () => {
     const list = Settlement.offers(caseData);
@@ -68,7 +68,7 @@ const settlementSections = (today) => {
 
 /** A demand letter to opposing counsel, as a draft. amount is in cents (as in damages.js). */
 window.makeDemandLetter = function makeDemandLetter({ amount = 0, deadline = "" } = {}) {
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const ctx = getDocumentContext();
   const { claims, dmg, factsHtml, damagesHtml } = settlementSections(today);
   const demand = amount || dmg.totals.total;
@@ -95,7 +95,7 @@ window.makeDemandLetter = function makeDemandLetter({ amount = 0, deadline = "" 
 
 /** A confidential mediation statement for the mediator, as a draft. */
 window.makeMediationStatement = function makeMediationStatement() {
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const { claims, dmg, factsHtml, damagesHtml } = settlementSections(today);

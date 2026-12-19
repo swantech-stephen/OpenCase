@@ -3,14 +3,8 @@
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Today as YYYY-MM-DD in local time */
-window.endCaseToday = function endCaseToday() {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
 
 /** The court's rules to use: Georgia's for a Georgia case, the federal rule otherwise */
-window.endCaseLaw = function endCaseLaw() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 /** Drafts the notice, stipulation or motion of dismissal as a captioned draft; returns the draft */
 window.draftDismissal = function draftDismissal(opts = {}) {
@@ -18,7 +12,7 @@ window.draftDismissal = function draftDismissal(opts = {}) {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const title = EndCase.KINDS[kind].title;
-  const body = EndCase.bodyHtml({ ...opts, kind, law: endCaseLaw(), filer: ctx.activeParty || ctx.activeRole || "Plaintiff", other: ctx.opposingParty || "Defendant" });
+  const body = EndCase.bodyHtml({ ...opts, kind, law: lawGaUs(), filer: ctx.activeParty || ctx.activeRole || "Plaintiff", other: ctx.opposingParty || "Defendant" });
   const html = `<div data-template="dismissal" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}${body}${chrome.signatureBlock(ctx)}</div>`;
   createDraft("dismissal", EndCase.KINDS[kind].label.replace(/ \(.*\)$/, ""), html);
@@ -27,7 +21,7 @@ window.draftDismissal = function draftDismissal(opts = {}) {
 
 /** Ticks checklist items or sets the agreement's dates */
 window.updateCaseCloseOut = function updateCaseCloseOut(fields) {
-  const out = EndCase.update(caseData, fields, endCaseToday());
+  const out = EndCase.update(caseData, fields, DiscoveryResponse.todayIso());
   saveCaseState();
   renderAll();
   return out;
@@ -35,7 +29,7 @@ window.updateCaseCloseOut = function updateCaseCloseOut(fields) {
 
 /** Closes the case (and, when asked, archives it in My cases); returns how many calendar entries it set aside */
 window.closeTheCase = async function closeTheCase({ date, outcome, notes, archive = false } = {}) {
-  const out = EndCase.close(caseData, { date: date || endCaseToday(), outcome, notes });
+  const out = EndCase.close(caseData, { date: date || DiscoveryResponse.todayIso(), outcome, notes });
   if (out.error) return out;
   saveCaseState();
   renderAll();
@@ -63,7 +57,7 @@ window.openEndCase = function openEndCase() {
   const wrap = document.createElement("div");
   wrap.className = "end-case";
   const draw = () => {
-    const law = endCaseLaw();
+    const law = lawGaUs();
     const rules = EndCase.rulesFor(law);
     const side = PartySide.ourSide(caseData.partyRole);
     const opts = EndCase.options(side, law);
@@ -97,7 +91,7 @@ window.openEndCase = function openEndCase() {
       </section>
       ${c.closedOn ? "" : `<section><h3>Close the case</h3>
         <div class="end-case-dates">
-          <label>Ended on <input type="date" class="field-input" name="closedOn" value="${esc(endCaseToday())}"></label>
+          <label>Ended on <input type="date" class="field-input" name="closedOn" value="${esc(DiscoveryResponse.todayIso())}"></label>
           <label>How <select class="field-input" name="outcome">${Object.entries(EndCase.OUTCOMES).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("")}</select></label>
         </div>
         <label class="end-case-check"><input type="checkbox" name="archive"> Also archive it in My cases (it stays searchable and can be restored)</label>

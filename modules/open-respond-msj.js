@@ -3,7 +3,7 @@
 // not material), use suggested support from the chronology, add our own facts, and draft the response.
 window.rmOpts = function rmOpts() {
   const ctx = getDocumentContext(), party = ctx.activeRole || "Plaintiff";
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party, other: /defendant/i.test(party) ? "Plaintiff" : "Defendant" };
+  return { law: lawId(), party, other: /defendant/i.test(party) ? "Plaintiff" : "Defendant" };
 };
 
 window.draftMsjResponse = function draftMsjResponse(which = "response") {

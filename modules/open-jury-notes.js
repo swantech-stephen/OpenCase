@@ -18,7 +18,7 @@ window.renderJuryNotes = function renderJuryNotes(wrap) {
     <p class="field-hint">When the jury sends a note, copy it word for word. Propose an answer, record the court's answer, and object on the record before it goes to the jury if you disagree.</p>
     <div class="jn-add">
       <textarea class="field-input" data-jn-new placeholder="The note, word for word, e.g. Can we see the lease?"></textarea>
-      <div class="jn-row"><input type="date" class="field-input" data-jn-day aria-label="Day" value="${e(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))}"><input type="time" class="field-input" data-jn-time aria-label="Time"><button type="button" class="btn btn-small" data-jn-add>Add the note</button></div>
+      <div class="jn-row"><input type="date" class="field-input" data-jn-day aria-label="Day" value="${e(DiscoveryResponse.todayIso())}"><input type="time" class="field-input" data-jn-time aria-label="Time"><button type="button" class="btn btn-small" data-jn-add>Add the note</button></div>
     </div>
     ${notes.map((n, i) => { const s = J.status(n); return `<div class="jn-card" data-jn="${e(n.id)}">
       <div class="jn-head"><strong>Note ${i + 1}</strong><span class="field-hint">${e(n.day)} ${e(n.time)}</span><span class="jn-chip jn-${e(s)}">${e(J.STATUS[s])}</span></div>

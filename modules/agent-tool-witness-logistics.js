@@ -1,6 +1,6 @@
 // Agent tools for witness logistics (issue #555), the same as the Witness logistics window (open-witness-logistics.js).
 (function () {
-  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = () => DiscoveryResponse.todayIso();
   AgentTools.register({
     name: "witness_call_sheet",
     description: "Reads the witness plan for trial: each witness's day, order, start time, minutes, whether they come on their own or by subpoena, what they bring, and flags such as not confirmed, no subpoena or no contact.",

@@ -1,6 +1,5 @@
 // Function Module: Ask for a mistrial (#746). Trial → Ask for a mistrial: log what happened in front of the jury,
 // what was asked (objection, curative instruction, mistrial) and the ruling; a short script and the written motion.
-window.miToday = function miToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 window.draftMistrialMotion = function draftMistrialMotion(id) {
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), heading = "MOTION FOR MISTRIAL", body = Mistrial.motionHtml(caseData, id, lawPartyOpts());
@@ -31,7 +30,7 @@ window.renderMistrial = function renderMistrial(wrap) {
     </div>`).join("")}
     <fieldset class="mi-new"><legend>Log what happened</legend>
       <label>Kind ${sel(X.KINDS, "other", "kind").replace('data-mi-f="kind"', "data-mi-new-kind")}</label>
-      <label>When <input type="date" class="field-input" data-mi-new-day value="${e(miToday())}"></label>
+      <label>When <input type="date" class="field-input" data-mi-new-day value="${e(DiscoveryResponse.todayIso())}"></label>
       <label class="mi-wide">What the jury saw or heard <textarea class="field-input" rows="2" data-mi-new-what placeholder="e.g. Their lawyer told the jury my insurance already paid for the repairs"></textarea></label>
       <label>Who <input class="field-input" data-mi-new-who placeholder="e.g. Defense counsel in opening"></label>
       <div class="mi-remedies field-hint" data-mi-remedies>${X.remedies("other").map(t => `<p>${e(t)}</p>`).join("")}</div>

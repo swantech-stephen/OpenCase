@@ -2,7 +2,6 @@
 // drafts the motion to seal or for leave to file redacted, tracks its ruling, and warns before exporting a draft
 // that cites one whose request isn't granted.
 
-window.sealToday = function sealToday() { return DiscoveryResponse.todayIso(); };
 window.sealTerms = function sealTerms() { return typeof piiTerms === "function" ? piiTerms() : []; };
 
 /** Drafts the motion for the chosen exhibits and records the request. Returns { request, draft } or { error }. */
@@ -32,7 +31,7 @@ window.draftMotionToSeal = function draftMotionToSeal({ exhibits = [], mode = "s
   const before = (caseData.drafts || []).length;
   createDraft("motion-to-seal", mode === "redact" ? "Motion for Leave to File Redacted Exhibits" : "Motion to File Under Seal", html);
   const draft = (caseData.drafts || []).length > before ? caseData.drafts[0] : null;
-  const request = Sealing.add(caseData, { exhibits: items.map(i => i.id), mode, reasons: items.map(i => `${i.id}: ${i.why}`).join("\n"), draftId: draft ? draft.id : "", today: sealToday() });
+  const request = Sealing.add(caseData, { exhibits: items.map(i => i.id), mode, reasons: items.map(i => `${i.id}: ${i.why}`).join("\n"), draftId: draft ? draft.id : "", today: DiscoveryResponse.todayIso() });
   saveCaseState();
   return { request, draft, items };
 };
@@ -95,7 +94,7 @@ window.openSealing = async function openSealing({ exhibits = [] } = {}) {
     const cb = ev.target.closest("[data-seal-ex]");
     if (cb) { if (cb.checked) picked.add(cb.dataset.sealEx); else picked.delete(cb.dataset.sealEx); renderSealing(box, picked); return; }
     const st = ev.target.closest("[data-seal-status]");
-    if (st) { Sealing.setStatus(caseData, st.closest("[data-seal-req]").dataset.sealReq, st.value, { today: sealToday() }); saveCaseState(); renderSealing(box, picked); }
+    if (st) { Sealing.setStatus(caseData, st.closest("[data-seal-req]").dataset.sealReq, st.value, { today: DiscoveryResponse.todayIso() }); saveCaseState(); renderSealing(box, picked); }
   });
   box.addEventListener("click", ev => {
     const b = ev.target.closest("[data-seal-do]");

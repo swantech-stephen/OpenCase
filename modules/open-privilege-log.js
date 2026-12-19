@@ -129,7 +129,7 @@ window.downloadPrivilegeLog = function downloadPrivilegeLog() {
   const csv = ProductionExport.privilegeLogCsv(all);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  a.download = `privilege-log-${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.csv`;
+  a.download = `privilege-log-${DiscoveryResponse.todayIso()}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

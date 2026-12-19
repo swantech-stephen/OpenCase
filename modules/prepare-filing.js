@@ -28,7 +28,7 @@ window.prepareFiling = async function prepareFiling() {
   const ids = exhibits.map((ex, i) => ex.id || `Exhibit ${i + 1}`);
   const cited = new Set(FilingPackage.citedExhibits(text, ids));
   const profile = FilingPackage.profileOf(caseData);
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const next = CalendarExport.events(caseData).find(e => e.date >= today);
   const checks = FilingPackage.checks(text, { caseData, title, draft });
   const e = s => String(s ?? "").replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));

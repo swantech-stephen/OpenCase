@@ -1,7 +1,7 @@
 // Preservation letters (#500): the window that drafts letters asking people to keep evidence, tracks when each was
 // sent and answered, and logs sending in Correspondence. The logic is in preservation-letters.js.
 const plEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const plToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const plToday = () => DiscoveryResponse.todayIso();
 
 /** Adds (no id) or edits a preservation letter */
 window.savePreservationLetter = function savePreservationLetter(fields, id = null) {

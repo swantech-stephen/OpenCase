@@ -9,7 +9,7 @@ window.exportCaseCalendar = function exportCaseCalendar() {
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `opencase-calendar-${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.ics`;
+  a.download = `opencase-calendar-${DiscoveryResponse.todayIso()}.ics`;
   document.body.appendChild(a);
   a.click();
   a.remove();

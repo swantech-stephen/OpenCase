@@ -1,22 +1,18 @@
 // Function Module: Objections to the jury charge (#735). Trial → Objections to the jury charge: what the court did with
 // each of our requests to charge, the court's wording checked against our elements, objections to its own charges,
 // a checklist for the charge conference, a script, and the written objections to file.
-window.ioOpts = function ioOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
-};
 
 window.draftInstructionObjections = function draftInstructionObjections() {
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), heading = "OBJECTIONS TO THE JURY CHARGE AND REFUSED REQUESTS TO CHARGE";
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const title = "Objections to the Jury Charge";
-  const draft = createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${InstructionObjections.objectionsHtml(caseData, ioOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`));
+  const draft = createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${InstructionObjections.objectionsHtml(caseData, lawPartyNameOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`));
   saveCaseState();
   return { title, id: draft && draft.id };
 };
 
 window.renderInstructionObjections = function renderInstructionObjections(wrap) {
-  const I = InstructionObjections, e = esc, o = ioOpts(), R = I.rule(o.law), v = I.state(caseData), rows = I.review(caseData, o);
+  const I = InstructionObjections, e = esc, o = lawPartyNameOpts(), R = I.rule(o.law), v = I.state(caseData), rows = I.review(caseData, o);
   const byRef = new Map(rows.map(r => [r.ref, r]));
   const chip = r => `<span class="io-chip io-${e(r.status)}">${e(I.STATUS[r.status])}</span>`;
   const opts = (map, cur) => Object.entries(map).map(([k, t]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(t)}</option>`).join("");
@@ -80,7 +76,7 @@ window.openInstructionObjections = async function openInstructionObjections() {
     if (btn.hasAttribute("data-io-add")) { const r = InstructionObjections.addObjection(caseData, { charge: wrap.querySelector("[data-io-new]").value }); if (r.error) return notify(r.error, "error"); }
     else if (btn.hasAttribute("data-io-remove")) InstructionObjections.removeObjection(caseData, btn.closest("[data-io-obj]").dataset.ioObj);
     else if (btn.hasAttribute("data-io-draft")) { const r = draftInstructionObjections(); notify(`Drafted: ${r.title}.`, "success"); return; }
-    else if (btn.hasAttribute("data-io-copy")) { navigator.clipboard?.writeText(InstructionObjections.scriptText(caseData, ioOpts())).then(() => notify("Copied the script.", "success"), () => {}); return; }
+    else if (btn.hasAttribute("data-io-copy")) { navigator.clipboard?.writeText(InstructionObjections.scriptText(caseData, lawPartyNameOpts())).then(() => notify("Copied the script.", "success"), () => {}); return; }
     else if (btn.hasAttribute("data-io-instr")) { wrap.closest("dialog")?.close(); makeJuryInstructions(); return; }
     else return;
     saveCaseState();

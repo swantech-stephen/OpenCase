@@ -7,7 +7,7 @@
     edits: false,
     guide: "list_experts shows both sides' experts, their opinions and earlier testimony in the case file.",
     run: async () => {
-      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const today = DiscoveryResponse.todayIso();
       return { result: { ok: true, deadlines: Experts.deadlines(caseData), missing: Experts.gaps(caseData, today).map(g => g.text),
         experts: Experts.list(caseData).map(x => ({ id: x.id, name: Experts.nameOf(caseData, x), side: x.side, field: x.field,
           report: x.report ? journalExhibitLabel(x.report) : "", cv: x.cv ? journalExhibitLabel(x.cv) : "", disclosedOn: x.disclosedOn,

@@ -8,7 +8,7 @@
     edits: false,
     guide: "spoliation_status shows lost or missing evidence they were asked to keep.",
     run: async () => {
-      const law = spoliationLaw();
+      const law = lawGaUs();
       return { result: { law: Spoliation.lawOf(law).cite, items: Spoliation.items(caseData).map(i => ({ key: i.key, item: i.item, recipient: i.recipient, sentOn: i.sentOn, state: i.state, lostOn: i.lostOn, how: i.how, source: i.source, prejudice: i.prejudice })), gaps: Spoliation.gaps(caseData, law) } };
     }
   });

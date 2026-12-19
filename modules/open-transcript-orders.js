@@ -3,18 +3,12 @@
 const toEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Today as YYYY-MM-DD in local time */
-window.transcriptToday = function transcriptToday() {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
 
 /** Georgia's appeal rule for a Georgia case, the federal rule otherwise */
-window.transcriptLaw = function transcriptLaw() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 /** Adds or edits a transcript order */
 window.saveTranscriptOrder = function saveTranscriptOrder(fields, id = null) {
-  caseData.transcriptLaw = transcriptLaw();
+  caseData.transcriptLaw = lawGaUs();
   const out = id ? TranscriptOrders.update(caseData, id, fields) : TranscriptOrders.add(caseData, fields);
   if (!out.error) { saveCaseState(); renderAll(); }
   return out;
@@ -29,7 +23,7 @@ window.addReceivedTranscript = async function addReceivedTranscript(id, files) {
   const ex = CaseDocs.exhibits(caseData).find(x => !before.has(journalExhibitUid(x)));
   if (!ex) return null;
   ex.deposition = TranscriptOrders.depositionMark(o);
-  TranscriptOrders.markReceived(caseData, o.id, { date: transcriptToday(), exhibit: journalExhibitUid(ex) });
+  TranscriptOrders.markReceived(caseData, o.id, { date: DiscoveryResponse.todayIso(), exhibit: journalExhibitUid(ex) });
   saveCaseState();
   renderAll();
   return { exhibit: ex.id, lines: Depositions.lines(ex).length };
@@ -43,7 +37,7 @@ window.printTranscriptOrder = function printTranscriptOrder(id) {
   if (!w) return notify("Allow pop-ups to print the order.", "error");
   const info = caseData.caseInfo || {};
   const requester = String(info.counselName || (PartySide.ourSide(caseData.partyRole) === "DEFENDANT" ? info.defendant : info.plaintiff) || "").split(/;| a\/k\/a /i)[0].trim();
-  const body = TranscriptOrders.orderHtml(caseData, o, { requester, address: info.filerAddress || "", email: info.filerEmail || "", today: transcriptToday(),
+  const body = TranscriptOrders.orderHtml(caseData, o, { requester, address: info.filerAddress || "", email: info.filerEmail || "", today: DiscoveryResponse.todayIso(),
     caseName: [info.plaintiff, info.defendant].filter(Boolean).join(" v. "), caseNumber: info.caseNumber || "", court: info.court || "" });
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Transcript order ${toEsc(o.id)}</title><style>
     body { font-family: Georgia, serif; font-size: 12pt; line-height: 1.5; margin: 1in; color: #111; }
@@ -86,10 +80,10 @@ window.openTranscriptOrders = function openTranscriptOrders() {
     </div>`;
   };
   const draw = () => {
-    const today = transcriptToday();
+    const today = DiscoveryResponse.todayIso();
     const list = M.list(caseData);
     const ideas = M.suggestions(caseData, today);
-    const appeal = M.appealNeeds(caseData, transcriptLaw(), today);
+    const appeal = M.appealNeeds(caseData, lawGaUs(), today);
     const ex = uid => (uid ? toEsc(journalExhibitLabel(uid) || "(removed)") : "");
     wrap.innerHTML = `<p class="field-hint">Order a transcript of a hearing or deposition from the court reporter, track when it should arrive and what it cost, and file it when it comes so you can quote it by page and line.</p>
       ${appeal.noticeOn ? `<div class="tro-appeal"><strong>For the appeal</strong>: ${toEsc(appeal.rule.text)} (${toEsc(appeal.rule.cite)}) Notice of appeal filed ${toEsc(appeal.noticeOn)}, so the deadline is <strong>${toEsc(appeal.due)}</strong>.
@@ -130,9 +124,9 @@ window.openTranscriptOrders = function openTranscriptOrders() {
     const b = ev.target.closest("button");
     if (!b) return;
     const id = b.closest(".tro-entry")?.dataset.id;
-    const today = transcriptToday();
+    const today = DiscoveryResponse.todayIso();
     if (b.matches(".tro-use")) { prefill = M.suggestions(caseData, today)[Number(b.dataset.i)]; editing = null; }
-    else if (b.matches(".tro-use-appeal")) { const h = M.appealNeeds(caseData, transcriptLaw(), today).hearings[Number(b.dataset.i)]; prefill = { kind: "hearing", what: h.what, date: h.date, forAppeal: true }; editing = null; }
+    else if (b.matches(".tro-use-appeal")) { const h = M.appealNeeds(caseData, lawGaUs(), today).hearings[Number(b.dataset.i)]; prefill = { kind: "hearing", what: h.what, date: h.date, forAppeal: true }; editing = null; }
     else if (b.matches(".tro-cancel")) { prefill = null; editing = null; }
     else if (b.matches(".tro-edit")) editing = id;
     else if (b.matches(".tro-print")) return printTranscriptOrder(id);

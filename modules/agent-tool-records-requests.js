@@ -1,6 +1,6 @@
 // Agent tools for public records requests (#459), the same as the Public records requests window.
 (function () {
-  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = () => DiscoveryResponse.todayIso();
   AgentTools.register({
     name: "list_records_requests",
     description: "Reads the public records requests (FOIA and state open records) to police, agencies and cities: what each asks for, when it was sent, when the reply is due, and what came back. Also suggests records to request from the chronology.",

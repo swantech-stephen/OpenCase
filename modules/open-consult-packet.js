@@ -33,7 +33,7 @@ window.downloadConsultPacket = function downloadConsultPacket() {
   const zip = fflate.zipSync(files, { level: 6 });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-  a.download = `consultation-packet-${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.zip`;
+  a.download = `consultation-packet-${DiscoveryResponse.todayIso()}.zip`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   return Object.keys(files);

@@ -9,7 +9,7 @@
     guide: "end_case_status lists the ways to end or dismiss the case and the settlement close-out checklist.",
     run: async () => {
       const c = EndCase.state(caseData);
-      return { result: { options: EndCase.options(PartySide.ourSide(caseData.partyRole), endCaseLaw()), checklist: EndCase.checklist(caseData).map(i => ({ key: i.key, label: i.label, done: i.done, due: i.due })),
+      return { result: { options: EndCase.options(PartySide.ourSide(caseData.partyRole), lawGaUs()), checklist: EndCase.checklist(caseData).map(i => ({ key: i.key, label: i.label, done: i.done, due: i.due })),
         closedOn: c.closedOn || null, outcome: c.outcome || null } };
     }
   });

@@ -2,9 +2,6 @@
 // court can accept without a witness, and draft the request. The logic is in judicial-notice.js.
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-window.judicialNoticeLaw = function judicialNoticeLaw() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 /** A chronology fact marked as covered by judicial notice */
 window.judicialNoticeBadge = function judicialNoticeBadge(item) {
@@ -30,7 +27,7 @@ window.draftJudicialNoticeRequest = function draftJudicialNoticeRequest() {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const title = "REQUEST FOR JUDICIAL NOTICE";
-  const body = JudicialNotice.requestBody(caseData, { law: judicialNoticeLaw(), filer: ctx.activeParty || "The undersigned", exhibits: CaseDocs.exhibits(caseData) });
+  const body = JudicialNotice.requestBody(caseData, { law: lawGaUs(), filer: ctx.activeParty || "The undersigned", exhibits: CaseDocs.exhibits(caseData) });
   createDraft("judicial-notice", "Request for Judicial Notice",
     `<div data-template="judicial-notice" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
       ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}${body}${chrome.signatureBlock(ctx)}</div>`);
@@ -46,7 +43,7 @@ window.openJudicialNotice = function openJudicialNotice() {
   const draw = () => {
     const sugg = J.suggestions(caseData, CaseDocs.exhibits(caseData));
     const facts = J.list(caseData);
-    wrap.innerHTML = `<p class="field-hint">Some facts can be proved without a witness: what a court record shows was filed, what an official government source says, past weather from the National Weather Service, distances on a map. You ask the court to "take judicial notice" of them (${esc(J.rulesOf(judicialNoticeLaw()).cite)}).</p>
+    wrap.innerHTML = `<p class="field-hint">Some facts can be proved without a witness: what a court record shows was filed, what an official government source says, past weather from the National Weather Service, distances on a map. You ask the court to "take judicial notice" of them (${esc(J.rulesOf(lawGaUs()).cite)}).</p>
       <h3 class="jn-h">Sources in your case</h3>
       ${sugg.length ? `<ul class="jn-sugg">${sugg.map(s => `<li><strong>${esc(s.exhibit)}</strong> ${esc(s.name)} <span class="jn-kind">${esc(s.label)}</span>${s.requested ? ` <span class="field-hint">in the request</span>` : ""}
           ${s.url ? `<br><span class="field-hint">${esc(s.url)}${s.at ? `, captured ${esc(s.at.slice(0, 10))}` : ""}</span>` : ""}

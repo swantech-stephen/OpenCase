@@ -8,9 +8,9 @@
     edits: false,
     guide: "list_transcript_orders shows transcript orders, hearings with no transcript, and what an appeal needs.",
     run: async () => {
-      const today = transcriptToday();
+      const today = DiscoveryResponse.todayIso();
       const M = TranscriptOrders;
-      const appeal = M.appealNeeds(caseData, transcriptLaw(), today);
+      const appeal = M.appealNeeds(caseData, lawGaUs(), today);
       return { result: {
         orders: M.list(caseData).map(o => ({ id: o.id, kind: o.kind, what: o.what, date: o.date, reporter: o.reporter, status: M.status(o, today).text,
           estimate: o.pages ? M.money(M.estimate(o)) : "", cost: o.cost ? M.money(o.cost) : "", filedAs: o.exhibit ? journalExhibitLabel(o.exhibit) : "" })),

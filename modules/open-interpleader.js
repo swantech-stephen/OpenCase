@@ -2,7 +2,7 @@
 // the holder's complaint and deposit motion or a claimant's answer.
 window.ipOpts = function ipOpts() {
   const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), holder: ctx.activeRole || "Plaintiff", claimant: ctx.activeRole || "Defendant" };
+  return { law: lawId(), holder: ctx.activeRole || "Plaintiff", claimant: ctx.activeRole || "Defendant" };
 };
 
 /** kind: complaint | deposit | answer. Returns { title }. */

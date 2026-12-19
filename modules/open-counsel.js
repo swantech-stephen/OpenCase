@@ -1,7 +1,6 @@
 // Function Module: Who represents whom (#632). Drafts our notice of appearance, substitution or withdrawal, records
 // the other side's new lawyer, and once a change is filed updates the filer, signature block and service list.
 
-window.counselToday = function counselToday() { return DiscoveryResponse.todayIso(); };
 
 /** Drafts our notice and records it as drafted. Returns { entry, draft }. */
 window.draftCounselNotice = function draftCounselNotice(fields) {
@@ -32,7 +31,7 @@ window.draftCounselNotice = function draftCounselNotice(fields) {
 window.recordTheirCounsel = function recordTheirCounsel(fields) {
   const entry = Counsel.record(caseData, { ...fields, side: "theirs" });
   const who = entry.proSe ? "they now represent themselves" : `${entry.name}${entry.firm ? ` (${entry.firm})` : ""} now represents them`;
-  Correspondence.add(caseData, { date: entry.effective || counselToday(), type: "received", method: "Letter", with: entry.proSe ? "Opposing party" : entry.name,
+  Correspondence.add(caseData, { date: entry.effective || DiscoveryResponse.todayIso(), type: "received", method: "Letter", with: entry.proSe ? "Opposing party" : entry.name,
     topic: "Change of counsel", summary: `${Counsel.KINDS[entry.kind]}: ${who}${entry.prior ? `, in place of ${entry.prior}` : ""}.` });
   saveCaseState();
   return entry;
@@ -106,7 +105,7 @@ window.openCounsel = async function openCounsel() {
       else { recordTheirCounsel(fields); notify("Recorded. Certificates of service now go to the new contact, and it's logged in Correspondence and conferences.", "success"); }
       box.dataset.form = "{}";
     }
-    if (act === "filed") { Counsel.markFiled(caseData, id, { date: counselToday() }); saveCaseState(); renderAll?.(); notify("Updated your filer details and signature block.", "success"); }
+    if (act === "filed") { Counsel.markFiled(caseData, id, { date: DiscoveryResponse.todayIso() }); saveCaseState(); renderAll?.(); notify("Updated your filer details and signature block.", "success"); }
     if (act === "remove") { Counsel.remove(caseData, id); saveCaseState(); }
     renderCounsel(box);
   });

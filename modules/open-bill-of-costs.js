@@ -2,9 +2,6 @@
 // deadline from the judgment, and the draft. The logic is in bill-of-costs.js; costs come from Time and costs.
 const bcEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-window.billOfCostsLaw = function billOfCostsLaw() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 const bcExhibitOf = uid => (CaseDocs.exhibits(caseData).find(x => x.uid && x.uid === uid) || {}).id || "";
 
@@ -25,7 +22,7 @@ window.draftBillOfCosts = function draftBillOfCosts() {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const title = "BILL OF COSTS";
-  const body = BillOfCosts.body(caseData, { law: billOfCostsLaw(), filer: ctx.activeParty || "The prevailing party", money: Damages.money, exhibitOf: bcExhibitOf });
+  const body = BillOfCosts.body(caseData, { law: lawGaUs(), filer: ctx.activeParty || "The prevailing party", money: Damages.money, exhibitOf: bcExhibitOf });
   createDraft("bill-of-costs", "Bill of Costs",
     `<div data-template="bill-of-costs" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
       ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}${body}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, "Bill of Costs")}</div>`);
@@ -39,7 +36,7 @@ window.openBillOfCosts = function openBillOfCosts() {
   const wrap = document.createElement("div");
   wrap.className = "bc";
   const draw = () => {
-    const law = billOfCostsLaw();
+    const law = lawGaUs();
     const ls = B.lines(caseData), t = B.totals(caseData), d = B.deadline(caseData, law), st = B.state(caseData);
     const tag = a => (a === true ? `<span class="bc-tag bc-yes">Usually allowed</span>` : a === false ? `<span class="bc-tag bc-no">Usually not</span>` : `<span class="bc-tag bc-check">Check</span>`);
     wrap.innerHTML = `<p class="field-hint">The side that wins can usually ask the other side to pay its court costs (not attorney time), but only by filing a bill of costs on time, with receipts. Costs come from Time and costs.</p>

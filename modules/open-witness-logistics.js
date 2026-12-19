@@ -1,7 +1,7 @@
 // Witness logistics (issue #555): the window that plans who comes to trial and when, prints the call sheet and drafts
 // a letter to each witness. The logic is in witness-logistics.js.
 const wlEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const wlToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const wlToday = () => DiscoveryResponse.todayIso();
 
 /** Sets one witness's plan (attendance, day, order, minutes, what to bring, needs, confirmed): { row } or { error } */
 window.planWitness = function planWitness(who, fields) {

@@ -4,7 +4,7 @@
 window.ocOpts = function ocOpts() {
   const ctx = getDocumentContext(), info = ctx.info || {};
   const split = s => String(s || "").split(/\s*(?:;|,? and |&)\s*/i).map(x => x.trim()).filter(Boolean);
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), us: ctx.activeParty || ctx.activeRole || "Defendant",
+  return { law: lawId(), us: ctx.activeParty || ctx.activeRole || "Defendant",
     parties: [...split(info.plaintiff || ctx.plaintiff), ...split(info.defendant || ctx.defendant)] };
 };
 

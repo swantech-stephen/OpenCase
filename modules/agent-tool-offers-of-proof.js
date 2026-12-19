@@ -31,7 +31,7 @@
         saveCaseState();
       }
       return { result: { review: P.review(caseData), counts: P.counts(caseData), offers: P.state(caseData),
-        current: id ? { ...P.find(caseData, id), script: P.scriptText(caseData, id), warnings: P.warnings(caseData, id) } : null, rule: P.rule(opOpts().law), drafted,
+        current: id ? { ...P.find(caseData, id), script: P.scriptText(caseData, id), warnings: P.warnings(caseData, id) } : null, rule: P.rule(lawPartyNameOpts().law), drafted,
         note: "This is information, not legal advice." },
         step: { text: drafted ? `Drafted: ${drafted.title}` : id ? `Worked on offer of proof ${id}` : "Reviewed the trial record for preserved errors" } };
     }

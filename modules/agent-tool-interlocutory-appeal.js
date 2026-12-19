@@ -27,7 +27,7 @@
         if (args.draft) drafted = draftInterlocutory(args.draft);
         saveCaseState();
       }
-      const o = iaOpts();
+      const o = lawPartyOpts();
       return { result: { ...I.state(caseData), fit: I.fit(caseData), dates: I.dates(caseData, o), questions: I.QUESTIONS, rulings: (caseData.rulings || []).map(r => ({ id: r.id, title: r.title, kind: r.kind, enteredOn: r.enteredOn })),
         warnings: I.warnings(caseData, o), drafted, note: "Drafts only; this is information, not legal advice." },
         step: { text: drafted ? `Drafted: ${drafted.title}` : "Checked whether the ruling can be appealed now" } };

@@ -25,7 +25,7 @@
         if (args.draft) drafted = draftWrit(args.draft);
         saveCaseState();
       }
-      const o = wpOpts();
+      const o = lawPartyOpts();
       return { result: { ...WritPetition.state(caseData), writ: WritPetition.kind(WritPetition.state(caseData)), forum: WritPetition.forum(caseData, o), warnings: WritPetition.warnings(caseData, o), drafted,
         note: "Check your court's rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? `Drafted the ${drafted.title.toLowerCase()}` : "Checked the writ" } };

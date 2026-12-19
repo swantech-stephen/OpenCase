@@ -2,9 +2,6 @@
 // instruction when evidence is gone. The logic is in spoliation.js; the letters are in preservation-letters.js.
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-window.spoliationLaw = function spoliationLaw() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 window.markSpoliationItem = function markSpoliationItem(key, fields) {
   const out = Spoliation.mark(caseData, key, fields);
@@ -16,7 +13,7 @@ window.markSpoliationItem = function markSpoliationItem(key, fields) {
 window.draftSpoliationMotion = function draftSpoliationMotion({ kind = "motion", remedies, intent = "" } = {}) {
   if (remedies) Spoliation.setRemedies(caseData, remedies);
   if (!Spoliation.gone(caseData).length) return { error: "No item is marked as never produced or lost." };
-  const law = spoliationLaw();
+  const law = lawGaUs();
   const ctx = getDocumentContext();
   const other = ctx.isDefense ? ctx.plaintiff : ctx.defendant;
   const chrome = courtDocumentChrome();
@@ -35,7 +32,7 @@ window.openSpoliation = function openSpoliation() {
   const wrap = document.createElement("div");
   wrap.className = "spol";
   const draw = () => {
-    const law = spoliationLaw();
+    const law = lawGaUs();
     const list = S.items(caseData);
     const rem = S.chosen(caseData);
     const gaps = S.gaps(caseData, law);

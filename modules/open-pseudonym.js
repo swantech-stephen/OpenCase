@@ -1,13 +1,9 @@
 // Function Module: Proceed under a pseudonym (#712). Case → Keep my name private: the sensitive matter and the harm,
 // the factors courts weigh, drafts that still show the true name (with one-click replace), and the drafted motion and
 // sealed notice of true name.
-window.psOpts = function psOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
-};
 
 window.draftPseudonymMotion = function draftPseudonymMotion() {
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = psOpts();
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = lawPartyOpts();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const doc = (title, heading, body, cos = true) => createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${body}${chrome.signatureBlock(ctx)}${cos ? chrome.certificateOfService(ctx, heading) : ""}`));
   doc("Motion to proceed under a pseudonym", "MOTION TO PROCEED UNDER A PSEUDONYM", Pseudonym.motionHtml(caseData, o));
@@ -17,7 +13,7 @@ window.draftPseudonymMotion = function draftPseudonymMotion() {
 };
 
 window.renderPseudonym = function renderPseudonym(wrap) {
-  const P = Pseudonym, v = P.state(caseData), o = psOpts(), e = esc, m = P.mentions(caseData);
+  const P = Pseudonym, v = P.state(caseData), o = lawPartyOpts(), e = esc, m = P.mentions(caseData);
   const icon = { for: "✓", against: "✗", open: "–" };
   wrap.innerHTML = `
     <p class="field-hint">Courts expect parties to use their real names. In very sensitive cases you can ask to proceed under a pseudonym like "Jane Doe"; the court weighs your need for privacy against the public's interest in open courts.</p>

@@ -6,7 +6,7 @@ window.openCorrespondence = async function openCorrespondence() {
   const wrap = document.createElement("div");
   wrap.className = "corr";
   let editing = null;   // id of the entry in the form, or null for a new one
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const exhibits = CaseDocs.exhibits(caseData);
 
   const draw = () => {
