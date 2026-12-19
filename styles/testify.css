@@ -44,3 +44,7 @@
   .tf .tf-side { order: -1; }
   .tf .tf-stream { max-height: none; }
 }
+
+.tf-https .tf-https-cmd { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; user-select: all; }
+.tf-https label { display: flex; flex-direction: column; gap: 4px; }
+.tf-https-status:not(:empty) { color: var(--danger); }

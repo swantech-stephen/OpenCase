@@ -420,6 +420,8 @@ The **Phone upload** button on the toolbar (when signed in) shows a QR code. Sca
 
 The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices. If it doesn't yet, the dialog says so and shows **Let my phone connect**: press it and OpenCase also listens on this computer's network address, with no restart, and remembers that next time (**Turn off** in the same dialog stops it). Devices on your network then see OpenCase's sign-in page, and only the upload link works without signing in. You can also start the server with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use.
 
+**Installing Testify on your phone needs https.** Phones only install a web app, and open it with no signal, from an https address with a real certificate. On a plain `http://192.168…` address you get a home-screen shortcut instead. Notes you save on the phone are still kept there until they're sent, but the page won't open with no signal. To install it, use **Testify → Phone link → Use an https address**. The easiest way is Tailscale on the computer and the phone: `tailscale serve --bg <port>` gives an `https://….ts.net` address. Paste that address in, and the Testify link and phone upload both use it.
+
 ## Service of papers
 
 **Deadlines → Service of papers** records who was served with each paper, how (personal delivery, left with a resident, mail, certified mail, e-service, publication, waiver), by whom, when and where. Attach the return of service or affidavit as an exhibit.

@@ -1759,7 +1759,7 @@ app.post('/api/phone-upload', requireAuth, caseTarget, (req, res) => {
   if (!CaseMembers.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
   const token = crypto.randomBytes(16).toString('hex');
   phoneUploads.set(token, { userId: req.user.id, caseKey: req.caseOwnerId, expires: Date.now() + PHONE_MS, files: [], entries: [], total: 0 });
-  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
+  const link = PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL || phoneHttpsUrl, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
   // Other addresses this computer listens on, to try when the first doesn't work (a phone on another card's network)
   const others = PhoneLink.isLoopback((req.get('host') || '').split(':')[0]) && !process.env.PUBLIC_URL
     ? PhoneLink.lanAddresses(undefined, preferredIp).filter(ip => !link.base.includes(`//${ip}:`) && (!lanServers.length || lanServers.some(s => s.ip === ip))).map(ip => `${req.protocol}://${ip}:${PORT}/phone/${token}`)
@@ -1842,13 +1842,31 @@ const testifySeen = new Map(); // `${token}:${cid}` -> the time it was received
 db.run(`CREATE TABLE IF NOT EXISTS testify_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, name TEXT, type TEXT, bytes BLOB, received_at TEXT)`);
 const MemosFetch = require('./modules/memos-fetch');
 const testifyLink = async (token) => (/^[0-9a-f]{40}$/.test(String(token)) ? dbGet(`SELECT * FROM testify_links WHERE token = ?`, [String(token)]) : null);
-const testifyBase = (req) => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
+// An https address for the phone links (Testify and phone upload), set from this computer in the Testify phone
+// link window, for example the one `tailscale serve` gives. Phones only install the Testify app on https.
+let phoneHttpsUrl = '';
+db.get(`SELECT value FROM app_settings WHERE key = 'phone_https_url'`, [], (err, row) => { if (!err && row) phoneHttpsUrl = row.value || ''; });
+app.get('/api/phone/https-address', requireAuth, (req, res) => res.json({ url: phoneHttpsUrl, fromEnv: Boolean(process.env.PUBLIC_URL), thisComputer: fromThisComputer(req) }));
+app.post('/api/phone/https-address', requireAuth, express.json(), async (req, res) => {
+  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Set the https address on the computer OpenCase runs on.' });
+  const raw = String((req.body && req.body.url) || '').trim();
+  let url = '';
+  if (raw) {
+    let u; try { u = new URL(raw); } catch { return res.status(400).json({ error: 'Enter a full address, such as https://my-pc.example.ts.net' }); }
+    if (u.protocol !== 'https:') return res.status(400).json({ error: 'The address must start with https://' });
+    url = `${u.origin}${u.pathname}`.replace(/\/+$/, '');
+  }
+  await dbRun(`INSERT INTO app_settings (key, value) VALUES ('phone_https_url', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [url]);
+  phoneHttpsUrl = url;
+  res.json({ url });
+});
+const testifyBase = (req) => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL || phoneHttpsUrl, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp });
 
 app.get('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
   const row = await dbGet(`SELECT token, created_at, last_used FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => null);
   if (!row) return res.json({ on: false });
   const link = testifyBase(req);
-  res.json({ on: true, url: `${link.base}/t/${row.token}/`, createdAt: row.created_at, lastUsed: row.last_used, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
+  res.json({ on: true, url: `${link.base}/t/${row.token}/`, secure: /^https:/i.test(link.base), createdAt: row.created_at, lastUsed: row.last_used, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
 });
 app.post('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
   if (req.isDemo) return res.status(403).json({ error: 'Sign in to use Testify from your phone.' });
@@ -1859,7 +1877,7 @@ app.post('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
     await dbRun(`INSERT INTO testify_links (token, user_id, case_key) VALUES (?, ?, ?)`, [token, req.user.id, req.caseOwnerId]);
   } catch { return res.status(500).json({ error: 'Could not make the link.' }); }
   const link = testifyBase(req);
-  res.json({ on: true, url: `${link.base}/t/${token}/`, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
+  res.json({ on: true, url: `${link.base}/t/${token}/`, secure: /^https:/i.test(link.base), loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
 });
 app.delete('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
   await dbRun(`DELETE FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => {});
