@@ -1,3 +1,4 @@
+.app-dialog:has(.payments) { width: min(1040px, calc(100vw - 32px)); }
 .payments { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 1000px; }
 .payments .pay-scroll { overflow-x: auto; }
 .payments .pay-intro, .payments .pay-note { margin: 0; color: var(--text-muted); }
@@ -11,3 +12,16 @@
 .payments .pay-table .num, .payments .pay-table td:nth-child(2) { text-align: right; white-space: nowrap; }
 .payments .pay-table td:nth-child(2) { text-align: left; }
 .payments .pay-flagged { background: var(--warning-bg); }
+.payments .pay-hand summary { cursor: pointer; color: var(--accent); }
+.payments .pay-hand-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 6px; }
+.payments .pay-hand-row label { display: grid; gap: 2px; font-size: 0.9em; }
+.payments .pay-table select { max-width: 14em; }
+.payments .pay-year { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
+.payments .pay-year-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.payments .pay-year-head h3 { margin: 0; font-size: 1em; margin-right: auto; }
+.payments .pay-year-totals { margin: 0; }
+.payments .pay-year-table { border-collapse: collapse; width: 100%; max-width: 520px; }
+.payments .pay-year-table td { border-bottom: 1px solid var(--border); padding: 3px 6px; }
+.payments .pay-year-table .num { text-align: right; white-space: nowrap; }
+.payments .pay-unsorted td { color: var(--warning); }
+.payments .pay-year .field-hint { margin: 0; }
