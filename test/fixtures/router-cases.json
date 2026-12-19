@@ -1,4 +1,6 @@
 [
+  {"text": "a customer filed a chargeback on Square saying they never got the order", "tools": ["merchant_chargeback"]},
+  {"text": "help me respond to a Stripe payment dispute against my shop", "tools": ["merchant_chargeback"]},
   {"text": "my apartment has bed bugs and the landlord won't call an exterminator", "tools": ["bed_bugs"]},
   {"text": "I got bitten by bedbugs at a hotel and had to throw out my suitcase", "tools": ["bed_bugs"]},
   {"text": "I'm on probation with 100 hours of community service, can I get off early", "tools": ["probation"]},
