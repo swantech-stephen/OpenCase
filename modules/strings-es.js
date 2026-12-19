@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Bed bugs": "Chinches",
+    "In your apartment or a hotel: notice, treatment, ruined belongings and bites": "En su apartamento o un hotel: aviso, tratamiento, pertenencias dañadas y picaduras",
     "On probation": "En libertad condicional (probatoria)",
     "Conditions, check-ins, fees and asking to end probation early": "Condiciones, citas, cargos y pedir terminar la probatoria antes de tiempo",
     "Event tickets: cancelled or postponed": "Boletos para eventos: cancelados o aplazados",

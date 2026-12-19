@@ -1,4 +1,6 @@
 [
+  {"text": "my apartment has bed bugs and the landlord won't call an exterminator", "tools": ["bed_bugs"]},
+  {"text": "I got bitten by bedbugs at a hotel and had to throw out my suitcase", "tools": ["bed_bugs"]},
   {"text": "I'm on probation with 100 hours of community service, can I get off early", "tools": ["probation"]},
   {"text": "my probation officer says I'm behind on restitution and classes", "tools": ["probation"]},
   {"text": "the concert got cancelled and ticketmaster only offers a credit", "tools": ["event_refund"]},
