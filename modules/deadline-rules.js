@@ -873,6 +873,9 @@
     // Contracts: what each side promised and the time to fix after a notice of breach (contracts.js, #1091)
     const contractsMod = typeof module === "object" && module.exports ? require("./contracts") : self.Contracts;
     if (contractsMod && Array.isArray(caseData.contracts) && caseData.contracts.length) contractsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Crop or livestock insurance: notice of loss and written disagreement, from the user's policy (crop-insurance.js, #1089)
+    const cropIns = typeof module === "object" && module.exports ? require("./crop-insurance") : self.CropInsurance;
+    if (cropIns && caseData.cropInsurance && typeof caseData.cropInsurance === "object") cropIns.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));
