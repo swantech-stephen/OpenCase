@@ -122,6 +122,7 @@ A few modules hold pure logic or data that `server.js` and `test/` also use: `ai
 - `phone-link.js` (the address the phone upload QR code points at) is server-only in the same way: it reads this computer's network addresses with Node's `os`.
 - `filing-pdf.js` (assembles the filing PDF with pdf-lib) is server-only in the same way.
 - `memos-fetch.js` (reads a running Memos server for Testify's import) is server-only in the same way. `testify-phone.html` (served at `/t/:token`) is Testify's phone page; its script `testify-phone-page.js` is not imported in `modules/index.js`.
+- `phone-cert.js` (OpenCase's own certificate for the phone link's https, with node-forge) is server-only in the same way.
 - `phone-backup.js` (reads an iPhone backup) and `android-adb.js` (reads an Android phone over adb) are server-only in the same way; `phone-triage.js` is the shared part of Search a phone.
 - `present.html` (served at `/present`) is presentation mode's audience window. It loads `present-render.js` (also imported in `modules/index.js` for the presenter's preview) and `present-screen.js` (its own page script, not imported in `modules/index.js`).
 - Plugins (`plugins/<id>/plugin.json`, see docs/PLUGINS.md) are loaded by `plugins.js` after the app starts and add things only through `OpenCasePlugins` (`registerTool`, `addJurisdiction`, `addTemplate`, `data()`); `plugin-manifest.js` checks the manifest for the page and the server. `plugins/example-word-count` is the example, tested in `test/example-plugin.test.js`.

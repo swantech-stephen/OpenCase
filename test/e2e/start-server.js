@@ -12,6 +12,8 @@ Object.assign(process.env, {
   JWT_SECRET: "e2e-only",
   AI_KEY_SECRET: "e2e-only",
   NODE_ENV: "development",
+  // The phone link's https on PORT + 7: PORT + 1 to + 6 are the stand-in services below
+  PHONE_HTTPS_PORT: String(Number(process.env.E2E_PORT || 8799) + 7),
   // A copy of the repo's plugins (#314), so tests can install and remove plugins without touching the repo
   OPENCASE_PLUGINS_DIR: path.join(dir, "plugins"),
 });

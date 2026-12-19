@@ -115,8 +115,42 @@
   $("tfInstall").addEventListener("click", async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(() => {}); installEvent = null; $("tfInstall").hidden = true; });
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) $("tfIosHint").hidden = false;
-  // Phones only install the app and keep the page for no-signal use on https (a secure context)
-  if (!window.isSecureContext) $("tfInsecureHint").hidden = false;
+  // Phones only install the app and keep the page for no-signal use on https (a secure context). On plain http, move to
+  // OpenCase's own https address when the phone trusts its certificate (phone-cert.js), carrying any notes still
+  // waiting (each address keeps its own storage); otherwise show how to trust it once.
+  const carried = /^#carry=/.test(location.hash) ? (() => { try { return JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch { return []; } })() : [];
+  if (carried.length || /^#carry=/.test(location.hash)) {
+    update(s => { const have = new Set(s.waiting.map(w => w.cid)); carried.filter(n => n && n.cid && !have.has(n.cid)).forEach(n => s.waiting.push(n)); });
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  async function tryHttps(info) {
+    const target = `https://${location.hostname}:${info.httpsPort}`;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 4000);
+    try {
+      const r = await fetch(`${target}/api/phone-cert/ping`, { signal: ctl.signal, cache: "no-store" });
+      if (!r.ok) return false;
+    } catch { return false; } finally { clearTimeout(timer); }
+    await flush();
+    const left = store.get().waiting;
+    location.replace(`${target}${location.pathname}${location.search}${left.length ? `#carry=${encodeURIComponent(JSON.stringify(left))}` : ""}`);
+    return true;
+  }
+  async function secureSetup() {
+    if (window.isSecureContext || location.protocol === "https:") return;
+    let info = null;
+    try { info = await (await fetch("/api/phone-cert/info", { cache: "no-store" })).json(); } catch { info = null; }
+    if (!info || !info.httpsPort) { if (!window.isSecureContext) $("tfInsecureHint").hidden = false; return; }
+    if (await tryHttps(info)) return;
+    $("tfCertPrint").textContent = info.fingerprint || "";
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) { const d = $("tfCert").querySelectorAll("details"); d[0].open = false; d[1].open = true; }
+    $("tfCert").hidden = false;
+    $("tfCertCheck").addEventListener("click", async () => {
+      $("tfCertStatus").textContent = "Checking…";
+      if (!(await tryHttps(info))) $("tfCertStatus").textContent = "Your phone doesn't trust it yet. Finish the steps above, then try again.";
+    });
+  }
+  secureSetup();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 

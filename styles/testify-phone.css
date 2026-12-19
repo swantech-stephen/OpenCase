@@ -21,3 +21,9 @@
 .tf-phone-tags button { width: auto; font: inherit; font-size: 0.9rem; border: none; border-radius: 999px; padding: 6px 12px; background: var(--accent-soft); color: var(--accent); }
 
 .tf-phone-warn { border-left: 3px solid var(--warning); padding-left: 10px; }
+.tf-phone-cert { margin-top: 20px; padding: 12px; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--surface-2); }
+.tf-phone-cert h2 { margin-top: 0; }
+.tf-phone-cert ol { padding-left: 1.2em; margin: 6px 0; }
+.tf-phone-cert summary { font-weight: 600; padding: 6px 0; cursor: pointer; }
+.tf-phone-cert code { overflow-wrap: anywhere; font-size: 0.8rem; }
+.tf-phone-cert a.phone-upload-button { display: block; text-align: center; text-decoration: none; }

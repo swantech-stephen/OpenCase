@@ -1550,7 +1550,7 @@ let lanHost = '';
 let preferredIp = '';
 const refreshPreferredIp = () => PhoneLink.routeAddress().then(ip => { preferredIp = ip; return ip; });
 refreshPreferredIp();
-setInterval(refreshPreferredIp, 5 * 60 * 1000).unref();
+setInterval(() => refreshPreferredIp().then(() => syncPhoneHttps()).catch(() => {}), 5 * 60 * 1000).unref();
 const loopbackListen = () => /^(localhost|127\.|::1$)/i.test(HOST);
 const fromThisComputer = req => PhoneLink.isLoopback(String(req.socket.remoteAddress || '').replace(/^::ffff:/, ''));
 const listenOn = ip => new Promise(resolve => {
@@ -1568,13 +1568,62 @@ async function startLanListener() {
   for (const r of results) if (r.srv) lanServers.push(r);
   if (!lanServers.length) throw new Error(results.map(r => r.error).join('; '));
   lanHost = ips.find(ip => lanServers.some(s => s.ip === ip)) || lanServers[0].ip;
+  syncPhoneHttps();
   console.log(`OpenCase also reachable on your network at ${lanServers.map(s => `http://${s.ip}:${PORT}`).join(', ')}`);
   return lanHost;
 }
 function stopLanListener() {
   for (const { srv } of lanServers) { srv.close(); srv.closeAllConnections?.(); }
   lanServers = []; lanHost = '';
+  syncPhoneHttps();
 }
+
+// The phone link over https with OpenCase's own certificate (phone-cert.js), on PORT + 1, wherever the plain server
+// listens: this computer, and its network addresses once phone access is on. A phone that trusts the certificate
+// (a one-time step the phone page walks through) installs Testify as an app. PHONE_HTTPS=0 turns it off.
+const PhoneCert = require('./modules/phone-cert');
+const PHONE_HTTPS_PORT = Number(process.env.PHONE_HTTPS_PORT) || Number(PORT) + 1;
+let phoneCert = null;
+let phoneLeaf = null;          // { cert, key, addresses }
+let httpsServers = [];         // { ip, srv }
+const phoneCertDir = () => path.resolve('data', 'phone-cert');   // next to users.db
+const phoneCertOn = () => process.env.PHONE_HTTPS !== '0';
+function getPhoneCert() {
+  if (!phoneCert && phoneCertOn()) {
+    try { phoneCert = PhoneCert.load(phoneCertDir()); } catch (e) { console.warn('OpenCase phone certificate:', e.message); }
+  }
+  return phoneCert;
+}
+async function syncPhoneHttps() {
+  const ca = getPhoneCert();
+  if (!ca) return;
+  const want = loopbackListen() ? ['127.0.0.1', ...lanServers.map(s => s.ip)] : [HOST];
+  const ips = [...new Set([...PhoneLink.lanAddresses(undefined, preferredIp), ...lanServers.map(s => s.ip)])].filter(PhoneCert.isPrivate);
+  if (!phoneLeaf || ips.some(ip => !phoneLeaf.addresses.includes(ip))) {
+    phoneLeaf = ca.leaf(ips);
+    for (const { srv } of httpsServers) srv.setSecureContext({ cert: phoneLeaf.cert, key: phoneLeaf.key });
+  }
+  for (const s of httpsServers.filter(x => !want.includes(x.ip))) { s.srv.close(); s.srv.closeAllConnections?.(); }
+  httpsServers = httpsServers.filter(x => want.includes(x.ip));
+  const have = new Set(httpsServers.map(s => s.ip));
+  await Promise.all(want.filter(ip => !have.has(ip)).map(ip => new Promise(resolve => {
+    const srv = require('https').createServer({ cert: phoneLeaf.cert, key: phoneLeaf.key }, app);
+    srv.once('error', err => { console.warn(`Phone link over https isn't available on ${ip}:${PHONE_HTTPS_PORT}: ${err.code || err.message}`); resolve(); });
+    srv.listen(PHONE_HTTPS_PORT, ip, () => { httpsServers.push({ ip, srv }); resolve(); });
+  })));
+}
+const phoneHttpsReady = () => httpsServers.length > 0 && Boolean(phoneCert);
+// The certificate for the phone to trust, and a check the phone page uses to see whether it already does
+app.get('/phone-cert/opencase.crt', (req, res) => {
+  const ca = getPhoneCert();
+  if (!ca) return res.status(404).type('text').send('The phone certificate is turned off on this computer.');
+  res.set({ 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="OpenCase-phone.crt"', 'Cache-Control': 'no-store' }).send(ca.der);
+});
+app.get('/api/phone-cert/info', (req, res) => {
+  const ca = phoneHttpsReady() ? phoneCert : null;
+  res.set('Cache-Control', 'no-store').json(ca ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: ca.fingerprint, name: ca.name } : { httpsPort: null });
+});
+app.get('/api/phone-cert/ping', (req, res) => res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }).json({ ok: true, secure: req.secure }));
 // --- Search a phone: read an iPhone backup or a USB-connected Android phone on this computer (read-only) ---
 const PhoneBackup = require('./modules/phone-backup');
 const AndroidAdb = require('./modules/android-adb');
@@ -1866,7 +1915,7 @@ app.get('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
   const row = await dbGet(`SELECT token, created_at, last_used FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => null);
   if (!row) return res.json({ on: false });
   const link = testifyBase(req);
-  res.json({ on: true, url: `${link.base}/t/${row.token}/`, secure: /^https:/i.test(link.base), createdAt: row.created_at, lastUsed: row.last_used, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
+  res.json({ on: true, url: `${link.base}/t/${row.token}/`, secure: /^https:/i.test(link.base), phoneCert: phoneHttpsReady() && !/^https:/i.test(link.base) ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: phoneCert.fingerprint } : null, createdAt: row.created_at, lastUsed: row.last_used, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
 });
 app.post('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
   if (req.isDemo) return res.status(403).json({ error: 'Sign in to use Testify from your phone.' });
@@ -1877,7 +1926,7 @@ app.post('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
     await dbRun(`INSERT INTO testify_links (token, user_id, case_key) VALUES (?, ?, ?)`, [token, req.user.id, req.caseOwnerId]);
   } catch { return res.status(500).json({ error: 'Could not make the link.' }); }
   const link = testifyBase(req);
-  res.json({ on: true, url: `${link.base}/t/${token}/`, secure: /^https:/i.test(link.base), loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
+  res.json({ on: true, url: `${link.base}/t/${token}/`, secure: /^https:/i.test(link.base), phoneCert: phoneHttpsReady() && !/^https:/i.test(link.base) ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: phoneCert.fingerprint } : null, loopbackOnly: !!link.loopbackOnly, reachable: link.reachable, noNetwork: !!link.noNetwork });
 });
 app.delete('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
   await dbRun(`DELETE FROM testify_links WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => {});
@@ -2738,6 +2787,7 @@ app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
 
 app.listen(PORT, HOST, () => {
   console.log(`OpenCase running at http://localhost:${PORT}`);
+  setTimeout(() => syncPhoneHttps().catch(e => console.warn('Phone link over https:', e.message)), 50);
   // Phone access was turned on before: listen on the network address again
   db.get(`SELECT value FROM app_settings WHERE key = 'phone_network'`, [], (err, row) => {
     if (!err && row && row.value === '1') startLanListener().catch(e => console.warn('Phone access on the network is off:', e.message));

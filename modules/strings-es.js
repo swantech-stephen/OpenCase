@@ -73,6 +73,7 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "The first time, the phone page shows how to trust this computer's OpenCase certificate. After that it switches to https by itself, so Testify installs as an app and opens with no signal.": "La primera vez, la página del teléfono explica cómo confiar en el certificado de OpenCase de esta computadora. Después cambia a https sola, así Testify se instala como app y abre sin señal.",
     "This address isn't https, so phones only add a shortcut: they won't install the app or open it with no signal. Notes typed on the phone are still kept there until they're sent.": "Esta dirección no es https, así que los teléfonos solo agregan un acceso directo: no instalan la aplicación ni la abren sin señal. Las notas escritas en el teléfono se guardan allí hasta que se envían.",
     "Use an https address": "Usar una dirección https",
     "Phones install Testify as an app, and open it with no signal, only from an https address with a real certificate.": "Los teléfonos instalan Testify como aplicación, y la abren sin señal, solo desde una dirección https con un certificado real.",
