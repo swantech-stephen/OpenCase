@@ -75,7 +75,10 @@ test("Testify phone link: an http link explains the shortcut limit and takes an 
   await page.evaluate(() => { openTestifyPhoneLink(); });
   const dlg = page.locator("dialog[open]").last();
   await dlg.getByRole("button", { name: "Make a phone link" }).click();
-  await expect(dlg.locator(".tf-link-insecure")).toContainText("only add a shortcut");
+  // OpenCase serves the link over https with its own certificate too, so the window explains trusting it once
+  await expect(dlg.locator(".tf-link-cert")).toContainText("trust this computer's OpenCase certificate");
+  await expect(dlg.locator(".tf-link-print")).toHaveText(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  await expect(dlg.locator(".tf-link-insecure")).toHaveCount(0);
   const httpUrl = (await dlg.locator(".phone-qr-url").textContent()).trim();
 
   await dlg.getByRole("button", { name: "Use an https address" }).click();
@@ -87,7 +90,7 @@ test("Testify phone link: an http link explains the shortcut limit and takes an 
   await page.locator("dialog[open]").last().locator(".tf-https-url").fill("https://my-pc.example.ts.net/");
   await page.locator("dialog[open]").last().getByRole("button", { name: "Save" }).click();
   await expect(dlg.locator(".phone-qr-url")).toHaveText(/^https:\/\/my-pc\.example\.ts\.net\/t\/[0-9a-f]{40}\/$/);
-  await expect(dlg.locator(".tf-link-insecure")).toHaveCount(0);
+  await expect(dlg.locator(".tf-link-cert")).toHaveCount(0);
   // The saved link reports itself as https
   const pu = await page.evaluate(async () => (await (await fetch("/api/testify/link")).json()).secure);
   expect(pu).toBe(true);
@@ -97,8 +100,37 @@ test("Testify phone link: an http link explains the shortcut limit and takes an 
   const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 800 } });
   const phone = await phoneCtx.newPage();
   await phone.addInitScript(() => Object.defineProperty(window, "isSecureContext", { value: false }));
-  await phone.goto(new URL(new URL(httpUrl).pathname, page.url()).href);
-  await expect(phone.locator("#tfInsecureHint")).toBeVisible();
+  const phoneUrl = new URL(new URL(httpUrl).pathname, page.url()).href;
+  // A phone that doesn't trust the certificate yet gets the one-time steps and the certificate to download
+  await phone.goto(phoneUrl);
+  await expect(phone.locator("#tfCert")).toBeVisible();
+  const print = await page.evaluate(async () => (await (await fetch("/api/phone-cert/info")).json()).fingerprint);
+  await expect(phone.locator("#tfCertPrint")).toHaveText(print);
+  await expect(phone.locator("#tfInsecureHint")).toBeHidden();
+  const crt = await phone.evaluate(async () => { const r = await fetch("/phone-cert/opencase.crt"); return { type: r.headers.get("content-type"), first: new Uint8Array(await r.arrayBuffer())[0] }; });
+  expect(crt).toEqual({ type: "application/x-x509-ca-cert", first: 0x30 });
   if (process.env.TFP_SHOT) await phone.screenshot({ path: process.env.TFP_SHOT, fullPage: true });
+  // With no https available, it says what a plain http address means
+  await phone.route("**/api/phone-cert/info", r => r.fulfill({ json: { httpsPort: null } }));
+  await phone.reload();
+  await expect(phone.locator("#tfInsecureHint")).toBeVisible();
+  await expect(phone.locator("#tfCert")).toBeHidden();
   await phoneCtx.close();
+
+  // A phone that trusts it moves to https by itself, and notes still waiting come along
+  const trusted = await browser.newContext({ viewport: { width: 390, height: 800 }, ignoreHTTPSErrors: true });
+  const tp = await trusted.newPage();
+  await tp.addInitScript(() => { if (location.protocol === "http:") Object.defineProperty(window, "isSecureContext", { value: false }); });
+  await tp.goto(phoneUrl);
+  await tp.waitForURL(/^https:\/\/[^/]+:\d+\/t\/[0-9a-f]{40}\/$/);
+  await expect(tp.locator("#tfText")).toBeVisible();
+  await expect(tp.locator("#tfCert")).toBeHidden();
+  const carry = [{ text: "Carried over from http", files: [], at: "2026-01-02T03:04", cid: "carry-1" }];
+  await tp.goto(`${tp.url()}#carry=${encodeURIComponent(JSON.stringify(carry))}`);
+  await tp.reload();
+  await expect(tp.locator("#tfSent li").first()).toContainText("Carried over from http");
+  await expect(tp.locator("#tfSent li.is-waiting")).toHaveCount(0);
+  expect(new URL(tp.url()).hash).toBe("");
+  await trusted.close();
+  expect(await page.evaluate(() => collectTestifyPhone())).toBe(1);
 });

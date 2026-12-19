@@ -48,3 +48,4 @@
 .tf-https .tf-https-cmd { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; user-select: all; }
 .tf-https label { display: flex; flex-direction: column; gap: 4px; }
 .tf-https-status:not(:empty) { color: var(--danger); }
+.tf-link-print { display: block; font-family: var(--font-mono, monospace); font-size: 0.75rem; overflow-wrap: anywhere; color: var(--text-muted); margin: 4px 0; }
