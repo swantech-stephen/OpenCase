@@ -1,6 +1,5 @@
 // Function Module: Tax-time packet (#1117). Pick a year, see the totals from each records area and what's still
 // missing, then download the CSVs with a cover page as a zip, or put the cover page in a draft. Logic in tax-packet.js.
-window.tpEsc = function tpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.taxPacketFarm = function taxPacketFarm() { return typeof recordsFarmShown === "function" ? recordsFarmShown() : true; };
 window.taxPacketDefaultYear = function taxPacketDefaultYear() { return TaxPacket.years(caseData)[0] || String(new Date().getFullYear() - 1); };
 
@@ -18,7 +17,7 @@ window.downloadTaxPacket = function downloadTaxPacket(year, owner = "") {
   const p = TaxPacket.build(caseData, year, { farm: taxPacketFarm() });
   if (p.error) { notify(p.error, "error"); return null; }
   if (typeof fflate === "undefined") { notify(tr("The zip library didn't load. Check your connection and reload the page."), "error"); return null; }
-  const enc = new TextEncoder(), files = { [`records-${p.year}.html`]: enc.encode(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Records for ${tpEsc(p.year)}</title></head><body>${TaxPacket.coverHtml(p, { owner })}</body></html>`) };
+  const enc = new TextEncoder(), files = { [`records-${p.year}.html`]: enc.encode(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Records for ${esc(p.year)}</title></head><body>${TaxPacket.coverHtml(p, { owner })}</body></html>`) };
   p.files.forEach(f => { files[f.name] = enc.encode(f.text); });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([fflate.zipSync(files, { level: 6 })], { type: "application/zip" }));
@@ -29,7 +28,7 @@ window.downloadTaxPacket = function downloadTaxPacket(year, owner = "") {
 };
 
 window.renderTaxPacket = function renderTaxPacket(wrap, year) {
-  const e = tpEsc, M = TaxPacket.money, p = TaxPacket.build(caseData, year, { farm: taxPacketFarm() });
+  const e = esc, M = TaxPacket.money, p = TaxPacket.build(caseData, year, { farm: taxPacketFarm() });
   const ys = [...new Set([...TaxPacket.years(caseData), String(year)])].sort().reverse();
   const row = (label, val, open) => `<tr><th scope="row">${e(label)}</th><td>${val}</td><td>${open ? `<button type="button" class="btn btn-sm" data-tp-open="${e(open)}" aria-label="Open ${e(label)}">Open</button>` : ""}</td></tr>`;
   const rows = [];

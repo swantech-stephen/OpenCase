@@ -1,6 +1,6 @@
 // Public records requests (#459): the window that drafts each request from the case, tracks it, and files what
 // comes back as evidence linked to it. The logic is in records-requests.js.
-const prEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const prToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 /** Adds or edits a records request */
@@ -44,7 +44,7 @@ window.printRecordsRequest = function printRecordsRequest(id, which = "letter") 
   const requester = String(info.counselName || (PartySide.ourSide(caseData.partyRole) === "DEFENDANT" ? info.defendant : info.plaintiff) || "").split(/;| a\/k\/a /i)[0].trim();
   const body = which === "appeal" ? RecordsRequests.appealHtml(caseData, r, { requester, today: prToday() })
     : RecordsRequests.letterHtml(caseData, r, { requester, address: info.filerAddress || "", email: info.filerEmail || "", today: prToday() });
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Records request ${prEsc(r.id)}</title><style>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Records request ${esc(r.id)}</title><style>
     body { font-family: Georgia, serif; font-size: 12pt; line-height: 1.5; margin: 1in; color: #111; }
     @media print { .no-print { display: none; } }
   </style></head><body><p class="no-print"><button onclick="window.print()">Print / Save as PDF</button></p>${body}</body></html>`);
@@ -56,33 +56,33 @@ window.openRecordsRequests = async function openRecordsRequests() {
   wrap.className = "prq";
   let editing = null;
   let prefill = null;
-  const lawOptions = (sel) => Object.entries(RecordsRequests.LAWS).map(([k, l]) => `<option value="${k}"${sel === k ? " selected" : ""}>${prEsc(l.name)} (${prEsc(l.for)})</option>`).join("") + `<option value="other"${sel === "other" ? " selected" : ""}>Another state's law</option>`;
+  const lawOptions = (sel) => Object.entries(RecordsRequests.LAWS).map(([k, l]) => `<option value="${k}"${sel === k ? " selected" : ""}>${esc(l.name)} (${esc(l.for)})</option>`).join("") + `<option value="other"${sel === "other" ? " selected" : ""}>Another state's law</option>`;
   const form = (r) => {
     const v = r || prefill || {};
-    return `<div class="prq-form" role="group" aria-label="${r ? `Edit ${prEsc(r.id)}` : "New records request"}">
+    return `<div class="prq-form" role="group" aria-label="${r ? `Edit ${esc(r.id)}` : "New records request"}">
       <div class="prq-row">
         <label>Law <select class="field-input" name="law">${lawOptions(v.law || recordsRequestDefaultLaw())}</select></label>
-        <label>Agency <input class="field-input" name="agency" value="${prEsc(v.agency || "")}" placeholder="Police department, city, state agency…"></label>
+        <label>Agency <input class="field-input" name="agency" value="${esc(v.agency || "")}" placeholder="Police department, city, state agency…"></label>
       </div>
-      <label>Where to send it (records office address or email) <input class="field-input" name="contact" value="${prEsc(v.contact || "")}"></label>
-      <label>Records you want, one per line <textarea class="field-input" name="records" rows="4">${prEsc((v.records || []).join("\n"))}</textarea></label>
+      <label>Where to send it (records office address or email) <input class="field-input" name="contact" value="${esc(v.contact || "")}"></label>
+      <label>Records you want, one per line <textarea class="field-input" name="records" rows="4">${esc((v.records || []).join("\n"))}</textarea></label>
       <div class="prq-row">
-        <label>From <input class="field-input" type="date" name="dateFrom" value="${prEsc(v.dateFrom || "")}"></label>
-        <label>To <input class="field-input" type="date" name="dateTo" value="${prEsc(v.dateTo || "")}"></label>
-        <label>Report or case numbers <input class="field-input" name="reportNumbers" value="${prEsc(v.reportNumbers || "")}"></label>
+        <label>From <input class="field-input" type="date" name="dateFrom" value="${esc(v.dateFrom || "")}"></label>
+        <label>To <input class="field-input" type="date" name="dateTo" value="${esc(v.dateTo || "")}"></label>
+        <label>Report or case numbers <input class="field-input" name="reportNumbers" value="${esc(v.reportNumbers || "")}"></label>
       </div>
       <div class="prq-row">
-        <label>Places <input class="field-input" name="places" value="${prEsc(v.places || "")}"></label>
-        <label>People <input class="field-input" name="people" value="${prEsc(v.people || "")}"></label>
+        <label>Places <input class="field-input" name="places" value="${esc(v.places || "")}"></label>
+        <label>People <input class="field-input" name="people" value="${esc(v.people || "")}"></label>
       </div>
       <label class="prq-check"><input type="checkbox" name="feeWaiver"${v.feeWaiver ? " checked" : ""}> Ask for a fee waiver</label>
       ${r ? `<div class="prq-row">
-        <label>Sent on <input class="field-input" type="date" name="sentOn" value="${prEsc(r.sentOn || "")}"></label>
-        <label>Reply <select class="field-input" name="outcome">${Object.entries(RecordsRequests.OUTCOMES).map(([k, t]) => `<option value="${k}"${r.outcome === k ? " selected" : ""}>${prEsc(t)}</option>`).join("")}</select></label>
-        <label>Reply on <input class="field-input" type="date" name="replyOn" value="${prEsc(r.replyOn || "")}"></label>
-        <label>Appeal sent <input class="field-input" type="date" name="appealSentOn" value="${prEsc(r.appealSentOn || "")}"></label>
+        <label>Sent on <input class="field-input" type="date" name="sentOn" value="${esc(r.sentOn || "")}"></label>
+        <label>Reply <select class="field-input" name="outcome">${Object.entries(RecordsRequests.OUTCOMES).map(([k, t]) => `<option value="${k}"${r.outcome === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+        <label>Reply on <input class="field-input" type="date" name="replyOn" value="${esc(r.replyOn || "")}"></label>
+        <label>Appeal sent <input class="field-input" type="date" name="appealSentOn" value="${esc(r.appealSentOn || "")}"></label>
       </div>
-      <label>What they said <textarea class="field-input" name="reply" rows="2">${prEsc(r.reply || "")}</textarea></label>` : ""}
+      <label>What they said <textarea class="field-input" name="reply" rows="2">${esc(r.reply || "")}</textarea></label>` : ""}
       <div class="prq-actions"><button type="button" class="btn btn-primary prq-save">${r ? "Save changes" : "Add request"}</button>${r || prefill ? `<button type="button" class="btn prq-cancel">Cancel</button>` : ""}</div>
     </div>`;
   };
@@ -91,7 +91,7 @@ window.openRecordsRequests = async function openRecordsRequests() {
     const ideas = RecordsRequests.suggestions(caseData);
     const today = prToday();
     wrap.innerHTML = `<p class="field-hint">Ask police, agencies and cities for their records under the federal FOIA or your state's open-records law. Each request tracks when it was sent, when a reply is due, what came back and any appeal.</p>
-      ${ideas.length && !editing && !prefill ? `<div class="prq-ideas"><strong>Suggested from the chronology</strong><ul>${ideas.map((s, i) => `<li><span>${prEsc(s.agency)}: ${prEsc(s.records.join("; "))} <span class="muted">(${prEsc(s.from.join(", "))})</span></span> <button type="button" class="btn btn-sm prq-use" data-idea="${i}">Use</button></li>`).join("")}</ul></div>` : ""}
+      ${ideas.length && !editing && !prefill ? `<div class="prq-ideas"><strong>Suggested from the chronology</strong><ul>${ideas.map((s, i) => `<li><span>${esc(s.agency)}: ${esc(s.records.join("; "))} <span class="muted">(${esc(s.from.join(", "))})</span></span> <button type="button" class="btn btn-sm prq-use" data-idea="${i}">Use</button></li>`).join("")}</ul></div>` : ""}
       ${editing ? "" : `<details class="prq-new"${list.length && !prefill ? "" : " open"}><summary class="btn">New records request</summary>${form(null)}</details>`}
       <ol class="prq-list">${list.map(r => {
         if (editing === r.id) return `<li class="prq-entry">${form(r)}</li>`;
@@ -99,9 +99,9 @@ window.openRecordsRequests = async function openRecordsRequests() {
         const due = RecordsRequests.responseDue(r);
         const ap = RecordsRequests.appealDue(r);
         const law = RecordsRequests.lawOf(r.law);
-        return `<li class="prq-entry" data-id="${prEsc(r.id)}">
-          <div class="prq-head"><strong>${prEsc(r.id)}</strong> ${prEsc(r.agency)} <span class="prq-badge prq-${st.state}">${prEsc(st.text)}</span></div>
-          <p class="prq-meta">${prEsc(law.name)} · ${r.records.length} item${r.records.length === 1 ? "" : "s"}${r.sentOn ? ` · ${prEsc(due.text)}` : ""}${ap.due && !r.appealSentOn ? ` · appeal by ${prEsc(ap.due)} (${prEsc(ap.cite)})` : ""}${law.source ? ` · <a href="${prEsc(law.source)}" target="_blank" rel="noopener">the law</a>` : ""}${(r.received || []).length ? ` · ${r.received.map(u => prEsc(journalExhibitLabel(u) || "(removed)")).join(", ")}` : ""}</p>
+        return `<li class="prq-entry" data-id="${esc(r.id)}">
+          <div class="prq-head"><strong>${esc(r.id)}</strong> ${esc(r.agency)} <span class="prq-badge prq-${st.state}">${esc(st.text)}</span></div>
+          <p class="prq-meta">${esc(law.name)} · ${r.records.length} item${r.records.length === 1 ? "" : "s"}${r.sentOn ? ` · ${esc(due.text)}` : ""}${ap.due && !r.appealSentOn ? ` · appeal by ${esc(ap.due)} (${esc(ap.cite)})` : ""}${law.source ? ` · <a href="${esc(law.source)}" target="_blank" rel="noopener">the law</a>` : ""}${(r.received || []).length ? ` · ${r.received.map(u => esc(journalExhibitLabel(u) || "(removed)")).join(", ")}` : ""}</p>
           <div class="prq-actions">
             <button type="button" class="btn btn-sm prq-edit">Edit</button>
             <button type="button" class="btn btn-sm prq-letter">Letter</button>

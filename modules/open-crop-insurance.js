@@ -1,7 +1,6 @@
 // Function Module: Crop or livestock insurance losses (#1089). The policy, each loss, notice, appraisals, production
 // records from Fields and animals, the decision, and the notice, worksheet request and disagreement letters.
 // Logic in crop-insurance.js.
-window.ciEsc = function ciEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the notice of loss ("notice"), the worksheet request ("worksheets") or the written disagreement ("disagree") */
 window.draftCropInsuranceDoc = function draftCropInsuranceDoc(id, which = "notice") {
@@ -28,7 +27,7 @@ window.addCropInsuranceDocs = async function addCropInsuranceDocs(files) {
 };
 
 window.renderCropInsurance = function renderCropInsurance(wrap, pick) {
-  const C = CropInsurance, e = ciEsc, t = C.read(caseData), A = C.analysis(caseData), x = t.losses.find(l => l.id === pick);
+  const C = CropInsurance, e = esc, t = C.read(caseData), A = C.analysis(caseData), x = t.losses.find(l => l.id === pick);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const docs = CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(C.TAG));
   let editor = "";

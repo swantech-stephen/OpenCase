@@ -1,4 +1,4 @@
-// Server-only (like totp.js): joins the app's ES modules into one script and style.css's @imports into one
+// Server-only (like totp.js), and off unless OPENCASE_BUNDLE=1: joins the app's ES modules into one script and style.css's @imports into one
 // stylesheet, so the browser loads two files instead of about 2,100. The source files stay as they are, one feature
 // per file; this only changes how they are sent. Each module runs in its own function scope, in the same order the
 // browser would run the import graph from main.js, and a source map points errors back at modules/<file>.js.
@@ -82,7 +82,7 @@ function buildJs(root, entry = "main.js") {
   const out = [], sources = [], contents = [];
   let mappings = [], prevSrc = 0, prevLine = 0;
   const blank = () => mappings.push("");
-  out.push("// OpenCase app bundle: modules joined by modules/app-bundle.js (set OPENCASE_BUNDLE=0 to load them one by one)"); blank();
+  out.push("// OpenCase app bundle: modules joined by modules/app-bundle.js (OPENCASE_BUNDLE=1)"); blank();
   order.forEach(({ rel, code, head }, i) => {
     sources.push(rel); contents.push(null);
     out.push(`// ${rel}`); blank();

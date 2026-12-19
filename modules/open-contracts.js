@@ -1,6 +1,5 @@
 // Function Module: Contracts (#1091). Each agreement, what each side promised and by when, done or late, promises found
 // in the signed copy for the user to accept, a reminder and a notice of breach. Logic in contracts.js.
-window.ktEsc = function ktEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** The signed copy's text for contract `id` ("" when none is attached or it has no text) */
 window.contractText = function contractText(id) {
@@ -42,7 +41,7 @@ window.addContractCopy = async function addContractCopy(id, files) {
 };
 
 window.renderContracts = function renderContracts(wrap, state) {
-  const K = Contracts, e = ktEsc, list = K.read(caseData), A = K.analysis(caseData), k = list.find(x => x.id === state.pick);
+  const K = Contracts, e = esc, list = K.read(caseData), A = K.analysis(caseData), k = list.find(x => x.id === state.pick);
   const late = new Set([...A.weLate, ...A.theyLate]);
   const opts = (map, v) => Object.entries(map).map(([x, l]) => `<option value="${x}"${x === v ? " selected" : ""}>${e(l)}</option>`).join("");
   let editor = "";

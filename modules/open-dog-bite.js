@@ -1,6 +1,5 @@
 // Function Module: Bitten by a dog (#1060). The bite, the dog and its owner, animal control and rabies, treatment,
 // costs, photos and records (exhibits), the claim and drafts. Logic in dog-bite.js.
-window.dgbEsc = function dgbEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a notice of claim ("notice"), a demand letter ("demand") or a small claims outline ("small") */
 window.draftDogBiteDoc = function draftDogBiteDoc(which = "notice") {
@@ -30,7 +29,7 @@ window.addDogBiteDocs = async function addDogBiteDocs(files) {
 };
 
 window.renderDogBite = function renderDogBite(wrap) {
-  const D = DogBite, e = dgbEsc, t = D.read(caseData), A = D.analysis(caseData);
+  const D = DogBite, e = esc, t = D.read(caseData), A = D.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-dgb="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const wide = (k, l, ph = "") => `<label class="dgb-wide">${l} <textarea class="field-input" rows="2" data-dgb="${k}"${ph ? ` placeholder="${e(ph)}"` : ""}>${e(t[k])}</textarea></label>`;

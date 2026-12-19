@@ -14,14 +14,14 @@ fs.mkdirSync(demo, { recursive: true });
 
 for (const dir of ["modules", "styles", "icons"]) fs.cpSync(path.join(root, dir), path.join(demo, dir), { recursive: true });
 for (const file of ["main.js", "style.css", "manifest.webmanifest"]) fs.copyFileSync(path.join(root, file), path.join(demo, file));
-// One script and one stylesheet instead of about 2,100 files (modules/app-bundle.js, as the server sends them)
+// With OPENCASE_BUNDLE=1: one script and one stylesheet instead of about 2,100 files (modules/app-bundle.js)
 const AppBundle = require(path.join(root, "modules", "app-bundle.js"));
-const js = AppBundle.buildJs(root);
+const js = process.env.OPENCASE_BUNDLE === "1" && AppBundle.buildJs(root);
 if (js) {
   fs.writeFileSync(path.join(demo, "main.js"), js.code);
   fs.writeFileSync(path.join(demo, "main.js.map"), js.map);
 }
-fs.writeFileSync(path.join(demo, "style.css"), AppBundle.buildCss(root).code);
+if (js) fs.writeFileSync(path.join(demo, "style.css"), AppBundle.buildCss(root).code);
 
 let html = fs.readFileSync(path.join(root, "opencase.html"), "utf8");
 // Root-relative links point at the server; on Pages the site lives under /<repo>/, so make them relative

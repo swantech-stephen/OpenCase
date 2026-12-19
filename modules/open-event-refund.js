@@ -1,6 +1,5 @@
 // Function Module: Event tickets cancelled or postponed (#1061). The event and order, what changed, the refund
 // policy and window, requests, the card dispute, documents (exhibits) and drafts. Logic in event-refund.js.
-window.evtEsc = function evtEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a refund request ("refund"), a card dispute letter ("dispute") or an attorney general complaint ("complaint") */
 window.draftEventRefundDoc = function draftEventRefundDoc(which = "refund") {
@@ -30,7 +29,7 @@ window.addEventRefundDocs = async function addEventRefundDocs(files) {
 };
 
 window.renderEventRefund = function renderEventRefund(wrap) {
-  const E = EventRefund, e = evtEsc, t = E.read(caseData), A = E.analysis(caseData);
+  const E = EventRefund, e = esc, t = E.read(caseData), A = E.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-evt="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const wide = (k, l, ph = "") => `<label class="evt-wide">${l} <textarea class="field-input" rows="2" data-evt="${k}"${ph ? ` placeholder="${e(ph)}"` : ""}>${e(t[k])}</textarea></label>`;

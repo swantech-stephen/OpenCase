@@ -1,6 +1,5 @@
 // Function Module: Insurance policies (#1110). Every policy with its declarations page, renewal and claims, and a
 // one-page summary. Logic in insurance-policies.js.
-window.ipEsc = function ipEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ipExhibitLabel = function ipExhibitLabel(uid) { const ex = CaseDocs.exhibits(caseData).find(e => journalExhibitUid(e) === uid); return ex ? `Ex. ${ex.id}` : ""; };
 
 window.draftInsuranceSummary = function draftInsuranceSummary() {
@@ -23,7 +22,7 @@ window.addPolicyDeclarations = async function addPolicyDeclarations(policyId, fi
 };
 
 window.renderInsurancePolicies = function renderInsurancePolicies(wrap, pick) {
-  const I = InsurancePolicies, e = ipEsc, ps = I.list(caseData), p = ps.find(x => x.id === pick), t = I.totals(caseData);
+  const I = InsurancePolicies, e = esc, ps = I.list(caseData), p = ps.find(x => x.id === pick), t = I.totals(caseData);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   let editor = "";
   if (p) {

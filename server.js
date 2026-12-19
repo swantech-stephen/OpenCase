@@ -2026,9 +2026,10 @@ app.use('/modules', requireAuthOrShare, express.static(path.join(__dirname, 'mod
 
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
-// main.js and style.css go out joined into one file each (modules/app-bundle.js): about 2,100 requests become two.
-// OPENCASE_BUNDLE=0 sends them as they are, and the browser then loads every module and stylesheet by itself.
-const appBundle = process.env.OPENCASE_BUNDLE === '0' ? null : AppBundle.createAppBundle(__dirname);
+// By default the browser loads every module and stylesheet as its own file, which keeps development simple.
+// OPENCASE_BUNDLE=1 sends main.js and style.css joined into one file each (modules/app-bundle.js): about 2,100
+// requests become two, which loads much faster on a phone or over the network.
+const appBundle = process.env.OPENCASE_BUNDLE === '1' ? AppBundle.createAppBundle(__dirname) : null;
 const sendBundled = (req, res, bundle, type) => {
   res.set({ 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: bundle.etag, Vary: 'Accept-Encoding' });
   if (req.headers['if-none-match'] === bundle.etag) return res.status(304).end();
