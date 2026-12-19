@@ -527,18 +527,9 @@ window.productionFiles = async function productionFiles(entry, format, stats) {
 // An original PDF with each page's stamp (Bates number and any confidentiality legend) drawn bottom right, in the
 // same white box the rebuilt PDFs use; its text, fonts and page sizes are kept (issue #113). pdf-lib loads the
 // first time it's needed. Null when the PDF can't be read (encrypted, damaged), so the original goes unstamped.
-const PDF_LIB_URL = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
 window.stampOriginalPdf = async function stampOriginalPdf(bytes, stamps) {
   try {
-    if (!window.PDFLib) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = PDF_LIB_URL;
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("pdf-lib didn't load"));
-        document.head.appendChild(script);
-      });
-    }
+    await loadPdfLib();
     const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
     const doc = await PDFDocument.load(bytes);
     const font = await doc.embedFont(StandardFonts.Helvetica);

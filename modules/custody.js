@@ -48,6 +48,11 @@
       const ps = ex.phoneSource;
       push(ps.at, "Taken from a phone (Search a phone)", [ps.where, ps.path ? `file ${ps.path}` : "", ps.reason ? `found because: ${ps.reason}` : ""].filter(Boolean).join(" · "), ps.sha256);
     }
+    if (ex && ex.companionSource) {
+      const cs = ex.companionSource;
+      push(cs.at, `Sent from the ${cs.appName || cs.app} app on a phone`, [cs.savedAt ? `saved on the phone ${String(cs.savedAt).replace("T", " ")}` : "", cs.where ? `at ${cs.where}` : "", `${(cs.files || []).length} photo${(cs.files || []).length === 1 ? "" : "s"}`].filter(Boolean).join(" · "));
+      (cs.files || []).forEach(f => push(cs.at, "Photo as received from the phone", f.name, f.sha256));
+    }
     if (ex && ex.recordsRequest) {
       const rr = ex.recordsRequest;
       push(rr.at, "Received from a public agency (records request)", [rr.agency, `request ${rr.id}`, rr.sentOn ? `sent ${rr.sentOn}` : "", rr.law ? `under ${rr.law}` : ""].filter(Boolean).join(" · "), rr.sha256);

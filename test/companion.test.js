@@ -1,0 +1,138 @@
+// Companion phone apps (#1134, #1135): the shared checks (companion-apps.js) and the server's links, inbox and
+// phone routes (companion-server.js) on an in-memory database with a stand-in sign-in.
+const test = require("node:test");
+const assert = require("node:assert");
+const crypto = require("crypto");
+const path = require("path");
+const express = require("express");
+const sqlite3 = require("sqlite3");
+const CompanionApps = require("../modules/companion-apps");
+const CompanionServer = require("../modules/companion-server");
+
+test("cleanItem keeps what the app may send, trims it and drops the rest", () => {
+  const ok = CompanionApps.cleanItem("scanner", { kind: "scan", title: "  Letter \u0000from landlord ", text: "came today", at: "2026-12-01T09:30", files: [3, 3, "4", -1, "x"],
+    meta: { pages: 2, lat: 33.7490123456, lon: -84.388, acc: 12.4, secret: "no" }, cid: "abc12345-xyz" });
+  assert.deepStrictEqual(ok.item, { kind: "scan", title: "Letter from landlord", text: "came today", at: "2026-12-01T09:30", meta: { pages: 2, lat: 33.749012, lon: -84.388, acc: 12 }, files: [3, 4], cid: "abc12345-xyz" });
+  assert.match(CompanionApps.cleanItem("scanner", { kind: "note" }).error, /can't send that/);
+  assert.match(CompanionApps.cleanItem("scanner", {}).error, /nothing to send/);
+  assert.match(CompanionApps.cleanItem("nope", { title: "x" }).error, /isn't part/);
+  assert.strictEqual(CompanionApps.cleanItem("scanner", { title: "x", meta: { lat: 200, lon: 0 } }).item.meta.lat, undefined);
+  assert.strictEqual(CompanionApps.cleanItem("scanner", { title: "x", cid: "bad cid!" }).item.cid, "");
+});
+
+test("checkFile takes Scanner's photos only; names lose folders", () => {
+  assert.ok(CompanionApps.checkFile("scanner", "image/jpeg; q=1", 10).ok);
+  assert.match(CompanionApps.checkFile("scanner", "application/pdf", 10).error, /can't send this kind/);
+  assert.match(CompanionApps.checkFile("scanner", "image/png", 0).error, /empty/);
+  assert.match(CompanionApps.checkFile("scanner", "image/png", 50 * 1024 * 1024).error, /too large/);
+  assert.strictEqual(CompanionApps.fileName("..%2F..%2Fetc%2Fpasswd", "image/jpeg"), ".._.._etc_passwd");
+  assert.strictEqual(CompanionApps.fileName("", "image/jpeg", 2), "Page 2.jpg");
+});
+
+test("each app's page, manifest and offline files", () => {
+  const t = "a".repeat(40);
+  assert.strictEqual(CompanionApps.manifest("scanner", t).start_url, `/a/scanner/${t}/`);
+  assert.strictEqual(CompanionApps.manifest("scanner", t).scope, `/a/scanner/${t}/`);
+  assert.strictEqual(CompanionApps.page('<b data-app="{{APP}}">{{NAME}}</b>', "scanner"), '<b data-app="scanner">Scanner</b>');
+  assert.ok(CompanionApps.scripts().includes("companion-scanner.js"));
+  assert.ok(CompanionApps.offlineFiles("scanner").includes("/companion/companion-scanner.js"));
+  assert.deepStrictEqual(CompanionApps.counts([{ app: "scanner" }, { app: "scanner" }]), { total: 2, byApp: { scanner: 2 } });
+  assert.match(CompanionApps.provenance({ app: "scanner", at: "2026-12-01T09:30", receivedAt: "2026-12-01T14:31:00.000Z", meta: { lat: 1, lon: 2, acc: 5 } }, "Scanner"),
+    /Sent from the Scanner app on a phone, saved there 2026-12-01 09:30, received 2026-12-01 14:31:00 UTC, at 1, 2 \(within 5 m\)\./);
+});
+
+test("every file the server hands out under /companion/ and the phone page exist", () => {
+  const fs = require("fs");
+  for (const f of CompanionApps.scripts()) assert.ok(fs.existsSync(path.join(__dirname, "..", "modules", f)), f);
+  const html = fs.readFileSync(path.join(__dirname, "..", "companion.html"), "utf8");
+  for (const id of ["cpApp", "cpStatus", "cpSent", "cpNet", "cpInstall", "cpWhere", "cpOff", "cpCert", "cpCertPrint", "cpCertCheck", "cpCertStatus", "cpInsecureHint", "cpIosHint"]) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+async function server() {
+  const db = new sqlite3.Database(":memory:");
+  const dbRun = (sql, p) => new Promise((res, rej) => db.run(sql, p, e => (e ? rej(e) : res())));
+  const dbGet = (sql, p) => new Promise((res, rej) => db.get(sql, p, (e, r) => (e ? rej(e) : res(r))));
+  const dbAll = (sql, p) => new Promise((res, rej) => db.all(sql, p, (e, r) => (e ? rej(e) : res(r || []))));
+  const app = express();
+  let role = "owner";
+  const requireAuth = (req, res, next) => { req.user = { id: 7 }; next(); };
+  const caseTarget = (req, res, next) => { req.caseOwnerId = 7; req.caseRole = role; next(); };
+  CompanionServer.mount(app, { express, db, dbRun, dbGet, dbAll, requireAuth, caseTarget, root: path.join(__dirname, ".."),
+    canSave: r => r !== "viewer", phoneBase: () => ({ base: "http://192.168.1.5:3000" }), phoneCert: () => null });
+  const srv = await new Promise(r => { const s = app.listen(0, () => r(s)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  return { base, close: () => { srv.close(); db.close(); }, setRole: r => { role = r; } };
+}
+
+test("a phone link: make it, open the app, send photos and a scan, collect them, turn it off", async () => {
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    s.setRole("viewer");
+    assert.strictEqual((await j("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"app":"scanner"}' })).status, 403);
+    s.setRole("owner");
+    assert.strictEqual((await j("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"app":"nope"}' })).status, 400);
+    const made = await j("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"app":"scanner","label":"My phone"}' });
+    assert.strictEqual(made.status, 200);
+    const { token, url } = made.body.link;
+    assert.match(token, /^[0-9a-f]{40}$/);
+    assert.strictEqual(url, `http://192.168.1.5:3000/a/scanner/${token}/`);
+    assert.strictEqual(made.body.secure, false);
+
+    // The phone's page, its files and its manifest
+    const page = await fetch(`${s.base}/a/scanner/${token}/`);
+    assert.strictEqual(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /<title>Scanner<\/title>/);
+    assert.match(html, /companion-scanner\.js/);
+    assert.ok(!html.includes("{{"));
+    assert.strictEqual((await fetch(`${s.base}/a/scanner/${token}`, { redirect: "manual" })).status, 301);
+    assert.strictEqual((await fetch(`${s.base}/a/scanner/${"b".repeat(40)}/`)).status, 404);
+    assert.strictEqual((await fetch(`${s.base}/companion/companion-scanner.js`)).status, 200);
+    assert.strictEqual((await fetch(`${s.base}/companion/server.js`)).status, 404);
+    assert.strictEqual((await fetch(`${s.base}/a/scanner/${token}/sw.js`)).headers.get("service-worker-allowed"), `/a/scanner/${token}/`);
+    assert.strictEqual((await j(`/a/scanner/${token}/manifest.webmanifest`)).body.short_name, "Scanner");
+    assert.deepStrictEqual((await j(`/api/a/${token}/ping`)).body, { ok: true, app: "scanner" });
+
+    // Two photos; the first sent twice (a lost answer) is kept once
+    const photo = Buffer.from("fake jpeg bytes");
+    const send = (bytes, cid, type = "image/jpeg") => j(`/api/a/${token}/file`, { method: "POST", headers: { "Content-Type": type, "X-File-Name": "Page%201.jpg", "X-Cid": cid }, body: bytes });
+    const f1 = await send(photo, "scan0001-f0");
+    assert.strictEqual(f1.body.sha256, crypto.createHash("sha256").update(photo).digest("hex"));
+    assert.strictEqual((await send(photo, "scan0001-f0")).body.id, f1.body.id);
+    const f2 = await send(Buffer.from("page two"), "scan0001-f1");
+    assert.strictEqual((await send(Buffer.from("%PDF"), "scan0001-f2", "application/pdf")).status, 415);
+
+    // The scan, also sent twice
+    const item = { kind: "scan", title: "Letter from landlord", text: "came today", at: "2026-12-01T09:30", files: [f1.body.id, f2.body.id], meta: { pages: 2 }, cid: "scan0001" };
+    const sent = await j(`/api/a/${token}/item`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+    assert.strictEqual(sent.body.received, true);
+    assert.strictEqual((await j(`/api/a/${token}/item`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) })).body.again, true);
+    // A file id this phone didn't send can't be named
+    const bad = await j(`/api/a/${token}/item`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...item, files: [999], cid: "scan0002" }) });
+    assert.strictEqual(bad.status, 400);
+    assert.strictEqual(bad.body.resend, true);
+
+    // The workspace collects it
+    const box = (await j("/api/companion/inbox")).body;
+    assert.strictEqual(box.items.length, 1);
+    assert.deepStrictEqual({ ...box.items[0], receivedAt: undefined, id: undefined }, { id: undefined, app: "scanner", kind: "scan", title: "Letter from landlord", text: "came today", at: "2026-12-01T09:30", meta: { pages: 2 }, files: [f1.body.id, f2.body.id], receivedAt: undefined });
+    assert.deepStrictEqual(box.files.map(f => [f.name, f.size]), [["Page 1.jpg", photo.length], ["Page 1.jpg", 8]]);
+    const back = await fetch(`${s.base}/api/companion/inbox/files/${f1.body.id}`);
+    assert.strictEqual(Buffer.from(await back.arrayBuffer()).toString(), "fake jpeg bytes");
+    const links = (await j("/api/companion/apps")).body;
+    assert.strictEqual(links.links[0].label, "My phone");
+    assert.ok(links.links[0].lastUsed);
+    assert.ok(links.apps.some(a => a.id === "scanner"));
+
+    await j("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [box.items[0].id] }) });
+    const after = (await j("/api/companion/inbox")).body;
+    assert.deepStrictEqual([after.items.length, after.files.length], [0, 0]);
+
+    // Turned off: the phone is told so
+    await j(`/api/companion/links/${token}`, { method: "DELETE" });
+    assert.strictEqual((await j(`/api/a/${token}/ping`)).status, 404);
+    assert.strictEqual((await send(photo, "scan0003-f0")).status, 404);
+    assert.strictEqual((await fetch(`${s.base}/a/scanner/${token}/`)).status, 404);
+  } finally { s.close(); }
+});
