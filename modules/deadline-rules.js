@@ -867,6 +867,9 @@
     // Equipment: warranty ends and service due (equipment.js, #1071)
     const equipment = typeof module === "object" && module.exports ? require("./equipment") : self.Equipment;
     if (equipment && Array.isArray(caseData.equipment) && caseData.equipment.length) equipment.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Important papers: renew before they expire (important-papers.js, #1090)
+    const papers = typeof module === "object" && module.exports ? require("./important-papers") : self.ImportantPapers;
+    if (papers && Array.isArray(caseData.importantPapers) && caseData.importantPapers.length) papers.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));

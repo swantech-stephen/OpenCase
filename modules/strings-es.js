@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Important papers": "Documentos importantes",
+    "Where the deeds, titles, wills and IDs are": "Dónde están las escrituras, títulos, testamentos e identificaciones",
     "Customer chargebacks": "Contracargos de clientes",
     "A customer disputed a card payment: the reason, evidence and your response by the deadline": "Un cliente disputó un pago con tarjeta: el motivo, las pruebas y su respuesta antes del plazo",
     "Bed bugs": "Chinches",

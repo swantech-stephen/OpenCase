@@ -1,0 +1,17 @@
+/* Important papers (#1090) */
+.important-papers .ip-lead { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.important-papers .ip-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.important-papers .ip-list li { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.45rem 0.6rem; }
+.important-papers .ip-list li.ip-due { border-left: 3px solid var(--warning, #b7791f); }
+.important-papers .ip-list li.ip-empty { color: var(--text-muted, var(--text)); font-size: 0.85rem; }
+.important-papers .ip-main { font-size: 0.9rem; }
+.important-papers .ip-scan { color: var(--text-muted, var(--text)); }
+.important-papers .ip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-end; margin-top: 0.35rem; }
+.important-papers .ip-row label:not(.btn) { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.75rem; color: var(--text-muted, var(--text)); flex: 1 1 9rem; }
+.important-papers .ip-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; align-items: center; }
+.important-papers .ip-add .field-input { flex: 1 1 9rem; }
+.important-papers .ip-add .ip-mini { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; white-space: nowrap; color: var(--text-muted, var(--text)); }
+.important-papers .ip-total { margin: 0.5rem 0 0; font-size: 0.85rem; }
+.important-papers .ip-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+.important-papers .ip-warn { margin-top: 0.6rem; font-size: 0.85rem; }
+.important-papers .ip-warn p { margin: 0.25rem 0; }
