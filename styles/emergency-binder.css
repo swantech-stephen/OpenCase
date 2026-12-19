@@ -1,0 +1,10 @@
+/* Emergency binder (#1116) */
+.emergency-binder { display: flex; flex-direction: column; gap: 10px; }
+.emergency-binder .eb-owner { display: flex; flex-direction: column; gap: 4px; }
+.emergency-binder .eb-sections { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: grid; gap: 6px; }
+.emergency-binder .eb-sections label { display: flex; align-items: center; gap: 8px; }
+.emergency-binder .eb-count { margin-left: auto; font-size: 0.8rem; color: var(--text-muted); }
+.emergency-binder .eb-full { display: flex; gap: 8px; align-items: flex-start; }
+.emergency-binder .eb-missing { border: 1px solid var(--warning-border); background: var(--warning-bg); color: var(--warning); border-radius: var(--radius); padding: 8px 10px; }
+.emergency-binder .eb-missing p { margin: 4px 0 0; }
+.emergency-binder .eb-actions { display: flex; justify-content: flex-end; }
