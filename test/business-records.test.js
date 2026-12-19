@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const B = require("../modules/business-records");
+
+test("business records: entity, owners, report, decisions, deadlines", () => {
+  const c = {};
+  assert.match(B.addEntity(c, {}).error, /name/);
+  const { entity } = B.addEntity(c, { name: "Hill Farm LLC", state: "GA", reportDue: "2026-04-01" });
+  assert.equal(entity.id, "BE1");
+  assert.equal(entity.reportDue, "04-01");
+  B.setOwner(c, "BE1", { name: "Ann", share: "60%" });
+  B.setOwner(c, "BE1", { name: "Bo", share: 30 });
+  let w = B.warnings(c, { today: "2026-05-01" });
+  assert.ok(w.some(x => /2026 report to the state was due 2026-04-01/.test(x)));
+  assert.ok(w.some(x => /add up to 90%/.test(x)));
+  assert.ok(w.some(x => /registered agent/.test(x)));
+  assert.ok(w.some(x => /operating agreement/.test(x)));
+  B.setOwner(c, "BE1", { name: "bo", share: 40 });
+  assert.equal(B.read(c).entities[0].owners.length, 2);
+  B.updateEntity(c, "BE1", { agent: "Ann Hill", agreementOnFile: true });
+  assert.match(B.markReportFiled(c, "BE1", "x").error, /year/);
+  B.markReportFiled(c, "BE1", 2026);
+  assert.deepEqual(B.nextReport(B.read(c).entities[0], "2026-05-01"), { year: 2027, due: "2027-04-01", overdue: false });
+  assert.deepEqual(B.warnings(c, { today: "2026-05-01" }), []);
+  const dl = B.deadlineEntries(c, { today: "2026-05-01" });
+  assert.equal(dl[0].id, "be-report-BE1");
+  assert.equal(dl[0].due, "2027-04-01");
+  assert.match(B.addDecision(c, "BE1", { title: "x" }).error, /date/);
+  const { decision } = B.addDecision(c, "BE1", { kind: "consent", on: "2026-06-01", title: "Open a bank account", text: "Open an account at First Bank.\nAnn may sign checks.", present: "Ann, Bo" });
+  assert.equal(decision.id, "BD1");
+  assert.deepEqual(decision.present, ["Ann", "Bo"]);
+  assert.ok(B.warnings(c, { today: "2026-06-02" }).some(x => /isn't marked signed/.test(x)));
+  const html = B.decisionHtml(c, "BD1");
+  assert.match(html, /Written Consent of the Members of Hill Farm LLC/);
+  assert.match(html, /Ann may sign checks/);
+  B.updateDecision(c, "BD1", { kind: "meeting", signed: true });
+  assert.match(B.decisionHtml(c, "BD1"), /Minutes of a Meeting/);
+  assert.ok(B.removeOwner(c, "BE1", "Bo").ok);
+  B.remove(c, "BE1");
+  assert.equal(B.read(c).decisions.length, 0);
+});
+
+test("business records: leap day report date and sole proprietorship", () => {
+  const c = {};
+  B.addEntity(c, { name: "Leap Co", kind: "corporation", reportDue: "02-29" });
+  assert.equal(B.nextReport(B.read(c).entities[0], "2027-01-01").due, "2027-02-28");
+  B.addEntity(c, { name: "Me", kind: "sole" });
+  const w = B.warnings(c, { today: "2027-01-01" }).filter(x => x.startsWith("Me:"));
+  assert.deepEqual(w, ["Me: no owners recorded."]);
+});

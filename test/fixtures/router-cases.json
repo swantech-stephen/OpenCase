@@ -1,4 +1,6 @@
 [
+  {"text": "when is my llc annual report due to the secretary of state, and who is our registered agent", "tools": ["business_records"]},
+  {"text": "write up a written consent of the members for opening a bank account for the company", "tools": ["business_records"]},
   {"text": "a former employee filed a wage claim against my business, pull together his timesheets and pay stubs", "tools": ["payroll_records"]},
   {"text": "log 9 hours for my farmhand Sam yesterday and add his pay period", "tools": ["payroll_records"]},
   {"text": "the elevator short paid me on my corn forward contract, here are the scale tickets", "tools": ["farm_marketing"]},

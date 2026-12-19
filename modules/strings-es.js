@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Your LLC or company: owners, yearly report, minutes, licenses": "Su LLC o empresa: dueños, informe anual, actas, licencias",
+    "My business's records": "Registros de mi negocio",
     "Hours and pay records": "Registros de horas y pagos",
     "Your workers' hours, pay periods and stubs": "Horas, períodos de pago y talones de sus trabajadores",
     "Employer hours and pay records": "Registros de horas y pagos del empleador",
