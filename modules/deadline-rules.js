@@ -675,6 +675,9 @@
     // Probation conditions and early termination: deadlines (probation.js)
     const probationMod = typeof module === "object" && module.exports ? require("./probation") : self.Probation;
     if (probationMod && caseData.probation && typeof caseData.probation === "object") probationMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Bed bugs in a rental or hotel: deadlines (bed-bugs.js)
+    const bedBugsMod = typeof module === "object" && module.exports ? require("./bed-bugs") : self.BedBugs;
+    if (bedBugsMod && caseData.bedBugs && typeof caseData.bedBugs === "object") bedBugsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
