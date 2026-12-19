@@ -864,7 +864,6 @@ import "./show-tag-dropdown.js";
 import "./side-badge.js";
 import "./side-filter-bar.js";
 import "./side-select.js";
-import "./sign-and-date.js";
 import "./start-empty-case.js";
 import "./store-original.js";
 import "./case-backup.js";
