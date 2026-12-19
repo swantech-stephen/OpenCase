@@ -1,0 +1,25 @@
+/* Vehicle log (#1108) */
+.vehicle-log { display: grid; gap: 0.6rem; }
+.vehicle-log .vl-address { display: grid; gap: 0.25rem; max-width: 28rem; }
+.vehicle-log .vl-summary { margin: 0; color: var(--text); }
+.vehicle-log .vl-rooms { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.vehicle-log .vl-rooms .is-active { background: var(--accent, var(--text)); color: var(--surface); border-color: transparent; }
+.vehicle-log .vl-add, .vehicle-log .vl-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.vehicle-log .vl-add .field-input { flex: 1 1 9rem; min-width: 0; }
+.vehicle-log .vl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.vehicle-log .vl-list > li { border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); padding: 0.5rem; display: grid; gap: 0.35rem; background: var(--surface); }
+.vehicle-log .vl-list > li.vl-lost { border-left: 4px solid var(--danger, #b42318); }
+.vehicle-log .vl-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.vehicle-log .vl-field { display: flex; flex-direction: column; gap: 0.1rem; flex: 1 1 7rem; min-width: 0; font-size: 0.75rem; color: var(--text-muted, var(--text)); }
+.vehicle-log .vl-field-what { flex: 2 1 12rem; }
+.vehicle-log .vl-field-qty { flex: 0 1 4rem; }
+.vehicle-log .vl-room, .vehicle-log .vl-proof { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.vehicle-log .vl-check { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
+.vehicle-log .vl-empty { color: var(--text-muted, var(--text)); border-style: dashed; }
+.vehicle-log .vl-warn p { margin: 0.25rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
+.vehicle-log .vl-pick, .vehicle-log .vl-years { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.vehicle-log .vl-pick label { display: grid; gap: 0.2rem; }
+.vehicle-log .vl-years .is-active { background: var(--accent, var(--text)); color: var(--surface); border-color: transparent; }
+.vehicle-log .vl-list > li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.vehicle-log .vl-add .vl-wide { flex: 2 1 14rem; }
+.vehicle-log .vl-meta, .vehicle-log .vl-summary { margin: 0; color: var(--text-muted, var(--text)); }
