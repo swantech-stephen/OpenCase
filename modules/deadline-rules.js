@@ -663,6 +663,9 @@
     // Pet hurt in someone's care: deadlines (pet-injury.js)
     const petInjuryMod = typeof module === "object" && module.exports ? require("./pet-injury") : self.PetInjury;
     if (petInjuryMod && caseData.petInjury && typeof caseData.petInjury === "object") petInjuryMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Dog bite injury claim: deadlines (dog-bite.js)
+    const dogBiteMod = typeof module === "object" && module.exports ? require("./dog-bite") : self.DogBite;
+    if (dogBiteMod && caseData.dogBite && typeof caseData.dogBite === "object") dogBiteMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
