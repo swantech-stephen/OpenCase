@@ -1,0 +1,23 @@
+/* Matter type (#1071): a matter that isn't a lawsuit hides the court tools unless "Show court tools" is on */
+body:not([data-matter="lawsuit"]):not(.show-court-tools) [data-court],
+body:not([data-matter="lawsuit"]):not(.show-court-tools) #workspace [data-workspace-tab="claims"],
+body:not([data-matter="lawsuit"]):not(.show-court-tools) #workspace [data-workspace-tab="discovery"],
+body:not([data-matter="lawsuit"]):not(.show-court-tools) #workspace [data-workspace-tab="court"] { display: none !important; }
+body[data-matter="lawsuit"] [data-records-only],
+body:not([data-matter]) [data-records-only] { display: none !important; }
+
+.matter-type-chip {
+  align-self: flex-start; width: auto; margin: 2px 0; padding: 1px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+  border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--text);
+}
+.matter-type-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.matter-type-choices { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.matter-type-choices legend { font-weight: 600; margin-bottom: 6px; }
+.matter-type-option, .matter-type-court {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer;
+}
+.matter-type-option:has(input:checked) { border-color: var(--accent-border); background: var(--accent-soft); }
+.matter-type-option > span, .matter-type-court > span { display: flex; flex-direction: column; gap: 2px; }
+.matter-type-option input, .matter-type-court input { margin-top: 3px; }
