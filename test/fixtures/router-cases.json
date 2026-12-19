@@ -1,4 +1,6 @@
 [
+  {"text": "a former employee filed a wage claim against my business, pull together his timesheets and pay stubs", "tools": ["payroll_records"]},
+  {"text": "log 9 hours for my farmhand Sam yesterday and add his pay period", "tools": ["payroll_records"]},
   {"text": "the elevator short paid me on my corn forward contract, here are the scale tickets", "tools": ["farm_marketing"]},
   {"text": "they docked my soybean load for moisture and I think the grade is wrong", "tools": ["farm_marketing"]},
   {"text": "log the atrazine I sprayed on the south field yesterday for my restricted use records", "tools": ["pesticide_records"]},
