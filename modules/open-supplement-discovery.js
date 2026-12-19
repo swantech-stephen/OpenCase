@@ -1,11 +1,10 @@
 // Function Module: Update my discovery answers (#758). Discovery → Update my answers: when each set of answers was
 // served, answers that promised more, people and documents added since, witnesses never named; write the updates and
 // draft the supplemental response. The logic is in supplement-discovery.js.
-window.supOpts = function supOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 
 window.draftSupplementalResponse = function draftSupplementalResponse() {
   if (!SupplementDiscovery.pending(caseData).length) return { error: "Write at least one update first." };
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = supOpts();
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = lawPartyOpts();
   const title = `${o.party}'s Supplemental Discovery Responses`, heading = title.toUpperCase();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const draft = createDraft("supplemental-response", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${SupplementDiscovery.responseHtml(caseData, o)}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`));
@@ -14,7 +13,7 @@ window.draftSupplementalResponse = function draftSupplementalResponse() {
 };
 
 window.renderSupplementDiscovery = function renderSupplementDiscovery(wrap) {
-  const S = SupplementDiscovery, e = esc, o = supOpts(), r = S.review(caseData, o), st = S.state(caseData);
+  const S = SupplementDiscovery, e = esc, o = lawPartyOpts(), r = S.review(caseData, o), st = S.state(caseData);
   const label = (kind, n) => `${S.KINDS[kind]} No. ${n}`;
   const editor = (kind, n) => `<textarea class="field-input" rows="2" data-sd-update="${e(kind)}" data-sd-n="${e(n)}" placeholder="The updated answer, in full">${e(st.drafts[`${kind}:${n}`] || "")}</textarea>`;
   const row = (x, extra) => `<li class="sd-item"><strong>${e(label(x.kind, x.number))}</strong> <span class="sd-q">${e(x.text)}</span>${extra}${editor(x.kind, x.number)}</li>`;

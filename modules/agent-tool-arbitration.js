@@ -28,7 +28,7 @@
       }
       const a = Arbitration.state(caseData);
       return { result: { side: a.side, source: a.source, agreed: a.agreed, steps: a.steps, grounds: a.grounds, clauseShows: Arbitration.readClause(a.clause),
-        waiver: Arbitration.waiverSigns(caseData), warnings: Arbitration.warnings(caseData, { law: arLaw() }), drafted,
+        waiver: Arbitration.waiverSigns(caseData), warnings: Arbitration.warnings(caseData, { law: lawId() }), drafted,
         note: "Check your court's rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? `Drafted the ${drafted.title.toLowerCase()}` : "Read the arbitration clause" } };
     }

@@ -17,7 +17,7 @@
       const keys = ["what", "kind", "controlledBy", "nonParty", "address", "actions", "destructive", "date", "time", "hours", "attendees", "servedOn", "response", "counterDate", "doneOn", "notes"];
       const fields = {};
       keys.forEach(k => { if (args[k] !== undefined) fields[k] = args[k]; });
-      const today = new Date().toISOString().slice(0, 10), law = eiLaw();
+      const today = new Date().toISOString().slice(0, 10), law = lawGaUs();
       if (!args.id && !Object.keys(fields).length) {
         return { result: { inspections: EntryInspection.list(caseData).map(i => ({ ...i, status: EntryInspection.status(i, today), answerDue: EntryInspection.answerDue(i) })) } };
       }

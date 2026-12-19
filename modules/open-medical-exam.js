@@ -1,6 +1,5 @@
 // Function Module: Medical and mental examinations (#659). Discovery → Medical exam: each requested exam with its
 // conditions, what's not settled, and the stipulation, protective-order motion and report request.
-window.meLaw = function meLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.meOpenId = "";
 
 /** Drafts the stipulation, the protective-order motion or the report request; returns { title } or { error } */
@@ -9,7 +8,7 @@ window.draftMedicalExam = function draftMedicalExam(id, which = "stipulation", r
   if (!e) return { error: `No exam ${id}.` };
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
-  const role = ctx.activeRole || "Plaintiff", other = ctx.opposingRole || "Defendant", law = meLaw();
+  const role = ctx.activeRole || "Plaintiff", other = ctx.opposingRole || "Defendant", law = lawGaUs();
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
   let title, html, type;
   if (which === "report") {
@@ -31,7 +30,7 @@ window.draftMedicalExam = function draftMedicalExam(id, which = "stipulation", r
 };
 
 window.renderMedicalExam = function renderMedicalExam(wrap) {
-  const law = meLaw(), fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
+  const law = lawGaUs(), fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const field = (e, k, label, type = "text", extra = "") => `<label>${label} <input class="field-input" type="${type}" data-me="${k}" value="${esc(e[k] || "")}"${extra}></label>`;
   wrap.innerHTML = `
     <p class="field-hint">When your physical or mental condition is in controversy, the other side can ask for an examination, by agreement or by court order for good cause (${esc(MedicalExam.RULES[law].exam)}). The order should set the time, place, length, scope, examiner and who may attend.</p>

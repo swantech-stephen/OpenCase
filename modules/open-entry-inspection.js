@@ -1,7 +1,6 @@
 // Function Module: Inspect a place or thing (#766). Discovery → Inspect a place or thing: each request to enter land
 // or inspect, measure, photograph or test a thing, its answer, the visit, and the drafted request. Logic in
 // entry-inspection.js.
-window.eiLaw = function eiLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.eiOpenId = "";
 
 /** Drafts the request for inspection; returns { title, id } or { error } */
@@ -13,14 +12,14 @@ window.draftEntryInspection = function draftEntryInspection(id) {
   const heading = i.kind === "land" ? "REQUEST FOR ENTRY ONTO LAND FOR INSPECTION" : "REQUEST FOR INSPECTION OF TANGIBLE THINGS";
   const title = `Request to inspect ${i.what}`;
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
-  const body = `${EntryInspection.requestHtml(caseData, i, { law: eiLaw(), party, other })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`;
+  const body = `${EntryInspection.requestHtml(caseData, i, { law: lawGaUs(), party, other })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`;
   const draft = createDraft("discovery-request", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${body}`));
   saveCaseState();
   return { title, id: draft && draft.id };
 };
 
 window.renderEntryInspection = function renderEntryInspection(wrap) {
-  const E = EntryInspection, e = esc, law = eiLaw(), today = new Date().toISOString().slice(0, 10);
+  const E = EntryInspection, e = esc, law = lawGaUs(), today = new Date().toISOString().slice(0, 10);
   const exhibits = CaseDocs.exhibits(caseData).map((d, n) => ({ key: d.name || `Exhibit ${n + 1}`, label: `Exhibit ${n + 1}${d.name ? ` (${d.name})` : ""}` }));
   const field = (i, k, label, type = "text", extra = "") => `<label>${e(label)} <input class="field-input" type="${type}" data-ei="${k}" value="${e(i[k] || "")}"${extra}></label>`;
   const select = (i, k, label, opts) => `<label>${e(label)} <select class="field-input" data-ei="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}"${(i[k] || "") === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

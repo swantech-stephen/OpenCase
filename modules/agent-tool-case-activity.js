@@ -24,7 +24,7 @@
         if (args.draft) { drafted = draftCaseActivity(args.draft, args.plans || ""); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      const st = CaseActivity.status(caseData, { law: caLaw() });
+      const st = CaseActivity.status(caseData, { law: lawId() });
       return { result: { filedOn: st.filedOn, lastOrder: st.lastOrder, lastActivity: st.lastActivity, quietFor: st.quietFor, dormantOn: st.dormantOn,
         renewalBy: st.renewalBy, warnings: st.warnings, nextSteps: CaseActivity.nextSteps(caseData).map(n => n.text), drafted,
         note: "Check your court's rules. This is information, not legal advice." },

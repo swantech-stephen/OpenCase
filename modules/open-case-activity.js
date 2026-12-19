@@ -1,6 +1,5 @@
 // Function Module: Keep the case moving (#672). Case → Keep the case moving: the last order and activity, the
 // dormant-case and inactivity warnings, next steps, a status report, and the renewal window after a dismissal.
-window.caLaw = function caLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the status report (with a conference request) or the renewal paragraph; returns { title } or { error } */
 window.draftCaseActivity = function draftCaseActivity(which = "status", plans = "") {
@@ -19,13 +18,13 @@ window.draftCaseActivity = function draftCaseActivity(which = "status", plans = 
     return { title: "Renewed complaint" };
   }
   const t = "STATUS REPORT AND REQUEST FOR SCHEDULING CONFERENCE";
-  createDraft("status-report", "Status report", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${CaseActivity.statusReportHtml(caseData, { law: caLaw(), role, plans })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  createDraft("status-report", "Status report", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${CaseActivity.statusReportHtml(caseData, { law: lawId(), role, plans })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title: "Status report" };
 };
 
 window.renderCaseActivity = function renderCaseActivity(wrap) {
-  const s = CaseActivity.state(caseData), st = CaseActivity.status(caseData, { law: caLaw() });
+  const s = CaseActivity.state(caseData), st = CaseActivity.status(caseData, { law: lawId() });
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "—");
   wrap.innerHTML = `
     <dl class="ca-facts">

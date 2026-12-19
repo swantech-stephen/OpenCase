@@ -1,6 +1,5 @@
 // Function Module: A party died or can't act (#682). Case → A party died or can't act: record the event, the
 // statement of death, the representative, the 90-day federal clock, and draft the statement and the motion.
-window.spLaw = function spLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the statement of death ("suggestion") or the motion for one event; returns { title } or { error } */
 window.draftSubstitution = function draftSubstitution(id, what = "motion") {
@@ -10,7 +9,7 @@ window.draftSubstitution = function draftSubstitution(id, what = "motion") {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
-  const opts = { law: spLaw(), role: ctx.activeRole || "Plaintiff" };
+  const opts = { law: lawId(), role: ctx.activeRole || "Plaintiff" };
   const [t, title, body] = what === "suggestion"
     ? ["STATEMENT NOTING A PARTY'S DEATH", `Statement of death (${ev.party})`, SubstituteParty.suggestionHtml(ev, opts)]
     : ev.kind === "minor"
@@ -22,7 +21,7 @@ window.draftSubstitution = function draftSubstitution(id, what = "motion") {
 };
 
 window.renderSubstituteParty = function renderSubstituteParty(wrap) {
-  const s = SubstituteParty.state(caseData), law = spLaw();
+  const s = SubstituteParty.state(caseData), law = lawId();
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const field = (ev, k, label, type = "text") => `<label>${esc(label)} <input class="field-input" type="${type}" data-sp-ev="${esc(ev.id)}" data-k="${k}" value="${esc(ev[k] || "")}"></label>`;
   wrap.innerHTML = `

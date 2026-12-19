@@ -1,6 +1,5 @@
 // Function Module: Hold off collection during an appeal (#683). Case → Stay during appeal: the judgment, when the
 // automatic pause ends, a bond estimate, and the motion to stay (or, for the winner, the motion to require a bond).
-window.saLaw = function saLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion for this side; returns { title } or { error } */
 window.draftStayMotion = function draftStayMotion() {
@@ -12,13 +11,13 @@ window.draftStayMotion = function draftStayMotion() {
   const creditor = s.side === "creditor";
   const t = creditor ? "MOTION TO REQUIRE SUPERSEDEAS BOND" : "MOTION TO STAY EXECUTION PENDING APPEAL";
   const title = creditor ? "Motion to require a bond" : "Motion to stay pending appeal";
-  createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${StayAppeal.motionHtml(caseData, { law: saLaw(), role: ctx.activeRole || "Plaintiff" })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${StayAppeal.motionHtml(caseData, { law: lawId(), role: ctx.activeRole || "Plaintiff" })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title };
 };
 
 window.renderStayAppeal = function renderStayAppeal(wrap) {
-  const s = StayAppeal.state(caseData), law = saLaw(), b = StayAppeal.bondEstimate(caseData), ends = StayAppeal.autoStayEnds(caseData, { law });
+  const s = StayAppeal.state(caseData), law = lawId(), b = StayAppeal.bondEstimate(caseData), ends = StayAppeal.autoStayEnds(caseData, { law });
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const dollars = c => (c ? (c / 100).toFixed(2) : "");
   const debtor = s.side !== "creditor";

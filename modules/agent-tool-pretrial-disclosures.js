@@ -19,7 +19,7 @@
       if (Object.keys(fields).length) { const r = PretrialDisclosures.set(caseData, fields); if (r.error) return ctx.fail(r.error); saveCaseState(); }
       let drafted = null;
       if (args.draft) { const r = draftPretrialDisclosures(); if (r.error) return ctx.fail(r.error); drafted = r.title; }
-      const PD = PretrialDisclosures, law = pdLaw();
+      const PD = PretrialDisclosures, law = lawGaUs();
       return { result: { trialOn: PD.trialOn(caseData), dueOn: PD.dueOn(caseData, { law }), objectionsDue: PD.objectionsDue(caseData, { law }),
         witnesses: PD.witnesses(caseData).map(w => ({ id: w.id, name: w.name, role: w.role, plan: w.choice, hasContact: !!w.contact })),
         depositions: PD.depositions(caseData), exhibits: PD.exhibits(caseData).map(x => ({ label: x.label, name: x.name, plan: x.choice })),

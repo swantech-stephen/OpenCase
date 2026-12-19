@@ -19,7 +19,7 @@
       if (args.draft) { const r = draftDefaultDamages(args.draft); if (r.error) return ctx.fail(r.error); drafted = r.title; }
       const s = DefaultDamages.summary(caseData), money = Damages.money;
       return { result: { hearing: DefaultDamages.state(caseData), items: DefaultDamages.items(caseData).map(i => ({ id: i.id, item: i.description || i.category, amount: money(i.amount), proof: i.proof, by: i.by })),
-        total: money(s.total), checklist: DefaultDamages.checklist(caseData), warnings: DefaultDamages.warnings(caseData, { law: ddLaw() }), drafted },
+        total: money(s.total), checklist: DefaultDamages.checklist(caseData), warnings: DefaultDamages.warnings(caseData, { law: docLawId() }), drafted },
         step: drafted ? { text: `Drafted "${drafted}"` } : Object.keys(fields).length ? { text: "Updated the damages hearing plan" } : undefined };
     }
   });

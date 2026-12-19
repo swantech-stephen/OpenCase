@@ -16,7 +16,7 @@
     subagents: true,
     guide: "When something prejudicial reaches the jury, use mistrial to log it, get the script and draft the motion for mistrial.",
     run: async (args, ctx) => {
-      const X = Mistrial, o = miOpts();
+      const X = Mistrial, o = lawPartyOpts();
       let added = null, drafted = null;
       if (args.add || args.update || args.draft) {
         const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);

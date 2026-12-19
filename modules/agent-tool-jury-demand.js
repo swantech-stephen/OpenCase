@@ -20,7 +20,7 @@
     subagents: true,
     guide: "To check or make a jury demand, or ask for a jury after missing the deadline, use jury_demand.",
     run: async (args, ctx) => {
-      const l = jdLaw();
+      const l = docLawId();
       const fields = Object.fromEntries(["lastPleading", "lastPleadingOn", "byMail", "days", "filedOn"].filter(k => args[k] != null).map(k => [k, args[k]]));
       if (Object.keys(fields).length || args.draft) {
         const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);

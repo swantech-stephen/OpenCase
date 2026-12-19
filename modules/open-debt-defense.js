@@ -1,6 +1,5 @@
 // Function Module: Sued over a debt (#775). The facts of the debt, who has to prove what, the time limit, the amount,
 // defenses to consider, and the dispute letter and discovery requests. Logic in debt-defense.js.
-window.debtLaw = function debtLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || ""; };
 
 /** Drafts "dispute" (a letter), "requests" (requests for production) or "defenses" (for the answer); returns { title } or { error } */
 window.draftDebtDefense = function draftDebtDefense(which = "dispute") {
@@ -11,7 +10,7 @@ window.draftDebtDefense = function draftDebtDefense(which = "dispute") {
   let title, type, html;
   if (which === "defenses") {
     title = "Defenses for My Answer (debt case)"; type = "answer";
-    html = wrap(DebtDefense.defensesHtml(caseData, { law: debtLaw() }));
+    html = wrap(DebtDefense.defensesHtml(caseData, { law: docLawId() }));
   } else if (which === "requests") {
     const chrome = courtDocumentChrome(), heading = "REQUESTS FOR PRODUCTION OF DOCUMENTS ABOUT THE ACCOUNT";
     title = "Requests for Production: the Account"; type = "discovery-request";
@@ -26,7 +25,7 @@ window.draftDebtDefense = function draftDebtDefense(which = "dispute") {
 };
 
 window.renderDebtDefense = function renderDebtDefense(wrap) {
-  const DD = DebtDefense, e = esc, law = debtLaw(), d = DD.read(caseData), money = DD.money;
+  const DD = DebtDefense, e = esc, law = docLawId(), d = DD.read(caseData), money = DD.money;
   const t = DD.timeLimit(caseData, { law }), a = DD.amount(caseData), s = DD.standing(caseData), check = DD.checklist(caseData, { law });
   const amt = k => (d[k] ? (d[k] / 100).toFixed(2) : "");
   const verdict = { late: "Appears filed after the time limit", maybe: "May be after the time limit, depending on which applies", "in-time": "Appears within the time limit" }[t.verdict] || "";

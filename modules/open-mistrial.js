@@ -1,10 +1,9 @@
 // Function Module: Ask for a mistrial (#746). Trial → Ask for a mistrial: log what happened in front of the jury,
 // what was asked (objection, curative instruction, mistrial) and the ruling; a short script and the written motion.
-window.miOpts = function miOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 window.miToday = function miToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 window.draftMistrialMotion = function draftMistrialMotion(id) {
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), heading = "MOTION FOR MISTRIAL", body = Mistrial.motionHtml(caseData, id, miOpts());
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), heading = "MOTION FOR MISTRIAL", body = Mistrial.motionHtml(caseData, id, lawPartyOpts());
   if (!body) return { error: `No event ${id}.` };
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const draft = createDraft("motion", "Motion for Mistrial", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${body}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`));
@@ -13,7 +12,7 @@ window.draftMistrialMotion = function draftMistrialMotion(id) {
 };
 
 window.renderMistrial = function renderMistrial(wrap) {
-  const X = Mistrial, e = esc, o = miOpts(), rows = X.review(caseData, o);
+  const X = Mistrial, e = esc, o = lawPartyOpts(), rows = X.review(caseData, o);
   const sel = (obj, cur, f) => `<select class="field-input" data-mi-f="${f}">${Object.entries(obj).map(([k, v]) => `<option value="${e(k)}"${k === cur ? " selected" : ""}>${e(v)}</option>`).join("")}</select>`;
   wrap.innerHTML = `
     <p class="field-hint">When something reaches the jury that an instruction can't undo, object right away, ask to be heard outside the jury's presence, and move for a mistrial. Waiting usually waives it.</p>
@@ -64,7 +63,7 @@ window.openMistrial = async function openMistrial() {
       const r = Mistrial.add(caseData, { kind: q("[data-mi-new-kind]"), day: q("[data-mi-new-day]"), what: q("[data-mi-new-what]"), who: q("[data-mi-new-who]") });
       if (r.error) return notify(r.error, "error");
       saveCaseState(); draw();
-    } else if (btn.hasAttribute("data-mi-script") && row) navigator.clipboard?.writeText(Mistrial.scriptText(caseData, row.dataset.mi, miOpts())).then(() => notify("Copied.", "success"), () => {});
+    } else if (btn.hasAttribute("data-mi-script") && row) navigator.clipboard?.writeText(Mistrial.scriptText(caseData, row.dataset.mi, lawPartyOpts())).then(() => notify("Copied.", "success"), () => {});
     else if (btn.hasAttribute("data-mi-draft") && row) { const r = draftMistrialMotion(row.dataset.mi); if (r.error) return notify(r.error, "error"); notify(`Drafted "${r.title}".`, "success"); }
     else if (btn.hasAttribute("data-mi-remove") && row) { Mistrial.remove(caseData, row.dataset.mi); saveCaseState(); draw(); }
     else if (btn.hasAttribute("data-mi-errors")) { wrap.closest("dialog")?.close(); openTrialErrors(); }

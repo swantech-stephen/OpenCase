@@ -32,6 +32,7 @@ import "./doc-display-title.js";
 import "./doc-signature-block.js";
 import "./doc-title-block.js";
 import "./esc.js";
+import "./law-id.js";
 import "./action-item-row-html.js";
 import "./count-text-html.js";
 import "./doc-address-lines.js";

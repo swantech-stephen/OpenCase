@@ -59,11 +59,11 @@ window.renderDeficiencies = function renderDeficiencies() {
   const wrap = document.querySelector(".deficiencies");
   if (!wrap) return;
   const rows = Deficiencies.rows(caseData);
-  const lateByKey = new Map(Deficiencies.late(caseData, { law: defLaw() }).map(r => [r.key, r.late]));
+  const lateByKey = new Map(Deficiencies.late(caseData, { law: docLawId() }).map(r => [r.key, r.late]));
   const opts = (sel) => `<option value="">Not rated</option>${Object.entries(Deficiencies.STATUSES).map(([v, l]) => `<option value="${v}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("")}`;
   const bad = rows.filter(r => Deficiencies.DEFICIENT.has(r.status)).length;
   const st = deficiencyAIState;
-  const sigs = TheirSignatures.review(caseData, { law: defLaw() });
+  const sigs = TheirSignatures.review(caseData, { law: docLawId() });
   const sigOpen = sigs.filter(r => r.flags.length && !r.resolved).length;
   const canLetter = bad || sigOpen || lateByKey.size;
   wrap.innerHTML = `
@@ -145,15 +145,14 @@ window.openDeficiencies = async function openDeficiencies() {
   saveCaseState();
 };
 
-window.defLaw = function defLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 const defGroup = rows => ["interrogatories", "documentRequests", "admissions"].map(kind => ({ kind, rows: rows.filter(r => r.kind === kind) })).filter(g => g.rows.length);
 const defLabels = rows => rows.map(r => r.label).join(", ");
 
 /** The meet-and-confer letter: each deficient request, their response and what's wrong. Logged in Correspondence. */
 window.makeDeficiencyNotice = function makeDeficiencyNotice() {
   const rows = Deficiencies.deficient(caseData);
-  const sigs = TheirSignatures.problems(caseData, { law: defLaw() });
-  const late = Deficiencies.late(caseData, { law: defLaw() });
+  const sigs = TheirSignatures.problems(caseData, { law: docLawId() });
+  const late = Deficiencies.late(caseData, { law: docLawId() });
   if (!rows.length && !sigs.length && !late.length) { notify("No responses are rated deficient, none were served late, and none are missing a signature, oath or certificate of service.", "info"); return 0; }
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
@@ -206,7 +205,7 @@ window.makeMotionToCompel = function makeMotionToCompel() {
     ${para(`${esc(movant)} served the discovery requests listed in Exhibit A on ${esc(other)}. Each request and ${esc(other)}'s response, quoted word for word, is set out in Exhibit A.`)}
     ${para(`The following responses are deficient${rules.evasive ? `. Under ${esc(rules.evasive)}, an evasive or incomplete disclosure, answer or response is treated as a failure to disclose, answer or respond` : ""}:`)}
     <ul style="line-height: 1.5;">${rows.map(r => `<li style="margin-bottom: 6pt;"><strong>${esc(Deficiencies.kindName(r.kind))} No. ${r.number}.</strong> ${esc(Deficiencies.problemText(r))}</li>`).join("")}</ul>
-    ${(late => late.length ? para(`${esc(other)} served some responses after they were due: ${late.map(r => `${esc(Deficiencies.kindName(r.kind))} No. ${r.number} (served ${esc(DiscoveryResponse.formatDate(r.late.respondedOn))}, due ${esc(DiscoveryResponse.formatDate(r.late.due))})`).join("; ")}. ${[...new Set(late.map(r => r.late.rule).filter(Boolean))].map(rule => `See ${esc(rule)}.`).join(" ")} ${late.some(r => r.kind === "admissions") ? `The requests for admission answered late stand admitted unless the Court permits withdrawal. ` : ""}${late.some(r => r.kind !== "admissions" && r.late.objections) ? `${esc(movant)} asks the Court to hold that the objections in the untimely responses were waived.` : ""}`) : "")(Deficiencies.late(caseData, { law: defLaw() }))}
+    ${(late => late.length ? para(`${esc(other)} served some responses after they were due: ${late.map(r => `${esc(Deficiencies.kindName(r.kind))} No. ${r.number} (served ${esc(DiscoveryResponse.formatDate(r.late.respondedOn))}, due ${esc(DiscoveryResponse.formatDate(r.late.due))})`).join("; ")}. ${[...new Set(late.map(r => r.late.rule).filter(Boolean))].map(rule => `See ${esc(rule)}.`).join(" ")} ${late.some(r => r.kind === "admissions") ? `The requests for admission answered late stand admitted unless the Court permits withdrawal. ` : ""}${late.some(r => r.kind !== "admissions" && r.late.objections) ? `${esc(movant)} asks the Court to hold that the objections in the untimely responses were waived.` : ""}`) : "")(Deficiencies.late(caseData, { law: docLawId() }))}
     ${para(conf.length
       ? `Before filing this motion, ${esc(movant)} conferred or attempted to confer in good faith with ${esc(other)}${rules.conference ? `, as ${esc(rules.conference)} requires` : ""}: ${conf.map(c => esc(c.sentence)).join(" ")} The parties were unable to resolve these deficiencies.`
       : `[Describe the good-faith conference with opposing counsel before filing${rules.conference ? `, as ${esc(rules.conference)} requires` : ""}. No letters or conferences about these requests are logged in Correspondence and conferences yet.]`)}

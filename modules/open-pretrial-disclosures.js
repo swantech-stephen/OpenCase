@@ -1,13 +1,12 @@
 // Function Module: Pretrial disclosures (#774). Mark each witness will call / may call and each trial exhibit expect
 // / may offer, see the due dates and what's missing, and draft the disclosures. Logic in pretrial-disclosures.js.
 window.pdDate = function pdDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : d; };
-window.pdLaw = function pdLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 
 /** Drafts the disclosures; returns { title } or { error } */
 window.draftPretrialDisclosures = function draftPretrialDisclosures() {
   const PD = PretrialDisclosures;
   if (!PD.witnesses(caseData).some(w => w.listed) && !PD.exhibits(caseData).some(e => e.listed)) return { error: "Mark at least one witness or trial exhibit first." };
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), law = pdLaw();
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), law = lawGaUs();
   const party = ctx.activeRole || "Plaintiff";
   const heading = `${party.toUpperCase()}'S PRETRIAL DISCLOSURES`;
   const html = `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${PD.disclosuresHtml(caseData, { law, party })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}</div>`;
@@ -18,7 +17,7 @@ window.draftPretrialDisclosures = function draftPretrialDisclosures() {
 };
 
 window.renderPretrialDisclosures = function renderPretrialDisclosures(wrap) {
-  const PD = PretrialDisclosures, e = esc, law = pdLaw(), s = PD.read(caseData);
+  const PD = PretrialDisclosures, e = esc, law = lawGaUs(), s = PD.read(caseData);
   const w = PD.witnesses(caseData), x = PD.exhibits(caseData), d = PD.depositions(caseData), check = PD.checklist(caseData, { law });
   const opts = (map, v) => Object.entries(map).map(([k, label]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(label)}</option>`).join("");
   const due = PD.dueOn(caseData, { law });

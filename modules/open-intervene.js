@@ -1,6 +1,5 @@
 // Function Module: Join the case from outside (#684). Case → Ask to join a case: someone not yet a party asks to
 // intervene, as of right or by permission; the elements, timeliness warnings, and the motion with the proposed pleading.
-window.ivLaw = function ivLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion to intervene, with the proposed pleading as an exhibit; returns { title } or { error } */
 window.draftIntervention = function draftIntervention() {
@@ -11,7 +10,7 @@ window.draftIntervention = function draftIntervention() {
   const t = "MOTION TO INTERVENE";
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
   const attached = v.pleading ? `<div style="page-break-before: always;"><p style="text-align: center; margin: 0;"><strong>EXHIBIT A: PROPOSED PLEADING IN INTERVENTION</strong></p>${v.pleading.split(/\n+/).map(l => `<p style="margin: 0;">${esc(l)}</p>`).join("")}</div>` : "";
-  createDraft("motion", "Motion to intervene", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Intervene.motionHtml(caseData, { law: ivLaw() })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}${attached}`));
+  createDraft("motion", "Motion to intervene", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Intervene.motionHtml(caseData, { law: lawId() })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}${attached}`));
   saveCaseState();
   return { title: "Motion to intervene" };
 };
@@ -32,7 +31,7 @@ window.renderIntervene = function renderIntervene(wrap) {
     ${right ? area("interest", "The interest at stake") + area("impairment", "How the case could harm it") + area("inadequacy", "Why no party protects it") : ""}
     ${perm ? area("common", "The question of law or fact you share with the case", 2) : ""}
     ${area("pleading", "Proposed pleading (complaint or answer in intervention)", 6)}
-    ${Intervene.warnings(caseData, { law: ivLaw() }).map(w => `<p class="field-hint iv-warn">${esc(w)}</p>`).join("")}
+    ${Intervene.warnings(caseData, { law: lawId() }).map(w => `<p class="field-hint iv-warn">${esc(w)}</p>`).join("")}
     <div class="iv-actions"><button type="button" class="btn btn-primary" data-iv-draft>Draft the motion</button></div>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

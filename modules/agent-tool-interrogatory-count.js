@@ -8,7 +8,7 @@
     edits: false,
     guide: "count_interrogatories counts interrogatories with discrete subparts against the limit; check before drafting more and when answering theirs.",
     run: async (args) => {
-      const law = rogLaw();
+      const law = docLawId();
       const c = InterrogatoryCount.count(caseData, { law });
       const brief = s => ({ total: s.total, over: s.over, overFrom: s.overFrom, left: s.left, items: s.items.map(r => ({ number: r.number, count: r.count, by: r.by, text: r.text.slice(0, 160) })) });
       const result = { limit: c.limit, rule: c.rule, ours: brief(c.ours), theirs: brief(c.theirs), objectionToTheirs: InterrogatoryCount.objection(c) || null };

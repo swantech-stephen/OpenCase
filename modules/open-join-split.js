@@ -1,10 +1,9 @@
 // Function Module: Join or split cases (#681). Case → Join or split cases: consolidate with a related case, sever a
 // misjoined party or claim, or try issues separately; the factors courts weigh, warnings, and the drafts.
-window.jsLaw = function jsLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 window.jsOpts = function jsOpts() {
   const ctx = getDocumentContext(), info = ctx.info || {};
   const court = ctx.countyName ? `${info.courtType || "Superior Court"} of ${ctx.countyName} County` : (info.courtType || "");
-  return { law: jsLaw(), role: ctx.activeRole || "Plaintiff", caseNumber: ctx.caseNo, court, judge: info.judge || "", stage: (caseData.joinSplit && caseData.joinSplit.ourStage) || "" };
+  return { law: lawId(), role: ctx.activeRole || "Plaintiff", caseNumber: ctx.caseNo, court, judge: info.judge || "", stage: (caseData.joinSplit && caseData.joinSplit.ourStage) || "" };
 };
 
 /** Drafts the motion (or, with notice, the notice of related case); returns { title } or { error } */

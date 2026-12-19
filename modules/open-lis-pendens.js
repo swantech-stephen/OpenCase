@@ -1,12 +1,11 @@
 // Function Module: Notice of lis pendens (#673). Case → Notice of lis pendens: the counts that involve the land,
 // the property's legal description, the notice, where and when it was recorded, and the cancellation when the case ends.
-window.lpLaw = function lpLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 window.lpOpts = function lpOpts() {
   const ctx = getDocumentContext();
   const court = ctx.countyName ? `${ctx.court.charAt(0) + ctx.court.slice(1).toLowerCase()} of ${ctx.countyName} County` : (ctx.info.courtType || "");
   let filedOn = "";
   try { filedOn = CaseActivity.status(caseData).filedOn || ""; } catch { /* no activity record */ }
-  return { law: lpLaw(), court, plaintiff: ctx.plaintiff, defendant: ctx.defendant, caseNumber: ctx.caseNo, filedOn };
+  return { law: lawId(), court, plaintiff: ctx.plaintiff, defendant: ctx.defendant, caseNumber: ctx.caseNo, filedOn };
 };
 
 /** Drafts the notice (or, with cancel, the cancellation); returns { title } or { error } */
@@ -26,7 +25,7 @@ window.draftLisPendens = function draftLisPendens({ cancel = false } = {}) {
 };
 
 window.renderLisPendens = function renderLisPendens(wrap) {
-  const s = LisPendens.state(caseData), law = lpLaw(), counts = LisPendens.propertyCounts(caseData);
+  const s = LisPendens.state(caseData), law = lawId(), counts = LisPendens.propertyCounts(caseData);
   wrap.innerHTML = `
     <p class="field-hint">When the case claims an interest in land (title, possession, a lien, undoing a transfer), a notice recorded in the county land records warns buyers and lenders. It has to describe the property exactly.</p>
     ${counts.length ? `<p class="lp-ok">Counts that involve the property: ${counts.map(c => `<strong>${esc(c.title)}</strong> (${esc(c.match)})`).join("; ")}</p>` : ""}

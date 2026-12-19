@@ -2,13 +2,12 @@
 // what the motion still needs, and drafts of the motion, the sworn statement and a proposed order.
 // Logic is in set-aside-default.js.
 
-window.sadLaw = function sadLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 
 /** Drafts the motion, the sworn statement and the proposed order; returns their titles */
 window.draftSetAsideDefault = function draftSetAsideDefault(pathId = "") {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
-  const law = sadLaw();
+  const law = docLawId();
   const rec = SetAsideDefault.state(caseData);
   const role = ctx.activeRole || "Defendant";
   const other = ctx.opposingRole || "Plaintiff";
@@ -27,7 +26,7 @@ window.draftSetAsideDefault = function draftSetAsideDefault(pathId = "") {
 window.renderSetAsideDefault = function renderSetAsideDefault() {
   const box = document.querySelector("#setAsideDefaultBox");
   if (!box) return;
-  const law = sadLaw();
+  const law = docLawId();
   const rec = SetAsideDefault.state(caseData);
   const found = SetAsideDefault.detect(caseData);
   const paths = SetAsideDefault.paths(caseData, { law });

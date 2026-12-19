@@ -17,7 +17,7 @@
     subagents: true,
     guide: "For a typo in a judgment or order, use clerical_correction to list the fixes and draft the motion and corrected order.",
     run: async (args, ctx) => {
-      const K = ClericalCorrection, o = kcOpts(), mistakes = Array.isArray(args.mistakes) ? args.mistakes : [];
+      const K = ClericalCorrection, o = lawPartyOpts(), mistakes = Array.isArray(args.mistakes) ? args.mistakes : [];
       const fields = {};
       for (const k of ["rulingId", "title", "enteredOn", "appealDocketedOn"]) if (args[k] != null) fields[k] = args[k];
       let drafted = null;

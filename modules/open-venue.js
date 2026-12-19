@@ -1,6 +1,5 @@
 // Function Module: Move the case (#670). Case → Move the case: where each defendant lives and where the events
 // happened, the places the case can be brought, the waiver warning, and a motion to transfer (or change) venue.
-window.vnLaw = function vnLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion; returns { title } or { error } */
 window.draftVenueMotion = function draftVenueMotion() {
@@ -10,14 +9,14 @@ window.draftVenueMotion = function draftVenueMotion() {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
-  const t = v.basis === "convenience" ? "MOTION TO TRANSFER VENUE" : (vnLaw().toUpperCase() === "US" ? "MOTION TO DISMISS OR TRANSFER FOR IMPROPER VENUE" : "MOTION TO TRANSFER FOR IMPROPER VENUE");
-  createDraft("motion-venue", "Motion to transfer venue", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Venue.motionHtml(caseData, { law: vnLaw(), role: ctx.activeRole || "Plaintiff" })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  const t = v.basis === "convenience" ? "MOTION TO TRANSFER VENUE" : (lawId().toUpperCase() === "US" ? "MOTION TO DISMISS OR TRANSFER FOR IMPROPER VENUE" : "MOTION TO TRANSFER FOR IMPROPER VENUE");
+  createDraft("motion-venue", "Motion to transfer venue", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Venue.motionHtml(caseData, { law: lawId(), role: ctx.activeRole || "Plaintiff" })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title: "Motion to transfer venue" };
 };
 
 window.renderVenue = function renderVenue(wrap) {
-  const v = Venue.state(caseData), law = vnLaw();
+  const v = Venue.state(caseData), law = lawId();
   if (!v.defendants.length) v.defendants = Venue.defendantsFrom(caseData);
   const role = (getDocumentContext().activeRole) || "Plaintiff";
   const a = Venue.assess(caseData, { law });

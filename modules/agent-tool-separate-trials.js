@@ -17,7 +17,7 @@
     subagents: true,
     guide: "To split the trial into phases (bifurcation), use separate_trials to build the phase plan and draft the motion.",
     run: async (args, ctx) => {
-      const S = SeparateTrials, o = stOpts(), phases = Array.isArray(args.phases) ? args.phases : [];
+      const S = SeparateTrials, o = lawPartyOpts(), phases = Array.isArray(args.phases) ? args.phases : [];
       let drafted = null;
       if (args.preset || phases.length || args.reasons || args.draft) {
         const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
