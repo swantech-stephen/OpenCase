@@ -1582,7 +1582,13 @@ function stopLanListener() {
 // The phone link over https with OpenCase's own certificate (phone-cert.js), on PORT + 1, wherever the plain server
 // listens: this computer, and its network addresses once phone access is on. A phone that trusts the certificate
 // (a one-time step the phone page walks through) installs Testify as an app. PHONE_HTTPS=0 turns it off.
-const PhoneCert = require('./modules/phone-cert');
+// node-forge came with the phone certificate; a copy updated with git pull but not "npm install" lacks it, so
+// the server still starts and only the phone link's https is off until it's installed.
+let PhoneCert = null;
+try { PhoneCert = require('./modules/phone-cert'); } catch (e) {
+  if (e.code !== 'MODULE_NOT_FOUND') throw e;
+  console.warn('Phone link https is off: run "npm install" to add node-forge, then restart OpenCase.');
+}
 const PHONE_HTTPS_PORT = Number(process.env.PHONE_HTTPS_PORT) || Number(PORT) + 1;
 let phoneCert = null;
 let phoneLeaf = null;          // { cert, key, addresses }
@@ -1590,7 +1596,7 @@ let httpsServers = [];         // { ip, srv }
 const phoneCertDir = () => path.resolve('data', 'phone-cert');   // next to users.db
 const phoneCertOn = () => process.env.PHONE_HTTPS !== '0';
 function getPhoneCert() {
-  if (!phoneCert && phoneCertOn()) {
+  if (!phoneCert && PhoneCert && phoneCertOn()) {
     try { phoneCert = PhoneCert.load(phoneCertDir()); } catch (e) { console.warn('OpenCase phone certificate:', e.message); }
   }
   return phoneCert;
