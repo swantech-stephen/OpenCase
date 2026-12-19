@@ -669,6 +669,9 @@
     // Frozen payment app or exchange account: deadlines (frozen-account.js)
     const frozenMod = typeof module === "object" && module.exports ? require("./frozen-account") : self.FrozenAccount;
     if (frozenMod && caseData.frozenAccount && typeof caseData.frozenAccount === "object") frozenMod.deadlineEntries(caseData).forEach(e => push(e));
+    // Event ticket refund: deadlines (event-refund.js)
+    const eventRefundMod = typeof module === "object" && module.exports ? require("./event-refund") : self.EventRefund;
+    if (eventRefundMod && caseData.eventRefund && typeof caseData.eventRefund === "object") eventRefundMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));

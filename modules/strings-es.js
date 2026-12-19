@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Event tickets: cancelled or postponed": "Boletos para eventos: cancelados o aplazados",
+    "A concert, game or show changed: refund policy, fees and a card dispute": "Cambió un concierto, partido o espectáculo: política de reembolso, cargos y disputa con la tarjeta",
     "Frozen payment app or account": "Aplicación de pagos o cuenta congelada",
     "PayPal, Venmo, Cash App, a bank or exchange holding your money": "PayPal, Venmo, Cash App, un banco o plataforma que retiene su dinero",
     "Bitten by a dog": "Mordida de perro",
