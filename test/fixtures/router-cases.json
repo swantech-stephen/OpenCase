@@ -1,4 +1,6 @@
 [
+  {"text": "my neighbor's dog bit me and I needed stitches", "tools": ["dog_bite"]},
+  {"text": "a dog attacked my son at the park, what do I do about the bills", "tools": ["dog_bite"]},
   {"text": "when is my next deadline and what's due soon?", "tools": ["list_deadlines"]},
   {"text": "break down the arguments in their summary judgment brief", "tools": ["break_down_brief"]},
   {"text": "what should I do next in my case?", "tools": ["whats_next"]},

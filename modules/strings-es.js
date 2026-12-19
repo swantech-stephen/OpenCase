@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Bitten by a dog": "Mordida de perro",
+    "Animal control, rabies, treatment, the owner's insurance and a demand": "Control de animales, rabia, tratamiento, el seguro del dueño y una reclamación",
     "papers and photos": "documentos y fotos",
     "in the panel on the left: receipts, contracts, letters, notices.": "en el panel de la izquierda: recibos, contratos, cartas, avisos.",
     "Jot things down in": "Anote las cosas en",
