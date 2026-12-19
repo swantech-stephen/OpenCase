@@ -1,0 +1,12 @@
+/* Tax-time packet (#1117) */
+.tax-packet { display: flex; flex-direction: column; gap: 10px; }
+.tax-packet .tp-top { display: flex; gap: 10px; flex-wrap: wrap; }
+.tax-packet .tp-top label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; }
+.tax-packet .tp-table { width: 100%; border-collapse: collapse; }
+.tax-packet .tp-table th, .tax-packet .tp-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; font-size: 0.9rem; }
+.tax-packet .tp-table th { font-weight: 600; white-space: nowrap; }
+.tax-packet .tp-table td:last-child { text-align: right; }
+.tax-packet .tp-missing { border: 1px solid var(--warning-border); background: var(--warning-bg); color: var(--warning); border-radius: var(--radius); padding: 8px 10px; }
+.tax-packet .tp-missing p { margin: 4px 0 0; }
+.tax-packet .tp-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.tax-packet .tp-files { margin-right: auto; font-size: 0.85rem; color: var(--text-muted); }
