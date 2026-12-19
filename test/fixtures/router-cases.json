@@ -1,4 +1,6 @@
 [
+  {"text": "log the atrazine I sprayed on the south field yesterday for my restricted use records", "tools": ["pesticide_records"]},
+  {"text": "my neighbor says my herbicide spray drifted onto his garden, print my spray records", "tools": ["pesticide_records"]},
   {"text": "I want to end the cash rent lease on my farm ground, when do I have to tell the tenant", "tools": ["farm_leases"]},
   {"text": "my landlord wants to raise the rent per acre on the crop share lease", "tools": ["farm_leases"]},
   {"text": "my EQIP contract cover crop practice is due next month and I need more time", "tools": ["farm_programs"]},
