@@ -28,6 +28,7 @@
     { id: "inventory", label: "Home inventory", group: "Home and vehicles", open: "openHomeInventory", count: c => arr(obj(c.homeInventory).items).length, flags: (c, t) => warn(mod("home-inventory", "HomeInventory"), c, t) },
     { id: "insurance", label: "Insurance policies", group: "Home and vehicles", open: "openInsurancePolicies", count: c => arr(c.insurancePolicies).filter(p => p && !p.cancelledOn).length, flags: (c, t) => warn(mod("insurance-policies", "InsurancePolicies"), c, t) },
     { id: "money", label: "Money", group: "Money and work", open: "openPayments", count: c => arr(obj(c.payments).lines).length, flags: () => [] },
+    { id: "loans", label: "Loans and debts", group: "Money and work", open: "openLoans", count: c => arr(c.loans).filter(l => l && !l.paidOff).length, flags: (c, t) => warn(mod("loans", "Loans"), c, t) },
     { id: "contracts", label: "Contracts", group: "Money and work", open: "openContracts", count: c => arr(c.contracts).length, flags: (c, t) => warn(mod("contracts", "Contracts"), c, t) },
     { id: "payroll", label: "Hours and pay records", group: "Business", open: "openPayrollRecords", count: c => arr(obj(c.payrollRecords).workers).length, flags: (c, t) => warn(mod("payroll-records", "PayrollRecords"), c, t) },
     { id: "business", label: "Business records", group: "Business", open: "openBusinessRecords", count: c => arr(obj(c.businessRecords).entities).length, flags: (c, t) => warn(mod("business-records", "BusinessRecords"), c, t) },

@@ -23,6 +23,7 @@
   const SECTIONS = [
     { id: "papers", label: "Where the papers are" },
     { id: "insurance", label: "Insurance" },
+    { id: "loans", label: "Loans and what is owed" },
     { id: "people", label: "People to call" },
     { id: "property", label: "Vehicles and property" },
     { id: "business", label: "Business" },
@@ -37,6 +38,10 @@
   function insurance(c, full) {
     const I = mod("insurance-policies", "InsurancePolicies"); if (!I) return [];
     return I.list(c).filter(p => !p.cancelledOn).map(p => ({ kind: I.KINDS[p.kind] || p.kind, carrier: p.carrier, number: full ? p.number : mask(p.number), agent: p.agent, agentContact: p.agentContact, covers: p.covers, renewsOn: p.renewsOn, premium: p.premium, openClaims: arr(p.claims).filter(x => x.status === "open").map(x => x.what) }));
+  }
+  function loans(c, full) {
+    const L = mod("loans", "Loans"); if (!L) return [];
+    return L.list(c).filter(l => !l.paidOff).map(l => ({ kind: L.KINDS[l.kind] || l.kind, lender: l.lender, number: full ? l.number : mask(l.number), contact: l.contact, balance: l.balance, balanceAsOf: l.balanceAsOf, payment: l.payment, every: l.every, nextDue: l.nextDue, collateral: l.collateral }));
   }
   function people(c) {
     return arr(c.people).filter(p => p && p.name && !p.proposed && (p.contact || p.organization)).map(p => ({ name: p.name, role: p.role, organization: p.organization, contact: p.contact }));
@@ -65,7 +70,7 @@
   /** The binder's contents: { sections: { id: rows[] }, counts, missing[], full } */
   function gather(caseData, { sections, full = false, farm: showFarm = true, today = todayIso(), days = 120 } = {}) {
     const c = obj(caseData), want = new Set(arr(sections).length ? sections : SECTIONS.filter(s => showFarm || !s.farm).map(s => s.id));
-    const take = { papers: () => papers(c), insurance: () => insurance(c, full), people: () => people(c), property: () => property(c, full), business: () => business(c, full), farm: () => farm(c), dates: () => dates(c, today, days, full) };
+    const take = { papers: () => papers(c), insurance: () => insurance(c, full), loans: () => loans(c, full), people: () => people(c), property: () => property(c, full), business: () => business(c, full), farm: () => farm(c), dates: () => dates(c, today, days, full) };
     const out = {}, counts = {};
     for (const s of SECTIONS) if (want.has(s.id)) { try { out[s.id] = take[s.id](); } catch { out[s.id] = []; } counts[s.id] = out[s.id].length; }
     const missing = [];
@@ -82,6 +87,7 @@
   const RENDER = {
     papers: rows => { const places = [...new Set(rows.map(r => r.where))]; return rows.length ? places.map(pl => `<h4>${esc(pl)}</h4>${ul(rows.filter(r => r.where === pl), r => li([`<strong>${esc(r.label)}</strong>`, r.whose && esc(r.whose), r.last4 && `ending ${esc(r.last4)}`, r.expires && `expires ${esc(r.expires)}`, r.tellWho && `knows where: ${esc(r.tellWho)}`]), "")}`).join("") : "<p>[None listed.]</p>"; },
     insurance: rows => ul(rows, r => li([`<strong>${esc(r.kind)}: ${esc(r.carrier)}</strong>`, r.number && `policy ${esc(r.number)}`, r.covers && esc(r.covers), r.agent && `agent ${esc(r.agent)}`, r.agentContact && esc(r.agentContact), r.renewsOn && `renews ${esc(r.renewsOn)}`, r.premium && `${money(r.premium)} a term`, r.openClaims.length && `open claim: ${r.openClaims.map(esc).join("; ")}`]), "None listed."),
+    loans: rows => ul(rows, r => li([`<strong>${esc(r.kind)}: ${esc(r.lender)}</strong>`, r.number && `loan ${esc(r.number)}`, r.contact && esc(r.contact), r.balance && `about ${money(r.balance)} owed${r.balanceAsOf ? ` as of ${esc(r.balanceAsOf)}` : ""}`, r.payment && `${money(r.payment)} every ${r.every} mo`, r.nextDue && `next due ${esc(r.nextDue)}`, r.collateral && `collateral: ${esc(r.collateral)}`]), "None listed."),
     people: rows => ul(rows, r => li([`<strong>${esc(r.name)}</strong>`, r.role && r.role !== "Other" && esc(r.role), r.organization && esc(r.organization), r.contact && esc(r.contact)]), "None with contact details."),
     property: rows => ul(rows, r => li([`<strong>${esc(r.name)}</strong>`, esc(r.kind), r.makeModel && esc(r.makeModel), r.serial && `${r.vehicle ? "VIN/serial" : "serial"} ${esc(r.serial)}`]), "None listed."),
     business: rows => ul(rows, r => li([`<strong>${esc(r.name)}</strong>`, esc(r.kind), r.state && esc(r.state), r.number && `state no. ${esc(r.number)}`, r.agent && `registered agent ${esc(r.agent)}`, r.owners.length && `owners: ${r.owners.map(esc).join(", ")}`, r.agreementOnFile ? "agreement on file" : "no agreement on file", r.reportDue && `yearly report due ${esc(r.reportDue)} (MM-DD)`]), "None listed."),
