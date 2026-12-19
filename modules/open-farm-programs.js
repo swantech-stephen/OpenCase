@@ -1,7 +1,6 @@
 // Function Module: Farm programs (#1087). Program paperwork with the county office: reports, sign-ups, conservation
 // contracts with practices and payments, loans; a checklist from the farm's own records; cover letter, more time and
 // reconsideration drafts. Logic in farm-programs.js.
-window.fpEsc = function fpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Documents tagged farm-programs */
 window.farmProgramDocs = function farmProgramDocs() { return CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(FarmPrograms.TAG)); };
@@ -31,7 +30,7 @@ window.addFarmProgramDocs = async function addFarmProgramDocs(files) {
 };
 
 window.renderFarmPrograms = function renderFarmPrograms(wrap, pick) {
-  const F = FarmPrograms, e = fpEsc, t = F.read(caseData), A = F.analysis(caseData), x = t.programs.find(y => y.id === pick), docs = farmProgramDocs();
+  const F = FarmPrograms, e = esc, t = F.read(caseData), A = F.analysis(caseData), x = t.programs.find(y => y.id === pick), docs = farmProgramDocs();
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   let editor = "";
   if (x) {

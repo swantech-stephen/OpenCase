@@ -1,6 +1,5 @@
 // Function Module: Subscription cancellations (#903). The company and plan, each charge, every attempt to cancel,
 // the state's automatic renewal law and the card dispute window, with drafts. Logic in subscription-cancel.js.
-window.sbcEsc = function sbcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the written cancellation ("cancel"), the card dispute ("dispute"), or a complaint to the attorney general ("ag") or the FTC ("ftc") */
 window.draftSubscriptionCancelDoc = function draftSubscriptionCancelDoc(which = "cancel") {
@@ -17,7 +16,7 @@ window.draftSubscriptionCancelDoc = function draftSubscriptionCancelDoc(which = 
 };
 
 window.renderSubscriptionCancel = function renderSubscriptionCancel(wrap) {
-  const S = SubscriptionCancel, e = sbcEsc, t = S.read(caseData), a = S.account(caseData), L = S.law(caseData);
+  const S = SubscriptionCancel, e = esc, t = S.read(caseData), a = S.account(caseData), L = S.law(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-sbc="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k])}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-sbc="${k}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const states = Object.fromEntries(Object.entries(S.STATES).map(([k, v]) => [k, v.name]));

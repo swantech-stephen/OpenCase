@@ -1,6 +1,5 @@
 // Function Module: Sick pet from a breeder or store (#1041). The seller, the purchase, the state's windows, vet visits,
 // documents (exhibits) and drafts. Logic in pet-purchase.js.
-window.pupEsc = function pupEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a demand to the seller ("demand"), a state agency complaint ("complaint") or a small claims outline ("claims") */
 window.draftPetPurchaseDoc = function draftPetPurchaseDoc(which = "demand") {
@@ -28,7 +27,7 @@ window.addPetPurchaseDocs = async function addPetPurchaseDocs(files) {
 };
 
 window.renderPetPurchase = function renderPetPurchase(wrap) {
-  const P = PetPurchase, e = pupEsc, p = P.read(caseData), A = P.analysis(caseData);
+  const P = PetPurchase, e = esc, p = P.read(caseData), A = P.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const val = k => (k === "price" ? (p.price ? (p.price / 100).toFixed(2) : "") : ["illnessDays", "congenitalDays", "noticeDays"].includes(k) ? p[k] || "" : p[k]);
   const f = (k, l, type = "text") => `<label class="pup-mini">${l}<input${type === "date" ? ' type="date"' : ""}${type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-pup-field="${k}" value="${e(val(k))}"></label>`;

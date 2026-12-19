@@ -1,7 +1,6 @@
 // Function Module: Objections to the jury charge (#735). Trial → Objections to the jury charge: what the court did with
 // each of our requests to charge, the court's wording checked against our elements, objections to its own charges,
 // a checklist for the charge conference, a script, and the written objections to file.
-window.ioEsc = function ioEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.ioOpts = function ioOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
@@ -17,7 +16,7 @@ window.draftInstructionObjections = function draftInstructionObjections() {
 };
 
 window.renderInstructionObjections = function renderInstructionObjections(wrap) {
-  const I = InstructionObjections, e = ioEsc, o = ioOpts(), R = I.rule(o.law), v = I.state(caseData), rows = I.review(caseData, o);
+  const I = InstructionObjections, e = esc, o = ioOpts(), R = I.rule(o.law), v = I.state(caseData), rows = I.review(caseData, o);
   const byRef = new Map(rows.map(r => [r.ref, r]));
   const chip = r => `<span class="io-chip io-${e(r.status)}">${e(I.STATUS[r.status])}</span>`;
   const opts = (map, cur) => Object.entries(map).map(([k, t]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(t)}</option>`).join("");

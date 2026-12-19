@@ -1,6 +1,5 @@
 // Function Module: Their subpoenas (#656). Discovery → Their subpoenas: subpoenas the other side served on our bank,
 // employer, doctor or phone company, the flags, the time to object, the papers and what was produced.
-window.tsEsc = function tsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.tsLaw = function tsLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.tsTag = function tsTag(s) { return `Their subpoena ${s.id}`; };
 
@@ -56,18 +55,18 @@ window.renderTheirSubpoenas = function renderTheirSubpoenas(wrap) {
     <ul class="ts-list">${TheirSubpoenas.list(caseData).map(s => {
       const d = TheirSubpoenas.objectBy(s, law);
       const fl = TheirSubpoenas.flags(caseData, s);
-      return `<li class="ts-item" data-id="${tsEsc(s.id)}">
-        <h4>${tsEsc(s.id)}: ${tsEsc(s.recipient)}</h4>
-        <p class="ts-meta">${s.noticedOn ? `Notice ${tsEsc(fmt(s.noticedOn))}` : "Notice date not entered"} · ${s.complyOn ? `comply by ${tsEsc(fmt(s.complyOn))}` : "no compliance date"}${d.objectBy ? ` · <strong>object by ${tsEsc(fmt(d.objectBy))}</strong>` : ""}${(s.produced || []).length ? ` · ${s.produced.length} produced` : ""}</p>
-        <ol class="ts-items">${s.items.map(t => `<li>${tsEsc(t)}</li>`).join("")}</ol>
-        ${fl.length ? `<fieldset class="ts-flags"><legend>Possible grounds (untick any that don't apply)</legend>${fl.map(f => `<label><input type="checkbox" data-flag="${tsEsc(f.key)}"${(s.decisions || {})[f.key] === false ? "" : " checked"}> <span><strong>${tsEsc(f.ground)}</strong>${f.item >= 0 ? ` (request ${f.item + 1})` : ""}: ${tsEsc(f.why)}</span></label>`).join("")}</fieldset>` : `<p class="muted">No problems found in the wording.</p>`}
-        ${TheirSubpoenas.missing(caseData, s).map(m => `<p class="field-hint">${tsEsc(m)}</p>`).join("")}
+      return `<li class="ts-item" data-id="${esc(s.id)}">
+        <h4>${esc(s.id)}: ${esc(s.recipient)}</h4>
+        <p class="ts-meta">${s.noticedOn ? `Notice ${esc(fmt(s.noticedOn))}` : "Notice date not entered"} · ${s.complyOn ? `comply by ${esc(fmt(s.complyOn))}` : "no compliance date"}${d.objectBy ? ` · <strong>object by ${esc(fmt(d.objectBy))}</strong>` : ""}${(s.produced || []).length ? ` · ${s.produced.length} produced` : ""}</p>
+        <ol class="ts-items">${s.items.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+        ${fl.length ? `<fieldset class="ts-flags"><legend>Possible grounds (untick any that don't apply)</legend>${fl.map(f => `<label><input type="checkbox" data-flag="${esc(f.key)}"${(s.decisions || {})[f.key] === false ? "" : " checked"}> <span><strong>${esc(f.ground)}</strong>${f.item >= 0 ? ` (request ${f.item + 1})` : ""}: ${esc(f.why)}</span></label>`).join("")}</fieldset>` : `<p class="muted">No problems found in the wording.</p>`}
+        ${TheirSubpoenas.missing(caseData, s).map(m => `<p class="field-hint">${esc(m)}</p>`).join("")}
         <div class="ts-actions">
           <button type="button" class="btn btn-sm" data-ts-draft="objection">Draft objection letter</button>
           <button type="button" class="btn btn-sm" data-ts-draft="motion">Draft motion to quash</button>
           <button type="button" class="btn btn-sm" data-ts-draft="modify">Draft motion to modify</button>
         </div>
-        ${exhibits.length ? `<div class="ts-produced"><select class="field-input" data-ts-exhibit aria-label="Exhibit produced under ${tsEsc(s.id)}">${exhibits.map(ex => `<option value="${tsEsc(ex.id)}">${tsEsc(ex.id)} ${tsEsc(ex.sourceFile || "")}</option>`).join("")}</select><button type="button" class="btn btn-sm" data-ts-produced>Mark as produced</button></div>` : ""}
+        ${exhibits.length ? `<div class="ts-produced"><select class="field-input" data-ts-exhibit aria-label="Exhibit produced under ${esc(s.id)}">${exhibits.map(ex => `<option value="${esc(ex.id)}">${esc(ex.id)} ${esc(ex.sourceFile || "")}</option>`).join("")}</select><button type="button" class="btn btn-sm" data-ts-produced>Mark as produced</button></div>` : ""}
       </li>`;
     }).join("") || `<li class="muted">None yet.</li>`}</ul>
     <h3 class="ts-heading">Add a subpoena they served</h3>
@@ -78,7 +77,7 @@ window.renderTheirSubpoenas = function renderTheirSubpoenas(wrap) {
       <label>Compliance date <input class="field-input" type="date" data-ts="complyOn"></label>
       <button type="button" class="btn btn-primary" data-ts-add>Add</button>
     </div>
-    <p class="field-hint">${tsEsc(TheirSubpoenas.RULES[law].quash)}; check your court's rules. Drafts only; this is information, not legal advice.</p>`;
+    <p class="field-hint">${esc(TheirSubpoenas.RULES[law].quash)}; check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };
 
 window.openTheirSubpoenas = async function openTheirSubpoenas() {

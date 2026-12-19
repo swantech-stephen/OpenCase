@@ -1,6 +1,5 @@
 // Function Module: Debt relief company fees (#1022). The contract, enrolled debts, fees, the dedicated account,
 // documents (exhibits) and drafts. Logic in debt-relief.js.
-window.drfEsc = function drfEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a cancellation and refund demand ("cancel"), an account release request ("release") or an FTC and attorney general complaint ("complaint") */
 window.draftDebtReliefDoc = function draftDebtReliefDoc(which = "cancel") {
@@ -31,7 +30,7 @@ window.addDebtReliefDocs = async function addDebtReliefDocs(files) {
 };
 
 window.renderDebtRelief = function renderDebtRelief(wrap) {
-  const D = DebtRelief, e = drfEsc, t = D.read(caseData), A = D.analysis(caseData);
+  const D = DebtRelief, e = esc, t = D.read(caseData), A = D.analysis(caseData);
   const opts = (map, cur, blank) => `${blank ? `<option value="">${e(blank)}</option>` : ""}${Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("")}`;
   const inp = (k, l, type = "text", val = t[k]) => `<label class="drf-mini">${l}<input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-drf="${k}" value="${e(val || "")}"></label>`;
   const dInp = (x, k, l, type) => `<label class="drf-mini">${l}<input${type === "date" ? ' type="date"' : ' inputmode="decimal"'} class="field-input" data-drf-id="${e(x.id)}" data-drf-field="${k}" value="${type === "money" ? (x[k] ? (x[k] / 100).toFixed(2) : "") : e(x[k])}"></label>`;

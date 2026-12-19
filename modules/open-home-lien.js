@@ -1,6 +1,5 @@
 // Function Module: A contractor or supplier put a lien on my home (#923). The lien, the state's clock, payments and
 // lien waivers, and drafts. Logic in home-lien.js.
-window.hlnEsc = function hlnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the demand to release the lien ("release") or the request to the contractor for lien waivers ("waivers") */
 window.draftHomeLienDoc = function draftHomeLienDoc(which = "release") {
@@ -15,7 +14,7 @@ window.draftHomeLienDoc = function draftHomeLienDoc(which = "release") {
 };
 
 window.renderHomeLien = function renderHomeLien(wrap) {
-  const H = HomeLien, e = hlnEsc, t = H.read(caseData), d = H.dates(caseData), P = H.payments(caseData);
+  const H = HomeLien, e = esc, t = H.read(caseData), d = H.dates(caseData), P = H.payments(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-hln="${k}" value="${e(k === "amount" ? (t.amount ? (t.amount / 100).toFixed(2) : "") : type === "int" ? (t[k] || "") : t[k])}"></label>`;
   wrap.innerHTML = `
     <h4 class="hln-first">The lien</h4>

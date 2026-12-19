@@ -1,6 +1,5 @@
 // Function Module: Join or split cases (#681). Case → Join or split cases: consolidate with a related case, sever a
 // misjoined party or claim, or try issues separately; the factors courts weigh, warnings, and the drafts.
-window.jsEsc = function jsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.jsLaw = function jsLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 window.jsOpts = function jsOpts() {
   const ctx = getDocumentContext(), info = ctx.info || {};
@@ -25,31 +24,31 @@ window.draftJoinSplit = function draftJoinSplit({ notice = false } = {}) {
 
 window.renderJoinSplit = function renderJoinSplit(wrap) {
   const j = JoinSplit.state(caseData), o = jsOpts();
-  const area = (k, label, rows = 3) => `<label class="js-block">${jsEsc(label)} (one per line) <textarea class="field-input" rows="${rows}" data-js="${k}">${jsEsc(j[k].join("\n"))}</textarea></label>`;
-  const stageSel = (attr, val, label) => `<label>${jsEsc(label)} <select class="field-input" ${attr}><option value=""></option>${JoinSplit.STAGES.map(s => `<option${val === s ? " selected" : ""}>${jsEsc(s)}</option>`).join("")}</select></label>`;
+  const area = (k, label, rows = 3) => `<label class="js-block">${esc(label)} (one per line) <textarea class="field-input" rows="${rows}" data-js="${k}">${esc(j[k].join("\n"))}</textarea></label>`;
+  const stageSel = (attr, val, label) => `<label>${esc(label)} <select class="field-input" ${attr}><option value=""></option>${JoinSplit.STAGES.map(s => `<option${val === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `
     <p class="field-hint">Related cases can be combined so the same facts are decided once. A party or claim that doesn't belong can be split off, and some issues can be tried separately.</p>
-    <fieldset class="js-kind"><legend>What do you want?</legend>${Object.entries(JoinSplit.KINDS).map(([k, v]) => `<label><input type="radio" name="js-kind" value="${k}"${j.kind === k ? " checked" : ""}> ${jsEsc(v)}</label>`).join("")}</fieldset>
+    <fieldset class="js-kind"><legend>What do you want?</legend>${Object.entries(JoinSplit.KINDS).map(([k, v]) => `<label><input type="radio" name="js-kind" value="${k}"${j.kind === k ? " checked" : ""}> ${esc(v)}</label>`).join("")}</fieldset>
     ${j.kind === "consolidate" ? `
       <div class="js-fields">${stageSel('data-js="ourStage"', j.ourStage || "", "This case's stage")}</div>
       <h4>Related cases</h4>
-      <ul class="js-related">${j.related.map((r, i) => `<li><strong>${jsEsc(r.caption || r.caseNumber)}</strong> <span class="muted">${[r.caseNumber && `No. ${r.caseNumber}`, r.court, r.judge, r.stage].filter(Boolean).map(jsEsc).join(" · ")}</span> <button type="button" class="btn btn-sm" data-js-remove="${i}" aria-label="Remove related case ${i + 1}">Remove</button></li>`).join("")}</ul>
+      <ul class="js-related">${j.related.map((r, i) => `<li><strong>${esc(r.caption || r.caseNumber)}</strong> <span class="muted">${[r.caseNumber && `No. ${r.caseNumber}`, r.court, r.judge, r.stage].filter(Boolean).map(esc).join(" · ")}</span> <button type="button" class="btn btn-sm" data-js-remove="${i}" aria-label="Remove related case ${i + 1}">Remove</button></li>`).join("")}</ul>
       <div class="js-add">
         <input class="field-input" data-js-new="caption" placeholder="Caption (Doe v. Acme)" aria-label="Caption">
         <input class="field-input" data-js-new="caseNumber" placeholder="Case number" aria-label="Case number">
         <input class="field-input" data-js-new="court" placeholder="Court" aria-label="Court">
         <input class="field-input" data-js-new="judge" placeholder="Judge" aria-label="Judge">
-        <select class="field-input" data-js-new="stage" aria-label="Stage"><option value="">Stage</option>${JoinSplit.STAGES.map(s => `<option>${jsEsc(s)}</option>`).join("")}</select>
+        <select class="field-input" data-js-new="stage" aria-label="Stage"><option value="">Stage</option>${JoinSplit.STAGES.map(s => `<option>${esc(s)}</option>`).join("")}</select>
         <button type="button" class="btn" data-js-add>Add related case</button>
       </div>
       ${area("common", "Questions of fact or law the cases share")}
       ${area("reasons", "Other reasons, if any", 2)}` : j.kind === "sever" ? `
-      <label class="js-block">Party or claim to split off <input class="field-input" data-js="target" value="${jsEsc(j.target || "")}"></label>
+      <label class="js-block">Party or claim to split off <input class="field-input" data-js="target" value="${esc(j.target || "")}"></label>
       ${area("reasons", "Why it doesn't belong")}` : `
       ${area("issues", "Issues or claims to try separately, in order")}
       ${area("reasons", "Why")}`}
-    <details class="js-factors"><summary>What courts weigh</summary><ul>${JoinSplit.FACTORS[j.kind].map(f => `<li>${jsEsc(f)}</li>`).join("")}</ul></details>
-    ${JoinSplit.warnings(caseData, o).map(w => `<p class="field-hint js-warn">${jsEsc(w)}</p>`).join("")}
+    <details class="js-factors"><summary>What courts weigh</summary><ul>${JoinSplit.FACTORS[j.kind].map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>
+    ${JoinSplit.warnings(caseData, o).map(w => `<p class="field-hint js-warn">${esc(w)}</p>`).join("")}
     <div class="js-actions"><button type="button" class="btn btn-primary" data-js-draft>Draft the motion</button>${j.related.length ? `<button type="button" class="btn" data-js-notice>Draft notice of related case</button>` : ""}</div>
     <p class="field-hint">Check your court's rules. Drafts only; this is information, not legal advice.</p>`;
 };

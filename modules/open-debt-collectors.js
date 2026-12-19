@@ -1,7 +1,6 @@
 // Function Module: Debt collector letters (#823). Each collector, the dispute window, a log of calls and letters with
 // flags to check, and drafts of the dispute, a stop or writing-only letter and a complaint summary. Logic in
 // debt-collectors.js.
-window.dcEsc = function dcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts "dispute", "stop", "writing" (writing only) for a collector, or "complaint"; returns { title } or { error } */
 window.draftDebtCollectorDoc = function draftDebtCollectorDoc(which = "dispute", collectorId = "") {
@@ -19,7 +18,7 @@ window.draftDebtCollectorDoc = function draftDebtCollectorDoc(which = "dispute",
 };
 
 window.renderDebtCollectors = function renderDebtCollectors(wrap) {
-  const D = DebtCollectors, e = dcEsc, t = D.read(caseData), fl = D.flags(caseData);
+  const D = DebtCollectors, e = esc, t = D.read(caseData), fl = D.flags(caseData);
   const flagBy = Object.fromEntries(fl.map(f => [f.contactId, f.reasons]));
   const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(l)}</option>`).join("");
   const date = (c, k, label) => `<label>${label} <input type="date" class="field-input" data-dc="${e(c.id)}:${k}" value="${e(c[k])}"></label>`;

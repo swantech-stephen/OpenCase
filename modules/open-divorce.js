@@ -1,6 +1,5 @@
 // Function Module: Divorce on your own (#881). Dates, residency, the papers, property and debts, and drafts. Logic in
 // divorce.js.
-window.dvcEsc = function dvcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the financial disclosure worksheet ("disclosure"), the settlement agreement outline ("agreement") or the
  * proposed property division ("division") */
@@ -17,7 +16,7 @@ window.draftDivorceDoc = function draftDivorceDoc(which = "disclosure") {
 };
 
 window.renderDivorce = function renderDivorce(wrap) {
-  const D = Divorce, e = dvcEsc, t = D.read(caseData), d = D.dates(caseData), sum = D.totals(caseData);
+  const D = Divorce, e = esc, t = D.read(caseData), d = D.dates(caseData), sum = D.totals(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-dvc="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, map, v) => `<label>${label} <select class="field-input" data-dvc="${k}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${v === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const isel = (x, k, label, map) => `<label class="dvc-mini">${label}<select class="field-input" data-dvc-item="${e(x.id)}" data-field="${k}" aria-label="${e(label)} for ${e(x.what)}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${x[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

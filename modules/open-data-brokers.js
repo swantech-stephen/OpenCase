@@ -1,6 +1,5 @@
 // Function Module: Data broker removal (#959). Each people-search site, what it shows, the removal request, dated
 // screenshots (exhibits) and when to look again. Logic in data-brokers.js.
-window.dbrEsc = function dbrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a deletion request for one site ("request", with id) or the dated removal log ("log") */
 window.draftDataBrokerDoc = function draftDataBrokerDoc(which = "request", id = "") {
@@ -35,7 +34,7 @@ window.addDataBrokerShots = async function addDataBrokerShots(id, which, files) 
 };
 
 window.renderDataBrokers = function renderDataBrokers(wrap) {
-  const B = DataBrokers, e = dbrEsc, t = B.read(caseData), C = B.counts(caseData);
+  const B = DataBrokers, e = esc, t = B.read(caseData), C = B.counts(caseData);
   const open = new Set([...wrap.querySelectorAll("details.dbr-entry[open]")].map(d => d.dataset.id));
   const labels = list => list.map(u => e(journalExhibitLabel?.(u) || "(removed)")).join(", ");
   wrap.innerHTML = `

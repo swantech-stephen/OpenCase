@@ -1,6 +1,5 @@
 // Function Module: Remove PMI on a mortgage (#1009). The loan, today's balance, payment history, the schedule dates,
 // documents (exhibits) and drafts. Logic in pmi-removal.js.
-window.pmrEsc = function pmrEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the cancellation request ("request"), a follow-up ("followup") or a CFPB complaint ("cfpb") */
 window.draftPmiRemovalDoc = function draftPmiRemovalDoc(which = "request") {
@@ -30,7 +29,7 @@ window.addPmiRemovalDocs = async function addPmiRemovalDocs(files) {
 };
 
 window.renderPmiRemoval = function renderPmiRemoval(wrap) {
-  const P = PmiRemoval, e = pmrEsc, t = P.read(caseData), A = P.analysis(caseData);
+  const P = PmiRemoval, e = esc, t = P.read(caseData), A = P.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-pmr="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const cash = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-pmr="${k}" value="${t[k] ? (t[k] / 100).toFixed(2) : ""}"></label>`;
   const num = (k, l, v) => `<label>${l} <input class="field-input" inputmode="decimal" data-pmr="${k}" value="${e(v)}"></label>`;

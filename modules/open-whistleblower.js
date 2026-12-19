@@ -1,6 +1,5 @@
 // Function Module: Whistleblower retaliation (#883). The report, the retaliation, the laws and their deadlines, a
 // timeline and drafts. Logic in whistleblower.js.
-window.wblEsc = function wblEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the complaint worksheet ("complaint"), the timeline ("timeline") or the preservation letter ("preserve") */
 window.draftWhistleblowerDoc = function draftWhistleblowerDoc(which = "complaint") {
@@ -16,7 +15,7 @@ window.draftWhistleblowerDoc = function draftWhistleblowerDoc(which = "complaint
 };
 
 window.renderWhistleblower = function renderWhistleblower(wrap) {
-  const W = Whistleblower, e = wblEsc, t = W.read(caseData), dl = W.deadlines(caseData), sug = new Set(W.suggest(caseData));
+  const W = Whistleblower, e = esc, t = W.read(caseData), dl = W.deadlines(caseData), sug = new Set(W.suggest(caseData));
   const byId = Object.fromEntries(dl.map(d => [d.id, d]));
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-wbl="${k}" value="${e(t[k])}"></label>`;
   const next = dl.find(d => d.due && d.due >= new Date().toISOString().slice(0, 10));

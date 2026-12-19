@@ -1,6 +1,5 @@
 // Function Module: Frozen payment app or account (#1059). The provider and balance held, a contact log, unauthorized
 // transfers, the agreement's hold and arbitration terms, documents (exhibits) and drafts. Logic in frozen-account.js.
-window.fzEsc = function fzEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an error notice ("error"), a demand to release the funds ("demand") or a CFPB complaint ("cfpb") */
 window.draftFrozenAccountDoc = function draftFrozenAccountDoc(which = "demand") {
@@ -30,7 +29,7 @@ window.addFrozenAccountDocs = async function addFrozenAccountDocs(files) {
 };
 
 window.renderFrozenAccount = function renderFrozenAccount(wrap) {
-  const F = FrozenAccount, e = fzEsc, t = F.read(caseData), A = F.analysis(caseData);
+  const F = FrozenAccount, e = esc, t = F.read(caseData), A = F.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-fz="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-fz="${k}" value="${e(t[k])}"></label>`;
   const num = (k, l) => `<label>${l} <input class="field-input" inputmode="numeric" data-fz="${k}" value="${t[k] || ""}"></label>`;

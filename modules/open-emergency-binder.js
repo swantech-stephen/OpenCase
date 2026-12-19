@@ -1,6 +1,5 @@
 // Function Module: Emergency binder (#1116). Choose sections, preview what's in each, then put the binder in a draft
 // to print. Logic in emergency-binder.js.
-window.ebEsc = function ebEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 window.draftEmergencyBinder = function draftEmergencyBinder({ sections, full = false, owner = "" } = {}) {
   const farm = typeof recordsFarmShown === "function" ? recordsFarmShown() : true;
@@ -11,7 +10,7 @@ window.draftEmergencyBinder = function draftEmergencyBinder({ sections, full = f
 };
 
 window.renderEmergencyBinder = function renderEmergencyBinder(wrap, state) {
-  const e = ebEsc, farm = typeof recordsFarmShown === "function" ? recordsFarmShown() : true;
+  const e = esc, farm = typeof recordsFarmShown === "function" ? recordsFarmShown() : true;
   const all = EmergencyBinder.SECTIONS.filter(s => farm || !s.farm);
   const g = EmergencyBinder.gather(caseData, { farm, sections: all.map(s => s.id) });
   wrap.innerHTML = `

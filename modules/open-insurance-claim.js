@@ -1,6 +1,5 @@
 // Function Module: Insurance claim (#786). The policy and adjuster, a contact log with follow-ups, offers (kept in
 // Settlement), and a demand letter built from Damages. Logic in insurance-claim.js.
-window.icEsc = function icEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.icDate = function icDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : ""; };
 
 /** Drafts the demand letter; returns { title } or { error } */
@@ -24,7 +23,7 @@ window.logInsuranceOffer = function logInsuranceOffer({ date, from = "them", amo
 };
 
 window.renderInsuranceClaim = function renderInsuranceClaim(wrap) {
-  const I = InsuranceClaim, e = icEsc, s = I.read(caseData), dmg = I.damages(caseData);
+  const I = InsuranceClaim, e = esc, s = I.read(caseData), dmg = I.damages(caseData);
   const amt = c => (c ? (c / 100).toFixed(2) : "");
   const prefix = `${s.insurer || "Insurance"}:`, offers = Settlement.offers(caseData).filter(o => String(o.terms || "").startsWith(prefix));
   wrap.innerHTML = `

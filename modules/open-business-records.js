@@ -1,7 +1,6 @@
 // Function Module: Business records (#1101). Each business's state details, registered agent, owners, the yearly
 // report, decisions (minutes or a written consent) and its licenses (kept in Dates and renewals). Logic in
 // business-records.js.
-window.beEsc = function beEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Puts a decision's minutes or written consent into a draft for printing and signing */
 window.draftBusinessDecision = function draftBusinessDecision(id) {
@@ -23,7 +22,7 @@ window.addBusinessDocs = async function addBusinessDocs(files) {
 };
 
 window.renderBusinessRecords = function renderBusinessRecords(wrap, pick) {
-  const B = BusinessRecords, e = beEsc, t = B.read(caseData), x = t.entities.find(y => y.id === pick);
+  const B = BusinessRecords, e = esc, t = B.read(caseData), x = t.entities.find(y => y.id === pick);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const docs = CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(B.TAG));
   let editor = "";

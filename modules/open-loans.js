@@ -1,6 +1,5 @@
 // Function Module: Loans and debts (#1126). Every loan with its note, balance, payment and next due date, the
 // reports the lender asks for, and a one-page summary. Logic in loans.js.
-window.lnEsc = function lnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.lnExhibitLabel = function lnExhibitLabel(uid) { const ex = CaseDocs.exhibits(caseData).find(e => journalExhibitUid(e) === uid); return ex ? `Ex. ${ex.id}` : ""; };
 
 window.draftLoansSummary = function draftLoansSummary({ full = false } = {}) {
@@ -23,7 +22,7 @@ window.addLoanNote = async function addLoanNote(loanId, files) {
 };
 
 window.renderLoans = function renderLoans(wrap, pick) {
-  const L = Loans, e = lnEsc, ls = L.list(caseData), l = ls.find(x => x.id === pick), t = L.totals(caseData);
+  const L = Loans, e = esc, ls = L.list(caseData), l = ls.find(x => x.id === pick), t = L.totals(caseData);
   const opts = (map, v) => Object.entries(map).map(([k, x]) => `<option value="${k}"${String(k) === String(v) ? " selected" : ""}>${e(x)}</option>`).join("");
   let editor = "";
   if (l) {

@@ -1,6 +1,5 @@
 // Function Module: Property seized by police (#989). The seizure, items, notice and claim deadline, criminal case,
 // proof of ownership, documents (exhibits) and drafts. Logic in forfeiture.js.
-window.frfEsc = function frfEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a claim of ownership ("claim"), a request for return ("return") or a hardship release request ("hardship") */
 window.draftForfeitureDoc = function draftForfeitureDoc(which = "claim") {
@@ -30,7 +29,7 @@ window.addForfeitureDocs = async function addForfeitureDocs(files) {
 };
 
 window.renderForfeiture = function renderForfeiture(wrap) {
-  const F = Forfeiture, e = frfEsc, t = F.read(caseData), A = F.analysis(caseData);
+  const F = Forfeiture, e = esc, t = F.read(caseData), A = F.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-frf="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const area = (k, l, ph) => `<label class="frf-wide">${l} <textarea class="field-input" rows="2" data-frf="${k}" placeholder="${e(ph)}">${e(t[k])}</textarea></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-frf="${k}" value="${e(t[k])}"></label>`;

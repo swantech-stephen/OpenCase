@@ -1,6 +1,5 @@
 // Function Module: Illegal lockout (#872). What the landlord did, the calls, the demand, a hearing, losses and
 // drafts. Logic in illegal-lockout.js.
-window.ilkEsc = function ilkEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the demand ("demand"), the emergency motion worksheet ("motion") or the damages list ("damages") */
 window.draftIllegalLockoutDoc = function draftIllegalLockoutDoc(which = "demand") {
@@ -16,7 +15,7 @@ window.draftIllegalLockoutDoc = function draftIllegalLockoutDoc(which = "demand"
 };
 
 window.renderIllegalLockout = function renderIllegalLockout(wrap) {
-  const L = IllegalLockout, e = ilkEsc, t = L.read(caseData), d = L.dates(caseData);
+  const L = IllegalLockout, e = esc, t = L.read(caseData), d = L.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "number" ? ' type="number" min="1" max="240"' : ""} class="field-input" data-ilk="${k}" value="${e(t[k])}"></label>`;
   const chk = (k, label) => `<label class="ilk-check"><input type="checkbox" data-ilk="${k}"${t[k] ? " checked" : ""}> ${e(label)}</label>`;
   wrap.innerHTML = `

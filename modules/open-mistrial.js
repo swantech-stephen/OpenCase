@@ -1,6 +1,5 @@
 // Function Module: Ask for a mistrial (#746). Trial → Ask for a mistrial: log what happened in front of the jury,
 // what was asked (objection, curative instruction, mistrial) and the ruling; a short script and the written motion.
-window.miEsc = function miEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.miOpts = function miOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 window.miToday = function miToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
@@ -14,7 +13,7 @@ window.draftMistrialMotion = function draftMistrialMotion(id) {
 };
 
 window.renderMistrial = function renderMistrial(wrap) {
-  const X = Mistrial, e = miEsc, o = miOpts(), rows = X.review(caseData, o);
+  const X = Mistrial, e = esc, o = miOpts(), rows = X.review(caseData, o);
   const sel = (obj, cur, f) => `<select class="field-input" data-mi-f="${f}">${Object.entries(obj).map(([k, v]) => `<option value="${e(k)}"${k === cur ? " selected" : ""}>${e(v)}</option>`).join("")}</select>`;
   wrap.innerHTML = `
     <p class="field-hint">When something reaches the jury that an instruction can't undo, object right away, ask to be heard outside the jury's presence, and move for a mistrial. Waiting usually waives it.</p>
@@ -50,7 +49,7 @@ window.openMistrial = async function openMistrial() {
   draw();
   wrap.addEventListener("change", ev => {
     const t = ev.target, row = t.closest("[data-mi]");
-    if (t.hasAttribute("data-mi-new-kind")) { wrap.querySelector("[data-mi-remedies]").innerHTML = Mistrial.remedies(t.value).map(x => `<p>${miEsc(x)}</p>`).join(""); return; }
+    if (t.hasAttribute("data-mi-new-kind")) { wrap.querySelector("[data-mi-remedies]").innerHTML = Mistrial.remedies(t.value).map(x => `<p>${esc(x)}</p>`).join(""); return; }
     if (!row || !t.dataset.miF) return;
     Mistrial.edit(caseData, row.dataset.mi, { [t.dataset.miF]: t.value });
     saveCaseState();

@@ -1,6 +1,5 @@
 // Function Module: Security deposit (#784). The deposit, the landlord's deadline, each deduction, the demand letter,
 // the small claims statement and the amount in Damages. Logic in security-deposit.js.
-window.sdEsc = function sdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Keeps one "Rent and housing" line in Damages at the amount claimed; returns it */
 window.syncDepositDamages = function syncDepositDamages() {
@@ -21,7 +20,7 @@ window.draftSecurityDeposit = function draftSecurityDeposit(kind = "demand") {
   const ctx = getDocumentContext();
   if (kind === "claim") {
     const title = "Statement of claim: security deposit";
-    createDraft("complaint", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.8; padding: 20px;"><h2 style="text-align: center; font-size: 13pt;">STATEMENT OF CLAIM</h2><p>${sdEsc(SecurityDeposit.claimText(caseData))}</p>${SecurityDeposit.deductionsTable(caseData)}</div>`);
+    createDraft("complaint", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.8; padding: 20px;"><h2 style="text-align: center; font-size: 13pt;">STATEMENT OF CLAIM</h2><p>${esc(SecurityDeposit.claimText(caseData))}</p>${SecurityDeposit.deductionsTable(caseData)}</div>`);
     saveCaseState();
     return { title };
   }
@@ -31,7 +30,7 @@ window.draftSecurityDeposit = function draftSecurityDeposit(kind = "demand") {
 };
 
 window.renderSecurityDeposit = function renderSecurityDeposit(wrap) {
-  const SD = SecurityDeposit, e = sdEsc, s = SD.read(caseData), d = SD.deadline(caseData), t = SD.totals(caseData), m = SD.money;
+  const SD = SecurityDeposit, e = esc, s = SD.read(caseData), d = SD.deadline(caseData), t = SD.totals(caseData), m = SD.money;
   const amt = c => (c ? (c / 100).toFixed(2) : "");
   const st = s.state || caseData.caseInfo?.jurisdiction || "";
   wrap.innerHTML = `

@@ -1,6 +1,5 @@
 // Function Module: Overdraft and bank fees (#1019). The account, each fee with its flags, documents (exhibits) and
 // drafts. Logic in overdraft-fees.js.
-window.odfEsc = function odfEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a refund request ("refund"), a Regulation E error notice ("error") or a CFPB complaint ("cfpb") */
 window.draftOverdraftFeesDoc = function draftOverdraftFeesDoc(which = "refund", ids = []) {
@@ -31,7 +30,7 @@ window.addOverdraftFeesDocs = async function addOverdraftFeesDocs(files) {
 };
 
 window.renderOverdraftFees = function renderOverdraftFees(wrap) {
-  const O = OverdraftFees, e = odfEsc, t = O.read(caseData), A = O.analysis(caseData);
+  const O = OverdraftFees, e = esc, t = O.read(caseData), A = O.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const repeatOf = id => A.repeat.some(g => g.includes(id)), manyOf = id => A.manyInDay.some(d => d.ids.includes(id));
   const f = (x, k, l, type) => `<label class="odf-mini">${l}<input${type === "date" ? ' type="date"' : ' inputmode="decimal"'} class="field-input" data-odf-id="${e(x.id)}" data-odf-field="${k}" value="${type === "money" ? (x[k] ? (x[k] / 100).toFixed(2) : "") : e(x[k])}"></label>`;

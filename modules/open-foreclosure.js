@@ -1,6 +1,5 @@
 // Function Module: Mortgage foreclosure (#852). The loan, the sale date, the loss mitigation application and its
 // dates, letters to the servicer and drafts. Logic in foreclosure.js.
-window.fclEsc = function fclEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the application cover letter ("application"), a notice of error ("error"), a request for information ("info") or a denial appeal ("appeal") */
 window.draftForeclosureDoc = function draftForeclosureDoc(which = "application", lid = "") {
@@ -17,7 +16,7 @@ window.draftForeclosureDoc = function draftForeclosureDoc(which = "application",
 };
 
 window.renderForeclosure = function renderForeclosure(wrap) {
-  const F = Foreclosure, e = fclEsc, t = F.read(caseData), d = F.dates(caseData);
+  const F = Foreclosure, e = esc, t = F.read(caseData), d = F.dates(caseData);
   const val = k => (["amountBehind", "monthlyPayment"].includes(k) ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k]);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "money" ? ' inputmode="decimal"' : ""} class="field-input" data-fcl="${k}" value="${e(val(k))}"></label>`;
   const dt = (label, v) => (v ? `<li><span>${label}</span> <strong>${e(v)}</strong></li>` : "");

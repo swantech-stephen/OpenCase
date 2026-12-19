@@ -1,5 +1,4 @@
 // Function Module: IRS notice (#871). The notice, what it means, the dates, the options and drafts. Logic in irs-notice.js.
-window.irsEsc = function irsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the response ("response"), the request for more time ("extension") or the Form 12153 worksheet ("cdp") */
 window.draftIrsNoticeDoc = function draftIrsNoticeDoc(which = "response") {
@@ -15,7 +14,7 @@ window.draftIrsNoticeDoc = function draftIrsNoticeDoc(which = "response") {
 };
 
 window.renderIrsNotice = function renderIrsNotice(wrap) {
-  const I = IrsNotice, e = irsEsc, t = I.read(caseData), d = I.dates(caseData);
+  const I = IrsNotice, e = esc, t = I.read(caseData), d = I.dates(caseData);
   const val = k => k === "amount" ? (t.amount ? (t.amount / 100).toFixed(2) : "") : t[k] || "";
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-irs="${k}" value="${e(val(k))}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-irs="${k}"><option value="">—</option>${Object.entries(map).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}</select></label>`;

@@ -1,6 +1,5 @@
 // Function Module: Farmland leases (#1098). Each lease, the last day for notice to end or change it, rent due and paid,
 // duties; notice and receipt drafts. Logic in farm-leases.js.
-window.flEsc = function flEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a notice to end ("end") or change ("change") the lease, or a rent receipt ("receipt", with opts.rent) */
 window.draftFarmLeaseDoc = function draftFarmLeaseDoc(id, which = "end", opts = {}) {
@@ -26,7 +25,7 @@ window.addFarmLeaseDocs = async function addFarmLeaseDocs(files) {
 };
 
 window.renderFarmLeases = function renderFarmLeases(wrap, pick) {
-  const L = FarmLeases, e = flEsc, t = L.read(caseData), A = L.analysis(caseData), x = t.leases.find(y => y.id === pick);
+  const L = FarmLeases, e = esc, t = L.read(caseData), A = L.analysis(caseData), x = t.leases.find(y => y.id === pick);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const docs = CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(L.TAG));
   let editor = "";

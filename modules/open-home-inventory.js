@@ -1,6 +1,5 @@
 // Function Module: Home inventory (#1107). Rooms and items with a photo or receipt each, totals, the printable list
 // and copying lost items into a Property claim. Logic in home-inventory.js.
-window.hiEsc = function hiEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.hiExhibitLabel = function hiExhibitLabel(uid) { const ex = CaseDocs.exhibits(caseData).find(e => journalExhibitUid(e) === uid); return ex ? `Ex. ${ex.id}` : ""; };
 
 /** Puts the inventory (or just the lost items) into a draft for printing */
@@ -29,7 +28,7 @@ window.addHomeInventoryFiles = async function addHomeInventoryFiles(files, { ite
 };
 
 window.renderHomeInventory = function renderHomeInventory(wrap, state) {
-  const H = HomeInventory, e = hiEsc, t = H.read(caseData), s = H.summary(caseData);
+  const H = HomeInventory, e = esc, t = H.read(caseData), s = H.summary(caseData);
   const rooms = [...new Set([...H.ROOMS, ...t.items.map(x => x.room)])];
   const shown = t.items.filter(x => !state.room || x.room === state.room);
   const cell = (x, k, l, attrs = "") => `<label class="hi-field hi-field-${k}"><span>${l}</span><input class="field-input" data-hi="${k}" data-id="${e(x.id)}" value="${e(k === "price" ? (x.price ? (x.price / 100).toFixed(2) : "") : x[k])}" aria-label="${l} for ${e(x.what)}" ${attrs}></label>`;

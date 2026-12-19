@@ -1,6 +1,5 @@
 // Function Module: Jury view (#761). Before trial → Ask for a jury view: the place, why the jury must see it, what
 // changed, the alternatives, logistics, and the motion with a proposed order. The logic is in jury-view.js.
-window.jvEsc = function jvEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 window.draftJuryView = function draftJuryView(which = "motion") {
   if (!JuryView.state(caseData).place) return { error: "Name the place you want the jury to see first." };
@@ -14,7 +13,7 @@ window.draftJuryView = function draftJuryView(which = "motion") {
 };
 
 window.renderJuryView = function renderJuryView(wrap) {
-  const J = JuryView, e = jvEsc, v = J.state(caseData), m = J.media(caseData);
+  const J = JuryView, e = esc, v = J.state(caseData), m = J.media(caseData);
   const field = (k, label, rows = 0, ph = "") => `<label>${e(label)} ${rows ? `<textarea class="field-input" rows="${rows}" data-jv="${k}" placeholder="${e(ph)}">${e(v[k] || "")}</textarea>` : `<input class="field-input" data-jv="${k}" value="${e(v[k] || "")}" placeholder="${e(ph)}">`}</label>`;
   wrap.innerHTML = `
     <p class="field-hint">Ask the judge to let the jury see a place in person, when photos and diagrams can't show what matters. Judges allow this in their discretion.</p>

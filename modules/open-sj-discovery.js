@@ -1,7 +1,6 @@
 // Function Module: Need more discovery before answering summary judgment (#726). Motions → Need more discovery
 // first: the response date, each fact still needed with why it matters, the discovery that would find it (our
 // requests still waiting, or a plan) and why it isn't done; then the declaration and the response section.
-window.sdEsc = function sdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.sdOpts = function sdOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
@@ -19,7 +18,7 @@ window.draftSjDiscovery = function draftSjDiscovery() {
 };
 
 window.renderSjDiscovery = function renderSjDiscovery(wrap) {
-  const S = SjDiscovery, v = S.state(caseData), o = sdOpts(), e = sdEsc, reqs = S.ourRequests(caseData), due = S.responseDue(caseData, o);
+  const S = SjDiscovery, v = S.state(caseData), o = sdOpts(), e = esc, reqs = S.ourRequests(caseData), due = S.responseDue(caseData, o);
   const date = (k, label) => `<label>${label} <input type="date" class="field-input" data-sd="${k}" value="${e(v[k])}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">If their motion for summary judgment came before you could finish discovery, you can ask the court to wait or deny it for now (${e(S.rule(o.law))}). You must name each fact you need and show you've been diligent.</p>

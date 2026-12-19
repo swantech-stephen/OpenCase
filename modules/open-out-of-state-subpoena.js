@@ -1,6 +1,5 @@
 // Function Module: Subpoena in another state (#760). Subpoenas → Another state: the UIDDA steps (or a commission), the
 // 100-mile rule in federal court, and the letter to the other state's clerk. The logic is in out-of-state-subpoena.js.
-window.osEsc = function osEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 window.draftClerkRequest = function draftClerkRequest(id) {
   const r = OutOfStateSubpoena.review(caseData, id);
@@ -15,7 +14,7 @@ window.draftClerkRequest = function draftClerkRequest(id) {
 };
 
 window.renderOutOfStateSubpoena = function renderOutOfStateSubpoena(wrap, id) {
-  const e = osEsc, r = OutOfStateSubpoena.review(caseData, id);
+  const e = esc, r = OutOfStateSubpoena.review(caseData, id);
   if (r.error) { wrap.innerHTML = `<p>${e(r.error)}</p>`; return; }
   const f = r.foreign, all = (Jurisdictions.ALL_STATES || []).filter(s => s.id !== "US");
   const name = id2 => (all.find(s => s.id === id2) || {}).name || id2 || "unknown";

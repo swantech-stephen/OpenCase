@@ -1,6 +1,5 @@
 // Function Module: Co-signed a loan or lease (#982). The account, its status, payments the co-signer made, requests,
 // documents (exhibits) and drafts. Logic in cosigner.js.
-window.csgEsc = function csgEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a release request ("release"), a payment history request ("history") or a letter to the borrower ("borrower") */
 window.draftCosignerDoc = function draftCosignerDoc(which = "release") {
@@ -30,7 +29,7 @@ window.addCosignerDocs = async function addCosignerDocs(files) {
 };
 
 window.renderCosigner = function renderCosigner(wrap) {
-  const C = Cosigner, e = csgEsc, t = C.read(caseData), A = C.analysis(caseData);
+  const C = Cosigner, e = esc, t = C.read(caseData), A = C.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-csg="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-csg="${k}" value="${$(t[k])}"></label>`;

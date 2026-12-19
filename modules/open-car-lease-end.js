@@ -1,6 +1,5 @@
 // Function Module: Car lease end charges (#1021). The lease and the return, the final bill line by line with flags,
 // documents (exhibits) and drafts. Logic in car-lease-end.js.
-window.clnEsc = function clnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a line-by-line dispute ("dispute"), a request for the inspection report ("report") or an attorney general complaint ("ag") */
 window.draftCarLeaseEndDoc = function draftCarLeaseEndDoc(which = "dispute") {
@@ -31,7 +30,7 @@ window.addCarLeaseEndDocs = async function addCarLeaseEndDocs(files) {
 };
 
 window.renderCarLeaseEnd = function renderCarLeaseEnd(wrap) {
-  const L = CarLeaseEnd, e = clnEsc, t = L.read(caseData), A = L.analysis(caseData);
+  const L = CarLeaseEnd, e = esc, t = L.read(caseData), A = L.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const inp = (k, l, type = "text", val = t[k]) => `<label class="cln-mini">${l}<input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-cln="${k}" value="${e(val || "")}"></label>`;
   const chk = (k, l) => `<label class="cln-check"><input type="checkbox" data-cln="${k}"${t[k] ? " checked" : ""}> ${l}</label>`;

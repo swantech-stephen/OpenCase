@@ -1,6 +1,6 @@
 // Import from other tools (issue #320): the window that reads a docket download, a CSV export or a whole folder,
 // shows what would be added, and adds only the ticked rows. The reading and adding is in case-import.js.
-const ciEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 window.caseImportState = window.caseImportState || { files: [], folder: [] };
 
 /** Reads docket/CSV files into the preview: [{ name, kind, items, error }] */
@@ -72,13 +72,13 @@ window.applyImportFolder = async function applyImportFolder({ onProgress } = {})
 };
 
 function ciRowsHtml(f, fi) {
-  if (f.error) return `<p class="ci-error">${ciEsc(f.error)}</p>`;
+  if (f.error) return `<p class="ci-error">${esc(f.error)}</p>`;
   const head = { docket: ["Date", "#", "Docket text"], people: ["Name", "Role", "Contact"], events: ["Date", "Event"], documents: ["Date", "Document"] }[f.kind];
   const cells = i => f.kind === "docket" ? [i.date, i.number, i.text] : f.kind === "people" ? [i.name, i.role, [i.organization, i.contact].filter(Boolean).join("; ")] : [i.date, i.event];
   const dupes = f.items.filter(i => i.duplicate).length;
-  return `<p class="ci-summary"><strong>${ciEsc(f.name)}</strong>: ${f.items.length} ${ciEsc(CaseImport.KIND_LABEL[f.kind])}${dupes ? `, ${dupes} already in the case (unticked)` : ""}.</p>
+  return `<p class="ci-summary"><strong>${esc(f.name)}</strong>: ${f.items.length} ${esc(CaseImport.KIND_LABEL[f.kind])}${dupes ? `, ${dupes} already in the case (unticked)` : ""}.</p>
     <div class="ci-table-wrap"><table class="ci-table"><thead><tr><th><span class="sr-only">Add</span></th>${head.map(h => `<th>${h}</th>`).join("")}<th></th></tr></thead><tbody>
-    ${f.items.map((i, ii) => `<tr class="${i.duplicate ? "ci-dupe" : ""}"><td><input type="checkbox" data-ci-file="${fi}" data-ci-item="${ii}" ${i.keep ? "checked" : ""} aria-label="Add row ${ii + 1}"></td>${cells(i).map(c => `<td>${ciEsc(c)}</td>`).join("")}<td>${i.duplicate ? '<span class="ci-badge">Already in the case</span>' : ""}</td></tr>`).join("")}
+    ${f.items.map((i, ii) => `<tr class="${i.duplicate ? "ci-dupe" : ""}"><td><input type="checkbox" data-ci-file="${fi}" data-ci-item="${ii}" ${i.keep ? "checked" : ""} aria-label="Add row ${ii + 1}"></td>${cells(i).map(c => `<td>${esc(c)}</td>`).join("")}<td>${i.duplicate ? '<span class="ci-badge">Already in the case</span>' : ""}</td></tr>`).join("")}
     </tbody></table></div>`;
 }
 
@@ -86,9 +86,9 @@ function ciFolderHtml(list) {
   if (!list.length) return `<p class="ci-error">No files were found in that folder.</p>`;
   const dupes = list.filter(f => f.duplicate).length;
   const tags = [...new Set(list.flatMap(f => f.tags))];
-  return `<p class="ci-summary">${list.length} file${list.length === 1 ? "" : "s"}${tags.length ? `, tagged from their folders: ${tags.map(t => `<span class="ci-tag">#${ciEsc(t)}</span>`).join(" ")}` : ""}${dupes ? `. ${dupes} already in the case (unticked)` : ""}.</p>
+  return `<p class="ci-summary">${list.length} file${list.length === 1 ? "" : "s"}${tags.length ? `, tagged from their folders: ${tags.map(t => `<span class="ci-tag">#${esc(t)}</span>`).join(" ")}` : ""}${dupes ? `. ${dupes} already in the case (unticked)` : ""}.</p>
     <div class="ci-table-wrap"><table class="ci-table"><thead><tr><th><span class="sr-only">Add</span></th><th>File</th><th>Tags</th><th></th></tr></thead><tbody>
-    ${list.map((f, i) => `<tr class="${f.duplicate ? "ci-dupe" : ""}"><td><input type="checkbox" data-ci-folder="${i}" ${f.keep ? "checked" : ""} aria-label="Add ${ciEsc(f.path)}"></td><td>${ciEsc(f.path)}</td><td>${f.tags.map(t => `#${ciEsc(t)}`).join(" ")}</td><td>${f.duplicate ? `<span class="ci-badge">Same file as ${ciEsc(f.duplicate)}</span>` : ""}</td></tr>`).join("")}
+    ${list.map((f, i) => `<tr class="${f.duplicate ? "ci-dupe" : ""}"><td><input type="checkbox" data-ci-folder="${i}" ${f.keep ? "checked" : ""} aria-label="Add ${esc(f.path)}"></td><td>${esc(f.path)}</td><td>${f.tags.map(t => `#${esc(t)}`).join(" ")}</td><td>${f.duplicate ? `<span class="ci-badge">Same file as ${esc(f.duplicate)}</span>` : ""}</td></tr>`).join("")}
     </tbody></table></div>`;
 }
 

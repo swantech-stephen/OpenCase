@@ -1,6 +1,5 @@
 // Function Module: Medical bills (#794). Each bill, its itemized lines with flags, the financial assistance window
 // and the No Surprises Act dispute, and letters. Logic in medical-bills.js.
-window.mbEsc = function mbEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 const MB_LETTERS = { itemized: ["itemizedRequestHtml", "Itemized bill request"], dispute: ["disputeHtml", "Billing dispute"], assistance: ["assistanceCoverHtml", "Financial assistance application"], surprise: ["surpriseHtml", "Surprise bill letter"], complaint: ["surpriseComplaintHtml", "Surprise bill complaint"] };
 
@@ -17,7 +16,7 @@ window.draftMedicalBillLetter = function draftMedicalBillLetter(billId, which = 
 };
 
 window.renderMedicalBills = function renderMedicalBills(wrap, view) {
-  const M = MedicalBills, e = mbEsc, list = M.bills(caseData), t = M.totals(caseData);
+  const M = MedicalBills, e = esc, list = M.bills(caseData), t = M.totals(caseData);
   if (!view.id || !M.find(caseData, view.id)) view.id = list[0] ? list[0].id : "";
   const b = M.find(caseData, view.id), s = b ? M.status(b) : null;
   const amt = c => (c == null ? "" : (c / 100).toFixed(2));

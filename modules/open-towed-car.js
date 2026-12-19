@@ -1,6 +1,5 @@
 // Function Module: Towed car (#838). Where and when it was towed, who ordered it, the fees and running storage total,
 // and drafts of a bill request, a dispute letter, a complaint, a small claims outline and a checklist. Logic in towed-car.js.
-window.towEsc = function towEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the bill request ("bill"), dispute ("dispute"), complaint ("complaint"), small claims outline ("small") or checklist ("checklist") */
 window.draftTowDoc = function draftTowDoc(which = "bill") {
@@ -18,7 +17,7 @@ window.draftTowDoc = function draftTowDoc(which = "bill") {
 };
 
 window.renderTowedCar = function renderTowedCar(wrap) {
-  const T = TowedCar, e = towEsc, t = T.read(caseData), tot = T.totals(caseData);
+  const T = TowedCar, e = esc, t = T.read(caseData), tot = T.totals(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-tow="${k}" value="${e(t[k] || "")}"${type === "num" ? ' inputmode="numeric"' : ""}></label>`;
   const amt = (k, label) => `<label>${label} <input class="field-input" data-tow="${k}" value="${t[k] ? (t[k] / 100).toFixed(2) : ""}" inputmode="decimal"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-tow="${k}"><option value="">—</option>${Object.entries(opts).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

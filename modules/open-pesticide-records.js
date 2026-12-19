@@ -1,6 +1,5 @@
 // Function Module: Pesticide application records (#1097). The applicator and certification, each application, what a
 // record is missing, re-entry and harvest intervals, and a printable record sheet. Logic in pesticide-records.js.
-window.paEsc = function paEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Puts the record sheet (optionally for a date range or one field) into a draft for printing */
 window.draftPesticideSheet = function draftPesticideSheet(opts = {}) {
@@ -23,7 +22,7 @@ window.addPesticideDocs = async function addPesticideDocs(files) {
 };
 
 window.renderPesticideRecords = function renderPesticideRecords(wrap, pick) {
-  const P = PesticideRecords, e = paEsc, t = P.read(caseData), A = P.analysis(caseData), x = t.applications.find(y => y.id === pick);
+  const P = PesticideRecords, e = esc, t = P.read(caseData), A = P.analysis(caseData), x = t.applications.find(y => y.id === pick);
   const fields = window.FarmLogs && caseData.farm ? FarmLogs.state(caseData).fields : [];
   const fieldOpts = v => `<option value="">(not a listed field)</option>` + fields.map(f => `<option value="${e(f.id)}"${f.id === v ? " selected" : ""}>${e(f.name)}</option>`).join("");
   const docs = CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(P.TAG));

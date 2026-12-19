@@ -1,6 +1,5 @@
 // Function Module: Guardianship (#882). The person, why, options tried, relatives to notify, steps, property and the
 // dates after appointment, and drafts. Logic in guardianship.js.
-window.gdnEsc = function gdnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the petition worksheet ("petition"), the notice list ("notice"), the inventory ("inventory") or the annual
  * report outline ("report") */
@@ -18,7 +17,7 @@ window.draftGuardianshipDoc = function draftGuardianshipDoc(which = "petition") 
 };
 
 window.renderGuardianship = function renderGuardianship(wrap) {
-  const G = Guardianship, e = gdnEsc, t = G.read(caseData), d = G.dates(caseData), sum = G.totals(caseData), today = new Date().toISOString().slice(0, 10);
+  const G = Guardianship, e = esc, t = G.read(caseData), d = G.dates(caseData), sum = G.totals(caseData), today = new Date().toISOString().slice(0, 10);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "number" ? ' type="number" min="1" max="365"' : ""} class="field-input" data-gdn="${k}" value="${e(t[k] || "")}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-gdn="${k}"><option value="">—</option>${Object.entries(map).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const due = d.hearingOn && d.hearingOn >= today ? `Hearing ${d.hearingOn}` : d.inventoryDue && !t.inventoryOn ? `Inventory due ${d.inventoryDue}` : d.reportDue ? `Yearly report due ${d.reportDue}` : "";

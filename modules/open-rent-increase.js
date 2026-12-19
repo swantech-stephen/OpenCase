@@ -1,6 +1,5 @@
 // Function Module: Rent increase notice (#998). The notice, old and new rent, lease, caps, repair requests,
 // documents (exhibits) and drafts. Logic in rent-increase.js.
-window.rinEsc = function rinEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a letter asking to correct the notice ("correct"), a rent board complaint ("board") or a payment under protest ("protest") */
 window.draftRentIncreaseDoc = function draftRentIncreaseDoc(which = "correct") {
@@ -30,7 +29,7 @@ window.addRentIncreaseDocs = async function addRentIncreaseDocs(files) {
 };
 
 window.renderRentIncrease = function renderRentIncrease(wrap) {
-  const R = RentIncrease, e = rinEsc, t = R.read(caseData), A = R.analysis(caseData);
+  const R = RentIncrease, e = esc, t = R.read(caseData), A = R.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-rin="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-rin="${k}" value="${e(t[k])}"></label>`;
   const cash = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-rin="${k}" value="${t[k] ? (t[k] / 100).toFixed(2) : ""}"></label>`;

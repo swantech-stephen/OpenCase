@@ -1,6 +1,5 @@
 // Function Module: Property tax appeal (#948). The notice, the appeal period, exemptions, record errors, comparable
 // sales and drafts. Logic in property-tax.js.
-window.ptxEsc = function ptxEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the appeal letter with the comparables table ("appeal") or the hearing summary ("hearing") */
 window.draftPropertyTaxDoc = function draftPropertyTaxDoc(which = "appeal") {
@@ -15,7 +14,7 @@ window.draftPropertyTaxDoc = function draftPropertyTaxDoc(which = "appeal") {
 };
 
 window.renderPropertyTax = function renderPropertyTax(wrap) {
-  const P = PropertyTax, e = ptxEsc, t = P.read(caseData), A = P.analysis(caseData), due = P.appealDue(t);
+  const P = PropertyTax, e = esc, t = P.read(caseData), A = P.analysis(caseData), due = P.appealDue(t);
   const amt = c => (c ? String(Math.round(c / 100)) : "");
   const num = n => (n ? String(n) : "");
   wrap.innerHTML = `

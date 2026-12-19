@@ -1,7 +1,6 @@
 // Function Module: Utility shutoff (#831). The account, the notice and shutoff dates, the household, what's been
 // asked for, and drafts of a payment plan request, a medical certificate cover letter, a commission complaint and a
 // checklist. Logic in utility-shutoff.js.
-window.ushEsc = function ushEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the payment plan request ("plan"), medical certificate cover ("cert"), complaint ("complaint") or checklist ("checklist") */
 window.draftUtilityDoc = function draftUtilityDoc(which = "plan") {
@@ -18,7 +17,7 @@ window.draftUtilityDoc = function draftUtilityDoc(which = "plan") {
 };
 
 window.renderUtilityShutoff = function renderUtilityShutoff(wrap) {
-  const U = UtilityShutoff, e = ushEsc, t = U.read(caseData), d = U.dates(caseData);
+  const U = UtilityShutoff, e = esc, t = U.read(caseData), d = U.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-ush="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, opts, blank = "—") => `<label>${label} <select class="field-input" data-ush="${k}">${blank != null ? `<option value="">${blank}</option>` : ""}${Object.entries(opts).filter(([v]) => v).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const yn = { yes: "Yes", no: "No" };

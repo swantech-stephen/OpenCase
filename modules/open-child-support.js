@@ -1,6 +1,5 @@
 // Function Module: Child support change (#820). The order, incomes then and now, parenting days, the state's test,
 // proof to gather, and drafts. Logic in child-support.js.
-window.csEsc = function csEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the petition outline ("petition") or the agency review request ("review"); returns { title } or { error } */
 window.draftChildSupportDoc = function draftChildSupportDoc(which = "petition") {
@@ -16,7 +15,7 @@ window.draftChildSupportDoc = function draftChildSupportDoc(which = "petition") 
 };
 
 window.renderChildSupport = function renderChildSupport(wrap) {
-  const C = ChildSupport, e = csEsc, t = C.read(caseData), x = C.changes(caseData);
+  const C = ChildSupport, e = esc, t = C.read(caseData), x = C.changes(caseData);
   const amt = c => (c ? (c / 100).toFixed(2) : "");
   const pct = v => (v == null ? "" : `${v > 0 ? "+" : ""}${v}%`);
   const row = (k, label) => `<tr><th scope="row">${label}</th><td><input class="field-input" data-cs-side="then:${k}" value="${k === "days" ? (t.then[k] || "") : amt(t.then[k])}" inputmode="decimal"></td>

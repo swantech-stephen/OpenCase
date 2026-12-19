@@ -1,6 +1,5 @@
 // Function Module: Premises and dog-bite injury (#891). What happened, the owner and insurer, losses, witnesses,
 // the time limit and the demand, with drafts. Logic in premises-injury.js.
-window.pmiEsc = function pmiEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the notice of claim ("notice"), the request to keep video and records ("preserve") or the demand letter ("demand") */
 window.draftPremisesInjuryDoc = function draftPremisesInjuryDoc(which = "demand") {
@@ -16,7 +15,7 @@ window.draftPremisesInjuryDoc = function draftPremisesInjuryDoc(which = "demand"
 };
 
 window.renderPremisesInjury = function renderPremisesInjury(wrap) {
-  const P = PremisesInjury, e = pmiEsc, t = P.read(caseData), d = P.dates(caseData), tot = P.totals(caseData);
+  const P = PremisesInjury, e = esc, t = P.read(caseData), d = P.dates(caseData), tot = P.totals(caseData);
   const states = Object.keys(window.Limitations?.LIMITS || {});
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-pmi="${k}" value="${e(k === "offer" ? (t.offer ? (t.offer / 100).toFixed(2) : "") : t[k])}"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-pmi="${k}"><option value="">—</option>${Object.entries(opts).map(([o, l]) => `<option value="${o}"${t[k] === o ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

@@ -1,7 +1,6 @@
 // Function Module: Respond to their motion for summary judgment, fact by fact (#745). Motions → Respond to their summary
 // judgment: paste their statement of undisputed facts, answer each (admit, deny with a record cite, admit in part,
 // not material), use suggested support from the chronology, add our own facts, and draft the response.
-window.rmEsc = function rmEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rmOpts = function rmOpts() {
   const ctx = getDocumentContext(), party = ctx.activeRole || "Plaintiff";
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party, other: /defendant/i.test(party) ? "Plaintiff" : "Defendant" };
@@ -20,7 +19,7 @@ window.draftMsjResponse = function draftMsjResponse(which = "response") {
 };
 
 window.renderRespondMsj = function renderRespondMsj(wrap) {
-  const R = RespondMSJ, e = rmEsc, o = rmOpts(), st = R.state(caseData), rv = new Map(R.review(caseData).map(r => [r.id, r])), c = R.counts(caseData);
+  const R = RespondMSJ, e = esc, o = rmOpts(), st = R.state(caseData), rv = new Map(R.review(caseData).map(r => [r.id, r])), c = R.counts(caseData);
   const sj = SjDiscovery.state(caseData), due = SjDiscovery.responseDue(caseData, { law: o.law });
   const opt = (v, cur) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(R.ANSWERS[v])}</option>`;
   wrap.innerHTML = `

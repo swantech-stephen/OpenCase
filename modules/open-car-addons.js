@@ -1,6 +1,5 @@
 // Function Module: Car add-on refunds (#1002). The deal, why it ended, each add-on with its refund estimate and what
 // was paid, documents (exhibits) and drafts. Logic in car-addons.js.
-window.cadEsc = function cadEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a cancellation and refund request ("cancel"), a follow-up ("followup") or an attorney general complaint ("ag") */
 window.draftCarAddonsDoc = function draftCarAddonsDoc(which = "cancel") {
@@ -30,7 +29,7 @@ window.addCarAddonsDocs = async function addCarAddonsDocs(files) {
 };
 
 window.renderCarAddons = function renderCarAddons(wrap) {
-  const C = CarAddons, e = cadEsc, t = C.read(caseData), A = C.analysis(caseData);
+  const C = CarAddons, e = esc, t = C.read(caseData), A = C.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-cad="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-cad="${k}" value="${e(t[k])}"></label>`;
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");

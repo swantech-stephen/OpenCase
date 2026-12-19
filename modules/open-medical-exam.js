@@ -1,6 +1,5 @@
 // Function Module: Medical and mental examinations (#659). Discovery → Medical exam: each requested exam with its
 // conditions, what's not settled, and the stipulation, protective-order motion and report request.
-window.meEsc = function meEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.meLaw = function meLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.meOpenId = "";
 
@@ -33,11 +32,11 @@ window.draftMedicalExam = function draftMedicalExam(id, which = "stipulation", r
 
 window.renderMedicalExam = function renderMedicalExam(wrap) {
   const law = meLaw(), fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
-  const field = (e, k, label, type = "text", extra = "") => `<label>${label} <input class="field-input" type="${type}" data-me="${k}" value="${meEsc(e[k] || "")}"${extra}></label>`;
+  const field = (e, k, label, type = "text", extra = "") => `<label>${label} <input class="field-input" type="${type}" data-me="${k}" value="${esc(e[k] || "")}"${extra}></label>`;
   wrap.innerHTML = `
-    <p class="field-hint">When your physical or mental condition is in controversy, the other side can ask for an examination, by agreement or by court order for good cause (${meEsc(MedicalExam.RULES[law].exam)}). The order should set the time, place, length, scope, examiner and who may attend.</p>
-    <ul class="me-list">${MedicalExam.list(caseData).map(e => `<li class="me-item" data-id="${meEsc(e.id)}">
-      <details${meOpenId === e.id ? " open" : ""}><summary><strong>${meEsc(e.id)}</strong> ${meEsc(MedicalExam.KINDS[e.kind])} exam of ${meEsc(e.examinee)} · ${meEsc(MedicalExam.STATUSES[e.status])}${e.date ? ` · ${meEsc(fmt(e.date))}` : ""}</summary>
+    <p class="field-hint">When your physical or mental condition is in controversy, the other side can ask for an examination, by agreement or by court order for good cause (${esc(MedicalExam.RULES[law].exam)}). The order should set the time, place, length, scope, examiner and who may attend.</p>
+    <ul class="me-list">${MedicalExam.list(caseData).map(e => `<li class="me-item" data-id="${esc(e.id)}">
+      <details${meOpenId === e.id ? " open" : ""}><summary><strong>${esc(e.id)}</strong> ${esc(MedicalExam.KINDS[e.kind])} exam of ${esc(e.examinee)} · ${esc(MedicalExam.STATUSES[e.status])}${e.date ? ` · ${esc(fmt(e.date))}` : ""}</summary>
         <div class="me-fields">
           <label>Kind <select class="field-input" data-me="kind">${Object.entries(MedicalExam.KINDS).map(([k, v]) => `<option value="${k}"${e.kind === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
           <label>Status <select class="field-input" data-me="status">${Object.entries(MedicalExam.STATUSES).map(([k, v]) => `<option value="${k}"${e.status === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
@@ -50,7 +49,7 @@ window.renderMedicalExam = function renderMedicalExam(wrap) {
           <label class="me-check"><input type="checkbox" data-me="recording"${e.recording ? " checked" : ""}> May be audio-recorded</label>
           ${field(e, "reportRequestedOn", "Report asked for", "date")}${field(e, "reportReceivedOn", "Report received", "date")}
         </div>
-        ${MedicalExam.missing(e).map(m => `<p class="field-hint me-missing">${meEsc(m)}</p>`).join("")}
+        ${MedicalExam.missing(e).map(m => `<p class="field-hint me-missing">${esc(m)}</p>`).join("")}
         <div class="me-actions">
           <button type="button" class="btn btn-sm" data-me-draft="stipulation">Draft stipulation</button>
           <button type="button" class="btn btn-sm" data-me-draft="motion">Draft motion for protective order</button>

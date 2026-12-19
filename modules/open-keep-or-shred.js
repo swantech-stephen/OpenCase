@@ -1,6 +1,5 @@
 // Function Module: Keep or shred (#1122). Set how many years you keep each kind of record, see what's older than
 // that, log what you shredded or archived, and put a hold on while a dispute is open. Logic in keep-or-shred.js.
-window.ksEsc = function ksEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.keepOrShredFarm = function keepOrShredFarm() { return typeof recordsFarmShown === "function" ? recordsFarmShown() : true; };
 
 window.draftKeepOrShredLog = function draftKeepOrShredLog(owner = "") {
@@ -11,7 +10,7 @@ window.draftKeepOrShredLog = function draftKeepOrShredLog(owner = "") {
 };
 
 window.renderKeepOrShred = function renderKeepOrShred(wrap) {
-  const e = ksEsc, s = KeepOrShred.status(caseData, { farm: keepOrShredFarm() }), p = KeepOrShred.read(caseData);
+  const e = esc, s = KeepOrShred.status(caseData, { farm: keepOrShredFarm() }), p = KeepOrShred.read(caseData);
   const held = s.hold.length > 0;
   const rows = s.rows.map(r => `<tr>
       <th scope="row">${e(r.label)}<span class="ks-sub">${r.total ? `${r.total} on file${r.oldest ? `, oldest ${e(r.oldest)}` : ""}` : "None on file"}</span></th>

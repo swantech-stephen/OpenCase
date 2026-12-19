@@ -1,6 +1,5 @@
 // Function Module: Student loans (#836). Each loan, the garnishment and offset notices, options to ask about, and
 // drafts of a garnishment hearing request, a records request, a private loan dispute and a summary. Logic in student-loans.js.
-window.slnEsc = function slnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the garnishment hearing request ("hearing"), records request ("records"), private loan dispute ("dispute") or summary ("summary") */
 window.draftStudentLoanDoc = function draftStudentLoanDoc(which = "summary") {
@@ -17,7 +16,7 @@ window.draftStudentLoanDoc = function draftStudentLoanDoc(which = "summary") {
 };
 
 window.renderStudentLoans = function renderStudentLoans(wrap) {
-  const S = StudentLoans, e = slnEsc, t = S.read(caseData), tot = S.totals(caseData), d = S.dates(caseData);
+  const S = StudentLoans, e = esc, t = S.read(caseData), tot = S.totals(caseData), d = S.dates(caseData);
   const opts = (o, v, blank = "—") => `<option value="">${blank}</option>${Object.entries(o).map(([k, l]) => `<option value="${k}"${v === k ? " selected" : ""}>${e(l)}</option>`).join("")}`;
   const inp = (k, label) => `<label>${label} <input type="date" class="field-input" data-sln="${k}" value="${e(t[k])}"></label>`;
   wrap.innerHTML = `

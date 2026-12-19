@@ -1,7 +1,6 @@
 // Function Module: Job discrimination charge (#780). The acts, the 180/300-day window to file a charge with the EEOC
 // (or 45 days to contact an EEO counselor for a federal employee), and the 90 days to sue after the right-to-sue
 // notice. Drafts a dated timeline for the intake interview and a plain statement for the charge. Logic in agency-charge.js.
-window.acEsc = function acEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.acDate = function acDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : ""; };
 
 /** Drafts "timeline" or "statement"; returns { title } or { error } */
@@ -10,14 +9,14 @@ window.draftAgencyCharge = function draftAgencyCharge(kind = "statement") {
   if (!s.acts.length) return { error: "Add at least one thing that happened, with its date." };
   const body = kind === "timeline" ? AgencyCharge.timelineHtml(caseData) : AgencyCharge.statementHtml(caseData);
   const title = kind === "timeline" ? "Discrimination timeline for the intake interview" : "Statement for the discrimination charge";
-  const html = `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;"><h2 style="text-align: center; font-size: 13pt;">${acEsc(title.toUpperCase())}</h2>${body}<p style="font-size: 10pt; margin-top: 18px;">Prepared by the person filing for their own use; information, not legal advice.</p></div>`;
+  const html = `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;"><h2 style="text-align: center; font-size: 13pt;">${esc(title.toUpperCase())}</h2>${body}<p style="font-size: 10pt; margin-top: 18px;">Prepared by the person filing for their own use; information, not legal advice.</p></div>`;
   createDraft("letter", title, html);
   saveCaseState();
   return { title };
 };
 
 window.renderAgencyCharge = function renderAgencyCharge(wrap) {
-  const A = AgencyCharge, e = acEsc, s = A.read(caseData), acts = A.acts(caseData);
+  const A = AgencyCharge, e = esc, s = A.read(caseData), acts = A.acts(caseData);
   wrap.innerHTML = `
     <p class="field-hint">Most job discrimination claims (race, color, religion, sex, national origin, age, disability, genetic information, or retaliation) need a charge with the EEOC or your state's agency before you can sue, and both steps have short deadlines.</p>
     <div class="ac-grid">

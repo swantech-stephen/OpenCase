@@ -1,6 +1,5 @@
 // Function Module: Name change (#815). The person, names, the state's steps and dates from filing, drafts of the
 // petition outline, the newspaper notice and letters to agencies after the order. Logic in name-change.js.
-window.ncEsc = function ncEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the petition outline ("petition"), the newspaper notice ("notice") or a letter to an agency ("agency",
  *  with agencyId); returns { title } or { error } */
@@ -21,7 +20,7 @@ window.draftNameChangeDoc = function draftNameChangeDoc(which = "petition", { ag
 };
 
 window.renderNameChange = function renderNameChange(wrap) {
-  const N = NameChange, e = ncEsc, t = N.read(caseData), tl = N.timeline(caseData);
+  const N = NameChange, e = esc, t = N.read(caseData), tl = N.timeline(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-nc="${k}" value="${e(t[k])}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">Many courts have their own name change forms; use them where they exist. The steps below are starting points to check with the clerk.</p>

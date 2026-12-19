@@ -1,6 +1,5 @@
 // Function Module: Important papers (#1090). Where the deeds, titles, wills and IDs are: whose, where the original is
 // kept, a scan, an expiration date and who knows. Logic in important-papers.js.
-window.ipEsc = function ipEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the "If something happens to me" list of where every paper is */
 window.draftImportantPapersDoc = function draftImportantPapersDoc() {
@@ -25,7 +24,7 @@ window.addImportantPaperScan = async function addImportantPaperScan(id, files) {
 };
 
 window.renderImportantPapers = function renderImportantPapers(wrap) {
-  const P = ImportantPapers, e = ipEsc, list = P.read(caseData), A = P.analysis(caseData);
+  const P = ImportantPapers, e = esc, list = P.read(caseData), A = P.analysis(caseData);
   const kinds = v => Object.entries(P.KINDS).map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(x.label)}</option>`).join("");
   const places = [...new Set(list.map(x => x.where).filter(Boolean))];
   wrap.innerHTML = `

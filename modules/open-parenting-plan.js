@@ -1,6 +1,5 @@
 // Function Module: Parenting plan (#792). Children by initials, a regular schedule with a 4-week calendar and the
 // overnight count, holidays, decisions, exchanges, and a parenting-time log. Logic in parenting-plan.js.
-window.ppEsc = function ppEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** The two parents' names for drafts: { us, them } */
 window.parentingNames = function parentingNames() {
@@ -24,7 +23,7 @@ window.draftParentingPlan = function draftParentingPlan(which = "plan") {
 };
 
 window.renderParentingPlan = function renderParentingPlan(wrap, view) {
-  const P = ParentingPlan, e = ppEsc, p = P.read(caseData), names = parentingNames();
+  const P = ParentingPlan, e = esc, p = P.read(caseData), names = parentingNames();
   const who = w => (w === "us" ? (names.us ? `Me (${names.us})` : "Me") : (names.them ? `Other parent (${names.them})` : "Other parent"));
   const today = new Date().toISOString().slice(0, 10);
   const from = view.from || (p.startsOn && p.startsOn > today ? p.startsOn : today);

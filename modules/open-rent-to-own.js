@@ -1,6 +1,5 @@
 // Function Module: Rent-to-own agreement (#1032). The agreement, payments with fees, contacts about missed payments,
 // documents (exhibits) and drafts. Logic in rent-to-own.js.
-window.rtoEsc = function rtoEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an early purchase request ("epo"), a fee dispute ("fees") or an attorney general complaint ("complaint") */
 window.draftRentToOwnDoc = function draftRentToOwnDoc(which = "epo") {
@@ -29,7 +28,7 @@ window.addRentToOwnDocs = async function addRentToOwnDocs(files) {
 };
 
 window.renderRentToOwn = function renderRentToOwn(wrap) {
-  const R = RentToOwn, e = rtoEsc, t = R.read(caseData), A = R.analysis(caseData);
+  const R = RentToOwn, e = esc, t = R.read(caseData), A = R.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const cash = c => (c ? (c / 100).toFixed(2) : "");
   const f = (k, l, val, type = "text") => `<label class="rto-mini">${l}<input${type === "date" ? ' type="date"' : ""}${type === "money" || type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-rto-field="${k}" value="${e(val)}"></label>`;

@@ -1,6 +1,5 @@
 // Function Module: Proof packet (#1124). Type who or what the problem is about, pick dates, tick the records to use,
 // then put the dated list in a draft or download it as a CSV. Logic in proof-packet.js.
-window.ppEsc = function ppEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 window.draftProofPacket = function draftProofPacket(owner = "") {
   const b = ProofPacket.build(caseData);
@@ -22,7 +21,7 @@ window.downloadProofPacket = function downloadProofPacket() {
 };
 
 window.renderProofPacket = function renderProofPacket(wrap) {
-  const e = ppEsc, p = ProofPacket.read(caseData), rows = ProofPacket.find(caseData, p), picked = new Set(p.picked);
+  const e = esc, p = ProofPacket.read(caseData), rows = ProofPacket.find(caseData, p), picked = new Set(p.picked);
   const b = ProofPacket.build(caseData), M = ProofPacket.money;
   wrap.querySelector(".pp-results").innerHTML = rows.length ? `
     <div class="pp-bar"><span>${rows.length} found${picked.size ? ` · ${picked.size} picked` : " · none picked, so all are used"}</span>
@@ -37,7 +36,7 @@ window.renderProofPacket = function renderProofPacket(wrap) {
 };
 
 window.openProofPacket = async function openProofPacket() {
-  const e = ppEsc, p = ProofPacket.read(caseData), wrap = document.createElement("div");
+  const e = esc, p = ProofPacket.read(caseData), wrap = document.createElement("div");
   wrap.className = "proof-packet";
   wrap.innerHTML = `
     <p class="field-hint">Gather every record about one problem (a buyer, a contractor, an insurer, a neighbor) from money, journal, Testify, contracts, equipment, sales and pesticide records, in date order. It lists your records; it doesn't say what they prove.</p>

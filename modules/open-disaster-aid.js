@@ -1,6 +1,5 @@
 // Function Module: Disaster assistance (#958). The FEMA registration, each decision letter with its reason, the
 // documents that answer it (exhibits), the 60-day appeal dates and drafts. Logic in disaster-aid.js.
-window.femaEsc = function femaEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the appeal for one decision ("appeal", with id) or a request for a copy of the FEMA file ("file") */
 window.draftDisasterAidDoc = function draftDisasterAidDoc(which = "appeal", id = "") {
@@ -36,7 +35,7 @@ window.addDisasterAidFiles = async function addDisasterAidFiles(id, files) {
 };
 
 window.renderDisasterAid = function renderDisasterAid(wrap) {
-  const D = DisasterAid, e = femaEsc, t = D.read(caseData);
+  const D = DisasterAid, e = esc, t = D.read(caseData);
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-fema="${k}" value="${e(t[k])}"></label>`;
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("");
   const labels = list => list.map(u => e(journalExhibitLabel?.(u) || "(removed)")).join(", ");

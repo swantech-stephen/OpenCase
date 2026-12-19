@@ -1,6 +1,6 @@
 // Spoliation (#521): what happened to each item the other side was asked to keep, and the motion or jury
 // instruction when evidence is gone. The logic is in spoliation.js; the letters are in preservation-letters.js.
-const spEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 window.spoliationLaw = function spoliationLaw() {
   try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
@@ -39,22 +39,22 @@ window.openSpoliation = function openSpoliation() {
     const list = S.items(caseData);
     const rem = S.chosen(caseData);
     const gaps = S.gaps(caseData, law);
-    wrap.innerHTML = `<p class="field-hint">${spEsc(S.lawOf(law).explain)}</p>
-      ${list.length ? `<ol class="spol-list">${list.map(i => `<li class="spol-item" data-key="${spEsc(i.key)}">
-        <div class="spol-head"><strong>${spEsc(i.item)}</strong> <span class="field-hint">asked of ${spEsc(i.recipient)} ${spEsc(i.sentOn)} (${spEsc(i.letter)})</span></div>
+    wrap.innerHTML = `<p class="field-hint">${esc(S.lawOf(law).explain)}</p>
+      ${list.length ? `<ol class="spol-list">${list.map(i => `<li class="spol-item" data-key="${esc(i.key)}">
+        <div class="spol-head"><strong>${esc(i.item)}</strong> <span class="field-hint">asked of ${esc(i.recipient)} ${esc(i.sentOn)} (${esc(i.letter)})</span></div>
         <div class="spol-row">
-          <label>What happened <select class="field-input" name="state">${Object.entries(S.STATES).map(([k, t]) => `<option value="${k}"${k === i.state ? " selected" : ""}>${spEsc(t)}</option>`).join("")}</select></label>
-          ${i.state === "lost" ? `<label>Lost on <input type="date" class="field-input" name="lostOn" value="${spEsc(i.lostOn)}"></label>
-          <label>How <input class="field-input" name="how" value="${spEsc(i.how)}" placeholder="Recorded over after 30 days"></label>` : ""}
+          <label>What happened <select class="field-input" name="state">${Object.entries(S.STATES).map(([k, t]) => `<option value="${k}"${k === i.state ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+          ${i.state === "lost" ? `<label>Lost on <input type="date" class="field-input" name="lostOn" value="${esc(i.lostOn)}"></label>
+          <label>How <input class="field-input" name="how" value="${esc(i.how)}" placeholder="Recorded over after 30 days"></label>` : ""}
         </div>
         ${i.state === "lost" || i.state === "missing" ? `<div class="spol-row">
-          <label>Where that is shown <input class="field-input" name="source" value="${spEsc(i.source)}" placeholder="Resp. to Req. for Produc. No. 4"></label>
-          <label>What it would have shown <input class="field-input" name="prejudice" value="${spEsc(i.prejudice)}"></label></div>` : ""}
+          <label>Where that is shown <input class="field-input" name="source" value="${esc(i.source)}" placeholder="Resp. to Req. for Produc. No. 4"></label>
+          <label>What it would have shown <input class="field-input" name="prejudice" value="${esc(i.prejudice)}"></label></div>` : ""}
       </li>`).join("")}</ol>` : `<p class="muted">No preservation letters have been sent yet. Send one first (Preservation letters); a written request is the best proof they knew to keep the evidence.</p>
         <button type="button" class="btn spol-letters">Preservation letters</button>`}
-      ${S.gone(caseData).length ? `<fieldset class="spol-remedies"><legend>Ask the court for</legend>${Object.entries(S.REMEDIES).map(([k, t]) => `<label><input type="checkbox" name="remedy" value="${k}"${rem.includes(k) ? " checked" : ""}> ${spEsc(t)}</label>`).join("")}</fieldset>
+      ${S.gone(caseData).length ? `<fieldset class="spol-remedies"><legend>Ask the court for</legend>${Object.entries(S.REMEDIES).map(([k, t]) => `<label><input type="checkbox" name="remedy" value="${k}"${rem.includes(k) ? " checked" : ""}> ${esc(t)}</label>`).join("")}</fieldset>
         <label class="spol-intent">What shows they meant to get rid of it (if anything) <textarea class="field-input" name="intent" rows="2"></textarea></label>
-        ${gaps.length ? `<ul class="spol-gaps">${gaps.map(g => `<li>${spEsc(g)}</li>`).join("")}</ul>` : ""}
+        ${gaps.length ? `<ul class="spol-gaps">${gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
         <div class="spol-actions"><button type="button" class="btn btn-primary spol-motion">Draft the motion</button>
           <button type="button" class="btn spol-instruction">Draft the jury instruction</button></div>` : ""}
       <p class="field-hint">This is information, not legal advice. Spoliation motions are serious; the court will want proof of each step.</p>`;

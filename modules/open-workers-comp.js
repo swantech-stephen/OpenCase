@@ -1,6 +1,5 @@
 // Function Module: Workers' comp claim (#822). The injury, notice, claim, doctor visits and checks, the deadlines, and
 // drafts of the written notice, a claim file request and a hearing request outline. Logic in workers-comp.js.
-window.wcEsc = function wcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the notice of injury ("notice"), a claim file request ("file") or the hearing outline ("hearing") */
 window.draftWorkersCompDoc = function draftWorkersCompDoc(which = "notice") {
@@ -17,7 +16,7 @@ window.draftWorkersCompDoc = function draftWorkersCompDoc(which = "notice") {
 };
 
 window.renderWorkersComp = function renderWorkersComp(wrap) {
-  const W = WorkersComp, e = wcEsc, t = W.read(caseData), d = W.dates(caseData), tt = W.totals(caseData);
+  const W = WorkersComp, e = esc, t = W.read(caseData), d = W.dates(caseData), tt = W.totals(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-wc="${k}" value="${e(t[k])}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">Reporting the injury to your employer and filing a claim with the state are two different steps. Keep copies of everything.</p>

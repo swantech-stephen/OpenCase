@@ -1,6 +1,5 @@
 // Function Module: Mobile home park (#999). Lot lease, notices, utility bills, park problems, documents (exhibits) and
 // drafts. Logic in mobile-home-park.js.
-window.mhpEsc = function mhpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an objection to a notice ("objection"), a repair demand ("repair"), a records request ("records") or a state complaint ("agency") */
 window.draftMobileHomeParkDoc = function draftMobileHomeParkDoc(which = "objection", opts = {}) {
@@ -31,7 +30,7 @@ window.addMobileHomeParkDocs = async function addMobileHomeParkDocs(files) {
 };
 
 window.renderMobileHomePark = function renderMobileHomePark(wrap) {
-  const M = MobileHomePark, e = mhpEsc, t = M.read(caseData), A = M.analysis(caseData);
+  const M = MobileHomePark, e = esc, t = M.read(caseData), A = M.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-mhp="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const sel = (k, l, map) => `<label>${l} <select class="field-input" data-mhp="${k}">${Object.entries(map).map(([v, x]) => `<option value="${v}"${v === t[k] ? " selected" : ""}>${e(x)}</option>`).join("")}</select></label>`;
   const del = id => `<button type="button" class="btn btn-sm" data-mhp-del="${e(id)}" aria-label="Remove ${e(id)}">Remove</button>`;

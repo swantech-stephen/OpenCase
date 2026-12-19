@@ -2,7 +2,7 @@
 // counter-designations, objections and rulings, and drafts the designation list and the reading script.
 // Logic is in depo-designations.js.
 
-const ddEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Our party's label and theirs, for the script ("Plaintiff" / "Defendant") */
 window.designationSides = function designationSides() {
@@ -66,24 +66,24 @@ window.openDepoDesignations = async function openDepoDesignations(exhibitId) {
     const sides = designationSides();
     content.innerHTML = `
       <p class="dd-intro">Pick the parts of a deposition to read at trial, by page and line. Add the other side's counter-designations and any objections, then record the judge's ruling. Overlapping ranges from the same side are merged in the list and the script.</p>
-      <label class="dd-pick">Transcript <select class="field-input" data-dd-exhibit>${transcripts.map(ex => `<option value="${ddEsc(ex.id)}"${ex === picked ? " selected" : ""}>${ddEsc(ex.deposition.witness)} (${ddEsc(ex.id)})</option>`).join("")}</select></label>
+      <label class="dd-pick">Transcript <select class="field-input" data-dd-exhibit>${transcripts.map(ex => `<option value="${esc(ex.id)}"${ex === picked ? " selected" : ""}>${esc(ex.deposition.witness)} (${esc(ex.id)})</option>`).join("")}</select></label>
       <div class="dd-add" data-dd-add>
         <label>From <input class="field-input" name="from" placeholder="42:7" inputmode="numeric"></label>
         <label>To <input class="field-input" name="to" placeholder="42:19" inputmode="numeric"></label>
-        <label class="dd-side-pick">Side <select class="field-input" name="by"><option value="ours">Ours (${ddEsc(sides.ours)})</option><option value="theirs">Theirs (counter)</option></select></label>
+        <label class="dd-side-pick">Side <select class="field-input" name="by"><option value="ours">Ours (${esc(sides.ours)})</option><option value="theirs">Theirs (counter)</option></select></label>
         <label class="dd-purpose">Purpose <input class="field-input" name="purpose" placeholder="e.g. admits the lease was signed"></label>
         <button type="button" class="btn btn-primary" data-dd-submit>Add</button>
       </div>
-      ${error ? `<p class="notice-error" role="alert">${ddEsc(error)}</p>` : ""}
-      ${note ? `<p class="dd-note" role="status">${ddEsc(note)}</p>` : ""}
+      ${error ? `<p class="notice-error" role="alert">${esc(error)}</p>` : ""}
+      ${note ? `<p class="dd-note" role="status">${esc(note)}</p>` : ""}
       ${rows.length ? `<ul class="dd-list">${rows.map(r => `
-        <li class="dd-item dd-${r.by}${r.ruling === "sustained" ? " is-struck" : ""}" data-dd-row="${ddEsc(r.id)}">
-          <div class="dd-head"><strong>${ddEsc(r.from)}${r.to !== r.from ? `–${ddEsc(r.to)}` : ""}</strong> <span class="dd-side">${r.by === "ours" ? "Ours" : "Their counter"}</span>${r.purpose ? ` <span class="muted">${ddEsc(r.purpose)}</span>` : ""}
-            <button type="button" class="btn btn-small" data-dd-remove="${ddEsc(r.id)}" aria-label="Remove ${ddEsc(r.from)}">Remove</button></div>
-          <p class="dd-text">${ddEsc(text(r))}</p>
+        <li class="dd-item dd-${r.by}${r.ruling === "sustained" ? " is-struck" : ""}" data-dd-row="${esc(r.id)}">
+          <div class="dd-head"><strong>${esc(r.from)}${r.to !== r.from ? `–${esc(r.to)}` : ""}</strong> <span class="dd-side">${r.by === "ours" ? "Ours" : "Their counter"}</span>${r.purpose ? ` <span class="muted">${esc(r.purpose)}</span>` : ""}
+            <button type="button" class="btn btn-small" data-dd-remove="${esc(r.id)}" aria-label="Remove ${esc(r.from)}">Remove</button></div>
+          <p class="dd-text">${esc(text(r))}</p>
           <div class="dd-ruling">
-            <label>Objection <input class="field-input" data-dd-objection="${ddEsc(r.id)}" value="${ddEsc(r.objection)}" placeholder="e.g. hearsay"></label>
-            <label>Ruling <select class="field-input" data-dd-ruling="${ddEsc(r.id)}">${DepoDesignations.RULINGS.map(v => `<option value="${v}"${v === r.ruling ? " selected" : ""}>${v ? v[0].toUpperCase() + v.slice(1) : "None yet"}</option>`).join("")}</select></label>
+            <label>Objection <input class="field-input" data-dd-objection="${esc(r.id)}" value="${esc(r.objection)}" placeholder="e.g. hearsay"></label>
+            <label>Ruling <select class="field-input" data-dd-ruling="${esc(r.id)}">${DepoDesignations.RULINGS.map(v => `<option value="${v}"${v === r.ruling ? " selected" : ""}>${v ? v[0].toUpperCase() + v.slice(1) : "None yet"}</option>`).join("")}</select></label>
           </div>
         </li>`).join("")}</ul>` : `<p class="muted">No designations in this transcript yet.</p>`}
       <div class="dd-actions">

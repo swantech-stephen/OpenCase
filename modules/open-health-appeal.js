@@ -1,6 +1,5 @@
 // Function Module: Health insurance denial (#860). The plan, what was denied, the appeal and its dates, the next step,
 // and drafts. Logic in health-appeal.js.
-window.hapEsc = function hapEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the claim file request ("file"), the appeal ("appeal") or the external review request ("external") */
 window.draftHealthAppealDoc = function draftHealthAppealDoc(which = "appeal") {
@@ -17,7 +16,7 @@ window.draftHealthAppealDoc = function draftHealthAppealDoc(which = "appeal") {
 };
 
 window.renderHealthAppeal = function renderHealthAppeal(wrap) {
-  const H = HealthAppeal, e = hapEsc, t = H.read(caseData), d = H.dates(caseData);
+  const H = HealthAppeal, e = esc, t = H.read(caseData), d = H.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-hap="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-hap="${k}"><option value="">—</option>${Object.entries(map).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}</select></label>`;
   const due = !t.internalFiledOn ? d.appealBy : d.answerBy ? "" : (t.internalResult === "denied" && !t.externalFiledOn ? d.nextBy : "");

@@ -1,6 +1,5 @@
 // Function Module: Will or estate dispute as an heir (#1039). The estate, the will, notice and the time to contest,
 // inventory and accounting, concerns, documents (exhibits) and drafts. Logic in estate-dispute.js.
-window.esdEsc = function esdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a records request ("records"), an accounting demand ("accounting") or an objection outline ("objection") */
 window.draftEstateDisputeDoc = function draftEstateDisputeDoc(which = "records") {
@@ -28,7 +27,7 @@ window.addEstateDisputeDocs = async function addEstateDisputeDocs(files) {
 };
 
 window.renderEstateDispute = function renderEstateDispute(wrap) {
-  const E = EstateDispute, e = esdEsc, s = E.read(caseData), A = E.analysis(caseData);
+  const E = EstateDispute, e = esc, s = E.read(caseData), A = E.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const f = (k, l, type = "text") => `<label class="esd-mini">${l}<input${type === "date" ? ' type="date"' : ""}${type === "num" ? ' inputmode="numeric"' : ""} class="field-input" data-esd-field="${k}" value="${e(k === "contestDays" ? s.contestDays || "" : s[k])}"></label>`;
   const c = (k, l) => `<label class="esd-check"><input type="checkbox" data-esd-field="${k}"${s[k] ? " checked" : ""}> ${l}</label>`;

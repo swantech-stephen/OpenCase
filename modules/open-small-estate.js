@@ -1,6 +1,5 @@
 // Function Module: Small estate (#821). The person who died, heirs, assets and what counts toward the state's limit,
 // the waiting period, and drafts of the affidavit outline and letters to each holder. Logic in small-estate.js.
-window.seEsc = function seEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the affidavit outline ("affidavit") or a letter to an asset's holder ("letter", with assetId) */
 window.draftSmallEstateDoc = function draftSmallEstateDoc(which = "affidavit", assetId = "") {
@@ -20,7 +19,7 @@ window.draftSmallEstateDoc = function draftSmallEstateDoc(which = "affidavit", a
 };
 
 window.renderSmallEstate = function renderSmallEstate(wrap) {
-  const E = SmallEstate, e = seEsc, t = E.read(caseData), r = E.review(caseData);
+  const E = SmallEstate, e = esc, t = E.read(caseData), r = E.review(caseData);
   const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(l)}</option>`).join("");
   wrap.innerHTML = `
     <p class="field-hint">For collecting a loved one's property without full probate when the estate is small. The court or clerk decides; check the current limit.</p>

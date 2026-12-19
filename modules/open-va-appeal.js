@@ -1,6 +1,5 @@
 // Function Module: VA benefits decision review (#879). The decision, each issue and its evidence, the review lane,
 // the dates and drafts. Logic in va-appeal.js.
-window.vaaEsc = function vaaEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the statement in support of claim ("statement"), the claims file request ("cfile") or the evidence cover letter ("cover") */
 window.draftVaAppealDoc = function draftVaAppealDoc(which = "statement") {
@@ -16,7 +15,7 @@ window.draftVaAppealDoc = function draftVaAppealDoc(which = "statement") {
 };
 
 window.renderVaAppeal = function renderVaAppeal(wrap) {
-  const V = VaAppeal, e = vaaEsc, t = V.read(caseData), d = V.dates(caseData), open = V.lanesOpen(caseData);
+  const V = VaAppeal, e = esc, t = V.read(caseData), d = V.dates(caseData), open = V.lanesOpen(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-vaa="${k}" value="${e(t[k])}"></label>`;
   const opts = (m, v, only) => Object.entries(m).filter(([k]) => !only || only.includes(k) || k === v).map(([k, l]) => `<option value="${k}"${v === k ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("");
   const due = [d.keepEffectiveBy && !t.filedOn && `File by ${d.keepEffectiveBy} to keep the effective date`, d.cavcBy && `Court appeal by ${d.cavcBy}`].filter(Boolean);

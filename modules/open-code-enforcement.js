@@ -1,6 +1,5 @@
 // Function Module: Code enforcement notice (#949). The notice, each violation with before-and-after photos, the daily
 // fines and drafts. Logic in code-enforcement.js.
-window.cdeEsc = function cdeEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a request for more time ("extension"), an appeal and hearing request ("appeal") or the compliance letter ("compliance") */
 window.draftCodeEnforcementDoc = function draftCodeEnforcementDoc(which = "compliance", opts = {}) {
@@ -34,7 +33,7 @@ window.addCodeEnforcementPhotos = async function addCodeEnforcementPhotos(vid, w
 };
 
 window.renderCodeEnforcement = function renderCodeEnforcement(wrap) {
-  const C = CodeEnforcement, e = cdeEsc, t = C.read(caseData), F = C.fines(caseData);
+  const C = CodeEnforcement, e = esc, t = C.read(caseData), F = C.fines(caseData);
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-cde="${k}" value="${e(t[k])}"></label>`;
   const labels = list => list.map(u => e(journalExhibitLabel?.(u) || "(removed)")).join(", ");
   wrap.innerHTML = `

@@ -1,6 +1,5 @@
 // Function Module: Retirement plan benefits claim (#1034). The plan, pay periods with deposits, the claim, decision
 // and appeal, documents (exhibits) and drafts. Logic in retirement-plan.js.
-window.rplEsc = function rplEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a plan documents request ("documents"), a benefit claim ("claim") or an appeal ("appeal") */
 window.draftRetirementPlanDoc = function draftRetirementPlanDoc(which = "documents") {
@@ -28,7 +27,7 @@ window.addRetirementPlanDocs = async function addRetirementPlanDocs(files) {
 };
 
 window.renderRetirementPlan = function renderRetirementPlan(wrap) {
-  const R = RetirementPlan, e = rplEsc, t = R.read(caseData), A = R.analysis(caseData);
+  const R = RetirementPlan, e = esc, t = R.read(caseData), A = R.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const cash = c => (c ? (c / 100).toFixed(2) : "");
   const f = (k, l, type = "text") => `<label class="rpl-mini">${l}<input${type === "date" ? ' type="date"' : ""} class="field-input" data-rpl-field="${k}" value="${e(t[k] || "")}"></label>`;

@@ -1,6 +1,5 @@
 // Function Module: Fair housing (#844). The provider, the protected basis, a dated timeline, accommodation requests and
 // answers, the HUD and lawsuit windows, and drafts. Logic in fair-housing.js.
-window.fhEsc = function fhEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an accommodation request ("request"), a follow-up ("followup"), the HUD outline ("hud") or a retaliation note ("retaliation") */
 window.draftFairHousingDoc = function draftFairHousingDoc(which = "hud", accId = "") {
@@ -18,7 +17,7 @@ window.draftFairHousingDoc = function draftFairHousingDoc(which = "hud", accId =
 };
 
 window.renderFairHousing = function renderFairHousing(wrap) {
-  const F = FairHousing, e = fhEsc, t = F.read(caseData), d = F.dates(caseData);
+  const F = FairHousing, e = esc, t = F.read(caseData), d = F.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-fh="${k}" value="${e(t[k])}"></label>`;
   const answerOpts = cur => Object.entries(F.ANSWERS).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(l)}</option>`).join("");
   wrap.innerHTML = `

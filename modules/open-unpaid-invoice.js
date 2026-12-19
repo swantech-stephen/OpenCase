@@ -1,6 +1,5 @@
 // Function Module: Unpaid invoices (#893). The client, the agreement, invoices, payments, proof, the balance and the
 // demand, with drafts. Logic in unpaid-invoice.js.
-window.upiEsc = function upiEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the statement of account ("statement"), the final demand ("demand") or the small claims worksheet ("worksheet") */
 window.draftUnpaidInvoiceDoc = function draftUnpaidInvoiceDoc(which = "demand") {
@@ -16,7 +15,7 @@ window.draftUnpaidInvoiceDoc = function draftUnpaidInvoiceDoc(which = "demand") 
 };
 
 window.renderUnpaidInvoice = function renderUnpaidInvoice(wrap) {
-  const U = UnpaidInvoice, e = upiEsc, t = U.read(caseData), a = U.account(caseData), d = U.dates(caseData);
+  const U = UnpaidInvoice, e = esc, t = U.read(caseData), a = U.account(caseData), d = U.dates(caseData);
   const states = Object.keys(window.Limitations?.LIMITS || {});
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-upi="${k}" value="${e(k === "lateFeePct" ? (t.lateFeePct || "") : t[k])}"></label>`;
   wrap.innerHTML = `

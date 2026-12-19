@@ -1,6 +1,5 @@
 // Function Module: The rule of witnesses (#740). Trial → Exclude witnesses from the courtroom: who waits outside, who may
 // stay and why, the script to invoke it, what to tell our witnesses, a log of violations, and a written request.
-window.rwEsc = function rwEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rwOpts = function rwOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
@@ -16,7 +15,7 @@ window.draftRuleOfWitnesses = function draftRuleOfWitnesses() {
 };
 
 window.renderRuleOfWitnesses = function renderRuleOfWitnesses(wrap) {
-  const R = RuleOfWitnesses, e = rwEsc, o = rwOpts(), v = R.state(caseData), g = R.groups(caseData);
+  const R = RuleOfWitnesses, e = esc, o = rwOpts(), v = R.state(caseData), g = R.groups(caseData);
   const opts = (map, cur) => Object.entries(map).map(([k, t]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(t)}</option>`).join("");
   wrap.innerHTML = `
     <p class="field-hint">Either side can ask the judge to keep witnesses out of the courtroom so they can't hear each other testify (${e(R.rule(o.law))}). Parties, an organization's representative, and someone shown to be essential (often an expert) can stay.</p>

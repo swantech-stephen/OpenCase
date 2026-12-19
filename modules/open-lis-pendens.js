@@ -1,6 +1,5 @@
 // Function Module: Notice of lis pendens (#673). Case → Notice of lis pendens: the counts that involve the land,
 // the property's legal description, the notice, where and when it was recorded, and the cancellation when the case ends.
-window.lpEsc = function lpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.lpLaw = function lpLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 window.lpOpts = function lpOpts() {
   const ctx = getDocumentContext();
@@ -30,10 +29,10 @@ window.renderLisPendens = function renderLisPendens(wrap) {
   const s = LisPendens.state(caseData), law = lpLaw(), counts = LisPendens.propertyCounts(caseData);
   wrap.innerHTML = `
     <p class="field-hint">When the case claims an interest in land (title, possession, a lien, undoing a transfer), a notice recorded in the county land records warns buyers and lenders. It has to describe the property exactly.</p>
-    ${counts.length ? `<p class="lp-ok">Counts that involve the property: ${counts.map(c => `<strong>${lpEsc(c.title)}</strong> (${lpEsc(c.match)})`).join("; ")}</p>` : ""}
-    <label class="lp-block">Relief sought as to the property <input class="field-input" data-lp="relief" value="${lpEsc(s.relief || "")}" placeholder="For example: quiet title in Plaintiff; set aside the deed"></label>
+    ${counts.length ? `<p class="lp-ok">Counts that involve the property: ${counts.map(c => `<strong>${esc(c.title)}</strong> (${esc(c.match)})`).join("; ")}</p>` : ""}
+    <label class="lp-block">Relief sought as to the property <input class="field-input" data-lp="relief" value="${esc(s.relief || "")}" placeholder="For example: quiet title in Plaintiff; set aside the deed"></label>
     <h4>Property</h4>
-    <ol class="lp-props">${s.properties.map((p, i) => `<li><div>${lpEsc(p.description || p.address)}</div><span class="muted">${[p.county && `${p.county} County`, p.parcel && `Parcel ${p.parcel}`, p.owner && `Owner: ${p.owner}`].filter(Boolean).map(lpEsc).join(" · ")}</span> <button type="button" class="btn btn-sm" data-lp-remove="${i}" aria-label="Remove property ${i + 1}">Remove</button></li>`).join("")}</ol>
+    <ol class="lp-props">${s.properties.map((p, i) => `<li><div>${esc(p.description || p.address)}</div><span class="muted">${[p.county && `${p.county} County`, p.parcel && `Parcel ${p.parcel}`, p.owner && `Owner: ${p.owner}`].filter(Boolean).map(esc).join(" · ")}</span> <button type="button" class="btn btn-sm" data-lp-remove="${i}" aria-label="Remove property ${i + 1}">Remove</button></li>`).join("")}</ol>
     <div class="lp-add">
       <label class="lp-block">Legal description (copy it from the deed) <textarea class="field-input" rows="3" data-lp-new="description"></textarea></label>
       <div class="lp-fields">
@@ -46,13 +45,13 @@ window.renderLisPendens = function renderLisPendens(wrap) {
     </div>
     <h4>Recording</h4>
     <div class="lp-fields">
-      <label>Recorded on <input class="field-input" type="date" data-lp="recordedOn" value="${lpEsc(s.recordedOn || "")}"></label>
-      <label>Deed book <input class="field-input" data-lp="book" value="${lpEsc(s.book || "")}"></label>
-      <label>Page <input class="field-input" data-lp="page" value="${lpEsc(s.page || "")}"></label>
-      <label>Case ended on <input class="field-input" type="date" data-lp="endedOn" value="${lpEsc(s.endedOn || "")}"></label>
-      <label>Cancellation recorded on <input class="field-input" type="date" data-lp="cancelledOn" value="${lpEsc(s.cancelledOn || "")}"></label>
+      <label>Recorded on <input class="field-input" type="date" data-lp="recordedOn" value="${esc(s.recordedOn || "")}"></label>
+      <label>Deed book <input class="field-input" data-lp="book" value="${esc(s.book || "")}"></label>
+      <label>Page <input class="field-input" data-lp="page" value="${esc(s.page || "")}"></label>
+      <label>Case ended on <input class="field-input" type="date" data-lp="endedOn" value="${esc(s.endedOn || "")}"></label>
+      <label>Cancellation recorded on <input class="field-input" type="date" data-lp="cancelledOn" value="${esc(s.cancelledOn || "")}"></label>
     </div>
-    ${LisPendens.warnings(caseData, { law }).map(w => `<p class="field-hint lp-warn">${lpEsc(w)}</p>`).join("")}
+    ${LisPendens.warnings(caseData, { law }).map(w => `<p class="field-hint lp-warn">${esc(w)}</p>`).join("")}
     <div class="lp-actions"><button type="button" class="btn btn-primary" data-lp-draft>Draft the notice</button>${s.recordedOn ? `<button type="button" class="btn" data-lp-cancel>Draft the cancellation</button>` : ""}</div>
     <p class="field-hint">Ask the clerk how they want it recorded (some need a cover sheet or a fee). Drafts only; this is information, not legal advice.</p>`;
 };

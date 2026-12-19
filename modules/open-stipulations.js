@@ -1,6 +1,6 @@
 // Stipulations window (#478): facts both sides agree on, suggestions from what they admitted and from
 // correspondence, and a joint stipulation of facts to send for signature. The logic is in stipulations.js.
-const stEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Adds a stipulation (same as the Add button); returns { entry } or { error } */
 window.addStipulation = function addStipulation(fields) {
@@ -23,7 +23,7 @@ window.draftJointStipulation = function draftJointStipulation(ids = null) {
     ${body}
     ${chrome.signatureBlock(ctx)}
     <p style="margin-top: 36pt;">Agreed:</p>
-    <p>______________________________<br>${stEsc(theirs)}${ctx.opposingRole && ctx.opposingParty ? `, ${stEsc(ctx.opposingRole)}` : ""}<br>Date: ________________</p>
+    <p>______________________________<br>${esc(theirs)}${ctx.opposingRole && ctx.opposingParty ? `, ${esc(ctx.opposingRole)}` : ""}<br>Date: ________________</p>
   </div>`;
   createDraft("stipulation", "Joint Stipulation of Facts", html);
   saveCaseState(); renderAll();
@@ -43,24 +43,24 @@ window.openStipulations = function openStipulations() {
       <div class="stip-add">
         <textarea class="field-input" rows="2" data-new-text placeholder="The fact both sides agree on, worded exactly as agreed"></textarea>
         <div class="stip-add-row">
-          <select class="field-input" data-new-source>${Object.entries(Stipulations.SOURCES).map(([k, v]) => `<option value="${k}">${stEsc(v)}</option>`).join("")}</select>
+          <select class="field-input" data-new-source>${Object.entries(Stipulations.SOURCES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
           <input class="field-input" data-new-label placeholder="Where (email of May 2, RFA 4…)">
           <button type="button" class="btn btn-sm btn-primary" data-add>Add</button>
         </div>
       </div>
       <h3>Stipulated <span class="stip-count">${sum.total}${sum.total ? ` · ${sum.signed} signed` : ""}</span></h3>
-      ${all.length ? `<ul class="stip-list">${all.map(s => `<li data-id="${stEsc(s.id)}">
-          <div class="stip-text">${stEsc(s.text)}</div>
-          <div class="stip-meta">${stEsc(s.id)} · ${stEsc(Stipulations.SOURCES[s.source])}${s.sourceLabel ? `: ${stEsc(s.sourceLabel)}` : ""}</div>
+      ${all.length ? `<ul class="stip-list">${all.map(s => `<li data-id="${esc(s.id)}">
+          <div class="stip-text">${esc(s.text)}</div>
+          <div class="stip-meta">${esc(s.id)} · ${esc(Stipulations.SOURCES[s.source])}${s.sourceLabel ? `: ${esc(s.sourceLabel)}` : ""}</div>
           <div class="stip-row">
             <label><input type="checkbox" data-signed ${s.signed ? "checked" : ""}> Signed</label>
-            ${s.signed ? `<input type="date" class="field-input" data-signed-on value="${stEsc(s.signedOn)}" aria-label="Signed on">` : ""}
+            ${s.signed ? `<input type="date" class="field-input" data-signed-on value="${esc(s.signedOn)}" aria-label="Signed on">` : ""}
             <button type="button" class="btn btn-sm btn-danger" data-remove>Remove</button>
           </div></li>`).join("")}</ul>` : `<p class="empty-state">None yet.</p>`}
       ${sug.length ? `<h3>Could be stipulated</h3><p class="field-hint">From facts they admitted and letters or conferences whose notes say you agreed. Reword one from correspondence to the exact fact before adding it.</p>
         <ul class="stip-list stip-suggest">${sug.map((c, i) => `<li data-sug="${i}">
-          <div class="stip-text">${stEsc(c.text)}</div>
-          <div class="stip-meta">${stEsc(c.sourceLabel)}</div>
+          <div class="stip-text">${esc(c.text)}</div>
+          <div class="stip-meta">${esc(c.sourceLabel)}</div>
           <div class="stip-row"><button type="button" class="btn btn-sm" data-take>${c.needsRewording ? "Reword and add" : "Add"}</button></div></li>`).join("")}</ul>` : ""}
       <div class="stip-actions"><button type="button" class="btn btn-sm" data-draft ${all.length ? "" : "disabled"}>Draft joint stipulation</button></div>`;
   };

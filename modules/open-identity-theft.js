@@ -1,6 +1,5 @@
 // Function Module: Identity theft (#812). The recovery steps, the bureaus, each fraudulent account and letters.
 // Logic in identity-theft.js.
-window.itEsc = function itEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a bureau block request (which = "block", target = equifax|experian|transunion), a company dispute
  *  ("dispute", target = account id) or a records request ("records", target = account id); returns { title } or { error } */
@@ -23,7 +22,7 @@ window.draftIdentityLetter = function draftIdentityLetter(which, target) {
 };
 
 window.renderIdentityTheft = function renderIdentityTheft(wrap) {
-  const I = IdentityTheft, e = itEsc, t = I.read(caseData), tot = I.totals(caseData);
+  const I = IdentityTheft, e = esc, t = I.read(caseData), tot = I.totals(caseData);
   const fl = (k, label, type = "text") => `<label>${e(label)} <input type="${type}" class="field-input" data-it="${k}" value="${e(t[k])}"></label>`;
   const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(l)}</option>`).join("");
   wrap.innerHTML = `

@@ -1,6 +1,5 @@
 // Function Module: Vehicle log (#1108). Picks a vehicle from Equipment, logs service and repairs with the odometer,
 // logs trips, shows totals and flags, prints the service history and downloads trips as CSV. Logic in vehicle-log.js.
-window.vlEsc = function vlEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Puts a vehicle's service history (and that year's trips) into a draft */
 window.draftVehicleHistory = function draftVehicleHistory(vehicleId, { year = "" } = {}) {
@@ -19,7 +18,7 @@ window.downloadVehicleTrips = function downloadVehicleTrips(year = "") {
 };
 
 window.renderVehicleLog = function renderVehicleLog(wrap, state) {
-  const V = VehicleLog, e = vlEsc, list = V.vehicles(caseData), v = list.find(x => x.id === state.pick) || list[0];
+  const V = VehicleLog, e = esc, list = V.vehicles(caseData), v = list.find(x => x.id === state.pick) || list[0];
   if (v) state.pick = v.id;
   const today = new Date().toISOString().slice(0, 10);
   const years = [...new Set(V.trips(caseData).map(t => t.on.slice(0, 4)))].sort().reverse();

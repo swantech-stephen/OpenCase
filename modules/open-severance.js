@@ -1,6 +1,5 @@
 // Function Module: Severance agreement review (#946). The offer and its terms, OWBPA dates for workers 40 and over,
 // what the release could reach from the case's other panels, and drafts. Logic in severance.js.
-window.sevEsc = function sevEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the questions to the employer ("questions") or the counter-proposal ("counter") */
 window.draftSeveranceDoc = function draftSeveranceDoc(which = "questions") {
@@ -14,7 +13,7 @@ window.draftSeveranceDoc = function draftSeveranceDoc(which = "questions") {
 };
 
 window.renderSeverance = function renderSeverance(wrap) {
-  const S = Severance, e = sevEsc, t = S.read(caseData), d = S.dates(caseData), R = S.releaseChecklist(caseData), sug = S.suggestions(caseData);
+  const S = Severance, e = esc, t = S.read(caseData), d = S.dates(caseData), R = S.releaseChecklist(caseData), sug = S.suggestions(caseData);
   const yn = (k, label) => `<label>${e(label)} <select class="field-input" data-sev="${k}"><option value=""${t[k] ? "" : " selected"}>Not sure</option><option value="yes"${t[k] === "yes" ? " selected" : ""}>Yes</option><option value="no"${t[k] === "no" ? " selected" : ""}>No</option></select></label>`;
   const date = (k, label) => `<label>${e(label)} <input type="date" class="field-input" data-sev="${k}" value="${e(t[k])}"></label>`;
   wrap.innerHTML = `

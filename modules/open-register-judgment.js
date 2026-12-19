@@ -1,7 +1,6 @@
 // Function Module: Register a judgment from another court (#727). After winning → Register a judgment elsewhere:
 // which route (federal district or another state), the judgment, the names and addresses, the checklist and dates,
 // then the affidavit and notice (or the federal request). Hands off to Collect a judgment once it's registered.
-window.rjEsc = function rjEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rjOpts = function rjOpts() {
   const ctx = getDocumentContext();
   return { party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
@@ -10,7 +9,7 @@ window.rjOpts = function rjOpts() {
 window.draftRegisterJudgment = function draftRegisterJudgment() {
   const R = RegisterJudgment, v = R.state(caseData), ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = rjOpts();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
-  const head = h => `<p style="text-align: center;"><strong>${rjEsc(v.into || "[COURT WHERE YOU ARE REGISTERING]").toUpperCase()}</strong></p>${chrome.titleBlock(h)}`;
+  const head = h => `<p style="text-align: center;"><strong>${esc(v.into || "[COURT WHERE YOU ARE REGISTERING]").toUpperCase()}</strong></p>${chrome.titleBlock(h)}`;
   const doc = (title, heading, body) => createDraft("motion", title, wrap(`${head(heading)}${body}`));
   let first;
   if (v.route === "federal") first = doc("Request to register judgment in another district", "REQUEST TO REGISTER JUDGMENT FROM ANOTHER DISTRICT", R.federalRequestHtml(caseData, o));
@@ -23,7 +22,7 @@ window.draftRegisterJudgment = function draftRegisterJudgment() {
 };
 
 window.renderRegisterJudgment = function renderRegisterJudgment(wrap) {
-  const R = RegisterJudgment, v = R.state(caseData), d = R.dates(caseData), e = rjEsc;
+  const R = RegisterJudgment, v = R.state(caseData), d = R.dates(caseData), e = esc;
   const inp = (k, label, ph = "") => `<label>${label} <input class="field-input" data-rj="${k}" value="${e(v[k])}" placeholder="${e(ph)}"></label>`;
   const date = (k, label) => `<label>${label} <input type="date" class="field-input" data-rj="${k}" value="${e(v[k])}"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-rj="${k}">${Object.entries(opts).map(([x, t]) => `<option value="${e(x)}"${String(v[k]) === x ? " selected" : ""}>${e(t)}</option>`).join("")}</select></label>`;

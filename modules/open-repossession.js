@@ -1,6 +1,5 @@
 // Function Module: Car repossession (#804). The loan, the repossession, the notice and sale, the deficiency
 // figures and letters. Logic in repossession.js.
-window.rpEsc = function rpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the accounting request (which = "accounting") or the deficiency dispute ("dispute"); returns { title } or { error } */
 window.draftRepoLetter = function draftRepoLetter(which = "accounting") {
@@ -15,7 +14,7 @@ window.draftRepoLetter = function draftRepoLetter(which = "accounting") {
 };
 
 window.renderRepossession = function renderRepossession(wrap) {
-  const R = Repossession, e = rpEsc, r = R.read(caseData), f = R.figures(caseData);
+  const R = Repossession, e = esc, r = R.read(caseData), f = R.figures(caseData);
   const MONEY = new Set(["amountFinanced", "financeCharge", "balanceAtRepo", "repoExpenses", "salePrice", "valuation", "deficiencyClaimed"]);
   const fl = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-rp="${k}" value="${e(MONEY.has(k) ? (r[k] == null ? "" : (r[k] / 100).toFixed(2)) : r[k])}" ${MONEY.has(k) ? 'inputmode="decimal"' : ""} ${attrs}></label>`;
   const d = k => 'type="date"';

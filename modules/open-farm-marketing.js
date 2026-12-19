@@ -1,6 +1,5 @@
 // Function Module: Grain and livestock marketing (#1099). Contracts, deliveries with scale tickets, settlements, storage,
 // what's left to deliver and what's owed; short-payment and grading letters. Logic in farm-marketing.js.
-window.mkEsc = function mkEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the short-payment letter for a contract ("payment") or a grading dispute for a delivery ("grading", opts.delivery) */
 window.draftFarmMarketingDoc = function draftFarmMarketingDoc(id, which = "payment", opts = {}) {
@@ -26,7 +25,7 @@ window.addFarmMarketingDocs = async function addFarmMarketingDocs(files) {
 };
 
 window.renderFarmMarketing = function renderFarmMarketing(wrap, pick) {
-  const M = FarmMarketing, e = mkEsc, t = M.read(caseData), A = M.analysis(caseData), c = t.contracts.find(x => x.id === pick);
+  const M = FarmMarketing, e = esc, t = M.read(caseData), A = M.analysis(caseData), c = t.contracts.find(x => x.id === pick);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const docs = CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(M.TAG));
   let editor = "";

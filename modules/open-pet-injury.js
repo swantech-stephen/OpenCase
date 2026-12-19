@@ -1,6 +1,5 @@
 // Function Module: Pet hurt in someone's care (#972). The pet and provider, a timeline, records, a second opinion,
 // costs, documents (exhibits) and drafts. Logic in pet-injury.js.
-window.vetEsc = function vetEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a records request ("records"), a demand letter ("demand") or a board complaint ("board") */
 window.draftPetInjuryDoc = function draftPetInjuryDoc(which = "records") {
@@ -31,7 +30,7 @@ window.addPetInjuryDocs = async function addPetInjuryDocs(files) {
 };
 
 window.renderPetInjury = function renderPetInjury(wrap) {
-  const P = PetInjury, e = vetEsc, t = P.read(caseData), A = P.analysis(caseData);
+  const P = PetInjury, e = esc, t = P.read(caseData), A = P.analysis(caseData);
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-vet="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const wide = (k, l, ph = "") => `<label class="vet-wide">${l} <textarea class="field-input" rows="2" data-vet="${k}"${ph ? ` placeholder="${e(ph)}"` : ""}>${e(t[k])}</textarea></label>`;

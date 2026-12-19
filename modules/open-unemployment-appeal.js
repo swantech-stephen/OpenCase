@@ -1,6 +1,5 @@
 // Function Module: Unemployment appeal (#799). The claim, the appeal deadline, hearing prep, an appeal letter and a
 // hearing outline. Logic in unemployment-appeal.js.
-window.uaEsc = function uaEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the appeal letter (which = "appeal") or the hearing outline ("outline"); returns { title } or { error } */
 window.draftUnemploymentDoc = function draftUnemploymentDoc(which = "appeal") {
@@ -15,7 +14,7 @@ window.draftUnemploymentDoc = function draftUnemploymentDoc(which = "appeal") {
 };
 
 window.renderUnemploymentAppeal = function renderUnemploymentAppeal(wrap) {
-  const U = UnemploymentAppeal, e = uaEsc, u = U.read(caseData), a = U.appealDue(caseData);
+  const U = UnemploymentAppeal, e = esc, u = U.read(caseData), a = U.appealDue(caseData);
   const f = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-ua="${k}" value="${e(u[k])}" ${attrs}></label>`;
   const opts = (obj, cur, get) => `<option value="">Choose…</option>${Object.entries(obj).map(([k, v]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(get(v))}</option>`).join("")}`;
   const rm = (list, id) => `<button type="button" class="btn btn-small" data-ua-del="${list}:${e(id)}" aria-label="Remove">Remove</button>`;

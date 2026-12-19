@@ -1,6 +1,5 @@
 // Function Module: Reply to their response (#647). Pick their response and our motion, split their response into
 // its points, answer each from the case (or concede it), and draft the reply within the page limit.
-window.rbEsc = function rbEsc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.rbOpenId = null;
 
 /** Their response's text, from a document the case holds */
@@ -41,7 +40,7 @@ window.draftReplyBrief = function draftReplyBrief(id) {
 window.renderReplyBrief = function renderReplyBrief() {
   const box = document.querySelector("#replyBriefBox");
   if (!box) return;
-  const e = rbEsc;
+  const e = esc;
   const r = rbOpenId && ReplyBrief.find(caseData, rbOpenId);
   if (!r) {
     const docs = MotionBuilder.motionChoices(caseData);

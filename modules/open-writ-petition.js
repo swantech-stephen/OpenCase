@@ -1,6 +1,5 @@
 // Function Module: The court won't act (#696). Case → The court won't act: what isn't happening and since when,
 // whether an appeal is possible, the warnings, a request for a ruling, and the mandamus or prohibition petition.
-window.wpEsc = function wpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.wpOpts = function wpOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
@@ -21,14 +20,14 @@ window.draftWrit = function draftWrit(kind) {
 
 window.renderWritPetition = function renderWritPetition(wrap) {
   const W = WritPetition, v = W.state(caseData), o = wpOpts();
-  const date = (k, label) => `<label>${wpEsc(label)} <input type="date" class="field-input" data-wp="${k}" value="${wpEsc(v[k] || "")}"></label>`;
-  const pick = (k, label, opts) => `<label>${wpEsc(label)} <select class="field-input" data-wp="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${wpEsc(d)}</option>`).join("")}</select></label>`;
+  const date = (k, label) => `<label>${esc(label)} <input type="date" class="field-input" data-wp="${k}" value="${esc(v[k] || "")}"></label>`;
+  const pick = (k, label, opts) => `<label>${esc(label)} <select class="field-input" data-wp="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `
     <p class="field-hint">When a court or official won't do something they must, start with a written request. A writ of ${W.kind(v)} is the last step, and is rarely granted.</p>
     <div class="wp-fields">${pick("problem", "What's happening", W.PROBLEMS)}${pick("appeal", "Can you appeal it?", W.APPEAL)}
-      <label class="wp-wide">${v.problem === "noRuling" ? "Which motion" : "What you asked for"} <input class="field-input" data-wp="what" value="${wpEsc(v.what)}" placeholder="${v.problem === "noRuling" ? "e.g. Plaintiff's motion to compel" : "e.g. to file my notice of appeal"}"></label>
+      <label class="wp-wide">${v.problem === "noRuling" ? "Which motion" : "What you asked for"} <input class="field-input" data-wp="what" value="${esc(v.what)}" placeholder="${v.problem === "noRuling" ? "e.g. Plaintiff's motion to compel" : "e.g. to file my notice of appeal"}"></label>
       ${date("pendingSince", v.problem === "noRuling" ? "Motion filed on" : "Asked on")}${date("requestedOn", "Request for a ruling filed on")}</div>
-    ${W.warnings(caseData, o).map(w => `<p class="field-hint wp-warn">${wpEsc(w)}</p>`).join("")}
+    ${W.warnings(caseData, o).map(w => `<p class="field-hint wp-warn">${esc(w)}</p>`).join("")}
     <div class="wp-actions">${v.problem === "noRuling" ? `<button type="button" class="btn${v.requestedOn ? "" : " btn-primary"}" data-wp-draft="request">Draft a request for a ruling</button>` : ""}
       <button type="button" class="btn${v.problem !== "noRuling" || v.requestedOn ? " btn-primary" : ""}" data-wp-draft="petition">Draft the petition</button></div>`;
 };

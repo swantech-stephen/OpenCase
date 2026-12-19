@@ -1,6 +1,5 @@
 // Function Module: Jury duty (#969). The summons, a postponement or excuse request with proof (exhibits), the court's
 // answer, a missed-summons notice, and drafts. Logic in jury-duty.js.
-window.jdyEsc = function jdyEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the postponement or excuse request ("request"), a letter to the employer ("employer") or a missed-summons response ("missed") */
 window.draftJuryDutyDoc = function draftJuryDutyDoc(which = "request") {
@@ -32,7 +31,7 @@ window.addJuryDutyProof = async function addJuryDutyProof(files) {
 };
 
 window.renderJuryDuty = function renderJuryDuty(wrap) {
-  const J = JuryDuty, e = jdyEsc, t = J.read(caseData), R = J.REASONS[t.reason], on = J.serveOn(t);
+  const J = JuryDuty, e = esc, t = J.read(caseData), R = J.REASONS[t.reason], on = J.serveOn(t);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-jdy="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-jdy="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, l, map, blank) => `<label>${l} <select class="field-input" data-jdy="${k}">${blank ? `<option value="">${blank}</option>` : ""}${Object.entries(map).map(([v, x]) => `<option value="${v}"${v === t[k] ? " selected" : ""}>${e(typeof x === "string" ? x : x.label)}</option>`).join("")}</select></label>`;

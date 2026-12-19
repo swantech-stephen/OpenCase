@@ -1,5 +1,4 @@
 // Function Module: Unclaimed property (#936). Where to search, the claims and drafts. Logic in unclaimed-property.js.
-window.uclEsc = function uclEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a claim's cover letter ("cover") or status request ("follow") */
 window.draftUnclaimedPropertyDoc = function draftUnclaimedPropertyDoc(which = "cover", claimId = "") {
@@ -17,7 +16,7 @@ window.draftUnclaimedPropertyDoc = function draftUnclaimedPropertyDoc(which = "c
 };
 
 window.renderUnclaimedProperty = function renderUnclaimedProperty(wrap) {
-  const U = UnclaimedProperty, e = uclEsc, t = U.read(caseData), T = U.totals(caseData);
+  const U = UnclaimedProperty, e = esc, t = U.read(caseData), T = U.totals(caseData);
   const status = { draft: "Not filed", waiting: "Waiting", late: "No word in 90 days", paid: "Paid" };
   const cin = (c, k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-ucl-claim="${e(c.id)}" data-field="${k}" value="${e(type === "num" ? (c[k] ? (c[k] / 100).toFixed(2) : "") : c[k])}"></label>`;
   wrap.innerHTML = `

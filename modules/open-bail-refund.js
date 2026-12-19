@@ -1,6 +1,5 @@
 // Function Module: Get bail money back (#981). The bail, who paid, the case outcome, collateral, requests,
 // documents (exhibits) and drafts. Logic in bail-refund.js.
-window.balEsc = function balEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a refund request to the clerk ("refund"), a collateral demand ("collateral") or an insurance complaint ("complaint") */
 window.draftBailRefundDoc = function draftBailRefundDoc(which = "refund") {
@@ -30,7 +29,7 @@ window.addBailRefundDocs = async function addBailRefundDocs(files) {
 };
 
 window.renderBailRefund = function renderBailRefund(wrap) {
-  const B = BailRefund, e = balEsc, t = B.read(caseData), A = B.analysis(caseData), cash = t.kind === "cash";
+  const B = BailRefund, e = esc, t = B.read(caseData), A = B.analysis(caseData), cash = t.kind === "cash";
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-bal="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-bal="${k}" value="${$(t[k])}"></label>`;

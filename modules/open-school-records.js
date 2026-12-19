@@ -1,6 +1,5 @@
 // Function Module: School records request and correction (FERPA) (#1042). Requests, disputed records, a disclosure
 // without consent, documents (exhibits) and drafts. Logic in school-records.js.
-window.ferEsc = function ferEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a records request ("request"), a request to amend ("amend"), a hearing request ("hearing") or a complaint ("complaint") */
 window.draftSchoolRecordsDoc = function draftSchoolRecordsDoc(which = "request") {
@@ -28,7 +27,7 @@ window.addSchoolRecordsDocs = async function addSchoolRecordsDocs(files) {
 };
 
 window.renderSchoolRecords = function renderSchoolRecords(wrap) {
-  const S = SchoolRecords, e = ferEsc, s = S.read(caseData), A = S.analysis(caseData);
+  const S = SchoolRecords, e = esc, s = S.read(caseData), A = S.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const f = (k, l, type = "text") => `<label class="fer-mini">${l}<input${type === "date" ? ' type="date"' : ""} class="field-input" data-fer-field="${k}" value="${e(s[k])}"></label>`;
   const flag = (on, x) => (on ? ` <em class="fer-near">${x}</em>` : "");

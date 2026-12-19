@@ -1,6 +1,5 @@
 // Function Module: Bed bugs (#1063). The place, the notice, inspections and treatments, bites, belongings thrown away
 // or cleaned, charges, documents (exhibits) and drafts. Logic in bed-bugs.js.
-window.bbEsc = function bbEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a notice demanding treatment ("notice"), a demand for reimbursement ("reimburse") or an agency complaint ("complaint") */
 window.draftBedBugsDoc = function draftBedBugsDoc(which = "notice") {
@@ -30,7 +29,7 @@ window.addBedBugsDocs = async function addBedBugsDocs(files) {
 };
 
 window.renderBedBugs = function renderBedBugs(wrap) {
-  const B = BedBugs, e = bbEsc, t = B.read(caseData), A = B.analysis(caseData), hotel = t.place === "hotel";
+  const B = BedBugs, e = esc, t = B.read(caseData), A = B.analysis(caseData), hotel = t.place === "hotel";
   const $ = c => (c ? (c / 100).toFixed(2) : "");
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-bb="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const amt = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-bb="${k}" value="${$(t[k])}"></label>`;

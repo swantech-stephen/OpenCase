@@ -1,6 +1,5 @@
 // Function Module: Nursing home or assisted living (#846). The resident and facility, incidents, records, reports
 // and a discharge notice and its appeal, with drafts. Logic in nursing-home.js.
-window.nhEsc = function nhEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the records request ("records"), a complaint to the administrator ("incident"), the state survey agency outline ("survey") or a discharge appeal ("appeal") */
 window.draftNursingHomeDoc = function draftNursingHomeDoc(which = "incident") {
@@ -17,7 +16,7 @@ window.draftNursingHomeDoc = function draftNursingHomeDoc(which = "incident") {
 };
 
 window.renderNursingHome = function renderNursingHome(wrap) {
-  const N = NursingHome, e = nhEsc, t = N.read(caseData), d = N.dates(caseData);
+  const N = NursingHome, e = esc, t = N.read(caseData), d = N.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "number" ? ' type="number" min="0"' : ""} class="field-input" data-nh="${k}" value="${e(t[k] || "")}"></label>`;
   wrap.innerHTML = `
     <div class="nh-grid">

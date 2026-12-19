@@ -1,7 +1,6 @@
 // Function Module: Protective order for stalking or family violence (#715). Case → Protection from abuse or stalking:
 // safety resources up top, the kind of order and relationship, incidents picked from the incident journal, the relief
 // wanted, the ex parte order, hearing and service dates, and the drafted petition.
-window.cpEsc = function cpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.cpOpts = function cpOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), petitioner: ctx.activeRole || "Petitioner",
@@ -19,7 +18,7 @@ window.draftProtectionPetition = function draftProtectionPetition() {
 };
 
 window.renderCivilProtection = function renderCivilProtection(wrap) {
-  const C = CivilProtection, v = C.state(caseData), o = cpOpts(), e = cpEsc;
+  const C = CivilProtection, v = C.state(caseData), o = cpOpts(), e = esc;
   const journal = (Array.isArray(caseData.journal) ? caseData.journal : []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const date = (k, label) => `<label>${label} <input type="date" class="field-input" data-cp="${k}" value="${e(v[k])}"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-cp="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${e(d)}</option>`).join("")}</select></label>`;

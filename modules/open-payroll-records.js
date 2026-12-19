@@ -1,6 +1,5 @@
 // Function Module: Employee hours and pay records (#1100). Workers, daily hours, pay periods, what's flagged, and one
 // worker's printable record. Logic in payroll-records.js.
-window.prEsc = function prEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Puts one worker's hours and pay record into a draft for printing */
 window.draftPayrollRecord = function draftPayrollRecord(workerId, opts = {}) {
@@ -22,7 +21,7 @@ window.addPayrollDocs = async function addPayrollDocs(files) {
 };
 
 window.renderPayrollRecords = function renderPayrollRecords(wrap, pick) {
-  const P = PayrollRecords, e = prEsc, t = P.read(caseData), A = P.analysis(caseData), w = t.workers.find(x => x.id === pick);
+  const P = PayrollRecords, e = esc, t = P.read(caseData), A = P.analysis(caseData), w = t.workers.find(x => x.id === pick);
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(l)}</option>`).join("");
   const docs = CaseDocs.exhibits(caseData).filter(ex => (ex.tags || []).includes(P.TAG));
   let editor = "";

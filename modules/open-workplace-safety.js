@@ -1,6 +1,5 @@
 // Function Module: Workplace safety complaint (OSHA) and retaliation (#1040). The employer, hazards, reports,
 // retaliation, documents (exhibits) and drafts. Logic in workplace-safety.js.
-window.oshEsc = function oshEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an OSHA safety complaint ("complaint"), an 11(c) retaliation worksheet ("retaliation") or a hazard letter ("employer") */
 window.draftWorkplaceSafetyDoc = function draftWorkplaceSafetyDoc(which = "complaint") {
@@ -28,7 +27,7 @@ window.addWorkplaceSafetyDocs = async function addWorkplaceSafetyDocs(files) {
 };
 
 window.renderWorkplaceSafety = function renderWorkplaceSafety(wrap) {
-  const W = WorkplaceSafety, e = oshEsc, w = W.read(caseData), A = W.analysis(caseData);
+  const W = WorkplaceSafety, e = esc, w = W.read(caseData), A = W.analysis(caseData);
   const f = (k, l, type = "text") => `<label class="osh-mini">${l}<input${type === "date" ? ' type="date"' : ""} class="field-input" data-osh-field="${k}" value="${e(w[k])}"></label>`;
   const c = (k, l) => `<label class="osh-check"><input type="checkbox" data-osh-field="${k}"${w[k] ? " checked" : ""}> ${l}</label>`;
   const flag = (on, x) => (on ? ` <em class="osh-near">${x}</em>` : "");

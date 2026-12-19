@@ -1,6 +1,5 @@
 // Function Module: Bank froze or closed my account (#924). The account, the cause, payments that bounced, where to
 // complain, and drafts. Logic in bank-freeze.js.
-window.bfzEsc = function bfzEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the demand to release the money ("release") or the regulator complaint summary ("complaint") */
 window.draftBankFreezeDoc = function draftBankFreezeDoc(which = "release") {
@@ -15,7 +14,7 @@ window.draftBankFreezeDoc = function draftBankFreezeDoc(which = "release") {
 };
 
 window.renderBankFreeze = function renderBankFreeze(wrap) {
-  const B = BankFreeze, e = bfzEsc, t = B.read(caseData), T = B.totals(caseData), R = B.regulators(caseData);
+  const B = BankFreeze, e = esc, t = B.read(caseData), T = B.totals(caseData), R = B.regulators(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-bfz="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k])}"></label>`;
   const sel = (k, label, list) => `<label>${label} <select class="field-input" data-bfz="${k}">${Object.entries(list).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `

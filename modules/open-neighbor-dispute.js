@@ -1,7 +1,6 @@
 // Function Module: Neighbor dispute (#829). The problem, the neighbor, an incident log, damage with estimates, points
 // to check, the time limit, and drafts of a first letter, a demand, a mediation request and a small claims outline.
 // Logic in neighbor-dispute.js.
-window.ndEsc = function ndEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the first letter ("letter"), a demand ("demand"), a mediation request ("mediation") or the small claims outline ("court") */
 window.draftNeighborDoc = function draftNeighborDoc(which = "letter") {
@@ -19,7 +18,7 @@ window.draftNeighborDoc = function draftNeighborDoc(which = "letter") {
 };
 
 window.renderNeighborDispute = function renderNeighborDispute(wrap) {
-  const N = NeighborDispute, e = ndEsc, t = N.read(caseData), d = N.dates(caseData), sum = N.total(caseData);
+  const N = NeighborDispute, e = esc, t = N.read(caseData), d = N.dates(caseData), sum = N.total(caseData);
   const inp = (k, label, type = "text", cls = "") => `<label${cls ? ` class="${cls}"` : ""}>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-nd="${k}" value="${e(t[k])}"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-nd="${k}"><option value="">—</option>${Object.entries(opts).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const row = (list, x, text) => `<li class="nd-item"><span>${text}</span><button type="button" class="btn btn-small" data-nd-del="${list}:${e(x.id)}">Remove</button></li>`;

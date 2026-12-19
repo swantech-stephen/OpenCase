@@ -1,6 +1,5 @@
 // Function Module: On probation (#1062). The case and term, conditions with progress, check-ins, violation notices,
 // documents (exhibits) and drafts. Logic in probation.js.
-window.probEsc = function probEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a compliance summary ("summary"), a letter to the officer ("officer") or an early termination outline ("early") */
 window.draftProbationDoc = function draftProbationDoc(which = "summary") {
@@ -29,7 +28,7 @@ window.addProbationDocs = async function addProbationDocs(files) {
 };
 
 window.renderProbation = function renderProbation(wrap) {
-  const P = Probation, e = probEsc, t = P.read(caseData), A = P.analysis(caseData);
+  const P = Probation, e = esc, t = P.read(caseData), A = P.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-prob="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-prob="${k}" value="${e(t[k])}"></label>`;
   const n = (k, l) => `<label>${l} <input class="field-input" inputmode="numeric" data-prob="${k}" value="${t[k] || ""}"></label>`;

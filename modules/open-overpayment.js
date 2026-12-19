@@ -1,6 +1,5 @@
 // Function Module: Benefit overpayment (#828). The notice, the fault checklist and a monthly budget, the deadlines,
 // and drafts of an appeal, a waiver request outline and a lower repayment rate request. Logic in overpayment.js.
-window.ovpEsc = function ovpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the appeal ("appeal"), the waiver outline ("waiver") or the lower-rate request ("rate") */
 window.draftOverpaymentDoc = function draftOverpaymentDoc(which = "waiver") {
@@ -17,7 +16,7 @@ window.draftOverpaymentDoc = function draftOverpaymentDoc(which = "waiver") {
 };
 
 window.renderOverpayment = function renderOverpayment(wrap) {
-  const O = Overpayment, e = ovpEsc, t = O.read(caseData), d = O.dates(caseData), b = O.budget(caseData);
+  const O = Overpayment, e = esc, t = O.read(caseData), d = O.dates(caseData), b = O.budget(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-ovp="${k}" value="${e(t[k])}"></label>`;
   const dollars = (k, label) => `<label>${label} <input class="field-input" data-ovp="${k}" value="${t[k] ? (t[k] / 100).toFixed(2) : ""}" inputmode="decimal"></label>`;
   const sel = (k, label, opts, cls = "") => `<label${cls ? ` class="${cls}"` : ""}>${label} <select class="field-input" data-ovp="${k}"><option value="">—</option>${Object.entries(opts).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

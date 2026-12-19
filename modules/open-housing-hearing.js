@@ -1,6 +1,5 @@
 // Function Module: Housing voucher or public housing termination hearing (#1038). The notice, hearing dates, VAWA and
 // disability facts, points for the hearing, documents (exhibits) and drafts. Logic in housing-hearing.js.
-window.phhEsc = function phhEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a hearing request ("request"), a file review request ("file") or a hearing statement ("statement") */
 window.draftHousingHearingDoc = function draftHousingHearingDoc(which = "request") {
@@ -28,7 +27,7 @@ window.addHousingHearingDocs = async function addHousingHearingDocs(files) {
 };
 
 window.renderHousingHearing = function renderHousingHearing(wrap) {
-  const H = HousingHearing, e = phhEsc, h = H.read(caseData), A = H.analysis(caseData);
+  const H = HousingHearing, e = esc, h = H.read(caseData), A = H.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(x)}</option>`).join("");
   const f = (k, l, type = "text") => `<label class="phh-mini">${l}<input${type === "date" ? ' type="date"' : ""}${type === "num" ? ' inputmode="numeric"' : ""} class="field-input" data-phh-field="${k}" value="${e(k === "requestDays" ? h.requestDays || "" : h[k])}"></label>`;
   const s = (k, l, map) => `<label class="phh-mini">${l}<select class="field-input" data-phh-field="${k}">${opts(map, h[k])}</select></label>`;

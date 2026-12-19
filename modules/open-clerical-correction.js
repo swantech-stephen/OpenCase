@@ -1,7 +1,6 @@
 // Function Module: Fix a clerical mistake in a judgment or order (#752). After a ruling → Fix a typo in an order:
 // pick the order, list each mistake with what it should say and where the record shows it, and draft the motion and
 // a proposed corrected order.
-window.kcEsc = function kcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.kcOpts = function kcOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 
 window.draftClericalCorrection = function draftClericalCorrection(which = "motion") {
@@ -18,7 +17,7 @@ window.draftClericalCorrection = function draftClericalCorrection(which = "motio
 };
 
 window.renderClericalCorrection = function renderClericalCorrection(wrap) {
-  const K = ClericalCorrection, e = kcEsc, o = kcOpts(), st = K.state(caseData), rv = K.review(caseData);
+  const K = ClericalCorrection, e = esc, o = kcOpts(), st = K.state(caseData), rv = K.review(caseData);
   const rulings = (Array.isArray(caseData.rulings) ? caseData.rulings : []).filter(r => r && r.id);
   wrap.innerHTML = `
     <p class="field-hint">A typo in an order or judgment (a wrong name, amount, date or case number) can be fixed at any time if the record shows what the court actually decided (${e(K.rule(o.law))}).</p>

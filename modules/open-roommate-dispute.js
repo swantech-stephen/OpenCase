@@ -1,6 +1,5 @@
 // Function Module: Roommate or co-tenant dispute (#1010). The place, roommates and shares, shared costs, payments
 // between roommates, the deposit, balances, documents (exhibits) and drafts. Logic in roommate-dispute.js.
-window.rmdEsc = function rmdEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a demand to a roommate ("demand", to: P1), a roommate agreement ("agreement") or a notice to the landlord ("landlord", person: P1) */
 window.draftRoommateDisputeDoc = function draftRoommateDisputeDoc(which = "demand", opts = {}) {
@@ -32,7 +31,7 @@ window.addRoommateDisputeDocs = async function addRoommateDisputeDocs(files) {
 };
 
 window.renderRoommateDispute = function renderRoommateDispute(wrap) {
-  const R = RoommateDispute, e = rmdEsc, t = R.read(caseData), A = R.analysis(caseData), N = id => e(R.nameOf(caseData, id));
+  const R = RoommateDispute, e = esc, t = R.read(caseData), A = R.analysis(caseData), N = id => e(R.nameOf(caseData, id));
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-rmd="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const cash = (k, l) => `<label>${l} <input class="field-input" inputmode="decimal" data-rmd="${k}" value="${t[k] ? (t[k] / 100).toFixed(2) : ""}"></label>`;
   const who = (cur, blank = "") => `${blank ? `<option value="">${e(blank)}</option>` : ""}<option value="me"${cur === "me" ? " selected" : ""}>${e(t.myName || "You")}</option>${t.people.map(x => `<option value="${e(x.id)}"${x.id === cur ? " selected" : ""}>${e(x.name)}</option>`).join("")}`;

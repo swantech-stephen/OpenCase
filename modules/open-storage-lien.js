@@ -1,6 +1,5 @@
 // Function Module: Storage unit lien sale (#914). The facility, the unit, the sale date, the notices, the charges and
 // drafts. Logic in storage-lien.js.
-window.stgEsc = function stgEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the dispute ("dispute"), the request to postpone ("postpone") or the request for personal papers ("papers") */
 window.draftStorageLienDoc = function draftStorageLienDoc(which = "dispute") {
@@ -16,7 +15,7 @@ window.draftStorageLienDoc = function draftStorageLienDoc(which = "dispute") {
 };
 
 window.renderStorageLien = function renderStorageLien(wrap) {
-  const S = StorageLien, e = stgEsc, t = S.read(caseData), s = S.totals(caseData), d = S.dates(caseData);
+  const S = StorageLien, e = esc, t = S.read(caseData), s = S.totals(caseData), d = S.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-stg="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k])}"></label>`;
   wrap.innerHTML = `
     <h4 class="stg-first">The unit</h4>

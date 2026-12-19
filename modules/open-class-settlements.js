@@ -1,6 +1,5 @@
 // Function Module: Class action settlements (#901). Each settlement with its deadlines, the choice and what it means,
 // and drafts of an opt-out and an objection. Logic in class-settlements.js.
-window.clsEsc = function clsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an opt-out ("optout") or an objection ("objection") for one settlement */
 window.draftClassSettlementDoc = function draftClassSettlementDoc(sid, which = "optout", opts = {}) {
@@ -16,7 +15,7 @@ window.draftClassSettlementDoc = function draftClassSettlementDoc(sid, which = "
 };
 
 window.renderClassSettlements = function renderClassSettlements(wrap) {
-  const C = ClassSettlements, e = clsEsc, items = C.list(caseData);
+  const C = ClassSettlements, e = esc, items = C.list(caseData);
   const f = (x, k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-cls-edit="${e(x.id)}" data-field="${k}" value="${e(x[k])}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint cls-first">Add each settlement notice you got. Pick what you'll do; the deadlines for that choice go in Deadlines.</p>

@@ -1,6 +1,5 @@
 // Function Module: Police misconduct (#870). The incident, the officers, injuries, video, the steps taken, dates and
 // drafts. Logic in police-misconduct.js.
-window.pmcEsc = function pmcEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the complaint ("complaint"), the records request ("records") or the preservation demand ("preserve") */
 window.draftPoliceMisconductDoc = function draftPoliceMisconductDoc(which = "complaint") {
@@ -16,7 +15,7 @@ window.draftPoliceMisconductDoc = function draftPoliceMisconductDoc(which = "com
 };
 
 window.renderPoliceMisconduct = function renderPoliceMisconduct(wrap) {
-  const P = PoliceMisconduct, e = pmcEsc, t = P.read(caseData), d = P.dates(caseData), pr = P.period(caseData);
+  const P = PoliceMisconduct, e = esc, t = P.read(caseData), d = P.dates(caseData), pr = P.period(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "number" ? ' type="number" min="0" max="10" step="0.5"' : ""} class="field-input" data-pmc="${k}" value="${e(k === "piYears" ? (t.piYears || "") : t[k])}"></label>`;
   const sel = (k, label, map) => `<label>${label} <select class="field-input" data-pmc="${k}"><option value="">—</option>${Object.entries(map).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const chk = (k, label) => `<label class="pmc-check"><input type="checkbox" data-pmc="${k}"${t[k] ? " checked" : ""}> ${e(label)}</label>`;

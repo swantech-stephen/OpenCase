@@ -1,7 +1,6 @@
 // Function Module: Customer chargebacks (#1088). Each dispute a customer opened against the business: reason,
 // respond-by date, delivery and refund facts, exhibits picked as evidence (with suggestions), and the response.
 // Logic in merchant-chargeback.js.
-window.cbEsc = function cbEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Case exhibits as { uid, title, tags } for evidence suggestions */
 window.chargebackExhibits = function chargebackExhibits() {
@@ -32,7 +31,7 @@ window.addChargebackDocs = async function addChargebackDocs(id, files) {
 };
 
 window.renderMerchantChargeback = function renderMerchantChargeback(wrap, pick) {
-  const M = MerchantChargeback, e = cbEsc, t = M.read(caseData), A = M.analysis(caseData), x = t.disputes.find(d => d.id === pick);
+  const M = MerchantChargeback, e = esc, t = M.read(caseData), A = M.analysis(caseData), x = t.disputes.find(d => d.id === pick);
   const opts = (map, v, lab = y => y) => Object.entries(map).map(([k, y]) => `<option value="${k}"${k === v ? " selected" : ""}>${e(lab(y))}</option>`).join("");
   const f = (k, l, type = "text", ph = "") => `<label>${l} <input ${type === "date" ? 'type="date"' : type === "money" ? 'inputmode="decimal"' : ""} class="field-input" data-cbf="${k}" value="${e(type === "money" ? (x[k] ? (x[k] / 100).toFixed(2) : "") : x[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   let editor = "";

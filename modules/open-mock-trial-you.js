@@ -149,8 +149,8 @@ window.mtYouTurnHtml = function mtYouTurnHtml(t) {
   if (!turn) return "";
   if (turn.kind === "strikes") {
     const rows = t.panel.map(j => `<li class="mt-strike-row">
-        <label class="mt-check"><input type="checkbox" name="mtStrike" value="${mtEsc(j.id)}" ${busy}> <span><strong>${mtEsc(j.name)}</strong>, ${mtEsc(j.age)}, ${mtEsc(j.occupation || "")}</span></label>
-        <input id="mtStrikeWhy-${mtEsc(j.id)}" class="field-input" placeholder="Why (life experience or attitudes, never race, sex, religion or national origin)" aria-label="Why strike ${mtEsc(j.name)}" ${busy}>
+        <label class="mt-check"><input type="checkbox" name="mtStrike" value="${esc(j.id)}" ${busy}> <span><strong>${esc(j.name)}</strong>, ${esc(j.age)}, ${esc(j.occupation || "")}</span></label>
+        <input id="mtStrikeWhy-${esc(j.id)}" class="field-input" placeholder="Why (life experience or attitudes, never race, sex, religion or national origin)" aria-label="Why strike ${esc(j.name)}" ${busy}>
       </li>`).join("");
     return `<div class="mt-turn"><h3>Your turn: jury selection</h3>
       <p>Strike up to ${MockTrial.STRIKES} jurors you think would be least fair to your client. The first ${t.full.size} left are seated. The jury pool is on the left, with each person's attitudes.</p>
@@ -167,14 +167,14 @@ window.mtYouTurnHtml = function mtYouTurnHtml(t) {
   }
   if (turn.kind === "ask") {
     const exhibits = CaseDocs.exhibits(caseData).filter(ex => MockTrial.offerable(t, ex));
-    return `<div class="mt-turn"><h3>Your turn: ${turn.direct ? "direct" : "cross"}-examination of ${mtEsc(t.witness ? t.witness.name : "the witness")}</h3>
+    return `<div class="mt-turn"><h3>Your turn: ${turn.direct ? "direct" : "cross"}-examination of ${esc(t.witness ? t.witness.name : "the witness")}</h3>
       <p class="muted">${turn.direct ? "Your witness: open questions (who, what, when, why), no leading. Lay the foundation before you offer an exhibit." : "Their witness: short leading questions, one fact each. Don't ask a question you don't know the answer to."}</p>
       <div class="mt-row">
         <input id="mtYouQuestion" class="field-input" placeholder="Your question to the witness" aria-label="Your question to the witness" ${busy} onkeydown="if (event.key === 'Enter') { event.preventDefault(); mockTrialYouAsk(); }">
         <button type="button" class="btn btn-primary" onclick="mockTrialYouAsk()" ${busy}>Ask</button>
       </div>
       ${exhibits.length ? `<div class="mt-row mt-offer">
-        <label>Offer <select id="mtYouExhibit" class="field-input" ${busy}>${exhibits.map(ex => `<option value="${mtEsc(ex.id)}">${mtEsc(ex.id)}: ${mtEsc(String(ex.userDescription || ex.description || ex.name || "").slice(0, 60))}${(ex.pages || []).length > 1 ? ` (${ex.pages.length} pages)` : ""}</option>`).join("")}</select></label>
+        <label>Offer <select id="mtYouExhibit" class="field-input" ${busy}>${exhibits.map(ex => `<option value="${esc(ex.id)}">${esc(ex.id)}: ${esc(String(ex.userDescription || ex.description || ex.name || "").slice(0, 60))}${(ex.pages || []).length > 1 ? ` (${ex.pages.length} pages)` : ""}</option>`).join("")}</select></label>
         <label>Pages <input id="mtYouExhibitPages" class="field-input mt-pages" placeholder="all" aria-label="Pages to offer, for example 3-7, 9 (blank for the whole exhibit)" title="For example 3-7, 9. Leave blank to offer the whole exhibit." ${busy}></label>
         <button type="button" class="btn-action" onclick="mockTrialYouOffer()" ${busy}>Offer into evidence</button>
       </div>` : ""}
@@ -183,11 +183,11 @@ window.mtYouTurnHtml = function mtYouTurnHtml(t) {
   if (turn.kind === "their") {
     const last = t.transcript[t.transcript.length - 1];
     const canObject = last && last.role === "witness" && !last.stricken;
-    return `<div class="mt-turn"><h3>${mtEsc(mtThem())}: ${turn.direct ? "direct" : "cross"}-examination of ${mtEsc(t.witness ? t.witness.name : "the witness")}</h3>
+    return `<div class="mt-turn"><h3>${esc(mtThem())}: ${turn.direct ? "direct" : "cross"}-examination of ${esc(t.witness ? t.witness.name : "the witness")}</h3>
       <p class="muted">Listen for a question you should object to: ${turn.direct ? "leading their own witness, " : ""}hearsay, speculation, assumes facts not in evidence, argumentative. Object right after it; if sustained, the answer is struck.</p>
       <div class="mt-row">
         <button type="button" class="btn btn-primary" onclick="mockTrialYouNext()" ${busy}>Next question</button>
-        <label>Objection <select id="mtYouGround" class="field-input" ${busy || !canObject ? "disabled" : ""}>${MockTrial.GROUNDS.map(g => `<option>${mtEsc(g)}</option>`).join("")}</select></label>
+        <label>Objection <select id="mtYouGround" class="field-input" ${busy || !canObject ? "disabled" : ""}>${MockTrial.GROUNDS.map(g => `<option>${esc(g)}</option>`).join("")}</select></label>
         <button type="button" class="btn-action" onclick="mockTrialYouObject()" ${busy || !canObject ? "disabled" : ""}>Object</button>
       </div></div>`;
   }

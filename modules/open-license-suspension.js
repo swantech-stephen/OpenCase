@@ -1,6 +1,5 @@
 // Function Module: Driver's license suspension (#988). The notice, reason, hearing request and outcome, length,
 // reinstatement checklist, documents (exhibits) and drafts. Logic in license-suspension.js.
-window.dlsEsc = function dlsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a hearing request ("hearing"), a records request ("records") or a hardship license letter ("hardship") */
 window.draftLicenseSuspensionDoc = function draftLicenseSuspensionDoc(which = "hearing") {
@@ -30,7 +29,7 @@ window.addLicenseSuspensionDocs = async function addLicenseSuspensionDocs(files)
 };
 
 window.renderLicenseSuspension = function renderLicenseSuspension(wrap) {
-  const L = LicenseSuspension, e = dlsEsc, t = L.read(caseData), A = L.analysis(caseData);
+  const L = LicenseSuspension, e = esc, t = L.read(caseData), A = L.analysis(caseData);
   const txt = (k, l, ph = "") => `<label>${l} <input class="field-input" data-dls="${k}" value="${e(t[k])}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const num = (k, l, ph = "") => `<label>${l} <input class="field-input" inputmode="numeric" data-dls="${k}" value="${t[k] || ""}"${ph ? ` placeholder="${e(ph)}"` : ""}></label>`;
   const d = (k, l) => `<label>${l} <input type="date" class="field-input" data-dls="${k}" value="${e(t[k])}"></label>`;

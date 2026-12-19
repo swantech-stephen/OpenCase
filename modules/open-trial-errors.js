@@ -1,12 +1,11 @@
 // Function Module: Gather the trial errors (#741). Trial → Trial errors for a new trial or appeal: every candidate error
 // from the trial tools with whether it looks preserved; pick the ones to raise, say why each mattered, and send them to
 // a motion for new trial or copy the list for the appeal.
-window.teEsc = function teEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.teOpts = function teOpts() { return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US") }; };
 window.teJudgmentOn = function teJudgmentOn() { return (caseData.matterOfLaw && caseData.matterOfLaw.judgmentOn) || (caseData.judgment && caseData.judgment.enteredOn) || ""; };
 
 window.renderTrialErrors = function renderTrialErrors(wrap) {
-  const T = TrialErrors, e = teEsc, o = teOpts(), rows = T.list(caseData, o), c = T.counts(caseData, o);
+  const T = TrialErrors, e = esc, o = teOpts(), rows = T.list(caseData, o), c = T.counts(caseData, o);
   wrap.innerHTML = `
     <p class="field-hint">Errors from the trial tools, in one list. Pick the ones to raise, say why each changed the outcome, and send them to a motion for new trial or copy them for the appeal.</p>
     <p class="te-sum">${c.total} found · ${c.preserved} look preserved · ${c.picked} picked</p>

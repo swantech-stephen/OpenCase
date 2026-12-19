@@ -1,6 +1,5 @@
 // Function Module: Disability appeal (#813). Decisions and appeal deadlines, medical sources, the hearing and drafts.
 // Logic in disability-appeal.js.
-window.daEsc = function daEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts a records request (which = "records", target = source id), the evidence letter ("evidence") or the hearing
  *  outline ("outline"); returns { title } or { error } */
@@ -23,7 +22,7 @@ window.draftDisabilityDoc = function draftDisabilityDoc(which, target) {
 };
 
 window.renderDisabilityAppeal = function renderDisabilityAppeal(wrap) {
-  const D = DisabilityAppeal, e = daEsc, t = D.read(caseData), ap = D.appeals(caseData), ev = D.evidenceDue(caseData);
+  const D = DisabilityAppeal, e = esc, t = D.read(caseData), ap = D.appeals(caseData), ev = D.evidenceDue(caseData);
   const opts = (map, cur, f = x => x) => Object.entries(map).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${e(f(l))}</option>`).join("");
   const fl = (k, label, type = "text") => `<label>${e(label)} <input type="${type}" class="field-input" data-da="${k}" value="${e(t[k])}"></label>`;
   const ta = (k, label, ph) => `<label class="da-wide">${e(label)} <textarea class="field-input" rows="2" data-da="${k}" placeholder="${e(ph)}">${e(t[k])}</textarea></label>`;

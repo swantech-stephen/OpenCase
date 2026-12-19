@@ -3,7 +3,7 @@
 // trial number. Original PDFs are stamped as they are; other exhibits become a PDF of their pages. Logic is in
 // exhibit-stickers.js; the PDF tools are the production export's.
 
-const esEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Prints the sticker sheet. opts: { sheet: "5160" | "5163" | "5167", each, skip } */
 window.printExhibitStickers = function printExhibitStickers(opts = {}) {
@@ -75,19 +75,19 @@ window.openExhibitStickers = async function openExhibitStickers() {
     return;
   }
   content.innerHTML = `
-    <p class="es-intro">Courts expect each exhibit marked with its trial number before trial. Print stickers for ${list.length} trial exhibit${list.length === 1 ? "" : "s"} (${esEsc(list.map(t => t.label).join(", "))}), or download each exhibit with its sticker stamped on the first page.${caseData.caseInfo?.caseNumber ? "" : " Add the case number in the case details so it prints too."}</p>
+    <p class="es-intro">Courts expect each exhibit marked with its trial number before trial. Print stickers for ${list.length} trial exhibit${list.length === 1 ? "" : "s"} (${esc(list.map(t => t.label).join(", "))}), or download each exhibit with its sticker stamped on the first page.${caseData.caseInfo?.caseNumber ? "" : " Add the case number in the case details so it prints too."}</p>
     <fieldset class="es-group"><legend>Stickers</legend>
-      <label>Label sheet <select class="field-input" data-es-sheet>${Object.entries(ExhibitStickers.SHEETS).map(([id, s]) => `<option value="${id}">${esEsc(s.name)}</option>`).join("")}</select></label>
+      <label>Label sheet <select class="field-input" data-es-sheet>${Object.entries(ExhibitStickers.SHEETS).map(([id, s]) => `<option value="${id}">${esc(s.name)}</option>`).join("")}</select></label>
       <label>Stickers per exhibit <input type="number" class="field-input" data-es-each min="1" max="${ExhibitStickers.MAX_EACH}" value="1"></label>
       <label>Labels already used on the sheet <input type="number" class="field-input" data-es-skip min="0" value="0"></label>
       <p class="muted">Print at 100% (actual size), not "fit to page". Try a plain sheet first and hold it over the labels.</p>
       <button type="button" class="btn btn-primary" data-es-print>Print stickers</button>
     </fieldset>
     <fieldset class="es-group"><legend>Stamped copies</legend>
-      <label class="es-check"><input type="checkbox" data-es-pages> Number every page (${esEsc(list[0].label)}-0001, ${esEsc(list[0].label)}-0002 …)</label>
+      <label class="es-check"><input type="checkbox" data-es-pages> Number every page (${esc(list[0].label)}-0001, ${esc(list[0].label)}-0002 …)</label>
       <button type="button" class="btn" data-es-download>Download stamped copies</button>
     </fieldset>
-    <div class="es-preview" aria-label="Sticker preview">${ExhibitStickers.stickers(caseData).slice(0, 3).map(k => `<div class="es-chip"><span>${esEsc(k.heading)}</span><strong>${esEsc(k.number)}</strong>${k.caseNo ? `<span>Case No. ${esEsc(k.caseNo)}</span>` : ""}</div>`).join("")}</div>`;
+    <div class="es-preview" aria-label="Sticker preview">${ExhibitStickers.stickers(caseData).slice(0, 3).map(k => `<div class="es-chip"><span>${esc(k.heading)}</span><strong>${esc(k.number)}</strong>${k.caseNo ? `<span>Case No. ${esc(k.caseNo)}</span>` : ""}</div>`).join("")}</div>`;
   const opts = () => ({ sheet: content.querySelector("[data-es-sheet]").value, each: Number(content.querySelector("[data-es-each]").value), skip: Number(content.querySelector("[data-es-skip]").value) });
   content.addEventListener("click", e => {
     if (e.target.closest("[data-es-print]")) printExhibitStickers(opts());

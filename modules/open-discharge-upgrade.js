@@ -1,6 +1,5 @@
 // Function Module: Military discharge upgrade (#1037). Service, conditions, records, applications, documents (exhibits)
 // and drafts. Logic in discharge-upgrade.js.
-window.dsuEsc = function dsuEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts an SF-180 records request ("records"), a personal statement outline ("statement") or an application cover letter ("application") */
 window.draftDischargeDoc = function draftDischargeDoc(which = "application") {
@@ -28,7 +27,7 @@ window.addDischargeDocs = async function addDischargeDocs(files) {
 };
 
 window.renderDischargeUpgrade = function renderDischargeUpgrade(wrap) {
-  const D = DischargeUpgrade, e = dsuEsc, t = D.read(caseData), A = D.analysis(caseData);
+  const D = DischargeUpgrade, e = esc, t = D.read(caseData), A = D.analysis(caseData);
   const opts = (map, cur) => Object.entries(map).map(([v, x]) => `<option value="${v}"${v === cur ? " selected" : ""}>${e(typeof x === "string" ? x : x.label)}</option>`).join("");
   const f = (k, l, type = "text") => `<label class="dsu-mini">${l}<input${type === "date" ? ' type="date"' : ""} class="field-input" data-dsu-field="${k}" value="${e(t[k])}"></label>`;
   const group = (k, map) => Object.entries(map).map(([c, l]) => `<label class="dsu-check"><input type="checkbox" data-dsu-group="${k}" data-dsu-key="${c}"${t[k][c] ? " checked" : ""}> ${e(l)}</label>`).join("");

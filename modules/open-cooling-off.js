@@ -1,6 +1,5 @@
 // Function Module: Cancel in the cooling-off period (#929). What was bought, when, the deadline to cancel, the
 // refund and drafts. Logic in cooling-off.js.
-window.cofEsc = function cofEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the cancellation notice ("notice") or the refund demand ("refund") */
 window.draftCoolingOffDoc = function draftCoolingOffDoc(which = "notice") {
@@ -15,7 +14,7 @@ window.draftCoolingOffDoc = function draftCoolingOffDoc(which = "notice") {
 };
 
 window.renderCoolingOff = function renderCoolingOff(wrap) {
-  const C = CoolingOff, e = cofEsc, t = C.read(caseData), R = C.rule(caseData), D = C.dates(caseData);
+  const C = CoolingOff, e = esc, t = C.read(caseData), R = C.rule(caseData), D = C.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : type === "num" ? ' inputmode="decimal"' : ""} class="field-input" data-cof="${k}" value="${e(type === "num" ? (t[k] ? (t[k] / 100).toFixed(2) : "") : t[k] || "")}"></label>`;
   const sel = (k, label, list, blank) => `<label>${label} <select class="field-input" data-cof="${k}">${blank ? `<option value="">${e(blank)}</option>` : ""}${Object.entries(list).map(([v, l]) => `<option value="${v}"${t[k] === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
   const form = `<label>Did they give me a cancellation form? <select class="field-input" data-cof="gotForm"><option value=""${t.gotForm === null ? " selected" : ""}>Not sure</option><option value="true"${t.gotForm === true ? " selected" : ""}>Yes</option><option value="false"${t.gotForm === false ? " selected" : ""}>No</option></select></label>`;

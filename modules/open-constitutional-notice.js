@@ -1,6 +1,5 @@
 // Function Module: Challenging a law (#699). Case → Challenging a law: drafts that attack a statute, the statute and
 // challenge, notice and service on the attorney general, certification, and the drafted notice.
-window.cnEsc = function cnEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 window.cnOpts = function cnOpts() {
   const ctx = getDocumentContext();
   return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
@@ -19,19 +18,19 @@ window.draftConstitutionalNotice = function draftConstitutionalNotice() {
 
 window.renderConstitutionalNotice = function renderConstitutionalNotice(wrap) {
   const C = ConstitutionalNotice, v = C.state(caseData), found = C.detect(caseData);
-  const date = (k, label) => `<label>${cnEsc(label)} <input type="date" class="field-input" data-cn="${k}" value="${cnEsc(v[k] || "")}"></label>`;
-  const pick = (k, label, opts) => `<label>${cnEsc(label)} <select class="field-input" data-cn="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${cnEsc(d)}</option>`).join("")}</select></label>`;
+  const date = (k, label) => `<label>${esc(label)} <input type="date" class="field-input" data-cn="${k}" value="${esc(v[k] || "")}"></label>`;
+  const pick = (k, label, opts) => `<label>${esc(label)} <select class="field-input" data-cn="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `
     <p class="field-hint">If you argue that a law is unconstitutional, the attorney general must get notice so the government can defend it.</p>
-    ${found.length ? `<h4>Found in your drafts</h4><ul class="cn-found">${found.map((f, i) => `<li><strong>${cnEsc(f.title)}</strong>: ${cnEsc(f.statute)} <span class="muted">“${cnEsc(f.sentence)}”</span> <button type="button" class="btn btn-sm" data-cn-use="${i}">Use this</button></li>`).join("")}</ul>` : ""}
+    ${found.length ? `<h4>Found in your drafts</h4><ul class="cn-found">${found.map((f, i) => `<li><strong>${esc(f.title)}</strong>: ${esc(f.statute)} <span class="muted">“${esc(f.sentence)}”</span> <button type="button" class="btn btn-sm" data-cn-use="${i}">Use this</button></li>`).join("")}</ul>` : ""}
     <div class="cn-fields">
-      <label>Statute or ordinance <input class="field-input" data-cn="statute" value="${cnEsc(v.statute)}" placeholder="e.g. O.C.G.A. § 16-11-37"></label>
-      <label>Raised in <input class="field-input" data-cn="paper" value="${cnEsc(v.paper)}" placeholder="e.g. Plaintiff's motion for summary judgment"></label>
+      <label>Statute or ordinance <input class="field-input" data-cn="statute" value="${esc(v.statute)}" placeholder="e.g. O.C.G.A. § 16-11-37"></label>
+      <label>Raised in <input class="field-input" data-cn="paper" value="${esc(v.paper)}" placeholder="e.g. Plaintiff's motion for summary judgment"></label>
       ${pick("level", "Whose law", C.LEVELS)}${pick("challenge", "Challenge", C.CHALLENGES)}
       ${pick("govParty", "Is that government a party?", C.GOV)}${date("filedOn", "Notice filed on")}
       ${date("servedOn", "Attorney general served on")}${date("certifiedOn", "Court certified on")}
     </div>
-    ${C.warnings(caseData, cnOpts()).map(w => `<p class="field-hint cn-warn">${cnEsc(w)}</p>`).join("")}
+    ${C.warnings(caseData, cnOpts()).map(w => `<p class="field-hint cn-warn">${esc(w)}</p>`).join("")}
     <div class="cn-actions"><button type="button" class="btn btn-primary" data-cn-draft>Draft the notice</button></div>`;
   wrap._found = found;
 };

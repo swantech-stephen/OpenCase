@@ -1,6 +1,5 @@
 // Function Module: Rental car company says I damaged the car (#922). The rental, the return, coverage, each charge
 // and drafts. Logic in rental-car.js.
-window.rntEsc = function rntEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); };
 
 /** Drafts the dispute with a document request ("dispute") or the notice to the card's rental benefit ("benefit") */
 window.draftRentalCarDoc = function draftRentalCarDoc(which = "dispute") {
@@ -15,7 +14,7 @@ window.draftRentalCarDoc = function draftRentalCarDoc(which = "dispute") {
 };
 
 window.renderRentalCar = function renderRentalCar(wrap) {
-  const R = RentalCar, e = rntEsc, t = R.read(caseData), s = R.totals(caseData);
+  const R = RentalCar, e = esc, t = R.read(caseData), s = R.totals(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-rnt="${k}" value="${e(t[k])}"></label>`;
   const chk = (k, label) => `<label class="rnt-check"><input type="checkbox" data-rnt="${k}"${t[k] ? " checked" : ""}> ${label}</label>`;
   wrap.innerHTML = `
