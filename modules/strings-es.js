@@ -73,6 +73,7 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Your records": "Sus registros",
     "Tax-time packet": "Paquete para impuestos",
     "The year's records a tax preparer asks for, in one zip": "Los registros del año que pide quien prepara los impuestos, en un zip",
     "Still to fill in": "Falta completar",

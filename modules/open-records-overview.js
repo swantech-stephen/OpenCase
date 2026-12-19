@@ -33,3 +33,14 @@ window.openRecordsOverview = async function openRecordsOverview() {
   await openDialog({ title: "Records overview", content: wrap, actions: [{ label: "Close", value: "close" }] });
   if (next && typeof window[next] === "function") window[next]();
 };
+
+/** "Your records" on the Overview tab of a records matter (#1120): flagged areas with their warnings, then every area as a chip */
+window.renderRecordsHome = function renderRecordsHome() {
+  const box = document.getElementById("recordsHome");
+  if (!box) return;
+  if (MatterType.isCourt(caseData || {})) { box.innerHTML = ""; return; }
+  const e = roEsc, list = RecordsOverview.overview(caseData, { farm: MatterType.of(caseData) === "farm" });
+  const flagged = list.filter(a => a.flags.length).slice(0, 4);
+  box.innerHTML = `${flagged.map(a => `<div class="rh-flag"><button type="button" class="btn-link" onclick="${e(a.open)}()">${e(a.label)}</button><span>${e(a.flags[0])}${a.flags.length > 1 ? ` (+${a.flags.length - 1} more)` : ""}</span></div>`).join("")}
+    <div class="rh-chips">${list.map(a => `<button type="button" class="rh-chip${a.flags.length ? " rh-chip-flag" : ""}" onclick="${e(a.open)}()">${e(a.label)}<span class="rh-count">${a.count}</span></button>`).join("")}</div>`;
+};
