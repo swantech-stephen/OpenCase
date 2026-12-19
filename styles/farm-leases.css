@@ -1,0 +1,39 @@
+/* Farmland leases (#1098) */
+.farm-leases { container-type: inline-size; }
+.farm-leases h4 { margin: 1rem 0 0.4rem; }
+.farm-leases h4.fl-first { margin-top: 0; }
+.farm-leases .fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.farm-leases .fl-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.farm-leases .fl-grid label.fl-check, .farm-leases .fl-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.farm-leases .fl-flag, .farm-leases .fl-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.farm-leases .fl-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.farm-leases .fl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.farm-leases .fl-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.farm-leases .fl-list li.fl-empty { color: var(--text-muted, var(--text)); }
+.farm-leases .fl-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.farm-leases .fl-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.farm-leases .fl-add .field-input { flex: 1 1 12rem; }
+.farm-leases .fl-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.farm-leases .fl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.farm-leases .fl-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.farm-leases .fl-grid label.fl-wide { grid-column: 1 / -1; }
+.farm-leases .fl-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.farm-leases .fl-info p { margin: 0.15rem 0; }
+.farm-leases .fl-total { margin: 0.5rem 0 0; }
+.farm-leases .fl-add select.field-input { flex: 0 1 11rem; }
+.farm-leases .fl-list li.fl-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.farm-leases .fl-list li.fl-flagged { border-left: 3px solid var(--warning, #b7791f); }
+.farm-leases .fl-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.farm-leases .fl-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.5rem 0; font-size: 0.85rem; }
+.farm-leases .fl-prod { margin: 0.25rem 0 0.5rem 1.1rem; padding: 0; font-size: 0.82rem; color: var(--text-muted, var(--text)); }
+.farm-leases .fl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.farm-leases .fl-check { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.farm-leases .fl-check .fl-have span { color: var(--success, #2f855a); }
+.farm-leases .fl-check .fl-need { color: var(--text); }
+.farm-leases .fl-check small { color: var(--text-muted, var(--text)); }
+.farm-leases .fl-done { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+.farm-leases .fl-done input { width: auto; }
+.farm-leases h4 small { font-weight: normal; color: var(--text-muted, var(--text)); }
+.farm-leases .fl-check { display: flex; align-items: center; gap: 0.4rem; }
+.farm-leases .fl-summary { margin: 0.5rem 0; font-size: 0.9rem; }
+.farm-leases .fl-duties { display: grid; gap: 0.25rem; margin: 0.5rem 0; font-size: 0.85rem; }
