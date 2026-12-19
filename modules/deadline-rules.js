@@ -666,6 +666,9 @@
     // Dog bite injury claim: deadlines (dog-bite.js)
     const dogBiteMod = typeof module === "object" && module.exports ? require("./dog-bite") : self.DogBite;
     if (dogBiteMod && caseData.dogBite && typeof caseData.dogBite === "object") dogBiteMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Frozen payment app or exchange account: deadlines (frozen-account.js)
+    const frozenMod = typeof module === "object" && module.exports ? require("./frozen-account") : self.FrozenAccount;
+    if (frozenMod && caseData.frozenAccount && typeof caseData.frozenAccount === "object") frozenMod.deadlineEntries(caseData).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
