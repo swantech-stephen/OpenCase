@@ -6,7 +6,7 @@ test("fields: add a field, log spraying, download the application record", async
   await openApp(page);
   await page.evaluate(() => { startEmptyCase(); MatterType.set(caseData, "farm"); applyMatterType(); renderAll(); });
   await page.locator("details.menu[data-records-only] > summary").click();
-  await page.getByRole("button", { name: /Fields and animals/ }).click();
+  await page.locator(".menu-item", { hasText: "Fields and animals" }).click();
   const dlg = page.locator("dialog[open]").last();
   await dlg.locator("[data-fd-add]").click();
   await expect(dlg.locator("[role=alert]")).toContainText("Give the field a name");
