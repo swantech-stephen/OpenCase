@@ -1,0 +1,39 @@
+/* Grain and livestock sales (#1099) */
+.farm-marketing { container-type: inline-size; }
+.farm-marketing h4 { margin: 1rem 0 0.4rem; }
+.farm-marketing h4.mk-first { margin-top: 0; }
+.farm-marketing .mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.farm-marketing .mk-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.farm-marketing .mk-grid label.mk-check, .farm-marketing .mk-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.farm-marketing .mk-flag, .farm-marketing .mk-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.farm-marketing .mk-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.farm-marketing .mk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.farm-marketing .mk-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.farm-marketing .mk-list li.mk-empty { color: var(--text-muted, var(--text)); }
+.farm-marketing .mk-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.farm-marketing .mk-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.farm-marketing .mk-add .field-input { flex: 1 1 12rem; }
+.farm-marketing .mk-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.farm-marketing .mk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.farm-marketing .mk-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.farm-marketing .mk-grid label.mk-wide { grid-column: 1 / -1; }
+.farm-marketing .mk-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.farm-marketing .mk-info p { margin: 0.15rem 0; }
+.farm-marketing .mk-total { margin: 0.5rem 0 0; }
+.farm-marketing .mk-add select.field-input { flex: 0 1 11rem; }
+.farm-marketing .mk-list li.mk-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.farm-marketing .mk-list li.mk-flagged { border-left: 3px solid var(--warning, #b7791f); }
+.farm-marketing .mk-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.farm-marketing .mk-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.5rem 0; font-size: 0.85rem; }
+.farm-marketing .mk-prod { margin: 0.25rem 0 0.5rem 1.1rem; padding: 0; font-size: 0.82rem; color: var(--text-muted, var(--text)); }
+.farm-marketing .mk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.farm-marketing .mk-check { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.farm-marketing .mk-check .mk-have span { color: var(--success, #2f855a); }
+.farm-marketing .mk-check .mk-need { color: var(--text); }
+.farm-marketing .mk-check small { color: var(--text-muted, var(--text)); }
+.farm-marketing .mk-done { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+.farm-marketing .mk-done input { width: auto; }
+.farm-marketing h4 small { font-weight: normal; color: var(--text-muted, var(--text)); }
+.farm-marketing .mk-check { display: flex; align-items: center; gap: 0.4rem; }
+.farm-marketing .mk-summary { margin: 0.5rem 0; font-size: 0.9rem; }
+.farm-marketing .mk-duties { display: grid; gap: 0.25rem; margin: 0.5rem 0; font-size: 0.85rem; }
