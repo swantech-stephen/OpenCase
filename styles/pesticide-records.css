@@ -1,0 +1,41 @@
+/* Pesticide records (#1097) */
+.pesticide-records { container-type: inline-size; }
+.pesticide-records h4 { margin: 1rem 0 0.4rem; }
+.pesticide-records h4.pa-first { margin-top: 0; }
+.pesticide-records .pa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.pesticide-records .pa-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.pesticide-records .pa-grid label.pa-check, .pesticide-records .pa-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.pesticide-records .pa-flag, .pesticide-records .pa-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.pesticide-records .pa-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.pesticide-records .pa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.pesticide-records .pa-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.pesticide-records .pa-list li.pa-empty { color: var(--text-muted, var(--text)); }
+.pesticide-records .pa-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.pesticide-records .pa-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.pesticide-records .pa-add .field-input { flex: 1 1 12rem; }
+.pesticide-records .pa-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.pesticide-records .pa-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.pesticide-records .pa-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.pesticide-records .pa-grid label.pa-wide { grid-column: 1 / -1; }
+.pesticide-records .pa-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.pesticide-records .pa-info p { margin: 0.15rem 0; }
+.pesticide-records .pa-total { margin: 0.5rem 0 0; }
+.pesticide-records .pa-add select.field-input { flex: 0 1 11rem; }
+.pesticide-records .pa-list li.pa-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.pesticide-records .pa-list li.pa-flagged { border-left: 3px solid var(--warning, #b7791f); }
+.pesticide-records .pa-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.pesticide-records .pa-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.5rem 0; font-size: 0.85rem; }
+.pesticide-records .pa-prod { margin: 0.25rem 0 0.5rem 1.1rem; padding: 0; font-size: 0.82rem; color: var(--text-muted, var(--text)); }
+.pesticide-records .pa-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.pesticide-records .pa-check { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.pesticide-records .pa-check .pa-have span { color: var(--success, #2f855a); }
+.pesticide-records .pa-check .pa-need { color: var(--text); }
+.pesticide-records .pa-check small { color: var(--text-muted, var(--text)); }
+.pesticide-records .pa-done { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+.pesticide-records .pa-done input { width: auto; }
+.pesticide-records h4 small { font-weight: normal; color: var(--text-muted, var(--text)); }
+.pesticide-records .pa-check { display: flex; align-items: center; gap: 0.4rem; }
+.pesticide-records .pa-summary { margin: 0.5rem 0; font-size: 0.9rem; }
+.pesticide-records .pa-duties { display: grid; gap: 0.25rem; margin: 0.5rem 0; font-size: 0.85rem; }
+.pesticide-records .pa-sheet { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin: 0.75rem 0; font-size: 0.85rem; }
+.pesticide-records .pa-sheet label { display: grid; gap: 0.2rem; }

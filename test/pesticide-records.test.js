@@ -1,0 +1,36 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const PR = require("../modules/pesticide-records");
+const FarmLogs = require("../modules/farm-logs");
+
+test("pesticide records: applications, missing pieces, intervals, sheet, deadline", () => {
+  const c = {}, today = "2099-06-02", now = "2099-06-02 10:00";
+  FarmLogs.addField(c, { name: "South 60", acres: 60, fsa: "T-9" });
+  const fid = FarmLogs.state(c).fields[0].id;
+  assert.match(PR.addApplication(c, { product: "X" }).error, /date it was applied/);
+  assert.match(PR.addApplication(c, { product: "X", on: "2099-06-01", epaReg: "abc" }).error, /^epaReg looks like/);
+  const a = PR.addApplication(c, { product: "Atrazine 4L", on: "2099-06-01", time: "18:00", fieldId: fid, crop: "Corn", epaReg: "100-497", rate: "1 qt/ac", restricted: true, reiHours: 24, phiDays: 60 }).application;
+  assert.equal(a.id, "PA1");
+  assert.deepEqual(PR.missing(c, "PA1"), ["total amount applied", "applicator's name", "certification number"]);
+  PR.set(c, { applicator: "Pat Lane", certNumber: "C-5521", certExpires: "2099-08-01" });
+  PR.updateApplication(c, "PA1", { total: "15 gal" });
+  assert.deepEqual(PR.missing(c, "PA1"), []);
+  assert.deepEqual(PR.intervals(PR.read(c).applications[0]), { reentry: "2099-06-02 18:00", harvest: "2099-07-31" });
+  const A = PR.analysis(c, { today, now });
+  assert.deepEqual(A.reentryOpen, ["PA1"]);
+  assert.equal(A.certExpiring, true);
+  const w = PR.warnings(c, { today, now }).join("\n");
+  assert.match(w, /certification expires 2099-08-01/);
+  assert.match(w, /re-entry interval runs until 2099-06-02 18:00/);
+  assert.match(w, /no harvest before 2099-07-31/);
+  assert.match(w, /note the wind speed/);
+  PR.addApplication(c, { product: "Glyphosate", on: "2099-05-01" });
+  assert.deepEqual(PR.missing(c, "PA2"), ["field or location"]);
+  const sheet = PR.sheetHtml(c, { from: "2099-06-01", name: "Pat" });
+  assert.match(sheet, /Atrazine 4L \(RUP\)<br>100-497/);
+  assert.match(sheet, /South 60 \(T-9\)/);
+  assert.match(sheet, /60 ac/);
+  assert.doesNotMatch(sheet, /Glyphosate/);
+  assert.deepEqual(PR.deadlineEntries(c, { today }).map(e => e.id), ["pest-cert"]);
+  assert.equal(PR.remove(c, "PA2").removed, "PA2");
+});
