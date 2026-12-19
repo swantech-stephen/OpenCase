@@ -20,7 +20,7 @@
 .frozen-account .fz-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
 .frozen-account .fz-info p { margin: 0.15rem 0; }
 .frozen-account .fz-total { margin: 0.5rem 0 0; }
-.frozen-account .fz-mini { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.frozen-account .fz-mini { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
 .frozen-account .fz-mini .field-input { width: auto; }
 .frozen-account .fz-add select.field-input { flex: 0 1 8rem; }
 .frozen-account .fz-row-actions { flex-wrap: wrap; }

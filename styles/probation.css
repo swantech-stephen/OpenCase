@@ -1,0 +1,31 @@
+/* On probation (#1062) */
+.probation { container-type: inline-size; }
+.probation h4 { margin: 1rem 0 0.4rem; }
+.probation h4.prob-first { margin-top: 0; }
+.probation .prob-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.probation .prob-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.probation .prob-grid label.prob-check, .probation .prob-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.probation .prob-flag, .probation .prob-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.probation .prob-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.probation .prob-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.probation .prob-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.probation .prob-list li.prob-empty { color: var(--text-muted, var(--text)); }
+.probation .prob-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.probation .prob-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.probation .prob-add .field-input { flex: 1 1 12rem; }
+.probation .prob-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.probation .prob-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.probation .prob-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.probation .prob-grid label.prob-wide { grid-column: 1 / -1; }
+.probation .prob-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.probation .prob-info p { margin: 0.15rem 0; }
+.probation .prob-total { margin: 0.5rem 0 0; }
+.probation .prob-add select.field-input { flex: 0 1 12rem; }
+.probation .prob-add .prob-mini { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.probation .prob-add .prob-mini .field-input { flex: 0 1 auto; }
+.probation .prob-row-actions .field-input { width: 6.5rem; }
+.probation .prob-list li.prob-behind { border-left: 3px solid var(--warning, #b7791f); }
+.probation .prob-list li.prob-met { opacity: 0.8; }
+.probation .prob-bar { display: block; height: 0.45rem; margin-top: 0.3rem; border-radius: var(--radius); background: var(--border-strong); overflow: hidden; }
+.probation .prob-bar > span { display: block; height: 100%; background: var(--accent); }
+.probation .prob-bar-sm { width: 10rem; max-width: 100%; }

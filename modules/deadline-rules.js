@@ -672,6 +672,9 @@
     // Event ticket refund: deadlines (event-refund.js)
     const eventRefundMod = typeof module === "object" && module.exports ? require("./event-refund") : self.EventRefund;
     if (eventRefundMod && caseData.eventRefund && typeof caseData.eventRefund === "object") eventRefundMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Probation conditions and early termination: deadlines (probation.js)
+    const probationMod = typeof module === "object" && module.exports ? require("./probation") : self.Probation;
+    if (probationMod && caseData.probation && typeof caseData.probation === "object") probationMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
