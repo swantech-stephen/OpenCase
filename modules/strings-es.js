@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Home inventory": "Inventario del hogar",
+    "What you own, room by room, with photos, for an insurance claim": "Lo que tiene, cuarto por cuarto, con fotos, para un reclamo de seguro",
     "Your LLC or company: owners, yearly report, minutes, licenses": "Su LLC o empresa: dueños, informe anual, actas, licencias",
     "My business's records": "Registros de mi negocio",
     "Hours and pay records": "Registros de horas y pagos",

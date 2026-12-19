@@ -1,4 +1,6 @@
 [
+  {"text": "help me make a list of everything in my house room by room in case of a fire", "tools": ["home_inventory"]},
+  {"text": "the burglars took my laptop and tv, add them to my inventory as stolen", "tools": ["home_inventory"]},
   {"text": "when is my llc annual report due to the secretary of state, and who is our registered agent", "tools": ["business_records"]},
   {"text": "write up a written consent of the members for opening a bank account for the company", "tools": ["business_records"]},
   {"text": "a former employee filed a wage claim against my business, pull together his timesheets and pay stubs", "tools": ["payroll_records"]},

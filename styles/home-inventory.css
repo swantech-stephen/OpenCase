@@ -1,0 +1,19 @@
+/* Home inventory (#1107) */
+.home-inventory { display: grid; gap: 0.6rem; }
+.home-inventory .hi-address { display: grid; gap: 0.25rem; max-width: 28rem; }
+.home-inventory .hi-summary { margin: 0; color: var(--text); }
+.home-inventory .hi-rooms { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.home-inventory .hi-rooms .is-active { background: var(--accent, var(--text)); color: var(--surface); border-color: transparent; }
+.home-inventory .hi-add, .home-inventory .hi-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.home-inventory .hi-add .field-input { flex: 1 1 9rem; min-width: 0; }
+.home-inventory .hi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.home-inventory .hi-list > li { border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); padding: 0.5rem; display: grid; gap: 0.35rem; background: var(--surface); }
+.home-inventory .hi-list > li.hi-lost { border-left: 4px solid var(--danger, #b42318); }
+.home-inventory .hi-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.home-inventory .hi-field { display: flex; flex-direction: column; gap: 0.1rem; flex: 1 1 7rem; min-width: 0; font-size: 0.75rem; color: var(--text-muted, var(--text)); }
+.home-inventory .hi-field-what { flex: 2 1 12rem; }
+.home-inventory .hi-field-qty { flex: 0 1 4rem; }
+.home-inventory .hi-room, .home-inventory .hi-proof { font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.home-inventory .hi-check { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
+.home-inventory .hi-empty { color: var(--text-muted, var(--text)); border-style: dashed; }
+.home-inventory .hi-warn p { margin: 0.25rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
