@@ -33,3 +33,23 @@ test("records overview: counts, flags first, open an area, menu groups, agent to
   expect(out.bad).toContain("No records area");
   expect(out.edits).toBe(false);
 });
+
+test("records matter: Your records on the Overview tab, hidden on a lawsuit", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    MatterType.set(caseData, "farm");
+    InsurancePolicies.add(caseData, { kind: "farm", carrier: "Acme Mutual" });
+    saveCaseState(); renderAll(); setWorkspaceTab("overview");
+  });
+  const home = page.locator("#recordsHomeSection");
+  await expect(home).toBeVisible();
+  await expect(home.locator(".rh-flag")).toContainText("Insurance policies");
+  await expect(home.locator(".rh-chip", { hasText: "Pesticide records" })).toBeVisible();
+  if (process.env.SHOT2) await home.screenshot({ path: process.env.SHOT2 });
+  await home.locator(".rh-chip", { hasText: "Insurance policies" }).click();
+  await expect(page.locator("dialog.app-dialog", { hasText: "Every policy in one place" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { MatterType.set(caseData, "lawsuit"); renderAll(); });
+  await expect(home).toBeHidden();
+});

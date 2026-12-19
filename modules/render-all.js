@@ -13,6 +13,7 @@ window.renderAllNow = function renderAllNow() {
   renderNextSteps();
   renderActionItems();
   renderDeadlines();
+  window.renderRecordsHome?.();
   renderCaseInfo();
   renderTimeline();
   renderCounts();
