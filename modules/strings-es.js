@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Customer chargebacks": "Contracargos de clientes",
+    "A customer disputed a card payment: the reason, evidence and your response by the deadline": "Un cliente disputó un pago con tarjeta: el motivo, las pruebas y su respuesta antes del plazo",
     "Bed bugs": "Chinches",
     "In your apartment or a hotel: notice, treatment, ruined belongings and bites": "En su apartamento o un hotel: aviso, tratamiento, pertenencias dañadas y picaduras",
     "On probation": "En libertad condicional (probatoria)",

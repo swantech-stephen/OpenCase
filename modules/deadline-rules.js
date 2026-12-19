@@ -678,6 +678,8 @@
     // Bed bugs in a rental or hotel: deadlines (bed-bugs.js)
     const bedBugsMod = typeof module === "object" && module.exports ? require("./bed-bugs") : self.BedBugs;
     if (bedBugsMod && caseData.bedBugs && typeof caseData.bedBugs === "object") bedBugsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    const chargebackMod = typeof module === "object" && module.exports ? require("./merchant-chargeback") : self.MerchantChargeback;
+    if (chargebackMod && caseData.merchantChargebacks && typeof caseData.merchantChargebacks === "object") chargebackMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
