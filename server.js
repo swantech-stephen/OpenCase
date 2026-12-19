@@ -16,6 +16,7 @@ const PrecedentSearch = require('./modules/precedent-search');
 const PublicRecords = require('./modules/public-records');
 const CloudVersions = require('./modules/cloud-versions');
 const DeadlineDigest = require('./modules/deadline-digest');
+const AppBundle = require('./modules/app-bundle');
 const zlib = require('zlib');
 const TOTP = require('./modules/totp');
 
@@ -2025,11 +2026,32 @@ app.use('/modules', requireAuthOrShare, express.static(path.join(__dirname, 'mod
 
 // Only serve the frontend assets by name; a static mount of __dirname would also
 // expose data/users.db, server.js, .git, etc. to any logged-in user.
-const APP_ASSETS = ['main.js', 'style.css'];
-APP_ASSETS.forEach((file) => {
-  app.get(`/${file}`, requireAuthOrShare, (req, res) => {
-    res.sendFile(path.join(__dirname, file));
-  });
+// main.js and style.css go out joined into one file each (modules/app-bundle.js): about 2,100 requests become two.
+// OPENCASE_BUNDLE=0 sends them as they are, and the browser then loads every module and stylesheet by itself.
+const appBundle = process.env.OPENCASE_BUNDLE === '0' ? null : AppBundle.createAppBundle(__dirname);
+const sendBundled = (req, res, bundle, type) => {
+  res.set({ 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: bundle.etag, Vary: 'Accept-Encoding' });
+  if (req.headers['if-none-match'] === bundle.etag) return res.status(304).end();
+  if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    bundle.gz = bundle.gz || zlib.gzipSync(bundle.code);
+    return res.set('Content-Encoding', 'gzip').send(bundle.gz);
+  }
+  res.send(bundle.code);
+};
+app.get('/main.js', requireAuthOrShare, (req, res) => {
+  const bundle = appBundle && appBundle.js();
+  if (bundle) return sendBundled(req, res, bundle, 'application/javascript; charset=utf-8');
+  res.sendFile(path.join(__dirname, 'main.js'));
+});
+app.get('/main.js.map', requireAuthOrShare, (req, res) => {
+  const bundle = appBundle && appBundle.js();
+  if (!bundle) return res.status(404).end();
+  res.set('Cache-Control', 'no-cache').type('application/json').send(bundle.map);
+});
+app.get('/style.css', requireAuthOrShare, (req, res) => {
+  const bundle = appBundle && appBundle.css();
+  if (bundle) return sendBundled(req, res, bundle, 'text/css; charset=utf-8');
+  res.sendFile(path.join(__dirname, 'style.css'));
 });
 
 // Read-only demo cases (the same data as the "Demo cases" menu), for trying the app or scripting against it.
@@ -2787,6 +2809,8 @@ app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
 
 app.listen(PORT, HOST, () => {
   console.log(`OpenCase running at http://localhost:${PORT}`);
+  // Join the app's files now, so the first page load doesn't wait for it
+  if (appBundle) setTimeout(() => { const j = appBundle.js(); if (j) j.gz = zlib.gzipSync(j.code); const c = appBundle.css(); if (c) c.gz = zlib.gzipSync(c.code); }, 20);
   setTimeout(() => syncPhoneHttps().catch(e => console.warn('Phone link over https:', e.message)), 50);
   // Phone access was turned on before: listen on the network address again
   db.get(`SELECT value FROM app_settings WHERE key = 'phone_network'`, [], (err, row) => {

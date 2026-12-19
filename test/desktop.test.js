@@ -63,6 +63,16 @@ test("the desktop app's dependencies cover the server's, and every copied file e
   for (const d of Prepare.DIRS) assert.ok(fs.existsSync(path.join(root, d)), d);
 });
 
+test("the desktop app gets every file and folder the server sends from its own folder", () => {
+  const root = path.join(__dirname, "..");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  // Folders the server makes at run time, or that are optional, aren't part of the app
+  const runtime = new Set(["eval-results", "public", "data"]);
+  const used = [...new Set([...server.matchAll(/path\.join\(__dirname, '([^'\/]+)'/g)].map(m => m[1]))].filter(f => !runtime.has(f));
+  const copied = new Set([...Prepare.FILES, ...Prepare.DIRS]);
+  assert.deepStrictEqual(used.filter(f => !copied.has(f)), []);
+});
+
 const Updates = require("../desktop/updates");
 
 test("updates: release notes become plain text, trimmed when long", () => {
