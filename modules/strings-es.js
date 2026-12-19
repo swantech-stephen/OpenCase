@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Frozen payment app or account": "Aplicación de pagos o cuenta congelada",
+    "PayPal, Venmo, Cash App, a bank or exchange holding your money": "PayPal, Venmo, Cash App, un banco o plataforma que retiene su dinero",
     "Bitten by a dog": "Mordida de perro",
     "Animal control, rabies, treatment, the owner's insurance and a demand": "Control de animales, rabia, tratamiento, el seguro del dueño y una reclamación",
     "papers and photos": "documentos y fotos",

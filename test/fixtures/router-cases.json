@@ -1,4 +1,6 @@
 [
+  {"text": "paypal froze my account and is holding $3000 for 180 days", "tools": ["frozen_account"]},
+  {"text": "cash app made a transfer I didn't authorize and won't give it back", "tools": ["frozen_account"]},
   {"text": "my neighbor's dog bit me and I needed stitches", "tools": ["dog_bite"]},
   {"text": "a dog attacked my son at the park, what do I do about the bills", "tools": ["dog_bite"]},
   {"text": "when is my next deadline and what's due soon?", "tools": ["list_deadlines"]},
