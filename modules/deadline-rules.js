@@ -894,6 +894,9 @@
     // Insurance policies: renewal dates (insurance-policies.js, #1110)
     const insPol = typeof module === "object" && module.exports ? require("./insurance-policies") : self.InsurancePolicies;
     if (insPol && Array.isArray(caseData.insurancePolicies)) insPol.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Loans: payments, maturity and reports for the lender (loans.js, #1126)
+    const loansMod = typeof module === "object" && module.exports ? require("./loans") : self.Loans;
+    if (loansMod && Array.isArray(caseData.loans) && caseData.loans.length) loansMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));
