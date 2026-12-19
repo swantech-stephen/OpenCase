@@ -1,14 +1,13 @@
 // Function Module: Fix a clerical mistake in a judgment or order (#752). After a ruling → Fix a typo in an order:
 // pick the order, list each mistake with what it should say and where the record shows it, and draft the motion and
 // a proposed corrected order.
-window.kcOpts = function kcOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 
 window.draftClericalCorrection = function draftClericalCorrection(which = "motion") {
   const K = ClericalCorrection, st = K.state(caseData);
   if (!st.mistakes.length) return { error: "Add the mistakes first." };
   const ctx = getDocumentContext(), chrome = courtDocumentChrome();
   const title = which === "order" ? "Order Correcting Clerical Mistakes" : "Motion to Correct Clerical Mistakes", heading = title.toUpperCase();
-  const body = which === "order" ? K.orderHtml(caseData) : K.motionHtml(caseData, kcOpts());
+  const body = which === "order" ? K.orderHtml(caseData) : K.motionHtml(caseData, lawPartyOpts());
   const tail = which === "order" ? "" : `${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`;
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const draft = createDraft(which === "order" ? "order" : "motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${body}${tail}`));
@@ -17,7 +16,7 @@ window.draftClericalCorrection = function draftClericalCorrection(which = "motio
 };
 
 window.renderClericalCorrection = function renderClericalCorrection(wrap) {
-  const K = ClericalCorrection, e = esc, o = kcOpts(), st = K.state(caseData), rv = K.review(caseData);
+  const K = ClericalCorrection, e = esc, o = lawPartyOpts(), st = K.state(caseData), rv = K.review(caseData);
   const rulings = (Array.isArray(caseData.rulings) ? caseData.rulings : []).filter(r => r && r.id);
   wrap.innerHTML = `
     <p class="field-hint">A typo in an order or judgment (a wrong name, amount, date or case number) can be fixed at any time if the record shows what the court actually decided (${e(K.rule(o.law))}).</p>

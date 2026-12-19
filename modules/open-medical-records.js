@@ -1,7 +1,6 @@
 // Function Module: Medical records paperwork on a subpoena (#646). A health provider usually won't release
 // records on a bare subpoena: this panel, under a subpoena to a hospital, doctor or pharmacy, picks the HIPAA
 // route, tracks the patient's objection period or the protective order, and drafts each paper.
-window.mrLaw = function mrLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.mrToday = function mrToday() { return new Date().toISOString().slice(0, 10); };
 
 /** Saves the medical-records fields on a subpoena; returns { medical, status } or { error } */
@@ -29,7 +28,7 @@ window.draftMedicalRecords = function draftMedicalRecords(id, which = "all") {
     notice: () => createDraft("hipaa-notice", `Notice to Patient (${s.id})`, letter(MedicalRecords.noticeHtml(s, { sender, caseName, court: ctx.court }))),
     assurance: () => createDraft("hipaa-assurance", `Written Assurance (${s.id})`, letter(MedicalRecords.assuranceHtml(s, { sender }))),
     qpo: () => createDraft("hipaa-qpo", `Proposed Qualified Protective Order (${s.id})`, court("hipaa-qpo", "[PROPOSED] QUALIFIED PROTECTIVE ORDER", MedicalRecords.qpoHtml(s, { parties: "The parties" }))),
-    certification: () => createDraft("custodian-certification", `Custodian Certification (${s.id})`, letter(MedicalRecords.certificationHtml(s, { law: mrLaw() })))
+    certification: () => createDraft("custodian-certification", `Custodian Certification (${s.id})`, letter(MedicalRecords.certificationHtml(s, { law: lawGaUs() })))
   };
   const byRoute = { authorization: ["authorization", "certification"], notice: ["notice", "assurance", "certification"], qpo: ["qpo", "certification"] };
   const list = which === "all" ? byRoute[m.route] || [] : papers[which] ? [which] : [];

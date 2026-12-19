@@ -20,7 +20,7 @@
       if (Object.keys(fields).length) { const r = DebtDefense.set(caseData, fields); if (r.error) return ctx.fail(r.error); saveCaseState(); }
       let drafted = null;
       if (args.draft) { const r = draftDebtDefense(args.draft); if (r.error) return ctx.fail(r.error); drafted = r.title; }
-      const DD = DebtDefense, law = debtLaw();
+      const DD = DebtDefense, law = docLawId();
       return { result: { debt: DD.read(caseData), timeLimit: DD.timeLimit(caseData, { law }), amount: DD.amount(caseData), standing: DD.standing(caseData),
         defenses: DD.defenses(caseData, { law }), checklist: DD.checklist(caseData, { law }), warnings: DD.warnings(caseData, { law }), drafted },
         step: drafted ? { text: `Drafted "${drafted}"` } : Object.keys(fields).length ? { text: "Updated the debt case" } : undefined };

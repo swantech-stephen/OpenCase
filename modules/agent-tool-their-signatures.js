@@ -7,7 +7,7 @@
     edits: false,
     guide: "check_their_signatures lists their discovery responses that are unsigned, unverified or have no dated certificate of service.",
     run: async () => {
-      const list = TheirSignatures.review(caseData, { law: defLaw() });
+      const list = TheirSignatures.review(caseData, { law: docLawId() });
       const open = list.filter(r => r.flags.length && !r.resolved);
       return {
         result: { responses: list.length,

@@ -27,7 +27,7 @@
         if (args.draft) { drafted = draftVenueMotion(); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      const v = Venue.state(caseData), law = vnLaw();
+      const v = Venue.state(caseData), law = lawId();
       if (!v.defendants.length) v.defendants = Venue.defendantsFrom(caseData);
       const role = getDocumentContext().activeRole || "Plaintiff";
       return { result: { ...v, ...Venue.assess(caseData, { law }), warnings: Venue.warnings(caseData, { law, role }), drafted,

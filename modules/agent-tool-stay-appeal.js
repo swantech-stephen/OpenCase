@@ -27,7 +27,7 @@
         if (args.draft) { drafted = draftStayMotion(); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      const law = saLaw(), b = StayAppeal.bondEstimate(caseData);
+      const law = lawId(), b = StayAppeal.bondEstimate(caseData);
       return { result: { ...StayAppeal.state(caseData), autoStayEnds: StayAppeal.autoStayEnds(caseData, { law }),
         bond: { judgment: StayAppeal.money(b.amount), interest: StayAppeal.money(b.interest), costs: StayAppeal.money(b.costs), total: StayAppeal.money(b.total) },
         warnings: StayAppeal.warnings(caseData, { law }), drafted, note: "Check your court's rules. Drafts only; this is information, not legal advice." },

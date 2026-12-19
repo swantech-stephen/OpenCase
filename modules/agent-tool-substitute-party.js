@@ -25,7 +25,7 @@
         if (args.draft) { drafted = draftSubstitution(args.draft.id, args.draft.what || "motion"); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      const law = spLaw();
+      const law = lawId();
       return { result: { events: SubstituteParty.state(caseData).events.map(e => ({ ...e, dueOn: SubstituteParty.dueOn(e, { law }) })), added, warnings: SubstituteParty.warnings(caseData, { law }), drafted,
         note: "Check your court's rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? `Drafted: ${drafted.title}` : added ? `Recorded: ${added.party}` : "Checked substitution" } };

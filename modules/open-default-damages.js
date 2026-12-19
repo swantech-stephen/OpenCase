@@ -1,12 +1,11 @@
 // Function Module: Prove damages after a default (#768). The proof packet: each damages item with the exhibit or
 // witness behind it, the hearing and notice, and the declaration, exhibit list and proposed judgment. Logic in
 // default-damages.js; the items come from Damages.
-window.ddLaw = function ddLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 
 /** Drafts "declaration", "exhibits" or "judgment"; returns { title } or { error } */
 window.draftDefaultDamages = function draftDefaultDamages(which = "declaration") {
   if (!Damages.kept(caseData).length) return { error: "Add the damages items in Damages first." };
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), law = ddLaw();
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), law = docLawId();
   const plaintiff = ctx.activeRole || "Plaintiff", defendant = ctx.opposingRole || "Defendant";
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const doc = (heading, body, signed = false) => wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${body}${signed ? `${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}` : ""}`);
@@ -20,7 +19,7 @@ window.draftDefaultDamages = function draftDefaultDamages(which = "declaration")
 };
 
 window.renderDefaultDamages = function renderDefaultDamages(wrap) {
-  const DD = DefaultDamages, e = esc, h = DD.state(caseData), law = ddLaw(), s = DD.summary(caseData), money = Damages.money;
+  const DD = DefaultDamages, e = esc, h = DD.state(caseData), law = docLawId(), s = DD.summary(caseData), money = Damages.money;
   const list = DD.items(caseData), check = DD.checklist(caseData);
   wrap.innerHTML = `
     <p class="field-hint">A default settles who is responsible, but you still have to prove how much, unless it's a fixed sum you can compute from the papers (${e(DD.RULES[law].proof)}).</p>

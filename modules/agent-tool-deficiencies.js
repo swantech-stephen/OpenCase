@@ -75,7 +75,7 @@
         }
         if (recorded.length) { saveCaseState(); if (typeof renderDeficiencies === "function") renderDeficiencies(); }
       }
-      const late = Deficiencies.late(caseData, { law: defLaw() }).map(r => ({ request: r.label, due: r.late.due, servedOn: r.late.respondedOn, daysLate: r.late.daysLate, objections: r.late.objections, rule: r.late.rule, what: r.late.text }));
+      const late = Deficiencies.late(caseData, { law: docLawId() }).map(r => ({ request: r.label, due: r.late.due, servedOn: r.late.respondedOn, daysLate: r.late.daysLate, objections: r.late.objections, rule: r.late.rule, what: r.late.text }));
       const unknown = Deficiencies.rows(caseData).filter(r => r.response && !r.respondedOn).map(r => r.label);
       return {
         result: { late, recorded, servedDateUnknown: unknown, note: "Ask the user whether they agreed to any extension before calling a response late; a court can excuse lateness for good cause." },
@@ -92,7 +92,7 @@
     subagents: false,
     guide: "Once their deficient responses are rated, draft_deficiency_documents the letter, then (after the conference) the motion to compel.",
     run: async (args, ctx) => {
-      if (!Deficiencies.deficient(caseData).length && (args.document === "motion" || !TheirSignatures.problems(caseData, { law: defLaw() }).length)) return ctx.fail("No responses are rated deficient yet.");
+      if (!Deficiencies.deficient(caseData).length && (args.document === "motion" || !TheirSignatures.problems(caseData, { law: docLawId() }).length)) return ctx.fail("No responses are rated deficient yet.");
       const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
       const n = args.document === "motion" ? makeMotionToCompel() : makeDeficiencyNotice();
       const text = `Drafted the ${args.document === "motion" ? "motion to compel" : "deficiency letter"} (${n} response${n === 1 ? "" : "s"})`;

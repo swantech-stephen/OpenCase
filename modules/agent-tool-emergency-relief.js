@@ -39,7 +39,7 @@
         if (args.draft) drafted = draftEmergencyRelief();
         if (typeof renderEmergencyRelief === "function") renderEmergencyRelief();
       }
-      const law = erLaw();
+      const law = lawGaUs();
       return {
         result: {
           record: EmergencyRelief.state(caseData), factors: EmergencyRelief.factors(caseData),

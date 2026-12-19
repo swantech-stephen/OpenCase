@@ -2,11 +2,10 @@
 // sides' totals against the limit, and a window to see each one's subparts, set a count by hand or have the model
 // judge it, set the court's limit, and copy our objection to theirs past the limit. Logic: interrogatory-count.js.
 
-window.rogLaw = function rogLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 
 /** The short line on the interrogatories list */
 window.interrogatoryCountLine = function interrogatoryCountLine() {
-  const c = InterrogatoryCount.count(caseData, { law: rogLaw() });
+  const c = InterrogatoryCount.count(caseData, { law: docLawId() });
   if (!c.ours.items.length && !c.theirs.items.length) return "";
   const part = (label, s) => s.items.length ? `${label} ${s.total} of ${c.limit}${s.over ? " (over)" : ""}` : "";
   const text = [part("Ours", c.ours), part("theirs", c.theirs)].filter(Boolean).join(", ");
@@ -57,10 +56,10 @@ window.openInterrogatoryCount = function openInterrogatoryCount() {
         </li>`).join("")}</ol>
     </section>` : "";
   const draw = () => {
-    const c = InterrogatoryCount.count(caseData, { law: rogLaw() });
+    const c = InterrogatoryCount.count(caseData, { law: docLawId() });
     box.innerHTML = `
       <p class="field-hint">Courts count a subpart as its own interrogatory when it asks about a separate topic; details of the same topic (who, when, where, the documents about it) don't. These counts are a first guess: change any of them.</p>
-      <div class="rogc-limit"><label>Limit <input type="number" min="1" step="1" id="rogcLimit" value="${c.own ? c.limit : ""}" placeholder="${InterrogatoryCount.limitFor(rogLaw()).limit}"${readOnly ? " disabled" : ""}></label><span class="field-hint">${esc(c.rule)}. Set your own if an order or local rule changed it.</span></div>
+      <div class="rogc-limit"><label>Limit <input type="number" min="1" step="1" id="rogcLimit" value="${c.own ? c.limit : ""}" placeholder="${InterrogatoryCount.limitFor(docLawId()).limit}"${readOnly ? " disabled" : ""}></label><span class="field-hint">${esc(c.rule)}. Set your own if an order or local rule changed it.</span></div>
       <p class="field-hint" role="status" id="rogcStatus">${esc(note)}</p>
       ${side("Ours", c.ours, c, "ours")}
       ${side("Theirs", c.theirs, c, "theirs")}`;
@@ -81,7 +80,7 @@ window.openInterrogatoryCount = function openInterrogatoryCount() {
   });
   box.addEventListener("click", async e => {
     if (e.target.closest("[data-rogc-copy]")) {
-      const c = InterrogatoryCount.count(caseData, { law: rogLaw() });
+      const c = InterrogatoryCount.count(caseData, { law: docLawId() });
       try { await navigator.clipboard.writeText(InterrogatoryCount.objection(c)); note = "Objection copied."; } catch { note = "Couldn't copy; select the text instead."; }
       return draw();
     }

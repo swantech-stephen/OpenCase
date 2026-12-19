@@ -21,7 +21,7 @@
     subagents: true,
     guide: "To ask for attorney's fees or litigation expenses after a judgment or dismissal, use draft_fee_motion.",
     run: async (args, ctx) => {
-      const law = fmLaw();
+      const law = lawGaUs();
       const fields = Object.fromEntries(["finalOn", "grounds", "basis", "facts", "excluded", "filedOn"].filter(k => args[k] != null).map(k => [k, args[k]]));
       if (Object.keys(fields).length || args.draft) {
         const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);

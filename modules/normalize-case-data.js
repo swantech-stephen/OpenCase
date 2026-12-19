@@ -21,8 +21,9 @@ window.normalizeCaseData = function normalizeCaseData() {
   // Cases saved before filing-party mode were all built for self-represented litigants;
   // an empty one gets the same default as a brand-new case
   if (!info.filingParty) info.filingParty = caseHasContent() ? FILING_PARTY.SELF : FILING_PARTY.REPRESENTED;
-  // Cases saved before jurisdictions existed were all Georgia
-  if (!Jurisdictions.find(info.jurisdiction)) info.jurisdiction = Jurisdictions.DEFAULT_ID;
+  // Cases saved before jurisdictions existed were all Georgia. A known one is kept as its id ("ga" -> "GA"), since
+  // features compare the saved value with "GA" and the like.
+  info.jurisdiction = Jurisdictions.get(info.jurisdiction).id;
   if (!info.courtType) info.courtType = Jurisdictions.get(info.jurisdiction).defaultCourtType;
   if (info.courtDistrict == null) info.courtDistrict = "";
 

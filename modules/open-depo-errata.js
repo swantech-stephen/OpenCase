@@ -1,6 +1,5 @@
 // Function Module: Deposition errata (#657). Evidence → Depositions → Errata on a transcript: the review
 // period, each change by page:line beside the original line (changes of substance flagged), and the signed sheet.
-window.deLaw = function deLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 
 /** Drafts the errata sheet for a transcript; returns { title } or { error } */
 window.draftDepoErrata = function draftDepoErrata(exId) {
@@ -9,7 +8,7 @@ window.draftDepoErrata = function draftDepoErrata(exId) {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const title = "ERRATA SHEET";
-  const body = DepoErrata.errataHtml(ex, { law: deLaw(), caption: `${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}` });
+  const body = DepoErrata.errataHtml(ex, { law: lawGaUs(), caption: `${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}` });
   const html = `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">${body}</div>`;
   const name = `Errata: ${ex.deposition.witness}`;
   createDraft("deposition-errata", name, html);
@@ -22,7 +21,7 @@ window.renderDepoErrata = function renderDepoErrata(wrap, exId) {
   if (!ex) { wrap.innerHTML = `<p class="muted">${esc(exId)} isn't marked as a transcript.</p>`; return; }
   const e = DepoErrata.state(ex);
   const due = DepoErrata.dueOn(ex);
-  const rule = DepoErrata.RULES[deLaw()].rule;
+  const rule = DepoErrata.RULES[lawGaUs()].rule;
   wrap.innerHTML = `
     <p class="field-hint">Under ${esc(rule)} the witness may read the transcript and sign a sheet of changes within ${e.days} days after the court reporter says it is available, if review was asked for before the deposition ended. Each change needs a reason. Some courts don't allow changes of substance; those are marked.</p>
     <div class="de-fields">

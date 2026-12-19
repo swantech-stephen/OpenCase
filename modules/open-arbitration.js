@@ -1,7 +1,6 @@
 // Function Module: Arbitration clause (#680). Case → Arbitration clause: paste the clause, see what its words show
 // (delegation, carve-outs, class waiver, opt-out), check waiver by litigating first, and draft a motion to compel and
 // stay, or an opposition.
-window.arLaw = function arLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion or the opposition; returns { title } or { error } */
 window.draftArbitration = function draftArbitration() {
@@ -14,13 +13,13 @@ window.draftArbitration = function draftArbitration() {
   const compel = a.side === "compel";
   const t = compel ? "MOTION TO COMPEL ARBITRATION AND STAY PROCEEDINGS" : "RESPONSE IN OPPOSITION TO MOTION TO COMPEL ARBITRATION";
   const title = compel ? "Motion to compel arbitration" : "Opposition to motion to compel arbitration";
-  createDraft(compel ? "motion" : "response", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Arbitration.motionHtml(caseData, { law: arLaw(), role: ctx.activeRole || "Plaintiff", other: ctx.opposingRole })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  createDraft(compel ? "motion" : "response", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Arbitration.motionHtml(caseData, { law: lawId(), role: ctx.activeRole || "Plaintiff", other: ctx.opposingRole })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title };
 };
 
 window.renderArbitration = function renderArbitration(wrap) {
-  const a = Arbitration.state(caseData), law = arLaw(), found = Arbitration.readClause(a.clause), compel = a.side === "compel";
+  const a = Arbitration.state(caseData), law = lawId(), found = Arbitration.readClause(a.clause), compel = a.side === "compel";
   wrap.innerHTML = `
     <p class="field-hint">Many contracts send disputes to arbitration instead of court. The side that wants arbitration asks the court to order it and pause the lawsuit; the other side can oppose. Either way, the clause's exact words matter.</p>
     <fieldset class="ar-side"><legend>Which are you doing?</legend>

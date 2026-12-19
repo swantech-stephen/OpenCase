@@ -1,6 +1,5 @@
 // Function Module: Ask the judge to step aside (#669). Case → Ask the judge to step aside: grounds, facts with their
 // sources, the deadline, warnings, and the motion with the affidavit and certificate of good faith.
-window.rcLaw = function rcLaw() { return String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"); };
 
 /** Drafts the motion and the affidavit; returns { title } or { error } */
 window.draftRecusal = function draftRecusal() {
@@ -10,15 +9,15 @@ window.draftRecusal = function draftRecusal() {
   const chrome = courtDocumentChrome();
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
   const t = "MOTION TO RECUSE";
-  createDraft("motion-recuse", "Motion to recuse", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Recusal.motionHtml(caseData, { law: rcLaw(), role: ctx.activeRole || "Plaintiff" })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  createDraft("motion-recuse", "Motion to recuse", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${Recusal.motionHtml(caseData, { law: lawId(), role: ctx.activeRole || "Plaintiff" })}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   const a = "AFFIDAVIT IN SUPPORT OF MOTION TO RECUSE";
-  createDraft("affidavit", "Affidavit (recusal)", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, a)}${chrome.titleBlock(a)}${Recusal.affidavitHtml(caseData, { law: rcLaw(), affiant: ctx.activeParty || "" })}`));
+  createDraft("affidavit", "Affidavit (recusal)", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, a)}${chrome.titleBlock(a)}${Recusal.affidavitHtml(caseData, { law: lawId(), affiant: ctx.activeParty || "" })}`));
   saveCaseState();
   return { title: "Motion to recuse" };
 };
 
 window.renderRecusal = function renderRecusal(wrap) {
-  const r = Recusal.state(caseData), law = rcLaw(), due = Recusal.dueOn(caseData, { law });
+  const r = Recusal.state(caseData), law = lawId(), due = Recusal.dueOn(caseData, { law });
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   wrap.innerHTML = `
     <p class="field-hint">If there's a real reason to question the judge's impartiality, you can ask the judge to step aside. The motion needs specific facts, each with a source, sworn in an affidavit, and it must be filed promptly.</p>

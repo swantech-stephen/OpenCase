@@ -21,7 +21,7 @@
     subagents: true,
     guide: "For a subpoena the other side served on someone else for our records (to object or quash), use review_their_subpoena.",
     run: async (args, ctx) => {
-      const law = tsLaw();
+      const law = lawGaUs();
       const view = s => ({ id: s.id, recipient: s.recipient, items: s.items, noticedOn: s.noticedOn, complyOn: s.complyOn, ...TheirSubpoenas.objectBy(s, law),
         flags: TheirSubpoenas.flags(caseData, s).map(f => ({ ...f, kept: (s.decisions || {})[f.key] !== false })), produced: (s.produced || []).length, missing: TheirSubpoenas.missing(caseData, s) });
       if (!args.subpoena && !args.recipient) return { result: { subpoenas: TheirSubpoenas.list(caseData).map(view) }, step: { text: "Listed their subpoenas" } };

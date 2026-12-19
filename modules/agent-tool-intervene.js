@@ -25,7 +25,7 @@
         if (args.draft) { drafted = draftIntervention(); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      return { result: { ...Intervene.state(caseData), warnings: Intervene.warnings(caseData, { law: ivLaw() }), drafted,
+      return { result: { ...Intervene.state(caseData), warnings: Intervene.warnings(caseData, { law: lawId() }), drafted,
         note: "Check your court's rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted the motion to intervene" : "Checked asking to join the case" } };
     }

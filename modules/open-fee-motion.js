@@ -1,6 +1,5 @@
 // Function Module: Fees and expenses after the case (#661). Motions & trial → Fees and expenses after judgment:
 // the grounds and their deadlines from the final ruling, the itemized fees and expenses, the facts, and the papers.
-window.fmLaw = function fmLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.fmExhibitOf = function fmExhibitOf(uid) { return (CaseDocs.exhibits(caseData).find(x => x.uid && x.uid === uid) || {}).id || ""; };
 
 /** Drafts the motion, the declaration and the proposed order; returns { titles } or { error } */
@@ -8,7 +7,7 @@ window.draftFeeMotion = function draftFeeMotion() {
   if (!FeeMotion.totals(caseData).count) return { error: "No fees or expenses to claim. Add them under Time and costs, with their receipts." };
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
-  const role = ctx.activeRole || "Plaintiff", other = ctx.opposingRole || "Defendant", law = fmLaw();
+  const role = ctx.activeRole || "Plaintiff", other = ctx.opposingRole || "Defendant", law = lawGaUs();
   const wrap = (title, body, sign = true) => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}${body}${sign ? `${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, title)}` : ""}</div>`;
   const t1 = "MOTION FOR FEES AND EXPENSES OF LITIGATION", t2 = `DECLARATION OF ${String(ctx.activeParty || role).toUpperCase()} IN SUPPORT OF MOTION FOR FEES AND EXPENSES`, t3 = "[PROPOSED] ORDER";
   createDraft("motion-fees", "Motion for fees and expenses", wrap(t1, FeeMotion.motionHtml(caseData, { law, role, other, exhibitOf: fmExhibitOf })));
@@ -19,7 +18,7 @@ window.draftFeeMotion = function draftFeeMotion() {
 };
 
 window.renderFeeMotion = function renderFeeMotion(wrap) {
-  const law = fmLaw(), f = FeeMotion.state(caseData), fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
+  const law = lawGaUs(), f = FeeMotion.state(caseData), fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const chosenIds = f.grounds.length ? f.grounds : [FeeMotion.grounds(law)[0].id];
   const due = Object.fromEntries(FeeMotion.deadlines(caseData, law).map(d => [d.id, d.due]));
   const t = FeeMotion.totals(caseData);

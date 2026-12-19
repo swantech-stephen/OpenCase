@@ -21,7 +21,7 @@
     subagents: true,
     guide: "After a verdict, use verdict_amount to compare the award with the proved damages and ask for remittitur or additur.",
     run: async (args, ctx) => {
-      const V = VerdictAmount, o = vaOpts();
+      const V = VerdictAmount, o = lawPartyOpts();
       const lines = Array.isArray(args.lines) ? args.lines : [];
       let drafted = null, sent = null;
       if (lines.length || args.fromDamagesTable || args.punitive != null || args.judgmentOn || args.verdictOn || args.draft || args.sendToNewTrial) {

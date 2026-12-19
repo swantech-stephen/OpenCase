@@ -1,11 +1,10 @@
 // Function Module: Verdict too high or too low (#747). Trial → Verdict too high or too low: what the jury awarded by
 // category against what the evidence supported, the amount to ask for (remittitur or additur), the deadline, the
 // motion, and a ground for the motion for new trial.
-window.vaOpts = function vaOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 window.vaDollars = function vaDollars(c) { return c == null ? "" : (Math.round(c) / 100).toFixed(2); };
 
 window.draftVerdictAmountMotion = function draftVerdictAmountMotion() {
-  const V = VerdictAmount, o = vaOpts(), a = V.analyze(caseData, o), body = V.motionHtml(caseData, o);
+  const V = VerdictAmount, o = lawPartyOpts(), a = V.analyze(caseData, o), body = V.motionHtml(caseData, o);
   if (!body) return { error: "There's no amount to ask the court to change from what you entered." };
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), title = V.title(a), heading = title.toUpperCase();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
@@ -15,7 +14,7 @@ window.draftVerdictAmountMotion = function draftVerdictAmountMotion() {
 };
 
 window.renderVerdictAmount = function renderVerdictAmount(wrap) {
-  const V = VerdictAmount, e = esc, o = vaOpts(), st = V.state(caseData), a = V.analyze(caseData, o), d = V.deadline(caseData, o);
+  const V = VerdictAmount, e = esc, o = lawPartyOpts(), st = V.state(caseData), a = V.analyze(caseData, o), d = V.deadline(caseData, o);
   const sel = (obj, cur, f) => `<select class="field-input" data-va-set="${f}">${Object.entries(obj).map(([k, v]) => `<option value="${e(k)}"${k === cur ? " selected" : ""}>${e(v)}</option>`).join("")}</select>`;
   const rowClass = r => (a.short.includes(r.id) ? " va-short" : a.over.includes(r.id) ? " va-over" : "");
   wrap.innerHTML = `
@@ -73,7 +72,7 @@ window.openVerdictAmount = async function openVerdictAmount() {
     else if (btn.hasAttribute("data-va-import")) { const r = VerdictAmount.importDamages(caseData); notify(r.added ? `Added ${r.added} categor${r.added === 1 ? "y" : "ies"} from the damages table. Enter what the jury awarded for each.` : "Nothing new in the damages table.", r.added ? "success" : "info"); }
     else if (btn.hasAttribute("data-va-draft")) { const r = draftVerdictAmountMotion(); if (r.error) return notify(r.error, "error"); notify(`Drafted "${r.title}".`, "success"); return; }
     else if (btn.hasAttribute("data-va-send")) {
-      const r = VerdictAmount.sendToNewTrial(caseData, vaOpts());
+      const r = VerdictAmount.sendToNewTrial(caseData, lawPartyOpts());
       if (r.error) return notify(r.error, "error");
       saveCaseState();
       notify(r.added ? "Added it as a ground to the motion for new trial." : "It's already a ground in the motion for new trial.", "success");

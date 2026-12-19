@@ -3,7 +3,6 @@
 // that cites one whose request isn't granted.
 
 window.sealToday = function sealToday() { return DiscoveryResponse.todayIso(); };
-window.sealLaw = function sealLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) || "US"; };
 window.sealTerms = function sealTerms() { return typeof piiTerms === "function" ? piiTerms() : []; };
 
 /** Drafts the motion for the chosen exhibits and records the request. Returns { request, draft } or { error }. */
@@ -21,7 +20,7 @@ window.draftMotionToSeal = function draftMotionToSeal({ exhibits = [], mode = "s
   const movant = ctx.activeRole || "Movant";
   let n = 0;
   const para = text => `<p style="text-indent: 36pt; margin: 10pt 0;"><strong>${++n}.</strong> ${text}</p>`;
-  const paras = Sealing.motionParagraphs({ mode, items, law: sealLaw(), movant, filing });
+  const paras = Sealing.motionParagraphs({ mode, items, law: docLawId(), movant, filing });
   const html = `<div data-template="motion-to-seal" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
     <p style="text-indent: 36pt;">COMES NOW ${chrome.appearance(ctx)} and moves the Court as follows:</p>

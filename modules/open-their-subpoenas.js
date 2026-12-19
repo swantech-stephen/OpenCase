@@ -1,6 +1,5 @@
 // Function Module: Their subpoenas (#656). Discovery → Their subpoenas: subpoenas the other side served on our bank,
 // employer, doctor or phone company, the flags, the time to object, the papers and what was produced.
-window.tsLaw = function tsLaw() { const j = getDocumentContext().jurisdiction; return (j && j.id) === "GA" ? "GA" : "US"; };
 window.tsTag = function tsTag(s) { return `Their subpoena ${s.id}`; };
 
 /** Drafts the objection letter, or the motion to quash/modify with its proposed order; returns { titles } or { error } */
@@ -10,7 +9,7 @@ window.draftTheirSubpoena = function draftTheirSubpoena(id, which = "motion") {
   const ctx = getDocumentContext();
   const chrome = courtDocumentChrome();
   const role = ctx.activeRole || "Plaintiff", other = ctx.opposingRole || "Defendant";
-  const law = tsLaw();
+  const law = lawGaUs();
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
   const titles = [];
   if (which === "objection") {
@@ -47,7 +46,7 @@ window.markTheirSubpoenaProduced = function markTheirSubpoenaProduced(id, exhibi
 };
 
 window.renderTheirSubpoenas = function renderTheirSubpoenas(wrap) {
-  const law = tsLaw();
+  const law = lawGaUs();
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const exhibits = CaseDocs.exhibits(caseData);
   wrap.innerHTML = `

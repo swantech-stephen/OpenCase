@@ -1,18 +1,17 @@
 // Function Module: Separate trials (#753). Before trial → Split the trial into phases: pick how to split it, assign the
 // claims and witnesses to each phase, give the reasons, and draft the motion.
-window.stOpts = function stOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" }; };
 
 window.draftSeparateTrials = function draftSeparateTrials() {
   if (!SeparateTrials.state(caseData).phases.length) return { error: "Pick how to split the trial first." };
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), title = "Motion for Separate Trials", heading = title.toUpperCase();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
-  const draft = createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${SeparateTrials.motionHtml(caseData, stOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`));
+  const draft = createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${SeparateTrials.motionHtml(caseData, lawPartyOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, heading)}`));
   saveCaseState();
   return { title, id: draft && draft.id };
 };
 
 window.renderSeparateTrials = function renderSeparateTrials(wrap) {
-  const S = SeparateTrials, e = esc, o = stOpts(), st = S.state(caseData);
+  const S = SeparateTrials, e = esc, o = lawPartyOpts(), st = S.state(caseData);
   const counts = (caseData.counts || []).filter(x => x && x.id), people = (caseData.people || []).filter(p => p && p.id && !p.proposed && /witness|expert|party/i.test(p.role || ""));
   const box = (ph, kind, id, label) => `<label class="st-box"><input type="checkbox" data-st-toggle="${kind}" value="${e(id)}"${ph[kind].includes(id) ? " checked" : ""}> ${e(label)}</label>`;
   wrap.innerHTML = `

@@ -25,7 +25,7 @@
         if (args.draft) { drafted = draftLisPendens({ cancel: args.draft === "cancellation" }); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      return { result: { ...LisPendens.state(caseData), propertyCounts: LisPendens.propertyCounts(caseData), warnings: LisPendens.warnings(caseData, { law: lpLaw() }), drafted,
+      return { result: { ...LisPendens.state(caseData), propertyCounts: LisPendens.propertyCounts(caseData), warnings: LisPendens.warnings(caseData, { law: lawId() }), drafted,
         note: "Ask the clerk how they want it recorded. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? `Drafted the ${drafted.title.toLowerCase()}` : "Checked the lis pendens" } };
     }

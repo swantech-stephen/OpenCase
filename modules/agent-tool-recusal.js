@@ -27,7 +27,7 @@
         if (args.draft) { drafted = draftRecusal(); if (drafted.error) return ctx.fail(drafted.error); }
         saveCaseState();
       }
-      const law = rcLaw();
+      const law = lawId();
       return { result: { ...Recusal.state(caseData), dueOn: Recusal.dueOn(caseData, { law }), warnings: Recusal.warnings(caseData, { law }), drafted,
         note: "Check your court's rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted the motion to recuse and affidavit" : "Checked the recusal motion" } };

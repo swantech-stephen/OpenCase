@@ -27,7 +27,7 @@
         saveCaseState();
         if (typeof renderSetAsideDefault === "function") renderSetAsideDefault();
       }
-      const law = sadLaw();
+      const law = docLawId();
       const paths = SetAsideDefault.paths(caseData, { law }).map(p => ({ id: p.id, label: p.label, rule: p.cite, due: p.due, daysLeft: p.daysLeft, open: p.open, what: p.text, stillNeeded: SetAsideDefault.missing(caseData, p.id, { law }) }));
       const drafted = args.draft ? draftSetAsideDefault() : [];
       const found = SetAsideDefault.detect(caseData);
