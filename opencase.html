@@ -205,26 +205,31 @@
           <details class="menu" data-records-only>
             <summary class="btn">Records</summary>
             <div class="menu-list align-left">
-              <div class="menu-heading">Keep records</div>
+              <button type="button" class="menu-item" onclick="openRecordsOverview()"><span class="menu-item-title">Records overview</span><span class="menu-item-desc">Every area at a glance, with what needs a look</span></button>
+              <div class="menu-heading">Everyday</div>
               <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Quick notes with tags, photos and files</span></button>
               <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Journal</span><span class="menu-item-desc">What happened each day, in your words</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Contacts, companies and agencies</span></button>
               <button type="button" class="menu-item" onclick="openRenewals()"><span class="menu-item-title">Dates and renewals</span><span class="menu-item-desc">Every due date in one list</span></button>
+              <button type="button" class="menu-item" onclick="openImportantPapers()"><span class="menu-item-title">Important papers</span><span class="menu-item-desc">Where the deeds, titles, wills and IDs are</span></button>
+              <div class="menu-heading">Home and vehicles</div>
               <button type="button" class="menu-item" onclick="openEquipment()"><span class="menu-item-title">Equipment and property</span><span class="menu-item-desc">What you own, its warranty and service log</span></button>
               <button type="button" class="menu-item" onclick="openVehicleLog()"><span class="menu-item-title">Vehicle log</span><span class="menu-item-desc">Service, repairs, odometer and trips for a car or truck</span></button>
-              <button type="button" class="menu-item" onclick="openImportantPapers()"><span class="menu-item-title">Important papers</span><span class="menu-item-desc">Where the deeds, titles, wills and IDs are</span></button>
               <button type="button" class="menu-item" onclick="openHomeInventory()"><span class="menu-item-title">Home inventory</span><span class="menu-item-desc">What you own, room by room, with photos, for an insurance claim</span></button>
               <button type="button" class="menu-item" onclick="openInsurancePolicies()"><span class="menu-item-title">Insurance policies</span><span class="menu-item-desc">Every policy, its declarations page, renewal and claims</span></button>
+              <div class="menu-heading">Money and work</div>
+              <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Money</span><span class="menu-item-desc">Payments from statements, invoices and receipts</span></button>
               <button type="button" class="menu-item" onclick="openContracts()"><span class="menu-item-title">Contracts</span><span class="menu-item-desc">What each side promised, and who is behind</span></button>
+              <div class="menu-heading">Business</div>
               <button type="button" class="menu-item" onclick="openPayrollRecords()"><span class="menu-item-title">Hours and pay records</span><span class="menu-item-desc">Your workers' hours, pay periods and stubs</span></button>
               <button type="button" class="menu-item" onclick="openBusinessRecords()"><span class="menu-item-title">Business records</span><span class="menu-item-desc">Your LLC or company: owners, yearly report, minutes, licenses</span></button>
+              <div class="menu-heading" data-farm-only>Farm</div>
               <button type="button" class="menu-item" data-farm-only onclick="openFarmLogs()"><span class="menu-item-title">Fields and animals</span><span class="menu-item-desc">Field work, spraying records, the herd and withdrawal times</span></button>
               <button type="button" class="menu-item" data-farm-only onclick="openCropInsurance()"><span class="menu-item-title">Crop and livestock insurance</span><span class="menu-item-desc">A loss: notice, the adjuster, the decision and disagreeing</span></button>
               <button type="button" class="menu-item" data-farm-only onclick="openFarmPrograms()"><span class="menu-item-title">Farm programs</span><span class="menu-item-desc">Reports, sign-ups, contracts, practices and payments with the county office</span></button>
               <button type="button" class="menu-item" data-farm-only onclick="openFarmLeases()"><span class="menu-item-title">Farmland leases</span><span class="menu-item-desc">Rent, duties and the last day to give notice</span></button>
               <button type="button" class="menu-item" data-farm-only onclick="openPesticideRecords()"><span class="menu-item-title">Pesticide records</span><span class="menu-item-desc">Each spray: product, field, weather, applicator, re-entry</span></button>
               <button type="button" class="menu-item" data-farm-only onclick="openFarmMarketing()"><span class="menu-item-title">Grain and livestock sales</span><span class="menu-item-desc">Contracts, loads, settlements, storage and what you're owed</span></button>
-              <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Money</span><span class="menu-item-desc">Payments from statements, invoices and receipts</span></button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" onclick="openPlugins()"><span class="menu-item-title">Plugins</span><span class="menu-item-desc">Grant planner and other add-ons</span></button>
               <button type="button" class="menu-item" onclick="openMatterType()"><span class="menu-item-title">Kind of matter</span><span class="menu-item-desc">Change it, or show the court tools</span></button>

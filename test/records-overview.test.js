@@ -1,0 +1,31 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const R = require("../modules/records-overview");
+const H = require("../modules/home-inventory");
+const I = require("../modules/insurance-policies");
+const Ren = require("../modules/renewals");
+
+test("records overview: counts, flags first, farm filter, read-only", () => {
+  const c = { testify: [{ id: "n1", text: "- [ ] call agent" }, { id: "n2", text: "ok", archived: true }] };
+  H.addItem(c, { what: "TV", price: 100, exhibitUid: "u" });
+  I.add(c, { kind: "home", carrier: "Acme", renewsOn: "2026-06-10", decUid: "d" });
+  Ren.add(c, { title: "Food permit", due: "2026-05-01" });
+  const before = JSON.stringify(c);
+  const rows = R.overview(c, { today: "2026-06-01" });
+  assert.equal(JSON.stringify(c), before, "reading the overview must not change the case");
+  const by = Object.fromEntries(rows.map(r => [r.id, r]));
+  assert.equal(by.testify.count, 1);
+  assert.deepEqual(by.testify.flags, ["1 note with unchecked to-dos."]);
+  assert.equal(by.inventory.count, 1);
+  assert.deepEqual(by.inventory.flags, []);
+  assert.ok(by.insurance.flags.some(f => /renews 2026-06-10/.test(f)));
+  assert.deepEqual(by.renewals.flags, ["Food permit: past due 2026-05-01."]);
+  assert.equal(by.farm.count, 0);
+  const flagged = rows.filter(r => r.flags.length).map(r => r.id);
+  assert.deepEqual(rows.slice(0, flagged.length).map(r => r.id), flagged);
+  assert.ok(!R.overview(c, { farm: false }).some(r => r.group === "Farm"));
+  const text = R.summaryText(c, { today: "2026-06-01" });
+  assert.match(text, /Insurance policies: 1\n  - Homeowners \(Acme\): renews 2026-06-10/);
+  assert.equal(R.summaryText({}), "No records kept yet.");
+  assert.ok(R.AREAS.every(a => R.GROUPS.includes(a.group)));
+});
