@@ -1,0 +1,31 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const FM = require("../modules/farm-marketing");
+
+test("farm marketing: contracts, deliveries, settlements, owed, letters, deadlines", () => {
+  const c = {}, today = "2099-11-10";
+  assert.match(FM.addContract(c, { buyer: "Elevator" }).error, /buyer and the commodity/);
+  assert.match(FM.addContract(c, { buyer: "E", commodity: "Corn", deliverFrom: "2099-10-01", deliverTo: "2099-09-01" }).error, /ends before it starts/);
+  const k = FM.addContract(c, { buyer: "Valley Grain", commodity: "Corn", quantity: 10000, price: "4.50", number: "F-221", deliverFrom: "2099-10-01", deliverTo: "2099-11-30" }).contract;
+  assert.deepEqual([k.id, k.price], ["MC1", 450]);
+  assert.match(FM.addDelivery(c, "MC1", {}).error, /quantity delivered/);
+  FM.addDelivery(c, "MC1", { on: "2099-10-05", quantity: "1,000.5", moisture: "17%" });
+  FM.addDelivery(c, "MC1", { on: "2099-10-06", quantity: 999.5, ticket: "T-88" });
+  FM.addSettlement(c, "MC1", { on: "2099-10-01", gross: 4500, discounts: 300 });
+  const a = FM.analysis(c, { today }).MC1;
+  assert.deepEqual([a.delivered, a.remaining, a.value, a.settled, a.paid, a.owed, a.dueSoon, a.late], [2000, 8000, 900000, 420000, 0, 450000, true, false]);
+  const w = FM.warnings(c, { today }).join("\n");
+  assert.match(w, /8,000 bushels left to deliver by 2099-11-30/);
+  assert.match(w, /come to \$9,000\.00, but settlements total \$4,500\.00/);
+  assert.match(w, /took \$300\.00 in discounts \(7% of gross\)/);
+  assert.match(w, /settlement 2099-10-01 for \$4,200\.00 isn't marked paid/);
+  assert.match(FM.warnings(c, { today: "2099-12-05" }).join("\n"), /were due by 2099-11-30/);
+  FM.updateSettlement(c, "MS1", { paidOn: "2099-10-20" });
+  assert.equal(FM.analysis(c, { today }).MC1.paid, 420000);
+  assert.match(FM.shortPaymentHtml(c, "MC1", { today }), /2099-10-06: 999\.5 bushels, ticket T-88[\s\S]*That comes to \$9,000\.00 before discounts\. I have received \$4,200\.00\. That leaves \$4,500\.00 unpaid/);
+  assert.match(FM.gradingHtml(c, "MD1"), /moisture shown 17%/);
+  assert.deepEqual(FM.deadlineEntries(c, { today }).map(e => e.id), ["mk-deliver-MC1"]);
+  assert.equal(FM.addStorage(c, { where: "Bin 3", quantity: 5000, commodity: "Corn" }).storage.id, "MB1");
+  assert.equal(FM.remove(c, "MC1").removed, "MC1");
+  assert.equal(FM.read(c).deliveries.length, 0);
+});

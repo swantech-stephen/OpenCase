@@ -885,6 +885,9 @@
     // Pesticide applicator certification renewal (pesticide-records.js, #1097)
     const pestRec = typeof module === "object" && module.exports ? require("./pesticide-records") : self.PesticideRecords;
     if (pestRec && caseData.pesticideRecords && typeof caseData.pesticideRecords === "object") pestRec.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Grain and livestock contracts: end of each delivery window (farm-marketing.js, #1099)
+    const farmMkt = typeof module === "object" && module.exports ? require("./farm-marketing") : self.FarmMarketing;
+    if (farmMkt && caseData.farmMarketing && typeof caseData.farmMarketing === "object") farmMkt.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));
