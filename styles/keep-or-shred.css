@@ -1,0 +1,17 @@
+/* Keep or shred (#1122) */
+.keep-or-shred { display: flex; flex-direction: column; gap: 10px; width: min(640px, 100%); }
+.keep-or-shred .ks-hold { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+.keep-or-shred .ks-hold.on { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning); }
+.keep-or-shred .ks-hold p { margin: 0; font-size: 0.88rem; }
+.keep-or-shred .ks-hold label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.keep-or-shred .ks-table { width: 100%; border-collapse: collapse; }
+.keep-or-shred .ks-table th, .keep-or-shred .ks-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; font-size: 0.9rem; }
+.keep-or-shred .ks-table thead th { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+.keep-or-shred .ks-table td:last-child { text-align: right; }
+.keep-or-shred .ks-years { width: 5.5em; }
+.keep-or-shred .ks-sub { display: block; font-size: 0.78rem; font-weight: 400; color: var(--text-muted); }
+.keep-or-shred .ks-muted { color: var(--text-muted); }
+.keep-or-shred .ks-ready { color: var(--warning); font-weight: 600; }
+.keep-or-shred .ks-log ul { margin: 6px 0 0; padding-left: 1.2em; font-size: 0.88rem; }
+.keep-or-shred .ks-log p { margin: 4px 0 0; font-size: 0.88rem; }
+.keep-or-shred .ks-actions { display: flex; justify-content: flex-end; }

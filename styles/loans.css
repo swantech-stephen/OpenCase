@@ -1,0 +1,19 @@
+/* Loans and debts (#1126) */
+.loans { container-type: inline-size; }
+.loans h4 { margin: 1rem 0 0.4rem; }
+.loans .ln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.loans .ln-grid label, .loans .ln-wide { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.loans .ln-wide { margin-top: 0.5rem; }
+.loans .ln-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.loans .ln-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.loans .ln-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.loans .ln-list li.ln-empty { color: var(--text-muted, var(--text)); }
+.loans .ln-list li.ln-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.loans .ln-list li.ln-done { opacity: 0.7; }
+.loans .ln-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.loans .ln-add .field-input { flex: 1 1 12rem; }
+.loans .ln-add select.field-input { flex: 0 1 11rem; }
+.loans .ln-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.loans .ln-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; margin-top: 0.6rem; font-size: 0.85rem; }
+.loans .ln-left { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.loans .ln-summary { margin: 0.5rem 0; font-size: 0.9rem; }

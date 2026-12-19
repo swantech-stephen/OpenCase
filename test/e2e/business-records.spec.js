@@ -1,0 +1,54 @@
+// Business records (#1101): business, owners, yearly report, decision, license, deadlines, agent tool.
+const { test, expect, openApp } = require("./helpers");
+
+test("business records: business, owners, report, decision, license, agent tool", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); openBusinessRecords(); });
+  const dialog = page.locator("dialog.app-dialog", { hasText: "Business records" });
+  await dialog.getByLabel("Business name").fill("Hill Farm LLC");
+  await dialog.getByRole("button", { name: "Add business" }).click();
+  await expect(dialog.locator(".be-warn")).toContainText("Hill Farm LLC: no registered agent recorded.");
+  await dialog.locator("[data-bef=state]").fill("GA");
+  await dialog.locator("[data-bef=state]").blur();
+  await dialog.locator("[data-bef=reportDue]").fill("01-02");
+  await dialog.locator("[data-bef=reportDue]").blur();
+  await expect(dialog.locator(".be-summary")).toContainText("report was due");
+  await dialog.locator("[data-bef=agent]").fill("Ann Hill");
+  await dialog.locator("[data-bef=agent]").blur();
+  await dialog.getByLabel("Owner name").fill("Ann Hill");
+  await dialog.getByLabel("Owner share").fill("60");
+  await dialog.getByRole("button", { name: "Add owner" }).click();
+  await expect(dialog.locator(".be-warn")).toContainText("add up to 60%");
+  await dialog.getByLabel("Owner name").fill("Bo Hill");
+  await dialog.getByLabel("Owner share").fill("40");
+  await dialog.getByRole("button", { name: "Add owner" }).click();
+  await expect(dialog.locator(".be-warn")).not.toContainText("add up to");
+  await dialog.getByLabel("Operating agreement or bylaws on file").check();
+  const year = await page.evaluate(() => new Date().toISOString().slice(0, 4));
+  await dialog.getByRole("button", { name: `Mark ${year} filed` }).click();
+  await expect(dialog.locator(".be-summary")).toContainText(`${Number(year) + 1} report due`);
+  const dl = await page.evaluate(() => DeadlineRules.list(caseData).filter(d => String(d.id).startsWith("be-report")).map(d => d.title));
+  expect(dl[0]).toContain("Hill Farm LLC");
+  await dialog.getByLabel("Decision kind").selectOption("consent");
+  await dialog.getByLabel("Decision date").fill("2026-06-01");
+  await dialog.getByLabel("Decision title").fill("Open a bank account");
+  await dialog.getByLabel("What was decided").fill("Open an account at First Bank.");
+  await dialog.getByRole("button", { name: "Add decision" }).click();
+  await expect(dialog.locator(".be-warn")).toContainText("isn't marked signed");
+  await dialog.getByLabel("License name").fill("Food handler permit");
+  await dialog.getByLabel("License due").fill("2027-03-01");
+  await dialog.getByRole("button", { name: "Add license" }).click();
+  await expect(dialog.locator(".be-list").last()).toContainText("Food handler permit");
+  if (process.env.SHOT) await dialog.screenshot({ path: process.env.SHOT });
+  await dialog.getByRole("button", { name: "Print", exact: true }).click();
+  await expect(page.getByText('Drafted "Written consent: Open a bank account"')).toBeVisible();
+  await page.evaluate(() => document.querySelector("#pleadingModal")?.close());
+  const out = await page.evaluate(async () => {
+    const ctx = { claimEdit: () => null, fail: e => ({ error: e }) }, T = AgentTools.get("business_records");
+    const r = await T.run({ add_business: { name: "Side Co", kind: "corporation" }, owner: { name: "Ann", share: 100 }, add_decision: { on: "2026-07-01", title: "Elect officers", signed: true } }, ctx);
+    return { added: r.result.added, decisions: r.result.records.decisions.length, bad: (await T.run({ owner: { business: "BE9", name: "x" } }, ctx)).error };
+  });
+  expect(out.added).toBe("BE2");
+  expect(out.decisions).toBe(2);
+  expect(out.bad).toMatch(/No business BE9/);
+});

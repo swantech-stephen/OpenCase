@@ -1,0 +1,21 @@
+/* Records overview (#1114) */
+.records-overview { width: min(720px, 100%); }
+.records-overview h4 { margin: 14px 0 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, var(--text)); }
+.records-overview .ro-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.records-overview .ro-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.records-overview .ro-flagged { border-color: var(--warning-border); box-shadow: inset 3px 0 0 var(--warning-border); }
+.records-overview .ro-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.records-overview .ro-count { font-size: 0.8rem; color: var(--text-muted, var(--text)); white-space: nowrap; }
+.records-overview .ro-flag { margin: 0; font-size: 0.85rem; }
+.records-overview .ro-card .btn { align-self: flex-start; margin-top: auto; }
+.records-overview .ro-clear { color: var(--text-muted, var(--text)); }
+
+/* "Your records" on the Overview tab of a records matter (#1120) */
+#recordsHomeSection .records-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#recordsHome .rh-flag { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 6px; border-left: 3px solid var(--warning-border); background: var(--warning-bg); border-radius: var(--radius); }
+#recordsHome .rh-flag span { color: var(--warning); font-size: 0.88rem; }
+#recordsHome .rh-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#recordsHome .rh-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+#recordsHome .rh-chip:hover, #recordsHome .rh-chip:focus-visible { border-color: var(--border-strong); }
+#recordsHome .rh-chip-flag { border-color: var(--warning-border); }
+#recordsHome .rh-count { font-size: 0.75rem; color: var(--text-muted); }

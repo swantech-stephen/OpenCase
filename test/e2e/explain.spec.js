@@ -27,7 +27,7 @@ test("select an order, explain it, enter the service date and add the deadline t
     const p = document.createElement("p");
     p.id = "explainSample";
     p.textContent = order;
-    document.querySelector("#workspace .output-section").prepend(p);
+    [...document.querySelectorAll("#workspace .output-section")].find(el => el.offsetParent).prepend(p);
   }, ORDER);
 
   // A short selection shows nothing; the whole order shows the Explain button

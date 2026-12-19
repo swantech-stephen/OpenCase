@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const C = require("../modules/crop-insurance");
+const FarmLogs = require("../modules/farm-logs");
+const DeadlineRules = require("../modules/deadline-rules");
+
+test("crop insurance: loss, notice, appraisal, warnings", () => {
+  const c = {};
+  assert.ok(C.addLoss(c, {}).error); assert.ok(C.addLoss(c, { crop: "Corn", cause: "aliens" }).error);
+  assert.ok(C.addLoss(c, { crop: "Corn", noticeHours: "soon" }).error);
+  C.addLoss(c, { crop: "Corn", unit: "0001", cause: "hail", lossOn: "2027-07-10", discoveredOn: "2027-07-11" });
+  let w = C.warnings(c, { today: "2027-07-11" }).join(" ");
+  assert.match(w, /Add the policy number/); assert.match(w, /give notice of the damage to your agent now, and enter how many hours/); assert.match(w, /don't destroy, replant/); assert.match(w, /Information, not legal or insurance advice\.$/);
+  C.updateLoss(c, "L1", { noticeHours: 72 });
+  assert.match(C.warnings(c, { today: "2027-07-11" }).join(" "), /72-hour window from 2027-07-11 ends 2027-07-14/);
+  assert.deepStrictEqual(C.deadlineEntries(c, { today: "2027-07-11" }).map(e => [e.id, e.due]), [["cropins-notice-L1", "2027-07-14"]]);
+  C.updateLoss(c, "L1", { noticeOn: "2027-07-16" });
+  assert.deepStrictEqual(C.analysis(c).lateNotice, ["L1"]);
+  assert.match(C.warnings(c).join(" "), /came after the 72-hour window/);
+  C.updateLoss(c, "L1", { destroyedOn: "2027-07-20" });
+  assert.deepStrictEqual(C.analysis(c).destroyedFirst, ["L1"]);
+  assert.ok(C.addAppraisal(c, "L1", {}).error);
+  C.addAppraisal(c, "L1", { on: "2027-07-18", adjuster: "R. Diaz", expected: "180 bu/ac", appraised: "95 bu/ac" });
+  assert.deepStrictEqual(C.analysis(c).destroyedFirst, []);
+  C.updateLoss(c, "L1", { decision: "partial", decisionOn: "2027-09-01", paid: "12,500" });
+  assert.match(C.warnings(c).join(" "), /Enter the days it gives/);
+  C.updateLoss(c, "L1", { disagreeDays: 30 });
+  assert.match(C.warnings(c).join(" "), /until 2027-10-01/);
+  assert.deepStrictEqual(C.deadlineEntries(c, { today: "2027-09-02" }).map(e => e.id), ["cropins-disagree-L1"]);
+  assert.strictEqual(C.analysis(c).paid, 1250000);
+  assert.ok(C.remove(c, "A1").removed); assert.ok(C.remove(c, "A1").error);
+});
+
+test("crop insurance: production records and drafts", () => {
+  const c = {};
+  const f = FarmLogs.addField(c, { name: "North 80", acres: 80 }).field;
+  FarmLogs.logField(c, { fieldId: f.id, date: "2099-05-01", what: "planted", crop: "Corn" });
+  FarmLogs.logField(c, { fieldId: f.id, date: "2099-10-12", what: "harvested", crop: "Corn", yieldText: "7,400 bu" });
+  C.set(c, { insurer: "Prairie Mutual", policy: "PM-77", agent: "Dana Ortiz" });
+  C.addLoss(c, { crop: "Corn", unit: "0001", cause: "drought", fieldIds: [f.id], discoveredOn: "2099-08-01", noticeHours: 72 });
+  C.updateLoss(c, "L1", { decision: "denied", decisionOn: "2099-11-01", disagreeDays: 30 });
+  assert.deepStrictEqual(C.production(c, "L1").map(e => [e.what, e.field, e.yieldText]), [["planted", "North 80", ""], ["harvested", "North 80", "7,400 bu"]]);
+  assert.doesNotMatch(C.warnings(c).join(" "), /no harvest record/);
+  const n = C.noticeHtml(c, "L1", { name: "Sam", today: "2099-08-01" });
+  assert.match(n, /Policy: PM-77/); assert.match(n, /Notice of loss<\/strong>: Corn, unit 0001/); assert.match(n, /Drought damaged/); assert.match(n, /written consent/);
+  assert.match(C.worksheetRequestHtml(c, "L1", { today: "2099-11-02" }), /adjuster&#39;s worksheets|adjuster's worksheets/);
+  const d = C.disagreementHtml(c, "L1", { today: "2099-11-05" });
+  assert.match(d, /claim was denied/); assert.match(d, /North 80: harvested Corn, 7,400 bu/); assert.match(d, /mediation or arbitration/);
+  const ids = DeadlineRules.list({ cropInsurance: c.cropInsurance }).filter(e => e.kind === "crop-insurance").map(e => e.id);
+  assert.deepStrictEqual(ids, ["cropins-notice-L1", "cropins-disagree-L1"]);
+});

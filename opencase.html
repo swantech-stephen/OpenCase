@@ -205,14 +205,36 @@
           <details class="menu" data-records-only>
             <summary class="btn">Records</summary>
             <div class="menu-list align-left">
-              <div class="menu-heading">Keep records</div>
+              <button type="button" class="menu-item" onclick="openRecordsOverview()"><span class="menu-item-title">Records overview</span><span class="menu-item-desc">Every area at a glance, with what needs a look</span></button>
+              <div class="menu-heading">Everyday</div>
               <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Quick notes with tags, photos and files</span></button>
               <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Journal</span><span class="menu-item-desc">What happened each day, in your words</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Contacts, companies and agencies</span></button>
               <button type="button" class="menu-item" onclick="openRenewals()"><span class="menu-item-title">Dates and renewals</span><span class="menu-item-desc">Every due date in one list</span></button>
+              <button type="button" class="menu-item" onclick="openImportantPapers()"><span class="menu-item-title">Important papers</span><span class="menu-item-desc">Where the deeds, titles, wills and IDs are</span></button>
+              <button type="button" class="menu-item" onclick="openEmergencyBinder()"><span class="menu-item-title">Emergency binder</span><span class="menu-item-desc">One printout for whoever steps in if you can't</span></button>
+              <div class="menu-heading">Home and vehicles</div>
               <button type="button" class="menu-item" onclick="openEquipment()"><span class="menu-item-title">Equipment and property</span><span class="menu-item-desc">What you own, its warranty and service log</span></button>
-              <button type="button" class="menu-item" data-farm-only onclick="openFarmLogs()"><span class="menu-item-title">Fields and animals</span><span class="menu-item-desc">Field work, spraying records, the herd and withdrawal times</span></button>
+              <button type="button" class="menu-item" onclick="openVehicleLog()"><span class="menu-item-title">Vehicle log</span><span class="menu-item-desc">Service, repairs, odometer and trips for a car or truck</span></button>
+              <button type="button" class="menu-item" onclick="openHomeInventory()"><span class="menu-item-title">Home inventory</span><span class="menu-item-desc">What you own, room by room, with photos, for an insurance claim</span></button>
+              <button type="button" class="menu-item" onclick="openInsurancePolicies()"><span class="menu-item-title">Insurance policies</span><span class="menu-item-desc">Every policy, its declarations page, renewal and claims</span></button>
+              <div class="menu-heading">Money and work</div>
               <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Money</span><span class="menu-item-desc">Payments from statements, invoices and receipts</span></button>
+              <button type="button" class="menu-item" onclick="openTaxPacket()"><span class="menu-item-title">Tax-time packet</span><span class="menu-item-desc">The year's records a tax preparer asks for, in one zip</span></button>
+              <button type="button" class="menu-item" onclick="openLoans()"><span class="menu-item-title">Loans and debts</span><span class="menu-item-desc">Balances, payments, maturity and reports for the lender</span></button>
+              <button type="button" class="menu-item" onclick="openKeepOrShred()"><span class="menu-item-title">Keep or shred</span><span class="menu-item-desc">How long you keep each kind of record, with a hold during a dispute</span></button>
+              <button type="button" class="menu-item" onclick="openProofPacket()"><span class="menu-item-title">Proof packet</span><span class="menu-item-desc">Every record about one problem, in date order</span></button>
+              <button type="button" class="menu-item" onclick="openContracts()"><span class="menu-item-title">Contracts</span><span class="menu-item-desc">What each side promised, and who is behind</span></button>
+              <div class="menu-heading">Business</div>
+              <button type="button" class="menu-item" onclick="openPayrollRecords()"><span class="menu-item-title">Hours and pay records</span><span class="menu-item-desc">Your workers' hours, pay periods and stubs</span></button>
+              <button type="button" class="menu-item" onclick="openBusinessRecords()"><span class="menu-item-title">Business records</span><span class="menu-item-desc">Your LLC or company: owners, yearly report, minutes, licenses</span></button>
+              <div class="menu-heading" data-farm-only>Farm</div>
+              <button type="button" class="menu-item" data-farm-only onclick="openFarmLogs()"><span class="menu-item-title">Fields and animals</span><span class="menu-item-desc">Field work, spraying records, the herd and withdrawal times</span></button>
+              <button type="button" class="menu-item" data-farm-only onclick="openCropInsurance()"><span class="menu-item-title">Crop and livestock insurance</span><span class="menu-item-desc">A loss: notice, the adjuster, the decision and disagreeing</span></button>
+              <button type="button" class="menu-item" data-farm-only onclick="openFarmPrograms()"><span class="menu-item-title">Farm programs</span><span class="menu-item-desc">Reports, sign-ups, contracts, practices and payments with the county office</span></button>
+              <button type="button" class="menu-item" data-farm-only onclick="openFarmLeases()"><span class="menu-item-title">Farmland leases</span><span class="menu-item-desc">Rent, duties and the last day to give notice</span></button>
+              <button type="button" class="menu-item" data-farm-only onclick="openPesticideRecords()"><span class="menu-item-title">Pesticide records</span><span class="menu-item-desc">Each spray: product, field, weather, applicator, re-entry</span></button>
+              <button type="button" class="menu-item" data-farm-only onclick="openFarmMarketing()"><span class="menu-item-title">Grain and livestock sales</span><span class="menu-item-desc">Contracts, loads, settlements, storage and what you're owed</span></button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" onclick="openPlugins()"><span class="menu-item-title">Plugins</span><span class="menu-item-desc">Grant planner and other add-ons</span></button>
               <button type="button" class="menu-item" onclick="openMatterType()"><span class="menu-item-title">Kind of matter</span><span class="menu-item-desc">Change it, or show the court tools</span></button>
@@ -466,6 +488,14 @@
           <button type="button" class="btn" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
           <button type="button" class="btn" onclick="loadSampleMatter('selfRepresented')">Car repair dispute (self-represented)</button>
         </div>
+      </section>
+
+      <section data-workspace-tab="overview" data-records-only class="output-section" id="recordsHomeSection" aria-labelledby="recordsHomeTitle">
+        <div class="records-home-head">
+          <h4 id="recordsHomeTitle">Your records</h4>
+          <button type="button" class="btn btn-small" onclick="openRecordsOverview()">Overview</button>
+        </div>
+        <div id="recordsHome"></div>
       </section>
 
       <section data-workspace-tab="overview" class="output-section" id="deadlinesSection" aria-labelledby="deadlinesTitle">
@@ -892,6 +922,7 @@ function importCaseJSON(event) {
             <button type="button" class="menu-item slib-item" onclick="openWhistleblower()"><span class="menu-item-title">Whistleblower retaliation</span><span class="menu-item-desc">Punished at work for reporting: the laws and their short deadlines</span></button>
             <button type="button" class="menu-item slib-item" onclick="openWorkplaceSafety()"><span class="menu-item-title">Workplace safety (OSHA)</span><span class="menu-item-desc">Report hazards at work and protect against retaliation</span></button>
             <button type="button" class="menu-item slib-item" onclick="openUnpaidInvoice()"><span class="menu-item-title">Unpaid invoices</span><span class="menu-item-desc">A client won't pay for your work: invoices, the balance, a final demand and small claims</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openMerchantChargeback()"><span class="menu-item-title">Customer chargebacks</span><span class="menu-item-desc">A customer disputed a card payment: the reason, evidence and your response by the deadline</span></button>
             </div>
           </section>
           <section class="slib-topic" data-topic="money" aria-labelledby="slibTopic-money">
@@ -993,6 +1024,11 @@ function importCaseJSON(event) {
             <div class="slib-grid">
             <button type="button" class="menu-item slib-item" onclick="openPremisesInjury()"><span class="menu-item-title">Slip and fall or dog bite</span><span class="menu-item-desc">Hurt on someone's property or bitten by a dog: the owner's insurer, losses and the time limit</span></button>
             <button type="button" class="menu-item slib-item" onclick="openPetInjury()"><span class="menu-item-title">Pet hurt in someone's care</span><span class="menu-item-desc">A vet, groomer or kennel: records, a second opinion, costs and a complaint</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openDogBite()"><span class="menu-item-title">Bitten by a dog</span><span class="menu-item-desc">Animal control, rabies, treatment, the owner's insurance and a demand</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openFrozenAccount()"><span class="menu-item-title">Frozen payment app or account</span><span class="menu-item-desc">PayPal, Venmo, Cash App, a bank or exchange holding your money</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openEventRefund()"><span class="menu-item-title">Event tickets: cancelled or postponed</span><span class="menu-item-desc">A concert, game or show changed: refund policy, fees and a card dispute</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openProbation()"><span class="menu-item-title">On probation</span><span class="menu-item-desc">Conditions, check-ins, fees and asking to end probation early</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openBedBugs()"><span class="menu-item-title">Bed bugs</span><span class="menu-item-desc">In your apartment or a hotel: notice, treatment, ruined belongings and bites</span></button>
             <button type="button" class="menu-item slib-item" onclick="openDefamation()"><span class="menu-item-title">Defamation</span><span class="menu-item-desc">Someone posted or said something false about you that hurt your reputation</span></button>
             <button type="button" class="menu-item slib-item" onclick="openContentTakedown()"><span class="menu-item-title">Get something taken down</span><span class="menu-item-desc">Intimate images, fake accounts, copied posts or harassment online</span></button>
             <button type="button" class="menu-item slib-item" onclick="openDataBreach()"><span class="menu-item-title">Data breach notice</span><span class="menu-item-desc">A company exposed your data: the steps for it, the dates, and losses for a claim</span></button>

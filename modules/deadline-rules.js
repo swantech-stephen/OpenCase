@@ -663,6 +663,23 @@
     // Pet hurt in someone's care: deadlines (pet-injury.js)
     const petInjuryMod = typeof module === "object" && module.exports ? require("./pet-injury") : self.PetInjury;
     if (petInjuryMod && caseData.petInjury && typeof caseData.petInjury === "object") petInjuryMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Dog bite injury claim: deadlines (dog-bite.js)
+    const dogBiteMod = typeof module === "object" && module.exports ? require("./dog-bite") : self.DogBite;
+    if (dogBiteMod && caseData.dogBite && typeof caseData.dogBite === "object") dogBiteMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Frozen payment app or exchange account: deadlines (frozen-account.js)
+    const frozenMod = typeof module === "object" && module.exports ? require("./frozen-account") : self.FrozenAccount;
+    if (frozenMod && caseData.frozenAccount && typeof caseData.frozenAccount === "object") frozenMod.deadlineEntries(caseData).forEach(e => push(e));
+    // Event ticket refund: deadlines (event-refund.js)
+    const eventRefundMod = typeof module === "object" && module.exports ? require("./event-refund") : self.EventRefund;
+    if (eventRefundMod && caseData.eventRefund && typeof caseData.eventRefund === "object") eventRefundMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Probation conditions and early termination: deadlines (probation.js)
+    const probationMod = typeof module === "object" && module.exports ? require("./probation") : self.Probation;
+    if (probationMod && caseData.probation && typeof caseData.probation === "object") probationMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Bed bugs in a rental or hotel: deadlines (bed-bugs.js)
+    const bedBugsMod = typeof module === "object" && module.exports ? require("./bed-bugs") : self.BedBugs;
+    if (bedBugsMod && caseData.bedBugs && typeof caseData.bedBugs === "object") bedBugsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    const chargebackMod = typeof module === "object" && module.exports ? require("./merchant-chargeback") : self.MerchantChargeback;
+    if (chargebackMod && caseData.merchantChargebacks && typeof caseData.merchantChargebacks === "object") chargebackMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Mortgage servicer errors: deadlines (mortgage-servicer.js)
     const mortgageServicerMod = typeof module === "object" && module.exports ? require("./mortgage-servicer") : self.MortgageServicer;
     if (mortgageServicerMod && caseData.mortgageServicer && typeof caseData.mortgageServicer === "object") mortgageServicerMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
@@ -850,6 +867,36 @@
     // Equipment: warranty ends and service due (equipment.js, #1071)
     const equipment = typeof module === "object" && module.exports ? require("./equipment") : self.Equipment;
     if (equipment && Array.isArray(caseData.equipment) && caseData.equipment.length) equipment.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Important papers: renew before they expire (important-papers.js, #1090)
+    const papers = typeof module === "object" && module.exports ? require("./important-papers") : self.ImportantPapers;
+    if (papers && Array.isArray(caseData.importantPapers) && caseData.importantPapers.length) papers.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Contracts: what each side promised and the time to fix after a notice of breach (contracts.js, #1091)
+    const contractsMod = typeof module === "object" && module.exports ? require("./contracts") : self.Contracts;
+    if (contractsMod && Array.isArray(caseData.contracts) && caseData.contracts.length) contractsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Crop or livestock insurance: notice of loss and written disagreement, from the user's policy (crop-insurance.js, #1089)
+    const cropIns = typeof module === "object" && module.exports ? require("./crop-insurance") : self.CropInsurance;
+    if (cropIns && caseData.cropInsurance && typeof caseData.cropInsurance === "object") cropIns.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Farm program paperwork: report and sign-up dates, practice due dates, reconsideration (farm-programs.js, #1087)
+    const farmProg = typeof module === "object" && module.exports ? require("./farm-programs") : self.FarmPrograms;
+    if (farmProg && caseData.farmPrograms && typeof caseData.farmPrograms === "object") farmProg.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Farmland leases: last day for notice to end or change, rent due (farm-leases.js, #1098)
+    const farmLease = typeof module === "object" && module.exports ? require("./farm-leases") : self.FarmLeases;
+    if (farmLease && caseData.farmLeases && typeof caseData.farmLeases === "object") farmLease.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Pesticide applicator certification renewal (pesticide-records.js, #1097)
+    const pestRec = typeof module === "object" && module.exports ? require("./pesticide-records") : self.PesticideRecords;
+    if (pestRec && caseData.pesticideRecords && typeof caseData.pesticideRecords === "object") pestRec.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Grain and livestock contracts: end of each delivery window (farm-marketing.js, #1099)
+    const farmMkt = typeof module === "object" && module.exports ? require("./farm-marketing") : self.FarmMarketing;
+    if (farmMkt && caseData.farmMarketing && typeof caseData.farmMarketing === "object") farmMkt.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Business records: the yearly report to the state (business-records.js, #1101)
+    const bizRec = typeof module === "object" && module.exports ? require("./business-records") : self.BusinessRecords;
+    if (bizRec && caseData.businessRecords && typeof caseData.businessRecords === "object") bizRec.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Insurance policies: renewal dates (insurance-policies.js, #1110)
+    const insPol = typeof module === "object" && module.exports ? require("./insurance-policies") : self.InsurancePolicies;
+    if (insPol && Array.isArray(caseData.insurancePolicies)) insPol.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Loans: payments, maturity and reports for the lender (loans.js, #1126)
+    const loansMod = typeof module === "object" && module.exports ? require("./loans") : self.Loans;
+    if (loansMod && Array.isArray(caseData.loans) && caseData.loans.length) loansMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));

@@ -1,0 +1,41 @@
+/* Hours and pay records (#1100) */
+.payroll-records { container-type: inline-size; }
+.payroll-records h4 { margin: 1rem 0 0.4rem; }
+.payroll-records h4.pr-first { margin-top: 0; }
+.payroll-records .pr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.payroll-records .pr-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.payroll-records .pr-grid label.pr-check, .payroll-records .pr-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.payroll-records .pr-flag, .payroll-records .pr-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.payroll-records .pr-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.payroll-records .pr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.payroll-records .pr-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.payroll-records .pr-list li.pr-empty { color: var(--text-muted, var(--text)); }
+.payroll-records .pr-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.payroll-records .pr-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.payroll-records .pr-add .field-input { flex: 1 1 12rem; }
+.payroll-records .pr-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.payroll-records .pr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.payroll-records .pr-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.payroll-records .pr-grid label.pr-wide { grid-column: 1 / -1; }
+.payroll-records .pr-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.payroll-records .pr-info p { margin: 0.15rem 0; }
+.payroll-records .pr-total { margin: 0.5rem 0 0; }
+.payroll-records .pr-add select.field-input { flex: 0 1 11rem; }
+.payroll-records .pr-list li.pr-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.payroll-records .pr-list li.pr-flagged { border-left: 3px solid var(--warning, #b7791f); }
+.payroll-records .pr-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.payroll-records .pr-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.5rem 0; font-size: 0.85rem; }
+.payroll-records .pr-prod { margin: 0.25rem 0 0.5rem 1.1rem; padding: 0; font-size: 0.82rem; color: var(--text-muted, var(--text)); }
+.payroll-records .pr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.payroll-records .pr-check { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.payroll-records .pr-check .pr-have span { color: var(--success, #2f855a); }
+.payroll-records .pr-check .pr-need { color: var(--text); }
+.payroll-records .pr-check small { color: var(--text-muted, var(--text)); }
+.payroll-records .pr-done { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+.payroll-records .pr-done input { width: auto; }
+.payroll-records h4 small { font-weight: normal; color: var(--text-muted, var(--text)); }
+.payroll-records .pr-check { display: flex; align-items: center; gap: 0.4rem; }
+.payroll-records .pr-summary { margin: 0.5rem 0; font-size: 0.9rem; }
+.payroll-records .pr-duties { display: grid; gap: 0.25rem; margin: 0.5rem 0; font-size: 0.85rem; }
+.payroll-records .pr-employer { display: grid; gap: 0.25rem; max-width: 22rem; }
+.payroll-records .pr-list .pr-check { font-size: 0.8rem; }
