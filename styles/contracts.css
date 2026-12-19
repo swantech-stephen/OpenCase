@@ -1,0 +1,26 @@
+/* Contracts: what each side promised (#1091) */
+.contracts .kt-list, .contracts .kt-obs, .contracts .kt-found ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.contracts .kt-list li, .contracts .kt-obs li, .contracts .kt-found li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem 0.6rem; font-size: 0.88rem; }
+.contracts .kt-list li.kt-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.contracts li.kt-empty { color: var(--text-muted, var(--text)); }
+.contracts .kt-obs li.kt-late { border-left: 3px solid var(--danger, #c53030); }
+.contracts .kt-obs li.kt-done label { color: var(--text-muted, var(--text)); text-decoration: line-through; }
+.contracts .kt-who { font-size: 0.7rem; padding: 0 0.4rem; border-radius: 999px; border: 1px solid var(--border-strong); }
+.contracts .kt-who-us { background: var(--surface-2, var(--surface)); }
+.contracts .kt-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.contracts .kt-add .field-input { flex: 1 1 9rem; }
+.contracts .kt-add select.field-input { flex: 0 1 6rem; }
+.contracts .kt-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.contracts .kt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.4rem 0.75rem; }
+.contracts .kt-grid label, .contracts .kt-wide { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; color: var(--text-muted, var(--text)); }
+.contracts .kt-wide { margin-top: 0.4rem; }
+.contracts .kt-copy { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; font-size: 0.88rem; }
+.contracts .kt-found { border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 0.5rem; margin-bottom: 0.5rem; }
+.contracts .kt-found h4 { margin: 0 0 0.4rem; }
+.contracts .kt-found em { font-style: normal; font-size: 0.75rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.35rem; margin-left: 0.2rem; }
+.contracts .kt-found-actions { display: inline-flex; gap: 0.3rem; align-items: center; }
+.contracts .kt-found-actions select.field-input { width: auto; }
+.contracts .kt-actions, .contracts .kt-links { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+.contracts .kt-total { margin: 0.4rem 0; font-size: 0.88rem; }
+.contracts .kt-warn { margin-top: 0.6rem; font-size: 0.85rem; }
+.contracts .kt-warn p { margin: 0.25rem 0; }

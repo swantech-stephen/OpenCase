@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Contracts": "Contratos",
+    "What each side promised, and who is behind": "Lo que prometió cada parte y quién está atrasado",
     "Important papers": "Documentos importantes",
     "Where the deeds, titles, wills and IDs are": "Dónde están las escrituras, títulos, testamentos e identificaciones",
     "Customer chargebacks": "Contracargos de clientes",
