@@ -1,4 +1,6 @@
 [
+  {"text": "I'm on probation with 100 hours of community service, can I get off early", "tools": ["probation"]},
+  {"text": "my probation officer says I'm behind on restitution and classes", "tools": ["probation"]},
   {"text": "the concert got cancelled and ticketmaster only offers a credit", "tools": ["event_refund"]},
   {"text": "my game tickets on stubhub were postponed, how do I get a refund", "tools": ["event_refund"]},
   {"text": "paypal froze my account and is holding $3000 for 180 days", "tools": ["frozen_account"]},
