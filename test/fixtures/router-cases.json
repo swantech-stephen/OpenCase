@@ -1,4 +1,6 @@
 [
+  {"text": "my EQIP contract cover crop practice is due next month and I need more time", "tools": ["farm_programs"]},
+  {"text": "help me get ready for the FSA acreage report at the county office", "tools": ["farm_programs"]},
   {"text": "hail wiped out my corn, how do I file a crop insurance claim", "tools": ["crop_insurance"]},
   {"text": "the adjuster's appraisal on my soybeans is way too low and they denied the claim", "tools": ["crop_insurance"]},
   {"text": "track what my customer agreed to in our contract and whether they paid on time", "tools": ["contracts"]},

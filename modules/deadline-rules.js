@@ -876,6 +876,9 @@
     // Crop or livestock insurance: notice of loss and written disagreement, from the user's policy (crop-insurance.js, #1089)
     const cropIns = typeof module === "object" && module.exports ? require("./crop-insurance") : self.CropInsurance;
     if (cropIns && caseData.cropInsurance && typeof caseData.cropInsurance === "object") cropIns.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Farm program paperwork: report and sign-up dates, practice due dates, reconsideration (farm-programs.js, #1087)
+    const farmProg = typeof module === "object" && module.exports ? require("./farm-programs") : self.FarmPrograms;
+    if (farmProg && caseData.farmPrograms && typeof caseData.farmPrograms === "object") farmProg.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));

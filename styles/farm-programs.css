@@ -1,0 +1,36 @@
+/* Farm programs (#1087) */
+.farm-programs { container-type: inline-size; }
+.farm-programs h4 { margin: 1rem 0 0.4rem; }
+.farm-programs h4.fp-first { margin-top: 0; }
+.farm-programs .fp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 0.75rem; align-items: end; }
+.farm-programs .fp-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.farm-programs .fp-grid label.fp-check, .farm-programs .fp-check { flex-direction: row; align-items: center; gap: 0.4rem; }
+.farm-programs .fp-flag, .farm-programs .fp-warn p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.farm-programs .fp-note { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.farm-programs .fp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.farm-programs .fp-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; }
+.farm-programs .fp-list li.fp-empty { color: var(--text-muted, var(--text)); }
+.farm-programs .fp-row-actions { display: flex; gap: 0.4rem; align-items: center; }
+.farm-programs .fp-add { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.farm-programs .fp-add .field-input { flex: 1 1 12rem; }
+.farm-programs .fp-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+.farm-programs .fp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.farm-programs .fp-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.farm-programs .fp-grid label.fp-wide { grid-column: 1 / -1; }
+.farm-programs .fp-info { margin-top: 0.8rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.farm-programs .fp-info p { margin: 0.15rem 0; }
+.farm-programs .fp-total { margin: 0.5rem 0 0; }
+.farm-programs .fp-add select.field-input { flex: 0 1 11rem; }
+.farm-programs .fp-list li.fp-picked { border-color: var(--accent, var(--border-strong)); background: var(--surface-2, var(--surface)); }
+.farm-programs .fp-list li.fp-flagged { border-left: 3px solid var(--warning, #b7791f); }
+.farm-programs .fp-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.farm-programs .fp-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.5rem 0; font-size: 0.85rem; }
+.farm-programs .fp-prod { margin: 0.25rem 0 0.5rem 1.1rem; padding: 0; font-size: 0.82rem; color: var(--text-muted, var(--text)); }
+.farm-programs .fp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.farm-programs .fp-check { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.farm-programs .fp-check .fp-have span { color: var(--success, #2f855a); }
+.farm-programs .fp-check .fp-need { color: var(--text); }
+.farm-programs .fp-check small { color: var(--text-muted, var(--text)); }
+.farm-programs .fp-done { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+.farm-programs .fp-done input { width: auto; }
+.farm-programs h4 small { font-weight: normal; color: var(--text-muted, var(--text)); }
