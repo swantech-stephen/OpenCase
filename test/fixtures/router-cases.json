@@ -1,4 +1,5 @@
 [
+  {"text": "log the oil change on my tractor and when the next service is due", "tools": ["equipment"]},
   {"text": "total my farm expenses by category for taxes this year", "tools": ["expenses"]},
   {"text": "sort my receipts into categories for my tax preparer", "tools": ["expenses"]},
   {"text": "when is my next deadline and what's due soon?", "tools": ["list_deadlines"]},
