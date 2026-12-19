@@ -16,7 +16,7 @@
     edits: true,
     guide: "request_hearing drafts a Request for Oral Hearing for a motion, records the date the court sets (on the calendar) and drafts the Notice of Hearing; it files nothing.",
     run: async (args, ctx) => {
-      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const today = DiscoveryResponse.todayIso();
       if (!args.motion && !args.id) {
         return { result: { ok: true, rule: HearingRequests.rule(caseData), motions: HearingRequests.motions(caseData),
           requests: HearingRequests.list(caseData).map(r => ({ id: r.id, motion: r.motion, status: r.status, setDate: r.setDate,

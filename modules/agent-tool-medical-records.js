@@ -29,7 +29,7 @@
     subagents: true,
     guide: "For a subpoena for medical or health records, use prepare_medical_records_request.",
     run: async (args, ctx) => {
-      const today = mrToday();
+      const today = DiscoveryResponse.todayIso();
       const row = s => ({ id: s.id, recipient: s.recipient, healthProvider: MedicalRecords.isHealthProvider(s.recipient), medical: s.medical || null, status: MedicalRecords.status(s, today) });
       if (!args.subpoena) {
         const list = Subpoenas.list(caseData).filter(s => s.medical || MedicalRecords.isHealthProvider(s.recipient)).map(row);

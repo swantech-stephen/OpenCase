@@ -17,7 +17,7 @@
     subagents: true,
     guide: "Before the jury is charged, use instruction_objections to record rulings on our requests and object to the charge with grounds.",
     run: async (args, ctx) => {
-      const I = InstructionObjections, o = ioOpts();
+      const I = InstructionObjections, o = lawPartyNameOpts();
       const reqs = Array.isArray(args.requests) ? args.requests : [], adds = Array.isArray(args.addObjections) ? args.addObjections : [];
       const dates = Object.fromEntries(["conferenceOn", "chargedOn"].filter(k => args[k] != null).map(k => [k, args[k]]));
       let drafted = null;

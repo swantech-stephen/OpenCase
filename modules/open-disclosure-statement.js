@@ -4,7 +4,7 @@ window.dsOpts = function dsOpts() {
   const ctx = getDocumentContext(), info = ctx.info || {};
   const P = DisclosureStatement.splitParties(info.plaintiff || ctx.plaintiff), D = DisclosureStatement.splitParties(info.defendant || ctx.defendant);
   const weDefend = /defend|respond/i.test(ctx.activeRole || "");
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), ours: weDefend ? D : P, theirs: weDefend ? P : D,
+  return { law: lawId(), ours: weDefend ? D : P, theirs: weDefend ? P : D,
     party: [ctx.activeRole, ctx.activeParty].filter(Boolean).join(" ") || "Plaintiff" };
 };
 

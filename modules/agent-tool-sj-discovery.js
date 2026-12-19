@@ -27,7 +27,7 @@
         if (args.draft) drafted = draftSjDiscovery();
         saveCaseState();
       }
-      const o = sdOpts();
+      const o = lawPartyNameOpts();
       return { result: { ...S.state(caseData), responseDueComputed: S.responseDue(caseData, o), ourRequests: S.ourRequests(caseData), warnings: S.warnings(caseData, o), drafted,
         note: "Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted a Rule 56(d) request and declaration" : adds.length ? `Listed ${adds.length} fact${adds.length === 1 ? "" : "s"} still needed` : "Checked the request for more discovery" } };

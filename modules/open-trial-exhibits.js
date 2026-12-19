@@ -84,7 +84,7 @@ window.downloadTrialExhibits = async function downloadTrialExhibits() {
   const caseNumber = String(caseData.caseInfo?.caseNumber || "").replace(/[^\w.-]+/g, "_");
   const a = Object.assign(document.createElement("a"), {
     href: URL.createObjectURL(new Blob([zip], { type: "application/zip" })),
-    download: `trial-exhibits-${caseNumber ? `${caseNumber}-` : ""}${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.zip`
+    download: `trial-exhibits-${caseNumber ? `${caseNumber}-` : ""}${DiscoveryResponse.todayIso()}.zip`
   });
   document.body.appendChild(a);
   a.click();

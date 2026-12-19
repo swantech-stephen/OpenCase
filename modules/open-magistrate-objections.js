@@ -1,20 +1,16 @@
 // Function Module: Magistrate judge's recommendation (#709). Case → Magistrate judge's recommendation: when it was
 // served, each finding and the objection to it, the 14-day deadline, consent, and the drafted objections.
-window.moOpts = function moOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
-};
 
 window.draftMagistrateObjections = function draftMagistrateObjections() {
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), t = "OBJECTIONS TO THE MAGISTRATE JUDGE'S REPORT AND RECOMMENDATION";
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
-  createDraft("objection", "Objections to the report and recommendation", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${MagistrateObjections.objectionsHtml(caseData, moOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  createDraft("objection", "Objections to the report and recommendation", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${MagistrateObjections.objectionsHtml(caseData, lawPartyOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title: "Objections to the report and recommendation" };
 };
 
 window.renderMagistrateObjections = function renderMagistrateObjections(wrap) {
-  const M = MagistrateObjections, v = M.state(caseData), o = moOpts(), due = M.objectionsDue(caseData);
+  const M = MagistrateObjections, v = M.state(caseData), o = lawPartyOpts(), due = M.objectionsDue(caseData);
   const date = (k, label) => `<label>${esc(label)} <input type="date" class="field-input" data-mo="${k}" value="${esc(v[k] || "")}"></label>`;
   const pick = (k, label, opts) => `<label>${esc(label)} <select class="field-input" data-mo="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`;
   wrap.innerHTML = `

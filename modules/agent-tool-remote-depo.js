@@ -33,7 +33,7 @@
         if (args.draft) drafted = draftRemoteDepo(id, args.draft);
         saveCaseState();
       }
-      const o = rdOpts(), d = id ? R.find(caseData, id) : null;
+      const o = lawPartyOpts(), d = id ? R.find(caseData, id) : null;
       return { result: { depositions: R.list(caseData).map(x => ({ id: x.id, deponent: x.deponent, date: x.date, agreement: x.agreement })),
         noticed: (caseData.depoNotices || []).map(n => ({ id: n.id, deponent: n.deponent, date: n.date })), depo: d,
         warnings: d ? R.warnings(caseData, d, o) : [], dayChecklist: d ? R.DAY.map(x => ({ ...x, done: d.done.includes(x.key) })) : [], drafted,

@@ -3,7 +3,7 @@
 // renewed motion limited to the grounds raised, with its deadline.
 window.jmOpts = function jmOpts() {
   const ctx = getDocumentContext(), them = String(PartySide.theirSide(caseData.partyRole)).toLowerCase();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]", other: them[0].toUpperCase() + them.slice(1) };
+  return { law: lawId(), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]", other: them[0].toUpperCase() + them.slice(1) };
 };
 
 window.draftMatterOfLaw = function draftMatterOfLaw(renewed) {

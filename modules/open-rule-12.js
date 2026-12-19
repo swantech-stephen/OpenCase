@@ -3,7 +3,7 @@
 // dismiss, each argument with a response or "amend instead", and the 21-day window to amend.
 window.r12Opts = function r12Opts() {
   const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Defendant" };
+  return { law: lawId(), party: ctx.activeRole || "Defendant" };
 };
 
 window.draftRule12 = function draftRule12() {

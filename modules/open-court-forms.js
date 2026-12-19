@@ -25,7 +25,7 @@ window.addCourtFormFile = async function addCourtFormFile(file, { title = "", so
 window.addCourtFormFromUrl = async function addCourtFormFromUrl(url, { title = "" } = {}) {
   const res = await cfPost("/api/court-forms/download", { url });
   const { original } = await res.json();
-  return addCourtFormOriginal(original, { title, sourceUrl: url, downloadedAt: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) });
+  return addCourtFormOriginal(original, { title, sourceUrl: url, downloadedAt: DiscoveryResponse.todayIso() });
 };
 
 window.addCourtFormOriginal = async function addCourtFormOriginal(original, { title, sourceUrl, downloadedAt }) {

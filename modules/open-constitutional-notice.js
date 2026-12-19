@@ -1,9 +1,5 @@
 // Function Module: Challenging a law (#699). Case → Challenging a law: drafts that attack a statute, the statute and
 // challenge, notice and service on the attorney general, certification, and the drafted notice.
-window.cnOpts = function cnOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
-};
 
 /** Drafts the notice; returns { title } or { error } */
 window.draftConstitutionalNotice = function draftConstitutionalNotice() {
@@ -11,7 +7,7 @@ window.draftConstitutionalNotice = function draftConstitutionalNotice() {
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), t = "NOTICE OF CONSTITUTIONAL QUESTION";
   const wrap = body => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${body}</div>`;
   const ag = `<p style="text-align: center; margin: 12px 0 0;"><strong>CERTIFICATE OF SERVICE ON THE ATTORNEY GENERAL</strong></p>${ConstitutionalNotice.agServiceHtml(caseData)}`;
-  createDraft("notice", "Notice of constitutional question", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${ConstitutionalNotice.noticeHtml(caseData, cnOpts())}${chrome.signatureBlock(ctx)}${ag}${chrome.certificateOfService(ctx, t)}`));
+  createDraft("notice", "Notice of constitutional question", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${ConstitutionalNotice.noticeHtml(caseData, lawPartyOpts())}${chrome.signatureBlock(ctx)}${ag}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title: "Notice of constitutional question" };
 };
@@ -30,7 +26,7 @@ window.renderConstitutionalNotice = function renderConstitutionalNotice(wrap) {
       ${pick("govParty", "Is that government a party?", C.GOV)}${date("filedOn", "Notice filed on")}
       ${date("servedOn", "Attorney general served on")}${date("certifiedOn", "Court certified on")}
     </div>
-    ${C.warnings(caseData, cnOpts()).map(w => `<p class="field-hint cn-warn">${esc(w)}</p>`).join("")}
+    ${C.warnings(caseData, lawPartyOpts()).map(w => `<p class="field-hint cn-warn">${esc(w)}</p>`).join("")}
     <div class="cn-actions"><button type="button" class="btn btn-primary" data-cn-draft>Draft the notice</button></div>`;
   wrap._found = found;
 };

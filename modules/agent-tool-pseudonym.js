@@ -29,7 +29,7 @@
         saveCaseState();
       }
       const { trueName, ...rest } = P.state(caseData);
-      return { result: { ...rest, trueNameSet: !!trueName, factors: P.weigh(caseData), draftsWithTrueName: P.mentions(caseData), replaced, warnings: P.warnings(caseData, psOpts()), drafted,
+      return { result: { ...rest, trueNameSet: !!trueName, factors: P.weigh(caseData), draftsWithTrueName: P.mentions(caseData), replaced, warnings: P.warnings(caseData, lawPartyOpts()), drafted,
         note: "Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted a motion to proceed under a pseudonym" : replaced != null ? `Replaced the true name ${replaced} times in drafts` : "Checked the pseudonym request" } };
     }

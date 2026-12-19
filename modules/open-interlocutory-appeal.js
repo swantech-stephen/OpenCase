@@ -1,12 +1,8 @@
 // Function Module: Ask to appeal a ruling now (#725). After a ruling → Appeal a ruling now: pick the order, the route
 // (certified question or injunction), the three certification questions, the two 10-day clocks, and the drafts.
-window.iaOpts = function iaOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
-};
 
 window.draftInterlocutory = function draftInterlocutory(kind = "cert") {
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = iaOpts(), I = InterlocutoryAppeal, ga = /^GA$/i.test(o.law);
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = lawPartyOpts(), I = InterlocutoryAppeal, ga = /^GA$/i.test(o.law);
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const doc = (title, heading, body, { cos = true, sign = true } = {}) => createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, heading)}${chrome.titleBlock(heading)}${body}${sign ? chrome.signatureBlock(ctx) : ""}${cos ? chrome.certificateOfService(ctx, heading) : ""}`));
   if (kind === "petition") {
@@ -23,7 +19,7 @@ window.draftInterlocutory = function draftInterlocutory(kind = "cert") {
 };
 
 window.renderInterlocutory = function renderInterlocutory(wrap) {
-  const I = InterlocutoryAppeal, v = I.state(caseData), o = iaOpts(), e = esc, d = I.dates(caseData, o), ga = /^GA$/i.test(o.law);
+  const I = InterlocutoryAppeal, v = I.state(caseData), o = lawPartyOpts(), e = esc, d = I.dates(caseData, o), ga = /^GA$/i.test(o.law);
   const orders = (Array.isArray(caseData.rulings) ? caseData.rulings : []).filter(r => r.kind !== "judgment");
   const date = (k, label) => `<label>${label} <input type="date" class="field-input" data-ia="${k}" value="${e(v[k])}"></label>`;
   const fit = I.fit(caseData);

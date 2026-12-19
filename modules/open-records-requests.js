@@ -1,7 +1,7 @@
 // Public records requests (#459): the window that drafts each request from the case, tracks it, and files what
 // comes back as evidence linked to it. The logic is in records-requests.js.
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const prToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const prToday = () => DiscoveryResponse.todayIso();
 
 /** Adds or edits a records request */
 window.saveRecordsRequest = function saveRecordsRequest(fields, id = null) {

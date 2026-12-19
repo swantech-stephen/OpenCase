@@ -28,7 +28,7 @@
         if (args.draft) drafted = draftMagistrateObjections();
         saveCaseState();
       }
-      const o = moOpts();
+      const o = lawPartyOpts();
       return { result: { ...M.state(caseData), objectionsDue: M.objectionsDue(caseData), responseDue: M.responseDue(caseData), warnings: M.warnings(caseData, o), drafted,
         note: "Check your court's local rules. Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted objections to the report and recommendation" : "Checked the report and recommendation" } };

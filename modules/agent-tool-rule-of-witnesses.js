@@ -17,7 +17,7 @@
     subagents: true,
     guide: "Before trial testimony starts, use sequester_witnesses to sort witnesses into excluded and exempt and get the script to invoke the rule.",
     run: async (args, ctx) => {
-      const R = RuleOfWitnesses, o = rwOpts();
+      const R = RuleOfWitnesses, o = lawPartyNameOpts();
       const ppl = Array.isArray(args.people) ? args.people : [], vs = Array.isArray(args.addViolations) ? args.addViolations : [];
       const fields = Object.fromEntries(["invokedBy", "invokedOn"].filter(k => args[k] != null).map(k => [k, args[k]]));
       let drafted = null;

@@ -7,7 +7,7 @@
     parameters: { type: "object", properties: {} },
     edits: false,
     guide: "judicial_notice_status finds court, government, weather and map sources for judicial notice.",
-    run: async () => ({ result: { rule: JudicialNotice.rulesOf(judicialNoticeLaw()).cite,
+    run: async () => ({ result: { rule: JudicialNotice.rulesOf(lawGaUs()).cite,
       sources: JudicialNotice.suggestions(caseData, CaseDocs.exhibits(caseData)).map(({ exhibit, name, kind, url, at, requested }) => ({ exhibit, name, kind, url, at, requested })),
       facts: JudicialNotice.list(caseData) } })
   });

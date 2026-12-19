@@ -3,7 +3,7 @@
 // wanted, the ex parte order, hearing and service dates, and the drafted petition.
 window.cpOpts = function cpOpts() {
   const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), petitioner: ctx.activeRole || "Petitioner",
+  return { law: lawId(), petitioner: ctx.activeRole || "Petitioner",
     labelOf: id => (typeof journalExhibitLabel === "function" ? journalExhibitLabel(id) : id) };
 };
 

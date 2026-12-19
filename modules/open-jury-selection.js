@@ -11,7 +11,7 @@ window.addMockTrialVoirDire = function addMockTrialVoirDire() {
 window.downloadJurySheet = function downloadJurySheet() {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JurySelection.csv(caseData)], { type: "text/csv" }));
-  a.download = `jury-selection-${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.csv`;
+  a.download = `jury-selection-${DiscoveryResponse.todayIso()}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

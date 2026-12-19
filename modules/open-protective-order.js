@@ -4,9 +4,6 @@
 const poEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** Georgia's rule for a Georgia case, the federal rule otherwise */
-window.protectiveOrderLaw = function protectiveOrderLaw() {
-  try { return Jurisdictions.forCase(caseData).id === "GA" ? "GA" : "US"; } catch { return "US"; }
-};
 
 /** True when our side has no lawyer */
 window.protectiveOrderSelfRepresented = function protectiveOrderSelfRepresented() {
@@ -30,7 +27,7 @@ window.draftProtectiveOrder = function draftProtectiveOrder(terms) {
   const title = "STIPULATED PROTECTIVE ORDER";
   const html = `<div data-template="protective-order" style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.6; padding: 20px;">
     ${chrome.courtHeader(ctx)}${chrome.caption(ctx, title)}${chrome.titleBlock(title)}
-    ${ProtectiveOrder.bodyHtml(p.terms, { law: protectiveOrderLaw(), selfRepresented: !ctx.represented })}
+    ${ProtectiveOrder.bodyHtml(p.terms, { law: lawGaUs(), selfRepresented: !ctx.represented })}
     <p style="margin-top: 24pt;">SO ORDERED this ____ day of ______________, 20___.</p>
     <p>____________________________<br>Judge</p>
     <p style="margin-top: 18pt;">Stipulated and agreed:</p>
@@ -46,7 +43,7 @@ window.draftProtectiveOrder = function draftProtectiveOrder(terms) {
 window.markTheirDesignation = function markTheirDesignation(exhibitId, level, on) {
   const ex = CaseDocs.exhibits(caseData).find(e => String(e.id).toLowerCase() === String(exhibitId || "").trim().toLowerCase());
   if (!ex) return { error: `No exhibit "${exhibitId}".` };
-  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const now = DiscoveryResponse.todayIso();
   const out = ProtectiveOrder.setTheirs(ex, level, on || now);
   saveCaseState();
   renderAll();
@@ -61,7 +58,7 @@ window.openProtectiveOrder = function openProtectiveOrder() {
   const draw = () => {
     const p = P.state(caseData);
     const t = p.terms;
-    const rules = P.rulesFor(protectiveOrderLaw());
+    const rules = P.rulesFor(lawGaUs());
     const selfRep = protectiveOrderSelfRepresented();
     const list = P.designated(caseData);
     const seal = P.sealWarnings(caseData);

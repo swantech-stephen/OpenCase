@@ -401,7 +401,7 @@ window.runProduction = async function runProduction({ forRequests = false, exhib
   const info = caseData.caseInfo || {};
   const zip = fflate.zipSync(files, { level: 6 });
   const caseNumber = String(info.caseNumber || "").replace(/[^\w.-]+/g, "_");
-  const zipName = `production-${caseNumber ? `${caseNumber}-` : ""}${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.zip`;
+  const zipName = `production-${caseNumber ? `${caseNumber}-` : ""}${DiscoveryResponse.todayIso()}.zip`;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
   a.download = zipName;

@@ -5,7 +5,7 @@
 window.openTimeCosts = async function openTimeCosts() {
   const wrap = document.createElement("div");
   wrap.className = "tc";
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const D = Damages;
   const exhibits = CaseDocs.exhibits(caseData);
   const receiptLabel = uid => (exhibits.find(x => x.uid && x.uid === uid) || {}).id || "";

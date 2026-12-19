@@ -13,7 +13,7 @@
     edits: true,
     guide: "plan_deposition lists or adds depositions to take, with what each still needs, and drafts the Notice of Deposition; it serves nothing.",
     run: async (args, ctx) => {
-      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const today = DiscoveryResponse.todayIso();
       if (!args.deponent) {
         return { result: { ok: true, depositions: DepoNotices.list(caseData).map(n => ({ id: n.id, deponent: n.deponent, kind: n.kind, date: n.date, status: n.status,
           todo: DepoNotices.checklist(caseData, n, { today }).filter(c => !c.ok).map(c => c.text) })) } };

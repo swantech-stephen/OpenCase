@@ -1,7 +1,7 @@
 // Function Module: Subpoena follow-up (#759). Subpoenas → Follow up: when a person outside the case ignores, objects
 // to or only partly answers a subpoena. The steps, what's still missing, the letter and the motion to compel
 // compliance. The logic is in subpoena-followup.js.
-window.sfOpts = function sfOpts() { const ctx = getDocumentContext(); return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", today: new Date().toISOString().slice(0, 10) }; };
+window.sfOpts = function sfOpts() { const ctx = getDocumentContext(); return { law: lawId(), party: ctx.activeRole || "Plaintiff", today: DiscoveryResponse.todayIso() }; };
 
 window.draftSubpoenaFollowup = function draftSubpoenaFollowup(id, which = "motion") {
   const s = Subpoenas.find(caseData, id);

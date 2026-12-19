@@ -24,3 +24,5 @@ window.lawGaUs = function lawGaUs() {
 window.lawPartyOpts = function lawPartyOpts() {
   return { law: lawId(), party: getDocumentContext().activeRole || "Plaintiff" };
 };
+/** lawPartyOpts plus the filer's name, for drafts that sign or name the filer */
+window.lawPartyNameOpts = function lawPartyNameOpts() { return { ...lawPartyOpts(), name: getDocumentContext().activeParty || "[Name]" }; };

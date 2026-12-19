@@ -1,10 +1,6 @@
 // Function Module: Preserve the record (#733). Trial → Preserve the record (also from Live trial): every objection
 // ruling and excluded exhibit with what it still needs, and the offers of proof: the blocked question or exhibit,
 // what it would have shown, why it matters and why it's admissible, a script to say it and a written proffer.
-window.opOpts = function opOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff", name: ctx.activeParty || "[Name]" };
-};
 window.opCurrent = null;
 
 window.draftOfferOfProof = function draftOfferOfProof(id) {
@@ -13,13 +9,13 @@ window.draftOfferOfProof = function draftOfferOfProof(id) {
   const ctx = getDocumentContext(), chrome = courtDocumentChrome();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const title = `Offer of proof${o.exhibit ? `: Exhibit ${o.exhibit}` : o.witness ? `: ${People.list(caseData).find(p => p.id === o.witness)?.name || ""}` : ""}`;
-  const draft = createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, "OFFER OF PROOF")}${chrome.titleBlock("OFFER OF PROOF")}${OffersOfProof.proffHtml(caseData, id, opOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, "OFFER OF PROOF")}`));
+  const draft = createDraft("motion", title, wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, "OFFER OF PROOF")}${chrome.titleBlock("OFFER OF PROOF")}${OffersOfProof.proffHtml(caseData, id, lawPartyNameOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, "OFFER OF PROOF")}`));
   saveCaseState();
   return { title, id: draft && draft.id };
 };
 
 window.renderOffersOfProof = function renderOffersOfProof(wrap) {
-  const P = OffersOfProof, e = esc, rows = P.review(caseData), offers = P.state(caseData), o = opOpts();
+  const P = OffersOfProof, e = esc, rows = P.review(caseData), offers = P.state(caseData), o = lawPartyNameOpts();
   if (!offers.some(x => x.id === opCurrent)) opCurrent = null;
   const ws = LiveTrial.witnesses(caseData);
   const nameOf = id => (People.list(caseData).find(p => p.id === id) || {}).name || "";

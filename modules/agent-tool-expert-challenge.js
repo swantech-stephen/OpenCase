@@ -34,7 +34,7 @@
         if (args.draft) drafted = draftExpertChallenge(id);
         saveCaseState();
       }
-      const o = ecOpts();
+      const o = lawPartyNameOpts();
       return { result: { theirExperts: E.theirExperts(caseData).map(x => ({ id: x.id, name: Experts.nameOf(caseData, x), field: x.field, opinions: x.opinions })),
         challenges: E.state(caseData), current: id ? { ...E.find(caseData, id), summary: E.summary(caseData, id), warnings: E.warnings(caseData, id, o) } : null,
         factors: E.FACTORS.map(f => ({ id: f.id, title: f.title, ask: f.ask })), rule: E.rule(o.law), drafted, note: "Drafts only; this is information, not legal advice." },

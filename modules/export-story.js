@@ -12,7 +12,7 @@ window.exportGodsEyeStory = function exportGodsEyeStory() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `opencase-story-${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.json`;
+  a.download = `opencase-story-${DiscoveryResponse.todayIso()}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -2,7 +2,7 @@
 // steps the court's rules list, post-judgment discovery and the debtor's public records. Logic in judgment-collection.js.
 window.openJudgmentCollection = async function openJudgmentCollection() {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = () => DiscoveryResponse.todayIso();
   const J = JudgmentCollection;
   const wrap = document.createElement("div");
   wrap.className = "jc";

@@ -1,7 +1,6 @@
 // Function Module: Medical records paperwork on a subpoena (#646). A health provider usually won't release
 // records on a bare subpoena: this panel, under a subpoena to a hospital, doctor or pharmacy, picks the HIPAA
 // route, tracks the patient's objection period or the protective order, and drafts each paper.
-window.mrToday = function mrToday() { return new Date().toISOString().slice(0, 10); };
 
 /** Saves the medical-records fields on a subpoena; returns { medical, status } or { error } */
 window.saveMedicalRecords = function saveMedicalRecords(id, fields = {}) {
@@ -9,7 +8,7 @@ window.saveMedicalRecords = function saveMedicalRecords(id, fields = {}) {
   if (!s) return { error: `No subpoena ${id}.` };
   const medical = MedicalRecords.set(s, fields);
   saveCaseState();
-  return { medical, status: MedicalRecords.status(s, mrToday()) };
+  return { medical, status: MedicalRecords.status(s, DiscoveryResponse.todayIso()) };
 };
 
 /** Drafts the papers for the subpoena's route; which = "all" or one of authorization, notice, assurance, qpo, certification */
@@ -43,7 +42,7 @@ window.draftMedicalRecords = function draftMedicalRecords(id, which = "all") {
 window.medicalRecordsPanelHtml = function medicalRecordsPanelHtml(s) {
   if (!s || (!s.medical && !MedicalRecords.isHealthProvider(s.recipient))) return "";
   const m = s.medical || {};
-  const st = MedicalRecords.status(s, mrToday());
+  const st = MedicalRecords.status(s, DiscoveryResponse.todayIso());
   const e = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   const date = (name, label) => `<label>${label} <input class="field-input" type="date" name="${name}" value="${e(m[name])}"></label>`;
   return `<details class="mr-panel"${s.medical ? " open" : ""}><summary class="btn btn-sm mr-toggle">Medical records paperwork (HIPAA)</summary>

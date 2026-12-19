@@ -27,7 +27,7 @@
         if (args.draft) drafted = draftCounselMotion();
         saveCaseState();
       }
-      const o = acOpts();
+      const o = lawPartyOpts();
       return { result: { ...A.state(caseData), placesToTry: A.places(o.law), warnings: A.warnings(caseData, o), drafted, note: "Drafts only; this is information, not legal advice." },
         step: { text: drafted ? "Drafted a motion for appointment of counsel" : "Checked the request for a volunteer lawyer" } };
     }

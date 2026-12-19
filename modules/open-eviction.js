@@ -2,7 +2,7 @@
 // the hearing and judgment; the answer and appeal deadlines (also on Deadlines) and a drafted answer.
 window.evOpts = function evOpts() {
   const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), tenant: ctx.activeRole || "Defendant", landlord: ctx.opposingRole || "Plaintiff" };
+  return { law: lawId(), tenant: ctx.activeRole || "Defendant", landlord: ctx.opposingRole || "Plaintiff" };
 };
 
 /** Drafts the answer; returns { title } */

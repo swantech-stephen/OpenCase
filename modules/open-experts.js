@@ -36,7 +36,7 @@ window.openExperts = async function openExperts() {
   const wrap = document.createElement("div");
   wrap.className = "xp";
   let editing = null;
-  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = () => DiscoveryResponse.todayIso();
   const exOptions = val => `<option value="">(none)</option>${CaseDocs.exhibits(caseData).map(x => `<option value="${xpEsc(journalExhibitUid(x))}"${x.uid === val ? " selected" : ""}>${xpEsc(x.id)}${x.userDescription ? `: ${xpEsc(String(x.userDescription).slice(0, 40))}` : ""}</option>`).join("")}`;
   const elements = () => CaseBoard.catalog(caseData).filter(c => c.type === "element");
   const form = x => {

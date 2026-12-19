@@ -1,20 +1,16 @@
 // Function Module: Ask the court to appoint a lawyer (#710). Case → Ask for a volunteer lawyer: what makes the case
 // hard to handle alone, who was contacted and their answer, places to try first, and the drafted motion.
-window.acOpts = function acOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
-};
 
 window.draftCounselMotion = function draftCounselMotion() {
   const ctx = getDocumentContext(), chrome = courtDocumentChrome(), t = "MOTION FOR APPOINTMENT OF COUNSEL";
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
-  createDraft("motion", "Motion for appointment of counsel", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${AppointCounsel.motionHtml(caseData, acOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
+  createDraft("motion", "Motion for appointment of counsel", wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${AppointCounsel.motionHtml(caseData, lawPartyOpts())}${chrome.signatureBlock(ctx)}${chrome.certificateOfService(ctx, t)}`));
   saveCaseState();
   return { title: "Motion for appointment of counsel" };
 };
 
 window.renderAppointCounsel = function renderAppointCounsel(wrap) {
-  const A = AppointCounsel, v = A.state(caseData), o = acOpts();
+  const A = AppointCounsel, v = A.state(caseData), o = lawPartyOpts();
   const sel = (attr, opts, val, label) => `<select class="field-input" ${attr} aria-label="${esc(label)}">${Object.entries(opts).map(([k, d]) => `<option value="${k}"${val === k ? " selected" : ""}>${esc(d)}</option>`).join("")}</select>`;
   wrap.innerHTML = `
     <p class="field-hint">There's usually no right to a lawyer in a civil case, but the court can ask a volunteer lawyer to take it. Courts weigh how hard the case is against your ability to handle it, and whether you tried to find a lawyer first.</p>

@@ -56,7 +56,7 @@ window.downloadStampedTrialExhibits = async function downloadStampedTrialExhibit
   const { files, stats } = await stampedTrialExhibitFiles(opts);
   const zip = fflate.zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, [v, { level: 0 }]])));
   const caseNumber = String(caseData.caseInfo?.caseNumber || "").replace(/[^\w.-]+/g, "_");
-  const name = `trial-exhibits-stamped-${caseNumber ? `${caseNumber}-` : ""}${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.zip`;
+  const name = `trial-exhibits-stamped-${caseNumber ? `${caseNumber}-` : ""}${DiscoveryResponse.todayIso()}.zip`;
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([zip], { type: "application/zip" })), download: name });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);

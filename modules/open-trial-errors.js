@@ -1,7 +1,7 @@
 // Function Module: Gather the trial errors (#741). Trial → Trial errors for a new trial or appeal: every candidate error
 // from the trial tools with whether it looks preserved; pick the ones to raise, say why each mattered, and send them to
 // a motion for new trial or copy the list for the appeal.
-window.teOpts = function teOpts() { return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US") }; };
+window.teOpts = function teOpts() { return { law: lawId() }; };
 window.teJudgmentOn = function teJudgmentOn() { return (caseData.matterOfLaw && caseData.matterOfLaw.judgmentOn) || (caseData.judgment && caseData.judgment.enteredOn) || ""; };
 
 window.renderTrialErrors = function renderTrialErrors(wrap) {

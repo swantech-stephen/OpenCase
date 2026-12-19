@@ -1,16 +1,12 @@
 // Function Module: Remote depositions (#716). Discovery → Depose by video or phone: pick a deposition (or name the
 // witness), set the terms, track the other side's answer, draft the stipulation or the motion, and tick off the day's
 // checklist.
-window.rdOpts = function rdOpts() {
-  const ctx = getDocumentContext();
-  return { law: String((caseData.caseInfo && caseData.caseInfo.jurisdiction) || "US"), party: ctx.activeRole || "Plaintiff" };
-};
 window.remoteDepoSelected = window.remoteDepoSelected || "";
 
 window.draftRemoteDepo = function draftRemoteDepo(id, kind = "stipulation") {
   const d = RemoteDepo.find(caseData, id);
   if (!d) return null;
-  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = rdOpts();
+  const ctx = getDocumentContext(), chrome = courtDocumentChrome(), o = lawPartyOpts();
   const wrap = b => `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 2; padding: 20px;">${b}</div>`;
   const motion = kind === "motion";
   const heading = motion ? "MOTION FOR LEAVE TO TAKE DEPOSITION BY REMOTE MEANS" : "STIPULATION FOR REMOTE DEPOSITION";
@@ -22,7 +18,7 @@ window.draftRemoteDepo = function draftRemoteDepo(id, kind = "stipulation") {
 };
 
 window.renderRemoteDepo = function renderRemoteDepo(wrap) {
-  const R = RemoteDepo, all = R.list(caseData), e = esc, o = rdOpts();
+  const R = RemoteDepo, all = R.list(caseData), e = esc, o = lawPartyOpts();
   if (!all.some(d => d.id === remoteDepoSelected)) remoteDepoSelected = all.length ? all[all.length - 1].id : "";
   const d = R.find(caseData, remoteDepoSelected);
   const linked = new Set(all.map(x => x.noticeId).filter(Boolean));
