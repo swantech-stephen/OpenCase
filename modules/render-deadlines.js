@@ -16,7 +16,9 @@ window.renderDeadlines = function renderDeadlines() {
           <span class="deadline-left">${esc(d.when)}</span>
           ${d.rule ? `<span class="deadline-rule muted">${esc(d.rule)}</span>` : ""}
         </div>`).join("") + (open.length > 6 ? `<p class="muted">and ${open.length - 6} more.</p>` : "")
-      : `<p class="muted">No deadlines yet. They start when you enter the date a paper was served on you: the complaint (in Deadlines), or the date served on their discovery.</p>`);
+      : window.MatterType && !MatterType.isCourt(caseData)
+        ? `<p class="muted">${tr("Nothing coming up. Add licenses, permits, leases, insurance and other dates in Dates and renewals.")}</p>`
+        : `<p class="muted">No deadlines yet. They start when you enter the date a paper was served on you: the complaint (in Deadlines), or the date served on their discovery.</p>`);
   }
 
   const banner = document.getElementById("deadlineBanner");

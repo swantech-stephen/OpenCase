@@ -844,6 +844,10 @@
     const unpaidInvoice = typeof module === "object" && module.exports ? require("./unpaid-invoice") : self.UnpaidInvoice;
     if (unpaidInvoice && caseData.unpaidInvoice && typeof caseData.unpaidInvoice === "object") unpaidInvoice.deadlineEntries(caseData, { today }).forEach(e => push(e));
 
+    // Dates and renewals: licenses, permits, leases, contracts, insurance (renewals.js, #1071)
+    const renewals = typeof module === "object" && module.exports ? require("./renewals") : self.Renewals;
+    if (renewals && Array.isArray(caseData.renewals) && caseData.renewals.length) renewals.deadlineEntries(caseData, { today }).forEach(e => push(e));
+
     // Deadlines a plugin adds (OpenCasePlugins.addDeadlines): each source returns { id, title, due, rule?, done? }
     for (const [source, fn] of sources) {
       let entries = [];

@@ -1,0 +1,15 @@
+/* Dates and renewals (#1071) */
+.renewals .rn-intro { margin-top: 0; }
+.renewals .rn-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.renewals .rn-list li { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.renewals .rn-list li.is-late { border-color: var(--danger); }
+.renewals .rn-list li.is-done { opacity: 0.7; }
+.renewals .rn-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.renewals .rn-number, .renewals .rn-kind, .renewals .rn-notes { color: var(--text-muted); font-size: 0.9rem; }
+.renewals .rn-due { font-weight: 600; }
+.renewals .is-late .rn-due { color: var(--danger); }
+.renewals .rn-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.renewals .rn-form { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.renewals .rn-form label { display: grid; gap: 4px; }
+.renewals .rn-form .btn-primary { justify-self: start; }
+.getting-started-records .btn { margin-left: 6px; }
