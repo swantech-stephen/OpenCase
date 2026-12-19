@@ -1,4 +1,6 @@
 [
+  {"text": "which of my insurance policies covers the barn and when does it renew", "tools": ["insurance_policies"]},
+  {"text": "add my auto insurance policy number and the declarations page limits", "tools": ["insurance_policies"]},
   {"text": "the dealer has fixed my truck's transmission three times, log the repair orders with the odometer", "tools": ["vehicle_log"]},
   {"text": "keep a mileage log of my business trips in the van this year", "tools": ["vehicle_log"]},
   {"text": "help me make a list of everything in my house room by room in case of a fire", "tools": ["home_inventory"]},

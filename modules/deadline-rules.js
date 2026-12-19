@@ -891,6 +891,9 @@
     // Business records: the yearly report to the state (business-records.js, #1101)
     const bizRec = typeof module === "object" && module.exports ? require("./business-records") : self.BusinessRecords;
     if (bizRec && caseData.businessRecords && typeof caseData.businessRecords === "object") bizRec.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Insurance policies: renewal dates (insurance-policies.js, #1110)
+    const insPol = typeof module === "object" && module.exports ? require("./insurance-policies") : self.InsurancePolicies;
+    if (insPol && Array.isArray(caseData.insurancePolicies)) insPol.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Farm: withdrawal times after animal treatments (farm-logs.js, #1071)
     const farmLogs = typeof module === "object" && module.exports ? require("./farm-logs") : self.FarmLogs;
     if (farmLogs && caseData.farm && Array.isArray(caseData.farm.treatments) && caseData.farm.treatments.length) farmLogs.deadlineEntries(caseData, { today }).forEach(e => push(e));

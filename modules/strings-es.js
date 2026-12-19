@@ -73,6 +73,8 @@
     "Produce evidence": "Entregar pruebas",
     "Originals or Bates-stamped PDFs, by request": "Originales o PDF con numeración Bates, por solicitud",
     "Incident journal": "Diario de incidentes",
+    "Insurance policies": "Pólizas de seguro",
+    "Every policy, its declarations page, renewal and claims": "Cada póliza, su página de declaraciones, renovación y reclamos",
     "Vehicle log": "Registro del vehículo",
     "Service, repairs, odometer and trips for a car or truck": "Servicio, reparaciones, odómetro y viajes de un auto o camioneta",
     "Vehicle records": "Registros del vehículo",
