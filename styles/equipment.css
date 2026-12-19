@@ -1,0 +1,26 @@
+/* Equipment and property (#1071) */
+.app-dialog:has(.equipment) { width: min(860px, calc(100vw - 32px)); }
+.equipment .eq-intro { margin-top: 0; }
+.equipment .eq-top { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.equipment .eq-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.equipment .eq-list > li { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.equipment .eq-list > li.is-late { border-color: var(--danger); }
+.equipment .eq-list > li.is-gone { opacity: 0.7; }
+.equipment .eq-head { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
+.equipment .eq-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.equipment .eq-meta { color: var(--text-muted); font-size: 0.9rem; }
+.equipment .eq-due { font-weight: 600; }
+.equipment .is-late .eq-due { color: var(--danger); }
+.equipment .eq-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.equipment .eq-log { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; display: grid; gap: 6px; }
+.equipment .eq-log table { border-collapse: collapse; width: 100%; font-size: 0.92em; }
+.equipment .eq-log td { border-bottom: 1px solid var(--border); padding: 3px 6px; vertical-align: top; }
+.equipment .eq-log .num { text-align: right; white-space: nowrap; }
+.equipment .eq-log p { margin: 0; }
+.equipment .eq-log-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.equipment .eq-log-form label { display: grid; gap: 2px; font-size: 0.9em; }
+.equipment .eq-log-form .notice-error { flex-basis: 100%; margin: 0; }
+.equipment .eq-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.equipment .eq-form label { display: grid; gap: 4px; }
+.equipment .eq-form .eq-wide { grid-column: 1 / -1; }
+.equipment .eq-form .btn-primary { justify-self: start; }

@@ -21,3 +21,5 @@ body:not([data-matter]) [data-records-only] { display: none !important; }
 .matter-type-option:has(input:checked) { border-color: var(--accent-border); background: var(--accent-soft); }
 .matter-type-option > span, .matter-type-court > span { display: flex; flex-direction: column; gap: 2px; }
 .matter-type-option input, .matter-type-court input { margin-top: 3px; }
+/* Farm-only tools (fields and animals) */
+body:not([data-matter="farm"]) [data-farm-only] { display: none !important; }

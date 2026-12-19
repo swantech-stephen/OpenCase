@@ -1,0 +1,18 @@
+/* Fields and animals (#1071) */
+.app-dialog:has(.farm-logs) { width: min(960px, calc(100vw - 32px)); }
+.farm-logs { display: grid; gap: 10px; }
+.farm-logs .fl-tabs { display: flex; gap: 6px; }
+.farm-logs .fl-tabs .is-on { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.farm-logs .fl-note { margin: 0; color: var(--text-muted); }
+.farm-logs .fl-fields { margin: 0; padding-left: 1.2em; }
+.farm-logs .fl-add summary { cursor: pointer; color: var(--accent); }
+.farm-logs .fl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 6px; }
+.farm-logs .fl-row label { display: grid; gap: 2px; font-size: 0.9em; }
+.farm-logs .fl-row .fl-wide { flex: 1 1 260px; }
+.farm-logs .fl-form { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px 12px; }
+.farm-logs .fl-form .field-hint { margin: 6px 0 0; }
+.farm-logs .fl-top { display: flex; justify-content: flex-end; }
+.farm-logs .fl-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.farm-logs .fl-table th, .farm-logs .fl-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.farm-logs .fl-withdraw { border: 1px solid var(--warning); background: var(--warning-bg); border-radius: var(--radius); padding: 8px 12px; }
+.farm-logs .fl-withdraw ul { margin: 4px 0 0; padding-left: 1.2em; }
