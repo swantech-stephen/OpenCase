@@ -93,6 +93,8 @@
   {"text": "add an entry to my incident journal", "tools": ["add_journal_entry"]},
   {"text": "log today in my pain diary: pain was a 7 and I could not lift anything", "tools": ["add_recovery_diary_day"]},
   {"text": "how has my pain changed since the accident according to my recovery diary", "tools": ["recovery_diary"]},
+  {"text": "which of my doctor visits after the accident still have no bill", "tools": ["care_visits"]},
+  {"text": "log my physical therapy appointment today and the next one on friday", "tools": ["care_visits"]},
   {"text": "turn my pain diary into a declaration I can sign", "tools": ["recovery_declaration"]},
   {"text": "add the events from this exhibit to the timeline", "tools": ["add_timeline_event"]},
   {"text": "tag these documents", "tools": ["tag_document"]},
