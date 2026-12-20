@@ -26,3 +26,13 @@
 .debt-collectors .dc-item > div:first-child { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; }
 .debt-collectors .dc-item > div:first-child > .btn { margin-left: auto; }
 .debt-collectors .dc-add [name="name"] { flex-basis: 100%; }
+.debt-collectors .vn-section { margin-top: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2, var(--surface)); }
+.debt-collectors .vn-table-wrap { overflow-x: auto; }
+.debt-collectors .vn-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.debt-collectors .vn-table th { text-align: left; white-space: nowrap; padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; }
+.debt-collectors .vn-table td { padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; border-top: 1px solid var(--border); }
+.debt-collectors .vn-quote { color: var(--text-muted); }
+.debt-collectors .vn-cite { font-size: 0.85em; white-space: nowrap; }
+.debt-collectors .vn-problems { margin: 0.4rem 0; padding: 0.4rem 0.6rem 0.4rem 1.4rem; border-left: 3px solid var(--danger); background: var(--surface); }
+.debt-collectors .vn-missing { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.debt-collectors .vn-ok { margin: 0.4rem 0; color: var(--success); }

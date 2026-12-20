@@ -408,6 +408,7 @@
   {"text": "they cut off my food stamps and medicaid, how do I ask for a fair hearing", "tools": ["benefits_hearing"]},
   {"text": "I want to legally change my name after my divorce", "tools": ["name_change"]},
   {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]},
+  {"text": "read the collection letter from the debt collector and check the amount", "tools": ["debt_collectors"]},
   {"text": "I lost my job and need to lower my child support payments", "tools": ["child_support"]},
   {"text": "my dad passed away and I need to close his bank account without probate", "tools": ["small_estate"]},
   {"text": "I hurt my back at work and the workers comp insurance stopped paying", "tools": ["workers_comp"]},

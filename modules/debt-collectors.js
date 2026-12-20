@@ -27,7 +27,7 @@
 
   const HOW = { call: "Phone call", voicemail: "Voicemail", text: "Text message", email: "Email", letter: "Letter", visit: "In person" };
   const WHO = { me: "Me", work: "Me at work", family: "Family member", neighbor: "Neighbor or friend", employer: "My employer" };
-  const DATES = ["noticeReceivedOn", "disputedOn", "validatedOn", "stopSentOn"];
+  const DATES = ["noticeReceivedOn", "disputedOn", "validatedOn", "stopSentOn", "disputeByPrinted"];
 
   function read(caseData) {
     const t = caseData && caseData.debtCollectors && typeof caseData.debtCollectors === "object" ? caseData.debtCollectors : {};
@@ -85,8 +85,8 @@
     return t[list].length !== before;
   }
 
-  /** The 30-day window to dispute, counted from when the validation notice was received */
-  function window_(c) { return c.noticeReceivedOn ? addDays(c.noticeReceivedOn, DISPUTE_DAYS) : ""; }
+  /** The window to dispute: the date printed on the validation notice, else 30 days from when it was received */
+  function window_(c) { return c.disputeByPrinted || (c.noticeReceivedOn ? addDays(c.noticeReceivedOn, DISPUTE_DAYS) : ""); }
 
   /** Flags on each logged contact: { contactId, collectorId, at, reasons: [] } */
   function flags(caseData) {
@@ -116,7 +116,7 @@
     const t = read(caseData), out = [], fl = flags(caseData);
     for (const c of t.collectors) {
       const w = window_(c);
-      if (!c.noticeReceivedOn) out.push(`${c.name}: enter when you got its first letter (the validation notice); the 30-day dispute window counts from then.`);
+      if (!c.noticeReceivedOn && !c.disputeByPrinted) out.push(`${c.name}: enter when you got its first letter (the validation notice); the 30-day dispute window counts from then.`);
       else if (!c.disputedOn) out.push(w >= today ? `${c.name}: dispute in writing by ${longDate(w)} to make collection stop until it validates the debt.` : `${c.name}: the 30-day window ended ${longDate(w)}. You can still dispute; the collector just doesn't have to pause.`);
       else if (!c.validatedOn) out.push(`${c.name}: disputed ${c.disputedOn}; no validation logged yet.`);
       if (c.amount && c.creditor === "") out.push(`${c.name}: the notice should name the original creditor; ask for it in the dispute.`);
@@ -163,9 +163,9 @@ ${rows ? `<p>Contacts to look into:</p><ol>${rows}</ol>` : "<p>No contacts flagg
   }
 
   function deadlineEntries(caseData, { today = todayIso() } = {}) {
-    return read(caseData).collectors.filter(c => c.noticeReceivedOn && !c.disputedOn && window_(c) >= today).map(c => ({
+    return read(caseData).collectors.filter(c => window_(c) && !c.disputedOn && window_(c) >= today).map(c => ({
       id: `debt-collector-${c.id}`, type: "filing", kind: "debt-collector", title: `Dispute the debt with ${c.name}`, due: window_(c),
-      rule: "15 U.S.C. § 1692g: 30 days after receiving the validation notice", steps: ["Send the dispute by certified mail and keep the receipt."],
+      rule: c.disputeByPrinted ? `The dispute date printed on ${c.name}'s validation notice (15 U.S.C. § 1692g)` : "15 U.S.C. § 1692g: 30 days after receiving the validation notice", steps: ["Send the dispute by certified mail and keep the receipt."],
       servedOn: c.noticeReceivedOn, method: "", count: 1, done: false }));
   }
 

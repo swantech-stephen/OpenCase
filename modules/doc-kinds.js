@@ -43,6 +43,9 @@
     { kind: "estimate", label: "a repair estimate", area: "Repair estimates", open: "openRepairEstimates", read: "readRepairEstimate", tool: "repair_estimates", min: 5, need: /\b(estimate|quote|proposal|repair\s+order)\b/i,
       signs: [[/\b(repair\s+)?estimate(\s+of\s+record|\s+date)?\b|\bproposal\b|\bquote\b/i, 2, "estimate"], [/\b(sub\s*-?total|grand\s+total|estimate\s+total)\b/i, 2, "totals"],
         [/\blabou?r\b/i, 1, "labor"], [/\bparts?\b|\bmaterials?\b/i, 1, "parts or materials"], [/\d+(\.\d+)?\s*(hrs?|hours?)\s*(@|at|x)/i, 2, "hours at a rate"], [/\b(repl|r&i|rpr|refinish|tear\s+off)\b/i, 1, "repair lines"]] },
+    { kind: "collection", label: "a debt collector's letter", area: "Debt collector letters", open: "openDebtCollectors", read: "readValidationNotice", tool: "debt_collectors", min: 5, need: /\bdebt\s+collector\b/i,
+      signs: [[/\bis\s+a\s+debt\s+collector\b|\battempt\s+to\s+collect\s+a\s+debt\b/i, 3, "debt collector notice"], [/\b(itemization|as\s+of\s+[A-Z]\w+\s+\d{1,2},?\s+\d{4},?\s+you\s+owed)\b/i, 2, "itemization"],
+        [/\b(dispute|call\s+or\s+write\s+to\s+us\s+by)\b/i, 1, "dispute"], [/\b(current|original)\s+creditor\b|\byou\s+owe\b/i, 1, "creditor"], [/\btotal\s+amount\s+of\s+the\s+debt\b/i, 2, "total of the debt"]] },
     { kind: "textshot", label: "a screenshot of text messages", area: "Text screenshots", open: "openTextShots", tool: "text_screenshots", min: 4,
       signs: [[/\b(imessage|text\s+message|sms|mms)\b/i, 2, "text message"], [/\b(delivered|read\s+\d{1,2}:\d{2})\b/i, 2, "delivered or read"],
         [/^\s*(today|yesterday|mon|tue|wed|thu|fri|sat|sun)\w*,?\s+\d{1,2}:\d{2}\s*(am|pm)?\s*$/im, 2, "message times"], [/\btype\s+a\s+message\b|\bmessage\s*\.\.\.?$/im, 1, "message box"]] }
