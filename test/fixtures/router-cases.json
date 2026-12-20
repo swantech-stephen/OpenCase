@@ -1,4 +1,5 @@
 [
+  {"text": "what numbers and dates did the readers fill in that i still need to check", "tools": ["to_check"]},
   {"text": "when is my next loan payment due and how much do i owe the bank", "tools": ["loans"]},
   {"text": "add my farm operating loan from farm credit to my records", "tools": ["loans"]},
   {"text": "gather all my records about the dispute with valley grain", "tools": ["proof_packet"]},

@@ -1,0 +1,16 @@
+/* To check (#1215): fields a reader filled in, each checked next to its page */
+.app-dialog:has(.to-check) { width: min(980px, calc(100vw - 32px)); }
+.to-check .tc-counts { margin: 0.5rem 0; }
+.to-check .tc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.to-check .tc-row { display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.to-check .tc-tag { font-size: 0.75rem; padding: 0.05rem 0.4rem; border-radius: 999px; border: 1px solid var(--border-strong); margin-left: 0.25rem; }
+.to-check .tc-deadline { background: var(--danger-bg, #fdecea); color: var(--danger, #b42318); border-color: currentColor; }
+.to-check .tc-amount { background: var(--surface-2, #f3f4f6); }
+.to-check .tc-check { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; margin-top: 0.75rem; }
+.to-check .tc-page img { max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius); }
+.to-check .tc-text { white-space: pre-wrap; max-height: 18rem; overflow: auto; font-size: 0.85rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 0.5rem 0; }
+.to-check .tc-mark { background: #fde68a; color: inherit; padding: 0 0.1rem; }
+.to-check .tc-value { font-size: 1.5rem; font-weight: 600; margin: 0.25rem 0; }
+.to-check .tc-area { color: var(--text-muted, var(--text)); margin: 0; }
+.to-check .tc-actions, .to-check .tc-fix { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin: 0.5rem 0; }
+@media (max-width: 720px) { .to-check .tc-check { grid-template-columns: 1fr; } }
