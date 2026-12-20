@@ -283,6 +283,7 @@
   {"text": "can you read my paychecks and see if the hours on them match what I actually worked?", "tools": ["pay_stubs"]},
   {"text": "my landlord kept my whole deposit and said the carpet was dirty", "tools": ["security_deposit"]},
   {"text": "there is an account on my credit report from Experian that isn't mine", "tools": ["credit_dispute"]},
+  {"text": "read my equifax and transunion reports and show where they disagree", "tools": ["credit_dispute"]},
   {"text": "the other driver's insurance adjuster keeps lowballing my car accident claim", "tools": ["insurance_claim"]},
   {"text": "which tool should I use for my kind of case", "tools": ["case_kind"]},
   {"text": "my ex keeps missing his weekends with our kids and I want a custody schedule", "tools": ["parenting_plan"]},

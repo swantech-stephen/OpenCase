@@ -1,0 +1,21 @@
+/* Credit reports read (#1201), inside Credit report errors */
+.credit-dispute .cr-section { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0 14px; background: var(--surface); }
+.credit-dispute .cr-read { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.credit-dispute .cr-read select { flex: 1 1 220px; min-width: 0; }
+.credit-dispute .cr-sum { margin: 8px 0; }
+.credit-dispute .cr-report { border-top: 1px solid var(--border); padding: 6px 0; }
+.credit-dispute .cr-report > summary { cursor: pointer; padding: 4px 0; }
+.credit-dispute .cr-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.credit-dispute .cr-accts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.credit-dispute .cr-acct-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+.credit-dispute .cr-acct-card.has-diff { border-left: 4px solid var(--warning-border); }
+.credit-dispute .cr-meta { font-size: 0.9em; margin-top: 2px; }
+.credit-dispute .cr-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.credit-dispute .cr-act select { flex: 1 1 200px; min-width: 0; }
+.credit-dispute .cr-acct, .credit-dispute .cr-quote { color: var(--text-muted); }
+.credit-dispute .cr-quote { font-size: 0.85em; font-style: italic; margin-top: 2px; }
+.credit-dispute .cr-diff { color: var(--warning-border); font-size: 0.88em; margin-top: 3px; }
+.credit-dispute .cr-late { color: var(--danger); font-size: 0.85em; }
+.credit-dispute .cr-tag { font-size: 0.75em; padding: 1px 6px; border-radius: 999px; background: var(--warning-bg); }
+.credit-dispute .cr-added { color: var(--success); font-weight: 600; }
+.credit-dispute .cr-inq { font-size: 0.9em; margin: 6px 0 0; }
