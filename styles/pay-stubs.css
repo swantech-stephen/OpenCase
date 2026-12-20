@@ -1,4 +1,5 @@
 /* Read pay stubs (#1182) */
+.app-dialog:has(.pay-stubs) { width: min(920px, calc(100vw - 32px)); }
 .pay-stubs { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
 .pay-stubs .ps-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pay-stubs .ps-list { display: flex; flex-direction: column; gap: 10px; }
@@ -13,3 +14,4 @@
 .pay-stubs .ps-h { margin: 6px 0 0; font-size: 1rem; }
 .pay-stubs .ps-table tr.is-short td { background: color-mix(in srgb, var(--warning, #d97706) 14%, transparent); }
 @media (max-width: 560px) { .pay-stubs .ps-card { grid-template-columns: 1fr; } .pay-stubs .ps-thumb { width: 100%; } }
+.pay-stubs .ps-fields input { min-width: 0; }
