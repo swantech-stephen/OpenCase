@@ -11,6 +11,8 @@
   {"text": "year end taxes: total my mileage, payroll and expenses for the accountant", "tools": ["tax_packet"]},
   {"text": "make an emergency binder for my wife in case something happens to me", "tools": ["emergency_binder"]},
   {"text": "print an if something happens to me packet with my insurance and papers", "tools": ["emergency_binder"]},
+  {"text": "what is waiting on me, what do i need to do today", "tools": ["waiting_on_you"]},
+  {"text": "what needs my attention right now", "tools": ["waiting_on_you"]},
   {"text": "give me an overview of all my records and what needs attention", "tools": ["records_overview"]},
   {"text": "show me a records overview, what do i have on file", "tools": ["records_overview"]},
   {"text": "which of my insurance policies covers the barn and when does it renew", "tools": ["insurance_policies"]},

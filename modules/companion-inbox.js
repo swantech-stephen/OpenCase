@@ -12,6 +12,7 @@ window.fetchCompanionInbox = async function fetchCompanionInbox() {
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
   const box = await res.json();
   companionInboxCache = { ...box, at: Date.now() };
+  window.companionInboxLast = box;
   updateCompanionBadge(box.items.length);
   return box;
 };
@@ -22,6 +23,7 @@ window.updateCompanionBadge = function updateCompanionBadge(n) {
   if (!badge) return;
   badge.textContent = String(n || 0);
   badge.hidden = !n;
+  if (window.renderWaitingBadge) renderWaitingBadge();
 };
 
 const ciFile = async (f) => new File([await (await fetch(`/api/companion/inbox/files/${f.id}`)).blob()], f.name, { type: f.type });
