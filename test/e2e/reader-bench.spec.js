@@ -14,7 +14,8 @@ test("reader bench: run with the model, keep the choices, the readers follow the
   await expect(bench.locator("[data-rb-status]")).toHaveText("Done.");
   // The fake model's reply holds none of the fields, so the text reader wins every row
   const rows = bench.locator(".reader-bench-table tbody tr");
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(7);
+  await expect(bench.locator(".reader-bench-table")).toContainText("Bank and card statements");
   await expect(rows.first()).toContainText("Pay stubs");
   await expect(rows.first()).toContainText("15 of 17 right");
   await expect(rows.first()).toContainText("Text reader");
@@ -41,4 +42,24 @@ test("reader bench: run with the model, keep the choices, the readers follow the
 
   await bench.getByRole("button", { name: "Ask the model for every reader" }).click();
   expect(await page.evaluate(() => readerUseModel("paystub"))).toBe(true);
+});
+
+test("finding payments asks the model for statements only when the bench kept the model for them", async ({ page }) => {
+  const model = await fakeModel(page);
+  await openApp(page);
+  const run = () => page.evaluate(async () => {
+    caseData.payments = [];
+    if (!CaseDocs.exhibits(caseData).some(e => e.name === "June.pdf"))
+      CaseDocs.add(caseData, { name: "June.pdf", pages: [{ rawText: "First Valley Savings Statement\nOpening Balance $500.00\nJun 3   Mobile check deposit   $275.00   775.00\n06/10 Debit card 64.18\nClosing Balance $590.82" }] }, "exhibit");
+    window.aiAvailable = true;
+    const r = await findPaymentsInExhibits();
+    return r.added.length;
+  });
+  await page.evaluate(() => saveReaderBenchChoices({ statement: "text" }));
+  const before = model.requests.length;
+  await run();
+  expect(model.requests.length).toBe(before);
+  await page.evaluate(() => saveReaderBenchChoices({ statement: "model" }));
+  await run();
+  expect(model.requests.length).toBeGreaterThan(before);
 });

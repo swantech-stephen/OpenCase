@@ -5,7 +5,9 @@
 /** Reads every exhibit for statement lines, invoices and receipts (statement pages with the AI model if asked) and
  *  adds the new ones; lines with the same date and amount as one already there are left for the person. Returns
  *  { added, maybe } */
-window.findPaymentsInExhibits = async function findPaymentsInExhibits({ useModel = false, outside = false } = {}) {
+// Statements are read with the model only when asked, or when the Reader bench showed the model reads them better
+const statementBenchSaysModel = () => !!window.aiAvailable && !!window.readerBenchChoices && readerBenchChoices().statement === "model";
+window.findPaymentsInExhibits = async function findPaymentsInExhibits({ useModel = statementBenchSaysModel(), outside = false } = {}) {
   const found = useModel && window.aiAvailable ? await readStatementsWithModel({ outside }) : Payments.scanExhibits(CaseDocs.exhibits(caseData) || []);
   const reviewed = Payments.review(caseData, found);
   const added = Payments.add(caseData, reviewed.filter(l => l.status === "new"));

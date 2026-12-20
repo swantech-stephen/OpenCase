@@ -6,7 +6,7 @@ const path = require("path");
 const RB = require("../modules/reader-bench");
 
 const M = n => require(`../modules/${n}`);
-const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms") };
+const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), Payments: M("payments") };
 const dir = path.join(__dirname, "..", "bench", "readers");
 const papers = fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
 
@@ -21,7 +21,7 @@ test("every reader has sample papers, and the text reader reads them", async () 
   const kinds = new Set(papers.map(p => p.kind));
   for (const r of RB.readers(mods)) assert.ok(kinds.has(r.kind), `papers for ${r.kind}`);
   const result = await RB.run({ papers, mods });
-  assert.strictEqual(result.readers.length, 6);
+  assert.strictEqual(result.readers.length, 7);
   for (const r of result.readers) {
     assert.strictEqual(r.model, null);
     assert.strictEqual(r.recommend, "");
@@ -31,7 +31,7 @@ test("every reader has sample papers, and the text reader reads them", async () 
 });
 
 test("a model that answers right is recommended where the text reader missed; a broken one isn't", async () => {
-  const byStart = papers.map(p => [p.text.slice(0, 60), p]);
+  const byStart = papers.map(p => [(p.text || p.pages[0]).slice(0, 60), p]);
   const good = async ({ messages }) => {
     const body = messages.map(m => m.content).join("\n");
     const hit = byStart.find(([s]) => body.includes(s));
@@ -71,4 +71,23 @@ test("every reader in the app takes its default from the kept choice", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "modules", `${f}.js`), "utf8");
     assert.ok(src.includes(`readerUseModel("${k}")`), f);
   }
+});
+
+test("bank and card statements: rows summed both ways, the messy paper needs the model", async () => {
+  const P = M("payments");
+  const r = RB.readers({ Payments: P })[0];
+  const own = papers.filter(p => p.kind === "statement");
+  // Each sample adds up: opening + in - out = closing on a bank account, opening + charges - payments on a card
+  for (const p of own) {
+    const e = p.expect, card = /minimum payment/i.test(p.text || p.pages.join("\n"));
+    assert.strictEqual(card ? e.opening + e.moneyOut - e.moneyIn : e.opening + e.moneyIn - e.moneyOut, e.closing, p.id);
+  }
+  assert.deepStrictEqual(r.text(own[0]), own[0].expect, "a clean two-page statement reads whole with the text reader");
+  assert.deepStrictEqual(r.text(own[1]), own[1].expect, "a card statement's payment counts as money in");
+  assert.ok(RB.score(own[2].expect, r.text(own[2])).wrong > 0, "the messy one trips the text reader");
+  const reply = { transactions: [
+    { date: "Jun 3", description: "Mobile check deposit", amount: 275, direction: "in" },
+    { date: "Jun 10", description: "Debit card - Hardware Barn", amount: 64.18, direction: "out" },
+    { date: "Jun 21", description: "Zelle to R. Mendez", amount: 120, direction: "out" }] };
+  assert.deepStrictEqual(r.model(reply, own[2]), own[2].expect, "a model's rows, dated without a year, are read");
 });

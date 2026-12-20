@@ -193,6 +193,7 @@
       const raw = str(x.date).trim();
       let date = isoDate(raw);
       if (!date && /^\d{1,2}[/.-]\d{1,2}$/.test(raw) && year) date = isoDate(`${raw}/${year}`);
+      if (!date && /^[A-Za-z]{3,9}\.?\s+\d{1,2}$/.test(raw) && year) date = isoDate(`${raw} ${year}`);   // "Jun 3"
       const cents = typeof x.amount === "number" ? Math.round(Math.abs(x.amount) * 100) : damages().parseAmount(str(x.amount).replace(/[()$-]/g, ""));
       const description = str(x.description).replace(/\s+/g, " ").trim().slice(0, 200);
       if (!date || !cents || !description || /^(beginning|ending|opening|closing) balance/i.test(description)) continue;
