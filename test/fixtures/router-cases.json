@@ -462,5 +462,6 @@
   {"text": "change the kind of matter to business records", "tools": ["set_matter_type"]},
   {"text": "search my quick notes for anything I jotted about the thermostat", "tools": ["search_notes"]},
   {"text": "save a note: the landlord came by today without notice #landlord", "tools": ["add_note"]},
-  {"text": "turn my Testify notes T3 and T4 into chronology facts", "tools": ["send_note"]}
+  {"text": "turn my Testify notes T3 and T4 into chronology facts", "tools": ["send_note"]},
+  {"text": "put my court dates and deadlines in my phone calendar so they update by themselves", "tools": ["calendar_on_phone"]}
 ]
