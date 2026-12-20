@@ -530,6 +530,7 @@
 @import "./styles/name-change.css";
 @import "./styles/debt-collectors.css";
 @import "./styles/utility-bills.css";
+@import "./styles/missing-papers.css";
 @import "./styles/loan-statements.css";
 @import "./styles/notice-reader.css";
 @import "./styles/order-reader.css";
