@@ -44,8 +44,9 @@ window.paStatementLine = function paStatementLine(it) {
 /** Offers to put the deadline a served paper starts on the calendar, with how it was counted */
 window.paOfferDeadline = async function paOfferDeadline(d) {
   if (!d) return;
-  const ok = await confirmDialog({ title: "Add this deadline?", message: `${d.what}: due ${DeadlineRules.pretty(d.due)}.\n\n${d.steps.join("\n")}`, confirmLabel: "Add to the calendar" });
-  if (ok && addServiceDeadline(d)) notify(`Added to the calendar: ${d.what}, due ${DeadlineRules.pretty(d.due)}.`, "success");
+  const date = d.kind === "date";
+  const ok = await confirmDialog({ title: date ? "Add this court date?" : "Add this deadline?", message: `${d.what}: ${date ? "" : "due "}${DeadlineRules.pretty(d.due)}.\n\n${d.steps.join("\n")}`, confirmLabel: "Add to the calendar" });
+  if (ok && addServiceDeadline(d)) notify(`Added to the calendar: ${d.what}, ${date ? "" : "due "}${DeadlineRules.pretty(d.due)}.`, "success");
 };
 
 window.openPhoneApps = async function openPhoneApps() {
@@ -72,10 +73,11 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.text && it.kind !== "statement" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
       ${it.kind === "statement" ? `<p class="pa-item-text">${esc(paStatementLine(it))}</p>` : ""}
+      ${it.kind === "note" && it.meta ? `<p class="pa-item-text">${esc([it.meta.hearingTitle ? `At ${it.meta.hearingTitle}` : "", it.meta.nextDate ? `next date ${it.meta.nextDate}${it.meta.nextWhat ? ` (${it.meta.nextWhat})` : ""}` : ""].filter(Boolean).join("; "))}</p>` : ""}
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "statement" ? "Add to their statement" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {

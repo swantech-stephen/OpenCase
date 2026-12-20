@@ -43,6 +43,13 @@
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
       kinds: ["statement"], maxFiles: 20, meta: ["personId", "signed", "place", "signedOn", "sha256", "signer"],
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
+    },
+    {
+      // Its settings are the packet for one hearing (Court day → Send to my phone); the exhibits' pages go with it
+      id: "court", name: "Court day", icon: "⚖", config: true, packet: true, configBytes: 600000,
+      blurb: "One hearing on your phone, ready with no signal: where and when, what to bring, your outline with a timer, the exhibits, common objections, and quick notes.",
+      kinds: ["note"], maxFiles: 4, meta: ["hearingKey", "hearingTitle", "nextDate", "nextWhat"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
     }
   ];
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
@@ -88,7 +95,7 @@
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
   const OTHERS = [{ id: "testify", name: "Testify", icon: "✎", blurb: "Jot what happened, #tag it and attach photos; each note is time-stamped." }];
 
-  const LIMITS = { title: 200, text: 20000, at: 25, name: 120, fileBytes: 40 * 1024 * 1024, inboxBytes: 400 * 1024 * 1024, items: 1000, linksPerApp: 10 };
+  const LIMITS = { title: 200, text: 20000, at: 25, name: 120, fileBytes: 40 * 1024 * 1024, inboxBytes: 400 * 1024 * 1024, items: 1000, linksPerApp: 10, packetFileBytes: 8 * 1024 * 1024, packetBytes: 300 * 1024 * 1024 };
 
   const find = id => APPS.find(a => a.id === String(id || "")) || null;
   const validToken = t => /^[0-9a-f]{40}$/.test(String(t || ""));
@@ -155,6 +162,7 @@
         first: clip(c.first, 400), sworn: clip(c.sworn, 600), notary: !!c.notary, expires
       };
     }
+    if (appId === "court") return cleanPacket(c);
     if (appId !== "quicklog") return {};
     const seen = new Set();
     const buttons = (Array.isArray(c.buttons) ? c.buttons : []).map(b => clip(typeof b === "string" ? b : b && b.label, 60))
@@ -162,6 +170,31 @@
     return { buttons: buttons.length ? buttons : QUICKLOG_DEFAULT.slice() };
   }
   const QUICKLOG_DEFAULT = ["It happened again"];
+
+  /**
+   * Court day's packet (#1138), as the phone gets it: one hearing, everything plain text, the exhibits' pages as ids
+   * of images kept on the server for this case (fetched once and kept on the phone). Empty until one is sent.
+   */
+  function cleanPacket(c) {
+    const list = (v, n, len) => (Array.isArray(v) ? v : []).map(x => clip(x, len)).filter(Boolean).slice(0, n);
+    const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+    const link = /^https?:\/\/[^\s<>"']+$/i.test(String(c.link || "")) ? clip(c.link, 500) : "";
+    if (!clip(c.key, 120)) return {};
+    return {
+      key: clip(c.key, 120), title: clip(c.title, 200), date: day(c.date), time: clip(c.time, 20), kind: ["motion", "conference", "trial"].includes(c.kind) ? c.kind : "motion",
+      caseTitle: clip(c.caseTitle, 200), place: clip(c.place, 300), link, arrive: clip(c.arrive, 20), security: clip(c.security, 300),
+      bring: list(c.bring, 40, 600), happens: list(c.happens, 12, 400), manners: list(c.manners, 10, 300), check: list(c.check, 12, 600),
+      outline: (Array.isArray(c.outline) ? c.outline : []).map(o => ({ head: clip(o && o.head, 120), lines: list(o && o.lines, 80, 3000) })).filter(o => o.head && o.lines.length).slice(0, 20),
+      objections: (Array.isArray(c.objections) ? c.objections : []).map(o => ({ label: clip(o && o.label, 80), rule: clip(o && o.rule, 60), when: clip(o && o.when, 300), say: clip(o && o.say, 200) })).filter(o => o.label).slice(0, 30),
+      exhibits: (Array.isArray(c.exhibits) ? c.exhibits : []).map(e => ({
+        label: clip(e && e.label, 40), title: clip(e && e.title, 200), text: clip(e && e.text, 4000),
+        pages: (Array.isArray(e && e.pages) ? e.pages : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 60)
+      })).filter(e => e.label).slice(0, 80),
+      sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : ""
+    };
+  }
+  /** Every page image a packet names, for the phone to keep */
+  const packetPages = p => [...new Set(((p && p.exhibits) || []).flatMap(e => e.pages || []))];
 
   // Recording other people: the states whose laws are generally read to need everyone's consent for some private
   // recordings, with the main limits; the rest generally allow a participant to record (one-party consent).
@@ -294,5 +327,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, witnessDeclaration, helperName, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

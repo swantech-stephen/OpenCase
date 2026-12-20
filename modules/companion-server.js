@@ -23,6 +23,11 @@ function mount(app, d) {
     d.db.run(`CREATE TABLE IF NOT EXISTS companion_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, token TEXT, name TEXT, type TEXT, bytes BLOB, sha256 TEXT, cid TEXT, received_at TEXT)`);
     d.db.run(`ALTER TABLE companion_links ADD COLUMN config TEXT`, () => {});   // added for Quick log's buttons; fails harmlessly once it's there
     d.db.run(`ALTER TABLE companion_links ADD COLUMN helper TEXT`, () => {});   // a helper's name (#1141): what their phone sends is marked as theirs
+    // Pages sent out to phones (Court day's exhibits, #1138): kept for the case, fetched by any of its links for that app
+    d.db.run(`CREATE TABLE IF NOT EXISTS companion_packet (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, type TEXT, bytes BLOB, created_at TEXT)`);
+    // An app's shared settings for the case (Quick log's buttons, Court day's packet), so a phone added later gets them
+    d.db.run(`CREATE TABLE IF NOT EXISTS companion_config (user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, config TEXT, PRIMARY KEY (user_id, case_key, app))`);
+    d.db.run(`CREATE INDEX IF NOT EXISTS companion_packet_case ON companion_packet (user_id, case_key, app)`);
     d.db.run(`CREATE INDEX IF NOT EXISTS companion_items_case ON companion_items (user_id, case_key)`);
     d.db.run(`CREATE INDEX IF NOT EXISTS companion_files_case ON companion_files (user_id, case_key)`);
   });
@@ -55,7 +60,12 @@ function mount(app, d) {
     const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_links WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null)) || { n: 0 };
     if (n >= L.linksPerApp) return res.status(400).json({ error: `${a.name} is on ${n} phones already. Remove one first.` });
     const helper = CompanionApps.helperName(req.body && req.body.helper);
-    const cfg = CompanionApps.cleanConfig(a.id, req.body && req.body.config);
+    let raw = req.body && req.body.config;
+    if (raw == null && a.config && !a.perLink) {
+      const kept = await dbGet(`SELECT config FROM companion_config WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null);
+      try { raw = kept ? JSON.parse(kept.config) : null; } catch { raw = null; }
+    }
+    const cfg = CompanionApps.cleanConfig(a.id, raw);
     if (a.perLink && !cfg.personId) return res.status(400).json({ error: 'Make a witness link from that person\'s statement.' });
     const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60) || (helper ? `${helper}'s phone` : cfg.name || ''), helper, created_at: new Date().toISOString(), last_used: null,
       config: JSON.stringify(cfg) };
@@ -68,13 +78,36 @@ function mount(app, d) {
     res.json({ success: true });
   });
   // New settings for every phone with this app (Quick log's buttons); each phone picks them up when it next has signal
-  app.put('/api/companion/config/:app', requireAuth, caseTarget, express.json(), async (req, res) => {
+  app.put('/api/companion/config/:app', requireAuth, caseTarget, express.json({ limit: '2mb' }), async (req, res) => {
     if (req.isDemo || !d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not change it.' });
     const a = CompanionApps.find(req.params.app);
     if (!a || !a.config || a.perLink) return res.status(400).json({ error: 'This app has no settings shared by every phone.' });
     const config = CompanionApps.cleanConfig(a.id, req.body);
+    if (JSON.stringify(config).length > (a.configBytes || 100000)) return res.status(413).json({ error: 'That is too much to send to a phone at once. Leave out some exhibits or shorten the outline.' });
+    await dbRun(`INSERT OR REPLACE INTO companion_config (user_id, case_key, app, config) VALUES (?, ?, ?, ?)`, [req.user.id, req.caseOwnerId, a.id, JSON.stringify(config)]).catch(() => {});
     await dbRun(`UPDATE companion_links SET config = ? WHERE user_id = ? AND case_key = ? AND app = ?`, [JSON.stringify(config), req.user.id, req.caseOwnerId, a.id]).catch(() => {});
     res.json({ config });
+  });
+  // A packet's pages (Court day): the workspace clears the old ones, then sends each page image; the phone fetches them
+  // by id through its link and keeps them
+  app.delete('/api/companion/packet/:app', requireAuth, caseTarget, async (req, res) => {
+    if (req.isDemo || !d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not change it.' });
+    await dbRun(`DELETE FROM companion_packet WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, String(req.params.app)]).catch(() => {});
+    res.json({ success: true });
+  });
+  app.post('/api/companion/packet/:app/file', requireAuth, caseTarget, express.raw({ type: () => true, limit: L.packetFileBytes }), async (req, res) => {
+    if (req.isDemo || !d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not change it.' });
+    const a = CompanionApps.find(req.params.app);
+    if (!a || !a.packet) return res.status(400).json({ error: 'This app takes no pages.' });
+    const type = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!/^image\/(jpeg|png|webp)$/.test(type) || !bytes.length) return res.status(415).json({ error: 'Pages go to the phone as JPEG, PNG or WebP images.' });
+    const { total } = (await dbGet(`SELECT COALESCE(SUM(length(bytes)), 0) AS total FROM companion_packet WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]).catch(() => null)) || { total: 0 };
+    if (total + bytes.length > L.packetBytes) return res.status(413).json({ error: 'That is too many pages for the phone. Leave out some exhibits.' });
+    d.db.run(`INSERT INTO companion_packet (user_id, case_key, app, type, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)`, [req.user.id, req.caseOwnerId, a.id, type, bytes, new Date().toISOString()], function (err) {
+      if (err) return res.status(500).json({ error: 'Could not keep the page.' });
+      res.json({ id: this.lastID });
+    });
   });
   app.get('/api/companion/inbox', requireAuth, caseTarget, async (req, res) => {
     try {
@@ -142,6 +175,13 @@ function mount(app, d) {
     res.set('Cache-Control', 'no-store');
     if (!l) return res.status(404).json({ error: offMessage });
     res.json({ ok: true, app: l.app, config: configOf(l), ...(l.helper ? { helper: l.helper } : {}) });
+  });
+  app.get('/api/a/:token/packet/:id', async (req, res) => {
+    const l = await linkOf(req.params.token).catch(() => null);
+    if (!l) return res.status(404).json({ error: offMessage });
+    const f = await dbGet(`SELECT type, bytes FROM companion_packet WHERE id = ? AND user_id = ? AND case_key = ? AND app = ?`, [Number(req.params.id), l.user_id, l.case_key, l.app]).catch(() => null);
+    if (!f) return res.status(404).json({ error: 'That page is no longer on this computer. Send the hearing to your phone again.' });
+    res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }).send(f.bytes);
   });
   app.post('/api/a/:token/file', express.raw({ type: () => true, limit: L.fileBytes }), async (req, res) => {
     const l = await linkOf(req.params.token).catch(() => null);

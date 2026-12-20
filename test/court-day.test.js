@@ -82,3 +82,36 @@ test("copies count the court, each other side, the witness at trial and you; tri
     { key: "x", date: "2099-01-01", title: "Hearing", type: "Hearing" });
   assert.match(hearingKit.bring.join("\n"), /Three copies \(the court, the other side, you\)/);
 });
+
+test("Court day packet (#1138): prep cards become the outline, their exhibits are named, objections say how to object", () => {
+  const CompanionApps = require("../modules/companion-apps");
+  const caseData = {
+    clerkCalendarEvents: [{ date: "2027-03-10", time: "9:00 AM", title: "Hearing on motion to compel", type: "Hearing", location: "Room 4B, 100 Main St" }],
+    exhibits: [{ id: "Exhibit 1", userDescription: "The lease", pages: [{ rawText: "Lease" }, { rawText: "Page 2" }] }, { id: "Exhibit 2", userDescription: "Rent ledger", pages: [{ rawText: "x" }] }],
+    drafts: []
+  };
+  const h = HearingPrep.hearings(caseData, { today: "2027-03-01" })[0];
+  HearingPrep.save(caseData, h, { argument: { headline: "They never answered", points: [{ point: "No answers to #[Exhibit 1] requests", cites: [] }], ask: "Compel answers in 14 days" },
+    questions: [{ question: "Did you confer?", answer: "Yes, by letter", cites: [] }], exhibits: [{ ref: "#[Exhibit 1]", why: "the lease" }], reminders: ["Bring the letter"] });
+  const p = CourtDay.packet(caseData, h, { today: "2027-03-01", caseTitle: "A v. B" });
+  assert.strictEqual(p.key, h.key);
+  assert.strictEqual(p.arrive, "8:30 AM");
+  assert.deepStrictEqual(p.outline.map(o => o.head), ["Argument", "Questions the judge may ask", "Reminders"]);
+  assert.ok(p.outline[0].lines.includes("1. No answers to Exhibit 1 requests"), "tags are shown as plain names");
+  assert.deepStrictEqual(p.exhibits.map(e => [e.label, e.title, e.index, e.pageCount]), [["Exhibit 1", "The lease", 0, 2]]);
+  const hearsay = p.objections.find(o => o.label === "Hearsay");
+  assert.strictEqual(hearsay.say, "Objection, Your Honor. Hearsay.");
+  assert.strictEqual(p.objections.find(o => /Nonresponsive/.test(o.label)).say, "Objection, Your Honor. Nonresponsive.");
+
+  // What the phone gets is cleaned: page ids only, a bad link dropped, no packet without a hearing
+  const cleaned = CompanionApps.cleanConfig("court", { ...p, link: "javascript:alert(1)", exhibits: [{ label: "Exhibit 1", title: "The lease", pages: [3, "4", -1, "x"] }] });
+  assert.deepStrictEqual(cleaned.exhibits[0].pages, [3, 4]);
+  assert.strictEqual(cleaned.link, "");
+  assert.deepStrictEqual(CompanionApps.packetPages(cleaned), [3, 4]);
+  assert.deepStrictEqual(CompanionApps.cleanConfig("court", {}), {});
+
+  // A note from the phone is kept with its hearing
+  assert.strictEqual(CourtDay.addNote(caseData, h.key, { text: "" }), null);
+  CourtDay.addNote(caseData, h.key, { at: "2027-03-10T09:40", text: "Judge granted it; answers in 14 days", nextDate: "2027-04-02", nextWhat: "Status conference" });
+  assert.deepStrictEqual(CourtDay.notes(caseData, h.key).map(n => [n.text, n.nextDate, n.nextWhat]), [["Judge granted it; answers in 14 days", "2027-04-02", "Status conference"]]);
+});
