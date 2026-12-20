@@ -52,6 +52,7 @@ import "./present-render.js";
 import "./open-presenter.js";
 import "./case-channel.js";
 import "./open-case-channel.js";
+import "./open-channel-tv.js";
 import "./open-live-trial.js";
 import "./pro-se-guide.js";
 import "./next-steps.js";

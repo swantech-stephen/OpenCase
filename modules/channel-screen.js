@@ -1,6 +1,7 @@
 // The case channel's window (#1250), channel.html at /channel: plays the program the workspace sends over a
 // BroadcastChannel in the same browser, card by card, with optional narration in the browser's own voice. Nothing
-// leaves the computer. Its own page script: not imported in modules/index.js.
+// leaves the computer. At /tv/<token> (#1253) it plays the program the server builds from the saved case instead.
+// Its own page script: not imported in modules/index.js.
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -53,7 +54,7 @@
     if (!list.length) return;
     at = (at + step + list.length) % list.length;
     // a full loop: ask for a fresh program (new deadlines, new facts), keep playing this one until it comes
-    if (at === 0 && step > 0) bus.postMessage({ type: "again" });
+    if (at === 0 && step > 0) { if (tvToken) fetchTv(); else bus.postMessage({ type: "again" }); }
     show();
   }
   function tick() {
@@ -104,6 +105,24 @@
     if (m.type === "ping") bus.postMessage({ type: "hello" });
   };
   bus.postMessage({ type: "hello" });
+
+  // On a TV (#1253): /tv/<token> fetches the program the server builds from the saved case, at the start, at the end
+  // of each loop and every 5 minutes, so it keeps rolling with new records. Nothing on a TV adds to the case.
+  const tvToken = (/^\/tv\/([0-9a-f]{40})\/?$/.exec(location.pathname) || [])[1] || "";
+  async function fetchTv() {
+    try {
+      const res = await fetch(`/api/tv/${tvToken}`, { cache: "no-store" });
+      if (res.status === 404) { $("chStage").innerHTML = `<div class="ch-wait"><h1>This TV link was turned off</h1><p>Make a new one in SuperSuit: Case channel, then Play on a TV.</p></div>`; prog = null; list = []; return; }
+      if (res.ok) load(await res.json());
+    } catch { /* the computer is asleep or off the network: keep playing what's here, try again later */ }
+  }
+  if (tvToken) {
+    document.body.classList.add("is-tv");
+    $("chStage").innerHTML = `<div class="ch-wait"><h1>SuperSuit channel</h1><p>Loading…</p></div>`;
+    fetchTv();
+    setInterval(fetchTv, 5 * 60 * 1000);
+  }
+  window.channelTv = () => tvToken;
 
   function setPaused(v) {
     if (v && !paused) { left = Math.max(0, left - (performance.now() - started)); clearTimeout(timer); if (window.speechSynthesis) speechSynthesis.pause(); }

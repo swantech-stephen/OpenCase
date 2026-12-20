@@ -1,0 +1,97 @@
+// The case channel on a TV (#1253): the TV link's routes (channel-feed.js) on an in-memory database with a stand-in
+// sign-in, and what the TV is sent.
+const test = require("node:test");
+const assert = require("node:assert");
+const path = require("path");
+const express = require("express");
+const sqlite3 = require("sqlite3");
+const ChannelFeed = require("../modules/channel-feed");
+
+const CASE = {
+  caseInfo: { plaintiff: "Penelope Porcino", defendant: "Ulric Wolfe", caseNumber: "26-CV-9" },
+  timeline: [{ date: "2026-04-01", event: "Ulric Wolfe knocked the fence down", status: "Pending" }],
+  clerkCalendarEvents: [{ id: "H1", date: new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), title: "Motion hearing", type: "Hearing" }],
+  testify: [{ id: "N1", text: "Saw Ulric Wolfe at the fence again", createdAt: "2026-04-30T10:00:00.000Z", files: [] }]
+};
+
+async function server() {
+  const db = new sqlite3.Database(":memory:");
+  const dbRun = (sql, p) => new Promise((res, rej) => db.run(sql, p, e => (e ? rej(e) : res())));
+  const dbGet = (sql, p) => new Promise((res, rej) => db.get(sql, p, (e, r) => (e ? rej(e) : res(r))));
+  const app = express();
+  let allowed = true, caseData = CASE;
+  const requireAuth = (req, res, next) => { req.user = { id: 7 }; next(); };
+  const caseTarget = (req, res, next) => { req.caseOwnerId = 7; next(); };
+  ChannelFeed.mount(app, { db, dbRun, dbGet, requireAuth, caseTarget, json: express.json(), root: path.join(__dirname, ".."),
+    loadCase: async () => caseData, canRead: async () => allowed, feedBase: () => ({ base: "http://192.168.1.5:3000", reachable: true }) });
+  await new Promise(r => db.run("SELECT 1", r));
+  const srv = await new Promise(r => { const s = app.listen(0, () => r(s)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  return { base, close: () => { srv.close(); db.close(); }, deny: () => { allowed = false; }, setCase: c => { caseData = c; } };
+}
+const post = (body, method = "POST") => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+test("options are cleaned: private room on unless turned off, known segments only, seconds kept in range", () => {
+  assert.deepStrictEqual(ChannelFeed.cleanOptions(null), { privacy: true, include: null, cardSeconds: 9 });
+  assert.deepStrictEqual(ChannelFeed.cleanOptions({ privacy: false, include: ["notes", "nope", "notes"], cardSeconds: 500 }), { privacy: false, include: ["notes"], cardSeconds: 60 });
+  assert.strictEqual(ChannelFeed.cleanOptions({ include: [] }).include, null);
+});
+
+test("what a TV plays has no Add to the case, and hides names in the private room", () => {
+  const p = ChannelFeed.tvProgram(CASE, {}, new Date("2026-05-01T12:00:00Z"));
+  assert.ok(p.tv && p.segments.length > 0);
+  const cards = p.segments.flatMap(s => s.cards);
+  assert.ok(cards.every(c => !("send" in c)), "no send on a TV");
+  const all = JSON.stringify(p);
+  assert.ok(!/Ulric|Wolfe|Penelope|Porcino/.test(all), "names hidden");
+  const open = ChannelFeed.tvProgram(CASE, { privacy: false }, new Date("2026-05-01T12:00:00Z"));
+  assert.match(JSON.stringify(open), /Wolfe/);
+  assert.ok(open.segments.flatMap(s => s.cards).every(c => !("send" in c)));
+});
+
+test("make a link, the TV plays the saved case, choices change in place, a new link ends the old, off ends it", async () => {
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    assert.deepStrictEqual((await j("/api/channel/tv")).body, { on: false });
+    const made = (await j("/api/channel/tv", post({ options: { privacy: true, include: ["story", "notes"] } }))).body;
+    assert.strictEqual(made.on, true);
+    assert.match(made.url, /^http:\/\/192\.168\.1\.5:3000\/tv\/[0-9a-f]{40}$/);
+    assert.deepStrictEqual(made.options.include, ["story", "notes"]);
+    const token = made.url.split("/tv/")[1];
+
+    const page = await fetch(`${s.base}/tv/${token}`);
+    assert.strictEqual(page.status, 200);
+    const html = await page.text();
+    assert.ok(html.includes(`src="/tv/${token}/f/channel-screen.js"`) && html.includes(`href="/tv/${token}/f/channel.css"`), "its files come from under the link");
+    assert.ok(!/(src|href)="\/(modules|styles)\//.test(html));
+    for (const f of ["channel-screen.js", "case-channel.js", "channel.css", "variables.css"]) assert.strictEqual((await fetch(`${s.base}/tv/${token}/f/${f}`)).status, 200, f);
+    assert.strictEqual((await fetch(`${s.base}/tv/${token}/f/server.js`)).status, 404, "only the page's own files");
+    assert.strictEqual((await fetch(`${s.base}/tv/${"0".repeat(40)}/f/channel.css`)).status, 404, "not without a live link");
+    const prog = (await j(`/api/tv/${token}`)).body;
+    assert.deepStrictEqual(prog.segments.map(x => x.id).sort(), ["notes", "story"]);
+    assert.ok(!/Wolfe/.test(JSON.stringify(prog)));
+    assert.ok((await j("/api/channel/tv")).body.lastUsed, "last played is kept");
+
+    // New choices keep the address
+    const changed = (await j("/api/channel/tv", post({ options: { privacy: false } }, "PUT"))).body;
+    assert.strictEqual(changed.url, made.url);
+    assert.match(JSON.stringify((await j(`/api/tv/${token}`)).body), /Wolfe/);
+
+    // The TV picks up what's saved now
+    s.setCase({ ...CASE, testify: [...CASE.testify, { id: "N2", text: "Second note about the gate", createdAt: "2026-05-01T09:00:00.000Z", files: [] }] });
+    assert.match(JSON.stringify((await j(`/api/tv/${token}`)).body), /Second note about the gate/);
+
+    const again = (await j("/api/channel/tv", post({}))).body;
+    assert.notStrictEqual(again.url, made.url);
+    assert.strictEqual((await fetch(`${s.base}/tv/${token}`)).status, 404, "a new link ends the old");
+    assert.strictEqual((await j(`/api/tv/${token}`)).status, 404);
+
+    const token2 = again.url.split("/tv/")[1];
+    s.deny();
+    assert.strictEqual((await j(`/api/tv/${token2}`)).status, 404, "no access, no channel");
+    assert.deepStrictEqual((await j("/api/channel/tv", { method: "DELETE" })).body, { on: false });
+    assert.strictEqual((await fetch(`${s.base}/tv/nothex`)).status, 404);
+    assert.strictEqual((await j("/api/channel/tv", post({}, "PUT"))).status, 404, "nothing to change once off");
+  } finally { s.close(); }
+});

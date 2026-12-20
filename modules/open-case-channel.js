@@ -100,7 +100,9 @@ window.openCaseChannel = async function openCaseChannel() {
     <label class="cc-opt"><input type="checkbox" data-opt="leads"${p.leads ? " checked" : ""}> AI lead-ins: the AI model writes a sentence to open each segment, kept only if it uses the segment's own facts</label>
     <label class="cc-opt">Seconds per card <input type="number" min="5" max="30" data-opt="cardSeconds" value="${Number(p.cardSeconds) || CaseChannel.CARD_SECONDS}"></label>
     <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, V turns the voice on or off, F is full screen.</p>
-    <div class="cc-preview" aria-label="What's playing"></div>`;
+    <div class="cc-preview" aria-label="What's playing"></div>
+    <section class="cc-tv" aria-label="Play on a TV"><h3>On a TV</h3><div class="cc-tv-body"></div></section>`;
+  const tv = mountChannelTv(box.querySelector(".cc-tv-body"));
   const save = () => {
     const next = {
       include: [...box.querySelectorAll("[data-seg]:checked")].map(x => x.dataset.seg),
@@ -109,7 +111,7 @@ window.openCaseChannel = async function openCaseChannel() {
       cardSeconds: Math.max(5, Math.min(30, Number(box.querySelector("[data-opt=cardSeconds]").value) || CaseChannel.CARD_SECONDS))
     };
     localStorage.setItem("case-channel-prefs", JSON.stringify(next));
-    preview(); caseChannelSend();
+    preview(); caseChannelSend(); tv.update();
   };
   const preview = () => {
     const prog = CaseChannel.program(caseData, { include: caseChannelPrefs().include, privacy: caseChannelPrefs().privacy });
@@ -117,7 +119,7 @@ window.openCaseChannel = async function openCaseChannel() {
       ? `<p><strong>Today's lineup</strong></p><ol>${prog.segments.map(s => `<li>${esc(s.title)} <span>(${s.cards.length} card${s.cards.length === 1 ? "" : "s"})</span></li>`).join("")}</ol>`
       : `<p>Nothing to play yet: add facts, exhibits or dates to the case.</p>`;
   };
-  box.addEventListener("change", save);
+  box.addEventListener("change", ev => { if (!ev.target.closest(".cc-tv")) save(); });
   box.addEventListener("click", ev => { if (ev.target.closest("[data-act=open]")) { openCaseChannelWindow(); caseChannelBus.postMessage({ type: "ping" }); } });
   preview();
   caseChannelBus.postMessage({ type: "ping" });
