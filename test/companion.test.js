@@ -252,3 +252,39 @@ test("Helper link: what a helper's phone sends is marked with their name, set by
     assert.deepStrictEqual((await j("/api/companion/apps")).body.links.map(l => l.helper), ["", "Mom"]);
   } finally { s.close(); }
 });
+
+test("Witness link: made per witness with an end date, its settings kept per link, and the signed text is fixed", async () => {
+  const cfg = CompanionApps.cleanConfig("witness", { personId: "p1", name: "Jane Roe", questions: ["What did you see?", { q: "When?" }, ""], sworn: "I declare…", notary: 1, expires: "2026-12-31T00:00:00.000Z", extra: "x" });
+  assert.deepStrictEqual(cfg, { personId: "p1", name: "Jane Roe", questions: ["What did you see?", "When?"], first: "", sworn: "I declare…", notary: true, expires: "2026-12-31T00:00:00.000Z" });
+  assert.strictEqual(CompanionApps.cleanConfig("witness", { expires: "next week" }).expires, "");
+  // Long answers fit: a statement may carry more text than other apps
+  assert.strictEqual(CompanionApps.cleanItem("witness", { kind: "statement", text: "a".repeat(50000), meta: { personId: "p1" } }).item.text.length, 50000);
+  const text = CompanionApps.witnessDeclaration(cfg, [{ q: "What did you see?", a: "The red car\nran the light." }, { q: "When?", a: "" }], { signer: "Jane Roe", signedOn: "2026-12-20", place: "Macon, Georgia" });
+  assert.match(text, /^DECLARATION OF JANE ROE\n\nI, Jane Roe, declare as follows:\n\n1\. I am over eighteen/);
+  assert.match(text, /\n2\. The red car ran the light\.\n\nI declare…\n\nSigned on 2026-12-20 at Macon, Georgia\.\n\nJane Roe$/);
+  assert.ok(!/\n3\./.test(text));
+
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const post = body => j("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    assert.strictEqual((await post({ app: "witness" })).status, 400);   // only from a person's statement
+    const soon = new Date(Date.now() + 86400000).toISOString();
+    const a = (await post({ app: "witness", config: { personId: "p1", name: "Jane Roe", questions: ["What did you see?"], expires: soon } })).body.link;
+    const b = (await post({ app: "witness", config: { personId: "p2", name: "Sam Poe", questions: ["Where were you?"], expires: soon } })).body.link;
+    assert.strictEqual(a.label, "Jane Roe");
+    assert.deepStrictEqual((await j(`/api/a/${a.token}/ping`)).body.config.questions, ["What did you see?"]);
+    assert.deepStrictEqual((await j(`/api/a/${b.token}/ping`)).body.config.questions, ["Where were you?"]);
+    // Shared settings don't apply: each witness keeps their own
+    assert.strictEqual((await j("/api/companion/config/witness", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 400);
+    const apps = (await j("/api/companion/apps")).body;
+    assert.strictEqual(apps.apps.find(x => x.id === "witness").perLink, true);
+    // Past its end date it works like a link turned off
+    const old = (await post({ app: "witness", config: { personId: "p3", name: "Old", questions: ["Q"], expires: new Date(Date.now() - 1000).toISOString() } })).body.link;
+    assert.strictEqual((await j(`/api/a/${old.token}/ping`)).status, 404);
+    assert.strictEqual((await fetch(`${s.base}/a/witness/${old.token}/`)).status, 404);
+    assert.strictEqual((await j(`/api/a/${old.token}/item`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "statement", text: "{}", meta: { personId: "p3" } }) })).status, 404);
+    assert.strictEqual((await j("/api/companion/apps")).body.links.find(l => l.token === old.token).expired, true);
+    assert.strictEqual((await fetch(`${s.base}/a/witness/${a.token}/`)).status, 200);
+  } finally { s.close(); }
+});

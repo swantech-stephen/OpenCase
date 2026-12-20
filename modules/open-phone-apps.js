@@ -9,6 +9,18 @@ window.phoneAppLinkHtml = async function phoneAppLinkHtml(link, info) {
   let svg = "";
   try { await loadQrLibrary(); const qr = qrcode(0, "M"); qr.addData(link.url); qr.make(); svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { /* the address still shows */ }
   const hints = [];
+  const app = CompanionApps.find(link.app);
+  if (app && app.perLink) {
+    // A witness's one-time link: sent by text or email, opened once in their browser, nothing to install
+    if (info.loopbackOnly || info.noNetwork || info.reachable === false) hints.push("Their phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server. If they aren't on the same network as this computer, the link only works once OpenCase can be reached from the internet.");
+    return `<div class="pa-qr">
+      ${svg ? `<div class="phone-qr-code" aria-label="QR code for the link">${svg}</div>` : ""}
+      <div class="phone-qr-url">${esc(link.url)}</div>
+      <p><button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(link.url))}).then(() => notify('Link copied. Send it to them by text or email.', 'success'))">Copy the link</button> Send it by text or email, or let them scan the code.</p>
+      ${hints.map(h => `<p class="field-hint">${esc(h)}</p>`).join("")}
+      <p class="field-hint">Anyone with this link can see these questions and send answers to this case until it ends, so send it only to them. What they send waits in Phone apps for you to add.</p>
+    </div>`;
+  }
   if (info.loopbackOnly || info.noNetwork || info.reachable === false) hints.push("Your phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server.");
   if (!info.secure && info.phoneCert) hints.push("The first time, the phone page shows how to trust this computer's OpenCase certificate. After that it switches to https by itself, so the app installs and opens with no signal.");
   else if (!info.secure) hints.push("This address isn't https, so phones only add a shortcut: the app won't install or open with no signal. What's saved on the phone is still kept there until it's sent.");
@@ -19,6 +31,14 @@ window.phoneAppLinkHtml = async function phoneAppLinkHtml(link, info) {
       ${hints.map(h => `<p class="field-hint">${esc(h)}</p>`).join("")}
       <p class="field-hint">Anyone with this link can send to this case, so keep it to that phone. What it sends waits here for you to accept.</p>
     </div>`;
+};
+
+/** A witness statement from a phone, in a line: how many answers, and whether they signed */
+window.paStatementLine = function paStatementLine(it) {
+  let n = 0;
+  try { n = (JSON.parse(it.text || "{}").answers || []).filter(x => x && String(x.a || "").trim()).length; } catch { n = 0; }
+  const m = it.meta || {};
+  return `${n} answer${n === 1 ? "" : "s"}${m.signed === "yes" ? `, signed by ${m.signer || "the witness"} on ${m.signedOn || "?"} at ${m.place || "?"}` : ", not signed"}.`;
 };
 
 /** Offers to put the deadline a served paper starts on the calendar, with how it was counted */
@@ -49,12 +69,13 @@ window.openPhoneApps = async function openPhoneApps() {
     const pics = it.files.map(fileOf).filter(f => f && /^image\//.test(f.type)).slice(0, 4);
     return `<li class="pa-item" data-id="${it.id}">
       <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong>${it.meta && it.meta.helper ? ` <span class="pa-helper-tag">from ${esc(it.meta.helper)}</span>` : ""}</div>
-      ${it.text ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
+      ${it.text && it.kind !== "statement" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
+      ${it.kind === "statement" ? `<p class="pa-item-text">${esc(paStatementLine(it))}</p>` : ""}
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "statement" ? "Add to their statement" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
@@ -69,12 +90,12 @@ window.openPhoneApps = async function openPhoneApps() {
         <textarea id="paQuickButtons" rows="4" placeholder="They didn't show for the exchange&#10;No heat this morning&#10;Noise after 11 pm">${esc(quickLogButtons().join("\n"))}</textarea>
         <button type="button" class="btn pa-save-config">Save buttons${phones.length ? " (phones pick them up when they next have signal)" : ""}</button></details>` : ""}
       <div class="pa-link-slot"></div>
-      <button type="button" class="btn pa-add">Add to a phone</button>
-      <details class="pa-helper"><summary>For someone helping you</summary>
+      ${a.perLink ? `<p class="field-hint">Made for one witness at a time, from their statement.</p><button type="button" class="btn pa-witness">Open witness statements</button>` : `<button type="button" class="btn pa-add">Add to a phone</button>`}
+      ${a.perLink ? "" : `<details class="pa-helper"><summary>For someone helping you</summary>
         <p class="field-hint">A spouse, parent or friend can ${a.id === "scanner" ? "scan papers" : a.id === "share" ? "send screenshots and files" : a.id === "quicklog" ? "log what they see" : a.id === "recorder" ? "record" : "log mail"} into your inbox with their own link. They can't see your case. What they send is marked with their name, and you can turn their link off any time.</p>
         <label class="field-hint">Their name <input type="text" class="field-input pa-helper-name" maxlength="60" placeholder="Mom, Sam, my neighbor"></label>
         <button type="button" class="btn pa-add-helper">Add to their phone</button>
-      </details>
+      </details>`}
     </section>`;
   };
   const draw = () => {
@@ -130,6 +151,7 @@ window.openPhoneApps = async function openPhoneApps() {
       shown = { link: out.link, html: await phoneAppLinkHtml(out.link, out) };
       draw();
     }, b);
+    if (b.classList.contains("pa-witness")) { box.closest("dialog")?.close(); return openWitnessStatement(); }
     if (b.classList.contains("pa-save-config")) return act(async () => {
       const out = await setQuickLogButtons(box.querySelector("#paQuickButtons").value.split("\n"));
       if (out.error) return notify(out.error, "error");

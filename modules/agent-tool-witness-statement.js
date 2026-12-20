@@ -3,9 +3,9 @@
 // same functions the Statement window's buttons call.
 AgentTools.register({
   name: "witness_statement",
-  description: "A witness's interview sheet and declaration. Find the person by person (name). action 'read' gives the questions, answers, paragraphs and status; 'answer' records answers the user gives you (answers: [{ question: number, answer: their words }]), and 'ask' adds a question (question); 'paragraphs' makes the declaration paragraphs from the answers as given; 'status' sets status (draft, sent, signed); 'declaration' makes the declaration draft. Never invent or embellish a witness's answers: record only what the user says the witness said.",
+  description: "A witness's interview sheet and declaration. Find the person by person (name). action 'read' gives the questions, answers, paragraphs and status; 'answer' records answers the user gives you (answers: [{ question: number, answer: their words }]), and 'ask' adds a question (question); 'paragraphs' makes the declaration paragraphs from the answers as given; 'status' sets status (draft, sent, signed); 'declaration' makes the declaration draft; 'link' makes a one-time phone link the witness opens to answer the questions and sign (days: how long it works, default 14). Never invent or embellish a witness's answers: record only what the user says the witness said.",
   parameters: { type: "object", properties: {
-    action: { type: "string", enum: ["read", "answer", "ask", "paragraphs", "status", "declaration"] },
+    action: { type: "string", enum: ["read", "answer", "ask", "paragraphs", "status", "declaration", "link"] }, days: { type: "integer" },
     person: { type: "string" }, question: { type: "string" }, status: { type: "string", enum: ["draft", "sent", "signed"] },
     answers: { type: "array", items: { type: "object", properties: { question: { type: "integer" }, answer: { type: "string" } }, required: ["question", "answer"] } }
   }, required: ["action", "person"] },
@@ -24,6 +24,11 @@ AgentTools.register({
         paragraphs: s.paragraphs.map((p, i) => ({ n: i + 2, text: p.text })) }, step: `Read ${person.name}'s statement` };
     }
     { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
+    if (args.action === "link") {
+      const out = await makeWitnessLink(person.id, { days: args.days });
+      if (out.error) return ctx.fail(out.error);
+      return { result: { link: out.link, note: `Give ${person.name} this link to answer and sign on their phone. What they send comes to the phone apps inbox for the user to accept.` }, step: `Made a witness link for ${person.name}` };
+    }
     const s = read();
     if (args.action === "answer") {
       const done = [];
