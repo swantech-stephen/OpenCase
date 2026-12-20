@@ -1,5 +1,5 @@
 // To check (#1215): one list of every field a reader filled in (pay stubs, repair estimates, the lease, tax forms,
-// notices, loan statements, utility bills) that no person has checked against the page yet. A person marks a field
+// notices, loan statements, utility bills, the rows of a statement that doesn't add up) that no person has checked against the page yet. A person marks a field
 // right, or fixes it; either way the check is kept with the value it was checked at, so a field read again later is
 // back on the list. A record its own area already confirmed (a confirmed pay stub, lease or tax form) counts as
 // checked. Fields that start a deadline come first, then amounts. Pure logic, used by the page, the agent and tests.
@@ -63,6 +63,19 @@
       fields: [["provider", "Provider", "text"], ["statementDate", "Bill date", "date"], ["periodFrom", "Service from", "date"], ["periodTo", "Service to", "date"], ["usage", "Usage", "number"],
         ["pastDue", "Past due", "money"], ["amountDue", "Amount due", "money"], ["dueDate", "Due date", "date"], ["disconnectOn", "Disconnection date", "date"]] }
   ];
+  // Bank and card statements (#1226): only the rows of a statement that doesn't add up to its own closing balance,
+  // so the person looks at the few rows that matter, not every transaction
+  const need = (name, file) => (typeof self !== "undefined" && self[name]) || (typeof require === "function" ? require(`./${file}`) : null);
+  AREAS.push({ kind: "statementrow", area: "Statements that don't add up", open: "openPayments",
+    records: c => {
+      const P = need("Payments", "payments"), D = need("CaseDocs", "case-documents");
+      const lines = arr(c && c.payments && c.payments.lines);
+      if (!P || !D || !lines.some(l => l.source === "statement")) return [];
+      const off = new Set(P.balanceChecks(D.exhibits(c) || [], [], c).filter(k => !k.ok).map(k => k.exhibit));
+      return lines.filter(l => l.source === "statement" && off.has(str(l.cite).split(", Pg")[0]));
+    },
+    fields: [["date", "Date", "date"], ["description", "Description", "text"], ["amount", "Amount", "money"]],
+    get: (r, k) => r[k], set: (r, k, v) => { r[k] = v; } });
   // Areas that keep what they read in r.fields and r.quotes
   for (const a of AREAS) {
     if (a.get) continue;
