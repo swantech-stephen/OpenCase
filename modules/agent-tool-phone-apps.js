@@ -3,8 +3,9 @@
 (function () {
   AgentTools.register({
     name: "phone_inbox",
-    description: "What my phone apps sent (Scanner scans of letters, notices and bills) waiting to be added to the case: list them, " +
-      "add one or more as evidence (a scan becomes one cleaned-up PDF), or dismiss them.",
+    description: "What my phone apps sent (Scanner scans of letters, notices and bills; screenshots, links and texts shared to OpenCase; " +
+      "Quick log taps) waiting to be added to the case: list them, add one or more (a scan becomes one cleaned-up PDF, a Quick log tap an " +
+      "incident journal entry), or dismiss them.",
     parameters: {
       type: "object",
       properties: {
@@ -14,7 +15,7 @@
     },
     edits: true,
     subagents: true,
-    guide: "Use phone_inbox to see and add what the user's phone apps (Scanner) sent; add only what the user asks for.",
+    guide: "Use phone_inbox to see and add what the user's phone apps (Scanner, Share to OpenCase, Quick log) sent; add only what the user asks for.",
     run: async (args, ctx) => {
       const accept = (Array.isArray(args.accept) ? args.accept : []).map(Number), dismiss = (Array.isArray(args.dismiss) ? args.dismiss : []).map(Number);
       let box;
@@ -29,6 +30,26 @@
       const waiting = box.items.map(i => ({ id: i.id, app: i.app, kind: i.kind, title: i.title, text: i.text, savedOnPhone: i.at, arrived: i.receivedAt, files: i.files.length }));
       return { result: { waiting, added, errors },
         step: { text: added.length ? `Added from the phone: ${added.join(", ")}` : `${waiting.length} item${waiting.length === 1 ? "" : "s"} waiting from the phone apps` } };
+    }
+  });
+
+  AgentTools.register({
+    name: "quick_log_buttons",
+    description: "The buttons on my Quick log phone app (one tap logs something that keeps happening: a missed custody exchange, no heat, " +
+      "noise at night, a late payment): see them, or set new ones; every phone with Quick log picks them up.",
+    parameters: {
+      type: "object",
+      properties: { buttons: { type: "array", items: { type: "string" }, description: "The new buttons, up to 12, each a short line in the user's words. Leave out to only see them." } }
+    },
+    edits: true,
+    subagents: true,
+    guide: "Use quick_log_buttons to set the Quick log phone app's one-tap buttons to the things that keep happening in this case, in the user's words.",
+    run: async (args, ctx) => {
+      if (!Array.isArray(args.buttons)) return { result: { buttons: quickLogButtons() }, step: { text: "Read the Quick log buttons" } };
+      const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
+      const out = await setQuickLogButtons(args.buttons);
+      if (out.error) return ctx.fail(out.error);
+      return { result: { buttons: out.buttons }, step: { text: `Quick log buttons: ${out.buttons.join(" · ")}` } };
     }
   });
 })();

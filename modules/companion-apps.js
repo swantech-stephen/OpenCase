@@ -19,6 +19,11 @@
       blurb: "Send screenshots, photos, PDFs, links and text from any app with the phone's Share button.",
       kinds: ["share"], maxFiles: 20, meta: ["url", "from"],
       types: /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf|video\/(mp4|quicktime|webm|3gpp)|audio\/(mpeg|mp4|aac|x-m4a|wav|x-wav|ogg|webm|amr)|text\/plain)$/
+    },
+    {
+      id: "quicklog", name: "Quick log", icon: "◉", config: true,
+      blurb: "One tap records something that keeps happening (a missed exchange, no heat, noise) with the time; each goes to the incident journal.",
+      kinds: ["log"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 4, meta: ["button"]
     }
   ];
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
@@ -74,6 +79,30 @@
       if (Number.isFinite(acc) && acc >= 0) meta.acc = Math.round(acc);
     }
     return { item: { kind, title, text, at: clip(b.at, LIMITS.at), meta, files: [...new Set(files)], cid: validCid(b.cid) ? String(b.cid) : "" } };
+  }
+
+  /**
+   * The settings a phone's copy of an app keeps (set in OpenCase, read by the phone): for Quick log, its buttons.
+   * Returns a clean copy; anything else is dropped.
+   */
+  function cleanConfig(appId, cfg) {
+    const c = cfg && typeof cfg === "object" ? cfg : {};
+    if (appId !== "quicklog") return {};
+    const seen = new Set();
+    const buttons = (Array.isArray(c.buttons) ? c.buttons : []).map(b => clip(typeof b === "string" ? b : b && b.label, 60))
+      .filter(l => l && !seen.has(l.toLowerCase()) && seen.add(l.toLowerCase())).slice(0, 12);
+    return { buttons: buttons.length ? buttons : QUICKLOG_DEFAULT.slice() };
+  }
+  const QUICKLOG_DEFAULT = ["It happened again"];
+
+  /** Today's date on this device's clock, YYYY-MM-DD (the phone pages can't load the workspace's date helpers) */
+  const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+  /** One line of a Quick log tap as it reads in the incident journal */
+  function logLine(item) {
+    const what = clip(item && item.title, LIMITS.title) || "Logged";
+    const note = clip(item && item.text, LIMITS.text);
+    return note ? `${what}: ${note}` : what;
   }
 
   const scope = (appId, token) => `/a/${appId}/${token}/`;
@@ -135,5 +164,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, sharedParts, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, sharedParts, cleanConfig, logLine, localDay, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

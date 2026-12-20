@@ -63,6 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
+  let journalOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -70,6 +71,17 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     const pdf = await companionScanPdf(pages, item.title);
     const day = String(item.at || item.receivedAt || "").slice(0, 10);
     await handleFiles([new File([pdf], `${ciSafeName(item.title) || "Scan"}${day ? ` (${day})` : ""}.pdf`, { type: "application/pdf" })], "exhibits");
+  } else if (item.kind === "log") {
+    // A Quick log tap: an incident journal entry at the time it was tapped, with its photo attached
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const shots = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+    const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
+    const out = await addJournalEntry({ at: item.at || item.receivedAt, text: CompanionApps.logLine(item), where, exhibits: shots.map(journalExhibitUid) }, { source: "phone" });
+    if (out.error) return { error: out.error };
+    out.entry.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
+    journalOut = out.entry;
   } else {
     const files = [];
     for (const f of fileRows) files.push(await ciFile(f));
@@ -87,7 +99,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
     ex.userDescription = [ex.userDescription, item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
@@ -98,7 +110,25 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   updateCompanionBadge(companionInboxCache.items.length);
   saveCaseState();
   renderAll?.();
-  return { added: made.length, names: made.map(x => x.name) };
+  return { added: made.length + (journalOut ? 1 : 0), names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...made.map(x => x.name)] };
+};
+
+/** Quick log's buttons for this case (what the phones show) */
+window.quickLogButtons = function quickLogButtons() {
+  return CompanionApps.cleanConfig("quicklog", { buttons: (window.caseData && caseData.quickLogButtons) || [] }).buttons;
+};
+
+/** Sets Quick log's buttons for this case and for every phone that has it: { buttons } or { error } */
+window.setQuickLogButtons = async function setQuickLogButtons(labels) {
+  const { buttons } = CompanionApps.cleanConfig("quicklog", { buttons: labels });
+  caseData.quickLogButtons = buttons;
+  saveCaseState();
+  if (window.IS_DEMO) return { buttons };
+  try {
+    const res = await fetch("/api/companion/config/quicklog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ buttons }) });
+    if (!res.ok) return { error: (await res.json().catch(() => ({}))).error || `HTTP ${res.status}` };
+  } catch { return { error: "Saved here, but OpenCase couldn't reach the phones' settings. Try again." }; }
+  return { buttons };
 };
 
 /** Lets go of items without adding them: { dismissed } */

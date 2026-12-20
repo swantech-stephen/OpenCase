@@ -79,25 +79,32 @@
     return out;
   }
 
-  let flushing = null;
+  // One send at a time. Asking while one runs (a new save, the signal coming back) makes it go round again, so
+  // nothing saved meanwhile waits for the next tap; callers get the promise of the whole run.
+  let flushing = null, again = false;
+  async function pass() {
+    let sent = 0;
+    for (const rec of await waiting()) {
+      try {
+        for (let i = 0; i < rec.files.length; i++) if (!rec.files[i].id) await sendFile(rec, i);
+        const out = await sendItem(rec);
+        await drop(rec.cid);
+        addSent({ title: label(rec), at: out.at });
+        sent++;
+      } catch (err) {
+        if (err.off) { linkOff = true; $("cpOff").hidden = false; break; }
+        if (err.resend) { rec.files.forEach(f => { f.id = null; }); await put(rec); break; }
+        if (err.final) { await drop(rec.cid); addSent({ title: label(rec), at: new Date().toISOString(), failed: err.message }); continue; }
+        break;   // no signal, or the computer is busy: try again later
+      }
+    }
+    return sent;
+  }
   function flush() {
-    if (flushing) return flushing;
+    if (flushing) { again = true; return flushing; }
     flushing = (async () => {
       let sent = 0;
-      for (const rec of await waiting()) {
-        try {
-          for (let i = 0; i < rec.files.length; i++) if (!rec.files[i].id) await sendFile(rec, i);
-          const out = await sendItem(rec);
-          await drop(rec.cid);
-          addSent({ title: label(rec), at: out.at });
-          sent++;
-        } catch (err) {
-          if (err.off) { linkOff = true; $("cpOff").hidden = false; break; }
-          if (err.resend) { rec.files.forEach(f => { f.id = null; }); await put(rec); break; }
-          if (err.final) { await drop(rec.cid); addSent({ title: label(rec), at: new Date().toISOString(), failed: err.message }); continue; }
-          break;   // no signal, or the computer is busy: try again later
-        }
-      }
+      do { again = false; sent += await pass(); } while (again && navigator.onLine && !linkOff);
       await draw();
       return sent;
     })().catch(() => 0).finally(() => { flushing = null; });
@@ -110,11 +117,12 @@
   });
 
   /** Keeps an item and its files on this phone, then tries to send: resolves "sent" or "waiting" */
-  async function save(item, files = []) {
+  async function save(item, files = [], { kept } = {}) {
     const pos = await where();
     const rec = { cid: cid(), createdAt: Date.now(), at: localNow(), kind: item.kind || "", title: item.title || "", text: item.text || "",
       meta: { ...(item.meta || {}), ...(pos || {}) }, files: files.map((f, i) => ({ name: f.name || `Page ${i + 1}.jpg`, type: f.type || "image/jpeg", blob: f, id: null })) };
     await put(rec);
+    if (kept) await kept();   // it's in the outbox now: the caller can let go of its own copy before the upload
     status("Saving…");
     await draw();
     await flush();
@@ -162,6 +170,8 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.addEventListener("online", () => { draw(); flush(); });
+  // A backstop for phones that don't say when the signal is back
+  setInterval(async () => { if (navigator.onLine && !linkOff && (await waiting()).length) flush(); }, 30000);
   window.addEventListener("offline", draw);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(); });
   fetch(`/api/a/${token}/ping`, { cache: "no-store" }).then(r => { if (r.status === 404) { linkOff = true; $("cpOff").hidden = false; draw(); } }).catch(() => {});
