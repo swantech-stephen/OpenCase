@@ -47,6 +47,9 @@
     ["certified", "Certified mail"], ["mail", "First-class mail"], ["personal", "Handed to me / by me"],
     ["electronic", "Email or e-filing"], ["substitute", "Left at the home"], ["other", "Some other way"]
   ];
+  /** A helper's name as kept on their link (#1141): plain text, short, or "" */
+  const helperName = v => clip(v, 60).replace(/\s+/g, " ");
+
   /** A Mail item as one line: "Came: Requests for production from Acme Corp, certified mail, Mar 3 (tracking 9407…)" */
   function mailLine(item) {
     const m = (item && item.meta) || {};
@@ -256,5 +259,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, helperName, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

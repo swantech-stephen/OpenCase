@@ -48,7 +48,7 @@ window.openPhoneApps = async function openPhoneApps() {
     const app = CompanionApps.find(it.app);
     const pics = it.files.map(fileOf).filter(f => f && /^image\//.test(f.type)).slice(0, 4);
     return `<li class="pa-item" data-id="${it.id}">
-      <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong></div>
+      <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong>${it.meta && it.meta.helper ? ` <span class="pa-helper-tag">from ${esc(it.meta.helper)}</span>` : ""}</div>
       ${it.text ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
@@ -62,7 +62,7 @@ window.openPhoneApps = async function openPhoneApps() {
     return `<section class="pa-app-card" data-app="${a.id}">
       <h3><span aria-hidden="true">${a.icon}</span> ${esc(a.name)}</h3>
       <p>${esc(a.blurb)}</p>
-      ${phones.length ? `<ul class="pa-phones">${phones.map(l => `<li data-token="${l.token}"><span>${esc(l.label || "A phone")}</span><small>${esc(`added ${paWhen(l.createdAt)}${l.lastUsed ? ` · last sent ${paWhen(l.lastUsed)}` : ""}`)}</small>
+      ${phones.length ? `<ul class="pa-phones">${phones.map(l => `<li data-token="${l.token}"><span>${esc(l.label || "A phone")}${l.helper ? ` <span class="pa-helper-tag">helper</span>` : ""}</span><small>${esc(`added ${paWhen(l.createdAt)}${l.lastUsed ? ` · last sent ${paWhen(l.lastUsed)}` : ""}`)}</small>
         <button type="button" class="btn-link pa-show">Show QR</button><button type="button" class="btn-link pa-remove">Turn off</button></li>`).join("")}</ul>` : ""}
       ${a.id === "quicklog" ? `<details class="pa-config"${phones.length ? "" : " open"}><summary>Buttons</summary>
         <label class="field-hint" for="paQuickButtons">One per line, up to 12: what keeps happening, said the way you'd tell it.</label>
@@ -70,6 +70,11 @@ window.openPhoneApps = async function openPhoneApps() {
         <button type="button" class="btn pa-save-config">Save buttons${phones.length ? " (phones pick them up when they next have signal)" : ""}</button></details>` : ""}
       <div class="pa-link-slot"></div>
       <button type="button" class="btn pa-add">Add to a phone</button>
+      <details class="pa-helper"><summary>For someone helping you</summary>
+        <p class="field-hint">A spouse, parent or friend can ${a.id === "scanner" ? "scan papers" : a.id === "share" ? "send screenshots and files" : a.id === "quicklog" ? "log what they see" : a.id === "recorder" ? "record" : "log mail"} into your inbox with their own link. They can't see your case. What they send is marked with their name, and you can turn their link off any time.</p>
+        <label class="field-hint">Their name <input type="text" class="field-input pa-helper-name" maxlength="60" placeholder="Mom, Sam, my neighbor"></label>
+        <button type="button" class="btn pa-add-helper">Add to their phone</button>
+      </details>
     </section>`;
   };
   const draw = () => {
@@ -114,8 +119,10 @@ window.openPhoneApps = async function openPhoneApps() {
       await dismissCompanionItems([Number(itemEl.dataset.id)]);
       inbox.items = inbox.items.filter(i => i.id !== Number(itemEl.dataset.id)); draw();
     }, b);
-    if (b.classList.contains("pa-add")) return act(async () => {
-      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, config: card.dataset.app === "quicklog" ? { buttons: quickLogButtons() } : card.dataset.app === "recorder" ? { state: lawId() } : undefined }) });
+    if (b.classList.contains("pa-add") || b.classList.contains("pa-add-helper")) return act(async () => {
+      const helper = b.classList.contains("pa-add-helper") ? card.querySelector(".pa-helper-name").value.trim() : "";
+      if (b.classList.contains("pa-add-helper") && !helper) { card.querySelector(".pa-helper-name").focus(); return notify("Type the helper's name first, so what they send is marked as theirs.", "error"); }
+      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, helper, config: card.dataset.app === "quicklog" ? { buttons: quickLogButtons() } : card.dataset.app === "recorder" ? { state: lawId() } : undefined }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) return notify(out.error || `HTTP ${res.status}`, "error");
       caseData.companionOn = true; saveCaseState();

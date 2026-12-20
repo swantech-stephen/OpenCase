@@ -22,6 +22,7 @@ function mount(app, d) {
     d.db.run(`CREATE TABLE IF NOT EXISTS companion_items (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, token TEXT, kind TEXT, title TEXT, text TEXT, at TEXT, meta TEXT, files TEXT, cid TEXT, received_at TEXT)`);
     d.db.run(`CREATE TABLE IF NOT EXISTS companion_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, token TEXT, name TEXT, type TEXT, bytes BLOB, sha256 TEXT, cid TEXT, received_at TEXT)`);
     d.db.run(`ALTER TABLE companion_links ADD COLUMN config TEXT`, () => {});   // added for Quick log's buttons; fails harmlessly once it's there
+    d.db.run(`ALTER TABLE companion_links ADD COLUMN helper TEXT`, () => {});   // a helper's name (#1141): what their phone sends is marked as theirs
     d.db.run(`CREATE INDEX IF NOT EXISTS companion_items_case ON companion_items (user_id, case_key)`);
     d.db.run(`CREATE INDEX IF NOT EXISTS companion_files_case ON companion_files (user_id, case_key)`);
   });
@@ -30,7 +31,7 @@ function mount(app, d) {
   const offMessage = 'This link was turned off. Make a new one in OpenCase on your computer: Phone apps.';
   const urlFor = (req, row) => `${d.phoneBase(req).base}${CompanionApps.scope(row.app, row.token)}`;
   const configOf = row => { try { return CompanionApps.cleanConfig(row.app, JSON.parse(row.config || '{}')); } catch { return CompanionApps.cleanConfig(row.app, {}); } };
-  const linkInfo = (req, row) => ({ token: row.token, app: row.app, label: row.label || '', createdAt: row.created_at, lastUsed: row.last_used, url: urlFor(req, row), config: configOf(row) });
+  const linkInfo = (req, row) => ({ token: row.token, app: row.app, label: row.label || '', helper: row.helper || '', createdAt: row.created_at, lastUsed: row.last_used, url: urlFor(req, row), config: configOf(row) });
   const baseInfo = req => {
     const b = d.phoneBase(req), secure = /^https:/i.test(b.base), cert = d.phoneCert();
     return { secure, phoneCert: !secure && cert ? cert : null, loopbackOnly: !!b.loopbackOnly, reachable: b.reachable, noNetwork: !!b.noNetwork };
@@ -48,9 +49,10 @@ function mount(app, d) {
     if (!a) return res.status(400).json({ error: 'No such app.' });
     const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_links WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null)) || { n: 0 };
     if (n >= L.linksPerApp) return res.status(400).json({ error: `${a.name} is on ${n} phones already. Remove one first.` });
-    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60), created_at: new Date().toISOString(), last_used: null,
+    const helper = CompanionApps.helperName(req.body && req.body.helper);
+    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60) || (helper ? `${helper}'s phone` : ''), helper, created_at: new Date().toISOString(), last_used: null,
       config: JSON.stringify(CompanionApps.cleanConfig(a.id, req.body && req.body.config)) };
-    try { await dbRun(`INSERT INTO companion_links (token, user_id, case_key, app, label, created_at, config) VALUES (?, ?, ?, ?, ?, ?, ?)`, [row.token, req.user.id, req.caseOwnerId, row.app, row.label, row.created_at, row.config]); }
+    try { await dbRun(`INSERT INTO companion_links (token, user_id, case_key, app, label, helper, created_at, config) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [row.token, req.user.id, req.caseOwnerId, row.app, row.label, row.helper, row.created_at, row.config]); }
     catch { return res.status(500).json({ error: 'Could not make the link.' }); }
     res.json({ link: linkInfo(req, row), ...baseInfo(req) });
   });
@@ -132,7 +134,7 @@ function mount(app, d) {
     const l = await linkOf(req.params.token).catch(() => null);
     res.set('Cache-Control', 'no-store');
     if (!l) return res.status(404).json({ error: offMessage });
-    res.json({ ok: true, app: l.app, config: configOf(l) });
+    res.json({ ok: true, app: l.app, config: configOf(l), ...(l.helper ? { helper: l.helper } : {}) });
   });
   app.post('/api/a/:token/file', express.raw({ type: () => true, limit: L.fileBytes }), async (req, res) => {
     const l = await linkOf(req.params.token).catch(() => null);
@@ -161,6 +163,7 @@ function mount(app, d) {
     const out = CompanionApps.cleanItem(l.app, req.body);
     if (out.error) return res.status(400).json({ error: out.error });
     const it = out.item;
+    if (l.helper) it.meta.helper = l.helper;   // set by the link, never by the phone
     const cid = it.cid ? `${l.token}:${it.cid}` : '';
     if (cid) {
       const again = await dbGet(`SELECT received_at FROM companion_items WHERE cid = ? AND user_id = ?`, [cid, l.user_id]).catch(() => null);

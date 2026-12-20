@@ -174,7 +174,17 @@
   setInterval(async () => { if (navigator.onLine && !linkOff && (await waiting()).length) flush(); }, 30000);
   window.addEventListener("offline", draw);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(); });
-  fetch(`/api/a/${token}/ping`, { cache: "no-store" }).then(r => { if (r.status === 404) { linkOff = true; $("cpOff").hidden = false; draw(); } }).catch(() => {});
+  // A helper's link (#1141): say plainly whose inbox this is and that they can't see the case
+  const showHelper = name => {
+    if (!name || $("cpHelper")) return;
+    const p = document.createElement("p");
+    p.id = "cpHelper"; p.className = "cp-helper";
+    p.textContent = `You're helping as ${name}. What you send goes to the OpenCase inbox of the person you're helping, marked as from you; you can't see their case.`;
+    $("cpApp").before(p);
+  };
+  try { showHelper(localStorage.getItem(`companion-${token}-helper`)); } catch { /* private mode */ }
+  fetch(`/api/a/${token}/ping`, { cache: "no-store" }).then(r => { if (r.status === 404) { linkOff = true; $("cpOff").hidden = false; draw(); return null; } return r.ok ? r.json() : null; })
+    .then(out => { if (out && out.helper) { try { localStorage.setItem(`companion-${token}-helper`, out.helper); } catch { /* private mode */ } showHelper(out.helper); } }).catch(() => {});
   secureSetup();
   draw().then(flush);
 

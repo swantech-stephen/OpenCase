@@ -28,3 +28,10 @@
 .phone-apps .pa-config { margin: 0 0 8px; }
 .phone-apps .pa-config summary { font-weight: 600; cursor: pointer; padding: 4px 0; }
 .phone-apps .pa-config textarea { width: 100%; box-sizing: border-box; margin: 4px 0 6px; font: inherit; }
+
+/* Helper links (#1141) */
+.pa-helper { margin-top: 8px; }
+.pa-helper summary { cursor: pointer; color: var(--accent); }
+.pa-helper .pa-helper-name { display: block; margin-top: 4px; max-width: 280px; }
+.pa-helper .pa-add-helper { margin-top: 6px; }
+.pa-helper-tag { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.8em; font-weight: 600; }
