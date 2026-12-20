@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null;
+  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -151,6 +151,27 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
       with: m.with, topic: `Phone call${who ? ` ${m.direction === "me" ? "to" : "from"} ${who}` : ""}`, summary: [m.helper ? `Written by ${m.helper}.` : "", item.text].filter(Boolean).join(" "),
       time: m.time, minutes: m.minutes, phone: m.phone, promised: m.promised, followUp: m.promised ? m.promisedBy : "", record: shots[0] ? journalExhibitUid(shots[0]) : "",
       photos: shots.map(journalExhibitUid), source: "phone", loggedAt: item.at || item.receivedAt });
+  } else if (item.kind === "repair") {
+    // Repairs: a problem in the rental, a report of it to the landlord, or a visit after; photos become evidence
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const shots = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+    const ids = shots.map(x => String(x.id));
+    const m = item.meta || {};
+    const T = TenantRepairs;
+    let out;
+    if (m.entry === "report" || m.entry === "visit") {
+      const p = T.findProblem(caseData, m.key);
+      if (!p) return { error: "Add the problem first (it's in the inbox), then this." };
+      out = m.entry === "report" ? T.addRequest(caseData, { on: m.on, how: m.how, problemIds: [p.id], answer: item.text, exhibitIds: ids, source: "phone" })
+        : T.addVisit(caseData, p.id, { on: m.on, result: m.result, note: item.text, exhibitIds: ids, source: "phone" });
+      if (!out.error) out = { entry: m.entry, problem: p, on: m.on, result: m.result };
+    } else {
+      out = T.addProblem(caseData, { room: m.room, what: m.what, startedOn: m.startedOn, severity: m.severity || "serious", key: m.key, exhibitIds: ids, source: "phone" });
+      if (!out.error) out = { entry: "problem", problem: out.problem };
+    }
+    if (out.error) { if (!shots.length) return { error: out.error }; } else repairOut = out;
   } else if (item.kind === "punch") {
     // Work hours: a punch in the time log; a photo becomes evidence, linked from the punch
     const files = [];
@@ -204,7 +225,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && !diaryOut && !exchangeOut && !roomOut && !punchOut && !callOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && !diaryOut && !exchangeOut && !roomOut && !punchOut && !callOut && !repairOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
     if (item.kind === "room") { /* described as each photo was added */ }
@@ -226,8 +247,8 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   saveCaseState();
   renderAll?.();
   return {
-    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (exchangeOut ? 1 : 0) + (roomOut ? 1 : 0) + (punchOut ? 1 : 0) + (callOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
-    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(exchangeOut ? [`parenting time log entry ${exchangeOut.id} (${exchangeOut.on})`] : []), ...(callOut ? [`the call of ${callOut.date}${callOut.with ? ` with ${callOut.with}` : ""} in Correspondence${callOut.promised && callOut.followUp ? ` (promise due ${callOut.followUp})` : ""}`] : []), ...(punchOut ? [`${CompanionApps.CLOCK.PUNCHES[punchOut.punch].toLowerCase()} at ${punchOut.at.replace("T", " ")} in the time log`] : []), ...(roomOut ? [`${roomOut.room.name} in walkthrough ${roomOut.walk.id} (${roomOut.walk.kind}, ${roomOut.walk.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
+    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (exchangeOut ? 1 : 0) + (roomOut ? 1 : 0) + (punchOut ? 1 : 0) + (callOut ? 1 : 0) + (repairOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(repairOut ? [repairOut.entry === "report" ? `the report of ${repairOut.on} in Tenant repairs` : repairOut.entry === "visit" ? `the visit of ${repairOut.on} (${TenantRepairs.VISIT[repairOut.result].toLowerCase()}) for ${repairOut.problem.what}` : `${repairOut.problem.what} (${repairOut.problem.id}) in Tenant repairs`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(exchangeOut ? [`parenting time log entry ${exchangeOut.id} (${exchangeOut.on})`] : []), ...(callOut ? [`the call of ${callOut.date}${callOut.with ? ` with ${callOut.with}` : ""} in Correspondence${callOut.promised && callOut.followUp ? ` (promise due ${callOut.followUp})` : ""}`] : []), ...(punchOut ? [`${CompanionApps.CLOCK.PUNCHES[punchOut.punch].toLowerCase()} at ${punchOut.at.replace("T", " ")} in the time log`] : []), ...(roomOut ? [`${roomOut.room.name} in walkthrough ${roomOut.walk.id} (${roomOut.walk.kind}, ${roomOut.walk.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {}),
     ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {})
   };

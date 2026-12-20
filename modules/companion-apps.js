@@ -82,6 +82,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Repairs (#1180): a renter's problems, when each was reported and each follow-up; one entry at a time. Its
+      // settings are the case's open problems, so the phone can report or follow up on one typed in OpenCase
+      id: "repairs", name: "Repairs", icon: "⚒", config: true,
+      blurb: "A problem in your rental (heat, leak, mold, pests, a lock) with photos; when and how you reported it; and each visit after: still broken, partly fixed or fixed. It goes to Tenant repairs.",
+      kinds: ["repair"], maxFiles: 6, meta: ["entry", "key", "room", "what", "severity", "startedOn", "on", "how", "result"],
+      types: /^(image\/(jpeg|png|webp|heic|heif)|video\/(mp4|quicktime|webm))$/
+    },
+    {
       // Call notes (#1179): written right after a phone call; accepting it adds the call to Correspondence
       id: "calls", name: "Call notes", icon: "☎", textMax: 8000,
       blurb: "Right after a call: who called whom, when and for how long, what was said, and anything they promised with a date. It goes to Correspondence.",
@@ -287,6 +295,17 @@
     const m = (item && item.meta) || {};
     return `${CLOCK.PUNCHES[m.punch] || "Punch"} ${String(m.at || "").replace("T", " at ")}${m.job ? ` (${m.job})` : ""}`.slice(0, 600);
   }
+  const REPAIR = { HOW: { text: "Text message", email: "Email", portal: "Online portal", letter: "Letter", phone: "Phone", person: "In person" },
+    VISIT: { still: "Still broken", partly: "Partly fixed", fixed: "Fixed" }, SEVERITY: { urgent: "Urgent", serious: "Serious", minor: "Minor" } };
+  /** A Repairs item in one line, for the inbox */
+  function repairLine(item) {
+    const m = (item && item.meta) || {};
+    const what = `${m.room ? `${m.room}: ` : ""}${m.what || "a problem"}`;
+    const line = m.entry === "report" ? `Reported ${what} on ${m.on || "?"} (${String(REPAIR.HOW[m.how] || "how not given").toLowerCase()})`
+      : m.entry === "visit" ? `${m.on || "?"}: ${what} ${String(REPAIR.VISIT[m.result] || "checked").toLowerCase()}`
+      : `New problem: ${what}${REPAIR.SEVERITY[m.severity] ? ` (${REPAIR.SEVERITY[m.severity].toLowerCase()})` : ""}${m.startedOn ? `, since ${m.startedOn}` : ""}`;
+    return line.slice(0, 600);
+  }
   /** A Call notes item in one line, for the inbox */
   function callLine(item) {
     const m = (item && item.meta) || {};
@@ -367,6 +386,7 @@
    */
   function cleanConfig(appId, cfg) {
     const c = cfg && typeof cfg === "object" ? cfg : {};
+    if (appId === "repairs") return { problems: (Array.isArray(c.problems) ? c.problems : []).filter(p => p && /^P\d+$/.test(String(p.id))).slice(0, 40).map(p => ({ id: String(p.id), what: clip(p.what, 200), room: clip(p.room, 80), ...(/^r-[a-z0-9]{4,24}$/.test(String(p.key || "")) ? { key: String(p.key) } : {}) })) };
     if (appId === "recorder") { const st = String(c.state || "").toUpperCase(); return { state: STATES[st] ? st : "" }; }
     if (appId === "witness") {
       const expires = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.expires || "")) ? String(c.expires) : "";
@@ -588,5 +608,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

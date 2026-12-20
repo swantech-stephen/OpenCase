@@ -225,3 +225,11 @@ body.ct-viewing { overflow: hidden; }
 .ck-list { margin: 0; padding-left: 1.2em; }
 .ck-list li { padding: 3px 0; font-variant-numeric: tabular-nums; }
 .ck-none { list-style: none; margin-left: -1.2em; color: var(--text-muted, #555); }
+/* Repairs (#1180) */
+.rp-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.rp-item { padding: 10px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; }
+.rp-item .ex-row .phone-upload-button { margin: 0; }
+.rp-for { font-weight: 700; font-size: 1.1rem; margin: 0 0 8px; }
+.rp-picks.rp-three { grid-template-columns: 1fr 1fr 1fr; }
+.rp-picks:not(.rp-three) { grid-template-columns: 1fr 1fr; }
+#rpNew[hidden], #rpList[hidden], #rpForm[hidden] { display: none; }
