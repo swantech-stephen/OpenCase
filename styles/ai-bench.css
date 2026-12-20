@@ -5,3 +5,7 @@
 .ai-bench-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
 .ai-bench-table th, .ai-bench-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: top; }
 .ai-bench-table thead th { border-top: none; color: var(--text-muted); font-weight: 600; }
+
+/* AI settings → Reader bench (reader-bench-view.js) */
+.reader-bench-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.reader-bench-actions [data-rb-status] { margin: 0; }

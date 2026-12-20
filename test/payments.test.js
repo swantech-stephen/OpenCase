@@ -142,3 +142,36 @@ test("fromModel: dates without a year take the statement's, balances and bad row
   assert.deepEqual(P.fromModel("nonsense"), []);
   assert.ok(P.STATEMENT_SCHEMA.json_schema && P.statementMessages("x")[1].content.includes("x"));
 });
+
+test("balance check: a statement whose rows add up to its closing balance, and one that doesn't (#1226)", () => {
+  const ex = { id: "Exhibit 1", pages: [{ rawText: STATEMENT }] };
+  const lines = P.scanExhibits([ex]);
+  const ok = P.balanceCheck(ex, lines);
+  assert.deepStrictEqual([ok.opening, ok.closing, ok.moneyIn, ok.moneyOut, ok.rows, ok.ok, ok.way], [200000, 121785, 180000, 258215, 4, true, "bank"]);
+  assert.match(P.balanceText(ok), /^Exhibit 1 adds up/);
+  // A row the reader missed
+  const missed = P.balanceCheck(ex, lines.filter(l => l.amount !== 8215));
+  assert.strictEqual(missed.ok, false);
+  assert.strictEqual(Math.abs(missed.diff), 8215);
+  assert.match(P.balanceText(missed), /off by \$82\.15\)\. A row may be missing/);
+  // A row read the wrong way round
+  const flipped = P.balanceCheck(ex, lines.map(l => (l.amount === 180000 ? { ...l, kind: "payment" } : l)));
+  assert.deepStrictEqual(flipped.flip.map(l => l.amount), [180000]);
+  assert.match(P.balanceText(flipped), /"PAYROLL DEPOSIT" \(\$1,800\.00\) was probably read the wrong way round/);
+  // Rows from another exhibit don't count, and a page without balances isn't checked
+  assert.strictEqual(P.balanceCheck(ex, lines.map(l => ({ ...l, cite: "Exhibit 9, Pg 1" }))).rows, 0);
+  assert.strictEqual(P.balanceCheck({ id: "Exhibit 2", pages: [{ rawText: INVOICE }] }, lines), null);
+  assert.deepStrictEqual(P.balanceChecks([ex, { id: "Exhibit 2", pages: [{ rawText: INVOICE }] }], lines).map(c => c.exhibit), ["Exhibit 1"]);
+});
+
+test("balance check: a card statement, where charges add to what's owed and a payment takes it down", () => {
+  const card = { id: "Exhibit 4", pages: [{ rawText: "Card statement 2026\nPrevious balance $300.00\n03/03 Grocery Mart 45.20\n03/10 Payment thank you (300.00)\nNew balance $45.20\nMinimum payment due $25.00" }] };
+  const lines = P.scanExhibits([card]);
+  const c = P.balanceCheck(card, lines);
+  assert.deepStrictEqual([c.way, c.ok, c.moneyOut, c.moneyIn], ["card", true, 4520, 30000]);
+  assert.match(P.balanceText(c), /\$300\.00 owed, plus \$45\.20 charged, less \$300\.00 paid/);
+  // Kept lines keep the sign, so the check still works on the trail
+  const data = {};
+  P.add(data, lines);
+  assert.strictEqual(P.balanceCheck(card, data.payments.lines).ok, true);
+});

@@ -19,7 +19,7 @@ window.payStubWorked = function payStubWorked() {
 };
 
 /** Reads one exhibit's stub; returns { stub, readBy } or { error }. A confirmed stub is left as it is */
-window.readPayStub = async function readPayStub(exhibit, { useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readPayStub = async function readPayStub(exhibit, { useModel = window.readerUseModel ? readerUseModel("paystub") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const uid = window.journalExhibitUid ? journalExhibitUid(exhibit) : exhibit.uid;
   const text = PayStubs.textOf(exhibit);

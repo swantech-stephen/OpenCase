@@ -5,7 +5,7 @@
 const lsPages = ex => (ex.pages || []).map((p, i) => ({ text: String(p.rawText || p.textExtract || p.extractedText || p.text || ""), cite: `${ex.id}, Pg ${i + 1}` }));
 
 /** Reads one statement exhibit and keeps it for the loan: { statement } or { error } */
-window.readLoanStatement = async function readLoanStatement(exhibit, { loanId = "", useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readLoanStatement = async function readLoanStatement(exhibit, { loanId = "", useModel = window.readerUseModel ? readerUseModel("loanstatement") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = lsPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };

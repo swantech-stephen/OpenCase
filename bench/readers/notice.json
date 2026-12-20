@@ -1,0 +1,13 @@
+[
+  {
+    "id": "notice-1",
+    "text": "State Department of Labor\nNotice of Determination\nDate of this notice: 05/04/2026\nYour claim for unemployment benefits is denied because you quit without good cause.\nOverpayment amount: $1,240.00\nIf you disagree, you may file an appeal. Your appeal must be received by 05/19/2026.",
+    "expect": {
+      "date": "2026-05-04",
+      "amount": 124000,
+      "deadline": "2026-05-19",
+      "from": "State Department of Labor"
+    },
+    "kind": "notice"
+  }
+]
