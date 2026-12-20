@@ -721,6 +721,8 @@
     "Work hours clock": "Reloj de horas de trabajo",
     "Clock in and out on your phone; daily and weekly hours and a time sheet": "Marque la entrada y la salida en su teléfono; horas por día y por semana, y una hoja de horas",
     "Read pay stubs": "Leer talones de pago",
+    "My lease": "Mi contrato de alquiler",
+    "Read your lease's key terms, each with its words and page, and ask what it says about something": "Lea los términos clave de su contrato de alquiler, cada uno con sus palabras y página, y pregunte qué dice sobre algo",
     "Read the hours and pay on your stubs, check them, and set them next to the hours you worked": "Lea las horas y el pago de sus talones, revíselos y póngalos junto a las horas que trabajó",
     "Room-by-room condition with photos, and move-in next to move-out": "El estado de cada cuarto con fotos, y la entrada junto a la salida",
     "Get your deposit back: the landlord's deadline, the charges you dispute, and a demand letter": "Recupere su depósito: el plazo del arrendador, los cargos que disputa y una carta de reclamo",

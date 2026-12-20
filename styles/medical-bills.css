@@ -26,3 +26,22 @@
 .medical-bills .mb-surprise legend { font-weight: 600; padding: 0 4px; }
 .medical-bills .mb-sp-status { margin: 6px 0 0; }
 .medical-bills .mb-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
+
+/* Read medical bills and EOBs (#1189) */
+.app-dialog:has(.medical-bills) { width: min(980px, calc(100vw - 32px)); }
+.medical-bills .mbr { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0 12px; }
+.medical-bills .mbr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.medical-bills .mbr-head .mb-h { margin: 4px 0; flex: 1 1 100%; }
+.medical-bills .mbr-card { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.medical-bills .mbr-view { display: flex; flex-direction: column; gap: 4px; align-items: stretch; background: none; border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; cursor: zoom-in; font-size: 0.8em; color: var(--text); }
+.medical-bills .mbr-thumb { width: 100%; max-height: 170px; object-fit: contain; object-position: top; background: var(--surface); }
+.medical-bills .mbr-thumb-none { display: grid; place-items: center; height: 90px; color: var(--text-muted, #6b7280); }
+.medical-bills .mbr-body { min-width: 0; }
+.medical-bills .mbr-lines input { width: 100%; min-width: 0; padding: 3px 5px; }
+.medical-bills .mbr-lines td:nth-child(1) { min-width: 128px; }
+.medical-bills .mbr-lines .mbr-code { width: 6.5em; }
+.medical-bills .mbr-lines .mbr-amt { width: 6.5em; text-align: right; }
+.medical-bills .mbr-new input::placeholder { font-style: italic; }
+.medical-bills .mbr-done { margin: 6px 0 0; padding-left: 18px; font-size: 0.9em; }
+.medical-bills .mbr-match { margin-top: 10px; }
+@media (max-width: 600px) { .medical-bills .mbr-card { grid-template-columns: 1fr; } }

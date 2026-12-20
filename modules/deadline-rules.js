@@ -882,6 +882,9 @@
     // Farmland leases: last day for notice to end or change, rent due (farm-leases.js, #1098)
     const farmLease = typeof module === "object" && module.exports ? require("./farm-leases") : self.FarmLeases;
     if (farmLease && caseData.farmLeases && typeof caseData.farmLeases === "object") farmLease.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // A home lease's end and the last day to give notice (lease-terms.js, #1190)
+    const leaseTermsMod = typeof module === "object" && module.exports ? require("./lease-terms") : self.LeaseTerms;
+    if (leaseTermsMod && caseData.leaseTerms && typeof caseData.leaseTerms === "object") leaseTermsMod.deadlineEntries(caseData, { today }).forEach(e => push(e));
     // Pesticide applicator certification renewal (pesticide-records.js, #1097)
     const pestRec = typeof module === "object" && module.exports ? require("./pesticide-records") : self.PesticideRecords;
     if (pestRec && caseData.pesticideRecords && typeof caseData.pesticideRecords === "object") pestRec.deadlineEntries(caseData, { today }).forEach(e => push(e));

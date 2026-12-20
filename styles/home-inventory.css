@@ -17,3 +17,5 @@
 .home-inventory .hi-check { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
 .home-inventory .hi-empty { color: var(--text-muted, var(--text)); border-style: dashed; }
 .home-inventory .hi-warn p { margin: 0.25rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b54708); background: var(--surface-2, var(--surface)); }
+/* Items sent from the Home inventory phone app (#1191) */
+.home-inventory .hi-phone { font-size: 0.75rem; padding: 1px 6px; border-radius: 999px; background: var(--surface-muted, var(--surface)); border: 1px solid var(--border); color: var(--text-muted); }
