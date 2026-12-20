@@ -142,6 +142,7 @@
   {"text": "they deleted the texts they were told to keep, help me with a spoliation motion", "tools": ["spoliation_status"]},
   {"text": "send a preservation letter telling them to keep the camera footage", "tools": ["list_preservation_letters"]},
   {"text": "I can't afford the filing fee, help me ask for a fee waiver", "tools": ["fee_waiver_numbers"]},
+  {"text": "use my payments to fill the expenses on the fee waiver", "tools": ["fee_waiver_numbers"]},
   {"text": "run a Rule 11 check on my motion before I file it", "tools": ["rule_eleven_check"]},
   {"text": "check my draft against the court's local rules for page limits and font", "tools": ["check_court_rules"]},
   {"text": "the defendant filed bankruptcy, what happens to the automatic stay", "tools": ["bankruptcy_stay"]},
