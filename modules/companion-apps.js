@@ -93,7 +93,11 @@
     return `${m.direction === "by-us" ? "Sent" : "Came"}: ${(item && item.title) || kind}${who}${how ? `, ${how.toLowerCase()}` : ""}${m.on ? `, ${m.on}` : ""}${m.tracking ? ` (tracking ${m.tracking})` : ""}`;
   }
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
-  const OTHERS = [{ id: "testify", name: "Testify", icon: "✎", blurb: "Jot what happened, #tag it and attach photos; each note is time-stamped." }];
+  const OTHERS = [
+    { id: "testify", name: "Testify", icon: "✎", blurb: "Jot what happened, #tag it and attach photos; each note is time-stamped." },
+    // Not an app: a link the phone's own calendar subscribes to (#1152)
+    { id: "calendar", name: "Calendar", icon: "◷", blurb: "The case's deadlines and court dates in your phone's own calendar, kept current, with reminders.", button: "Set up the calendar link" }
+  ];
 
   const LIMITS = { title: 200, text: 20000, at: 25, name: 120, fileBytes: 40 * 1024 * 1024, inboxBytes: 400 * 1024 * 1024, items: 1000, linksPerApp: 10, packetFileBytes: 8 * 1024 * 1024, packetBytes: 300 * 1024 * 1024 };
 
