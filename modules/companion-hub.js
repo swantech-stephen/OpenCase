@@ -57,6 +57,65 @@
     .catch(() => { if (!kept) $("hubEmpty").hidden = false; });
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---- Reminders (#1169): OpenCase on the computer sends them through this phone's push service ----
+  const remind = { prefs: null, choices: [], key: "" };
+  const say = t => { $("hubRemindStatus").textContent = t || ""; };
+  const keyBytes = k => { const s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (k.length % 4)) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+  const pushReady = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+  function drawRemind(on) {
+    $("hubRemindOn").checked = on;
+    $("hubRemindOpts").hidden = !on;
+    const p = remind.prefs;
+    $("hubRemindDays").innerHTML = remind.choices.map(n => `<label class="hub-check"><input type="checkbox" name="hubDay" value="${n}"${p.days.includes(n) ? " checked" : ""}> ${n} day${n === 1 ? "" : "s"}</label>`).join("");
+    $("hubRemindMorning").checked = p.morning;
+    $("hubRemindTitles").checked = p.showTitle;
+  }
+  const prefsNow = () => ({ days: [...document.querySelectorAll('input[name="hubDay"]:checked')].map(i => Number(i.value)), morning: $("hubRemindMorning").checked, showTitle: $("hubRemindTitles").checked });
+  async function saveRemind(subscription) {
+    const r = await fetch(`/api/a/${token}/reminders`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefs: prefsNow(), ...(subscription ? { subscription } : {}) }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(out.error || `HTTP ${r.status}`);
+    remind.prefs = out.prefs;
+    return out;
+  }
+  async function turnOn() {
+    if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are blocked for this app. Allow them in the phone's settings, then try again.");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(remind.key) });
+    await saveRemind(sub.toJSON ? sub.toJSON() : sub);
+  }
+  async function turnOff() {
+    try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch { /* already gone */ }
+    await fetch(`/api/a/${token}/reminders`, { method: "DELETE" });
+  }
+  fetch(`/api/a/${token}/reminders`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(out => {
+    if (!out) return;
+    Object.assign(remind, { prefs: out.prefs, choices: out.choices, key: out.key });
+    $("hubRemind").hidden = false;
+    if (!pushReady()) {
+      $("hubRemindOn").disabled = true;
+      $("hubRemindWhy").hidden = false;
+      $("hubRemindWhy").textContent = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone
+        ? "On an iPhone, reminders work once Phone apps is on the home screen (Share, then Add to Home Screen) and opened from there."
+        : "Reminders need the https address. Open any app once to set it up, then come back here.";
+    }
+    drawRemind(out.on);
+    if (out.lastError) say(`The last reminder didn't go through: ${out.lastError}`);
+  }).catch(() => {});
+  $("hubRemindOn").addEventListener("change", async e => {
+    const on = e.target.checked;
+    say(on ? "Turning reminders on…" : "");
+    try { if (on) { await turnOn(); say("Reminders are on. Send a test to check."); } else { await turnOff(); say("Reminders are off."); } drawRemind(on); }
+    catch (err) { drawRemind(!on); say(err.message); }
+  });
+  $("hubRemindOpts").addEventListener("change", () => { saveRemind().then(() => say("Saved.")).catch(err => say(err.message)); });
+  $("hubRemindTest").addEventListener("click", async () => {
+    say("Sending a test…");
+    const r = await fetch(`/api/a/${token}/reminders/test`, { method: "POST" }).catch(() => null);
+    const out = r ? await r.json().catch(() => ({})) : { error: "No signal." };
+    say(r && r.ok ? "Sent. It should show on this phone in a moment." : out.error || "Couldn't send it.");
+  });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   // The home keeps nothing waiting, so it moves to OpenCase's https address as soon as this phone trusts it
   async function toHttps() {

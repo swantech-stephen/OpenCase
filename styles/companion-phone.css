@@ -168,3 +168,11 @@ body.ct-viewing { overflow: hidden; }
 .cc-dates li:first-child, .cc-people li:first-child { border-top: 0; }
 .cc-small { color: var(--text-muted, #555); font-size: 0.9rem; }
 .cc-map { margin-left: 6px; }
+
+/* Reminders on the Phone apps home (#1169) */
+.hub-remind { margin: 16px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.hub-remind h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.hub-switch { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; }
+.hub-switch input, .hub-check input { width: 22px; height: 22px; margin: 0; flex: none; }
+.hub-check { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; margin-right: 14px; }
+.hub-days { border: 0; padding: 0; margin: 6px 0; }

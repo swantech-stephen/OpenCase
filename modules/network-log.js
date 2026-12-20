@@ -35,7 +35,8 @@
     [/deepseek\.com$/, "AI (DeepSeek)"],
     [/x\.ai$/, "AI (xAI)"],
     [/cdnjs\.cloudflare\.com$|cdn\.jsdelivr\.net$|unpkg\.com$/, "Page libraries (PDF, Word and zip readers)"],
-    [/github\.com$|githubusercontent\.com$/, "App updates (GitHub)"]
+    [/github\.com$|githubusercontent\.com$/, "App updates (GitHub)"],
+    [/fcm\.googleapis\.com$|push\.apple\.com$|push\.services\.mozilla\.com$|notify\.windows\.com$/, "Phone reminders (your phone's push service)"]
   ];
   /** A plain-words reason for a request, from its host or the caller's own label */
   function purposeOf(url, label) {
@@ -52,6 +53,7 @@
     "Case law and precedent search, citation checks against CourtListener, judge research",
     "Public records: court dockets, company records, docket watch",
     "Web capture of a page as evidence",
+    "Reminders sent to your phone (through its push service; only the kind and date unless you turn on titles)",
     "Page libraries load from the internet when the page opens (PDF, Word and zip readers)"
   ];
 

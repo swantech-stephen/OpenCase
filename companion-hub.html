@@ -29,6 +29,19 @@
       <p>Anything still waiting in an app on this phone stays there. Make a new link in OpenCase on your computer (Phone apps).</p>
     </section>
     <p id="hubReady" class="phone-upload-note" role="status" aria-live="polite"></p>
+    <section id="hubRemind" class="hub-remind" hidden>
+      <h2>Reminders</h2>
+      <label class="hub-switch"><input type="checkbox" id="hubRemindOn"> Remind me on this phone before deadlines and court dates</label>
+      <p id="hubRemindWhy" class="phone-upload-note cp-warn" hidden></p>
+      <div id="hubRemindOpts" hidden>
+        <fieldset class="hub-days"><legend class="phone-upload-note">Days before</legend><span id="hubRemindDays"></span></fieldset>
+        <label class="hub-check"><input type="checkbox" id="hubRemindMorning"> And the morning of</label>
+        <label class="hub-check"><input type="checkbox" id="hubRemindTitles"> Show what it is (a hearing's or deadline's name) on the lock screen</label>
+        <p class="phone-upload-note">Off, a reminder only says the kind and the date, for a phone others may see.</p>
+        <button type="button" id="hubRemindTest" class="phone-upload-button">Send a test reminder</button>
+      </div>
+      <p id="hubRemindStatus" class="phone-upload-note" role="status" aria-live="polite"></p>
+    </section>
     <p id="hubInsecureHint" class="phone-upload-note cp-warn" hidden>This address isn't https, so your phone can only add a shortcut, and the apps won't open with no signal. Open any app once to set up https; what you save is kept on this phone until it's sent either way.</p>
     <p id="hubIosHint" class="phone-upload-note" hidden>To keep Phone apps on your home screen: tap Share, then Add to Home Screen.</p>
     <p class="phone-upload-note">Apps you turn on later in OpenCase show up here the next time this phone has signal.</p>

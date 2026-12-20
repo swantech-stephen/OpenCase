@@ -23,7 +23,7 @@ module.exports = defineConfig({
   webServer: {
     command: `node "${__dirname}/start-server.js"`,
     url: `http://127.0.0.1:${PORT}/login.html`,
-    env: { E2E_PORT: String(PORT) },
+    env: { E2E_PORT: String(PORT), OPENCASE_PUSH_TEST: "1" },
     reuseExistingServer: false,
     timeout: 30_000,
   },

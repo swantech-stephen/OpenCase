@@ -2025,7 +2025,12 @@ require('./modules/companion-server').mount(app, {
   dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a), dbAll: (...a) => dbAllP(...a),   // declared further down
   canSave: role => CaseMembers.canSave(role),
   phoneBase: testifyBase,
-  phoneCert: () => (phoneHttpsReady() ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: phoneCert.fingerprint } : null)
+  phoneCert: () => (phoneHttpsReady() ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: phoneCert.fingerprint } : null),
+  // Phone reminders (#1169): read the case as saved; the push services want a contact in the key's token
+  loadCase: key => loadCaseFor(key),
+  canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
+  subject: () => process.env.VAPID_SUBJECT || (/^https:\/\//.test(process.env.PUBLIC_URL || '') ? process.env.PUBLIC_URL : 'mailto:reminders@opencase.invalid'),
+  allowHttpLocal: process.env.OPENCASE_PUSH_TEST === '1'
 });
 
 // A live calendar link for a case (issue #1152): a phone's calendar subscribes once and keeps the deadlines current
