@@ -25,3 +25,6 @@
 .phone-apps .pa-qr .phone-qr-code { max-width: 200px; }
 .phone-apps .pa-item-link { margin: 4px 0; font-size: 0.9rem; overflow-wrap: anywhere; }
 .phone-apps .pa-item-link span { color: var(--accent); }
+.phone-apps .pa-config { margin: 0 0 8px; }
+.phone-apps .pa-config summary { font-weight: 600; cursor: pointer; padding: 4px 0; }
+.phone-apps .pa-config textarea { width: 100%; box-sizing: border-box; margin: 4px 0 6px; font: inherit; }

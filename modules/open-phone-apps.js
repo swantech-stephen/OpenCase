@@ -41,7 +41,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "log" ? "Add to the incident journal" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
@@ -51,6 +51,10 @@ window.openPhoneApps = async function openPhoneApps() {
       <p>${esc(a.blurb)}</p>
       ${phones.length ? `<ul class="pa-phones">${phones.map(l => `<li data-token="${l.token}"><span>${esc(l.label || "A phone")}</span><small>${esc(`added ${paWhen(l.createdAt)}${l.lastUsed ? ` · last sent ${paWhen(l.lastUsed)}` : ""}`)}</small>
         <button type="button" class="btn-link pa-show">Show QR</button><button type="button" class="btn-link pa-remove">Turn off</button></li>`).join("")}</ul>` : ""}
+      ${a.id === "quicklog" ? `<details class="pa-config"${phones.length ? "" : " open"}><summary>Buttons</summary>
+        <label class="field-hint" for="paQuickButtons">One per line, up to 12: what keeps happening, said the way you'd tell it.</label>
+        <textarea id="paQuickButtons" rows="4" placeholder="They didn't show for the exchange&#10;No heat this morning&#10;Noise after 11 pm">${esc(quickLogButtons().join("\n"))}</textarea>
+        <button type="button" class="btn pa-save-config">Save buttons${phones.length ? " (phones pick them up when they next have signal)" : ""}</button></details>` : ""}
       <div class="pa-link-slot"></div>
       <button type="button" class="btn pa-add">Add to a phone</button>
     </section>`;
@@ -95,13 +99,18 @@ window.openPhoneApps = async function openPhoneApps() {
       inbox.items = inbox.items.filter(i => i.id !== Number(itemEl.dataset.id)); draw();
     }, b);
     if (b.classList.contains("pa-add")) return act(async () => {
-      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app }) });
+      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, config: card.dataset.app === "quicklog" ? { buttons: quickLogButtons() } : undefined }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) return notify(out.error || `HTTP ${res.status}`, "error");
       caseData.companionOn = true; saveCaseState();
       state.links.push(out.link);
       shown = { link: out.link, html: await phoneAppLinkHtml(out.link, out) };
       draw();
+    }, b);
+    if (b.classList.contains("pa-save-config")) return act(async () => {
+      const out = await setQuickLogButtons(box.querySelector("#paQuickButtons").value.split("\n"));
+      if (out.error) return notify(out.error, "error");
+      notify(`Saved ${out.buttons.length} button${out.buttons.length === 1 ? "" : "s"}.`, "success");
     }, b);
     if (b.classList.contains("pa-show")) return act(async () => {
       const link = state.links.find(l => l.token === phone.dataset.token);

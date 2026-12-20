@@ -92,7 +92,7 @@ test("a phone link: make it, open the app, send photos and a scan, collect them,
     assert.strictEqual((await fetch(`${s.base}/companion/server.js`)).status, 404);
     assert.strictEqual((await fetch(`${s.base}/a/scanner/${token}/sw.js`)).headers.get("service-worker-allowed"), `/a/scanner/${token}/`);
     assert.strictEqual((await j(`/a/scanner/${token}/manifest.webmanifest`)).body.short_name, "Scanner");
-    assert.deepStrictEqual((await j(`/api/a/${token}/ping`)).body, { ok: true, app: "scanner" });
+    assert.deepStrictEqual((await j(`/api/a/${token}/ping`)).body, { ok: true, app: "scanner", config: {} });
 
     // Two photos; the first sent twice (a lost answer) is kept once
     const photo = Buffer.from("fake jpeg bytes");
@@ -152,4 +152,32 @@ test("Share to OpenCase: shows in the phone's Share sheet, takes its kinds of fi
   assert.deepStrictEqual(CompanionApps.sharedParts({ title: "Page", text: "Page", url: "https://example.com" }), { title: "Page", text: "", url: "https://example.com" });
   assert.strictEqual(CompanionApps.sharedParts({ url: "javascript:alert(1)" }).url, "");
   assert.ok(CompanionApps.scripts().includes("companion-share.js") && CompanionApps.scripts().includes("companion-apps.js"));
+});
+
+test("Quick log: its buttons are cleaned and kept per phone, and a tap reads as one journal line", async () => {
+  assert.deepStrictEqual(CompanionApps.cleanConfig("quicklog", { buttons: ["No heat", " no heat ", "", { label: "Noise after 11 pm" }, "x".repeat(80)] }).buttons, ["No heat", "Noise after 11 pm", "x".repeat(60)]);
+  assert.deepStrictEqual(CompanionApps.cleanConfig("quicklog", {}).buttons, CompanionApps.QUICKLOG_DEFAULT);
+  assert.strictEqual(CompanionApps.cleanConfig("quicklog", { buttons: Array.from({ length: 20 }, (_, i) => `B${i}`) }).buttons.length, 12);
+  assert.deepStrictEqual(CompanionApps.cleanConfig("scanner", { buttons: ["x"] }), {});
+  assert.strictEqual(CompanionApps.logLine({ title: "No heat this morning", text: "58 inside" }), "No heat this morning: 58 inside");
+  assert.strictEqual(CompanionApps.logLine({ title: "", text: "" }), "Logged");
+  assert.ok(CompanionApps.cleanItem("quicklog", { kind: "log", title: "No heat", meta: { button: "No heat" } }).item);
+  assert.match(CompanionApps.checkFile("quicklog", "application/pdf", 10).error, /can't send/);
+
+  // Kept per phone on the server: set when the link is made, changed for every phone at once, read by the phone
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const post = body => j("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const a = (await post({ app: "quicklog", config: { buttons: ["No heat"] } })).body.link;
+    const b = (await post({ app: "quicklog" })).body.link;
+    assert.deepStrictEqual(a.config, { buttons: ["No heat"] });
+    assert.deepStrictEqual((await j(`/api/a/${b.token}/ping`)).body.config, { buttons: CompanionApps.QUICKLOG_DEFAULT });
+    assert.strictEqual((await j("/api/companion/config/scanner", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 400);
+    const put = await j("/api/companion/config/quicklog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ buttons: ["No heat", "Noise after 11 pm"] }) });
+    assert.deepStrictEqual(put.body.config.buttons, ["No heat", "Noise after 11 pm"]);
+    for (const l of [a, b]) assert.deepStrictEqual((await j(`/api/a/${l.token}/ping`)).body.config.buttons, ["No heat", "Noise after 11 pm"]);
+    s.setRole("viewer");
+    assert.strictEqual((await j("/api/companion/config/quicklog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 403);
+  } finally { s.close(); }
 });
