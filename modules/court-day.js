@@ -5,6 +5,9 @@
 //   CourtDay.kit(caseData, hearing, { today }) -> { hearing, kind, daysLeft, where, bring, happens, manners, check }
 //   CourtDay.html(kit, { caseTitle })            -> printable HTML
 //   CourtDay.next(caseData, { today, date })     -> the next hearing on or after date (or today)
+//   CourtDay.packet(caseData, hearing, { today, caseTitle }) -> the Court day phone app's packet (#1138), minus the
+//                                                   page images: exhibits come as { label, title, index, pageCount }
+//   CourtDay.addNote(caseData, key, note)         -> a note sent from the phone, kept with the hearing
 // Pure logic, no DOM code; shared with Node.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -174,6 +177,85 @@
     return list[0] || null;
   }
 
+  const ev = () => need("LiveTrial", "./live-trial");
+  const sp = () => need("Speeches", "./speeches");
+  const refs = () => need("ExhibitRef", "./exhibit-ref");
+  const caseDocs = () => need("CaseDocs", "./case-documents");
+  const untag = t => str(t).replace(/#\[([^\]]+)\]/g, "$1");
+
+  /** What you'd say, as a lawyer would say it: "Objection, Your Honor. Hearsay." */
+  const sayIt = label => `Objection, Your Honor. ${str(label).replace(/\s*\(.*\)$/, "")}.`;
+
+  /** The exhibits for this hearing: the trial exhibits at trial, else the ones on the prep cards */
+  function packetExhibits(caseData, hearing, kind) {
+    const all = (caseDocs() && caseDocs().exhibits(caseData)) || [];
+    const one = (ex, index, label) => ({ label: str(label || ex.id), title: str(ex.userDescription || ex.title || ex.description || ex.fileName || ex.name).split("\n")[0].slice(0, 200), index,
+      pageCount: Array.isArray(ex.pages) ? ex.pages.length : 0 });
+    const T = trialEx();
+    if (kind === "trial" && T) { try { const l = T.list(caseData); if (l.length) return l.map(t => one(t.ex, t.index, t.label)); } catch { /* fall through */ } }
+    const out = [], seen = new Set(), R = refs();
+    exhibitsFor(caseData, hearing, kind).forEach(tag => {
+      const hit = R && R.resolve(caseData, tag);
+      if (!hit || hit.kind !== "exhibit" || seen.has(hit.index) || !all[hit.index]) return;
+      seen.add(hit.index);
+      out.push(one(all[hit.index], hit.index, tag));
+    });
+    return out;
+  }
+
+  /** The outline: the prep cards' argument, the judge's likely questions and reminders; at trial, the opening and closing */
+  function packetOutline(caseData, hearing, kind) {
+    const out = [];
+    const P = prep(), saved = P && P.saved(caseData, hearing), c = saved && saved.cards;
+    if (c) {
+      const a = c.argument || {};
+      const lines = [a.headline, ...(a.points || []).map((p, i) => `${i + 1}. ${p.point}`), a.ask ? `I ask the Court to: ${a.ask}` : ""].map(untag).filter(Boolean);
+      if (lines.length) out.push({ head: "Argument", lines });
+      const qs = (c.questions || []).map(q => `Q: ${untag(q.question)}\nA: ${untag(q.answer)}`);
+      if (qs.length) out.push({ head: "Questions the judge may ask", lines: qs });
+      if ((c.reminders || []).length) out.push({ head: "Reminders", lines: c.reminders.map(untag) });
+    }
+    const S = sp();
+    if (S && kind === "trial") {
+      const st = S.state(caseData);
+      [["opening", "Opening statement"], ["closing", "Closing argument"]].forEach(([k, head]) => {
+        const lines = str(st[k] && st[k].text).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+        if (lines.length) out.push({ head, lines });
+      });
+    }
+    return out;
+  }
+
+  /**
+   * The Court day phone app's packet for one hearing. Plain information; the page images are added by the workspace
+   * (each exhibit's pages, uploaded once and named by id in exhibits[].pages).
+   */
+  function packet(caseData, hearing, { today = "", caseTitle = "" } = {}) {
+    const k = kit(caseData, hearing, { today });
+    const E = ev();
+    return {
+      key: str(hearing.key), title: str(hearing.title), date: str(hearing.date), time: str(hearing.time), kind: k.kind, caseTitle: str(caseTitle),
+      place: k.where.place, link: k.where.link, arrive: k.where.arrive, security: k.where.security,
+      bring: k.bring, happens: k.happens, manners: k.manners, check: k.check,
+      outline: packetOutline(caseData, hearing, k.kind),
+      objections: (E ? E.OBJECTIONS : []).map(o => ({ label: o.label, rule: o.rule, when: o.when, say: sayIt(o.label) })),
+      exhibits: packetExhibits(caseData, hearing, k.kind)
+    };
+  }
+
+  /** A note from the phone kept with its hearing: { at, text, nextDate, nextWhat, helper }; the newest last */
+  function addNote(caseData, key, note) {
+    if (!caseData.courtDay || typeof caseData.courtDay !== "object") caseData.courtDay = {};
+    const e = caseData.courtDay[str(key)] || (caseData.courtDay[str(key)] = { checked: [] });
+    if (!Array.isArray(e.notes)) e.notes = [];
+    const n = { at: str(note && note.at), text: str(note && note.text).slice(0, 20000) };
+    ["nextDate", "nextWhat", "helper", "title"].forEach(f => { if (str(note && note[f])) n[f] = str(note[f]).slice(0, 300); });
+    if (!n.text && !n.nextDate) return null;
+    e.notes.push(n);
+    return n;
+  }
+  const notes = (caseData, key) => ((caseData && caseData.courtDay && caseData.courtDay[str(key)] && caseData.courtDay[str(key)].notes) || []).slice();
+
   function html(k, { caseTitle = "", tickable = false } = {}) {
     const h = k.hearing;
     const when = `${pretty(h.date)}${h.time ? ` at ${h.time}` : ""}`;
@@ -200,5 +282,5 @@
     </div>`;
   }
 
-  return { arriveBy, kindOf, copyPlan, kit, next, html, setTick };
+  return { arriveBy, kindOf, copyPlan, kit, next, html, setTick, packet, addNote, notes, sayIt };
 });

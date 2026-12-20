@@ -92,3 +92,43 @@
 .wt-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-weight: 600; }
 .wt-check input { width: 22px; height: 22px; flex: none; }
 .wt-pad { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; border: 2px dashed var(--border-strong); border-radius: var(--radius); background: #fff; touch-action: none; }
+
+/* Court day (#1138): one hearing, ready with no signal */
+.ct-empty { font-size: 1.05rem; line-height: 1.5; }
+.ct-ready { margin: 0 0 0.6rem; padding: 0.45rem 0.7rem; border-radius: var(--radius); background: var(--success-bg, #e7f6ec); color: var(--success, #1d6b3a); font-size: 0.9rem; }
+.ct-ready.ct-ready-partial { background: var(--warning-bg, #fff6e0); color: var(--warning, #7a5300); }
+.ct-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; margin: 0 0 0.8rem; }
+.ct-tabs button { min-height: 44px; padding: 0.4rem 0.7rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem; }
+.ct-tabs button.on { background: var(--accent, #1f4e79); border-color: var(--accent, #1f4e79); color: #fff; font-weight: 600; }
+.ct-screen h2.ct-title { margin: 0 0 0.2rem; font-size: 1.3rem; }
+.ct-screen h3 { margin: 1rem 0 0.35rem; font-size: 1.05rem; }
+.ct-screen ul { margin: 0; padding-left: 1.2rem; line-height: 1.45; }
+.ct-case, .ct-when { margin: 0.1rem 0; }
+.ct-bring { list-style: none; padding-left: 0 !important; }
+.ct-bring label { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.35rem 0; }
+.ct-bring input { width: 1.4rem; height: 1.4rem; flex: none; margin-top: 0.05rem; }
+.ct-timer { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.45rem 0; background: var(--bg, #fff); border-bottom: 1px solid var(--border); }
+.ct-clock { font-size: 1.6rem; font-variant-numeric: tabular-nums; min-width: 4.5rem; }
+.ct-small { min-height: 44px; padding: 0.35rem 0.8rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.ct-big-toggle { margin-left: auto; display: flex; gap: 0.35rem; align-items: center; }
+.ct-section p { margin: 0.4rem 0; line-height: 1.5; }
+.ct-big .ct-section p, .ct-big .ct-section h3 { font-size: 1.45rem; line-height: 1.55; }
+.ct-exhibits { list-style: none; padding-left: 0 !important; display: grid; gap: 0.4rem; }
+.ct-exhibit { width: 100%; min-height: 52px; display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: baseline; text-align: left; padding: 0.55rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.ct-exhibit small { margin-left: auto; color: var(--text-muted); }
+.ct-objections { list-style: none; padding-left: 0 !important; }
+.ct-objections li { padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+.ct-objections small { color: var(--text-muted); }
+.ct-next { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.ct-save { width: 100%; margin-top: 0.6rem; }
+body.ct-viewing { overflow: hidden; }
+.ct-viewer { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #111; color: #fff; }
+.ct-viewer[hidden] { display: none; }
+.ct-viewer-bar, .ct-viewer-nav { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; background: #000; }
+.ct-viewer-bar span { margin-left: auto; color: #ccc; }
+.ct-viewer-nav { justify-content: space-between; }
+.ct-viewer .ct-small { background: #222; color: #fff; border-color: #555; }
+.ct-viewer-page { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; }
+.ct-viewer-page img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+.ct-viewer-page img.ct-zoom { max-width: none; max-height: none; width: 200%; }
+.ct-text { white-space: pre-wrap; padding: 1rem; background: #fff; color: #000; margin: 0.5rem; max-width: 100%; }

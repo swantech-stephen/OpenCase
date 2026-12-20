@@ -156,6 +156,7 @@
   {"text": "list my objections to their trial exhibits", "tools": ["exhibit_objections"]},
   {"text": "build my trial notebook with tabs", "tools": ["trial_notebook"]},
   {"text": "get me ready for court day tomorrow, what to bring", "tools": ["court_day_kit"]},
+  {"text": "put my hearing on my phone so I have it in the courthouse with no signal", "tools": ["court_day_to_phone"]},
   {"text": "they sent an offer of judgment, log it and tell me the deadline", "tools": ["list_offers_of_judgment"]},
   {"text": "we settled, help me end the case and draft the dismissal", "tools": ["end_case_status"]},
   {"text": "order the transcript of the last hearing from the court reporter", "tools": ["list_transcript_orders"]},
