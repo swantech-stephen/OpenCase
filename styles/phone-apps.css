@@ -35,3 +35,12 @@
 .pa-helper .pa-helper-name { display: block; margin-top: 4px; max-width: 280px; }
 .pa-helper .pa-add-helper { margin-top: 6px; }
 .pa-helper-tag { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.8em; font-weight: 600; }
+/* One link for all the apps (#1162) */
+.phone-apps .pa-hub { border: 2px solid var(--accent, var(--border-strong)); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); margin-bottom: 12px; }
+.phone-apps .pa-hub h3 { margin: 0 0 4px; }
+.phone-apps .pa-hub-pick { border: 0; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.phone-apps .pa-hub-pick legend { padding: 0; margin-bottom: 4px; }
+.phone-apps .pa-hub-pick label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; }
+.phone-apps .pa-hub-form { flex-basis: 100%; }
+.phone-apps .pa-hub-new summary { list-style: none; display: inline-block; }
+.phone-apps .pa-hub-new summary::-webkit-details-marker { display: none; }

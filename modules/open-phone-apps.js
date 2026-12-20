@@ -53,7 +53,10 @@ window.openPhoneApps = async function openPhoneApps() {
   if (window.IS_DEMO) { notify("Sign in to use phone apps.", "info"); return; }
   const box = document.createElement("div");
   box.className = "phone-apps";
-  let state = { apps: [], links: [] }, inbox = { items: [], files: [] }, shown = null;
+  let state = { apps: [], links: [], hubs: [] }, inbox = { items: [], files: [] }, shown = null, hubEdit = null;
+  // The settings an app's phones read from the case (the same for its own link and for a Phone apps home)
+  const configFor = id => (id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : undefined);
+  const configsFor = ids => Object.fromEntries(ids.map(id => [id, configFor(id)]).filter(([, c]) => c));
 
   const load = async () => {
     try { const r = await fetch("/api/companion/apps"); if (r.ok) state = await r.json(); } catch { /* offline */ }
@@ -108,6 +111,21 @@ window.openPhoneApps = async function openPhoneApps() {
       </details>`}
     </section>`;
   };
+  // One link for all of them (#1162): a Phone apps home on the phone, with the apps ticked here
+  const hubApps = () => state.apps.filter(a => !a.perLink);
+  const hubPicker = (on, name) => `<fieldset class="pa-hub-pick"><legend class="field-hint">Apps on this phone</legend>${hubApps().map(a => `<label><input type="checkbox" name="${name}" value="${a.id}"${on.includes(a.id) ? " checked" : ""}> <span aria-hidden="true">${a.icon}</span> ${esc(a.name)}</label>`).join("")}</fieldset>`;
+  const hubHtml = () => `<section class="pa-hub" data-hub>
+      <h3><span aria-hidden="true">▦</span> All your apps on one link</h3>
+      <p>One QR code puts one icon on your phone that opens the apps you tick here. Change them later and the phone picks it up the next time it has signal.</p>
+      ${(state.hubs || []).length ? `<ul class="pa-phones">${state.hubs.map(h => `<li data-token="${h.token}"><span>${esc(h.label || "Phone apps home")}</span><small>${esc(`${h.config.apps.map(a => a.name).join(", ") || "No apps"} · added ${paWhen(h.createdAt)}`)}</small>
+        <button type="button" class="btn-link pa-show">Show QR</button><button type="button" class="btn-link pa-hub-edit">Change apps</button><button type="button" class="btn-link pa-remove">Turn off</button>
+        ${hubEdit === h.token ? `<div class="pa-hub-form">${hubPicker(h.config.apps.map(a => a.app), "paHubEdit")}<button type="button" class="btn btn-primary pa-hub-save">Save apps</button></div>` : ""}</li>`).join("")}</ul>` : ""}
+      <div class="pa-link-slot"></div>
+      <details class="pa-hub-new"${(state.hubs || []).length ? "" : " open"}><summary class="btn">${(state.hubs || []).length ? "Add to another phone" : "Choose apps"}</summary>
+        ${hubPicker(hubApps().map(a => a.id), "paHubNew")}
+        <button type="button" class="btn btn-primary pa-hub-add">Add to my phone</button>
+      </details>
+    </section>`;
   const draw = () => {
     box.innerHTML = `
       ${inbox.items.length ? `<section class="pa-inbox"><h3>Waiting from your phones (${inbox.items.length})</h3>
@@ -117,11 +135,13 @@ window.openPhoneApps = async function openPhoneApps() {
         : `<p class="pa-empty">Nothing is waiting from your phones.</p>`}
       <h3 class="pa-apps-title">Apps for your phone</h3>
       <p class="field-hint">Each installs from a QR code, works with no signal and sends here when it can.</p>
+      ${hubHtml()}
+      <h3 class="pa-apps-title">Or one app at a time</h3>
       <div class="pa-apps">${state.apps.map(appHtml).join("")}
         ${CompanionApps.OTHERS.map(o => `<section class="pa-app-card" data-other="${o.id}"><h3><span aria-hidden="true">${o.icon}</span> ${esc(o.name)}</h3><p>${esc(o.blurb)}</p><button type="button" class="btn pa-other">${esc(o.button || `Open ${o.name}'s phone link`)}</button></section>`).join("")}
       </div>`;
     if (shown) {
-      const slot = box.querySelector(`.pa-app-card[data-app="${shown.link.app}"] .pa-link-slot`);
+      const slot = box.querySelector(shown.link.app === "hub" ? ".pa-hub .pa-link-slot" : `.pa-app-card[data-app="${shown.link.app}"] .pa-link-slot`);
       if (slot) slot.innerHTML = shown.html;
     }
   };
@@ -153,7 +173,7 @@ window.openPhoneApps = async function openPhoneApps() {
     if (b.classList.contains("pa-add") || b.classList.contains("pa-add-helper")) return act(async () => {
       const helper = b.classList.contains("pa-add-helper") ? card.querySelector(".pa-helper-name").value.trim() : "";
       if (b.classList.contains("pa-add-helper") && !helper) { card.querySelector(".pa-helper-name").focus(); return notify("Type the helper's name first, so what they send is marked as theirs.", "error"); }
-      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, helper, config: card.dataset.app === "quicklog" ? { buttons: quickLogButtons() } : card.dataset.app === "recorder" ? { state: lawId() } : card.dataset.app === "mileage" ? { vehicles: mileageVehicles() } : undefined }) });
+      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, helper, config: configFor(card.dataset.app) }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) return notify(out.error || `HTTP ${res.status}`, "error");
       caseData.companionOn = true; saveCaseState();
@@ -161,6 +181,20 @@ window.openPhoneApps = async function openPhoneApps() {
       shown = { link: out.link, html: await phoneAppLinkHtml(out.link, out) };
       draw();
     }, b);
+    if (b.classList.contains("pa-hub-add") || b.classList.contains("pa-hub-save")) return act(async () => {
+      const edit = b.classList.contains("pa-hub-save");
+      const apps = [...box.querySelectorAll(`input[name="${edit ? "paHubEdit" : "paHubNew"}"]:checked`)].map(i => i.value);
+      if (!apps.length) return notify("Tick at least one app for the phone.", "error");
+      const res = await fetch(edit ? `/api/companion/hub/${phone.dataset.token}` : "/api/companion/hub", { method: edit ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apps, configs: configsFor(apps) }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) return notify(out.error || `HTTP ${res.status}`, "error");
+      caseData.companionOn = true; saveCaseState();
+      await load();
+      if (edit) { hubEdit = null; notify("Saved. The phone shows the change the next time it has signal.", "success"); }
+      else shown = { link: out.link, html: await phoneAppLinkHtml(out.link, out) };
+      draw();
+    }, b);
+    if (b.classList.contains("pa-hub-edit")) { hubEdit = hubEdit === phone.dataset.token ? null : phone.dataset.token; return draw(); }
     if (b.classList.contains("pa-witness")) { box.closest("dialog")?.close(); return openWitnessStatement(); }
     if (b.classList.contains("pa-save-config")) return act(async () => {
       const out = await setQuickLogButtons(box.querySelector("#paQuickButtons").value.split("\n"));
@@ -168,13 +202,14 @@ window.openPhoneApps = async function openPhoneApps() {
       notify(`Saved ${out.buttons.length} button${out.buttons.length === 1 ? "" : "s"}.`, "success");
     }, b);
     if (b.classList.contains("pa-show")) return act(async () => {
-      const link = state.links.find(l => l.token === phone.dataset.token);
+      const link = [...state.links, ...(state.hubs || [])].find(l => l.token === phone.dataset.token);
       shown = { link, html: await phoneAppLinkHtml(link, state) };
       draw();
     }, b);
     if (b.classList.contains("pa-remove")) return act(async () => {
       await fetch(`/api/companion/links/${phone.dataset.token}`, { method: "DELETE" });
       state.links = state.links.filter(l => l.token !== phone.dataset.token);
+      if ((state.hubs || []).some(h => h.token === phone.dataset.token)) await load();
       if (shown && shown.link.token === phone.dataset.token) shown = null;
       draw();
     }, b);

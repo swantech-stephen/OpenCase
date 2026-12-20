@@ -311,3 +311,64 @@ test("Mileage: the vehicles setting is cleaned and a trip reads as one line", ()
   assert.strictEqual(CompanionApps.tripLine({ title: "Trip", meta: { miles: "1" } }), "1 mile");
   assert.ok(!CompanionApps.checkFile("mileage", "application/pdf", 10).ok);
 });
+
+test("Phone apps home (#1162): its settings keep one link per allowed app, in the shelf's order", () => {
+  const C = require("../modules/companion-apps");
+  const t = n => String(n).repeat(40).slice(0, 40);
+  const out = C.cleanHub({ apps: [{ app: "receipts", token: t(1) }, { app: "scanner", token: t(2) }, { app: "scanner", token: t(3) }, { app: "witness", token: t(4) }, { app: "nope", token: t(5) }, { app: "mileage", token: "bad" }] });
+  assert.deepStrictEqual(out.apps.map(a => a.app), ["scanner", "receipts"]);
+  assert.strictEqual(out.apps[0].token, t(2));
+  assert.ok(out.apps[0].name && out.apps[0].icon);
+  assert.ok(!C.hubApps().includes("witness"));
+  const m = C.hubManifest(t(7));
+  assert.strictEqual(m.scope, "/a/");
+  assert.strictEqual(m.start_url, `/a/hub/${t(7)}/`);
+  assert.ok(C.scripts().includes("companion-hub.js"));
+  assert.match(C.cleanItem("hub", { kind: "x" }).error, /isn't part/);
+});
+
+test("Phone apps home (#1162): one link opens a menu; apps added and turned off follow it; its token can't send", async () => {
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const send = (method, u, body) => j(u, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    assert.strictEqual((await send("POST", "/api/companion/hub", { apps: [] })).status, 400);
+    const made = await send("POST", "/api/companion/hub", { apps: ["receipts", "scanner", "witness"], configs: { quicklog: { buttons: ["x"] } } });
+    assert.strictEqual(made.status, 200, JSON.stringify(made.body));
+    const hub = made.body.link;
+    assert.strictEqual(hub.url, `http://192.168.1.5:3000/a/hub/${hub.token}/`);
+    assert.deepStrictEqual(hub.config.apps.map(a => a.app), ["scanner", "receipts"]);
+    const page = await fetch(`${s.base}/a/hub/${hub.token}/`);
+    assert.strictEqual(page.status, 200);
+    assert.match(await page.text(), /companion-hub\.js/);
+    assert.strictEqual((await j(`/a/hub/${hub.token}/manifest.webmanifest`)).body.scope, "/a/");
+    assert.strictEqual((await fetch(`${s.base}/a/hub/${hub.token}/sw.js`)).status, 200);
+    let ping = (await j(`/api/a/${hub.token}/ping`)).body;
+    assert.deepStrictEqual(ping.config.apps.map(a => a.app), ["scanner", "receipts"]);
+    // Each app on it is an ordinary link: its page opens and it sends; the home's own token can't send
+    const scan = ping.config.apps[0];
+    assert.strictEqual((await fetch(`${s.base}/a/scanner/${scan.token}/`)).status, 200);
+    assert.strictEqual((await send("POST", `/api/a/${hub.token}/item`, { kind: "share", text: "x" })).status, 400);
+    // The workspace lists the home apart from the single-app links
+    let list = (await j("/api/companion/apps")).body;
+    assert.strictEqual(list.hubs.length, 1);
+    assert.deepStrictEqual(list.links.map(l => [l.app, l.label]).sort(), [["receipts", "Phone apps home"], ["scanner", "Phone apps home"]]);
+    // Add Mileage, take off Scanner: the phone sees it with signal, and Scanner's link is off
+    const changed = await send("PUT", `/api/companion/hub/${hub.token}`, { apps: ["receipts", "mileage"], configs: { mileage: { vehicles: [{ id: "v1", name: "Truck" }] } } });
+    assert.deepStrictEqual(changed.body.made, ["mileage"]);
+    ping = (await j(`/api/a/${hub.token}/ping`)).body;
+    assert.deepStrictEqual(ping.config.apps.map(a => a.app), ["receipts", "mileage"]);
+    assert.strictEqual(ping.config.apps.find(a => a.app === "receipts").token, hub.config.apps[1].token);
+    assert.strictEqual((await fetch(`${s.base}/a/scanner/${scan.token}/`)).status, 404);
+    const miles = ping.config.apps.find(a => a.app === "mileage");
+    assert.deepStrictEqual((await j(`/api/a/${miles.token}/ping`)).body.config.vehicles, [{ id: "v1", name: "Truck" }]);
+    // Turning off one app's link takes it off the menu; turning off the home turns off its apps
+    await j(`/api/companion/links/${miles.token}`, { method: "DELETE" });
+    assert.deepStrictEqual((await j(`/api/a/${hub.token}/ping`)).body.config.apps.map(a => a.app), ["receipts"]);
+    await j(`/api/companion/links/${hub.token}`, { method: "DELETE" });
+    assert.strictEqual((await j(`/api/a/${hub.token}/ping`)).status, 404);
+    list = (await j("/api/companion/apps")).body;
+    assert.deepStrictEqual([list.hubs.length, list.links.length], [0, 0]);
+    assert.strictEqual((await fetch(`${s.base}/a/hub/${hub.token}/`)).status, 404);
+  } finally { s.close(); }
+});

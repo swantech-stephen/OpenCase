@@ -40,7 +40,10 @@ function mount(app, d) {
   };
   const offMessage = 'This link was turned off or has expired. Ask the person who sent it for a new one.';
   const urlFor = (req, row) => `${d.phoneBase(req).base}${CompanionApps.scope(row.app, row.token)}`;
-  const configOf = row => { try { return CompanionApps.cleanConfig(row.app, JSON.parse(row.config || '{}')); } catch { return CompanionApps.cleanConfig(row.app, {}); } };
+  const configOf = row => {
+    const clean = row.app === 'hub' ? CompanionApps.cleanHub : c => CompanionApps.cleanConfig(row.app, c);
+    try { return clean(JSON.parse(row.config || '{}')); } catch { return clean({}); }
+  };
   const linkInfo = (req, row) => ({ token: row.token, app: row.app, label: row.label || '', helper: row.helper || '', createdAt: row.created_at, lastUsed: row.last_used, url: urlFor(req, row), config: configOf(row) });
   const baseInfo = req => {
     const b = d.phoneBase(req), secure = /^https:/i.test(b.base), cert = d.phoneCert();
@@ -50,31 +53,92 @@ function mount(app, d) {
   // ---- The workspace's side (signed in, for the open case) ----
   app.get('/api/companion/apps', requireAuth, caseTarget, async (req, res) => {
     const rows = await dbAll(`SELECT * FROM companion_links WHERE user_id = ? AND case_key = ? ORDER BY created_at`, [req.user.id, req.caseOwnerId]).catch(() => []);
-    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb, perLink }) => ({ id, name, icon, blurb, ...(perLink ? { perLink: true } : {}) })), links: rows.map(r => ({ ...linkInfo(req, r), ...(expired(r) ? { expired: true } : {}) })), ...baseInfo(req) });
+    const tokens = new Set(rows.map(r => r.token));
+    const hubs = rows.filter(r => r.app === 'hub').map(r => { const i = linkInfo(req, r); i.config.apps = i.config.apps.filter(a => tokens.has(a.token)); return i; });
+    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb, perLink }) => ({ id, name, icon, blurb, ...(perLink ? { perLink: true } : {}) })), links: rows.filter(r => r.app !== 'hub').map(r => ({ ...linkInfo(req, r), ...(expired(r) ? { expired: true } : {}) })), hubs, ...baseInfo(req) });
   });
-  app.post('/api/companion/links', requireAuth, caseTarget, express.json(), async (req, res) => {
-    if (req.isDemo) return res.status(403).json({ error: 'Sign in to use phone apps.' });
-    if (!d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
-    const a = CompanionApps.find(req.body && req.body.app);
-    if (!a) return res.status(400).json({ error: 'No such app.' });
+  /** Makes one app's link for the open case: { row } or { status, error } */
+  async function makeLink(req, appId, { helper = '', label = '', config } = {}) {
+    const a = CompanionApps.find(appId);
+    if (!a) return { status: 400, error: 'No such app.' };
     const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_links WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null)) || { n: 0 };
-    if (n >= L.linksPerApp) return res.status(400).json({ error: `${a.name} is on ${n} phones already. Remove one first.` });
-    const helper = CompanionApps.helperName(req.body && req.body.helper);
-    let raw = req.body && req.body.config;
+    if (n >= L.linksPerApp) return { status: 400, error: `${a.name} is on ${n} phones already. Remove one first.` };
+    let raw = config;
     if (raw == null && a.config && !a.perLink) {
       const kept = await dbGet(`SELECT config FROM companion_config WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null);
       try { raw = kept ? JSON.parse(kept.config) : null; } catch { raw = null; }
     }
     const cfg = CompanionApps.cleanConfig(a.id, raw);
-    if (a.perLink && !cfg.personId) return res.status(400).json({ error: 'Make a witness link from that person\'s statement.' });
-    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60) || (helper ? `${helper}'s phone` : cfg.name || ''), helper, created_at: new Date().toISOString(), last_used: null,
+    if (a.perLink && !cfg.personId) return { status: 400, error: 'Make a witness link from that person\'s statement.' };
+    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String(label || '').trim().slice(0, 60) || (helper ? `${helper}'s phone` : cfg.name || ''), helper, created_at: new Date().toISOString(), last_used: null,
       config: JSON.stringify(cfg) };
     try { await dbRun(`INSERT INTO companion_links (token, user_id, case_key, app, label, helper, created_at, config) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [row.token, req.user.id, req.caseOwnerId, row.app, row.label, row.helper, row.created_at, row.config]); }
+    catch { return { status: 500, error: 'Could not make the link.' }; }
+    return { row };
+  }
+  app.post('/api/companion/links', requireAuth, caseTarget, express.json(), async (req, res) => {
+    if (req.isDemo) return res.status(403).json({ error: 'Sign in to use phone apps.' });
+    if (!d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
+    const b = req.body || {};
+    const out = await makeLink(req, b.app, { helper: CompanionApps.helperName(b.helper), label: b.label, config: b.config });
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    res.json({ link: linkInfo(req, out.row), ...baseInfo(req) });
+  });
+  // A Phone apps home (#1162): its apps' links are made and turned off with it; config.apps lists them
+  const hubRow = async (req, token) => dbGet(`SELECT * FROM companion_links WHERE token = ? AND user_id = ? AND case_key = ? AND app = 'hub'`, [String(token), req.user.id, req.caseOwnerId]).catch(() => null);
+  async function setHubApps(req, row, wanted, configs) {
+    const now = configOf(row).apps;
+    const want = [...new Set((Array.isArray(wanted) ? wanted : []).map(String))].filter(id => CompanionApps.hubApps().includes(id));
+    const keep = [], made = [];
+    for (const a of now) {
+      if (want.includes(a.app)) keep.push({ app: a.app, token: a.token });
+      else await dbRun(`DELETE FROM companion_links WHERE token = ? AND user_id = ? AND case_key = ?`, [a.token, req.user.id, req.caseOwnerId]).catch(() => {});
+    }
+    for (const id of want.filter(id => !keep.some(k => k.app === id))) {
+      const out = await makeLink(req, id, { label: 'Phone apps home', config: configs && typeof configs === 'object' ? configs[id] : undefined });
+      if (out.error) return { status: out.status, error: out.error, made };
+      keep.push({ app: id, token: out.row.token }); made.push(id);
+    }
+    row.config = JSON.stringify(CompanionApps.cleanHub({ apps: keep }));
+    await dbRun(`UPDATE companion_links SET config = ? WHERE token = ?`, [row.config, row.token]).catch(() => {});
+    return { row, made };
+  }
+  app.post('/api/companion/hub', requireAuth, caseTarget, express.json({ limit: '2mb' }), async (req, res) => {
+    if (req.isDemo) return res.status(403).json({ error: 'Sign in to use phone apps.' });
+    if (!d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
+    const b = req.body || {};
+    if (!Array.isArray(b.apps) || !b.apps.length) return res.status(400).json({ error: 'Pick at least one app for the phone.' });
+    const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_links WHERE user_id = ? AND case_key = ? AND app = 'hub'`, [req.user.id, req.caseOwnerId]).catch(() => null)) || { n: 0 };
+    if (n >= L.linksPerApp) return res.status(400).json({ error: `Phone apps is on ${n} phones already. Remove one first.` });
+    const row = { token: crypto.randomBytes(20).toString('hex'), app: 'hub', label: String(b.label || '').trim().slice(0, 60), helper: '', created_at: new Date().toISOString(), last_used: null, config: JSON.stringify({ apps: [] }) };
+    try { await dbRun(`INSERT INTO companion_links (token, user_id, case_key, app, label, helper, created_at, config) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [row.token, req.user.id, req.caseOwnerId, 'hub', row.label, '', row.created_at, row.config]); }
     catch { return res.status(500).json({ error: 'Could not make the link.' }); }
-    res.json({ link: linkInfo(req, row), ...baseInfo(req) });
+    const out = await setHubApps(req, row, b.apps, b.configs);
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    res.json({ link: linkInfo(req, out.row), ...baseInfo(req) });
+  });
+  // Which apps are on a home: added ones get a link, removed ones are turned off; the phone picks it up with signal
+  app.put('/api/companion/hub/:token', requireAuth, caseTarget, express.json({ limit: '2mb' }), async (req, res) => {
+    if (req.isDemo || !d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not change it.' });
+    const row = await hubRow(req, req.params.token);
+    if (!row) return res.status(404).json({ error: 'That Phone apps link is gone.' });
+    const out = await setHubApps(req, row, (req.body || {}).apps, (req.body || {}).configs);
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    res.json({ link: linkInfo(req, out.row), made: out.made });
   });
   app.delete('/api/companion/links/:token', requireAuth, caseTarget, async (req, res) => {
-    await dbRun(`DELETE FROM companion_links WHERE token = ? AND user_id = ? AND case_key = ?`, [String(req.params.token), req.user.id, req.caseOwnerId]).catch(() => {});
+    const token = String(req.params.token);
+    const hub = await hubRow(req, token);
+    // Turning off a home turns off its apps' links; turning off one app on a home takes it off the menu
+    const kids = hub ? configOf(hub).apps.map(a => a.token) : [];
+    for (const t of [token, ...kids]) await dbRun(`DELETE FROM companion_links WHERE token = ? AND user_id = ? AND case_key = ?`, [t, req.user.id, req.caseOwnerId]).catch(() => {});
+    if (!hub) {
+      const homes = await dbAll(`SELECT * FROM companion_links WHERE user_id = ? AND case_key = ? AND app = 'hub'`, [req.user.id, req.caseOwnerId]).catch(() => []);
+      for (const h of homes) {
+        const apps = configOf(h).apps;
+        if (apps.some(a => a.token === token)) await dbRun(`UPDATE companion_links SET config = ? WHERE token = ?`, [JSON.stringify(CompanionApps.cleanHub({ apps: apps.filter(a => a.token !== token) })), h.token]).catch(() => {});
+      }
+    }
     res.json({ success: true });
   });
   // New settings for every phone with this app (Quick log's buttons); each phone picks them up when it next has signal
@@ -139,6 +203,13 @@ function mount(app, d) {
 
   // ---- The phone's side (no account: the token in the address is the key) ----
   const tokenOk = t => String(t || '').replace(/[^0-9a-f]/g, '');
+  app.get('/a/hub/:token', async (req, res, next) => {
+    const token = tokenOk(req.params.token);
+    if (!req.path.endsWith('/')) return res.redirect(301, CompanionApps.scope('hub', token));
+    const l = await linkOf(token).catch(() => null);
+    if (!l || l.app !== 'hub') return res.status(404).type('text').send(offMessage);
+    res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'text/html; charset=utf-8' }).send(fs.readFileSync(path.join(d.root, 'companion-hub.html'), 'utf8'));
+  });
   app.get('/a/:app/:token', async (req, res) => {
     const a = CompanionApps.find(req.params.app);
     const token = tokenOk(req.params.token);
@@ -157,9 +228,12 @@ function mount(app, d) {
     res.redirect(303, `${CompanionApps.scope(a.id, tokenOk(req.params.token))}?shared=0`);
   });
   app.get('/a/:app/:token/sw.js', (req, res) => {
-    if (!CompanionApps.find(req.params.app)) return res.status(404).end();
+    if (!CompanionApps.find(req.params.app) && req.params.app !== 'hub') return res.status(404).end();
     res.set({ 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': CompanionApps.scope(req.params.app, tokenOk(req.params.token)) })
       .type('application/javascript').sendFile(path.join(d.root, 'modules', 'companion-sw.js'));
+  });
+  app.get('/a/hub/:token/manifest.webmanifest', (req, res) => {
+    res.type('application/manifest+json').send(JSON.stringify(CompanionApps.hubManifest(tokenOk(req.params.token))));
   });
   app.get('/a/:app/:token/manifest.webmanifest', (req, res) => {
     if (!CompanionApps.find(req.params.app)) return res.status(404).end();
@@ -174,7 +248,12 @@ function mount(app, d) {
     const l = await linkOf(req.params.token).catch(() => null);
     res.set('Cache-Control', 'no-store');
     if (!l) return res.status(404).json({ error: offMessage });
-    res.json({ ok: true, app: l.app, config: configOf(l), ...(l.helper ? { helper: l.helper } : {}) });
+    const config = configOf(l);
+    if (l.app === 'hub' && config.apps.length) {
+      const live = await dbAll(`SELECT token FROM companion_links WHERE token IN (${config.apps.map(() => '?').join(',')})`, config.apps.map(a => a.token)).catch(() => []);
+      config.apps = config.apps.filter(a => live.some(r => r.token === a.token));
+    }
+    res.json({ ok: true, app: l.app, config, ...(l.helper ? { helper: l.helper } : {}) });
   });
   app.get('/api/a/:token/packet/:id', async (req, res) => {
     const l = await linkOf(req.params.token).catch(() => null);

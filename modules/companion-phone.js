@@ -133,7 +133,20 @@
 
   // ---- Install, and https when the phone trusts this computer's certificate ----
   let installEvent = null;
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; $("cpInstall").hidden = false; });
+  // Opened from the Phone apps home (#1162): a way back to it, and no second icon to install
+  const home = (() => {
+    try {
+      const at = localStorage.getItem("companion-hub") || "";
+      const apps = JSON.parse(localStorage.getItem(`companion-hub-${at.replace(/\/+$/, "").split("/").pop()}`)) || [];
+      return apps.some(a => a && a.token === token) ? at : "";
+    } catch { return ""; }
+  })();
+  if (home) {
+    const back = document.createElement("a");
+    back.className = "cp-home"; back.href = home; back.textContent = "← All apps";
+    document.querySelector(".cp-head").before(back);
+  }
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); if (home) return; installEvent = e; $("cpInstall").hidden = false; });
   $("cpInstall").addEventListener("click", async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(() => {}); installEvent = null; $("cpInstall").hidden = true; });
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) $("cpIosHint").hidden = false;

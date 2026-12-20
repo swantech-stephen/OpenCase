@@ -364,7 +364,33 @@
   const offlineFiles = appId => ["/companion/companion-apps.js", "/companion/companion-phone.js", `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
 
   /** The scripts the server may hand out under /companion/ */
-  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", ...APPS.map(a => `companion-${a.id}.js`)];
+  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", "companion-hub.js", ...APPS.map(a => `companion-${a.id}.js`)];
+
+  // ---- One link for all the apps (#1162) ----
+  // A phone's "Phone apps" home: one QR code, one icon, a menu of the apps the person turned on. Each app on it is an
+  // ordinary link of its own (made and turned off with the home), so each keeps its own queue and works offline.
+  // A helper's or a witness's link is never on a home.
+  const HUB = { id: "hub", name: "Phone apps", icon: "▦", blurb: "Your OpenCase apps in one place. Tap one to open it; each works with no signal and sends when it can." };
+  /** The apps a home can hold */
+  const hubApps = () => APPS.filter(a => !a.perLink).map(a => a.id);
+  /** A home's settings: { apps: [{ app, token, name, icon }] }, in the shelf's order, one link per app */
+  function cleanHub(c) {
+    const allowed = hubApps(), seen = new Set();
+    const apps = (Array.isArray(c && c.apps) ? c.apps : []).filter(x => x && allowed.includes(x.app) && validToken(x.token) && !seen.has(x.app) && seen.add(x.app))
+      .sort((a, b) => allowed.indexOf(a.app) - allowed.indexOf(b.app))
+      .map(x => { const a = find(x.app); return { app: a.id, token: String(x.token), name: a.name, icon: a.icon }; });
+    return { apps };
+  }
+  /** The home's manifest: its scope covers every app's address, so opening one stays inside the installed app */
+  function hubManifest(token) {
+    const start = scope("hub", token);
+    return {
+      name: "Phone apps (OpenCase)", short_name: "OpenCase", start_url: start, scope: "/a/", display: "standalone",
+      background_color: "#f4f3ef", theme_color: "#1f3a5f",
+      icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]
+    };
+  }
 
   const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   /** companion.html with the app filled in */
@@ -389,5 +415,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });
