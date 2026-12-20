@@ -997,6 +997,8 @@
     "Every due date, the rule behind it and how it was counted": "Cada fecha límite, la regla que la fija y cómo se contó",
     "Export deadlines to a calendar": "Exportar plazos a un calendario",
     "An .ics file for your calendar app": "Un archivo .ics para su aplicación de calendario",
+    "Calendar on my phone": "Calendario en mi teléfono",
+    "Subscribe once; new deadlines show up by themselves": "Suscríbase una vez; los nuevos plazos aparecen solos",
     "Motions & trial": "Mociones y juicio",
     "Break down their brief": "Analizar su escrito",
     "Check every claim in their motion against the record and the cases": "Revise cada afirmación de su moción frente al expediente y los casos",
