@@ -23,7 +23,7 @@ test("a phone sends a photo through the QR link and it becomes evidence", async 
   const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 800 } });
   const phone = await phoneCtx.newPage();
   await phone.goto(url);
-  await expect(phone.locator("h1")).toHaveText("Send to OpenCase");
+  await expect(phone.locator("h1")).toHaveText("Send to SuperSuit");
   const jpeg = Buffer.from((await page.evaluate(() => {
     const c = document.createElement("canvas"); c.width = 40; c.height = 30;
     const g = c.getContext("2d"); g.fillStyle = "#c33"; g.fillRect(0, 0, 40, 30);

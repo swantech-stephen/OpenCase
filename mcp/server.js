@@ -56,7 +56,7 @@ async function loadUserCase() {
   return { user, caseData, isCompressed: row.is_compressed === 1, updatedAt: row.updated_at };
 }
 
-// Save updated caseData back to SQLite (stored uncompressed so OpenCase frontend loads it cleanly)
+// Save updated caseData back to SQLite (stored uncompressed so SuperSuit frontend loads it cleanly)
 async function saveUserCase(userId, caseData) {
   const jsonString = JSON.stringify(caseData);
   await dbRun(
@@ -107,7 +107,7 @@ const server = new McpServer({
 server.resource('case-overview', 'case://current', async (uri) => {
   const { user, caseData, updatedAt } = await loadUserCase();
   if (!caseData) {
-    return { contents: [{ uri: uri.href, text: `No cloud case saved yet for ${user.email}. Click "Save to Cloud" in OpenCase first.` }] };
+    return { contents: [{ uri: uri.href, text: `No cloud case saved yet for ${user.email}. Click "Save to Cloud" in SuperSuit first.` }] };
   }
   return {
     contents: [{
@@ -134,7 +134,7 @@ server.resource('case-exhibits', 'case://exhibits', async (uri) => {
 
 server.tool(
   'get_case_summary',
-  'Fetch the current OpenCase details, parties, timeline, claim summary, relief, discovery, and exhibit index.',
+  'Fetch the current SuperSuit details, parties, timeline, claim summary, relief, discovery, and exhibit index.',
   {},
   async () => {
     const { user, caseData, updatedAt } = await loadUserCase();
@@ -152,7 +152,7 @@ server.tool(
 
 server.tool(
   'update_case_info',
-  'Update court and party metadata in OpenCase (plaintiff, defendant, county, caseNumber, judge, courtType, partyRole).',
+  'Update court and party metadata in SuperSuit (plaintiff, defendant, county, caseNumber, judge, courtType, partyRole).',
   {
     partyRole: z.enum(['PLAINTIFF', 'DEFENDANT']).optional(),
     plaintiff: z.string().optional(),
@@ -164,7 +164,7 @@ server.tool(
   },
   async (updates) => {
     const { user, caseData } = await loadUserCase();
-    if (!caseData) throw new Error('No saved cloud case found. Save your case to cloud in OpenCase first.');
+    if (!caseData) throw new Error('No saved cloud case found. Save your case to cloud in SuperSuit first.');
 
     if (updates.partyRole) {
       caseData.partyRole = updates.partyRole;
@@ -179,7 +179,7 @@ server.tool(
 
 server.tool(
   'save_claim_and_relief',
-  'Update the Statement of Claim / Defense Summary and/or Prayer for Relief in OpenCase.',
+  'Update the Statement of Claim / Defense Summary and/or Prayer for Relief in SuperSuit.',
   {
     claimSummary: z.string().optional().describe('Full text for the Statement of Claim or Defense Summary'),
     relief: z.string().optional().describe('Full text for the Relief Requested'),
@@ -192,13 +192,13 @@ server.tool(
     if (typeof relief === 'string') caseData.relief = relief;
 
     await saveUserCase(user.id, caseData);
-    return { content: [{ type: 'text', text: 'Saved claim summary and/or relief to OpenCase.' }] };
+    return { content: [{ type: 'text', text: 'Saved claim summary and/or relief to SuperSuit.' }] };
   }
 );
 
 server.tool(
   'add_timeline_event',
-  'Append a chronological fact or event to the OpenCase timeline.',
+  'Append a chronological fact or event to the SuperSuit timeline.',
   {
     date: z.string().describe('Date of event (e.g. YYYY-MM-DD or blank string if undated)'),
     event: z.string().describe('Description of the factual event'),
@@ -224,7 +224,7 @@ server.tool(
 
 server.tool(
   'add_discovery_item',
-  'Add an Interrogatory or Request for Production of Documents to OpenCase.',
+  'Add an Interrogatory or Request for Production of Documents to SuperSuit.',
   {
     type: z.enum(['interrogatory', 'document_request']),
     text: z.string().describe('The discovery question or document request text'),
@@ -243,13 +243,13 @@ server.tool(
     });
 
     await saveUserCase(user.id, caseData);
-    return { content: [{ type: 'text', text: `Added ${type} to OpenCase.` }] };
+    return { content: [{ type: 'text', text: `Added ${type} to SuperSuit.` }] };
   }
 );
 
 server.tool(
   'save_pleading_draft',
-  'Save a newly drafted legal pleading, motion, or brief into OpenCase drafts.',
+  'Save a newly drafted legal pleading, motion, or brief into SuperSuit drafts.',
   {
     title: z.string().describe('Title of the pleading or motion (e.g. Motion to Compel Discovery)'),
     content: z.string().describe('Full body text of the pleading'),
@@ -267,13 +267,13 @@ server.tool(
     });
 
     await saveUserCase(user.id, caseData);
-    return { content: [{ type: 'text', text: `Saved draft "${title}" to OpenCase.` }] };
+    return { content: [{ type: 'text', text: `Saved draft "${title}" to SuperSuit.` }] };
   }
 );
 
 server.tool(
   'list_original_files',
-  'List uploaded original exhibit files stored on disk for the current OpenCase user.',
+  'List uploaded original exhibit files stored on disk for the current SuperSuit user.',
   {},
   async () => {
     const user = await getTargetUser();
@@ -297,6 +297,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('OpenCase MCP fatal error:', err);
+  console.error('SuperSuit MCP fatal error:', err);
   process.exit(1);
 });

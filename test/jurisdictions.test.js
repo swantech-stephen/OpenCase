@@ -19,7 +19,7 @@ test("the registry lists Georgia first, every other state and DC by name, then f
   assert.equal(IDS[IDS.length - 1], "US");
   const middle = IDS.slice(1, -1).map(id => J.get(id).name);
   assert.deepEqual(middle, [...middle].sort((a, b) => a.localeCompare(b)));
-  for (const s of J.ALL_STATES) assert.ok(J.find(s.id), `${s.name} is in OpenCase`);
+  for (const s of J.ALL_STATES) assert.ok(J.find(s.id), `${s.name} is in SuperSuit`);
   assert.equal(J.DEFAULT_ID, "GA");
 });
 

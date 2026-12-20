@@ -1,4 +1,4 @@
-// Privacy mode (issue #316): which outside hosts OpenCase talks to and why, and whether a host stays reachable when the
+// Privacy mode (issue #316): which outside hosts SuperSuit talks to and why, and whether a host stays reachable when the
 // offline switch is on (only this computer and the local network: a local AI model, LM Studio on another PC, Docker
 // helpers). Used by server.js, which wraps fetch with it, and by the browser's Network panel. No DOM code.
 (function (root, factory) {
@@ -58,7 +58,7 @@
   ];
 
   function blockedMessage(host) {
-    return `Offline mode is on, so OpenCase didn't connect to ${host}. Turn it off in Privacy & network to use this.`;
+    return `Offline mode is on, so SuperSuit didn't connect to ${host}. Turn it off in Privacy & network to use this.`;
   }
 
   /** A bounded in-memory list of requests */

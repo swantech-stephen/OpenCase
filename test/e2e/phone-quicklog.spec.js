@@ -1,4 +1,4 @@
-// Quick log (#1139): buttons set in OpenCase show on the phone; a tap with no signal waits on the phone, sends when
+// Quick log (#1139): buttons set in SuperSuit show on the phone; a tap with no signal waits on the phone, sends when
 // it's back, and accepted it's an incident journal entry with the time it was tapped and where the phone was.
 const { test, expect, openApp } = require("./helpers");
 

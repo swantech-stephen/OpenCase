@@ -13,7 +13,7 @@ window.cloudChat = async function cloudChat(payload, { signal = null, title = "C
     });
   } catch (err) {
     if (signal && signal.aborted) throw AiRetry.stopped();
-    const e = new Error("Couldn't reach the OpenCase server. Check your connection and try again.");
+    const e = new Error("Couldn't reach the SuperSuit server. Check your connection and try again.");
     e.network = true;
     throw e;
   }

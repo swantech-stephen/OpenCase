@@ -107,7 +107,7 @@ function buildPdf() {
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>",
     stream("BT /F1 24 Tf 72 700 Td (Repair invoice 4471 - page 2) Tj ET"),
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Title (Repair Invoice 4471) /Author (Midtown Transmission) /Subject (Invoice) /Creator (OpenCase fixture) /Producer (make-fixtures.js) /CreationDate (D:20260612093015-04'00') /ModDate (D:20260613101500Z) >>"
+    "<< /Title (Repair Invoice 4471) /Author (Midtown Transmission) /Subject (Invoice) /Creator (SuperSuit fixture) /Producer (make-fixtures.js) /CreationDate (D:20260612093015-04'00') /ModDate (D:20260613101500Z) >>"
   ];
   let out = "%PDF-1.4\n";
   const offsets = [];

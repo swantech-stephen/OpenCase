@@ -127,7 +127,7 @@ window.openAiSettings = async function openAiSettings() {
         <p class="panel-hint">Check your provider's price page; prices change. LM Studio runs on your own computers and costs nothing.</p>
         <label class="field-label" for="aiCap">Monthly spending cap in dollars (blank for none)</label>
         <input id="aiCap" class="field-input" type="number" min="0" step="0.01" inputmode="decimal">
-        <p class="panel-hint">When this month's AI use reaches the cap, OpenCase asks before sending more to a cloud provider.</p>
+        <p class="panel-hint">When this month's AI use reaches the cap, SuperSuit asks before sending more to a cloud provider.</p>
         <button type="button" id="aiUsageReset" class="btn">Reset the counts</button>
       </details>
       <details id="aiBench" class="ai-bench">
@@ -327,7 +327,7 @@ window.openAiSettings = async function openAiSettings() {
     $("aiUrlField").querySelector(".field-label").textContent = p === "lmstudio" ? "LM Studio address" : "Endpoint address";
     urlEl.placeholder = p === "lmstudio" ? "http://localhost:1234/v1 (this computer)" : "https://example.com/v1";
     $("aiUrlHint").textContent = p === "lmstudio"
-      ? `Leave blank for this computer. For another machine, enter its address and port, such as 192.168.1.20:1234.${location.protocol === "https:" ? " OpenCase is open over https, so the browser may block a plain http:// address; use an https address for LM Studio, or open OpenCase over http on your network." : ""}`
+      ? `Leave blank for this computer. For another machine, enter its address and port, such as 192.168.1.20:1234.${location.protocol === "https:" ? " SuperSuit is open over https, so the browser may block a plain http:// address; use an https address for LM Studio, or open SuperSuit over http on your network." : ""}`
       : "";
     $("aiKeyField").style.display = needsKey ? "" : "none";
     $("aiKeyActions").style.display = needsKey && savedKey ? "" : "none";

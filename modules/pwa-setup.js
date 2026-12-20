@@ -5,7 +5,7 @@
 window.pwaState = { installPrompt: null, registration: null, installed: window.matchMedia?.("(display-mode: standalone)").matches || false };
 
 window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); pwaState.installPrompt = ev; });
-window.addEventListener("appinstalled", () => { pwaState.installed = true; pwaState.installPrompt = null; notify(tr("OpenCase is installed. Open it from your home screen or apps."), "success"); });
+window.addEventListener("appinstalled", () => { pwaState.installed = true; pwaState.installPrompt = null; notify(tr("SuperSuit is installed. Open it from your home screen or apps."), "success"); });
 
 /** Registers the service worker where the browser allows one (https, or this computer) */
 window.registerAppWorker = async function registerAppWorker() {
@@ -30,8 +30,8 @@ window.installApp = async function installApp() {
   }
   const secure = window.isSecureContext;
   await openDialog({
-    title: tr("Install OpenCase as an app"),
-    message: pwaState.installed ? tr("OpenCase is already running as an installed app.") : "",
+    title: tr("Install SuperSuit as an app"),
+    message: pwaState.installed ? tr("SuperSuit is already running as an installed app.") : "",
     content: (() => {
       const d = document.createElement("div");
       d.innerHTML = `
@@ -40,7 +40,7 @@ window.installApp = async function installApp() {
           <li><strong>${esc(tr("Android (Chrome):"))}</strong> ${esc(tr("open the ⋮ menu, then Install app or Add to Home screen."))}</li>
           <li><strong>${esc(tr("Computer (Chrome or Edge):"))}</strong> ${esc(tr("click the install icon at the right end of the address bar."))}</li>
         </ul>
-        ${secure ? "" : `<p class="field-hint">${esc(tr("This address isn't secure (https), so the browser won't install it or keep it for offline use. On the computer running OpenCase, open it at localhost; on a phone, it needs an https address."))}</p>`}`;
+        ${secure ? "" : `<p class="field-hint">${esc(tr("This address isn't secure (https), so the browser won't install it or keep it for offline use. On the computer running SuperSuit, open it at localhost; on a phone, it needs an https address."))}</p>`}`;
       return d;
     })(),
     actions: [{ label: tr("Close"), value: "close" }]
@@ -89,7 +89,7 @@ window.openAppNotifications = function openAppNotifications() {
   d.className = "pwa-notify";
   const draw = (msg = "") => {
     d.innerHTML = `
-      <p class="field-hint">${esc(tr("Reminders from this browser, shown while OpenCase is open (or installed and in the background): deadlines 7, 3 and 1 days before, new docket entries, and subagent work finishing. They come from your own computer or phone; no push service or outside server is used."))}</p>
+      <p class="field-hint">${esc(tr("Reminders from this browser, shown while SuperSuit is open (or installed and in the background): deadlines 7, 3 and 1 days before, new docket entries, and subagent work finishing. They come from your own computer or phone; no push service or outside server is used."))}</p>
       <label><input type="checkbox" data-notify ${appNotificationsOn() ? "checked" : ""}> ${esc(tr("Show reminders on this device"))}</label>
       ${msg ? `<p class="field-hint">${esc(msg)}</p>` : ""}`;
     d.querySelector("[data-notify]").onchange = async e => {
@@ -109,7 +109,7 @@ window.watchPoolForNotifications = function watchPoolForNotifications() {
   agentPool.subscribe(() => {
     const c = agentPool.counts();
     const now = c.running + c.waiting > 0;
-    if (busy && !now && document.hidden) showAppNotification(tr("Subagents finished"), tr("The AI work you started is done. Open OpenCase to review it."), "subagents");
+    if (busy && !now && document.hidden) showAppNotification(tr("Subagents finished"), tr("The AI work you started is done. Open SuperSuit to review it."), "subagents");
     busy = now;
   });
 };

@@ -1,5 +1,5 @@
 // The desktop app's local model runner (issue #284): llama.cpp's llama-server, which answers the same
-// OpenAI-style API LM Studio does, on the port OpenCase already uses for LM Studio (1234). Pure helpers, so
+// OpenAI-style API LM Studio does, on the port SuperSuit already uses for LM Studio (1234). Pure helpers, so
 // fetch-runner.js (build time), main.js (the app) and the tests share them.
 const fs = require("fs");
 const path = require("path");

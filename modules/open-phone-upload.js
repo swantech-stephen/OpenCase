@@ -33,8 +33,8 @@ window.openPhoneUpload = async function openPhoneUpload() {
   // The server swaps localhost for this computer's network address; say so when the phone still can't reach it.
   const hint = link.loopbackOnly
     ? (link.canOpen
-      ? "Your phone can't reach OpenCase yet: right now it only accepts connections from this computer. Press the button to let devices on your Wi-Fi reach it (they still have to use this link or sign in), and make sure your phone is on the same Wi-Fi."
-      : "Your phone can't reach OpenCase yet: the server only accepts connections from the computer it runs on. Turn on phone access there, or restart it with HOST=0.0.0.0 (or set PUBLIC_URL), and make sure your phone is on the same Wi-Fi.")
+      ? "Your phone can't reach SuperSuit yet: right now it only accepts connections from this computer. Press the button to let devices on your Wi-Fi reach it (they still have to use this link or sign in), and make sure your phone is on the same Wi-Fi."
+      : "Your phone can't reach SuperSuit yet: the server only accepts connections from the computer it runs on. Turn on phone access there, or restart it with HOST=0.0.0.0 (or set PUBLIC_URL), and make sure your phone is on the same Wi-Fi.")
     : link.noNetwork || link.reachable === false
       ? "This address only works on this computer. Connect to Wi-Fi, or set PUBLIC_URL on the server, so your phone can reach it."
       : "";
@@ -46,12 +46,12 @@ window.openPhoneUpload = async function openPhoneUpload() {
     <div class="phone-qr-url">${esc(link.url)}</div>
     ${hint ? `<p class="field-hint phone-qr-hint">${esc(hint)}</p>` : ""}
     ${link.canOpen ? `<button type="button" class="btn btn-primary phone-network-on">Let my phone connect</button>` : ""}
-    ${link.networkOn ? `<p class="field-hint phone-network-note">Devices on your network can reach OpenCase's sign-in page. <button type="button" class="btn btn-link phone-network-off">Turn off</button></p>` : ""}
+    ${link.networkOn ? `<p class="field-hint phone-network-note">Devices on your network can reach SuperSuit's sign-in page. <button type="button" class="btn btn-link phone-network-off">Turn off</button></p>` : ""}
     ${link.networkOn || (link.others || []).length ? `<details class="phone-qr-help"><summary>Phone can't open it?</summary>
       <ul>
         <li>Your phone must be on the same Wi-Fi as this computer (not mobile data or a guest network).</li>
         ${(link.others || []).length ? `<li>This computer has more than one network address. Type one of these into your phone's browser instead:<ul class="phone-qr-others">${link.others.map(u => `<li><code>${esc(u)}</code></li>`).join("")}</ul></li>` : ""}
-        <li>On Windows, the firewall may be blocking it: open <strong>Windows Security → Firewall &amp; network protection → Allow an app through firewall</strong>, and tick <strong>Private</strong> for Node.js (or OpenCase). Your Wi-Fi should be set to a <strong>Private</strong> network in its settings.</li>
+        <li>On Windows, the firewall may be blocking it: open <strong>Windows Security → Firewall &amp; network protection → Allow an app through firewall</strong>, and tick <strong>Private</strong> for Node.js (or SuperSuit). Your Wi-Fi should be set to a <strong>Private</strong> network in its settings.</li>
       </ul></details>` : ""}
     <p class="phone-qr-status" aria-live="polite">Waiting for your phone…</p>
     <small class="field-hint">The link lasts 30 minutes and ends when you close this window.</small>`;

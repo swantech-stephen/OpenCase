@@ -1,16 +1,16 @@
-# OpenCase MCP Server (`mcp/`)
+# SuperSuit MCP Server (`mcp/`)
 
-> **Using Claude Code?** Use the OpenCase plugin in [`claude-code-plugin/`](../claude-code-plugin/README.md) instead. It works through the open OpenCase tab with all of OpenCase's tools, and every change goes into History. This older server writes to the database directly, so the open tab can overwrite its changes.
+> **Using Claude Code?** Use the SuperSuit plugin in [`claude-code-plugin/`](../claude-code-plugin/README.md) instead. It works through the open SuperSuit tab with all of SuperSuit's tools, and every change goes into History. This older server writes to the database directly, so the open tab can overwrite its changes.
 
-The **OpenCase Model Context Protocol (MCP) Server** exposes OpenCase’s legal workspace state and drafting capabilities to external AI hosts (such as Claude Desktop, Cursor, Windsurf, or custom agent workflows) over `stdio`.
+The **SuperSuit Model Context Protocol (MCP) Server** exposes SuperSuit’s legal workspace state and drafting capabilities to external AI hosts (such as Claude Desktop, Cursor, Windsurf, or custom agent workflows) over `stdio`.
 
-It acts as a headless bridge between an AI agent and OpenCase’s local SQLite persistence layer (`./data/users.db`) and original file store (`./data/originals/`), allowing external LLMs to inspect case facts, review OCR'd exhibit text, update pleadings, append timeline events, and generate discovery items without requiring browser automation.
+It acts as a headless bridge between an AI agent and SuperSuit’s local SQLite persistence layer (`./data/users.db`) and original file store (`./data/originals/`), allowing external LLMs to inspect case facts, review OCR'd exhibit text, update pleadings, append timeline events, and generate discovery items without requiring browser automation.
 
 ---
 
 ## Architecture & Data Flow
 
-OpenCase uses a split storage model:
+SuperSuit uses a split storage model:
 1. **Browser State (`IndexedDB`):** The web UI stores active working state in browser IndexedDB (`opencase:case:<userId>`, with each page image under its own `opencase:case:<userId>:opencase-image:<id>` key) and tracks drift against the server with a content fingerprint (`cloudSyncHash`, see `modules/fingerprint-case.js`).
 2. **Server Persistence (`SQLite`):** Cloud saves are stored per user in `./data/users.db` (`cases` table: `user_id`, `case_data`, `is_compressed`, `updated_at`), while raw uploaded files live on disk in `./data/originals/<user_id>/`.
 
@@ -78,7 +78,7 @@ Add the server to `claude_desktop_config.json`:
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `OPENCASE_USER_EMAIL` | Recommended | First approved user | Email of the OpenCase account to bind to. |
+| `OPENCASE_USER_EMAIL` | Recommended | First approved user | Email of the SuperSuit account to bind to. |
 | `OPENCASE_USER_ID` | Optional | — | Numeric `users.id` override (takes precedence over email). |
 | `OPENCASE_DB_PATH` | Optional | `../data/users.db` | Custom path to the SQLite database file. |
 
@@ -89,22 +89,22 @@ Add the server to `claude_desktop_config.json`:
 Contributors modifying `mcp/server.js` and agents interacting with its tools must adhere to the following behavioral contracts:
 
 ### 1. Context Window Protection (No Base64 Bloat)
-OpenCase embeds page-level `imageBase64` strings inside `caseData.exhibits` and `caseData.answer` for browser rendering and local vision inference.
+SuperSuit embeds page-level `imageBase64` strings inside `caseData.exhibits` and `caseData.answer` for browser rendering and local vision inference.
 - **Rule:** Read resources and tools (`case://current`, `case://exhibits`, `get_case_summary`) **must always strip `imageBase64` payloads** before returning JSON to the host model, preserving only `id`, `sourceFile`, `description`, `userDescription`, `relevance`, and extracted `rawText`.
 - Never dump raw base64 strings into standard tool responses.
 
 ### 2. State Integrity & Non-Destructive Mutations
 - **Read-Modify-Write:** Every mutating tool (`update_case_info`, `save_claim_and_relief`, `add_timeline_event`, `add_discovery_item`, `save_pleading_draft`) must load the latest `case_data` row from SQLite, parse it (decompressing gzip/deflate if `is_compressed === 1`), apply surgical updates to the target fields, and write back valid JSON.
-- **Uncompressed Writes:** When saving back to SQLite, `mcp/server.js` writes uncompressed JSON (`is_compressed = 0`) and updates `updated_at = CURRENT_TIMESTAMP` so the OpenCase web client can cleanly parse it on reload.
+- **Uncompressed Writes:** When saving back to SQLite, `mcp/server.js` writes uncompressed JSON (`is_compressed = 0`) and updates `updated_at = CURRENT_TIMESTAMP` so the SuperSuit web client can cleanly parse it on reload.
 - **No Destructive Resets:** The MCP server intentionally does **not** expose case deletion or full-wipe tools.
 
 ### 3. Browser ↔ MCP Synchronization
 Because the web frontend caches active state in browser `IndexedDB`:
-- **Before using MCP:** The user must save their case to the cloud in the OpenCase web UI at least once so a row exists in `cases`.
-- **After MCP writes:** When an agent modifies the case via MCP tools, the user should **reload/refresh the OpenCase browser tab** (or pull from cloud) so IndexedDB syncs with the updated SQLite state rather than overwriting it with stale local data.
+- **Before using MCP:** The user must save their case to the cloud in the SuperSuit web UI at least once so a row exists in `cases`.
+- **After MCP writes:** When an agent modifies the case via MCP tools, the user should **reload/refresh the SuperSuit browser tab** (or pull from cloud) so IndexedDB syncs with the updated SQLite state rather than overwriting it with stale local data.
 
 ### 4. Legal Drafting & Schema Conventions
-Agents using OpenCase tools should respect the application's data structures:
+Agents using SuperSuit tools should respect the application's data structures:
 - **Party Roles:** `partyRole` must be `'PLAINTIFF'` or `'DEFENDANT'`[cite: 1].
 - **Court Types:** `courtType` aligns with Georgia trial court venues (`'Magistrate Court'`, `'State Court'`, `'Superior Court'`).
 - **Timeline Statuses:** Fact entries in `caseData.timeline` use `'Pending'`, `'Admitted'`, `'Denied'`, or `'Objection'`.

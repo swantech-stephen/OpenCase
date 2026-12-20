@@ -1,7 +1,7 @@
 // Function Module: explainText, the "Explain" button on selected text (issue #283)
-// Select any legal text in OpenCase (an order on a page, a rule in the law library, their motion, a draft) and press
+// Select any legal text in SuperSuit (an order on a page, a rule in the law library, their motion, a draft) and press
 // Explain: a plain-language explanation of what it says, what it means for you, what you must do, and the deadline it
-// creates, which goes on the court calendar with one button. The date is counted by OpenCase, not the AI
+// creates, which goes on the court calendar with one button. The date is counted by SuperSuit, not the AI
 // (explain-text.js).
 
 const EXPLAIN_MIN_CHARS = 20;

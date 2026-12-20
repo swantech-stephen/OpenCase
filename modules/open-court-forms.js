@@ -145,7 +145,7 @@ window.openCourtForms = async function openCourtForms(startWith) {
   const draw = () => {
     const forms = CourtForms.list(caseData);
     wrap.innerHTML = `
-      <p class="field-hint">Keep your court's own fillable PDF forms with the case (cover sheets, summons, affidavits, fee waivers). OpenCase fills in what it knows from the case details and leaves the rest for you. Get forms from your court's or state's official website; OpenCase doesn't choose forms for you.</p>
+      <p class="field-hint">Keep your court's own fillable PDF forms with the case (cover sheets, summons, affidavits, fee waivers). SuperSuit fills in what it knows from the case details and leaves the rest for you. Get forms from your court's or state's official website; SuperSuit doesn't choose forms for you.</p>
       <div class="cf-add">
         <label class="btn btn-sm">Add a form file (PDF)<input type="file" accept="application/pdf,.pdf" id="cfFileInput" hidden></label>
         <span class="cf-or">or</span>

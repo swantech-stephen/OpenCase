@@ -1,5 +1,5 @@
 // Browser tests (issue #92): npm run test:e2e
-// They start their own OpenCase server on a throwaway data folder (start-server.js) and need no AI model:
+// They start their own SuperSuit server on a throwaway data folder (start-server.js) and need no AI model:
 // the chat tests answer the model's requests in the browser with a scripted fake (helpers.js).
 const { defineConfig } = require("@playwright/test");
 

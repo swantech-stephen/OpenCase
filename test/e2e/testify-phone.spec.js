@@ -75,8 +75,8 @@ test("Testify phone link: an http link explains the shortcut limit and takes an 
   await page.evaluate(() => { openTestifyPhoneLink(); });
   const dlg = page.locator("dialog[open]").last();
   await dlg.getByRole("button", { name: "Make a phone link" }).click();
-  // OpenCase serves the link over https with its own certificate too, so the window explains trusting it once
-  await expect(dlg.locator(".tf-link-cert")).toContainText("trust this computer's OpenCase certificate");
+  // SuperSuit serves the link over https with its own certificate too, so the window explains trusting it once
+  await expect(dlg.locator(".tf-link-cert")).toContainText("trust this computer's SuperSuit certificate");
   await expect(dlg.locator(".tf-link-print")).toHaveText(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   await expect(dlg.locator(".tf-link-insecure")).toHaveCount(0);
   const httpUrl = (await dlg.locator(".phone-qr-url").textContent()).trim();

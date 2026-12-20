@@ -1,6 +1,6 @@
 // Phone reminders (#1169): turned on from the Phone apps home, a reminder reaches a stand-in push service encrypted
 // for that phone, the test button works, and turning it off stops it. The phone's push subscription is a stand-in
-// (headless Chromium has no push service); everything from OpenCase's side is real.
+// (headless Chromium has no push service); everything from SuperSuit's side is real.
 const http = require("node:http");
 const crypto = require("node:crypto");
 const { test, expect, openApp } = require("./helpers");
@@ -56,7 +56,7 @@ test("Phone reminders: on, a reminder arrives for the phone only, test button, o
   await expect(phone.locator('input[name="hubDay"]:checked')).toHaveCount(3);
   if (process.env.REM_SHOT) await phone.screenshot({ path: process.env.REM_SHOT, fullPage: true });
 
-  // OpenCase's check: the hearing 3 days out sends one reminder, kind and date only, pointing at the Case card
+  // SuperSuit's check: the hearing 3 days out sends one reminder, kind and date only, pointing at the Case card
   expect(await page.evaluate(async () => (await (await fetch("/api/companion/reminders/check", { method: "POST" })).json()).sent)).toBe(1);
   expect(got).toHaveLength(1);
   expect(got[0].auth).toMatch(/^vapid t=.+, k=.+/);
@@ -72,7 +72,7 @@ test("Phone reminders: on, a reminder arrives for the phone only, test button, o
   await expect(phone.locator("#hubRemindStatus")).toHaveText("Saved.");
   await phone.locator("#hubRemindTest").click();
   await expect(phone.locator("#hubRemindStatus")).toContainText("Sent.");
-  expect(decrypt(got[1].body, ecdh, auth).title).toBe("OpenCase reminders are on");
+  expect(decrypt(got[1].body, ecdh, auth).title).toBe("SuperSuit reminders are on");
 
   await phone.locator("#hubRemindOn").uncheck();
   await expect(phone.locator("#hubRemindStatus")).toHaveText("Reminders are off.");

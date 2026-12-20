@@ -124,7 +124,7 @@
       time: "",
       title: `Last day to file (time limit listed): ${str(r.count.title) || `Count ${r.index + 1}`}`,
       location: "",
-      description: [`${r.years} year${r.years === 1 ? "" : "s"} from ${r.arose}${r.cite ? ` (${r.cite})` : ""}.`, r.checked ? "" : "This period was entered from memory; check the statute.", "Things that can move this date are listed in OpenCase under Time limits to file."].filter(Boolean).join("\n"),
+      description: [`${r.years} year${r.years === 1 ? "" : "s"} from ${r.arose}${r.cite ? ` (${r.cite})` : ""}.`, r.checked ? "" : "This period was entered from memory; check the statute.", "Things that can move this date are listed in SuperSuit under Time limits to file."].filter(Boolean).join("\n"),
       alarmDays: 7
     }));
   }

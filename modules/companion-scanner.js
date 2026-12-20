@@ -1,6 +1,6 @@
 // Scanner, a companion app (issue #1135), served at /companion/companion-scanner.js for companion.html. Take a
 // photo of each page (or pick them), put them in order, say what it is, and save: the pages wait on this phone
-// until they're sent, then wait in OpenCase, which cleans them up and makes one PDF when the person accepts it.
+// until they're sent, then wait in SuperSuit, which cleans them up and makes one PDF when the person accepts it.
 // Not imported in modules/index.js.
 (function () {
   const box = document.getElementById("cpApp");

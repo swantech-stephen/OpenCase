@@ -1,5 +1,5 @@
 // Explain this (issue #283): select legal text, press Explain, read the plain explanation; the deadline's date is
-// counted by OpenCase from the rule the AI read out of the text, and goes on the court calendar
+// counted by SuperSuit from the rule the AI read out of the text, and goes on the court calendar
 const { test, expect, openApp, fakeModel, sse } = require("./helpers");
 
 const ORDER = "ORDER. Plaintiff shall file a response to Defendant's Motion to Compel within fourteen (14) days after service of this Order.";

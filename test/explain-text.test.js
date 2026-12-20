@@ -49,7 +49,7 @@ test("a calendar event isn't made without a date, and the disclaimer stays plain
   assert.equal(E.calendarEvent(null), null);
   assert.equal(E.addToCalendar({}, null), false);
   assert.ok(E.DISCLAIMER.length > 20);
-  assert.doesNotMatch(E.DISCLAIMER, /legal advice from OpenCase/i);
+  assert.doesNotMatch(E.DISCLAIMER, /legal advice from SuperSuit/i);
   const out = E.normalize({ plain: "", forYou: "", mustDo: "not a list", terms: null, deadline: null }, "text");
   assert.deepEqual(out.mustDo, []);
   assert.equal(out.deadline, null);

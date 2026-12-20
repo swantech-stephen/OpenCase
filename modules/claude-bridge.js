@@ -1,6 +1,6 @@
-// Claude Code bridge (#612): lets Claude Code (or any MCP host) use OpenCase's own agent tools on the case open in
+// Claude Code bridge (#612): lets Claude Code (or any MCP host) use SuperSuit's own agent tools on the case open in
 // the browser. The server holds one queue per user: the MCP script (claude-code-plugin/opencase-mcp.js) posts a
-// tool call, the open OpenCase tab picks it up with a long poll, runs it with the same tools the chat agent and the
+// tool call, the open SuperSuit tab picks it up with a long poll, runs it with the same tools the chat agent and the
 // buttons use, and posts the result back. Nothing touches the case except through the tab, so its edits land in
 // History like the chat agent's. Dual-format, no DOM code: server.js and the tests use it.
 (function (root, factory) {
@@ -51,7 +51,7 @@
       u.seen = 0;
       u.tools = [];
       for (const p of u.pollers.splice(0)) p.resolve(null);
-      for (const c of u.queue.splice(0)) c.resolve({ error: "OpenCase stopped the Claude Code link." });
+      for (const c of u.queue.splice(0)) c.resolve({ error: "SuperSuit stopped the Claude Code link." });
       return { ok: true };
     }
 
@@ -89,15 +89,15 @@
     /** Claude Code calls a tool: resolves with the tool's result, or { error } */
     function call(userId, name, args, { wait = CALL_MS } = {}) {
       const u = user(userId);
-      if (!connected(u)) return Promise.resolve({ error: "OpenCase isn't connected. Open OpenCase in your browser and turn on AI settings → Connect Claude Code." });
+      if (!connected(u)) return Promise.resolve({ error: "SuperSuit isn't connected. Open SuperSuit in your browser and turn on AI settings → Connect Claude Code." });
       const tool = u.tools.find(t => t.name === name);
-      if (!tool) return Promise.resolve({ error: `OpenCase has no tool called ${str(name)}${u.allowEdits ? "" : " (or it changes the case, and OpenCase allows Claude Code to read only: turn on \"Let Claude Code change the case\")"}.` });
+      if (!tool) return Promise.resolve({ error: `SuperSuit has no tool called ${str(name)}${u.allowEdits ? "" : " (or it changes the case, and SuperSuit allows Claude Code to read only: turn on \"Let Claude Code change the case\")"}.` });
       return new Promise(resolve => {
         const c = { id: `c${++seq}`, name, arguments: args && typeof args === "object" ? args : {} };
         c.timer = timers.setTimeout(() => {
           u.queue = u.queue.filter(x => x !== c);
           u.pending.delete(c.id);
-          resolve({ error: `OpenCase didn't answer within ${Math.round(wait / 60000)} minutes.` });
+          resolve({ error: `SuperSuit didn't answer within ${Math.round(wait / 60000)} minutes.` });
         }, wait);
         c.resolve = v => { timers.clearTimeout(c.timer); resolve(v); };
         const p = u.pollers.shift();

@@ -41,7 +41,7 @@ window.openAccountSecurity = async function openAccountSecurity({ required = fal
           <button type="button" class="btn btn-primary" data-act="enable">Turn on</button> <button type="button" class="btn" data-act="cancel-setup">Cancel</button></li>
       </ol>`;
     if (!info.twoFactor) return `
-      <p>${required ? "<strong>Your administrator requires two-factor sign-in.</strong> Set it up to keep using OpenCase. " : ""}Off. With it on, signing in also needs a code from an authenticator app on your phone.</p>
+      <p>${required ? "<strong>Your administrator requires two-factor sign-in.</strong> Set it up to keep using SuperSuit. " : ""}Off. With it on, signing in also needs a code from an authenticator app on your phone.</p>
       <button type="button" class="btn btn-primary" data-act="setup">Set up two-factor sign-in</button>`;
     const pw = asking ? `
       <div class="account-security-password">

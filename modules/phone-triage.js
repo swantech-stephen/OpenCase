@@ -210,7 +210,7 @@
   /** A custody note for an item taken from a phone */
   function custodyNote(source, item) {
     const where = source.kind === "iphone" ? `iPhone backup of "${str(source.name)}"${source.date ? ` made ${str(source.date).slice(0, 10)}` : ""}` : `Android phone ${str(source.name || source.serial)} over USB (adb)`;
-    return `Taken from the ${where}${item.path ? `, file ${str(item.path)}` : ""}, by OpenCase "Search a phone" on ${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.`;
+    return `Taken from the ${where}${item.path ? `, file ${str(item.path)}` : ""}, by SuperSuit "Search a phone" on ${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.`;
   }
 
   return { parsed, numberIn, strengthOf, caseProfile, rankThreads, batchesOf, messageBatchMessages, normalizeRanges, mergeRanges, pickMedia, imageMessages, normalizePhotos, chunk, sliceConversation, custodyNote, aliasParts, inRange, RANGE_SCHEMA, IMAGE_SCHEMA, BATCH, IMAGES_PER_CALL };

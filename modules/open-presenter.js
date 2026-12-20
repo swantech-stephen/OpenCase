@@ -121,7 +121,7 @@ window.openPresenter = function openPresenter() {
     const act = b.dataset.act;
     if (act === "screen") {
       const w = window.open("/present", "opencase-present", "popup,width=1280,height=800");
-      if (!w) notify("The browser blocked the screen window. Allow pop-ups for OpenCase and try again.", "error");
+      if (!w) notify("The browser blocked the screen window. Allow pop-ups for SuperSuit and try again.", "error");
     }
     if (act === "blank") { s.blank = !s.blank; presenterSend(); }
     if (act === "go") show(Number(b.dataset.pane));

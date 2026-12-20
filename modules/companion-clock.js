@@ -1,7 +1,7 @@
 // Work hours, a companion app (#1175), served at /companion/companion-clock.js for companion.html. Clock in, break,
 // back from break and clock out: each tap is sent at once with the phone's time (or kept on the phone until there's
 // signal), with the job and a note or photo if the person adds them. The phone keeps its own punches too, so it shows
-// today's and this week's hours with no signal. In OpenCase, accepting a punch adds it to the time log.
+// today's and this week's hours with no signal. In SuperSuit, accepting a punch adds it to the time log.
 // Not imported in modules/index.js.
 (function () {
   const box = document.getElementById("cpApp");

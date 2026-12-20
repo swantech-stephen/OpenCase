@@ -2,7 +2,7 @@
   "id": "grant-planner",
   "name": "Grant planner",
   "version": "1.0.0",
-  "author": "OpenCase",
+  "author": "SuperSuit",
   "description": "Plan what to ask a grant for and itemize it. Add the funder's notice and quotes as files: reading the notice fills in the deadline, cap, match, sections, requirements and scoring for you to accept, and reading a quote suggests budget lines. Then the budget by category with checks against the cap and match, the application's sections and requirements to work through, and drafts of the checklist, budget table, budget narrative, project summary and statement of need. Deadlines show in the deadline list, and the agent can do it all with the grant_planner tool.",
   "scripts": [
     "grant-planner.js",

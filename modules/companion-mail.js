@@ -1,7 +1,7 @@
 // Mail and service, a companion app (issue #1142), served at /companion/companion-mail.js for companion.html.
 // Deadlines often run from the day a paper was mailed or served. When something comes in the mail (or is handed
 // over), or when the person mails something, they log it here with a photo of the envelope, the certified-mail
-// receipt or the green card. In OpenCase, accepting it adds a service-log entry with the photo as its proof, reads
+// receipt or the green card. In SuperSuit, accepting it adds a service-log entry with the photo as its proof, reads
 // the tracking number and postmark off the photo when they weren't typed, and shows the response deadline it starts
 // (counted by the deadline rules) for the person to add. Waits on the phone with no signal like the other apps.
 // Not imported in modules/index.js.
@@ -25,8 +25,8 @@
     <label class="sc-field"><span id="mlOnLabel">The day it came</span> <input type="date" id="mlOn"></label>
     <label class="sc-field">Tracking number (optional) <input type="text" id="mlTracking" maxlength="60" inputmode="text" autocomplete="off" placeholder="Read off the photo if left empty"></label>
     <label class="sc-field">Note (optional) <input type="text" id="mlNote" maxlength="500" placeholder="Postmark date, who signed for it"></label>
-    <button type="button" id="mlSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>
-    <p class="phone-upload-note">Keep the envelope: the postmark can matter. The date a paper was served can start a deadline; OpenCase shows the one it counts when you accept this.</p>`;
+    <button type="button" id="mlSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>
+    <p class="phone-upload-note">Keep the envelope: the postmark can matter. The date a paper was served can start a deadline; SuperSuit shows the one it counts when you accept this.</p>`;
   const $ = id => document.getElementById(id);
   let files = [];
   const dir = () => (document.querySelector('input[name="mlDir"]:checked') || {}).value || "on-us";

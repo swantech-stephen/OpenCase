@@ -62,7 +62,7 @@
     const time = r.event.time ? ` at ${r.event.time}` : "";
     return {
       title: `${what} ${when}`,
-      body: showTitle ? `${str(r.event.title).slice(0, 140)}: ${pretty(r.event.date)}${time}.` : `${pretty(r.event.date)}${time}. Open OpenCase for what it is.`,
+      body: showTitle ? `${str(r.event.title).slice(0, 140)}: ${pretty(r.event.date)}${time}.` : `${pretty(r.event.date)}${time}. Open SuperSuit for what it is.`,
       kind, date: r.event.date, tag: `${r.key}`
     };
   }

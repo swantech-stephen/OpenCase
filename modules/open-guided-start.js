@@ -1,5 +1,5 @@
 // Function Module: openGuidedStart
-// A step-by-step start for someone new: a plain notice of what OpenCase is (and isn't), which side they're on and
+// A step-by-step start for someone new: a plain notice of what SuperSuit is (and isn't), which side they're on and
 // what's on their papers, uploading the complaint (and reading it into facts and counts), connecting an AI model
 // if they want one, then a short tour. Each step uses the same functions as the rest of the app; every step can
 // be skipped. Wording lives in guided-start.js.
@@ -64,7 +64,7 @@ window.openGuidedStart = async function openGuidedStart() {
           <span><strong>It's a small claims case</strong><span class="muted">Shows the tools small claims uses: the limit check, statement of claim and hearing kit.</span></span></label>`;
     }
     if (id === "papers" && !MatterType.isCourt(caseData)) return `
-        <p>Add the records for this matter: contracts, letters, receipts, photos, statements, applications. OpenCase reads them so you can search them and find dates and amounts.</p>
+        <p>Add the records for this matter: contracts, letters, receipts, photos, statements, applications. SuperSuit reads them so you can search them and find dates and amounts.</p>
         <div class="guided-choices"><button type="button" class="btn btn-primary" data-upload="evidence">Upload records</button></div>
         <input type="file" data-file="evidence" hidden multiple>
         <p class="muted" data-upload-status role="status">${uploaded ? `${uploaded} file${uploaded === 1 ? "" : "s"} added.` : "PDFs, Word files, photos and scans all work."}</p>`;
@@ -72,7 +72,7 @@ window.openGuidedStart = async function openGuidedStart() {
       const complaint = CaseDocs.complaint(caseData);
       const hasComplaint = Boolean(complaint?.pages?.length);
       return `
-        <p>Start with the complaint: the paper that started the case. OpenCase can read its numbered paragraphs into your list of facts and its counts into your claims. You review everything before it's added.</p>
+        <p>Start with the complaint: the paper that started the case. SuperSuit can read its numbered paragraphs into your list of facts and its counts into your claims. You review everything before it's added.</p>
         <div class="guided-choices">
           <button type="button" class="btn ${hasComplaint ? "" : "btn-primary"}" data-upload="complaint">${hasComplaint ? "Add more complaint pages" : "Upload the complaint"}</button>
           ${hasComplaint ? `<button type="button" class="btn btn-primary" data-read-complaint>Read the complaint into facts and counts</button>` : ""}
@@ -83,7 +83,7 @@ window.openGuidedStart = async function openGuidedStart() {
         <p class="muted" data-upload-status role="status">${uploaded ? `${uploaded} file${uploaded === 1 ? "" : "s"} added.` : "PDFs, Word files, photos and scans all work. You can add more any time from the Documents panel."}</p>`;
     }
     if (id === "ai") return `
-      <p>OpenCase works without AI. With an AI model it can also read scanned pages, pull facts out of papers and answer questions about your case file.</p>
+      <p>SuperSuit works without AI. With an AI model it can also read scanned pages, pull facts out of papers and answer questions about your case file.</p>
       <p>You choose where it runs: <strong>on your own computer</strong> with LM Studio (nothing leaves your machine), or with a <strong>cloud provider</strong> using your own key.</p>
       <p class="guided-ai-status" data-ai-status>${aiAvailable ? "An AI model is connected." : "No AI model is connected yet."}</p>
       <div class="guided-choices"><button type="button" class="btn" data-ai-settings>Open AI settings</button></div>`;

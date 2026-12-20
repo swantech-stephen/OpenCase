@@ -1,5 +1,5 @@
 // Function Module: Free Law Project tools (issue #77) — checkBadRedactions, findLegalCitations, freelawStatus.
-// The server runs Doctor (X-Ray redaction check, text from .doc/.wpd/.rtf) and an eyecite service beside OpenCase
+// The server runs Doctor (X-Ray redaction check, text from .doc/.wpd/.rtf) and an eyecite service beside SuperSuit
 // in Docker; both are optional. These are the browser sides: Evidence → Check for bad redactions and
 // Evidence → Find legal citations. Pure logic is in freelaw.js (FreeLaw).
 window.freelawAvailable = null;
@@ -19,7 +19,7 @@ window.freelawStatus = async function freelawStatus() {
 
 const freelawNotSetUp = what => openDialog({
   title: "Not set up on this server",
-  content: `<p>${what} runs in a Free Law Project service beside OpenCase, and this server doesn't have it. Whoever runs your server can start it with Docker: see <code>docs/DEVELOPMENT.md</code>, "Free Law Project tools".</p>`,
+  content: `<p>${what} runs in a Free Law Project service beside SuperSuit, and this server doesn't have it. Whoever runs your server can start it with Docker: see <code>docs/DEVELOPMENT.md</code>, "Free Law Project tools".</p>`,
   actions: [{ label: "OK", value: "ok" }]
 });
 
@@ -67,7 +67,7 @@ window.checkBadRedactions = async function checkBadRedactions() {
   box.className = "freelaw-results";
   box.innerHTML = `
     <p>${bad.length
-      ? `<strong>${bad.length} of ${results.length} PDF${results.length === 1 ? "" : "s"} ${bad.length === 1 ? "has" : "have"} text still under a black box.</strong> Anyone can copy it out. Redact with OpenCase's Redact tool, which removes the text when producing, or fix the file and upload it again.`
+      ? `<strong>${bad.length} of ${results.length} PDF${results.length === 1 ? "" : "s"} ${bad.length === 1 ? "has" : "have"} text still under a black box.</strong> Anyone can copy it out. Redact with SuperSuit's Redact tool, which removes the text when producing, or fix the file and upload it again.`
       : `No bad redactions found in ${results.length - failed.length} PDF${results.length - failed.length === 1 ? "" : "s"}.`}</p>
     ${bad.map(r => `<h3>${freelawPlaceHtml(r.doc, r.kind)} <span class="muted">${esc(r.original.name || "")}</span></h3>
       <ul class="freelaw-findings">${r.findings.map(f => `<li>${freelawPlaceHtml(r.doc, r.kind, r.offset >= 0 ? r.offset + f.page : f.page)}: “${esc(f.text)}”</li>`).join("")}</ul>`).join("")}

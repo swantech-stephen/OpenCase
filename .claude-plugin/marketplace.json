@@ -1,11 +1,11 @@
 {
   "name": "opencase",
-  "owner": { "name": "OpenCase" },
+  "owner": { "name": "SuperSuit" },
   "plugins": [
     {
       "name": "opencase",
       "source": "./claude-code-plugin",
-      "description": "Work on the case open in OpenCase from Claude Code, with OpenCase's own tools."
+      "description": "Work on the case open in SuperSuit from Claude Code, with SuperSuit's own tools."
     }
   ]
 }

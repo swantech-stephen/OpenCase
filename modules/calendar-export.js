@@ -13,7 +13,7 @@
   // The last day to file each count (#449); absent in a page that didn't load it
   const limitationEvents = caseData => { try { const L = isNode ? require("./limitations") : self.Limitations; return L ? L.events(caseData) : []; } catch { return []; } };
 
-  // Every other deadline OpenCase tracks (deadline-rules.js): the answer, the notice of appeal, experts, replies…
+  // Every other deadline SuperSuit tracks (deadline-rules.js): the answer, the notice of appeal, experts, replies…
   const deadlineRules = () => { try { return isNode ? require("./deadline-rules") : self.DeadlineRules; } catch { return null; } };
 
   const str = v => (v == null ? "" : String(v));
@@ -151,7 +151,7 @@
 
   /**
    * The .ics text and a summary: { ics, count, responses, clerk }. `appUrl` is the address of the case in
-   * OpenCase, added to each event; `now` sets today and the time stamp.
+   * SuperSuit, added to each event; `now` sets today and the time stamp.
    */
   function buildIcs(caseData, { now = new Date(), appUrl = "" } = {}) {
     const responses = responseEvents(caseData, now);
@@ -166,13 +166,13 @@
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//OpenCase//Case calendar//EN",
+      "PRODID:-//SuperSuit//Case calendar//EN",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
-      `X-WR-CALNAME:${escapeText(`OpenCase: ${title}`)}`,
+      `X-WR-CALNAME:${escapeText(`SuperSuit: ${title}`)}`,
     ];
     for (const e of [...responses, ...clerk, ...limits, ...rules, ...promises].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
-      const description = [`Case: ${title}`, e.description, appUrl ? `Open the case in OpenCase: ${appUrl}` : ""].filter(Boolean).join("\n\n");
+      const description = [`Case: ${title}`, e.description, appUrl ? `Open the case in SuperSuit: ${appUrl}` : ""].filter(Boolean).join("\n\n");
       lines.push(
         "BEGIN:VEVENT",
         `UID:opencase-${key}-${e.uid}@opencase`,

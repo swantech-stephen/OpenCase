@@ -33,7 +33,7 @@ function dueForCheck(settings = {}, now = Date.now()) {
 
 function offerMessage(info, current) {
   return {
-    message: `OpenCase ${info.version} is available. You have ${current}.`,
+    message: `SuperSuit ${info.version} is available. You have ${current}.`,
     detail: `${notesText(info)}\n\nYour cases stay where they are. The update downloads in the background, then asks before restarting.`,
     buttons: ["Download and install", "Later", "Skip this version"]
   };

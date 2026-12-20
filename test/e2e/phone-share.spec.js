@@ -1,9 +1,9 @@
-// Share to OpenCase (#1136): what the phone's Share button sends (a screenshot plus text with a link) is kept by the
+// Share to SuperSuit (#1136): what the phone's Share button sends (a screenshot plus text with a link) is kept by the
 // app's service worker, the app asks for a note and sends it; shared text alone works too; the workspace adds them
 // as exhibits with when they were shared and the photo's hash. A share before the app is set up says what to do.
 const { test, expect, openApp } = require("./helpers");
 
-test("Share to OpenCase: a shared screenshot and a shared message reach the case", async ({ page, browser }) => {
+test("Share to SuperSuit: a shared screenshot and a shared message reach the case", async ({ page, browser }) => {
   await openApp(page);
   await page.evaluate(() => startEmptyCase());
   const link = await page.evaluate(async () => (await (await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: "share" }) })).json()).link);

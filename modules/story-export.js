@@ -82,7 +82,7 @@
     const info = caseData?.caseInfo || {};
     const p = String(info.plaintiff || "").trim();
     const d = String(info.defendant || "").trim();
-    return p || d ? `${p || "Plaintiff"} v. ${d || "Defendant"}` : "OpenCase chronology";
+    return p || d ? `${p || "Plaintiff"} v. ${d || "Defendant"}` : "SuperSuit chronology";
   }
 
   /**

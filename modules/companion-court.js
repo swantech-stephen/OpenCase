@@ -1,8 +1,8 @@
 // Court day, a companion app (issue #1138), served at /companion/companion-court.js for companion.html. One hearing
 // on the phone, ready with no signal: where and when, what to bring (ticked on the phone), the outline in large text
 // with a quiet timer, the exhibits page by page, common objections as plain information, and quick notes (what the
-// judge said, the next date) that wait on the phone and go to OpenCase's inbox when there's signal again.
-// The packet comes from OpenCase (Court day → Send to my phone) as this app's settings; the exhibits' pages are
+// judge said, the next date) that wait on the phone and go to SuperSuit's inbox when there's signal again.
+// The packet comes from SuperSuit (Court day → Send to my phone) as this app's settings; the exhibits' pages are
 // fetched once and kept in this phone's storage (IndexedDB, which works over plain http too).
 // Not imported in modules/index.js.
 (function () {
@@ -98,12 +98,12 @@
           <label class="ct-big-toggle"><input type="checkbox" id="ctBig"${big ? " checked" : ""}> Large text</label>
         </div>
         ${(packet.outline || []).length ? packet.outline.map(o => `<section class="ct-section"><h3>${esc(o.head)}</h3>${o.lines.map(l => `<p>${esc(l).replace(/\n/g, "<br>")}</p>`).join("")}</section>`).join("")
-          : `<p class="phone-upload-note">No outline yet. In OpenCase, make hearing prep cards (or, for a trial, write the opening and closing), then send the hearing to this phone again.</p>`}`;
+          : `<p class="phone-upload-note">No outline yet. In SuperSuit, make hearing prep cards (or, for a trial, write the opening and closing), then send the hearing to this phone again.</p>`}`;
     }
     if (tab === "exhibits") {
       return (packet.exhibits || []).length
         ? `<ul class="ct-exhibits">${packet.exhibits.map((e, i) => `<li><button type="button" class="ct-exhibit" data-ex="${i}"><strong>${esc(e.label)}</strong> <span>${esc(e.title)}</span> <small>${e.pages.length ? `${e.pages.length} page${e.pages.length === 1 ? "" : "s"}` : "text"}</small></button></li>`).join("")}</ul>`
-        : `<p class="phone-upload-note">No exhibits for this hearing yet. In OpenCase, list them on the hearing prep cards (or pick the trial exhibits), then send the hearing to this phone again.</p>`;
+        : `<p class="phone-upload-note">No exhibits for this hearing yet. In SuperSuit, list them on the hearing prep cards (or pick the trial exhibits), then send the hearing to this phone again.</p>`;
     }
     if (tab === "objections") {
       return `<p class="phone-upload-note">Common objections and how they're usually said, as general information to recognize them, not advice on when to use one. Stand, say it briefly to the judge, and wait for the ruling.</p>
@@ -118,12 +118,12 @@
       <label class="phone-upload-button">Attach a photo<input type="file" id="ctPhoto" accept="image/*" capture="environment" hidden></label>
       <p id="ctAttached" class="phone-upload-note" hidden></p>
       <button type="button" class="phone-upload-button ct-save" id="ctSave">Save note</button>
-      <p class="phone-upload-note">Each note keeps the time you saved it. With no signal it waits on this phone and goes to OpenCase when you're back.</p>`;
+      <p class="phone-upload-note">Each note keeps the time you saved it. With no signal it waits on this phone and goes to SuperSuit when you're back.</p>`;
   }
 
   function draw() {
     if (!packet.key) {
-      box.innerHTML = `<p class="ct-empty">No hearing on this phone yet. In OpenCase on your computer, open Court day, pick the hearing and choose <strong>Send to my phone</strong>. Then open this app once with signal, before you leave.</p><p id="ctReady" hidden></p>`;
+      box.innerHTML = `<p class="ct-empty">No hearing on this phone yet. In SuperSuit on your computer, open Court day, pick the hearing and choose <strong>Send to my phone</strong>. Then open this app once with signal, before you leave.</p><p id="ctReady" hidden></p>`;
       return;
     }
     box.innerHTML = `
@@ -210,7 +210,7 @@
     }
   });
 
-  // The packet sent from OpenCase, kept for when there's no signal
+  // The packet sent from SuperSuit, kept for when there's no signal
   fetch(`/api/a/${Companion.token}/ping`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(out => {
     if (!out || !out.config) return;
     const changed = JSON.stringify(out.config) !== JSON.stringify(packet);

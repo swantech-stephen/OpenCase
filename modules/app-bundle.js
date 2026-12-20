@@ -82,7 +82,7 @@ function buildJs(root, entry = "main.js") {
   const out = [], sources = [], contents = [];
   let mappings = [], prevSrc = 0, prevLine = 0;
   const blank = () => mappings.push("");
-  out.push("// OpenCase app bundle: modules joined by modules/app-bundle.js (OPENCASE_BUNDLE=1)"); blank();
+  out.push("// SuperSuit app bundle: modules joined by modules/app-bundle.js (OPENCASE_BUNDLE=1)"); blank();
   order.forEach(({ rel, code, head }, i) => {
     sources.push(rel); contents.push(null);
     out.push(`// ${rel}`); blank();

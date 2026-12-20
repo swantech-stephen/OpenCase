@@ -81,8 +81,8 @@ function setPdfA(doc, { title, now }) {
   const id = PDFHexString.of(require("crypto").randomBytes(16).toString("hex"));
   ctx.trailerInfo.ID = ctx.obj([id, id]);
   doc.setTitle(title, { showInWindowTitleBar: true });
-  doc.setProducer("OpenCase");
-  doc.setCreator("OpenCase");
+  doc.setProducer("SuperSuit");
+  doc.setCreator("SuperSuit");
   doc.setCreationDate(now);
   doc.setModificationDate(now);
 }

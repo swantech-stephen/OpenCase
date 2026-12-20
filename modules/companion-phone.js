@@ -5,7 +5,7 @@
 // Companion.save(item, files) keeps the item and its files in this phone's storage (IndexedDB, so photos fit), then
 // sends them: each file first, then the item naming them. With no signal they wait and go when the phone is back
 // online or the app is opened again. Every send carries a client id, so a send repeated after a lost answer isn't
-// kept twice. It also offers Install, moves to OpenCase's https address when the phone trusts it, and lists what
+// kept twice. It also offers Install, moves to SuperSuit's https address when the phone trusts it, and lists what
 // was sent.
 (function () {
   const parts = location.pathname.replace(/\/+$/, "").split("/");
@@ -127,7 +127,7 @@
     await draw();
     await flush();
     const still = (await waiting()).some(r => r.cid === rec.cid);
-    status(linkOff ? "This link was turned off. It's kept on this phone." : still ? "No signal. It's kept on this phone and sends when you're back online." : "Sent ✓ It's waiting in OpenCase for you to look at.");
+    status(linkOff ? "This link was turned off. It's kept on this phone." : still ? "No signal. It's kept on this phone and sends when you're back online." : "Sent ✓ It's waiting in SuperSuit for you to look at.");
     return still ? "waiting" : "sent";
   }
 
@@ -195,7 +195,7 @@
     if (!name || $("cpHelper")) return;
     const p = document.createElement("p");
     p.id = "cpHelper"; p.className = "cp-helper";
-    p.textContent = `You're helping as ${name}. What you send goes to the OpenCase inbox of the person you're helping, marked as from you; you can't see their case.`;
+    p.textContent = `You're helping as ${name}. What you send goes to the SuperSuit inbox of the person you're helping, marked as from you; you can't see their case.`;
     $("cpApp").before(p);
   };
   try { showHelper(localStorage.getItem(`companion-${token}-helper`)); } catch { /* private mode */ }

@@ -52,7 +52,7 @@ window.openTestifyPhoneLink = async function openTestifyPhoneLink() {
         <div class="phone-qr-url">${tfpEsc(link.url)}</div>
         ${link.loopbackOnly || link.noNetwork || link.reachable === false ? `<p class="field-hint">${tr("Your phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server.")}</p>` : ""}
         ${link.lastUsed ? `<p class="field-hint">${tr("Last note from the phone")}: ${tfpEsc(new Date(link.lastUsed.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(link.lastUsed) ? "" : "Z")).toLocaleString())}</p>` : ""}
-        ${!link.secure && link.phoneCert ? `<p class="field-hint tf-link-cert">${tr("The first time, the phone page shows how to trust this computer's OpenCase certificate. After that it switches to https by itself, so Testify installs as an app and opens with no signal.")} <span class="tf-link-print">${String(link.phoneCert.fingerprint || "").replace(/[^0-9A-F:]/gi, "")}</span> <button type="button" class="btn-link tf-link-https">${tr("Use an https address")}</button></p>` : ""}
+        ${!link.secure && link.phoneCert ? `<p class="field-hint tf-link-cert">${tr("The first time, the phone page shows how to trust this computer's SuperSuit certificate. After that it switches to https by itself, so Testify installs as an app and opens with no signal.")} <span class="tf-link-print">${String(link.phoneCert.fingerprint || "").replace(/[^0-9A-F:]/gi, "")}</span> <button type="button" class="btn-link tf-link-https">${tr("Use an https address")}</button></p>` : ""}
         ${link.secure || link.phoneCert ? "" : `<p class="field-hint tf-link-insecure">${tr("This address isn't https, so phones only add a shortcut: they won't install the app or open it with no signal. Notes typed on the phone are still kept there until they're sent.")} <button type="button" class="btn-link tf-link-https">${tr("Use an https address")}</button></p>`}
         <p class="field-hint">${tr("Anyone with this link can add notes to this case, so keep it to yourself. A new link ends the old one.")}</p>
         <div class="tf-actions"><button type="button" class="btn tf-link-make">${tr("Make a new link")}</button><button type="button" class="btn btn-danger tf-link-off">${tr("Turn the link off")}</button></div>`;
@@ -124,12 +124,12 @@ window.openPhoneHttpsAddress = async function openPhoneHttpsAddress() {
     <pre class="tf-https-cmd">tailscale serve --bg ${tfpEsc(port)}</pre>
     <p>${tr("It prints an address like https://your-computer.your-name.ts.net. Paste it here. Your phone reaches it wherever it has signal, not only on your Wi-Fi.")}</p>
     ${current.fromEnv ? `<p class="field-hint">${tr("PUBLIC_URL is set on the server, so that address is used instead.")}</p>` : ""}
-    ${current.thisComputer ? "" : `<p class="field-hint">${tr("Set this on the computer OpenCase runs on.")}</p>`}
+    ${current.thisComputer ? "" : `<p class="field-hint">${tr("Set this on the computer SuperSuit runs on.")}</p>`}
     <label>${tr("https address")} <input class="field-input tf-https-url" type="url" placeholder="https://my-computer.example.ts.net" value="${tfpEsc(current.url || "")}"></label>
     <p class="tf-https-status" role="status"></p>`;
   const save = async () => {
     const res = await fetch("/api/phone/https-address", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: box.querySelector(".tf-https-url").value }) }).catch(() => null);
-    const out = res ? await res.json().catch(() => ({})) : { error: tr("No connection to OpenCase.") };
+    const out = res ? await res.json().catch(() => ({})) : { error: tr("No connection to SuperSuit.") };
     if (!res || !res.ok) { box.querySelector(".tf-https-status").textContent = out.error || `HTTP ${res.status}`; return false; }
     notify(out.url ? tr("Phones will use the https address.") : tr("Phones will use this computer's network address."), "success");
     return true;

@@ -1,11 +1,11 @@
 // Agent tools: explain_legal_text and add_court_deadline. What the Explain button on selected text does
-// (open-explain.js): a plain-language explanation and the deadline the text sets, counted by OpenCase; and putting
+// (open-explain.js): a plain-language explanation and the deadline the text sets, counted by SuperSuit; and putting
 // that deadline on the court calendar.
 (function () {
   AgentTools.register({
     name: "explain_legal_text",
     description: "Explains legal text (an order, a rule, a motion, a letter) in plain words: what it says, what it means for the user's side, " +
-      "what they must do, its legal terms, and the deadline it sets. The deadline's date is counted by OpenCase from the text's rule " +
+      "what they must do, its legal terms, and the deadline it sets. The deadline's date is counted by SuperSuit from the text's rule " +
       "(pass start_date when the text counts from an event whose date it doesn't state). Doesn't change the case.",
     parameters: {
       type: "object",

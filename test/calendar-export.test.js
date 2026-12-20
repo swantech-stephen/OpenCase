@@ -25,7 +25,7 @@ test("response deadlines become all-day events, one per kind and due date, with 
   assert.equal(second.SUMMARY, "Response due: 2 interrogatories");
   assert.equal(second["DTSTART;VALUE=DATE"], "20260706"); // July 4, 2026 is a Saturday
   assert.match(second.DESCRIPTION, /moved from 2026-07-04 \(a Saturday\)/);
-  assert.match(second.DESCRIPTION, /Open the case in OpenCase: https:\/\/opencase\.example\//);
+  assert.match(second.DESCRIPTION, /Open the case in SuperSuit: https:\/\/opencase\.example\//);
   assert.equal(second.URL, "https://opencase.example/");
   assert.equal(second.UID, "opencase-26-a-123-response-interrogatories-2026-07-06@opencase");
   for (const line of ics.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);

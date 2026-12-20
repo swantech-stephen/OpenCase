@@ -1,4 +1,4 @@
-// Shared logic: My statements and Case memory (issue #451). Everything the person tells OpenCase about what
+// Shared logic: My statements and Case memory (issue #451). Everything the person tells SuperSuit about what
 // happened is their account, so it is kept word for word, dated and linked to where they said it, and the agent
 // reads it before asking again. Statements come from three places:
 //   - the chat: a message that reads as an account of what happened ("my landlord told me on May 3…"), not a

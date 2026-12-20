@@ -8,7 +8,7 @@ window.consultPacketHtml = function consultPacketHtml() {
 /** Opens the packet in a new window and its print dialog (Save as PDF there) */
 window.printConsultPacket = function printConsultPacket() {
   const w = window.open("", "_blank");
-  if (!w) return notify(tr("Your browser blocked the new window. Allow pop-ups for OpenCase."), "error");
+  if (!w) return notify(tr("Your browser blocked the new window. Allow pop-ups for SuperSuit."), "error");
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Consultation packet</title><style>body{margin:0.8in} table{border-collapse:collapse;width:100%;margin-bottom:12px} th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top;font-size:10pt} h2{font-size:13pt;margin-top:18px;border-bottom:1px solid #000}</style></head><body>${consultPacketHtml()}</body></html>`);
   w.document.close();
   w.focus();

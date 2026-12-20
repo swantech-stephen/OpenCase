@@ -1,9 +1,9 @@
-// Free Law Project tools (issue #77): shared logic for what OpenCase does with Doctor (bad-redaction checks and
-// text from old word-processor files) and eyecite (legal citations). The services themselves run beside OpenCase
+// Free Law Project tools (issue #77): shared logic for what SuperSuit does with Doctor (bad-redaction checks and
+// text from old word-processor files) and eyecite (legal citations). The services themselves run beside SuperSuit
 // in Docker; server.js calls them. Pure logic shared by the browser, server.js and the tests; no DOM code.
 //
 //   FreeLaw.redactionFindings(doctorJson)  -> [{ page, text, bbox }], from Doctor's /utils/check-redactions/pdf/
-//                                             response (x-ray counts pages from 1, as OpenCase does)
+//                                             response (x-ray counts pages from 1, as SuperSuit does)
 //   FreeLaw.DOCTOR_TEXT_TYPES              -> extensions Doctor reads that the browser can't (doc, wpd, rtf...)
 //   FreeLaw.citationKey(c)                 -> what makes two citations "the same" ("123 Ga. App. 456")
 //   FreeLaw.groupCitations(found)          -> [{ key, label, type, caseName, year, url, places: [{ where, pinCite }] }]

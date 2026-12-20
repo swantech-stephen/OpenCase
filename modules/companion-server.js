@@ -1,6 +1,6 @@
 // Companion apps, the server's side (issue #1134). Server-only CommonJS, mounted by server.js.
 //
-// Each phone gets its own link (a 40-hex token) for one app and one case; it can be turned off from OpenCase. What
+// Each phone gets its own link (a 40-hex token) for one app and one case; it can be turned off from SuperSuit. What
 // the phone sends waits here in an inbox (items and their files, each file with its SHA-256) until the workspace
 // collects it for review. Sending is safe to repeat: a file or item the phone sends again (it lost the answer to
 // a bad signal) is recognised by its client id and not kept twice.
@@ -277,7 +277,7 @@ function mount(app, d) {
       if (again) return res.json({ id: again.id, again: true });
     }
     const { total } = (await dbGet(`SELECT COALESCE(SUM(length(bytes)), 0) AS total FROM companion_files WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { total: 0 };
-    if (total + bytes.length > L.inboxBytes) return res.status(413).json({ error: "Your computer hasn't collected what you sent yet. Open Phone apps in OpenCase, then try again." });
+    if (total + bytes.length > L.inboxBytes) return res.status(413).json({ error: "Your computer hasn't collected what you sent yet. Open Phone apps in SuperSuit, then try again." });
     const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
     const name = CompanionApps.fileName(req.get('x-file-name'), ok.type);
     d.db.run(`INSERT INTO companion_files (user_id, case_key, app, token, name, type, bytes, sha256, cid, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -304,7 +304,7 @@ function mount(app, d) {
       if (mine.length !== it.files.length) return res.status(400).json({ error: 'Some photos never arrived. Send them again.', resend: true });
     }
     const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_items WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { n: 0 };
-    if (n >= L.items) return res.status(413).json({ error: "Your computer hasn't collected what you sent yet. Open Phone apps in OpenCase, then try again." });
+    if (n >= L.items) return res.status(413).json({ error: "Your computer hasn't collected what you sent yet. Open Phone apps in SuperSuit, then try again." });
     const now = new Date().toISOString();
     try {
       await dbRun(`INSERT INTO companion_items (user_id, case_key, app, token, kind, title, text, at, meta, files, cid, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

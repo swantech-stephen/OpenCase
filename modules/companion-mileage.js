@@ -1,6 +1,6 @@
 // Mileage, a companion app, served at /companion/companion-mileage.js for companion.html. When the person drives for
 // the case, the farm or work (a doctor's visit, a hauling run, a trip to court), they log the miles or the odometer
-// readings, from where to where and why, with an odometer photo if they like. In OpenCase, accepting it adds a trip to
+// readings, from where to where and why, with an odometer photo if they like. In SuperSuit, accepting it adds a trip to
 // the vehicle log (Equipment). The case's vehicles come with the app's settings and are kept for no signal.
 // Not imported in modules/index.js.
 (function () {
@@ -29,7 +29,7 @@
     <label class="phone-upload-button">Photo of the odometer (optional)<input type="file" id="miPhoto" accept="image/*" capture="environment" hidden></label>
     <p id="miCount" class="phone-upload-note" hidden></p>
     <p id="miError" class="phone-upload-note" role="alert" hidden></p>
-    <button type="button" id="miSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>`;
+    <button type="button" id="miSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>`;
   const $ = id => document.getElementById(id);
   let files = [];
   const how = () => (document.querySelector('input[name="miHow"]:checked') || {}).value || "miles";
@@ -75,7 +75,7 @@
     $("miSave").disabled = false;
   });
 
-  // The case's vehicles, set in OpenCase, kept for when there's no signal
+  // The case's vehicles, set in SuperSuit, kept for when there's no signal
   fetch(`/api/a/${Companion.token}/ping`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(out => {
     if (!out || !out.config || !Array.isArray(out.config.vehicles)) return;
     vehicles = out.config.vehicles;

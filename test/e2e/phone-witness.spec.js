@@ -1,5 +1,5 @@
 // Witness link (#1137): a link made from a witness's statement; on the phone they read what it is, answer in their
-// own words, add a photo, read the declaration made from their answers and sign it; in OpenCase the answers land
+// own words, add a photo, read the declaration made from their answers and sign it; in SuperSuit the answers land
 // in their statement, the statement is signed, and the signed text's fingerprint is checked.
 const { test, expect, openApp } = require("./helpers");
 

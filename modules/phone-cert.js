@@ -1,4 +1,4 @@
-// OpenCase's own certificate for the phone link, so a phone on the same Wi-Fi opens Testify over https and can
+// SuperSuit's own certificate for the phone link, so a phone on the same Wi-Fi opens Testify over https and can
 // install it as an app (phones only install web apps, and open them with no signal, on https). Server-only CommonJS.
 //
 // On first use it makes a small certificate authority kept in data/phone-cert. Its name constraints let it vouch
@@ -52,7 +52,7 @@ function makeCa({ now = new Date() } = {}) {
   cert.serialNumber = serial();
   cert.validity.notBefore = new Date(now.getTime() - 60 * 60 * 1000);
   cert.validity.notAfter = new Date(now.getTime() + CA_YEARS * 365 * 24 * 60 * 60 * 1000);
-  const attrs = [{ name: 'commonName', value: `OpenCase phone link (${crypto.randomBytes(3).toString('hex')})` }, { name: 'organizationName', value: 'OpenCase on this computer' }];
+  const attrs = [{ name: 'commonName', value: `SuperSuit phone link (${crypto.randomBytes(3).toString('hex')})` }, { name: 'organizationName', value: 'SuperSuit on this computer' }];
   cert.setSubject(attrs);
   cert.setIssuer(attrs);
   cert.setExtensions([

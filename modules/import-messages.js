@@ -39,7 +39,7 @@ window.openMessageImportPicker = function openMessageImportPicker() {
 /** Read an export, ask what to import, then add the exhibits. False when the file isn't a message export. */
 window.importMessagesFromFile = async function importMessagesFromFile(file) {
   const read = await readMessageExport(file);
-  if (!read) { notify(`${file.name} isn't a message export OpenCase can read (WhatsApp, SMS Backup & Restore, Facebook, Instagram or CSV).`, "error"); return false; }
+  if (!read) { notify(`${file.name} isn't a message export SuperSuit can read (WhatsApp, SMS Backup & Restore, Facebook, Instagram or CSV).`, "error"); return false; }
   const { conversations, media } = read;
   const box = document.createElement("div");
   box.className = "message-import";

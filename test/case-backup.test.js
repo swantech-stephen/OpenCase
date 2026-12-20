@@ -23,8 +23,8 @@ test("the manifest records included files and marks missing ones", () => {
   assert.deepEqual(m.originals[0], { id: "a", name: "lease.pdf", type: "application/pdf", lastModified: null, size: 10, sha256: "ff", path: "originals/a/lease.pdf" });
   assert.deepEqual(m.originals[1], { id: "b", name: "../photo:1.jpg", missing: true });
   assert.equal(B.check(m), m);
-  assert.throws(() => B.check({}), /isn't an OpenCase backup/);
-  assert.throws(() => B.check({ format: B.FORMAT, version: 99 }), /newer OpenCase/);
+  assert.throws(() => B.check({}), /isn't a SuperSuit backup/);
+  assert.throws(() => B.check({ format: B.FORMAT, version: 99 }), /newer SuperSuit/);
 });
 
 test("remap points pages at the re-uploaded originals and drops unrestored links", () => {

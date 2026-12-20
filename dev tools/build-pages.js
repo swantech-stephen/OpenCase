@@ -32,9 +32,9 @@ html = html.replace("<head>", `<head>\n  ${flag}`);
 fs.writeFileSync(path.join(demo, "index.html"), html);
 
 fs.writeFileSync(path.join(out, "index.html"), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>OpenCase demo</title>
+<html lang="en"><head><meta charset="utf-8"><title>SuperSuit demo</title>
 <meta http-equiv="refresh" content="0; url=demo/"><link rel="canonical" href="demo/"></head>
-<body><p><a href="demo/">Open the OpenCase demo</a></p></body></html>
+<body><p><a href="demo/">Open the SuperSuit demo</a></p></body></html>
 `);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 console.log(`Built the static demo in ${out}`);

@@ -1,4 +1,4 @@
-"""A small HTTP service around Free Law Project's eyecite, for OpenCase (issue #77).
+"""A small HTTP service around Free Law Project's eyecite, for SuperSuit (issue #77).
 
   GET  /            -> "ok"
   POST /citations   {"text": "..."} -> {"citations": [{ type, text, corrected, start, end, volume, reporter,

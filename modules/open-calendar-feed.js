@@ -10,7 +10,7 @@ window.calendarFeed = async function calendarFeed(method = "GET") {
     const res = await fetch("/api/calendar/feed", { method });
     const body = await res.json().catch(() => ({}));
     return res.ok ? body : { error: body.error || "Couldn't reach the calendar link." };
-  } catch { return { error: "Couldn't reach OpenCase." }; }
+  } catch { return { error: "Couldn't reach SuperSuit." }; }
 };
 
 /** The inside of the window for a link's state */

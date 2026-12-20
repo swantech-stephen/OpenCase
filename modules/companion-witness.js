@@ -1,9 +1,9 @@
 // Witness statement link, a companion app (issue #1137), served at /companion/companion-witness.js for companion.html.
-// One link per witness, made from their statement in OpenCase (People → Statement), with an end date. The page says
+// One link per witness, made from their statement in SuperSuit (People → Statement), with an end date. The page says
 // plainly what this is and who will see it, shows the questions from the statement sheet, and lets the witness
 // answer in their own words (typing, or the keyboard's microphone), add photos, files or a voice recording, then read
 // the declaration made from their answers and sign it on the screen with the date and place. The signed text is
-// fingerprinted (SHA-256) on the phone, so OpenCase can show it arrived unchanged. Answers are kept on the phone as
+// fingerprinted (SHA-256) on the phone, so SuperSuit can show it arrived unchanged. Answers are kept on the phone as
 // they type, and everything waits on the phone with no signal like the other apps.
 // Not imported in modules/index.js.
 (function () {

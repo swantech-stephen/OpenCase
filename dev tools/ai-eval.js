@@ -1,4 +1,4 @@
-// Evaluates OpenCase's AI features against a real model (issue #97). Manual only: it never runs in CI and makes
+// Evaluates SuperSuit's AI features against a real model (issue #97). Manual only: it never runs in CI and makes
 // no AI calls unless you run it.
 //
 //   npm run eval                           LM Studio at http://localhost:1234/v1 with its loaded model
@@ -455,7 +455,7 @@ const AGENT_TASKS = AgentBench.TASKS.map(t => ({
 async function main() {
   const tasks = (AGENT ? AGENT_TASKS : TASKS).filter(t => !only || t.id.startsWith(only) || t.feature.toLowerCase().includes(only.toLowerCase()));
   const label = MOCK ? "mock (expected answers, no model)" : `${provider} · ${settings.model || "default model"}${settings.baseUrl ? ` · ${settings.baseUrl}` : ""}`;
-  console.log(`OpenCase AI eval: ${label}, ${tasks.length} task(s), ${runs} run(s) each\n`);
+  console.log(`SuperSuit AI eval: ${label}, ${tasks.length} task(s), ${runs} run(s) each\n`);
   if (!MOCK && AIProviders.PROVIDERS[provider]?.needsKey && !apiKey) {
     console.error(`${provider} needs a key: set OPENCASE_EVAL_API_KEY.`);
     process.exit(1);
@@ -493,7 +493,7 @@ async function main() {
   if (NO_REPORT) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const report = [
-    `# OpenCase AI eval, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
+    `# SuperSuit AI eval, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
     "",
     `Model: ${label}. Overall: **${score}/${total}** (${Math.round((100 * score) / Math.max(1, total))}%).`,
     "",

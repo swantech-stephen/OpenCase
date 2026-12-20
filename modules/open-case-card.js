@@ -13,6 +13,6 @@ window.sendCaseCardToPhone = async function sendCaseCardToPhone() {
     const phones = (apps.links || []).filter(l => l.app === "card").length;
     return { phones, card: out.config || card };
   } catch (e) {
-    return { error: `Couldn't reach OpenCase's server: ${e.message}` };
+    return { error: `Couldn't reach SuperSuit's server: ${e.message}` };
   }
 };

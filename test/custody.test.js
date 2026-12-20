@@ -35,7 +35,7 @@ test("declarations: kind, hashes and the court's rule", () => {
   const fed = Custody.declaration({ caseInfo: { jurisdiction: "US" } }, ex);
   assert.strictEqual(fed.title, "Certification of Electronic Records");
   const text = fed.paragraphs.join(" ");
-  assert.match(text, /captured by the OpenCase server/);
+  assert.match(text, /captured by the SuperSuit server/);
   assert.match(text, new RegExp(`page.png: SHA-256 ${H}`));
   assert.match(text, /matched the value recorded/);
   assert.match(text, /902\(13\) and 902\(14\)/);

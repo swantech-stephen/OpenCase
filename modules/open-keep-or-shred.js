@@ -19,7 +19,7 @@ window.renderKeepOrShred = function renderKeepOrShred(wrap) {
       <td>${r.older && !held ? `<button type="button" class="btn btn-sm" data-ks-clear="${e(r.id)}" data-ks-through="${e(r.cutoff)}" aria-label="Log ${e(r.label)} as cleared">Log cleared</button>` : ""}</td></tr>`).join("");
   const log = p.cleared.slice().sort((a, b) => b.on.localeCompare(a.on)).map(x => `<li>${e(x.on)}: ${e((KeepOrShred.KINDS.find(k => k.id === x.kind) || {}).label || x.kind)} through ${e(x.through)}, ${e(KeepOrShred.HOWS[x.how].toLowerCase())}${x.note ? ` (${e(x.note)})` : ""} <button type="button" class="btn btn-sm btn-link" data-ks-undo="${e(x.id)}" aria-label="Remove this log entry">Remove</button></li>`).join("");
   wrap.innerHTML = `
-    <p class="field-hint">Choose how many years you keep each kind of record. Blank means keep it. The periods are your choice: check what your tax preparer, lender, insurer, program or state asks of you. OpenCase never deletes anything here; this is a log of what you cleared.</p>
+    <p class="field-hint">Choose how many years you keep each kind of record. Blank means keep it. The periods are your choice: check what your tax preparer, lender, insurer, program or state asks of you. SuperSuit never deletes anything here; this is a log of what you cleared.</p>
     <div class="ks-hold${held ? " on" : ""}">
       <label><input type="checkbox" id="ksHold"${p.hold ? " checked" : ""}> Hold: a lawsuit, claim or dispute is open or expected</label>
       <input class="field-input" id="ksHoldNote" value="${e(p.holdNote)}" placeholder="What it's about (optional)">

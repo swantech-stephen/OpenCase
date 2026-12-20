@@ -7,7 +7,7 @@
   else root.GuidedStart = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const NOTICE = [
-    "OpenCase is software for organizing your own case: your papers, dates, evidence and notes. It is not a law firm or a lawyer, and nothing in it is legal advice.",
+    "SuperSuit is software for organizing your own case: your papers, dates, evidence and notes. It is not a law firm or a lawyer, and nothing in it is legal advice.",
     "It can't tell you what to do in your case or how a court will decide. For advice about your situation, talk to a licensed attorney. Many courts have a self-help center, and legal aid organizations may help at low or no cost."
   ];
 

@@ -33,7 +33,7 @@ window.openPhoneSearch = async function openPhoneSearch() {
   const iphone = sources.iphone || [], android = (sources.android && sources.android.devices) || [];
   const opt = (kind, id, label, detail, disabled) => `<label class="phone-search-source"><input type="radio" name="psSource" value="${kind}:${esc(id)}" ${disabled ? "disabled" : ""}> <strong>${esc(label)}</strong> <span class="muted">${esc(detail)}</span></label>`;
   box.innerHTML = `
-    <p class="muted">OpenCase reads the phone on this computer and changes nothing on it. Subagents then look through its texts and photos for anything about the case, and you tick what to add as evidence.</p>
+    <p class="muted">SuperSuit reads the phone on this computer and changes nothing on it. Subagents then look through its texts and photos for anything about the case, and you tick what to add as evidence.</p>
     <fieldset><legend>iPhone</legend>
       ${iphone.length ? iphone.map(b => opt("iphone", b.id, b.name, `backup of ${b.date ? b.date.slice(0, 10) : "unknown date"}${b.ios ? `, iOS ${b.ios}` : ""}${b.encrypted ? " · encrypted, can't be read" : ""}`, b.encrypted)).join("") : ""}
       <details ${iphone.length ? "" : "open"}><summary>${iphone.length ? "Make a newer backup" : "No iPhone backup on this computer yet"}</summary>
@@ -248,7 +248,7 @@ window.addPhoneSearchPicks = async function addPhoneSearchPicks({ only } = {}) {
   const added = [];
   const where = PhoneTriage.custodyNote(s.source, {});
   const at = new Date().toISOString();
-  const stamp = (ex, extra) => { ex.phoneSource = { at, where: where.replace(/, by OpenCase.*$/, ""), ...extra }; };
+  const stamp = (ex, extra) => { ex.phoneSource = { at, where: where.replace(/, by SuperSuit.*$/, ""), ...extra }; };
   try {
     if (typeof recordUndoPoint === "function") recordUndoPoint("Search a phone");
     for (const x of s.suggestions.filter(x => x.checked && (!only || only.includes(x)))) {

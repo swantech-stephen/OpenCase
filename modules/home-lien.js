@@ -109,7 +109,7 @@
 
   function warnings(caseData, { today = todayIso() } = {}) {
     const t = read(caseData), d = dates(caseData), P = payments(caseData), s = STATES[t.state], out = [];
-    if (!d.known && !t.recordDays) out.push(t.state ? `OpenCase doesn't have ${t.state}'s lien deadlines built in. Look up your state's mechanic's lien statute and enter its numbers (days to record after the last work, days to sue after recording).` : "Enter your state to work out the lien deadlines.");
+    if (!d.known && !t.recordDays) out.push(t.state ? `SuperSuit doesn't have ${t.state}'s lien deadlines built in. Look up your state's mechanic's lien statute and enter its numbers (days to record after the last work, days to sue after recording).` : "Enter your state to work out the lien deadlines.");
     if (s && s.note) out.push(`${t.state}: ${s.note} (${s.cite})`);
     if (d.recordBy && t.recordedOn && t.recordedOn > d.recordBy) out.push(`The lien was recorded ${t.recordedOn}, after the last day to record (${d.recordBy}) from the last work date you entered. A late lien can be challenged; check the last-work date they claim.`);
     if (d.enforceBy) {

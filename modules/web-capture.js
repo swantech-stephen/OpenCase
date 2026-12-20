@@ -85,7 +85,7 @@
   const headerBlock = (first, headers) => enc([first, ...Object.entries(headers || {}).map(([k, v]) => `${k}: ${v}`)].join("\r\n") + "\r\n\r\n");
 
   /** A WARC file: warcinfo, then the request and response for each hop (redirects included). Returns bytes. */
-  function buildWarc({ at, hops, software = "OpenCase" }) {
+  function buildWarc({ at, hops, software = "SuperSuit" }) {
     const date = new Date(at).toISOString().replace(/\.\d+Z$/, "Z");
     const parts = [record("warcinfo", "", date, enc(`software: ${software}\r\nformat: WARC File Format 1.1\r\n`), { "Content-Type": "application/warc-fields" })];
     for (const h of hops) {
@@ -100,7 +100,7 @@
   /** The capture record as readable text, saved with the capture */
   function manifest(c) {
     const lines = [
-      "OpenCase web capture",
+      "SuperSuit web capture",
       `Requested address: ${c.url}`,
       `Final address: ${c.finalUrl}`,
       `Captured (server time, UTC): ${c.at}`,
@@ -125,7 +125,7 @@
     return `Web capture ${host} ${String(c.at).slice(0, 19).replace(/[:T]/g, "-")}.${ext}`;
   };
 
-  /** A bookmarklet that opens the capture dialog in OpenCase for the page you're on */
+  /** A bookmarklet that opens the capture dialog in SuperSuit for the page you're on */
   const bookmarklet = base => `javascript:(function(){window.open(${JSON.stringify(String(base).replace(/\/+$/, "") + "/#capture=")}+encodeURIComponent(location.href),"_blank")})()`;
 
   return { checkUrl, isPrivateAddress, buildWarc, manifest, fileName, bookmarklet };

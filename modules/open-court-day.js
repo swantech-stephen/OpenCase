@@ -80,7 +80,7 @@ window.sendCourtDayToPhone = async function sendCourtDayToPhone(key, { onProgres
     saveCaseState();
     return { pages: p.exhibits.reduce((n, e) => n + e.pages.length, 0), exhibits: p.exhibits.length, phones, outline: p.outline.length };
   } catch {
-    return { error: "OpenCase couldn't reach its server. Try again." };
+    return { error: "SuperSuit couldn't reach its server. Try again." };
   }
 };
 

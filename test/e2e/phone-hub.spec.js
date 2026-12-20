@@ -33,7 +33,7 @@ test("Phone apps home: one link, a menu, and an app added after install", async 
   await phone.locator(".cp-home").click();
   await expect(phone.locator(".hub-app")).toHaveCount(2);
 
-  // Turn on Mileage and take off Quick log in OpenCase; the home shows it the next time it opens
+  // Turn on Mileage and take off Quick log in SuperSuit; the home shows it the next time it opens
   await hub.locator(".pa-hub-edit").click();
   await hub.locator('input[name="paHubEdit"][value="mileage"]').check();
   await hub.locator('input[name="paHubEdit"][value="quicklog"]').uncheck();

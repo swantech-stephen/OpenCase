@@ -40,7 +40,7 @@
     // A proposed order in the text, or its own draft in Drafts (#479)
     const orderDraft = (Array.isArray(caseData.drafts) ? caseData.drafts : []).some(d => d && str(d.title).replace(/\s*\(\d+\)$/, "") === `Proposed Order on ${str(title).replace(/\s*\(\d+\)$/, "")}`);
     const hasOrder = /proposed order/i.test(t) || orderDraft;
-    // Working notes OpenCase puts in a draft (tables' page-number note, facts left out) come out before filing
+    // Working notes SuperSuit puts in a draft (tables' page-number note, facts left out) come out before filing
     const notes = (t.match(/delete this note before filing|and delete this note\./gi) || []).length;
     if (notes) list.push({ id: "notes", ok: false, label: "Working notes removed", detail: `${notes} note${notes === 1 ? "" : "s"} in the draft say${notes === 1 ? "s" : ""} to delete before filing (they don't print, but remove them from the file).` });
     // Record cites (#605): checked, and nothing left that the page doesn't support
@@ -87,7 +87,7 @@
     const s15 = x => u32(Math.round(x * 65536) >>> 0);
     const xyz = (x, y, z) => [...enc("XYZ "), 0, 0, 0, 0, ...s15(x), ...s15(y), ...s15(z)];
     const curv = [...enc("curv"), 0, 0, 0, 0, ...u32(1), 0x02, 0x33, 0, 0];
-    const descText = "sRGB (OpenCase)";
+    const descText = "sRGB (SuperSuit)";
     const desc = [...enc("desc"), 0, 0, 0, 0, ...u32(descText.length + 1), ...enc(descText), 0, ...u32(0), ...u32(0), 0, 0, 0, ...new Array(67).fill(0)];
     const cprtText = "No copyright, use freely";
     const cprt = [...enc("text"), 0, 0, 0, 0, ...enc(cprtText), 0];
@@ -113,7 +113,7 @@
 
   const xmlEsc = s => str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   /** XMP metadata naming the file PDF/A-2b */
-  function xmp({ title = "", now = new Date(), producer = "OpenCase" } = {}) {
+  function xmp({ title = "", now = new Date(), producer = "SuperSuit" } = {}) {
     const when = now.toISOString().replace(/\.\d{3}Z$/, "Z");
     return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

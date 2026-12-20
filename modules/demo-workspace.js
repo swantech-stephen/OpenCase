@@ -31,7 +31,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     if (window.STATIC_DEMO) {
       // GitHub Pages: there is no server to sign up on, so point at the project to run your own copy
       signUp.href = "https://github.com/swantech-stephen/OpenCase#readme";
-      signUp.textContent = "Get OpenCase (free)";
+      signUp.textContent = "Get SuperSuit (free)";
       signUp.target = "_blank";
       signUp.rel = "noopener";
       actions.append(signUp);

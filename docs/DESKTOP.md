@@ -1,19 +1,19 @@
-# OpenCase desktop app
+# SuperSuit desktop app
 
-One install that runs everything on your own computer: the OpenCase server, the app in its own window, and a
+One install that runs everything on your own computer: the SuperSuit server, the app in its own window, and a
 local AI model. Nothing is sent anywhere unless you choose a cloud AI provider in AI settings.
 
 ## First run
 
-The first time it opens, OpenCase asks how to run the AI:
+The first time it opens, SuperSuit asks how to run the AI:
 
 - **Download a starter model** (a few GB, once). It runs with the bundled llama.cpp server.
 - **Use a model I already have**: pick a `.gguf` file.
-- **Use LM Studio**: if LM Studio is already running its server on port 1234, OpenCase uses it and skips this
+- **Use LM Studio**: if LM Studio is already running its server on port 1234, SuperSuit uses it and skips this
   step.
 
 You can change this later under **File → AI model…**. **File → Open data folder** shows where your cases are kept
-(the app-data folder for OpenCase on your system). Back them up like any other files.
+(the app-data folder for SuperSuit on your system). Back them up like any other files.
 
 ## Download
 
@@ -22,7 +22,7 @@ Get the installer for your system from the [latest release](https://github.com/s
 
 ## Updates
 
-Once a day, OpenCase checks GitHub Releases for a newer version. If there is one, it shows the release notes and
+Once a day, SuperSuit checks GitHub Releases for a newer version. If there is one, it shows the release notes and
 asks: **Download and install**, **Later** or **Skip this version**. Nothing downloads until you choose, and it asks
 again before restarting. Your cases stay where they are. **File → Check for updates…** checks now; untick
 **File → Check for updates automatically** to stop the daily check. On macOS, updates install only on a signed

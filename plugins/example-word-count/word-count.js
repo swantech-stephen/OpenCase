@@ -1,5 +1,5 @@
 // Example plugin (see docs/PLUGINS.md). It adds one read-only agent tool and one document template through
-// OpenCasePlugins, the same way a built-in feature registers them, so OpenCase can list and turn them off.
+// OpenCasePlugins, the same way a built-in feature registers them, so SuperSuit can list and turn them off.
 (function () {
   const words = text => (String(text || "").match(/[A-Za-z0-9][A-Za-z0-9'’-]*/g) || []).length;
 

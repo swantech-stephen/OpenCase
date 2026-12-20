@@ -156,15 +156,15 @@ window.openPlugins = async function openPlugins() {
   const draw = async () => {
     try { data = await plApi("GET", "/api/plugins"); } catch (err) { wrap.innerHTML = `<p class="pl-error">${plEsc(err.message)}</p>`; return; }
     wrap.innerHTML = `
-      <p class="field-hint">Plugins add agent tools, jurisdictions and document templates made by others. They run inside OpenCase with the same access as its own features, so only turn on plugins from people you trust. Turning one off keeps anything it added to your case.</p>
+      <p class="field-hint">Plugins add agent tools, jurisdictions and document templates made by others. They run inside SuperSuit with the same access as its own features, so only turn on plugins from people you trust. Turning one off keeps anything it added to your case.</p>
       <div class="pl-list">${data.plugins.length ? data.plugins.map(p => plCardHtml(p, data.canManage)).join("") : `<p>No plugins are installed.</p>`}</div>
-      ${changed ? `<p class="pl-reload">Reload OpenCase to finish the change. <button type="button" class="btn btn-small btn-primary" data-pl="reload">Reload now</button></p>` : ""}
+      ${changed ? `<p class="pl-reload">Reload SuperSuit to finish the change. <button type="button" class="btn btn-small btn-primary" data-pl="reload">Reload now</button></p>` : ""}
       ${data.canManage ? `<section class="pl-install"><h3>Install a plugin</h3>
         <p class="field-hint">A new plugin starts turned off. Plugins live in ${plEsc(data.folder)}.</p>
         <div class="pl-row"><button type="button" class="btn" data-pl="pick-folder">From a folder…</button>
         <input type="file" id="plFolderInput" hidden webkitdirectory multiple></div>
         <div class="pl-row"><input type="url" class="pl-url" placeholder="https://…/plugin.json" aria-label="Web address of the plugin.json"><button type="button" class="btn" data-pl="install-url">Install from the web</button></div>
-      </section>` : `<p class="field-hint">Installing and turning plugins on or off is done on the computer OpenCase runs on, or by an admin.</p>`}
+      </section>` : `<p class="field-hint">Installing and turning plugins on or off is done on the computer SuperSuit runs on, or by an admin.</p>`}
       <p class="pl-status" role="status" aria-live="polite"></p>`;
     wrap.querySelector("#plFolderInput")?.addEventListener("change", async e => {
       if (!e.target.files?.length) return;

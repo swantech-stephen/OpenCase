@@ -1,4 +1,4 @@
-// Watch a web page (issue #363): pages the person names are checked on a schedule while OpenCase is open. Each check
+// Watch a web page (issue #363): pages the person names are checked on a schedule while SuperSuit is open. Each check
 // is recorded like a web capture (time, final address, the site's IP, HTTP status, SHA-256 of what the site sent),
 // and a new version is kept only when the page's visible text changed, with what changed (doc-compare.js). A page
 // that answers "not found" or "gone" is marked as taken down, with its last copy kept. Pure logic shared with the
@@ -112,7 +112,7 @@
       `Web page: ${v.finalUrl || w.url}${v.title ? `\nTitle: ${v.title}` : ""}`,
       `First seen like this: ${v.at.replace("T", " ").slice(0, 19)} UTC${v.seen && v.seen !== v.at ? `\nLast seen like this: ${v.seen.replace("T", " ").slice(0, 19)} UTC` : ""}`,
       `HTTP ${v.status || "?"} from server IP ${v.ip || "unknown"}\nSHA-256 of the page as sent: ${v.sha256 || "not recorded"}`,
-      `Version ${i + 1} of ${w.versions.length} recorded by OpenCase's page watch${w.gone ? `; the page was gone (HTTP ${w.gone.status}) when checked on ${w.gone.at.replace("T", " ").slice(0, 19)} UTC` : ""}.`,
+      `Version ${i + 1} of ${w.versions.length} recorded by SuperSuit's page watch${w.gone ? `; the page was gone (HTTP ${w.gone.status}) when checked on ${w.gone.at.replace("T", " ").slice(0, 19)} UTC` : ""}.`,
       "", v.text
     ].join("\n");
   }

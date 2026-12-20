@@ -1,6 +1,6 @@
 // Home inventory, a companion app (#1191), served at /companion/companion-inventory.js for companion.html. Walk the
 // home with the phone: pick a room, photograph each item (and its serial label or the receipt), and note what it is,
-// when it was bought and what it cost. Each item is sent on its own; accepting it in OpenCase adds it to Home
+// when it was bought and what it cost. Each item is sent on its own; accepting it in SuperSuit adds it to Home
 // inventory with its photos as evidence. The rooms come with the app's settings (the ones Home inventory already
 // uses); rooms added here and the items sent from this phone are kept here, so the totals by room work with no
 // signal. Not imported in modules/index.js.
@@ -13,7 +13,7 @@
   const USUAL = ["Living room", "Kitchen", "Bedroom", "Bathroom", "Garage", "Office", "Basement", "Outdoors"];
   const SHOTS = { item: "Photo of the item", label: "Serial or model label", receipt: "Receipt" };
   const money = c => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  let caseRooms = read("case-rooms", []);   // from OpenCase
+  let caseRooms = read("case-rooms", []);   // from SuperSuit
   let myRooms = read("rooms", []);          // added on this phone
   let sent = read("sent", []);              // [{ room, what, cents, qty }] sent from this phone
   let room = read("room", "");

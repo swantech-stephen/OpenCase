@@ -1,6 +1,6 @@
 // Farm log, a companion app (#1181), served at /companion/companion-farmlog.js for companion.html. Made in the field:
 // one tap for the kind of entry (spray, plant, fertilize, harvest, an animal treatment, damage, other), then the field
-// or the animals, the product and amounts where they apply, a photo and a note. In OpenCase, accepting it adds to
+// or the animals, the product and amounts where they apply, a photo and a note. In SuperSuit, accepting it adds to
 // Fields and animals, and a spray to Pesticide records too. The farm's fields, animals and products come with the
 // app's settings and are kept on the phone for no signal. It keeps the record; it doesn't say what a rule requires.
 // Not imported in modules/index.js.
@@ -48,7 +48,7 @@
       <label class="phone-upload-button">Take a photo<input type="file" id="fmShot" accept="image/*" capture="environment" hidden></label>
       <p id="fmCount" class="phone-upload-note" hidden></p>
       <p id="fmError" class="phone-upload-note" role="alert" hidden></p>
-      <button type="button" id="fmSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>
+      <button type="button" id="fmSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>
     </div>
     <p class="phone-upload-note">Works with no signal: it saves here and sends when you're back. It keeps your record; check your labels and rules for what they require.</p>`;
   const $ = id => document.getElementById(id);
@@ -147,7 +147,7 @@
     $("fmSave").disabled = false;
   });
 
-  // The farm's fields, animals and products, set in OpenCase, kept for when there's no signal
+  // The farm's fields, animals and products, set in SuperSuit, kept for when there's no signal
   fetch(`/api/a/${Companion.token}/ping`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(out => {
     if (!out || !out.config || !Array.isArray(out.config.fields)) return;
     farm = { fields: out.config.fields, animals: out.config.animals || [], products: out.config.products || [] };

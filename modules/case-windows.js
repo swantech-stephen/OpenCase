@@ -89,7 +89,7 @@ window.startCaseWindow = function startCaseWindow() {
   caseWindowsChannel();
   if (!CASE_WINDOW || !CASE_WINDOWS[CASE_WINDOW]) return;
   document.body.classList.add("popout-window");
-  document.title = `${CASE_WINDOWS[CASE_WINDOW].title} · OpenCase`;
+  document.title = `${CASE_WINDOWS[CASE_WINDOW].title} · SuperSuit`;
   CASE_WINDOWS[CASE_WINDOW].open();
 };
 
