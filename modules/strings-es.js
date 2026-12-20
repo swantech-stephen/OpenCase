@@ -96,6 +96,8 @@
     "Your records": "Sus registros",
     "Tax-time packet": "Paquete para impuestos",
     "The year's records a tax preparer asks for, in one zip": "Los registros del año que pide quien prepara los impuestos, en un zip",
+    "Tax forms received": "Formularios de impuestos recibidos",
+    "Read W-2s, 1099s and 1098s into their boxes, checked against the page": "Leer los W-2, 1099 y 1098 casilla por casilla, comprobados con la página",
     "Still to fill in": "Falta completar",
     "Cover page to draft": "Portada a borrador",
     "Download files (.zip)": "Descargar archivos (.zip)",
