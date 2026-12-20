@@ -15,6 +15,17 @@ window.addCareVisit = function addCareVisit(fields, { source = "you" } = {}) {
   return { visit: r.visit, calendar };
 };
 
+/** Drafts a letter asking a provider for the itemized bill for a visit with no bill yet: { title } or { error } */
+window.draftCareBillRequest = function draftCareBillRequest(visitId) {
+  const v = CareVisits.find(caseData, visitId);
+  if (!v) return { error: `No visit ${visitId}.` };
+  const ctx = getDocumentContext(), title = `Itemized bill request: ${v.provider}`;
+  createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">${MedicalBills.itemizedRequestHtml({ provider: v.provider, serviceOn: v.on }, { me: ctx.activeParty || "" })}</div>`);
+  v.billAskedOn = new Date().toISOString().slice(0, 10);
+  saveCaseState();
+  return { title };
+};
+
 window.openCareVisits = function openCareVisits() {
   const wrap = document.createElement("div");
   wrap.className = "cv";
@@ -28,7 +39,7 @@ window.openCareVisits = function openCareVisits() {
     wrap.innerHTML = `<p class="field-hint">Every visit, what was done and what comes next, next to the bills. Log a visit here, or right after the appointment with the <strong>Care visits</strong> phone app (Phone apps).</p>
       ${s.visits ? `<p class="cv-sum"><b>${s.visits}</b> visit${s.visits === 1 ? "" : "s"} with ${s.providers} provider${s.providers === 1 ? "" : "s"}, ${cvEsc(s.first)} to ${cvEsc(s.last)}${s.paid ? ` · paid ${cvEsc(CareVisits.money(s.paid))}` : ""}${s.miles ? ` · ${s.miles} miles` : ""}</p>` : ""}
       ${m.noBill.length || m.billNoVisit.length || m.eobNoBill.length ? `<div class="cv-gaps"><h4>To look into</h4><ul>
-        ${m.noBill.map(r => `<li>${cvEsc(r.visit.on)} · ${cvEsc(r.visit.provider)}: no bill yet after ${r.age} days. Ask the provider for the itemized bill.</li>`).join("")}
+        ${m.noBill.map(r => `<li>${cvEsc(r.visit.on)} · ${cvEsc(r.visit.provider)}: no bill yet after ${r.age} days.${r.visit.billAskedOn ? ` Asked for it ${cvEsc(r.visit.billAskedOn)}.` : ""} <button type="button" class="btn btn-small" data-cv-ask="${cvEsc(r.visit.id)}">Draft a letter asking for it</button></li>`).join("")}
         ${m.billNoVisit.map(b => `<li>A bill from ${cvEsc(b.provider)}${b.serviceOn ? ` (${cvEsc(b.serviceOn)})` : ""} with no visit logged. Log the visit, or check the bill is yours.</li>`).join("")}
         ${m.eobNoBill.map(r => `<li>An explanation of benefits from ${cvEsc(r.provider || "a provider")} with no bill in Medical bills.</li>`).join("")}
       </ul></div>` : ""}
@@ -57,6 +68,12 @@ window.openCareVisits = function openCareVisits() {
     if (b.hasAttribute("data-cv-add")) { ui.adding = true; draw(); wrap.querySelector('[name="on"]').value = new Date().toISOString().slice(0, 10); return; }
     if (b.hasAttribute("data-cv-cancel")) { ui.adding = false; return draw(); }
     if (b.hasAttribute("data-cv-bills")) return openMedicalBills();
+    if (b.dataset.cvAsk) {
+      const r = draftCareBillRequest(b.dataset.cvAsk);
+      if (r.error) return notify(r.error, "error");
+      notify(`Drafted "${r.title}" in Drafts.`, "success");
+      return draw();
+    }
     if (b.dataset.cvRemove) {
       if (!(await confirmDialog({ title: "Remove this visit?", message: "It's taken off the record of care. Its photos stay in the exhibits.", confirmLabel: "Remove" }))) return;
       CareVisits.remove(caseData, b.dataset.cvRemove); saveCaseState(); return draw();

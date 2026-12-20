@@ -73,4 +73,7 @@ test("Care visits: two visits from the phone, the timeline, the calendar and the
   await expect(cv.locator(".cv-table tbody tr")).toHaveCount(2);
   await expect(cv.locator(".cv-table tbody tr", { hasText: "Valley" })).toContainText("Billed");
   if (process.env.SHOT2) await cv.screenshot({ path: process.env.SHOT2 });
+  await cv.getByRole("button", { name: "Draft a letter asking for it" }).click();
+  await expect(cv.locator(".cv-gaps")).toContainText("Asked for it");
+  expect(await page.evaluate(() => (caseData.drafts || []).map(d => d.title).filter(t => /Itemized bill request/.test(t)))).toEqual(["Itemized bill request: Dr. Ana Ruiz"]);
 });
