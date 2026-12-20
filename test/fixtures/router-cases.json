@@ -6,6 +6,7 @@
   {"text": "which of my old records can i shred now", "tools": ["keep_or_shred"]},
   {"text": "set how many years i keep my receipts and log what i shredded", "tools": ["keep_or_shred"]},
   {"text": "get my records together for my tax preparer for 2026", "tools": ["tax_packet"]},
+  {"text": "read my W-2 and the 1099s I uploaded and total them for 2025", "tools": ["tax_forms"]},
   {"text": "year end taxes: total my mileage, payroll and expenses for the accountant", "tools": ["tax_packet"]},
   {"text": "make an emergency binder for my wife in case something happens to me", "tools": ["emergency_binder"]},
   {"text": "print an if something happens to me packet with my insurance and papers", "tools": ["emergency_binder"]},
