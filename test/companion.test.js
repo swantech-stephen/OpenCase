@@ -181,3 +181,23 @@ test("Quick log: its buttons are cleaned and kept per phone, and a tap reads as 
     assert.strictEqual((await j("/api/companion/config/quicklog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 403);
   } finally { s.close(); }
 });
+
+test("Recorder: the phone's SHA-256 matches Node's, the notice follows the case's state, recordings only", () => {
+  for (const n of [0, 1, 55, 56, 63, 64, 65, 127, 128, 1000, 70001]) {
+    const b = crypto.randomBytes(n);
+    assert.strictEqual(CompanionApps.sha256Hex(b), crypto.createHash("sha256").update(b).digest("hex"), `length ${n}`);
+  }
+  assert.strictEqual(CompanionApps.sha256Hex(new Uint8Array(Buffer.from("abc")).buffer), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.match(CompanionApps.recordingNotice("GA").rule, /^In Georgia, .*one-party consent/);
+  assert.match(CompanionApps.recordingNotice("ca").rule, /^In California, .*consent of everyone/);
+  assert.match(CompanionApps.recordingNotice("OR").rule, /in-person conversations/);
+  assert.strictEqual(CompanionApps.recordingNotice("US").rule, "");
+  for (const st of ["GA", "CA", "US", ""]) assert.match(CompanionApps.recordingNotice(st).text, /not advice about your situation/);
+  assert.strictEqual(Object.keys(CompanionApps.STATES).length, 51);
+  assert.deepStrictEqual(CompanionApps.cleanConfig("recorder", { state: "ga" }), { state: "GA" });
+  assert.deepStrictEqual(CompanionApps.cleanConfig("recorder", { state: "US" }), { state: "" });
+  for (const t of ["audio/mp4", "audio/webm", "video/quicktime", "audio/amr"]) assert.ok(CompanionApps.checkFile("recorder", t, 10).ok, t);
+  assert.match(CompanionApps.checkFile("recorder", "image/jpeg", 10).error, /can't send/);
+  assert.match(CompanionApps.cleanItem("recorder", { kind: "recording", title: "x", files: [1, 2] }).error, /At most 1/);
+  assert.deepStrictEqual(CompanionApps.cleanItem("recorder", { kind: "recording", title: "x", files: [1], meta: { sha256: "ab", media: "audio", seconds: 12 } }).item.meta, { sha256: "ab", media: "audio", seconds: 12 });
+});
