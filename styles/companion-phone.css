@@ -52,3 +52,15 @@
 .ql-button small { font-size: 0.8rem; font-weight: 500; opacity: 0.9; }
 .ql-extra { margin: 0 0 10px; }
 .ql-extra summary { font-weight: 600; padding: 8px 0; cursor: pointer; }
+/* Recorder (companion-recorder.js) */
+.rc-notice { padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); margin-bottom: 12px; }
+.rc-notice h2 { margin-top: 0; }
+.rc-rule { font-weight: 600; }
+.rc-live { display: flex; flex-direction: column; gap: 10px; align-items: stretch; font-weight: 700; color: var(--danger); margin-bottom: 12px; }
+.rc-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: rc-blink 1s infinite; }
+@keyframes rc-blink { 50% { opacity: 0.3; } }
+.rc-live video { width: 100%; border-radius: var(--radius); background: #000; }
+.rc-pick { display: block; margin: 10px 0; }
+.rc-print { font-size: 0.8rem; overflow-wrap: anywhere; color: var(--text-muted); }
+.rc-live[hidden], .rc-live video[hidden] { display: none; }
+.companion-phone .btn-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }

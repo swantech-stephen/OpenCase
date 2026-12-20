@@ -24,6 +24,12 @@
       id: "quicklog", name: "Quick log", icon: "◉", config: true,
       blurb: "One tap records something that keeps happening (a missed exchange, no heat, noise) with the time; each goes to the incident journal.",
       kinds: ["log"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 4, meta: ["button"]
+    },
+    {
+      id: "recorder", name: "Recorder", icon: "●", config: true,
+      blurb: "Record audio or video of something as it happens; the phone fingerprints the file when you stop, so it can be shown unchanged.",
+      kinds: ["recording"], maxFiles: 1, meta: ["sha256", "media", "seconds"],
+      types: /^(audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
     }
   ];
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
@@ -87,6 +93,7 @@
    */
   function cleanConfig(appId, cfg) {
     const c = cfg && typeof cfg === "object" ? cfg : {};
+    if (appId === "recorder") { const st = String(c.state || "").toUpperCase(); return { state: STATES[st] ? st : "" }; }
     if (appId !== "quicklog") return {};
     const seen = new Set();
     const buttons = (Array.isArray(c.buttons) ? c.buttons : []).map(b => clip(typeof b === "string" ? b : b && b.label, 60))
@@ -94,6 +101,68 @@
     return { buttons: buttons.length ? buttons : QUICKLOG_DEFAULT.slice() };
   }
   const QUICKLOG_DEFAULT = ["It happened again"];
+
+  // Recording other people: the states whose laws are generally read to need everyone's consent for some private
+  // recordings, with the main limits; the rest generally allow a participant to record (one-party consent).
+  // Information for the Recorder's notice, not a statement of the law for anyone's situation.
+  const STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "the District of Columbia",
+    FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland",
+    MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
+    NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island",
+    SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+  const ALL_PARTY = { CA: "", FL: "", IL: "", MD: "", MA: "", MT: "", NH: "", PA: "", WA: "",
+    CT: " for phone calls (in-person conversations follow a one-party rule)", NV: " for phone calls (courts have applied a one-party rule in person)",
+    OR: " for in-person conversations (phone calls follow a one-party rule)", MI: " (courts have read it differently when the person recording takes part)",
+    DE: " (its laws point both ways)" };
+
+  /** What the Recorder shows before first use for the case's state (two-letter code), as plain information */
+  function recordingNotice(state) {
+    const st = String(state || "").toUpperCase(), name = STATES[st];
+    const general = "Laws on recording other people differ by state, and also by place (a home, a bathroom), by whether it's audio or video, and under federal law. " +
+      "This is general information, not advice about your situation: check the current law where you are before you record someone.";
+    if (!name) return { state: "", rule: "", text: general };
+    const rule = st in ALL_PARTY
+      ? `In ${name}, the law is generally read to need the consent of everyone in a private conversation to record it${ALL_PARTY[st]}.`
+      : `In ${name}, the law generally lets a person who is part of a conversation record it (one-party consent).`;
+    return { state: st, rule, text: `${rule} ${general}` };
+  }
+
+  // SHA-256 in plain JavaScript: the phone page fingerprints a recording where the browser's own crypto isn't
+  // available (it needs https). Checked against Node's crypto in the tests.
+  const K256 = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d,
+    0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  /** Hex SHA-256 of bytes (Uint8Array or ArrayBuffer) */
+  function sha256Hex(input) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const n = bytes.length, total = Math.ceil((n + 9) / 64) * 64;
+    const h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    const w = new Uint32Array(64), tail = new Uint8Array(total - Math.floor(n / 64) * 64);
+    tail.set(bytes.subarray(Math.floor(n / 64) * 64));
+    tail[n % 64] = 0x80;
+    const bits = n * 8, view = new DataView(tail.buffer);
+    view.setUint32(tail.length - 8, Math.floor(bits / 0x100000000)); view.setUint32(tail.length - 4, bits >>> 0);
+    const block = (buf, off) => {
+      for (let i = 0; i < 16; i++) w[i] = (buf[off + i * 4] << 24) | (buf[off + i * 4 + 1] << 16) | (buf[off + i * 4 + 2] << 8) | buf[off + i * 4 + 3];
+      for (let i = 16; i < 64; i++) {
+        const a = w[i - 15], b = w[i - 2];
+        w[i] = (((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3)) + w[i - 16] + (((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10)) + w[i - 7];
+      }
+      let [A, B, C, D, E, F, G, H] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (H + (((E >>> 6) | (E << 26)) ^ ((E >>> 11) | (E << 21)) ^ ((E >>> 25) | (E << 7))) + ((E & F) ^ (~E & G)) + K256[i] + w[i]) >>> 0;
+        const t2 = ((((A >>> 2) | (A << 30)) ^ ((A >>> 13) | (A << 19)) ^ ((A >>> 22) | (A << 10))) + ((A & B) ^ (A & C) ^ (B & C))) >>> 0;
+        H = G; G = F; F = E; E = (D + t1) >>> 0; D = C; C = B; B = A; A = (t1 + t2) >>> 0;
+      }
+      h[0] += A; h[1] += B; h[2] += C; h[3] += D; h[4] += E; h[5] += F; h[6] += G; h[7] += H;
+    };
+    const full = Math.floor(n / 64);
+    for (let b = 0; b < full; b++) block(bytes, b * 64);
+    for (let off = 0; off < tail.length; off += 64) block(tail, off);
+    return Array.from(h, x => x.toString(16).padStart(8, "0")).join("");
+  }
 
   /** Today's date on this device's clock, YYYY-MM-DD (the phone pages can't load the workspace's date helpers) */
   const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -164,5 +233,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, sharedParts, cleanConfig, logLine, localDay, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

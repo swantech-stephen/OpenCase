@@ -104,13 +104,27 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   for (const ex of made) {
     ex.userDescription = [ex.userDescription, item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
     ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
+    // A recording fingerprinted on the phone when it stopped: whether the file that arrived is the same one
+    if (item.meta && item.meta.sha256) Object.assign(ex.companionSource, { phoneSha256: item.meta.sha256, matches: fileRows.length === 1 && fileRows[0].sha256 === item.meta.sha256 });
   }
+  if (item.kind === "recording") made.forEach(companionTranscribe);
   await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
   companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
   updateCompanionBadge(companionInboxCache.items.length);
   saveCaseState();
   renderAll?.();
   return { added: made.length + (journalOut ? 1 : 0), names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...made.map(x => x.name)] };
+};
+
+/** Starts a transcript of a recording that came from a phone, when the transcription service is running (in the background) */
+window.companionTranscribe = async function companionTranscribe(ex) {
+  const page = ex && ex.pages && ex.pages[0];
+  if (!page || !(await transcribeStatus()).available) return;
+  try {
+    await transcribeRecording(page);
+    notify(`Transcribed ${ex.id}: ${page.transcript.segments.length} lines.`, "success");
+    renderAll?.();
+  } catch (err) { notify(`${ex.id} wasn't transcribed: ${err.message}`, "info"); }
 };
 
 /** Quick log's buttons for this case (what the phones show) */

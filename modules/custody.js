@@ -50,8 +50,9 @@
     }
     if (ex && ex.companionSource) {
       const cs = ex.companionSource;
-      push(cs.at, `Sent from the ${cs.appName || cs.app} app on a phone`, [cs.savedAt ? `saved on the phone ${String(cs.savedAt).replace("T", " ")}` : "", cs.where ? `at ${cs.where}` : "", `${(cs.files || []).length} photo${(cs.files || []).length === 1 ? "" : "s"}`].filter(Boolean).join(" · "));
-      (cs.files || []).forEach(f => push(cs.at, "Photo as received from the phone", f.name, f.sha256));
+      push(cs.at, `Sent from the ${cs.appName || cs.app} app on a phone`, [cs.savedAt ? `saved on the phone ${String(cs.savedAt).replace("T", " ")}` : "", cs.where ? `at ${cs.where}` : "", `${(cs.files || []).length} file${(cs.files || []).length === 1 ? "" : "s"}`].filter(Boolean).join(" · "));
+      if (cs.phoneSha256) push(cs.savedAt || cs.at, "Fingerprinted on the phone when the recording stopped", cs.matches ? "the file received matches it" : "the file received does NOT match it", cs.phoneSha256);
+      (cs.files || []).forEach(f => push(cs.at, "File as received from the phone", f.name, f.sha256));
     }
     if (ex && ex.recordsRequest) {
       const rr = ex.recordsRequest;
