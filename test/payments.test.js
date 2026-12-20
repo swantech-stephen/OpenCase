@@ -103,3 +103,42 @@ test("flags: a receipt with no payment, and a month with no statement activity",
   assert.match(f, /No statement transactions for 2026-02\./);
   assert.doesNotMatch(f, /double payment/, "the same rent two months apart isn't a double payment");
 });
+
+test("review: lines already in the trail, possible duplicates from elsewhere, and new ones", () => {
+  const c = {};
+  P.add(c, [{ date: "2026-01-10", description: "Rent", amount: 90000, kind: "payment", cite: "Exhibit 1, Pg 1", source: "statement" }]);
+  const r = P.review(c, [
+    { date: "2026-01-10", description: "Rent", amount: 90000, kind: "payment", cite: "Exhibit 1, Pg 1" },
+    { date: "2026-01-10", description: "RENT ONLINE", amount: 90000, kind: "payment", cite: "Exhibit 4, Pg 2" },
+    { date: "2026-01-11", description: "Water", amount: 8215, kind: "payment", cite: "Exhibit 4, Pg 2" }
+  ]);
+  assert.deepEqual(r.map(l => l.status), ["have", "maybe", "new"]);
+});
+
+test("filter: words, dates and direction", () => {
+  const lines = [
+    { date: "2026-01-02", description: "Landlord rent", amount: 90000, kind: "payment" },
+    { date: "2026-02-03", description: "Paycheck", amount: 150000, kind: "deposit" },
+    { date: "2026-03-04", description: "Rent late fee", amount: 5000, kind: "payment" }
+  ];
+  assert.deepEqual(P.filter(lines, { q: "rent" }).map(l => l.date), ["2026-01-02", "2026-03-04"]);
+  assert.deepEqual(P.filter(lines, { from: "2026-02-01", to: "2026-02-28" }).map(l => l.description), ["Paycheck"]);
+  assert.deepEqual(P.filter(lines, { dir: "in" }).map(l => l.description), ["Paycheck"]);
+  assert.equal(P.filter(lines, { dir: "out", q: "LATE" }).length, 1);
+});
+
+test("fromModel: dates without a year take the statement's, balances and bad rows are left out", () => {
+  const r = P.fromModel({ transactions: [
+    { date: "03/04", description: "ACME HARDWARE", amount: 45.1, direction: "out" },
+    { date: "03/05/2026", description: "Deposit  payroll", amount: "1,200.00", direction: "in" },
+    { date: "03/31", description: "Ending balance", amount: 999, direction: "in" },
+    { date: "", description: "no date", amount: 1, direction: "out" },
+    null
+  ] }, { cite: "Exhibit 7, Pg 1", year: "2026" });
+  assert.deepEqual(r.map(l => [l.date, l.description, l.amount, l.kind, l.cite]), [
+    ["2026-03-04", "ACME HARDWARE", 4510, "payment", "Exhibit 7, Pg 1"],
+    ["2026-03-05", "Deposit payroll", 120000, "deposit", "Exhibit 7, Pg 1"]
+  ]);
+  assert.deepEqual(P.fromModel("nonsense"), []);
+  assert.ok(P.STATEMENT_SCHEMA.json_schema && P.statementMessages("x")[1].content.includes("x"));
+});

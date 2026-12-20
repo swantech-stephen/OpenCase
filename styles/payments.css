@@ -25,3 +25,9 @@
 .payments .pay-year-table .num { text-align: right; white-space: nowrap; }
 .payments .pay-unsorted td { color: var(--warning); }
 .payments .pay-year .field-hint { margin: 0; }
+/* Found lines to check before adding, and the filter row (#1188) */
+.payments .pay-found { border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; background: var(--surface); }
+.payments .pay-found h3 { margin: 0 0 6px; font-size: 1rem; }
+.payments .pay-table tr.pay-maybe td { background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent); }
+.payments .pay-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0; }
+.payments .pay-filter label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; }

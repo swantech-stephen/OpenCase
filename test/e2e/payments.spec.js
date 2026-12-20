@@ -16,7 +16,15 @@ test("find payments in exhibits, import a CSV, see the flags and add lines to Da
   }, STATEMENT);
   const dlg = page.locator(".app-dialog", { hasText: "Payments" });
   await dlg.getByRole("button", { name: "Find in exhibits" }).click();
-  await expect(dlg.locator(".pay-note")).toHaveText("Found 6 new lines.");
+  // The lines found wait for the person to check them
+  await expect(dlg.locator(".pay-found tbody tr")).toHaveCount(6);
+  await dlg.locator(".pay-found tbody tr", { hasText: "WATER" }).locator("[data-found]").uncheck();
+  await dlg.getByRole("button", { name: "Add 5 picked" }).click();
+  await expect(dlg.locator(".pay-note")).toHaveText("Added 5 lines.");
+  await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(5);
+  await dlg.getByRole("button", { name: "Find in exhibits" }).click();
+  await expect(dlg.locator(".pay-found tbody tr")).toHaveCount(1);
+  await dlg.getByRole("button", { name: "Add 1 picked" }).click();
   await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(6);
   await expect(dlg.locator(".pay-flags")).toContainText("Invoice for $400.00 (Exhibit 2, Pg 2) has no matching payment");
   await expect(dlg.locator(".pay-flags")).toContainText("Possible double payment");
@@ -24,6 +32,18 @@ test("find payments in exhibits, import a CSV, see the flags and add lines to Da
   await dlg.locator("[data-pay-csv-exhibit]").selectOption("Exhibit 3");
   await dlg.locator("[data-pay-csv]").setInputFiles({ name: "card.csv", mimeType: "text/csv", buffer: Buffer.from('Date,Description,Debit,Credit\n03/15/2026,"Home Depot, shingles",45.10,\n') });
   await expect(dlg.locator(".pay-note")).toHaveText("Imported 1 line.");
+  await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(7);
+
+  // Filters: words, direction, dates
+  await dlg.locator('[data-filt="q"]').fill("acme");
+  await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(3);
+  await dlg.locator('[data-filt="q"]').fill("");
+  await dlg.locator('[data-filt="dir"]').selectOption("in");
+  await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(1);
+  await dlg.locator('[data-filt="dir"]').selectOption("");
+  await dlg.locator('[data-filt="from"]').fill("2026-04-01");
+  await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(2);
+  await dlg.getByRole("button", { name: "Clear" }).click();
   await expect(dlg.locator(".pay-table tbody tr")).toHaveCount(7);
 
   const row = text => dlg.locator(".pay-table tbody tr", { hasText: text });
