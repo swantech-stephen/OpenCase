@@ -21,6 +21,7 @@ window.renderCreditDispute = function renderCreditDispute(wrap) {
   const tLabel = t => C.BUREAUS[t] || t.replace(/^furnisher:/, "") + " (furnisher)";
   wrap.innerHTML = `
     <p class="field-hint">Something wrong on your credit report? Dispute it in writing with each bureau that shows it, and with the company that reported it. They have 30 days to investigate once they receive it.</p>
+    ${window.creditReportsHtml ? creditReportsHtml() : ""}
     <h3 class="cd-h">Wrong items</h3>
     <ul class="cd-items">${s.items.map(i => `<li><strong>${e(i.furnisher)}</strong>${i.account ? ` <span class="cd-acct">${e(i.account)}</span>` : ""} · ${e(C.PROBLEMS[i.problem])} · ${e(i.bureaus.map(b => C.BUREAUS[b]).join(", ") || "bureaus not entered")}${i.proof ? `<div class="field-hint">${e(i.proof)}</div>` : ""} <button type="button" class="btn btn-small" data-cd-remove="${e(i.id)}" aria-label="Remove">×</button></li>`).join("") || `<li class="field-hint">None yet.</li>`}</ul>
     <div class="cd-grid">
@@ -55,11 +56,13 @@ window.openCreditDispute = async function openCreditDispute() {
   const done = r => { if (r && r.error) return notify(r.error, "error"); saveCaseState(); draw(); };
   wrap.addEventListener("change", ev => {
     const t = ev.target;
+    if (t.dataset.crBureau) return done(CreditReport.setBureau(caseData, t.dataset.crBureau, t.value));
     if (t.dataset.cdDispute) done(CreditDispute.updateDispute(caseData, t.dataset.cdDispute, { [t.dataset.cdField]: t.value }));
   });
-  wrap.addEventListener("click", ev => {
+  wrap.addEventListener("click", async ev => {
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.closest(".cr-section")) { await handleCreditReportClick(b, wrap, draw); return; }
     const v = k => wrap.querySelector(`[data-cd-new="${k}"]`).value;
     if (b.hasAttribute("data-cd-add")) {
       done(CreditDispute.addItem(caseData, { furnisher: v("furnisher"), account: v("account"), problem: v("problem"), discoveredOn: v("discoveredOn"), proof: v("proof"), bureaus: [...wrap.querySelectorAll("[data-cd-bureau]:checked")].map(i => i.dataset.cdBureau) }));

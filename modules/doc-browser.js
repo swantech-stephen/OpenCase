@@ -16,6 +16,7 @@
   const refs = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
   const finder = () => (isNode ? require("./response-finder") : self.ResponseFinder);
   const side = () => (isNode ? require("./party-side") : self.PartySide);
+  const kinds = () => (isNode ? require("./doc-kinds") : self.DocKinds || null);
   const modelJson = () => (isNode ? require("./model-json") : self.ModelJSON);
   // Page digests (#546): a short summary of each page written in the background, shown when there is one
   const digests = () => (isNode ? require("./page-digests") : self.PageDigests || null);
@@ -61,6 +62,8 @@
     return clip(title || doc.userDesc || doc.description || "", 140);
   }
 
+  // What kind of paper it looks like (#1199) and the tool that reads it, unless it was read or marked "not this"
+  const looksLike = doc => { const K = kinds(), s = K && K.suggest(doc); return s ? { looksLike: `${s.label}; the ${s.tool} tool reads it into ${s.area}` } : {}; };
   /** The documents, like `ls`: [{ ref, kind, title, file, from, pages, opening }]. `kind` narrows the list. */
   function list(caseData, { kind } = {}) {
     const F = finder();
@@ -74,6 +77,7 @@
         ...(d.doc.userDesc || d.doc.description ? { description: clip(d.doc.userDesc || d.doc.description, 160) } : {}),
         ...(from.side ? { from: `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}` } : {}),
         pages: d.doc.pages.length,
+        ...looksLike(d.doc),
         ...(digestOf(caseData, d.doc.pages[0]) ? { firstPage: digestOf(caseData, d.doc.pages[0]) } : { opening: clip(pageText(d.doc.pages[0]), 140) })
       };
     });
@@ -250,7 +254,7 @@
 
   const fn = (name, description, properties, required = []) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
   const TOOLS = [
-    fn("list_documents", "Lists the case's documents, like `ls`: each one's ref, title from its first page, who it is from when its title says so, page count and opening words. Start here.",
+    fn("list_documents", "Lists the case's documents, like `ls`: each one's ref, title from its first page, who it is from when its title says so, page count and opening words, and what kind of paper it looks like when a reader tool fits it (looksLike). Start here.",
       { kind: { type: "string", enum: ["complaint", "answer", "discovery", "exhibit"], description: "Only this kind of document." } }),
     fn("outline_document", "Skims one document: for each page, its headings and numbered items (\"REQUEST NO. 3\", \"12. Denied.\") and how it starts. Use it to find the pages worth reading.",
       { document: { type: "string", description: "The document's ref from list_documents, e.g. \"Discovery 2\" or \"Answer\"." }, fromPage: { type: "integer" }, toPage: { type: "integer" } }, ["document"]),

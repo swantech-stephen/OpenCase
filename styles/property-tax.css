@@ -43,3 +43,16 @@
   .property-tax .ptx-table tr.ptx-bad td:first-child { border-left: none; }
   .property-tax .ptx-table tr.ptx-bad { border-left: 3px solid var(--danger, #b42318); }
 }
+
+/* Reading the assessment notice (#1202) */
+.property-tax .ptn { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 12px; }
+.property-tax .ptn-fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0; }
+.property-tax .ptn-fields dt { color: var(--text-muted); }
+.property-tax .ptn-fields dd { margin: 0; }
+.property-tax .ptn-quote { display: block; font-size: 0.85em; font-style: italic; color: var(--text-muted); }
+.property-tax .ptn-quote-row { font-size: 0.85em; margin: 2px 0; }
+.property-tax .ptn-quote-row .ptn-quote { display: inline; }
+.property-tax .ptn-values { border-collapse: collapse; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.property-tax .ptn-values th, .property-tax .ptn-values td { text-align: right; padding: 3px 10px; border-bottom: 1px solid var(--border); }
+.property-tax .ptn-values th[scope="row"] { text-align: left; font-weight: 600; }
+@container (max-width: 480px) { .property-tax .ptn-fields { grid-template-columns: 1fr; } }
