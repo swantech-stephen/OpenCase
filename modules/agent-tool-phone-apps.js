@@ -4,8 +4,9 @@
   AgentTools.register({
     name: "phone_inbox",
     description: "What my phone apps sent (Scanner scans of letters, notices and bills; screenshots, links and texts shared to OpenCase; " +
-      "Quick log taps) waiting to be added to the case: list them, add one or more (a scan becomes one cleaned-up PDF, a Quick log tap an " +
-      "incident journal entry), or dismiss them.",
+      "Quick log taps; recordings; mail that came or was sent, with the envelope or receipt) waiting to be added to the case: list them, " +
+      "add one or more (a scan becomes one cleaned-up PDF, a Quick log tap an incident journal entry, mail a service log entry with the " +
+      "response deadline it starts), or dismiss them.",
     parameters: {
       type: "object",
       properties: {
@@ -15,20 +16,21 @@
     },
     edits: true,
     subagents: true,
-    guide: "Use phone_inbox to see and add what the user's phone apps (Scanner, Share to OpenCase, Quick log) sent; add only what the user asks for.",
+    guide: "Use phone_inbox to see and add what the user's phone apps (Scanner, Share to OpenCase, Quick log, Recorder, Mail and service) sent; add only what the user asks for.",
     run: async (args, ctx) => {
       const accept = (Array.isArray(args.accept) ? args.accept : []).map(Number), dismiss = (Array.isArray(args.dismiss) ? args.dismiss : []).map(Number);
       let box;
       try { box = await fetchCompanionInbox(); } catch (err) { return ctx.fail(err.message); }
-      const added = [], errors = [];
+      const added = [], errors = [], deadlines = [];
       if (accept.length || dismiss.length) {
         const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked);
-        for (const id of accept) { const out = await acceptCompanionItem(id, { box }); if (out.error) errors.push(`${id}: ${out.error}`); else added.push(...(out.names || [])); }
+        for (const id of accept) { const out = await acceptCompanionItem(id, { box }); if (out.error) errors.push(`${id}: ${out.error}`); else { added.push(...(out.names || [])); if (out.deadline) deadlines.push(out.deadline); } }
         if (dismiss.length) await dismissCompanionItems(dismiss);
         box = await fetchCompanionInbox().catch(() => box);
       }
-      const waiting = box.items.map(i => ({ id: i.id, app: i.app, kind: i.kind, title: i.title, text: i.text, savedOnPhone: i.at, arrived: i.receivedAt, files: i.files.length }));
-      return { result: { waiting, added, errors },
+      const waiting = box.items.map(i => ({ id: i.id, app: i.app, kind: i.kind, title: i.title, text: i.text, ...(i.kind === "mail" ? { mail: CompanionApps.mailLine(i) } : {}), savedOnPhone: i.at, arrived: i.receivedAt, files: i.files.length }));
+      // A deadline a served paper starts is a suggestion: the user adds it to the calendar (Phone apps asks them)
+      return { result: { waiting, added, errors, ...(deadlines.length ? { deadlinesToSuggest: deadlines.map(d => ({ what: d.what, due: d.due, howCounted: d.steps })) } : {}) },
         step: { text: added.length ? `Added from the phone: ${added.join(", ")}` : `${waiting.length} item${waiting.length === 1 ? "" : "s"} waiting from the phone apps` } };
     }
   });

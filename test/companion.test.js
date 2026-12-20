@@ -201,3 +201,31 @@ test("Recorder: the phone's SHA-256 matches Node's, the notice follows the case'
   assert.match(CompanionApps.cleanItem("recorder", { kind: "recording", title: "x", files: [1, 2] }).error, /At most 1/);
   assert.deepStrictEqual(CompanionApps.cleanItem("recorder", { kind: "recording", title: "x", files: [1], meta: { sha256: "ab", media: "audio", seconds: 12 } }).item.meta, { sha256: "ab", media: "audio", seconds: 12 });
 });
+
+test("Mail and service: its choices are the service log's, a log reads as one line, and clues come off an envelope", () => {
+  const ServiceLog = require("../modules/service-log");
+  for (const [id] of CompanionApps.MAIL_KINDS) assert.ok(ServiceLog.KINDS.some(k => k.id === id), id);
+  for (const [id] of CompanionApps.MAIL_METHODS) if (id !== "other") assert.ok(ServiceLog.methodOf(id), id);
+  const got = CompanionApps.cleanItem("mail", { kind: "mail", title: "First Requests for Production", meta: { direction: "on-us", paperKind: "documentRequests", method: "certified", on: "2026-03-03", party: "Acme Corp", tracking: "9407111898765432101234", extra: "dropped" } });
+  assert.deepStrictEqual(Object.keys(got.item.meta).sort(), ["direction", "method", "on", "paperKind", "party", "tracking"]);
+  assert.strictEqual(CompanionApps.mailLine(got.item), "Came: First Requests for Production from Acme Corp, certified mail, 2026-03-03 (tracking 9407111898765432101234)");
+  assert.strictEqual(CompanionApps.mailLine({ meta: { direction: "by-us", paperKind: "interrogatories", party: "Bob" } }), "Sent: Interrogatories to Bob");
+  assert.ok(!CompanionApps.checkFile("mail", "video/mp4", 10).ok);
+
+  const clues = ServiceLog.mailClues("USPS CERTIFIED MAIL\n9407 1118 9876 5432 1012 34\nPOSTMARK MAR 03 2026");
+  assert.deepStrictEqual(clues, { tracking: "9407111898765432101234", carrier: "USPS", dates: ["2026-03-03"] });
+  assert.strictEqual(ServiceLog.mailClues("UPS 1z999aa10123456784").tracking, "1Z999AA10123456784");
+  assert.strictEqual(ServiceLog.mailClues("call 404 555 1212 today").tracking, "");
+});
+
+test("Mail and service: a paper served on us suggests its response deadline, with mail days counted", () => {
+  const ServiceLog = require("../modules/service-log");
+  const caseData = { caseInfo: {}, partyRole: "plaintiff" };
+  const d = ServiceLog.suggestDeadline(caseData, { direction: "on-us", kind: "interrogatories", on: "2026-03-03", method: "certified", party: "Acme" });
+  assert.strictEqual(d.what, "Respond to the interrogatories from Acme");
+  assert.strictEqual(d.due, "2026-04-06");   // 30 days + 3 for mail lands on a Sunday, so the next court day
+  assert.ok(d.steps.some(s => /by mail/.test(s)));
+  assert.strictEqual(ServiceLog.suggestDeadline(caseData, { direction: "on-us", kind: "complaint", on: "2026-03-03", method: "personal" }).what, "Answer the complaint");
+  assert.strictEqual(ServiceLog.suggestDeadline(caseData, { direction: "on-us", kind: "motion", on: "2026-03-03" }), null);
+  assert.strictEqual(ServiceLog.suggestDeadline(caseData, { direction: "by-us", kind: "interrogatories", on: "2026-03-03" }), null);
+});

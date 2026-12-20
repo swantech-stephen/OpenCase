@@ -21,6 +21,13 @@ window.phoneAppLinkHtml = async function phoneAppLinkHtml(link, info) {
     </div>`;
 };
 
+/** Offers to put the deadline a served paper starts on the calendar, with how it was counted */
+window.paOfferDeadline = async function paOfferDeadline(d) {
+  if (!d) return;
+  const ok = await confirmDialog({ title: "Add this deadline?", message: `${d.what}: due ${DeadlineRules.pretty(d.due)}.\n\n${d.steps.join("\n")}`, confirmLabel: "Add to the calendar" });
+  if (ok && addServiceDeadline(d)) notify(`Added to the calendar: ${d.what}, due ${DeadlineRules.pretty(d.due)}.`, "success");
+};
+
 window.openPhoneApps = async function openPhoneApps() {
   if (window.IS_DEMO) { notify("Sign in to use phone apps.", "info"); return; }
   const box = document.createElement("div");
@@ -43,10 +50,11 @@ window.openPhoneApps = async function openPhoneApps() {
     return `<li class="pa-item" data-id="${it.id}">
       <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong></div>
       ${it.text ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
+      ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
@@ -90,13 +98,16 @@ window.openPhoneApps = async function openPhoneApps() {
     if (b.classList.contains("pa-accept")) return act(async () => {
       const out = await acceptCompanionItem(Number(itemEl.dataset.id), { box: inbox });
       if (out.error) return notify(out.error, "error");
-      notify(`Added to the case: ${(out.names || []).join(", ") || "done"}.`, "success");
+      notify(`Added to the case: ${(out.names || []).join(", ") || "done"}.${out.dated ? ` ${out.dated} deadline${out.dated === 1 ? " now counts" : "s now count"} from that date.` : ""}`, "success");
       inbox.items = inbox.items.filter(i => i.id !== Number(itemEl.dataset.id)); draw();
+      await paOfferDeadline(out.deadline);
     }, b);
     if (b.classList.contains("pa-accept-all")) return act(async () => {
       let added = 0;
-      for (const it of [...inbox.items]) { const out = await acceptCompanionItem(it.id, { box: inbox }); if (!out.error) { added++; inbox.items = inbox.items.filter(i => i.id !== it.id); } }
+      const deadlines = [];
+      for (const it of [...inbox.items]) { const out = await acceptCompanionItem(it.id, { box: inbox }); if (!out.error) { added++; inbox.items = inbox.items.filter(i => i.id !== it.id); if (out.deadline) deadlines.push(out.deadline); } }
       notify(`Added ${added} from your phones.`, "success"); draw();
+      for (const d of deadlines) await paOfferDeadline(d);
     }, b);
     if (b.classList.contains("pa-dismiss")) return act(async () => {
       if (!(await confirmDialog({ title: "Dismiss this?", message: "It won't be added to the case, and it's removed from the inbox.", confirmLabel: "Dismiss" }))) return;

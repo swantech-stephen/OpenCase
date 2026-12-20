@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null;
+  let journalOut = null, serviceOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -82,6 +82,14 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     if (out.error) return { error: out.error };
     out.entry.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
     journalOut = out.entry;
+  } else if (item.kind === "mail") {
+    // Mail and service: the photos become the proof, and a service-log entry records who, what, how and when
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const proof = CaseDocs.exhibits(caseData).filter(x => !before.has(x))[0];
+    serviceOut = await companionService(item, proof, files);
+    if (serviceOut.error) return { error: serviceOut.error };
   } else {
     const files = [];
     for (const f of fileRows) files.push(await ciFile(f));
@@ -99,7 +107,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
     ex.userDescription = [ex.userDescription, item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
@@ -113,7 +121,45 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   updateCompanionBadge(companionInboxCache.items.length);
   saveCaseState();
   renderAll?.();
-  return { added: made.length + (journalOut ? 1 : 0), names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...made.map(x => x.name)] };
+  return {
+    added: made.length + (journalOut ? 1 : 0) + (serviceOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(serviceOut ? ["a service log entry"] : []), ...made.map(x => x.name)],
+    ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {})
+  };
+};
+
+/**
+ * A Mail and service item as a service-log entry, with its photo as the proof. A tracking number or date not typed
+ * on the phone is read off the first photo (when OCR can run). Returns { entry, dated, deadline } where deadline is
+ * the response deadline it starts, for the person to add, unless the deadline engine already counts it.
+ */
+window.companionService = async function companionService(item, proof, files = []) {
+  const m = item.meta || {};
+  let tracking = m.tracking || "", on = m.on || "", read = "";
+  const pic = files.find(f => /^image\//.test(f.type));
+  if (pic && (!tracking || !on) && typeof ocrImageText === "function") {
+    try {
+      const url = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(pic); });
+      const clues = ServiceLog.mailClues(await ocrImageText(url));
+      if (!tracking && clues.tracking) { tracking = clues.tracking; read = "tracking number"; }
+      if (!on && clues.dates[0]) { on = clues.dates[0]; read = read ? `${read} and date` : "date"; }
+    } catch { /* no OCR here; the typed details stand */ }
+  }
+  const method = ServiceLog.methodOf(m.method) ? m.method : "";
+  const note = [item.text, tracking ? `Tracking ${tracking}.` : "", m.method === "other" ? "Served some other way (see the photo)." : "", read ? `The ${read} was read off the photo; check it.` : "", "Logged from the Mail and service phone app."].filter(Boolean).join(" ");
+  const out = recordService({ paper: item.title, kind: m.paperKind, party: m.party || (m.direction === "by-us" ? "" : "Unknown sender"), direction: m.direction === "by-us" ? "by-us" : "on-us", method, on, proof: proof ? journalExhibitUid(proof) : "", note });
+  if (out.error) return out;
+  // The deadline engine already counts from this date when it dated a matching paper in the case
+  const deadline = out.dated ? null : ServiceLog.suggestDeadline(caseData, out.entry);
+  return { entry: out.entry, dated: out.dated || 0, deadline };
+};
+
+/** Adds the deadline a served paper starts to the court calendar; false when it was already there */
+window.addServiceDeadline = function addServiceDeadline(d) {
+  if (!d || !d.due) return false;
+  const added = ExplainText.addToCalendar(caseData, { title: `Deadline: ${d.what}`.slice(0, 200), date: d.due, type: "Deadline", notes: `${d.steps.join(" ")} Added from the Mail and service app; check it against the rule.` });
+  if (added) { saveCaseState(); renderAll?.(); }
+  return added;
 };
 
 /** Starts a transcript of a recording that came from a phone, when the transcription service is running (in the background) */
