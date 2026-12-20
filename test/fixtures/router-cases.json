@@ -294,6 +294,7 @@
   {"text": "my unemployment claim was denied for misconduct and I need to appeal before the deadline", "tools": ["unemployment_appeal"]},
   {"text": "my HOA fined me for my trash cans and now sent a lien letter for late fees", "tools": ["hoa_dispute"]},
   {"text": "the county raised my home value 20 percent and I want to appeal the property tax assessment", "tools": ["property_tax"]},
+  {"text": "read my assessment notice from the county and fill in the property tax values", "tools": ["property_tax"]},
   {"text": "my tax assessor says my house is 2400 square feet but it is really 2000, how do I fix my assessed value", "tools": ["property_tax"]},
   {"text": "the city sent a code violation notice about my overgrown yard and a junk vehicle with a fine every day", "tools": ["code_enforcement"]},
   {"text": "code enforcement says my shed is unpermitted and I have to fix it by next month or appeal", "tools": ["code_enforcement"]},
