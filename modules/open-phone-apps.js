@@ -62,6 +62,11 @@ window.openPhoneApps = async function openPhoneApps() {
     if (state.links.some(l => l.app === "recorder" && l.config && l.config.state !== st)) {
       fetch("/api/companion/config/recorder", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: st }) }).catch(() => {});
     }
+    // Mileage offers the case's vehicles; keep phones' lists current
+    const cars = mileageVehicles();
+    if (state.links.some(l => l.app === "mileage" && JSON.stringify((l.config && l.config.vehicles) || []) !== JSON.stringify(cars))) {
+      fetch("/api/companion/config/mileage", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vehicles: cars }) }).catch(() => {});
+    }
     try { inbox = await fetchCompanionInbox(); } catch { inbox = { items: [], files: [] }; }
   };
   const fileOf = id => inbox.files.find(f => f.id === id);
@@ -72,13 +77,14 @@ window.openPhoneApps = async function openPhoneApps() {
       <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong>${it.meta && it.meta.helper ? ` <span class="pa-helper-tag">from ${esc(it.meta.helper)}</span>` : ""}</div>
       ${it.text && it.kind !== "statement" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
+      ${it.kind === "trip" ? `<p class="pa-item-text">${esc(CompanionApps.tripLine(it))}</p>` : ""}
       ${it.kind === "receipt" ? `<p class="pa-item-text">${esc(CompanionApps.receiptLine(it))}</p>` : ""}
       ${it.kind === "statement" ? `<p class="pa-item-text">${esc(paStatementLine(it))}</p>` : ""}
       ${it.kind === "note" && it.meta ? `<p class="pa-item-text">${esc([it.meta.hearingTitle ? `At ${it.meta.hearingTitle}` : "", it.meta.nextDate ? `next date ${it.meta.nextDate}${it.meta.nextWhat ? ` (${it.meta.nextWhat})` : ""}` : ""].filter(Boolean).join("; "))}</p>` : ""}
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
@@ -95,7 +101,7 @@ window.openPhoneApps = async function openPhoneApps() {
       <div class="pa-link-slot"></div>
       ${a.perLink ? `<p class="field-hint">Made for one witness at a time, from their statement.</p><button type="button" class="btn pa-witness">Open witness statements</button>` : `<button type="button" class="btn pa-add">Add to a phone</button>`}
       ${a.perLink ? "" : `<details class="pa-helper"><summary>For someone helping you</summary>
-        <p class="field-hint">A spouse, parent or friend can ${a.id === "scanner" ? "scan papers" : a.id === "share" ? "send screenshots and files" : a.id === "quicklog" ? "log what they see" : a.id === "recorder" ? "record" : "log mail"} into your inbox with their own link. They can't see your case. What they send is marked with their name, and you can turn their link off any time.</p>
+        <p class="field-hint">A spouse, parent or friend can ${a.id === "scanner" ? "scan papers" : a.id === "share" ? "send screenshots and files" : a.id === "quicklog" ? "log what they see" : a.id === "recorder" ? "record" : a.id === "receipts" ? "snap receipts" : a.id === "mileage" ? "log drives" : "log mail"} into your inbox with their own link. They can't see your case. What they send is marked with their name, and you can turn their link off any time.</p>
         <label class="field-hint">Their name <input type="text" class="field-input pa-helper-name" maxlength="60" placeholder="Mom, Sam, my neighbor"></label>
         <button type="button" class="btn pa-add-helper">Add to their phone</button>
       </details>`}
@@ -146,7 +152,7 @@ window.openPhoneApps = async function openPhoneApps() {
     if (b.classList.contains("pa-add") || b.classList.contains("pa-add-helper")) return act(async () => {
       const helper = b.classList.contains("pa-add-helper") ? card.querySelector(".pa-helper-name").value.trim() : "";
       if (b.classList.contains("pa-add-helper") && !helper) { card.querySelector(".pa-helper-name").focus(); return notify("Type the helper's name first, so what they send is marked as theirs.", "error"); }
-      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, helper, config: card.dataset.app === "quicklog" ? { buttons: quickLogButtons() } : card.dataset.app === "recorder" ? { state: lawId() } : undefined }) });
+      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app, helper, config: card.dataset.app === "quicklog" ? { buttons: quickLogButtons() } : card.dataset.app === "recorder" ? { state: lawId() } : card.dataset.app === "mileage" ? { vehicles: mileageVehicles() } : undefined }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) return notify(out.error || `HTTP ${res.status}`, "error");
       caseData.companionOn = true; saveCaseState();

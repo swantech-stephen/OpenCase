@@ -303,3 +303,11 @@ test("Receipts: amounts read as cents, items checked, and one line to show in th
   assert.ok(!CompanionApps.checkFile("receipts", "video/mp4", 10).ok);
   assert.ok(CompanionApps.scripts().includes("companion-receipts.js"));
 });
+
+test("Mileage: the vehicles setting is cleaned and a trip reads as one line", () => {
+  assert.deepStrictEqual(CompanionApps.cleanConfig("mileage", { vehicles: [{ id: "eq1", name: "Truck", extra: 1 }, { id: "", name: "x" }, "junk"] }), { vehicles: [{ id: "eq1", name: "Truck" }] });
+  const got = CompanionApps.cleanItem("mileage", { kind: "trip", title: "Sale barn", meta: { vehicleId: "eq1", vehicle: "Truck", start: "81250", end: "81292", on: "2026-03-03", from: "Home", to: "Sale barn", business: "yes" } });
+  assert.strictEqual(CompanionApps.tripLine(got.item), "42 miles in the Truck, 2026-03-03, Home to Sale barn: Sale barn (for work)");
+  assert.strictEqual(CompanionApps.tripLine({ title: "Trip", meta: { miles: "1" } }), "1 mile");
+  assert.ok(!CompanionApps.checkFile("mileage", "application/pdf", 10).ok);
+});
