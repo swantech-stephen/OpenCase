@@ -137,7 +137,7 @@
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
   // Scanner's "What is it?": the reader on the computer that reads it when it's accepted (DocKinds' kinds)
   const SCAN_KINDS = [["paystub", "Pay stub"], ["bank", "Bank or card statement"], ["eob", "Medical bill or EOB"], ["lease", "Lease"], ["insurance", "Insurance declarations"],
-    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["letter", "Letter or notice"], ["other", "Something else"]];
+    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["collection", "Debt collector letter"], ["letter", "Letter or notice"], ["other", "Something else"]];
   const MAIL_KINDS = [
     ["complaint", "Complaint and summons"], ["interrogatories", "Interrogatories"], ["documentRequests", "Requests for production"],
     ["timeline", "Requests for admission"], ["motion", "Motion or brief"], ["subpoena", "Subpoena"], ["other", "Other paper"]

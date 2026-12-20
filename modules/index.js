@@ -624,6 +624,8 @@ import "./open-benefits-hearing.js";
 import "./name-change.js";
 import "./open-name-change.js";
 import "./debt-collectors.js";
+import "./validation-notice.js";
+import "./open-validation-notice.js";
 import "./open-debt-collectors.js";
 import "./child-support.js";
 import "./open-child-support.js";

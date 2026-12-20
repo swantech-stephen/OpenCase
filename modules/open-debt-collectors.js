@@ -24,6 +24,7 @@ window.renderDebtCollectors = function renderDebtCollectors(wrap) {
   const date = (c, k, label) => `<label>${label} <input type="date" class="field-input" data-dc="${e(c.id)}:${k}" value="${e(c[k])}"></label>`;
   wrap.innerHTML = `
     <p class="field-hint">For collection letters and calls before anyone sues. If you've been sued, use Sued over a debt as well.</p>
+    ${window.validationNoticeHtml ? validationNoticeHtml() : ""}
     <h3 class="dc-h">Collectors</h3>
     <ul class="dc-list">${t.collectors.map(c => `<li class="dc-item">
       <div><strong>${e(c.name)}</strong> <span class="dc-meta">${c.account ? `account ending ${e(c.account)}` : ""}${c.amount ? ` · ${e(D.money(c.amount))}` : ""}${c.creditor ? ` · original creditor ${e(c.creditor)}` : ""}${D.disputeBy(c) ? ` · dispute by ${e(D.disputeBy(c))}` : ""}</span></div>
@@ -54,9 +55,10 @@ window.openDebtCollectors = async function openDebtCollectors() {
     if (x.dataset.dc) { const [id, k] = x.dataset.dc.split(":"); done(D.updateCollector(caseData, id, { [k]: x.value })); }
     else if (x.dataset.dcWriting) done(D.updateCollector(caseData, x.dataset.dcWriting, { writingOnly: x.checked }));
   });
-  wrap.addEventListener("click", ev => {
+  wrap.addEventListener("click", async ev => {
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.closest(".vn-section")) { await handleValidationNoticeClick(b, wrap, draw); return; }
     if (b.dataset.dcDoc) { const [which, id] = b.dataset.dcDoc.split(":"); const r = draftDebtCollectorDoc(which, id); return r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
     if (b.dataset.dcDel) { const [list, id] = b.dataset.dcDel.split(":"); D.remove(caseData, list, id); return done(); }
     if (b.dataset.dcGo) {
