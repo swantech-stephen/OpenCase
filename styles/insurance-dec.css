@@ -1,0 +1,24 @@
+/* Insurance declarations pages (#1192): the page next to what was read from it, and "Which policy?" */
+.insurance-policies .idc { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.insurance-policies .idc h4, .insurance-policies .idc h5 { margin: 6px 0; }
+.insurance-policies .idc-pick, .insurance-policies .idc-add, .insurance-policies .idc-ask-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 6px 0; }
+.insurance-policies .idc-ask-row .field-input { flex: 1; min-width: 220px; }
+.insurance-policies .idc-add .field-input { width: auto; flex: 1 1 120px; min-width: 0; }
+.insurance-policies .idc-add #idcNewName { flex: 2 1 200px; }
+.insurance-policies .idc-body { display: grid; grid-template-columns: 220px 1fr; gap: 12px; align-items: start; }
+.insurance-policies .idc-view { display: grid; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: zoom-in; position: sticky; top: 0; }
+.insurance-policies .idc-thumb { width: 100%; max-height: 300px; object-fit: contain; }
+.insurance-policies .idc-thumb-none { display: block; font-size: 0.75rem; color: var(--text-muted); white-space: pre-wrap; text-align: left; max-height: 300px; overflow: hidden; }
+.insurance-policies .idc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.insurance-policies .idc-table th, .insurance-policies .idc-table td { padding: 3px 6px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; }
+.insurance-policies .idc-table th[scope="row"] { width: 11em; font-weight: 600; }
+.insurance-policies .idc-missing th { color: var(--text-muted); }
+.insurance-policies .idc-quote { font-size: 0.8rem; color: var(--text-muted); }
+.insurance-policies .idc-end { margin: 0; padding-left: 1.2em; font-size: 0.9rem; }
+.insurance-policies .idc-ok { font-weight: 600; }
+.insurance-policies .idc-ask { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.insurance-policies .idc-answer ul { margin: 6px 0; padding-left: 1.2em; }
+.insurance-policies .idc-answer li { margin-bottom: 6px; }
+.app-dialog:has(.insurance-policies .idc-body) { width: min(1040px, calc(100vw - 32px)); }
+@media (max-width: 720px) { .insurance-policies .idc-body { grid-template-columns: 1fr; } .insurance-policies .idc-view { position: static; } }
+.insurance-policies .idc-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
