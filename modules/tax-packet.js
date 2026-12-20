@@ -30,6 +30,7 @@
     arr(c.equipment).forEach(e => { add(e.bought); add(e.gone); arr(e.log).forEach(l => add(l.date)); });
     arr(obj(c.farmPrograms).programs).forEach(p => arr(p.payments).forEach(x => add(x.on)));
     arr(obj(c.farmMarketing).settlements).forEach(s => add(s.on));
+    arr(c.taxForms).forEach(f => { if (/^\d{4}$/.test(str(f.year))) ys.add(str(f.year)); });
     return [...ys].sort().reverse();
   }
 
@@ -82,12 +83,17 @@
     return { rows, csv: rows.length ? csvOf([["Policy", "Premium per term", "Term (months)", "Cancelled on"], ...rows.map(r => [r.policy, dollars(r.premium), r.every, r.cancelledOn])]) : "" };
   }
 
+  function forms(c, y) {
+    const T = mod("tax-forms", "TaxForms"); if (!T) return null;
+    return T.forYear(c, y);
+  }
+
   /** Everything for one year: { year, money, mileage, payroll, equipment, programs, sales, insurance, missing[], files[] } */
   function build(caseData, year, { farm = true } = {}) {
     const c = obj(caseData), y = String(year || "");
     if (!/^\d{4}$/.test(y)) return { error: "Choose a year, like 2026." };
     const safe = f => { try { return f(); } catch { return null; } };
-    const out = { year: y, money: safe(() => money_(c, y)), mileage: safe(() => mileage(c, y)), payroll: safe(() => payroll(c, y)), equipment: safe(() => equipment(c, y)), insurance: safe(() => insurance(c)) };
+    const out = { year: y, money: safe(() => money_(c, y)), mileage: safe(() => mileage(c, y)), payroll: safe(() => payroll(c, y)), equipment: safe(() => equipment(c, y)), insurance: safe(() => insurance(c)), forms: safe(() => forms(c, y)) };
     if (farm) { out.programs = safe(() => programs(c, y)); out.sales = safe(() => sales(c, y)); }
     const missing = [];
     if (out.money && out.money.unsorted.count) missing.push(`${out.money.unsorted.count} money line${out.money.unsorted.count === 1 ? " has" : "s have"} no category yet (${money(out.money.unsorted.total)}).`);
@@ -96,7 +102,9 @@
     if (noStub) missing.push(`${noStub} pay period${noStub === 1 ? " has" : "s have"} no pay stub attached.`);
     if (out.equipment && out.equipment.bought.some(b => !b.price)) missing.push("Equipment bought this year with no price entered.");
     if (out.sales && out.sales.rows.some(r => !r.paidOn)) missing.push("A sales settlement has no paid date.");
-    const files = [["expenses", out.money], ["mileage", out.mileage], ["payroll", out.payroll], ["equipment", out.equipment], ["program-payments", out.programs], ["sales", out.sales], ["insurance", out.insurance]]
+    if (out.forms && out.forms.unconfirmed) missing.push(`${out.forms.unconfirmed} tax form${out.forms.unconfirmed === 1 ? " was" : "s were"} read but not checked and confirmed yet.`);
+    if (out.forms && out.forms.duplicates.length) missing.push(`Possibly the same form twice: ${out.forms.duplicates.join("; ")}.`);
+    const files = [["expenses", out.money], ["mileage", out.mileage], ["payroll", out.payroll], ["equipment", out.equipment], ["program-payments", out.programs], ["sales", out.sales], ["insurance", out.insurance], ["tax-forms", out.forms]]
       .filter(([, s]) => s && s.csv).map(([n, s]) => ({ name: `${n}-${y}.csv`, text: s.csv }));
     return { ...out, missing, files };
   }
@@ -114,6 +122,7 @@
     if (p.programs) h += sec("Program payments", p.programs.rows.length ? `<p>Total received: <strong>${money(p.programs.total)}</strong></p>${ul(p.programs.rows.map(r => `${esc(r.on)} ${esc(r.program)}${r.agency ? ` (${esc(r.agency)})` : ""}: ${money(r.amount)}`))}` : ul([]));
     if (p.sales) h += sec("Sales settlements", p.sales.rows.length ? `<p>Gross ${money(p.sales.gross)} · discounts ${money(p.sales.discounts)} · net ${money(p.sales.gross - p.sales.discounts)}</p>` : ul([]));
     if (p.insurance) h += sec("Insurance premiums", ul(p.insurance.rows.map(r => `${esc(r.policy)}: ${money(r.premium)} every ${r.every} month${r.every === 1 ? "" : "s"}${r.cancelledOn ? `, cancelled ${esc(r.cancelledOn)}` : ""}`)));
+    if (p.forms && p.forms.byForm.length) h += sec("Tax forms received", ul(p.forms.byForm.map(o => `${esc(o.form)} × ${o.count}: ${o.boxes.map(b => `box ${esc(b.box)} (${esc(b.label)}) ${money(b.total)}`).join("; ")}`)));
     if (p.missing.length) h += sec("Still to fill in", ul(p.missing.map(esc)));
     if (p.files.length) h += sec("Files", ul(p.files.map(f => esc(f.name))));
     return h + "<p><em>These are records, not tax advice. Whether and where anything goes on a return is for you or your tax preparer to decide.</em></p>";
@@ -126,6 +135,7 @@
     if (p.mileage && p.mileage.rows.length) parts.push(`${p.mileage.rows.reduce((s, r) => s + r.miles, 0)} miles logged`);
     if (p.payroll && p.payroll.rows.length) parts.push(`${p.payroll.rows.length} worker${p.payroll.rows.length === 1 ? "" : "s"} paid`);
     if (p.programs && p.programs.rows.length) parts.push(`program payments ${money(p.programs.total)}`);
+    if (p.forms && p.forms.byForm.length) parts.push(`${p.forms.byForm.reduce((s, o) => s + o.count, 0)} tax form${p.forms.byForm.reduce((s, o) => s + o.count, 0) === 1 ? "" : "s"} received`);
     if (p.sales && p.sales.rows.length) parts.push(`${p.sales.rows.length} sales settlement${p.sales.rows.length === 1 ? "" : "s"}`);
     return `${p.year}: ${parts.join("; ") || "nothing recorded"}.${p.missing.length ? ` Still to fill in: ${p.missing.join(" ")}` : ""}`;
   }

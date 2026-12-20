@@ -38,6 +38,7 @@ window.renderTaxPacket = function renderTaxPacket(wrap, year) {
   if (p.equipment) rows.push(row("Equipment", `${p.equipment.bought.length} bought · ${p.equipment.gone.length} sold or gone · repairs ${e(M(p.equipment.upkeepTotal))}`, "openEquipment"));
   if (p.programs) rows.push(row("Program payments", p.programs.rows.length ? e(M(p.programs.total)) : "None", "openFarmPrograms"));
   if (p.sales) rows.push(row("Sales settlements", p.sales.rows.length ? `net ${e(M(p.sales.gross - p.sales.discounts))}` : "None", "openFarmMarketing"));
+  if (p.forms) rows.push(row("Tax forms received", p.forms.byForm.length ? p.forms.byForm.map(o => `${e(o.form)} × ${o.count}`).join(" · ") + (p.forms.unconfirmed ? ` · ${p.forms.unconfirmed} to check` : "") : p.forms.unconfirmed ? `${p.forms.unconfirmed} to check` : "None read yet", "openTaxForms"));
   if (p.insurance) rows.push(row("Insurance premiums", p.insurance.rows.length ? `${p.insurance.rows.length} polic${p.insurance.rows.length === 1 ? "y" : "ies"}` : "None entered", "openInsurancePolicies"));
   wrap.innerHTML = `
     <p class="field-hint">The year's records a tax preparer usually asks for, from what you've recorded. These are records, not tax advice.</p>

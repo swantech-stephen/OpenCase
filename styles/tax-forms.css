@@ -1,0 +1,31 @@
+/* Tax forms received (#1200) */
+.tax-forms .tf-read, .tax-forms .tf-add, .tax-forms .tf-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0; }
+.tax-forms .tf-add .field-input { width: auto; flex: 1 1 100px; min-width: 0; }
+.tax-forms .tf-year { display: inline-flex; gap: 6px; align-items: center; margin: 6px 0; }
+.tax-forms .tf-sum { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.tax-forms .tf-sum p { margin: 4px 0 0; }
+.tax-forms .tf-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.tax-forms .tf-item { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 4px 8px; }
+.tax-forms .tf-head { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; padding: 6px 0; }
+.tax-forms .tf-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tax-forms .tf-total { color: var(--text-muted); flex: 1 1 auto; }
+.tax-forms .tf-ok, .tax-forms .tf-check { font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); }
+.tax-forms .tf-check { border-color: var(--accent); }
+.tax-forms .tf-dup { margin: 4px 0; font-size: 0.9rem; border-left: 3px solid var(--warning, var(--accent)); padding-left: 8px; }
+.tax-forms .tf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 6px 0; }
+.tax-forms .tf-grid label { display: grid; gap: 4px; font-size: 0.9rem; }
+.tax-forms .tf-quote { font-size: 0.85rem; color: var(--text-muted); }
+.tax-forms .tf-boxes { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tax-forms .tf-boxes th, .tax-forms .tf-boxes td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tax-forms .tf-boxes .field-input { max-width: 130px; }
+.tax-forms .tf-year { white-space: nowrap; }
+.tax-forms .tf-grid label { align-content: start; }
+.tax-forms .tf-boxes th:first-child, .tax-forms .tf-boxes td:first-child { white-space: nowrap; width: 1%; }
+.tax-forms .tf-boxes .field-input { min-width: 90px; }
+.tax-forms { container-type: inline-size; }
+@container (max-width: 560px) {
+  .tax-forms .tf-boxes thead { display: none; }
+  .tax-forms .tf-boxes tr { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .tax-forms .tf-boxes td { border: 0; padding: 0; width: auto; }
+  .tax-forms .tf-boxes td.tf-quote { grid-column: 1 / -1; }
+}

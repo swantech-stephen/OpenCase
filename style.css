@@ -510,6 +510,7 @@
 @import "./styles/walkthrough.css";
 @import "./styles/work-clock.css";
 @import "./styles/credit-dispute.css";
+@import "./styles/credit-report.css";
 @import "./styles/insurance-claim.css";
 @import "./styles/case-kinds.css";
 @import "./styles/parenting-plan.css";
@@ -677,3 +678,5 @@
 @import url("./styles/renewals.css");
 @import url("./styles/equipment.css");
 @import url("./styles/farm-logs.css");
+@import url("./styles/tax-forms.css");
+@import url("./styles/doc-kinds.css");

@@ -3,7 +3,7 @@
   AgentTools.register({
     name: "tax_packet",
     description: "Gather a year's records for a tax preparer or year-end taxes: money in and out by category, mileage, payroll, equipment bought, sold and repaired, " +
-      "farm program payments, grain and livestock sales and insurance premiums, with what's missing. Records only; it does not give tax advice.",
+      "farm program payments, grain and livestock sales, insurance premiums and the tax forms received (W-2, 1099, 1098), with what's missing. Records only; it does not give tax advice.",
     parameters: { type: "object", properties: {
       year: { type: "string", description: "The year, like 2026 (default: the latest year with records)" },
       owner: { type: "string", description: "Name for the cover page" },
