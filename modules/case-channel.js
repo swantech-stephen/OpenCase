@@ -1,0 +1,296 @@
+// Case channel (#1250): a channel made from your own records, for a spare monitor or a TV (channel.html at /channel).
+// It plays segments one after another: what's coming up, the story in order, an exhibit in the spotlight, the photos,
+// the numbers, the claims and what's still open, and the everyday records it keeps rolling (notes, the journal, the
+// farm log, payments). A card from a record can be added to the case from the channel (card.send). Everything comes from the case; nothing is made up. The order changes
+// each day (by a seed) and repeats exactly for the same seed. Optional AI lead-ins are checked against the segment's
+// own facts before they're used. No DOM code: the window is channel-screen.js, the workspace side open-case-channel.js.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.CaseChannel = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const g = typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : {};
+  const need = (name, file) => g[name] || (typeof require === "function" ? (() => { try { return require(`./${file}`); } catch { return null; } })() : null);
+
+  const SEGMENTS = [
+    { id: "coming", label: "Coming up" },
+    { id: "story", label: "The story so far" },
+    { id: "spotlight", label: "Exhibit spotlight" },
+    { id: "photos", label: "Photo reel" },
+    { id: "numbers", label: "By the numbers" },
+    { id: "claims", label: "The claims" },
+    { id: "open", label: "Still open" },
+    { id: "notes", label: "Notes (Testify)" },
+    { id: "journal", label: "Journal" },
+    { id: "farm", label: "Farm log" },
+    { id: "records", label: "Records" }
+  ];
+  const CARD_SECONDS = 9;
+  const str = v => (v == null ? "" : String(v));
+  const clip = (s, n) => { const t = str(s).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  const TAG = /#\[([^\]]+)\]/g;
+  /** "... cost $412. #[Exhibit 1, Pg 1]" → { text: "... cost $412.", sources: ["Exhibit 1, Pg 1"] } */
+  function sourced(text) {
+    const sources = [];
+    const t = str(text).replace(TAG, (_, s) => { sources.push(s.trim()); return ""; }).replace(/\s+/g, " ").trim();
+    return { text: t, sources };
+  }
+
+  /** A small seeded random number generator, so the same day plays the same order */
+  function rng(seed) {
+    let h = 1779033703 ^ str(seed).length;
+    for (const ch of str(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = (h << 13) | (h >>> 19); }
+    let a = h >>> 0;
+    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function shuffle(list, rand) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  const isoDay = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const dayOf = s => { const t = Date.parse(str(s)); return Number.isFinite(t) ? isoDay(new Date(t)) : ""; };
+
+  /** The party names, to swap for "Plaintiff"/"Defendant" in private-room mode */
+  function names(caseData) {
+    const info = (caseData && caseData.caseInfo) || {};
+    const split = s => str(s).split(/,|\band\b|;/).map(x => x.replace(/\s+/g, " ").trim()).filter(x => x.length > 2);
+    const out = [];
+    split(info.plaintiff).forEach(n => out.push([n, "Plaintiff"]));
+    split(info.defendant).forEach(n => out.push([n, "Defendant"]));
+    // first and last names too ("Penelope", "Wolfe"), longest first so "Ulric Wolfe" goes before "Wolfe"
+    out.slice().forEach(([n, role]) => {
+      const parts = n.split(" ").filter(w => /^[A-Z][a-z'’-]{2,}$/.test(w) && !/^(Inc|LLC|Corp|Company|The|Mr|Mrs|Ms|Dr)$/.test(w));
+      if (parts.length > 1) parts.forEach(w => out.push([w, role]));
+    });
+    return out.sort((a, b) => b[0].length - a[0].length);
+  }
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function hide(text, swaps) { let t = str(text); for (const [n, role] of swaps) t = t.replace(new RegExp(`\\b${escRe(n)}\\b`, "gi"), role); return t; }
+
+  const isPrivate = doc => !!(doc && (doc.privileged || doc.sealed || (Array.isArray(doc.tags) && doc.tags.some(t => /privilege|sealed|confidential|private/i.test(str(t && t.name || t))))));
+
+  function exhibitsOf(caseData) {
+    const CD = need("CaseDocs", "case-documents");
+    try { return CD ? CD.exhibits(caseData) : (caseData.exhibits || []); } catch { return caseData.exhibits || []; }
+  }
+
+  // ---- Segments: each returns { id, title, cards: [{ heading, lines, source, image, text }] } or null ----
+  const build = {
+    coming(caseData, o) {
+      const DD = need("DeadlineDigest", "deadline-digest");
+      let d = null; try { d = DD && DD.build(caseData, { now: o.now, prefs: { days: 21 } }); } catch { d = null; }
+      const rows = d ? [...d.overdue.map(e => ({ ...e, late: true })), ...d.upcoming] : [];
+      const cards = rows.slice(0, 8).map(e => {
+        const days = Math.round((Date.parse(e.date) - Date.parse(d.today)) / 864e5);
+        return { heading: e.late ? "Past due" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`, lines: [clip(e.title, 160), `${e.date}${e.time ? ` at ${e.time}` : ""}`], source: "Calendar", stamp: e.date };
+      });
+      return cards.length ? { title: "Coming up", cards } : null;
+    },
+    story(caseData, o) {
+      const facts = (caseData.timeline || []).map((f, i) => ({ f, i, day: dayOf(f.date), ...sourced(f.event) })).filter(x => x.text);
+      if (!facts.length) return null;
+      facts.sort((a, b) => (a.day || "9999").localeCompare(b.day || "9999") || a.i - b.i);
+      const md = isoDay(o.now).slice(5);
+      const today = facts.filter(x => x.day && x.day.slice(5) === md);
+      // On this day when something happened on today's date; otherwise a run of facts starting at a seeded place
+      const start = facts.length > 6 ? Math.floor(o.rand() * (facts.length - 5)) : 0;
+      const pick = today.length ? today : facts.slice(start, start + 6);
+      return {
+        title: today.length ? "On this day" : "The story so far",
+        cards: pick.map(x => ({ heading: str(x.f.date) || "Undated", lines: [clip(x.text, 260), x.f.status ? `Status: ${x.f.status}` : ""].filter(Boolean), source: x.sources.join("; ") }))
+      };
+    },
+    spotlight(caseData, o) {
+      const ex = exhibitsOf(caseData).filter(e => e && Array.isArray(e.pages) && e.pages.length && !(o.privacy && isPrivate(e)));
+      if (!ex.length) return null;
+      const e = ex[Math.floor(o.rand() * ex.length)];
+      const pages = e.pages.slice(0, 3);
+      return {
+        title: "Exhibit spotlight",
+        cards: pages.map((p, i) => ({
+          heading: `${e.id || "Exhibit"}${e.pages.length > 1 ? `, page ${i + 1} of ${e.pages.length}` : ""}`,
+          lines: [clip(e.userDescription || e.description || "", 200)].filter(Boolean),
+          image: !o.privacy && p.imageBase64 ? (/^data:/.test(p.imageBase64) ? p.imageBase64 : `data:image/jpeg;base64,${p.imageBase64}`) : "",
+          text: p.imageBase64 ? "" : clip(p.rawText || "", 1200),
+          source: p.pageLabel || e.id || ""
+        }))
+      };
+    },
+    photos(caseData, o) {
+      if (o.privacy) return null;
+      const shots = [];
+      for (const e of exhibitsOf(caseData)) {
+        if (!e || isPrivate(e)) continue;
+        for (const p of e.pages || []) if (p && p.imageBase64 && /\.(jpe?g|png|heic|webp)$/i.test(str(p.sourceFile))) shots.push({ e, p });
+      }
+      if (!shots.length) return null;
+      return {
+        title: "Photo reel",
+        cards: shuffle(shots, o.rand).slice(0, 8).map(({ e, p }) => ({
+          heading: e.id || "Photo", lines: [clip(e.userDescription || e.description || p.sourceFile, 160)],
+          image: /^data:/.test(p.imageBase64) ? p.imageBase64 : `data:image/jpeg;base64,${p.imageBase64}`, source: p.pageLabel || e.id
+        }))
+      };
+    },
+    numbers(caseData) {
+      const lines = [];
+      const Dm = need("Damages", "damages");
+      try { const t = Dm && Dm.totals(caseData, isoDay(new Date())); if (t && t.total) lines.push(["Damages kept", Dm.money ? Dm.money(t.total) : `$${(t.total / 100).toFixed(2)}`]); } catch {}
+      const tl = caseData.timeline || [];
+      if (tl.length) {
+        const by = s => tl.filter(f => new RegExp(s, "i").test(str(f.status))).length;
+        lines.push(["Facts in the timeline", String(tl.length)]);
+        if (by("^admit")) lines.push(["Admitted", String(by("^admit"))]);
+        if (by("^den")) lines.push(["Denied", String(by("^den"))]);
+      }
+      const ex = exhibitsOf(caseData);
+      if (ex.length) lines.push(["Exhibits", String(ex.length)], ["Pages", String(ex.reduce((n, e) => n + ((e && e.pages) || []).length, 0))]);
+      const pay = caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : [];
+      if (pay.length) lines.push(["Payments kept", String(pay.length)]);
+      if (!lines.length) return null;
+      return { title: "By the numbers", cards: [{ heading: "By the numbers", big: lines.map(([k, v]) => ({ label: k, value: v })), lines: [], source: "This case" }] };
+    },
+    claims(caseData) {
+      const counts = (caseData.counts || []).filter(c => c && c.title);
+      if (!counts.length) return null;
+      return { title: "The claims", cards: counts.slice(0, 10).map((c, i) => { const s = sourced(c.description); return { heading: `Count ${i + 1}: ${clip(c.title, 120)}`, lines: [clip(s.text, 260)].filter(Boolean), source: s.sources.join("; ") }; }) };
+    },
+    open(caseData) {
+      const cards = [];
+      const UQ = need("UserQuestions", "user-questions");
+      try { (UQ ? UQ.open(caseData) : []).slice(0, 4).forEach(q => cards.push({ heading: "A question for you", lines: [clip(q.text, 220)], source: q.about || "" })); } catch {}
+      (caseData.timeline || []).filter(f => /^den/i.test(str(f.status))).slice(0, 4).forEach(f => {
+        const s = sourced(f.event);
+        cards.push({ heading: "Still in dispute", lines: [clip(s.text, 220), f.response ? clip(f.response, 160) : ""].filter(Boolean), source: s.sources.join("; ") });
+      });
+      return cards.length ? { title: "Still open", cards } : null;
+    },
+    notes(caseData) {
+      const T = need("Testify", "testify");
+      let notes = [];
+      try { notes = (T ? T.list(caseData) : (caseData.testify || [])).filter(n => n && !n.archived && str(n.text).trim()); } catch { notes = []; }
+      notes = notes.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || str(b.at || b.createdAt).localeCompare(str(a.at || a.createdAt))).slice(0, 8);
+      if (!notes.length) return null;
+      return { title: "Notes", cards: notes.map(n => {
+        const tags = str(n.text).match(/#[\p{L}_][\p{L}\p{N}_\-/]*/gu) || [];
+        const text = str(n.text).replace(/(^|\s)#[\p{L}_][\p{L}\p{N}_\-/]*/gu, "$1").trim();
+        const when = str(n.at || n.createdAt).slice(0, 16).replace("T", " ");
+        return { heading: when || "Note", lines: [clip(text, 280), tags.length ? tags.slice(0, 5).join(" ") : ""].filter(Boolean), source: `Testify ${n.id}`,
+          send: { to: "testify", id: n.id, done: !!(n.sent && n.sent.fact) } };
+      }) };
+    },
+    journal(caseData) {
+      const list = (Array.isArray(caseData.journal) ? caseData.journal : []).filter(e => e && str(e.text).trim());
+      if (!list.length) return null;
+      return { title: "Journal", cards: list.slice().sort((a, b) => str(b.at).localeCompare(str(a.at))).slice(0, 8).map(e => ({
+        heading: str(e.at).slice(0, 16).replace("T", " ") || "Journal",
+        lines: [clip(e.text, 280), [e.where ? `At ${e.where}` : "", (e.who || []).length ? `With ${e.who.join(", ")}` : ""].filter(Boolean).join(". ")].filter(Boolean),
+        source: `Journal ${e.id}`, send: { to: "journal", id: e.id, done: (caseData.timeline || []).some(f => f && f.journal === e.id) }
+      })) };
+    },
+    farm(caseData) {
+      const f = caseData.farm && Array.isArray(caseData.farm.fieldLog) ? caseData.farm : null;
+      if (!f || !f.fieldLog.length) return null;
+      const fieldName = id => { const x = (f.fields || []).find(y => y && y.id === id); return x ? x.name : ""; };
+      return { title: "Farm log", cards: f.fieldLog.slice().sort((a, b) => str(b.date).localeCompare(str(a.date))).slice(0, 8).map(e => {
+        const what = [str(e.what), e.crop, e.product, e.amount ? `${e.amount}${e.rate ? ` at ${e.rate}` : ""}` : ""].filter(Boolean).join(", ");
+        const field = fieldName(e.fieldId);
+        const event = `${what}${field ? ` on ${field}` : ""}${e.notes ? `. ${str(e.notes)}` : ""}`;
+        return { heading: `${e.date || "Undated"}${field ? `, ${field}` : ""}`, lines: [clip(what, 200), e.notes ? clip(e.notes, 200) : ""].filter(Boolean), source: `Farm log ${e.id || ""}`.trim(),
+          send: { to: "fact", key: `farm:${e.id}`, date: str(e.date), event: `Farm log: ${clip(event, 400)}`, done: (caseData.timeline || []).some(t => t && t.channelRef === `farm:${e.id}`) } };
+      }) };
+    },
+    records(caseData, o) {
+      const cards = [];
+      const R = need("Renewals", "renewals");
+      try {
+        const today = isoDay(o.now);
+        (R ? R.list(caseData) : []).filter(r => r && !r.done && r.due).sort((a, b) => str(a.due).localeCompare(str(b.due))).slice(0, 4)
+          .forEach(r => cards.push({ heading: r.due < today ? "Renewal past due" : "Renewal coming", lines: [clip(r.title, 160), r.due], source: "Renewals" }));
+      } catch {}
+      const pay = caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : [];
+      pay.slice().sort((a, b) => str(b.date).localeCompare(str(a.date))).slice(0, 3).forEach(l => cards.push({
+        heading: "Payment", lines: [clip(l.description, 160), `${l.date || ""}${Number.isFinite(l.amount) ? `  $${(l.amount / 100).toFixed(2)}` : ""}`.trim()], source: l.cite || "Payments",
+        send: l.id ? { to: "fact", key: `pay:${l.id}`, date: str(l.date), event: `Payment: ${clip(l.description, 200)}${Number.isFinite(l.amount) ? `, $${(l.amount / 100).toFixed(2)}` : ""}${l.cite ? ` #[${l.cite}]` : ""}`, done: (caseData.timeline || []).some(t => t && t.channelRef === `pay:${l.id}`) } : undefined
+      }));
+      return cards.length ? { title: "Records", cards } : null;
+    }
+  };
+
+  /** The narration for a card, read aloud: plain sentences from what's on the screen */
+  function say(seg, card) {
+    if (card.big) return `${seg.title}. ${card.big.map(b => `${b.label}: ${b.value}`).join(". ")}.`;
+    return [card.heading, ...(card.lines || [])].filter(Boolean).join(". ").replace(/\.\./g, ".");
+  }
+
+  /**
+   * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
+   * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
+   */
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS } = {}) {
+    const day = isoDay(now);
+    const useSeed = str(seed) || day;
+    const rand = rng(useSeed);
+    const want = id => !include || include.includes(id);
+    const swaps = privacy ? names(caseData) : [];
+    const segs = [];
+    for (const s of SEGMENTS) {
+      if (!want(s.id)) continue;
+      let seg = null;
+      try { seg = build[s.id](caseData || {}, { now, rand, privacy }); } catch { seg = null; }
+      if (!seg || !seg.cards.length) continue;
+      seg.id = s.id;
+      if (privacy) {
+        seg.cards.forEach(c => { c.heading = hide(c.heading, swaps); c.lines = (c.lines || []).map(l => hide(l, swaps)); if (c.text) c.text = hide(c.text, swaps); if (c.send && c.send.event) c.send = { ...c.send, event: undefined, hidden: true }; });
+      }
+      seg.cards.forEach(c => { c.say = say(seg, c); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
+      seg.lead = leadFallback(seg);
+      segs.push(seg);
+    }
+    // what's coming up opens the hour; the rest in the day's order
+    const first = segs.filter(s => s.id === "coming");
+    const rest = shuffle(segs.filter(s => s.id !== "coming"), rand);
+    const title = privacy ? "This case" : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
+    return { seed: useSeed, made: now.toISOString(), title: clip(title, 120), privacy: !!privacy, segments: [...first, ...rest] };
+  }
+
+  function leadFallback(seg) {
+    const n = seg.cards.length;
+    const what = { coming: `${n} date${n === 1 ? "" : "s"} in the next three weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
+      spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
+      open: "what's still open", records: "papers and payments to keep an eye on",
+      notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields" }[seg.id] || "";
+    return `${seg.title}: ${what}.`;
+  }
+
+  // ---- Optional AI lead-ins ----
+  function factsText(seg) { return seg.cards.map(c => [c.heading, ...(c.lines || []), c.big ? c.big.map(b => `${b.label} ${b.value}`).join("; ") : ""].join(" | ")).join("\n"); }
+  /** Messages asking for a one- or two-sentence lead-in, using only the facts given */
+  function leadPrompt(seg) {
+    return [
+      { role: "system", content: "You write one or two short sentences that introduce a segment of a channel about the person's own records. Use only the facts listed. Don't add names, numbers, dates or claims that aren't there. No advice, no opinions about who is right. Plain words. Reply with the sentences only." },
+      { role: "user", content: `Segment: ${seg.title}\nFacts:\n${clip(factsText(seg), 3000)}` }
+    ];
+  }
+  /** A lead-in the model wrote, if it only uses the segment's facts: every number in it appears there, and it's short */
+  function checkLead(text, seg) {
+    const t = str(text).replace(/^["'\s]+|["'\s]+$/g, "").replace(/\s+/g, " ");
+    if (!t || t.length > 300) return "";
+    const facts = factsText(seg).toLowerCase();
+    const nums = t.match(/\d[\d,.]*/g) || [];
+    if (nums.some(n => !facts.includes(n.replace(/[.,]+$/, "").toLowerCase()))) return "";
+    // capitalized words that aren't sentence starts must be in the facts (no new names)
+    const caps = t.match(/(?<=[a-z,;:] )[A-Z][a-z]{2,}/g) || [];
+    if (caps.some(w => !facts.includes(w.toLowerCase()))) return "";
+    return t;
+  }
+
+  /** The playlist flattened: [{ seg, card, segIndex, cardIndex }], with a title card per segment */
+  function playlist(prog) {
+    const out = [];
+    (prog && prog.segments || []).forEach((seg, si) => {
+      out.push({ segIndex: si, cardIndex: -1, seg, card: null, say: seg.lead, seconds: 4 });
+      seg.cards.forEach((card, ci) => out.push({ segIndex: si, cardIndex: ci, seg, card, say: card.say, seconds: card.seconds }));
+    });
+    return out;
+  }
+
+  return { SEGMENTS, CARD_SECONDS, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
+});

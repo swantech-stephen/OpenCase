@@ -1,0 +1,125 @@
+// Function Module: Case channel (#1250), the workspace side. Builds the program from the open case (CaseChannel) and
+// sends it to the channel window (/channel) over a BroadcastChannel; rebuilds it when the window finishes a loop or
+// the choices change. Optional AI lead-ins go through the shared pool and are kept only if they stick to the facts.
+window.caseChannelPrefs = function caseChannelPrefs() {
+  const base = { include: CaseChannel.SEGMENTS.map(s => s.id), privacy: false, leads: false, cardSeconds: CaseChannel.CARD_SECONDS };
+  try { return { ...base, ...(JSON.parse(localStorage.getItem("case-channel-prefs")) || {}) }; } catch { return base; }
+};
+
+window.caseChannelProgram = async function caseChannelProgram({ now = new Date() } = {}) {
+  const p = caseChannelPrefs();
+  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: p.privacy, cardSeconds: p.cardSeconds });
+  if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
+    const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
+    await Promise.all(prog.segments.map(async seg => {
+      const work = () => streamFetchJSON({ model: typeof MODEL_NAME !== "undefined" ? MODEL_NAME : undefined, messages: CaseChannel.leadPrompt(seg), temperature: 0.4, response_format: schema }, `Channel lead-in: ${seg.title}`);
+      try {
+        const raw = await (window.agentPool ? agentPool.run(work, { label: `Channel · ${seg.title}`, group: "case-channel" }) : work());
+        const lead = CaseChannel.checkLead(raw && raw.lead, seg);
+        if (lead) { seg.lead = lead; seg.leadBy = "ai"; }
+      } catch { /* keep the plain lead-in */ }
+    }));
+  }
+  return prog;
+};
+
+/**
+ * Adds what a channel card shows to the case, as a Pending chronology fact (#1250): a Testify note or a journal entry
+ * through their own "send to the chronology", anything else (farm log, payment) as a fact citing where it came from.
+ */
+window.caseChannelAdd = async function caseChannelAdd(send) {
+  if (!send || !send.to) return { error: "Nothing to add." };
+  if (send.to === "testify") {
+    const out = await testifySend(send.id, "fact");
+    return out.error ? out : { message: `Note ${send.id} added to the chronology as Pending.` };
+  }
+  if (send.to === "journal") {
+    const out = journalToChronology(send.id);
+    return out.error ? out : { message: `Journal ${send.id} added to the chronology as Pending.` };
+  }
+  if (send.to === "fact") {
+    caseData.timeline = caseData.timeline || [];
+    if (caseData.timeline.some(t => t && t.channelRef === send.key)) return { error: "That's already in the chronology." };
+    // private room hides the words on the way to the screen: look the card up again here
+    let card = send;
+    if (!send.event) {
+      const full = CaseChannel.program(caseData, { include: caseChannelPrefs().include });
+      card = full.segments.flatMap(x => x.cards).map(c => c.send).find(x => x && x.key === send.key);
+      if (!card || !card.event) return { error: "That record isn't in the case any more." };
+    }
+    caseData.timeline.push({ date: card.date || "", event: card.event, status: "Pending", response: "", channelRef: send.key,
+      servedBy: PartySide.normalizeSide("", PartySide.defaultSide("timeline", caseData.partyRole, "manual")) });
+    saveCaseState(); renderAll();
+    return { message: "Added to the chronology as Pending." };
+  }
+  return { error: "Nothing to add." };
+};
+
+window.caseChannelSend = async function caseChannelSend() {
+  if (!window.caseChannelBus) return;
+  const program = await caseChannelProgram();
+  window.caseChannelLast = program;
+  caseChannelBus.postMessage({ type: "program", program });
+};
+
+window.openCaseChannelWindow = function openCaseChannelWindow() {
+  const w = window.open("/channel", "supersuit-channel", "popup,width=1280,height=760");
+  if (!w) notify("The browser blocked the channel window. Allow pop-ups for SuperSuit and try again.", "error");
+  return w;
+};
+
+window.openCaseChannel = async function openCaseChannel() {
+  if (!window.caseChannelBus) {
+    window.caseChannelBus = new BroadcastChannel("supersuit-channel");
+    caseChannelBus.onmessage = e => {
+      const t = e.data && e.data.type;
+      if (t === "add") {
+        caseChannelAdd(e.data.send).then(out => { caseChannelBus.postMessage({ type: "added", key: e.data.key, ...out }); if (!out.error) caseChannelSend(); });
+        return;
+      }
+      if (t === "hello" || t === "again") {
+        const s = document.querySelector(".cc-status");
+        if (s) { s.textContent = "Channel window connected"; s.classList.add("is-on"); }
+        caseChannelSend();
+      }
+    };
+  }
+  // keeps rolling with what's new: a fresh program every few minutes while the window is open
+  if (!window.caseChannelTimer) window.caseChannelTimer = setInterval(() => caseChannelSend(), 5 * 60 * 1000);
+  const p = caseChannelPrefs();
+  const esc = s => String(s ?? "").replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));
+  const box = document.createElement("div");
+  box.className = "case-channel";
+  box.innerHTML = `
+    <p class="cc-intro">A channel made from this case, for a spare monitor or a TV: what's coming up, the story in order, an exhibit in the spotlight, the numbers and what's still open. It keeps rolling with your notes, journal, farm log and payments as you add them, and a card from them can be added to the case from the channel. It only shows what's already in your records. The order changes each day.</p>
+    <div class="cc-row"><button type="button" class="btn btn-primary" data-act="open">Open the channel window</button> <span class="cc-status" role="status">Window not open</span></div>
+    <fieldset class="cc-segs"><legend>What to play</legend>
+      ${CaseChannel.SEGMENTS.map(s => `<label><input type="checkbox" data-seg="${s.id}"${p.include.includes(s.id) ? " checked" : ""}> ${esc(s.label)}</label>`).join("")}
+    </fieldset>
+    <label class="cc-opt"><input type="checkbox" data-opt="privacy"${p.privacy ? " checked" : ""}> Private room: show "Plaintiff" and "Defendant" instead of names, and no pictures or private exhibits (for a screen others can see)</label>
+    <label class="cc-opt"><input type="checkbox" data-opt="leads"${p.leads ? " checked" : ""}> AI lead-ins: the AI model writes a sentence to open each segment, kept only if it uses the segment's own facts</label>
+    <label class="cc-opt">Seconds per card <input type="number" min="5" max="30" data-opt="cardSeconds" value="${Number(p.cardSeconds) || CaseChannel.CARD_SECONDS}"></label>
+    <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, V turns the voice on or off, F is full screen.</p>
+    <div class="cc-preview" aria-label="What's playing"></div>`;
+  const save = () => {
+    const next = {
+      include: [...box.querySelectorAll("[data-seg]:checked")].map(x => x.dataset.seg),
+      privacy: box.querySelector("[data-opt=privacy]").checked,
+      leads: box.querySelector("[data-opt=leads]").checked,
+      cardSeconds: Math.max(5, Math.min(30, Number(box.querySelector("[data-opt=cardSeconds]").value) || CaseChannel.CARD_SECONDS))
+    };
+    localStorage.setItem("case-channel-prefs", JSON.stringify(next));
+    preview(); caseChannelSend();
+  };
+  const preview = () => {
+    const prog = CaseChannel.program(caseData, { include: caseChannelPrefs().include, privacy: caseChannelPrefs().privacy });
+    box.querySelector(".cc-preview").innerHTML = prog.segments.length
+      ? `<p><strong>Today's lineup</strong></p><ol>${prog.segments.map(s => `<li>${esc(s.title)} <span>(${s.cards.length} card${s.cards.length === 1 ? "" : "s"})</span></li>`).join("")}</ol>`
+      : `<p>Nothing to play yet: add facts, exhibits or dates to the case.</p>`;
+  };
+  box.addEventListener("change", save);
+  box.addEventListener("click", ev => { if (ev.target.closest("[data-act=open]")) { openCaseChannelWindow(); caseChannelBus.postMessage({ type: "ping" }); } });
+  preview();
+  caseChannelBus.postMessage({ type: "ping" });
+  await openDialog({ title: "Case channel", content: box, actions: [{ label: "Close", value: "close" }] });
+};
