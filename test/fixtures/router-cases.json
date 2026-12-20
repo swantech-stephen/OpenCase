@@ -323,6 +323,7 @@
   {"text": "i got a parking ticket but the meter was broken", "tools": ["ticket_contest"]},
   {"text": "how do i contest a red light camera ticket for a car i already sold", "tools": ["ticket_contest"]},
   {"text": "my homeowners insurance adjuster depreciated everything and paid half", "tools": ["property_claim"]},
+  {"text": "read my declarations page and tell me which of my policies a tree falling on the garage would fall under", "tools": ["insurance_policies"]},
   {"text": "the renters insurance company hasn't answered my claim after the fire", "tools": ["property_claim"]},
   {"text": "the debt settlement company took $2,000 in fees and hasn't settled anything", "tools": ["debt_relief"]},
   {"text": "i canceled my debt relief program and they won't give back my dedicated account money", "tools": ["debt_relief"]},
