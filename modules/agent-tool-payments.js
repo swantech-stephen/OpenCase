@@ -26,8 +26,11 @@
     run: async (args, ctx) => {
       const claim = ctx.claimEdit();
       if (claim) return ctx.fail(claim);
-      const { added, maybe } = await findPaymentsInExhibits({ useModel: !!args.use_ai, outside: ctx.inPool });
-      return { result: { added: added.length, skippedPossibleDuplicates: maybe, note: maybe ? "Lines with the same date and amount as one already in the trail were skipped; the person can add them from Payments → Find in exhibits." : undefined }, step: { text: `Found ${added.length} payment line${added.length === 1 ? "" : "s"} in the exhibits` } };
+      const { added, maybe, checks = [] } = await findPaymentsInExhibits({ useModel: !!args.use_ai, outside: ctx.inPool });
+      const off = checks.filter(c => !c.ok);
+      return { result: { added: added.length, skippedPossibleDuplicates: maybe, note: maybe ? "Lines with the same date and amount as one already in the trail were skipped; the person can add them from Payments → Find in exhibits." : undefined,
+        balances: checks.length ? checks.map(c => c.text) : undefined,
+        checkThese: off.length ? `${off.length} statement${off.length === 1 ? "" : "s"} didn't add up to the closing balance; tell the person which, so they check those pages (a row is missing or misread).` : undefined }, step: { text: `Found ${added.length} payment line${added.length === 1 ? "" : "s"} in the exhibits` } };
     }
   });
 

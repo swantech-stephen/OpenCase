@@ -67,3 +67,33 @@ test("find payments in exhibits, import a CSV, see the flags and add lines to Da
   const added = await page.evaluate(id => AgentTools.get("add_payments_to_damages").run({ ids: [id], category: "Out-of-pocket" }, window.__ctx), water.id);
   expect(added.result.added[0]).toContain("$82.15 (Exhibit 1, Pg 1)");
 });
+
+test("each statement is checked against its own opening and closing balance (#1226)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    // The rent row is smudged ("95O.OO"), so the text reader misses it and the statement doesn't add up
+    CaseDocs.add(caseData, { name: "march.pdf", pages: [{ rawText: "Statement period 03/01/2026 - 03/31/2026\nBeginning balance $1,250.00\n03/02 Payroll deposit Hollow Mills 1,021.40\n03/05 Rent payment Oak Street 95O.OO\n03/15 Electric bill 171.55\nEnding balance $1,149.85" }] }, "exhibit");
+    CaseDocs.add(caseData, { name: "card.pdf", pages: [{ rawText: "Card statement 2026\nPrevious balance $300.00\n03/03 Grocery Mart 45.20\n03/10 Payment thank you (300.00)\nNew balance $45.20\nMinimum payment due $25.00" }] }, "exhibit");
+    reindexExhibits(); renderAll();
+    openPayments();
+  });
+  const dlg = page.locator(".app-dialog", { hasText: "Payments" });
+  await dlg.getByRole("button", { name: "Find in exhibits" }).click();
+  const checks = dlg.locator(".pay-found .pay-checks li");
+  await expect(checks).toHaveCount(2);
+  await expect(checks.nth(0)).toHaveClass(/pay-warn/);
+  await expect(checks.nth(0)).toContainText("Exhibit 1 doesn't add up");
+  await expect(checks.nth(0)).toContainText("off by $950.00");
+  await expect(checks.nth(1)).toHaveClass(/pay-check-ok/);
+  await expect(checks.nth(1)).toContainText("Exhibit 2 adds up: $300.00 owed, plus $45.20 charged, less $300.00 paid");
+  if (process.env.SHOT) await dlg.screenshot({ path: process.env.SHOT });
+  await dlg.getByRole("button", { name: /^Add \d+ picked$/ }).click();
+  // The kept trail is checked too, until the missing row is added by hand
+  await expect(dlg.locator(".pay-checks li").first()).toContainText("Exhibit 1 doesn't add up");
+  await page.evaluate(() => { Payments.add(caseData, [{ date: "2026-03-05", description: "Rent payment Oak Street", amount: 95000, kind: "payment", cite: "Exhibit 1, Pg 1", source: "you" }]); });
+  await dlg.getByRole("button", { name: "Find in exhibits" }).click();
+  await expect(dlg.locator(".pay-found .pay-checks li").first()).toContainText("Exhibit 1 adds up");
+  const r = await page.evaluate(async () => (await findPaymentsInExhibits()).checks.map(c => c.ok));
+  expect(r).toEqual([true, true]);
+});

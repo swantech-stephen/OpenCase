@@ -31,3 +31,5 @@
 .payments .pay-table tr.pay-maybe td { background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent); }
 .payments .pay-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0; }
 .payments .pay-filter label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; }
+.payments .pay-checks { margin: 0 0 8px; padding-left: 1.2em; display: grid; gap: 4px; }
+.payments .pay-check-ok { color: var(--text-muted); }

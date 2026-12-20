@@ -10,7 +10,9 @@ window.findPaymentsInExhibits = async function findPaymentsInExhibits({ useModel
   const reviewed = Payments.review(caseData, found);
   const added = Payments.add(caseData, reviewed.filter(l => l.status === "new"));
   if (added.length) saveCaseState();
-  return { added, maybe: reviewed.filter(l => l.status === "maybe").length };
+  // Each statement against its own opening and closing balance: one that doesn't add up has a row missing or misread
+  const checks = Payments.balanceChecks(CaseDocs.exhibits(caseData) || [], found, caseData).map(c => ({ ...c, text: Payments.balanceText(c) }));
+  return { added, maybe: reviewed.filter(l => l.status === "maybe").length, checks };
 };
 
 /** Reads statement pages with the AI model (each page through the shared pool); returns the lines found, not added.
@@ -91,17 +93,25 @@ window.openPayments = async function openPayments() {
       </section>`;
   }
 
+  let foundChecks = [];
   function setFound(lines) {
+    foundChecks = Payments.balanceChecks(CaseDocs.exhibits(caseData) || [], lines, caseData);
     found = Payments.review(caseData, lines).filter(l => l.status !== "have").sort((a, b) => a.date.localeCompare(b.date));
     pickedFound.clear();
     found.forEach((l, i) => { if (l.status === "new") pickedFound.add(i); });
   }
 
+  function checksPart(checks) {
+    if (!checks.length) return "";
+    return `<ul class="pay-checks" aria-label="Statements against their balances">${checks.map(c => `<li class="${c.ok ? "pay-check-ok" : "pay-warn"}">${esc(Payments.balanceText(c))}</li>`).join("")}</ul>`;
+  }
+
   function foundPart() {
     if (!found) return "";
-    if (!found.length) return `<section class="pay-found"><p>Nothing new found in the exhibits' text.</p><button type="button" class="btn" data-found-cancel>OK</button></section>`;
+    if (!found.length) return `<section class="pay-found"><p>Nothing new found in the exhibits' text.</p>${checksPart(foundChecks)}<button type="button" class="btn" data-found-cancel>OK</button></section>`;
     return `<section class="pay-found" aria-label="Lines found">
       <h3>Found ${found.length} line${found.length === 1 ? "" : "s"}: check them against the pages, then add</h3>
+      ${checksPart(foundChecks)}
       <div class="pay-scroll"><table class="pay-table"><thead><tr><th><span class="sr-only">Add</span></th><th>Date</th><th>Description</th><th>Kind</th><th class="num">Amount</th><th>Page</th></tr></thead><tbody>
         ${found.map((l, i) => `<tr class="${l.status === "maybe" ? "pay-maybe" : ""}"><td><input type="checkbox" data-found="${i}" aria-label="Add ${esc(l.description)}"${pickedFound.has(i) ? " checked" : ""}></td>
           <td>${esc(l.date)}</td><td>${esc(l.description)}${l.status === "maybe" ? `<br><span class="field-hint">Same date and amount is already in the trail from another page; left unticked.</span>` : ""}</td>
@@ -137,6 +147,7 @@ window.openPayments = async function openPayments() {
       </details>
       ${note ? `<p class="pay-note">${esc(note)}</p>` : ""}
       ${foundPart()}
+      ${found ? "" : checksPart(Payments.balanceChecks(exhibits, all))}
       ${flags.length ? `<ul class="pay-flags">${flags.map(f => `<li class="pay-${f.level}">${esc(f.text)}</li>`).join("")}</ul>` : ""}
       ${all.length ? `
       <div class="pay-filter" role="search">
