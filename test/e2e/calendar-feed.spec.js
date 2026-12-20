@@ -40,3 +40,13 @@ test("Calendar on my phone: a live link with the case's dates", async ({ page })
   await expect(again.getByRole("button", { name: "Make a calendar link" })).toBeVisible();
   expect((await page.request.get(path)).status()).toBe(404);
 });
+
+test("Calendar on my phone is on the Phone apps shelf", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  await page.locator("#phoneAppsBtn").click();
+  const card = page.locator("dialog[open] .pa-app-card[data-other='calendar']");
+  await expect(card).toContainText("deadlines and court dates in your phone's own calendar");
+  await card.getByRole("button", { name: "Set up the calendar link" }).click();
+  await expect(page.locator("dialog.app-dialog", { hasText: "Calendar on my phone" }).getByRole("button", { name: "Make a calendar link" })).toBeVisible();
+});

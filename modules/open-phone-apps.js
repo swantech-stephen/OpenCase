@@ -110,7 +110,7 @@ window.openPhoneApps = async function openPhoneApps() {
       <h3 class="pa-apps-title">Apps for your phone</h3>
       <p class="field-hint">Each installs from a QR code, works with no signal and sends here when it can.</p>
       <div class="pa-apps">${state.apps.map(appHtml).join("")}
-        ${CompanionApps.OTHERS.map(o => `<section class="pa-app-card" data-other="${o.id}"><h3><span aria-hidden="true">${o.icon}</span> ${esc(o.name)}</h3><p>${esc(o.blurb)}</p><button type="button" class="btn pa-other">Open ${esc(o.name)}'s phone link</button></section>`).join("")}
+        ${CompanionApps.OTHERS.map(o => `<section class="pa-app-card" data-other="${o.id}"><h3><span aria-hidden="true">${o.icon}</span> ${esc(o.name)}</h3><p>${esc(o.blurb)}</p><button type="button" class="btn pa-other">${esc(o.button || `Open ${o.name}'s phone link`)}</button></section>`).join("")}
       </div>`;
     if (shown) {
       const slot = box.querySelector(`.pa-app-card[data-app="${shown.link.app}"] .pa-link-slot`);
@@ -173,7 +173,7 @@ window.openPhoneApps = async function openPhoneApps() {
     if (b.classList.contains("pa-other")) {
       const dlg = box.closest("dialog");
       if (dlg) dlg.querySelector("button[value='close']")?.click();
-      if (card.dataset.other === "testify") openTestifyPhoneLink();
+      ({ testify: () => openTestifyPhoneLink(), calendar: () => openCalendarFeed() })[card.dataset.other]?.();
     }
   });
 
