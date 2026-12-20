@@ -81,6 +81,7 @@
   {"text": "they filed a protective order motion, help me answer it", "tools": ["step_by_step"]},
   {"text": "fill in the court's form for me", "tools": ["fill_court_form"]},
   {"text": "put the case number, judge and the other lawyer's phone on my phone", "tools": ["send_case_card_to_phone"]},
+  {"text": "compare my move-in photos to the move-out condition of the apartment", "tools": ["walkthrough"]},
   {"text": "subpoena the bank records", "tools": ["add_subpoena"]},
   {"text": "import the docket entries I pasted", "tools": ["import_records"]},
   {"text": "build the record on appeal", "tools": ["get_appeal"]},

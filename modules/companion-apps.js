@@ -66,6 +66,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Move-in / move-out walkthrough (#1174): one room at a time, so a room saved is never lost; its items are the
+      // text (JSON), each with the positions of its photos among the files
+      id: "walkthrough", name: "Walkthrough", icon: "⌂", textMax: 20000,
+      blurb: "Move-in or move-out: go room by room, mark each item OK, dirty, damaged or missing, and photograph it. It becomes a condition report, and a move-in next to a move-out.",
+      kinds: ["room"], maxFiles: 30, meta: ["walkKey", "walkKind", "on", "address", "room"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -161,6 +169,33 @@
     const head = [pain, sleep, m.missed === "yes" ? "missed work or school" : ""].filter(Boolean).join(", ");
     const rest = [m.couldnt ? `Couldn't: ${m.couldnt}` : "", m.help ? `Help: ${m.help}` : "", m.care ? `Care: ${m.care}` : ""].filter(Boolean).join(" ");
     return `${m.on || "No day"}${head ? `: ${head}` : ""}${rest ? `. ${rest}` : ""}`.slice(0, 600);
+  }
+  // Move-in / move-out walkthrough (#1174): the rooms it starts with and what each is checked for; walkthrough.js and
+  // the phone app both use these
+  const WALK = (() => {
+    const KINDS = { "move-in": "Move-in", "move-out": "Move-out" };
+    const STATUS = { ok: "OK", dirty: "Dirty", damaged: "Damaged", missing: "Missing or not working" };
+    const COMMON = ["Walls", "Floors", "Ceiling", "Doors", "Windows and screens", "Lights and outlets"];
+    const ROOMS = {
+      "Kitchen": [...COMMON, "Counters", "Cabinets", "Sink", "Stove and oven", "Refrigerator", "Dishwasher"],
+      "Living room": COMMON.slice(),
+      "Bedroom": [...COMMON, "Closet"],
+      "Bathroom": [...COMMON, "Toilet", "Tub or shower", "Sink and vanity", "Mirror"],
+      "Outside and entry": ["Front door and locks", "Porch, steps or balcony", "Yard", "Garage or parking"]
+    };
+    const low = s => String(s == null ? "" : s).trim().toLowerCase();
+    const itemsFor = room => (ROOMS[room] || ROOMS[Object.keys(ROOMS).find(k => low(room).startsWith(low(k)))] || COMMON).slice();
+    return { KINDS, STATUS, COMMON, ROOMS, itemsFor };
+  })();
+  /** A walkthrough room from the phone in one line, for the inbox: "Kitchen (move-in, 2026-06-01): 12 checked, 2 not OK, 3 photos" */
+  function roomLine(item) {
+    const m = (item && item.meta) || {};
+    let items = [];
+    try { items = JSON.parse((item && item.text) || "[]"); } catch { items = []; }
+    if (!Array.isArray(items)) items = [];
+    const checked = items.filter(x => x && WALK.STATUS[x.status]).length, bad = items.filter(x => x && WALK.STATUS[x.status] && x.status !== "ok");
+    const photos = items.reduce((n, x) => n + (Array.isArray(x && x.photos) ? x.photos.length : 0), 0);
+    return `${m.room || "A room"} (${(WALK.KINDS[m.walkKind] || "walkthrough").toLowerCase()}, ${m.on || "no day"}${m.address ? `, ${m.address}` : ""}): ${checked} checked, ${bad.length} not OK${bad.length ? ` (${bad.slice(0, 6).map(x => `${x.name} ${String(WALK.STATUS[x.status]).toLowerCase()}`).join("; ")})` : ""}, ${photos} photo${photos === 1 ? "" : "s"}`.slice(0, 600);
   }
   const EXCHANGE_OUTCOMES = { happened: "On time", late: "Late", missed: "No-show", changed: "Changed by agreement" };
   /** An Exchange log item in one line, for the inbox */
@@ -457,5 +492,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });
