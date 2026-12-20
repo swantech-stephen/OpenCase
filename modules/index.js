@@ -585,6 +585,8 @@ import "./open-pay-stubs.js";
 import "./text-screenshots.js";
 import "./open-text-screenshots.js";
 import "./credit-dispute.js";
+import "./credit-report.js";
+import "./open-credit-report.js";
 import "./open-credit-dispute.js";
 import "./insurance-claim.js";
 import "./open-insurance-claim.js";
