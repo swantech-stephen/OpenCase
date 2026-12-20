@@ -147,6 +147,44 @@
   }
 
   /** A proof (certificate) of service filled from one record, for the user to check against their court's form */
+  /**
+   * The tracking number and dates read off an envelope or mail receipt (OCR text): { tracking, carrier, dates: [iso] }.
+   * USPS numbers are 20 to 22 digits (certified mail starts 70, 92, 93, 94 or 95); UPS starts 1Z.
+   */
+  function mailClues(text) {
+    const t = str(text);
+    const out = { tracking: "", carrier: "", dates: [] };
+    const ups = t.match(/\b1Z[0-9A-Z]{16}\b/i);
+    const usps = t.replace(/(\d)[ \t]+(?=\d)/g, "$1").match(/\b(?:7\d|9[2-5])\d{18,20}\b/);
+    if (usps) Object.assign(out, { tracking: usps[0], carrier: "USPS" });
+    else if (ups) Object.assign(out, { tracking: ups[0].toUpperCase(), carrier: "UPS" });
+    const seen = new Set();
+    const pats = [/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, /\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC)[A-Z]*\.?\s+\d{1,2},?\s+\d{4}\b/gi, /\b\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+\d{4}\b/gi, /\b\d{4}-\d{2}-\d{2}\b/g];
+    for (const re of pats) for (const m of t.match(re) || []) {
+      const iso = isoOf(m.replace(/(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/, "$2 $1, $3"));
+      if (iso && !seen.has(iso)) { seen.add(iso); out.dates.push(iso); }
+    }
+    return out;
+  }
+
+  /**
+   * The deadline a paper served on us starts, for the person to add: { what, due, steps } or null. Only for papers
+   * with a known response period (the complaint and the discovery requests); motions vary by court and kind.
+   */
+  function suggestDeadline(caseData, entry) {
+    if (!entry || entry.direction !== "on-us" || !entry.on) return null;
+    const rules = isNode ? require("./deadline-rules") : self.DeadlineRules;
+    const kind = entry.kind === "complaint" ? "answer" : ["interrogatories", "documentRequests", "timeline"].includes(entry.kind) ? entry.kind : "";
+    if (!kind || !rules) return null;
+    const period = rules.periodFor(caseData, kind);
+    const m = methodOf(entry.method);
+    const method = m && m.deadline ? m.deadline : "";
+    const got = rules.compute({ servedOn: entry.on, ...period, method, extra: method ? rules.extraFor(caseData, method) : { days: 0 } });
+    if (!got) return null;
+    const what = kind === "answer" ? "Answer the complaint" : `Respond to the ${kindOf(entry.kind).label.toLowerCase()}${entry.party ? ` from ${entry.party}` : ""}`;
+    return { what, due: got.due, steps: got.steps };
+  }
+
   function proofHtml(caseData, entry, { signer = "", labelOf = () => "" } = {}) {
     const info = caseData.caseInfo || {};
     const m = methodOf(entry.method);
@@ -162,5 +200,5 @@
       <p class="ps-note">Filled in from your service record. Many courts require their own proof of service form, and who may serve papers depends on the court's rules: check before you file.</p>`;
   }
 
-  return { METHODS, KINDS, methodOf, kindOf, list, add, edit, remove, otherParties, gaps, deadlineUpdates, proofHtml, sameParty };
+  return { METHODS, KINDS, methodOf, kindOf, list, add, edit, remove, otherParties, gaps, deadlineUpdates, mailClues, suggestDeadline, proofHtml, sameParty };
 });

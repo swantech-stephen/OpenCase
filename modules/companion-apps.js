@@ -30,8 +30,31 @@
       blurb: "Record audio or video of something as it happens; the phone fingerprints the file when you stop, so it can be shown unchanged.",
       kinds: ["recording"], maxFiles: 1, meta: ["sha256", "media", "seconds"],
       types: /^(audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
+    },
+    {
+      id: "mail", name: "Mail and service", icon: "✉",
+      blurb: "Log papers that came or that you sent, with a photo of the envelope or receipt, so the dates they start are on record.",
+      kinds: ["mail"], maxFiles: 4, meta: ["direction", "paperKind", "method", "on", "party", "tracking"],
+      types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/
     }
   ];
+  // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
+  const MAIL_KINDS = [
+    ["complaint", "Complaint and summons"], ["interrogatories", "Interrogatories"], ["documentRequests", "Requests for production"],
+    ["timeline", "Requests for admission"], ["motion", "Motion or brief"], ["subpoena", "Subpoena"], ["other", "Other paper"]
+  ];
+  const MAIL_METHODS = [
+    ["certified", "Certified mail"], ["mail", "First-class mail"], ["personal", "Handed to me / by me"],
+    ["electronic", "Email or e-filing"], ["substitute", "Left at the home"], ["other", "Some other way"]
+  ];
+  /** A Mail item as one line: "Came: Requests for production from Acme Corp, certified mail, Mar 3 (tracking 9407…)" */
+  function mailLine(item) {
+    const m = (item && item.meta) || {};
+    const kind = (MAIL_KINDS.find(k => k[0] === m.paperKind) || [, "A paper"])[1];
+    const how = (MAIL_METHODS.find(k => k[0] === m.method) || [, ""])[1];
+    const who = m.party ? (m.direction === "by-us" ? ` to ${m.party}` : ` from ${m.party}`) : "";
+    return `${m.direction === "by-us" ? "Sent" : "Came"}: ${(item && item.title) || kind}${who}${how ? `, ${how.toLowerCase()}` : ""}${m.on ? `, ${m.on}` : ""}${m.tracking ? ` (tracking ${m.tracking})` : ""}`;
+  }
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
   const OTHERS = [{ id: "testify", name: "Testify", icon: "✎", blurb: "Jot what happened, #tag it and attach photos; each note is time-stamped." }];
 
@@ -233,5 +256,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

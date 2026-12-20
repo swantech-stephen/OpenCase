@@ -64,3 +64,13 @@
 .rc-print { font-size: 0.8rem; overflow-wrap: anywhere; color: var(--text-muted); }
 .rc-live[hidden], .rc-live video[hidden] { display: none; }
 .companion-phone .btn-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+/* Mail and service (#1142) */
+.ml-way { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.ml-choice { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.ml-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.ml-choice span { font-weight: 700; }
+.ml-choice small { color: var(--text-muted, var(--text)); opacity: 0.8; }
+.ml-choice:has(input:checked) { border-color: var(--accent, var(--text)); box-shadow: 0 0 0 2px var(--accent, var(--text)) inset; }
+.ml-choice:has(input:focus-visible) { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }
+.sc-field select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
