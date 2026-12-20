@@ -1403,6 +1403,8 @@ import "./open-vehicle-log.js";
 import "./agent-tool-vehicle-log.js";
 import "./insurance-policies.js";
 import "./open-insurance-policies.js";
+import "./insurance-dec.js";
+import "./open-insurance-dec.js";
 import "./agent-tool-insurance-policies.js";
 import "./records-overview.js";
 import "./open-records-overview.js";
