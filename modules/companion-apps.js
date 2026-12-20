@@ -74,6 +74,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Work hours clock (#1175): one punch at a time (clock in, break, back, clock out), each sent as it happens, so a
+      // punch made without signal waits on the phone; accepting it adds it to the time log
+      id: "clock", name: "Work hours", icon: "⏱",
+      blurb: "Clock in, take a break, clock out: each tap is time-stamped, with the job and a note or photo if you like. Shows today's and this week's hours; it becomes a time log and a time sheet.",
+      kinds: ["punch"], maxFiles: 2, meta: ["at", "punch", "job"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -196,6 +204,81 @@
     const checked = items.filter(x => x && WALK.STATUS[x.status]).length, bad = items.filter(x => x && WALK.STATUS[x.status] && x.status !== "ok");
     const photos = items.reduce((n, x) => n + (Array.isArray(x && x.photos) ? x.photos.length : 0), 0);
     return `${m.room || "A room"} (${(WALK.KINDS[m.walkKind] || "walkthrough").toLowerCase()}, ${m.on || "no day"}${m.address ? `, ${m.address}` : ""}): ${checked} checked, ${bad.length} not OK${bad.length ? ` (${bad.slice(0, 6).map(x => `${x.name} ${String(WALK.STATUS[x.status]).toLowerCase()}`).join("; ")})` : ""}, ${photos} photo${photos === 1 ? "" : "s"}`.slice(0, 600);
+  }
+  // Work hours (#1175): the punches and the hours they add up to. Shared, so the phone shows the same totals the
+  // workspace does. A punch is { at: "YYYY-MM-DDTHH:MM" (the phone's local time), punch: in|break|back|out }
+  const CLOCK = (() => {
+    const PUNCHES = { in: "Clock in", break: "Break", back: "Back from break", out: "Clock out" };
+    const ORDER = ["out", "in", "break", "back"];   // at the same minute: one shift ends before the next starts
+    const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+    const mins = (a, b) => Math.max(0, Math.round((Date.UTC(...parts(b)) - Date.UTC(...parts(a))) / 60000));
+    function parts(at) { const [d, t] = String(at).split("T"); const [y, m, dd] = d.split("-").map(Number); const [h, mi] = t.split(":").map(Number); return [y, m - 1, dd, h, mi]; }
+    /** Shifts from punches: worked and break minutes, attributed to the day the shift started. A shift with no clock-out
+     *  is open (counted up to now when now is given, else to its last punch); punches out of order are listed as problems */
+    function shifts(punches, { now = "" } = {}) {
+      const list = (Array.isArray(punches) ? punches : []).filter(p => p && AT.test(p.at) && PUNCHES[p.punch]).slice().sort((a, b) => a.at.localeCompare(b.at) || ORDER.indexOf(a.punch) - ORDER.indexOf(b.punch));
+      const out = [], problems = [];
+      let cur = null;
+      const close = (end, open) => { cur.end = end; cur.open = open; cur.minutes = Math.round(cur.minutes); out.push(cur); cur = null; };
+      for (const p of list) {
+        if (p.punch === "in") {
+          if (cur) { problems.push({ at: cur.start, text: `The shift that started ${cur.start.replace("T", " ")} has no clock-out.` }); cur.noOut = true; close(cur.last, false); }
+          cur = { day: p.at.slice(0, 10), start: p.at, minutes: 0, breakMinutes: 0, segStart: p.at, onBreak: false, last: p.at, punches: [p] };
+        } else if (!cur) {
+          problems.push({ at: p.at, text: `${PUNCHES[p.punch]} at ${p.at.replace("T", " ")} with no clock-in before it.` });
+        } else if (p.punch === "break") {
+          cur.punches.push(p); cur.last = p.at;
+          if (cur.onBreak) { problems.push({ at: p.at, text: `Two breaks in a row at ${p.at.replace("T", " ")}.` }); continue; }
+          cur.minutes += mins(cur.segStart, p.at); cur.onBreak = true; cur.breakStart = p.at;
+        } else if (p.punch === "back") {
+          cur.punches.push(p); cur.last = p.at;
+          if (!cur.onBreak) { problems.push({ at: p.at, text: `Back from break at ${p.at.replace("T", " ")} with no break before it.` }); continue; }
+          cur.breakMinutes += mins(cur.breakStart, p.at); cur.onBreak = false; cur.segStart = p.at;
+        } else {
+          cur.punches.push(p); cur.last = p.at;
+          if (cur.onBreak) cur.breakMinutes += mins(cur.breakStart, p.at); else cur.minutes += mins(cur.segStart, p.at);
+          cur.onBreak = false;
+          close(p.at, false);
+        }
+      }
+      if (cur) {
+        const upTo = now && AT.test(now) && now > cur.last ? now : cur.last;
+        if (cur.onBreak) cur.breakMinutes += mins(cur.breakStart, upTo); else cur.minutes += mins(cur.segStart, upTo);
+        close("", true);
+      }
+      for (const sh of out) {
+        delete sh.segStart; delete sh.breakStart; delete sh.last;
+        if (sh.minutes + sh.breakMinutes > 24 * 60) problems.push({ at: sh.start, text: `The shift that started ${sh.start.replace("T", " ")} runs over 24 hours; check for a missed clock-out.` });
+      }
+      return { shifts: out, problems };
+    }
+    /** The day the week containing day starts on (weekStart 0 = Sunday … 6 = Saturday) */
+    function weekOf(day, weekStart = 0) {
+      const [y, m, d] = String(day).split("-").map(Number);
+      const t = new Date(Date.UTC(y, m - 1, d));
+      t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() - (Number(weekStart) || 0) + 7) % 7));
+      return t.toISOString().slice(0, 10);
+    }
+    const hours = minutes => Math.round((Number(minutes) || 0) / 60 * 100) / 100;
+    /** Where the person is now: "out", "in" or "break" */
+    function status(punches) {
+      const { shifts: list } = shifts(punches);
+      const last = list[list.length - 1];
+      return last && last.open ? (last.punches[last.punches.length - 1].punch === "break" ? "break" : "in") : "out";
+    }
+    /** Today's and this week's hours, for the phone */
+    function summary(punches, { now, weekStart = 0 } = {}) {
+      const day = String(now).slice(0, 10), wk = weekOf(day, weekStart);
+      const { shifts: list } = shifts(punches, { now });
+      const sum = f => hours(list.filter(f).reduce((n, x) => n + x.minutes, 0));
+      return { today: sum(x => x.day === day), week: sum(x => x.day >= wk && x.day <= day), status: status(punches) };
+    }
+    return { PUNCHES, AT, shifts, weekOf, hours, status, summary };
+  })();
+  /** A Work hours punch in one line, for the inbox */
+  function punchLine(item) {
+    const m = (item && item.meta) || {};
+    return `${CLOCK.PUNCHES[m.punch] || "Punch"} ${String(m.at || "").replace("T", " at ")}${m.job ? ` (${m.job})` : ""}`.slice(0, 600);
   }
   const EXCHANGE_OUTCOMES = { happened: "On time", late: "Late", missed: "No-show", changed: "Changed by agreement" };
   /** An Exchange log item in one line, for the inbox */
@@ -492,5 +575,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

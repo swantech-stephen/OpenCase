@@ -1,0 +1,16 @@
+/* Work hours clock (#1175) */
+.work-clock .wcl-settings, .work-clock .wcl-range { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 8px 0; }
+.work-clock .wcl-settings label, .work-clock .wcl-range label, .work-clock .wcl-new label { display: flex; flex-direction: column; gap: 3px; font-size: .9rem; }
+.work-clock [data-wcl-set="threshold"] { width: 6em; }
+.work-clock .wcl-sum { margin: 10px 0 6px; font-size: 1.05rem; }
+.work-clock .wcl-over { color: var(--danger, #b3261e); font-weight: 600; }
+.work-clock .wcl-gaps { border-left: 3px solid var(--warning, #b26a00); background: var(--surface-2, #faf6ee); padding: 6px 10px; font-size: .9rem; }
+.work-clock .wcl-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.work-clock .wcl-table th, .work-clock .wcl-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.work-clock .wcl-table tr.is-over td { background: var(--danger-bg, #fdecea); }
+.work-clock .wcl-p { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.work-clock .wcl-x { padding: 0 4px; text-decoration: none; }
+.work-clock .wcl-open { color: var(--danger, #b3261e); }
+.work-clock .wcl-days summary { cursor: pointer; font-weight: 600; margin-top: 8px; }
+.work-clock .wcl-new [data-wcl-new="breakMinutes"] { width: 5em; }
+.work-clock .wcl-table td:first-child, .work-clock .wcl-table td:last-child { white-space: nowrap; }

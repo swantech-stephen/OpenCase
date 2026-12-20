@@ -210,3 +210,18 @@ body.ct-viewing { overflow: hidden; }
 .wk-note { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
 .wk-cam { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
 .wk-n { min-width: 2.5em; font-size: 0.85em; }
+
+/* Work hours (#1175) */
+.ck-status { padding: 14px; border-radius: var(--radius); border: 2px solid var(--border-strong); font-size: 1.15rem; font-weight: 700; text-align: center; margin-bottom: 10px; }
+.ck-status.ck-in { border-color: #2e7d32; background: #e8f5e9; color: #1b5e20; }
+.ck-status.ck-break { border-color: #b26a00; background: #fff4e0; color: #7a4800; }
+.ck-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.ck-totals div { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; background: var(--surface); }
+.ck-totals span { display: block; font-size: .85rem; color: var(--text-muted, #555); }
+.ck-totals strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.ck-buttons { display: grid; gap: 10px; margin-bottom: 14px; }
+.ck-btn { min-height: 64px; font-size: 1.2rem; }
+.ck-h { font-size: 1rem; margin: 16px 0 6px; }
+.ck-list { margin: 0; padding-left: 1.2em; }
+.ck-list li { padding: 3px 0; font-variant-numeric: tabular-nums; }
+.ck-none { list-style: none; margin-left: -1.2em; color: var(--text-muted, #555); }
