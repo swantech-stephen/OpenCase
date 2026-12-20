@@ -109,6 +109,8 @@
     "Whose binder": "De quién es la carpeta",
     "Sections": "Secciones",
     "Records overview": "Resumen de registros",
+    "Care visits": "Visitas médicas",
+    "Every medical visit and the next appointment, next to the bills": "Cada visita médica y la próxima cita, junto a las facturas",
     "Every area at a glance, with what needs a look": "Cada área de un vistazo, con lo que necesita atención",
     "Everyday": "Todos los días",
     "Home and vehicles": "Casa y vehículos",
