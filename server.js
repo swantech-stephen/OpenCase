@@ -2260,6 +2260,20 @@ app.get('/api/ai/bench', requireAuth, (req, res) => {
   res.json(AIBench.suggest(results));
 });
 
+// Reader bench (#1216): the made-up sample papers with their right answers, and the last result of
+// npm run bench:readers on this computer, for AI settings → Reader bench
+app.get('/api/ai/reader-papers', requireAuth, (req, res) => {
+  const dir = path.join(__dirname, 'bench', 'readers');
+  let papers = [];
+  try { papers = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))); } catch {}
+  res.json({ papers });
+});
+app.get('/api/ai/reader-bench', requireAuth, (req, res) => {
+  let result = null;
+  try { result = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval-results', 'reader-bench.json'), 'utf8')); } catch {}
+  res.json({ result });
+});
+
 app.get('/api/ai/settings', requireAuth, async (req, res) => {
   try {
     res.json(aiSettingsView(await loadAiSettings(req.user.id)));

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "loan-1",
+    "text": "Mortgage Statement\nStatement Date: 07/01/2026\nPayment Due Date: 08/01/2026\nAmount Due: $1,482.36\nPayment Received: $1,482.36\nApplied to Principal: $402.18\nApplied to Interest: $781.40\nApplied to Escrow: $298.78\nPrincipal Balance: $198,431.07\nEscrow Balance: $2,140.55\nLate Fee: $0.00",
+    "expect": {
+      "statementDate": "2026-07-01",
+      "dueDate": "2026-08-01",
+      "amountDue": 148236,
+      "paymentReceived": 148236,
+      "toPrincipal": 40218,
+      "toInterest": 78140,
+      "toEscrow": 29878,
+      "principal": 19843107,
+      "escrowBalance": 214055
+    },
+    "kind": "loanstatement"
+  }
+]

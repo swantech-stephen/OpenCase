@@ -1,0 +1,17 @@
+[
+  {
+    "id": "lease-1",
+    "text": "RESIDENTIAL LEASE AGREEMENT\nThis lease is made between Oak Street Properties LLC (Landlord) and Jamie Rivera (Tenant).\nThe lease term begins on 01/01/2026 and ends on 12/31/2026.\nTenant shall pay rent of $1,350.00 per month, due on the 1st day of each month.\nTenant has paid a security deposit of $1,350.00.\nEither party must give 30 days written notice to end this lease.",
+    "expect": {
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "rent": 135000,
+      "deposit": 135000,
+      "landlord": "Oak Street Properties LLC",
+      "tenant": "Jamie Rivera",
+      "dueDay": 1,
+      "noticeToEnd": 30
+    },
+    "kind": "lease"
+  }
+]

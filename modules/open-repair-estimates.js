@@ -12,7 +12,7 @@ window.repairEstimateCandidates = function repairEstimateCandidates() {
 };
 
 /** Reads one exhibit; returns { estimate, readBy } or { error } */
-window.readRepairEstimate = async function readRepairEstimate(exhibit, { useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readRepairEstimate = async function readRepairEstimate(exhibit, { useModel = window.readerUseModel ? readerUseModel("estimate") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = repairEstimatePages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };

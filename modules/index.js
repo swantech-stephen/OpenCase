@@ -403,6 +403,8 @@ import "./normalize-case-data.js";
 import "./ai-bench.js";
 import "./agent-bench.js";
 import "./ai-bench-view.js";
+import "./reader-bench.js";
+import "./reader-bench-view.js";
 import "./open-ai-settings.js";
 import "./open-draft.js";
 import "./open-page-viewer.js";

@@ -134,6 +134,10 @@ window.openAiSettings = async function openAiSettings() {
         <summary>Tested models</summary>
         <div id="aiBenchBody" class="ai-bench-body"><p class="panel-hint">Loading…</p></div>
       </details>
+      <details id="aiReaderBench" class="ai-bench">
+        <summary>Reader bench</summary>
+        <div id="aiReaderBenchBody" class="ai-bench-body"></div>
+      </details>
       <div id="aiJsonStats" class="ai-json-stats" role="status">${aiJsonStatsHtml()}</div>
       <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center;">
         <button type="button" id="aiTest" class="btn">Test connection</button>
@@ -210,6 +214,7 @@ window.openAiSettings = async function openAiSettings() {
   const stopMeaningListen = onMeaningProgress(() => { if (dialog.isConnected) showMeaningStatus(); });
   dialog.addEventListener("close", stopMeaningListen);
 
+  $("aiReaderBench").addEventListener("toggle", () => { if ($("aiReaderBench").open && !$("aiReaderBenchBody").childElementCount) renderReaderBench($("aiReaderBenchBody")); });
   renderAiBenchSuggestions($("aiBenchBody"), ({ provider, model }) => {
     if (providerEl.querySelector(`option[value="${provider}"]`)) { providerEl.value = provider; providerEl.dispatchEvent(new Event("change")); }
     modelEl.value = model;
