@@ -2028,6 +2028,16 @@ require('./modules/companion-server').mount(app, {
   phoneCert: () => (phoneHttpsReady() ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: phoneCert.fingerprint } : null)
 });
 
+// A live calendar link for a case (issue #1152): a phone's calendar subscribes once and keeps the deadlines current
+require('./modules/calendar-feed').mount(app, {
+  db, requireAuth, caseTarget,
+  dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a),
+  loadCase: key => loadCaseFor(key),
+  canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
+  // Plain http on this network (calendar apps refuse a certificate they don't trust), or PUBLIC_URL when set
+  feedBase: req => ({ ...PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp }), public: !!process.env.PUBLIC_URL })
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {

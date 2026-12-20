@@ -1,0 +1,6 @@
+/* Calendar on my phone (#1152): the live calendar link window; the QR code and address use .phone-qr */
+.calendar-feed .cf-steps { text-align: left; margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 46ch; }
+.calendar-feed .cf-url { word-break: break-all; font-size: 0.85em; }
+.calendar-feed .cf-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.calendar-feed .field-hint { max-width: 46ch; }
+.calendar-feed .phone-qr-code { max-width: 200px; }

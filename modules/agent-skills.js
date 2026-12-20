@@ -8,7 +8,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const SKILLS = [
     // Review the case
-    { id: "deadlines", group: "Review the case", label: "Check deadlines", tools: ["list_deadlines", "set_service"],
+    { id: "deadlines", group: "Review the case", label: "Check deadlines", tools: ["list_deadlines", "set_service", "calendar_on_phone"],
       description: "Lists every deadline with the rule behind it, records how their papers were served from the certificates of service, and says what is due first.",
       prompt: "Check our deadlines: list them, read the certificate of service on any of their discovery that has no service date or method recorded and record it, then tell me what is due first and the rule behind each date." },
     { id: "unavailable-dates", group: "Review the case", label: "Dates I can't make", tools: ["list_unavailable_dates", "add_unavailable_dates"],
@@ -240,6 +240,9 @@
     { id: "phone_inbox", group: "Review the case", label: "Phone apps inbox", tools: ["phone_inbox"],
       description: "What your phone apps sent (Scanner scans of letters, notices and bills): see what's waiting, and add it to the case as evidence or dismiss it.",
       prompt: "Use phone_inbox to show me what my phone apps sent. For each one, tell me what it looks like (a court notice, a bill, a letter from the other side) and ask which to add; add only the ones I pick." },
+    { id: "calendar-on-phone", group: "Review the case", label: "Deadlines in my phone's calendar", tools: ["calendar_on_phone"],
+      description: "A link your phone's calendar subscribes to once: the case's deadlines and court dates show up there by themselves and stay current, with reminders.",
+      prompt: "Use calendar_on_phone to put this case's deadlines in my phone's calendar, and tell me how to subscribe on my phone." },
     { id: "quick_log", group: "Review the case", label: "Quick log buttons", tools: ["quick_log_buttons"],
       description: "Sets the one-tap buttons on your Quick log phone app to the things that keep happening in your case (a missed exchange, no heat, noise at night).",
       prompt: "Look at what keeps happening in this case and, with quick_log_buttons, suggest up to 6 one-tap Quick log buttons in my words; set them once I say which." },
