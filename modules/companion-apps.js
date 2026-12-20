@@ -98,6 +98,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Home inventory (#1191): walk the home room by room; each item with photos of it, its serial label or the
+      // receipt. Its settings are the rooms already used in Home inventory
+      id: "inventory", name: "Home inventory", icon: "▣", config: true, textMax: 2000,
+      blurb: "Walk your home with the phone: pick a room, photograph each item (and its label or receipt), and note what it is, when you got it and what it cost. It goes to Home inventory, for an insurance claim after a fire, flood or theft.",
+      kinds: ["inventory"], maxFiles: 4, meta: ["key", "room", "what", "brand", "model", "serial", "boughtOn", "price", "qty"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Call notes (#1179): written right after a phone call; accepting it adds the call to Correspondence
       id: "calls", name: "Call notes", icon: "☎", textMax: 8000,
       blurb: "Right after a call: who called whom, when and for how long, what was said, and anything they promised with a date. It goes to Correspondence.",
@@ -325,6 +333,14 @@
       m.meatDays && `meat withdrawal ${m.meatDays} days`, m.milkDays && `milk withdrawal ${m.milkDays} days`].filter(Boolean);
     return `${m.on || "?"}${m.time ? ` ${m.time}` : ""}: ${kind}, ${where}${bits.length ? ` (${bits.join(", ")})` : ""}`.slice(0, 600);
   }
+  /** A Home inventory item in one line, for the inbox */
+  function inventoryLine(item) {
+    const m = (item && item.meta) || {};
+    const price = receiptCents(m.price), qty = Math.max(1, Math.round(Number(m.qty) || 1));
+    const bits = [`${m.room || "No room"}: ${qty > 1 ? `${qty} × ` : ""}${m.what || "an item"}`, [m.brand, m.model].filter(Boolean).join(" "), m.serial ? `serial ${m.serial}` : "",
+      m.boughtOn ? `bought ${m.boughtOn}` : "", price ? `$${(price / 100).toFixed(2)}${qty > 1 ? " each" : ""}` : ""].filter(Boolean);
+    return bits.join(", ").slice(0, 600);
+  }
   /** A Call notes item in one line, for the inbox */
   function callLine(item) {
     const m = (item && item.meta) || {};
@@ -411,6 +427,10 @@
       return { fields: list(c.fields, 80).filter(f => id(f.id) && clip(f.name, 120)).map(f => ({ id: id(f.id), name: clip(f.name, 120), acres: Number(f.acres) > 0 ? Math.round(Number(f.acres) * 100) / 100 : 0 })),
         animals: list(c.animals, 400).filter(x => id(x.id) && clip(x.tag, 40)).map(x => ({ id: id(x.id), tag: clip(x.tag, 40), species: clip(x.species, 40) })),
         products: list(c.products, 60).filter(p => clip(p.name, 120)).map(p => ({ name: clip(p.name, 120), epaReg: clip(p.epaReg, 40), use: p.use === "animal" ? "animal" : "field" })) };
+    }
+    if (appId === "inventory") {
+      const rooms = [...new Set((Array.isArray(c.rooms) ? c.rooms : []).map(r => clip(r, 60)).filter(Boolean))].slice(0, 40);
+      return { rooms, address: clip(c.address, 240) };
     }
     if (appId === "repairs") return { problems: (Array.isArray(c.problems) ? c.problems : []).filter(p => p && /^P\d+$/.test(String(p.id))).slice(0, 40).map(p => ({ id: String(p.id), what: clip(p.what, 200), room: clip(p.room, 80), ...(/^r-[a-z0-9]{4,24}$/.test(String(p.key || "")) ? { key: String(p.key) } : {}) })) };
     if (appId === "recorder") { const st = String(c.state || "").toUpperCase(); return { state: STATES[st] ? st : "" }; }
@@ -634,5 +654,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });
