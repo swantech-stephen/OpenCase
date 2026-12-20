@@ -64,6 +64,8 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
   let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null, farmOut = null, inventoryOut = null;
+  // A phone sweep is looked through with the AI (Phone apps → Look through it), never added as it is
+  if (item.kind === "sweep") return { error: "Look through a phone sweep with the AI: Phone apps → Look through it with the AI." };
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];

@@ -109,6 +109,51 @@ async function choosePhoneScope(scan) {
   return runPhoneSearch(scan, p, threads, photos, others);
 }
 
+/** The Phone sweep app's settings: the case's dates and people, so the phone sends only what's in range */
+window.phoneSweepConfig = function phoneSweepConfig() {
+  const p = PhoneTriage.caseProfile(caseData, { me: psOwnerName() });
+  return { from: p.from, to: p.to, people: p.people.filter(x => x.role !== (caseData.partyRole === "DEFENDANT" ? "defendant" : "plaintiff")).map(x => x.name).slice(0, 40) };
+};
+
+const PS_TEXTS = /^(text\/(xml|plain|csv)|application\/(xml|json))$/;
+/**
+ * Looks through what the Phone sweep app sent (every batch of one sweep, waiting in the Phone apps inbox) the same
+ * way as Search a phone: texts exports become conversations, photos are sifted by the subagents. The batches stay in
+ * the inbox until what was found is added, so nothing is lost if the search is stopped.
+ */
+window.siftPhoneSweep = async function siftPhoneSweep(sweepKey, { box = null } = {}) {
+  if (window.phoneSearch && window.phoneSearch.running) { showPhoneSearchPanel(); return null; }
+  box = box || await fetchCompanionInbox();
+  const items = box.items.filter(i => i.kind === "sweep" && (!sweepKey || (i.meta && i.meta.sweepKey) === sweepKey))
+    .sort((a, b) => Number((a.meta || {}).batch) - Number((b.meta || {}).batch));
+  if (!items.length) { notify("That phone sweep is no longer waiting.", "info"); return null; }
+  const media = [], conversations = [], unread = [];
+  for (const it of items) {
+    let times = [];
+    try { times = JSON.parse(it.text || "{}").times || []; } catch { times = []; }
+    it.files.forEach((fid, i) => {
+      const f = box.files.find(x => x.id === fid);
+      if (!f) return;
+      const at = String(times[i] || it.at || it.receivedAt || "").slice(0, 19);
+      if (PS_TEXTS.test(String(f.type))) unread.push(f);
+      else media.push({ id: String(f.id), fileId: f.id, name: f.name, type: f.type, size: f.size || 0, at, path: f.name });
+    });
+  }
+  for (const f of unread) {
+    try {
+      const text = await (await fetch(`/api/companion/inbox/files/${f.id}`)).text();
+      MessageImport.parse(f.name, text, { me: psOwnerName() }).forEach((c, i) => conversations.push({ ...c, id: `${f.id}-${i}`, handles: c.handles || [] }));
+    } catch (err) { notify(`${f.name}: ${err.message}`, "error"); }
+    if (!conversations.some(c => c.id.startsWith(`${f.id}-`))) notify(`${f.name} isn't a texts export SuperSuit can read (SMS Backup & Restore XML, WhatsApp .txt, Messenger JSON or CSV).`, "info");
+  }
+  const first = items[0];
+  const scan = { local: true, scanId: "", itemIds: items.map(i => i.id),
+    source: { kind: "phoneapp", name: `Phone sweep of ${String(first.at || first.receivedAt || "").slice(0, 10) || "today"}`, date: String(first.receivedAt || first.at || "") },
+    conversations, media };
+  await choosePhoneScope(scan);
+  return scan;
+};
+
 /** Runs the subagents (one per batch of messages, one per few photos) and collects their suggestions */
 window.runPhoneSearch = async function runPhoneSearch(scan, profile, threads, photos, others = []) {
   if (!aiAvailable) { notify("Connect an AI model in AI settings first.", "error"); return null; }
@@ -156,9 +201,10 @@ window.runPhoneSearch = async function runPhoneSearch(scan, profile, threads, ph
 };
 
 /** A small JPEG of a phone photo for the AI and the list (HEIC is converted by the server) */
+const psMediaUrl = (scanId, m, preview) => (m.fileId ? `/api/companion/inbox/files/${m.fileId}` : `/api/phone/scan/${scanId}/media/${encodeURIComponent(m.id)}${preview ? "?preview=1" : ""}`);
 async function psThumb(scanId, m, max = 1024) {
   try {
-    const res = await fetch(`/api/phone/scan/${scanId}/media/${encodeURIComponent(m.id)}?preview=1`);
+    const res = await fetch(psMediaUrl(scanId, m, true));
     if (!res.ok) return null;
     const bmp = await createImageBitmap(await res.blob());
     const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -234,7 +280,7 @@ window.stopPhoneSearch = function stopPhoneSearch() {
 };
 
 async function psFile(scanId, m) {
-  const res = await fetch(`/api/phone/scan/${scanId}/media/${encodeURIComponent(m.id)}`);
+  const res = await fetch(psMediaUrl(scanId, m, false));
   if (!res.ok) throw new Error(`couldn't read ${m.name}`);
   const blob = await res.blob();
   const t = Date.parse(m.at);
@@ -274,7 +320,7 @@ window.addPhoneSearchPicks = async function addPhoneSearchPicks({ only } = {}) {
       try { file = await psFile(s.scan.scanId, m); } catch (err) { notify(`${m.name}: ${err.message}`, "error"); continue; }
       const before = CaseDocs.exhibits(caseData).length;
       let original = null;
-      if (/^image\/hei[cf]$/.test(m.type)) {
+      if (/^image\/hei[cf]$/.test(m.type) && !m.fileId) {
         // Keep the HEIC as the original; the pages are made from the JPEG the server converts it to
         original = await storeOriginal(file);
         const jpg = await fetch(`/api/phone/scan/${s.scan.scanId}/media/${encodeURIComponent(m.id)}?preview=1`).then(r => (r.ok ? r.blob() : null)).catch(() => null);
@@ -294,6 +340,10 @@ window.addPhoneSearchPicks = async function addPhoneSearchPicks({ only } = {}) {
     s.suggestions = s.suggestions.filter(x => !x.checked);
     s.photos = s.photos.filter(x => !x.checked);
     s.others.forEach(x => { x.checked = false; });
+    // A phone sweep's batches leave the inbox once everything the AI found has been added
+    if (s.scan.local && added.length && !s.suggestions.length && !s.photos.length && !s.running) {
+      await dismissCompanionItems(s.scan.itemIds).catch(() => {});
+    }
     notify(added.length ? `Added ${added.map(e => e.id).join(", ")} from the phone.` : "Nothing was added.", added.length ? "success" : "info");
   } finally {
     s.adding = false;

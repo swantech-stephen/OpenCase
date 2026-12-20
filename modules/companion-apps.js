@@ -8,6 +8,7 @@
   else root.CompanionApps = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   // Each app: what it's for, the item kinds it sends, the file types it may send, and the extra fields it keeps.
+  const SWEEP_BATCH = 20;
   const APPS = [
     {
       id: "scanner", name: "Scanner", icon: "▤",
@@ -118,6 +119,15 @@
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
       kinds: ["statement"], maxFiles: 20, meta: ["personId", "signed", "place", "signedOn", "sha256", "signer"],
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
+    },
+    {
+      // Phone sweep: picks photos, screenshots, videos and texts exports on the phone itself, keeps the ones in the
+      // case's dates (its settings) and sends them in batches; on the computer the same subagents as Search a phone
+      // sift them, and the person ticks what to add. Each batch's file dates are its text (JSON), since meta is short
+      id: "sweep", name: "Phone sweep", icon: "⌕", config: true, textMax: 8000,
+      blurb: "Pick photos, screenshots and videos, or a texts export, on this phone. The ones in the case's dates go to SuperSuit, where the AI looks through them for anything about the case and you tick what to keep.",
+      kinds: ["sweep"], maxFiles: SWEEP_BATCH, meta: ["sweepKey", "part", "batch", "batches", "picked"],
+      types: /^(image\/(jpeg|png|webp|gif|heic|heif)|video\/(mp4|quicktime|webm|3gpp)|text\/(xml|plain|csv)|application\/(xml|json))$/
     },
     {
       // Read-only (#1168): the case's who, where and when, sent from SuperSuit as its settings. Sends nothing; never a
@@ -447,6 +457,10 @@
     }
     if (appId === "court") return cleanPacket(c);
     if (appId === "card") return cleanCard(c);
+    if (appId === "sweep") {
+      const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+      return { from: day(c.from), to: day(c.to), people: [...new Set((Array.isArray(c.people) ? c.people : []).map(n => clip(n, 80)).filter(Boolean))].slice(0, 40) };
+    }
     if (appId === "exchange") return { us: clip(c.us, 120), them: clip(c.them, 120) };
     if (appId === "mileage") {
       return { vehicles: (Array.isArray(c.vehicles) ? c.vehicles : []).map(v => ({ id: clip(v && v.id, 40), name: clip(v && v.name, 80) })).filter(v => v.id && v.name).slice(0, 20) };
@@ -657,5 +671,56 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  /**
+   * When a JPEG was taken, from its EXIF DateTimeOriginal (or DateTime): "YYYY-MM-DDTHH:MM:SS" (the camera's local
+   * time) or "". Reads only the start of the file, so the phone can date hundreds of photos quickly.
+   */
+  function exifDate(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+    if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return "";
+    let i = 2;
+    while (i + 4 <= b.length) {
+      if (b[i] !== 0xff) return "";
+      const marker = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+      if (marker === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) return tiffDate(b, i + 10, Math.min(b.length, i + 2 + len));
+      if (marker === 0xda || len < 2) return "";
+      i += 2 + len;
+    }
+    return "";
+  }
+  function tiffDate(b, start, end) {
+    if (start + 8 > end) return "";
+    const le = b[start] === 0x49;
+    const u16 = o => (o + 2 <= end ? (le ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]) : -1);
+    const u32 = o => (o + 4 <= end ? (le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 16777216 : b[o] * 16777216 + ((b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3])) : -1);
+    const text = (o, n) => { let t = ""; for (let k = 0; k < n && o + k < end && b[o + k]; k++) t += String.fromCharCode(b[o + k]); return t; };
+    const found = {};
+    const walk = (ifd, depth) => {
+      const at = start + ifd, n = u16(at);
+      if (n < 0 || n > 500 || depth > 2) return;
+      for (let k = 0; k < n; k++) {
+        const e = at + 2 + k * 12, tag = u16(e), type = u16(e + 2), count = u32(e + 4), val = u32(e + 8);
+        if (tag === 0x8769 && val > 0) walk(val, depth + 1);
+        else if ((tag === 0x9003 || tag === 0x0132) && type === 2 && count >= 19) found[tag] = text(start + val, 19);
+      }
+    };
+    walk(u32(start + 4), 0);
+    const raw = found[0x9003] || found[0x0132] || "";
+    const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(raw);
+    return m && m[1] !== "0000" ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : "";
+  }
+
+  /** Phone sweep: the files whose day falls in the case's dates (both empty: all). files: [{ at }] */
+  function sweepPick(files, { from = "", to = "", all = false } = {}) {
+    return (files || []).filter(f => { const d = String((f && f.at) || "").slice(0, 10); return all || !d || ((!from || d >= from) && (!to || d <= to)); });
+  }
+  /** A texts export's type as the server accepts it, from its name when the phone gives none */
+  function sweepType(name, type) {
+    const t = String(type || "").toLowerCase();
+    if (t && t !== "application/octet-stream") return t;
+    const ext = (/\.([a-z0-9]+)$/i.exec(String(name || "")) || [])[1] || "";
+    return { xml: "text/xml", txt: "text/plain", csv: "text/csv", json: "application/json", heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mov: "video/quicktime", mp4: "video/mp4" }[ext.toLowerCase()] || t;
+  }
+
+  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });
