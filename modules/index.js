@@ -840,6 +840,8 @@ import "./render-discovery-set.js";
 import "./render-discovery.js";
 import "./render-drafts.js";
 import "./render-exhibits.js";
+import "./doc-kinds.js";
+import "./open-doc-kinds.js";
 import "./render-facts.js";
 import "./render-matter-header.js";
 import "./matter-type.js";
