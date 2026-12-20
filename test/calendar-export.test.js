@@ -72,3 +72,24 @@ test("two clerk events alike in every part get different UIDs, so a calendar kee
   assert.equal(uids.length, 2);
   assert.notEqual(uids[0], uids[1]);
 });
+
+test("every other tracked deadline reaches the calendar once: our answer and a clerk deadline aren't listed twice (#1152)", () => {
+  const data = makeCase({
+    partyRole: "DEFENDANT",
+    caseInfo: { plaintiff: "Jack", defendant: "Giant", caseNumber: "26-A-123", jurisdiction: "FL", complaintServedOn: "2026-05-20" },
+    clerkCalendarEvents: [{ type: "Deadline", date: "2026-07-01", title: "Response brief due" }],
+  });
+  const { ics, deadlines, clerk } = C.buildIcs(data, { now: NOW });
+  assert.equal(clerk, 1);
+  assert.equal(deadlines, 1);
+  const all = events(ics);
+  const answer = all.find(e => e.SUMMARY === "Our answer to the complaint");
+  assert.ok(answer, "the answer deadline is on the calendar");
+  assert.match(answer.UID, /-rule-answer@opencase$/);
+  assert.match(answer.DESCRIPTION, /Rule: /);
+  assert.equal(all.filter(e => /Response brief due/.test(e.SUMMARY)).length, 1);
+  // Filed: off the calendar
+  assert.equal(C.buildIcs({ ...data, caseInfo: { ...data.caseInfo, answerFiled: true } }, { now: NOW }).deadlines, 0);
+  // events() for the digest and reminders has it too
+  assert.ok(C.events(data, { now: NOW }).some(e => e.uid === "rule-answer"));
+});
