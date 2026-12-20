@@ -20,17 +20,19 @@ window.askUser = function askUser(fields) {
   if (r.question && !r.merged) {
     saveCaseState();
     renderUserQuestionsBadge();
+    syncQuestionsToPhone();
   }
   return r;
 };
 
-window.answerUserQuestion = function answerUserQuestion(id, text, { resume = true } = {}) {
+window.answerUserQuestion = function answerUserQuestion(id, text, { resume = true, via = "" } = {}) {
   const r = UserQuestions.answer(caseData, id, text);
   if (r.error) return r;
   const q = r.question;
-  if (window.Testimony) Testimony.record(caseData, UserQuestions.statementOf(q), { source: "typed", force: true, ref: `Answer to ${q.id}` });
+  if (window.Testimony) Testimony.record(caseData, UserQuestions.statementOf(q), { source: "typed", force: true, ref: `Answer to ${q.id}${via === "phone" ? " (on the phone)" : ""}` });
   saveCaseState();
   renderUserQuestionsBadge();
+  syncQuestionsToPhone();
   if (resume && q.resume && q.resume.prompt && typeof sendQuickChatMessage === "function") {
     sendQuickChatMessage(`You asked me: "${q.text}" I answered: "${q.answer}". ${q.resume.prompt}`);
   }
@@ -39,8 +41,30 @@ window.answerUserQuestion = function answerUserQuestion(id, text, { resume = tru
 
 window.dismissUserQuestion = function dismissUserQuestion(id) {
   const r = UserQuestions.dismiss(caseData, id);
-  if (!r.error) { saveCaseState(); renderUserQuestionsBadge(); }
+  if (!r.error) { saveCaseState(); renderUserQuestionsBadge(); syncQuestionsToPhone(); }
   return r;
+};
+
+/** The open questions as the Answers phone app gets them (#1234) */
+window.questionsForPhone = function questionsForPhone() {
+  const i = caseData.caseInfo || {};
+  return { caseTitle: i.caseName || [i.plaintiff, i.defendant].filter(Boolean).join(" v. "), questions: UserQuestions.open(caseData).map(q => ({ id: q.id, text: q.text, about: q.about, choices: q.choices })) };
+};
+
+/**
+ * Sends the open questions to the phones that have Answers, if they changed. apps is /api/companion/apps's reply
+ * when the caller has it; otherwise it's fetched. Quiet: a phone app is a convenience, never in the way.
+ */
+window.syncQuestionsToPhone = async function syncQuestionsToPhone(apps) {
+  if (window.IS_DEMO) return { sent: false };
+  try {
+    const state = apps || await (await fetch("/api/companion/apps")).json();
+    const want = CompanionApps.cleanConfig("answers", questionsForPhone());
+    const links = ((state && state.links) || []).filter(l => l.app === "answers");
+    if (!links.length || links.every(l => JSON.stringify(l.config || {}) === JSON.stringify(want))) return { sent: false };
+    const r = await fetch("/api/companion/config/answers", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(want) });
+    return { sent: r.ok };
+  } catch { return { sent: false }; }
 };
 
 window.openUserQuestions = function openUserQuestions() {
