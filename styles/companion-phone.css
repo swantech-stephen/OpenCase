@@ -250,3 +250,20 @@ body.ct-viewing { overflow: hidden; }
 .hv-shot.is-done span::after { content: " ✓"; }
 .hv-sent { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
 .hv-sent li { padding: 6px 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+
+/* Check (#1229): one field at a time next to its page */
+.ck-count, .ck-area { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 4px; }
+.ck-field { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2); margin-bottom: 10px; }
+.ck-label { font-weight: 600; margin: 0; }
+.ck-value { font-size: 1.6rem; font-weight: 700; margin: 2px 0; word-break: break-word; }
+.ck-quote, .ck-hint { color: var(--text-muted); font-size: 0.9rem; margin: 4px 0; }
+.ck-page { border: 1px solid var(--border); border-radius: var(--radius); overflow: auto; max-height: 50vh; margin-bottom: 10px; }
+.ck-page img { width: 100%; display: block; }
+.ck-text { white-space: pre-wrap; font-size: 0.85rem; background: var(--surface-2); border-radius: var(--radius); padding: 8px; max-height: 30vh; overflow: auto; }
+.ck-text mark { background: var(--warning-bg); color: var(--text); outline: 2px solid var(--warning-border); padding: 0 2px; }
+.ck-buttons { display: flex; gap: 8px; margin-top: 10px; position: sticky; bottom: 0; background: var(--surface); padding: 8px 0; }
+.ck-buttons .btn { flex: 1; min-height: 48px; font-size: 1.05rem; }
+.ck-fix label { display: flex; flex-direction: column; gap: 4px; }
+.ck-fix input { font-size: 1.2rem; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.ck-done { font-size: 1.4rem; font-weight: 700; color: var(--success); }
+.ck-empty { color: var(--text-muted); }

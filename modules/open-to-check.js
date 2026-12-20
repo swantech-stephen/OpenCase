@@ -26,6 +26,59 @@ window.toCheckMarked = function toCheckMarked(text, item) {
   return html;
 };
 
+/**
+ * The next fields to check as the Check phone app's batch (#1229): each with the page text near its words, and the page
+ * image to send (the caller uploads it and puts the packet id in item.page). Deadlines and amounts first.
+ */
+window.toCheckBatch = function toCheckBatch({ count = 20 } = {}) {
+  return ToCheck.pending(caseData).slice(0, count).map(x => {
+    const p = toCheckPage(x), lower = p.text.toLowerCase();
+    const needles = ToCheck.needles(x);
+    const at = needles.map(n => lower.indexOf(n.toLowerCase())).find(i => i >= 0);
+    const from = at == null ? 0 : Math.max(0, at - 500);
+    const text = p.text.slice(from, from + 1200).trim();
+    return { item: { id: x.id, area: x.area, label: x.label, type: x.type, shown: x.shown, quote: x.quote, cite: x.cite, needles, text: (from ? "…" : "") + text, page: 0 },
+      image: p.page && p.page.imageBase64 };
+  });
+};
+
+/** Sends the next fields to the Check phone app (#1229). Returns { fields, pages, phones } or { error } */
+window.sendToCheckToPhone = async function sendToCheckToPhone({ count = 20, onProgress = null } = {}) {
+  if (window.IS_DEMO) return { error: "Sign in to use phone apps." };
+  const batch = toCheckBatch({ count });
+  if (!batch.length) return { error: "Nothing to check." };
+  try {
+    const cleared = await fetch("/api/companion/packet/check", { method: "DELETE" });
+    if (!cleared.ok) return { error: (await cleared.json().catch(() => ({}))).error || `HTTP ${cleared.status}` };
+    const sent = new Map();   // the same page for several fields goes once
+    let pages = 0;
+    for (let i = 0; i < batch.length; i++) {
+      const b = batch[i];
+      if (b.image) {
+        if (!sent.has(b.image)) {
+          const blob = await courtDayPageImage(b.image);
+          if (blob) {
+            const r = await fetch("/api/companion/packet/check/file", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+            const out = await r.json().catch(() => ({}));
+            if (!r.ok) return { error: out.error || `HTTP ${r.status}` };
+            sent.set(b.image, out.id); pages++;
+          } else sent.set(b.image, 0);
+        }
+        b.item.page = sent.get(b.image);
+      }
+      onProgress?.(i + 1, batch.length);
+    }
+    const packet = { key: `b${Date.now()}`, caseTitle: (i => i.caseName || [i.plaintiff, i.defendant].filter(Boolean).join(" v. "))(caseData.caseInfo || {}), items: batch.map(b => b.item), sentAt: new Date().toISOString() };
+    const r = await fetch("/api/companion/config/check", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(packet) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: out.error || `HTTP ${r.status}` };
+    const apps = await (await fetch("/api/companion/apps")).json().catch(() => ({ links: [] }));
+    return { fields: batch.length, pages, phones: (apps.links || []).filter(l => l.app === "check").length };
+  } catch {
+    return { error: "SuperSuit couldn't reach its server. Try again." };
+  }
+};
+
 window.renderToCheck = function renderToCheck(wrap, ui) {
   const e = esc, items = ToCheck.pending(caseData), n = ToCheck.counts(caseData);
   const by = x => (x.readBy === "model" ? "the AI model" : x.readBy === "person" ? "you" : "the text reader");
@@ -62,7 +115,8 @@ window.renderToCheck = function renderToCheck(wrap, ui) {
   }
   wrap.innerHTML = `<p class="field-hint">Readers fill in pay stubs, estimates, your lease, tax forms, notices, loan statements and utility bills from the page. A reader, and a small AI model most of all, can misread a number or a date. Look at each one next to the page once: where the page-text reader and the AI model read it differently comes first, then what starts a deadline, then amounts.</p>
     <p class="tc-counts"><b>${n.toCheck}</b> to check${n.disagree ? ` · ${n.disagree} the readers disagree on` : ""}${n.deadlines ? ` · ${n.deadlines} deadline${n.deadlines === 1 ? "" : "s"}` : ""}${n.amounts ? ` · ${n.amounts} amount${n.amounts === 1 ? "" : "s"}` : ""}${n.checked ? ` · ${n.checked} checked` : ""}</p>
-    ${items.length ? `<ul class="tc-list">${items.map(x => `<li class="tc-row">
+    ${items.length ? `<p class="tc-phone"><button type="button" class="btn" data-tc-phone>Send the next ${Math.min(20, items.length)} to my phone</button> <span class="field-hint">Check them in a spare minute with the Check phone app, even with no signal. Answers come back to Phone apps for you to accept.</span>${ui.sent ? ` <span class="tc-sent" role="status">${e(ui.sent)}</span>` : ""}</p>
+      <ul class="tc-list">${items.map(x => `<li class="tc-row">
         <span class="tc-what"><b>${e(x.label)}</b>: ${e(x.shown)}${x.alt != null ? ` <span class="tc-or">or ${e(x.altShown)}?</span>` : ""} ${kindOf(x)}<br><span class="muted">${e(x.area)} · ${e(x.recordId)} · read by ${by(x)}</span></span>
         <button type="button" class="btn btn-small" data-tc-open="${e(x.id)}" aria-label="Check ${e(x.label)}: ${e(x.shown)}">Check</button></li>`).join("")}</ul>`
       : `<p class="tc-empty">Nothing to check: everything a reader filled in has been looked at.</p>`}`;
@@ -75,9 +129,16 @@ window.openToCheck = async function openToCheck() {
   const draw = () => renderToCheck(wrap, ui);
   const next = () => { const left = ToCheck.pending(caseData); ui.open = left.length ? left[0].id : ""; ui.fixing = false; draw(); };
   draw();
-  wrap.addEventListener("click", ev => {
+  wrap.addEventListener("click", async ev => {
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-tc-phone")) {
+      b.disabled = true;
+      const r = await sendToCheckToPhone({ onProgress: (d, t) => { b.textContent = `Sending ${d} of ${t}…`; } });
+      if (r.error) { notify(r.error, "error"); return draw(); }
+      ui.sent = `Sent ${r.fields} field${r.fields === 1 ? "" : "s"}${r.pages ? ` with ${r.pages} page${r.pages === 1 ? "" : "s"}` : ""}. ${r.phones ? "Open Check on your phone to get them." : "Add the Check app in Phone apps, then open it on your phone."}`;
+      return draw();
+    }
     if (b.dataset.tcOpen) { ui.open = b.dataset.tcOpen; ui.fixing = false; return draw(); }
     if (b.hasAttribute("data-tc-back")) { ui.open = ""; return draw(); }
     if (b.dataset.tcView) return openPageViewer("exhibit", Number(b.dataset.tcView), Number(b.dataset.tcPg) || 0, b);

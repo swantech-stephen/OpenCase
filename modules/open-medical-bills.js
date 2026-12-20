@@ -125,6 +125,13 @@ window.openMedicalBills = async function openMedicalBills() {
     if (b.hasAttribute("data-mbr-remove")) { MedBillRead.removeReading(caseData, readingOf(b)); return done(); }
     if (b.dataset.mbrDelLine != null) return done(MedBillRead.updateReading(caseData, readingOf(b), { line: { index: Number(b.dataset.mbrDelLine), remove: true } }));
     if (b.dataset.mbrUnconfirm) return done(MedBillRead.unconfirm(caseData, b.dataset.mbrUnconfirm));
+    if (b.hasAttribute("data-mbr-appeal")) {
+      const d = MedBillRead.denials(caseData).find(x => x.billId === view.id && x.eobId === b.getAttribute("data-mbr-appeal"));
+      if (!d) return;
+      const r = await startHealthAppealFromDenial(d);
+      if (r && r.error) notify(r.error, "error");
+      return;
+    }
     if (b.hasAttribute("data-mbr-dmg")) {
       const r = MedBillRead.toDamages(caseData, view.id, { use: wrap.querySelector("[data-mbr-dmg-use]").value });
       if (r.error) return notify(r.error, "error");

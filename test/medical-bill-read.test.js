@@ -30,13 +30,13 @@ test("readText: an EOB's columns", () => {
   const r = R.readText(EOB);
   assert.equal(r.kind, "eob");
   assert.equal(r.provider, "Mercy General Hospital");
-  assert.deepEqual(r.lines[2], { date: "2026-03-01", code: "0450", description: "ER visit", billed: 185000, allowed: 90000, insPaid: 72000, owes: 18000 });
+  assert.deepEqual(r.lines[2], { date: "2026-03-01", code: "0450", description: "ER visit", billed: 185000, allowed: 90000, insPaid: 72000, owes: 18000, remark: "" });
 });
 
 test("fromModel cleans the reply; lines with no amount or nothing to name them are dropped", () => {
   const r = R.fromModel({ kind: "eob", provider: " Dr. Lee ", lines: [{ date: "3/2/26", code: "99213", description: "Office visit", billed: 150, owes: "$30.00" }, { date: "3/2/26", description: "" }, { date: "x", description: "No money" }, null] });
   assert.equal(r.kind, "eob"); assert.equal(r.provider, "Dr. Lee");
-  assert.deepEqual(r.lines, [{ date: "2026-03-02", code: "99213", description: "Office visit", billed: 15000, allowed: null, insPaid: null, owes: 3000 }]);
+  assert.deepEqual(r.lines, [{ date: "2026-03-02", code: "99213", description: "Office visit", billed: 15000, allowed: null, insPaid: null, owes: 3000, remark: "" }]);
   assert.deepEqual(R.fromModel(null), { kind: "", provider: "", account: "", lines: [] });
 });
 
@@ -90,4 +90,53 @@ test("confirm needs a provider, lines and dates", () => {
   R.updateReading(c, r.id, { line: { index: 0, field: "billed", value: "90" } });
   assert.match(R.confirm(c, r.id).error, /date of service/);
   assert.match(R.addReading(c, {}).error, /Which exhibit/);
+});
+
+test("EOB remark codes: read with their legend, denied lines listed, a health appeal's fields filled in (#1227)", () => {
+  const R = require("../modules/medical-bill-read");
+  const page = [
+    "Explanation of Benefits — THIS IS NOT A BILL",
+    "Provider: Riverbend Imaging",
+    "Claim number: CLM-55821",
+    "03/02/2026 70553 MRI brain w/ and w/o contrast 2,400.00 0.00 0.00 0.00 CO-50",
+    "03/02/2026 99213 Office visit 180.00 120.00 96.00 24.00 PR-2",
+    "03/09/2026 97110 Therapeutic exercise 90.00 0.00 0.00 90.00 Denied - no prior authorization N54",
+    "CO-50: These are non-covered services because this is not deemed a medical necessity by the payer.",
+    "PR-2: Coinsurance amount.",
+    "N54: Claim information is inconsistent with pre-certified/authorized services."
+  ].join("\n");
+  const r = R.readText(page);
+  assert.equal(r.kind, "eob");
+  assert.equal(r.lines.length, 3);
+  assert.equal(r.account, "CLM-55821", "an EOB's claim number");
+  assert.equal(r.lines[0].code, "70553");
+  assert.equal(r.lines[0].billed, 240000);
+  assert.match(r.lines[0].remark, /^CO-50 These are non-covered services/);
+  assert.equal(r.lines[0].description, "MRI brain w/ and w/o contrast");
+  assert.equal(r.lines[1].remark, "PR-2 Coinsurance amount.");
+  assert.match(r.lines[2].remark, /^N54 Claim information/);
+  assert.equal(r.lines[2].owes, 9000);
+
+  const caseData = {};
+  const MB = require("../modules/medical-bills");
+  R.addReading(caseData, { exhibitUid: "x1", cite: "Ex. 4 p. 1", kind: "eob", provider: "Riverbend Imaging", account: "CLM-55821", lines: r.lines });
+  const done = R.confirm(caseData, "R1");
+  assert.ok(!done.error, done.error);
+  const d = R.denials(caseData);
+  assert.deepEqual(d.map(x => x.code), ["70553", "97110"], "coinsurance (PR-2) is not a denial");
+  const f = R.appealFields(d[0]);
+  assert.equal(f.request, "claim");
+  assert.equal(f.provider, "Riverbend Imaging");
+  assert.match(f.item, /MRI brain .*\(70553\) on 2026-03-02/);
+  assert.match(f.reason, /CO-50/);
+  assert.match(f.notes, /Claim number: CLM-55821\. Billed \$2,400\.00\. Explanation of benefits: Ex\. 4 p\. 1\./);
+  const H = require("../modules/health-appeal");
+  assert.ok(!H.set(caseData, f).error);
+  assert.equal(H.read(caseData).reason, f.reason);
+  assert.ok(MB.bills(caseData).length === 1);
+  // a line the plan paid is never a denial, whatever its remark
+  assert.equal(R.isDenied({ insPaid: 5000, remark: "CO-45 Charge exceeds fee schedule" }), false);
+  assert.equal(R.isDenied({ insPaid: 0, remark: "CO-45 Charge exceeds fee schedule" }), true);
+  // the model's remark is kept
+  assert.equal(R.fromModel({ kind: "eob", lines: [{ date: "2026-01-02", description: "X-ray", billed: 50, remark: "CO-97 Bundled" }] }).lines[0].remark, "CO-97 Bundled");
 });
