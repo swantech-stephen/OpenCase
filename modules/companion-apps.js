@@ -58,6 +58,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Exchange log (#1173): what happened at each parenting-time exchange, logged on the spot. Its settings are the
+      // two parents' names, so the phone can say whose time it was; accepting it adds to the parenting time log
+      id: "exchange", name: "Exchange log", icon: "⇄", config: true,
+      blurb: "At each parenting-time exchange: on time, late, a no-show or changed by agreement, who did the hand-off, a note and a photo. It goes to the parenting time log.",
+      kinds: ["exchange"], maxFiles: 4, meta: ["on", "time", "who", "outcome", "minutesLate", "handoff"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -154,6 +162,15 @@
     const rest = [m.couldnt ? `Couldn't: ${m.couldnt}` : "", m.help ? `Help: ${m.help}` : "", m.care ? `Care: ${m.care}` : ""].filter(Boolean).join(" ");
     return `${m.on || "No day"}${head ? `: ${head}` : ""}${rest ? `. ${rest}` : ""}`.slice(0, 600);
   }
+  const EXCHANGE_OUTCOMES = { happened: "On time", late: "Late", missed: "No-show", changed: "Changed by agreement" };
+  /** An Exchange log item in one line, for the inbox */
+  function exchangeLine(item, names = {}) {
+    const m = (item && item.meta) || {};
+    const whose = m.who === "us" ? "My time" : `${names.them ? `${names.them}'s` : "The other parent's"} time`;
+    const what = EXCHANGE_OUTCOMES[m.outcome] || "Logged";
+    const late = m.outcome === "late" && Number(m.minutesLate) > 0 ? ` (${Number(m.minutesLate)} min)` : "";
+    return `${m.on || "No day"}${m.time ? ` ${m.time}` : ""}: ${whose}, ${what.toLowerCase()}${late}${m.handoff ? `. Hand-off: ${m.handoff}` : ""}`.slice(0, 600);
+  }
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
   const OTHERS = [
     { id: "testify", name: "Testify", icon: "✎", blurb: "Jot what happened, #tag it and attach photos; each note is time-stamped." },
@@ -230,6 +247,7 @@
     }
     if (appId === "court") return cleanPacket(c);
     if (appId === "card") return cleanCard(c);
+    if (appId === "exchange") return { us: clip(c.us, 120), them: clip(c.them, 120) };
     if (appId === "mileage") {
       return { vehicles: (Array.isArray(c.vehicles) ? c.vehicles : []).map(v => ({ id: clip(v && v.id, 40), name: clip(v && v.name, 80) })).filter(v => v.id && v.name).slice(0, 20) };
     }
@@ -439,5 +457,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

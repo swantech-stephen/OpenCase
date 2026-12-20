@@ -17,3 +17,7 @@
 .parenting-plan .pp-warn p { margin: 4px 0; padding: 6px 10px; border-left: 3px solid #d97706; background: var(--surface); }
 .parenting-plan .pp-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 600px) { .parenting-plan .pp-wide { grid-column: auto; } }
+.parenting-plan .pp-phone { font-size: 0.75em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.parenting-plan .pp-months { border-collapse: collapse; margin: 6px 0 10px; font-size: 0.9em; }
+.parenting-plan .pp-months caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.parenting-plan .pp-months th, .parenting-plan .pp-months td { border: 1px solid var(--border); padding: 3px 8px; text-align: left; }

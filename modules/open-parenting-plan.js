@@ -69,7 +69,9 @@ window.renderParentingPlan = function renderParentingPlan(wrap, view) {
     <div class="pp-grid">${Object.entries(P.DECISIONS).map(([k, l]) => `<label>${e(l)} <select class="field-input" data-pp-decision="${k}"><option value="">Not set</option>${opt(P.DECIDERS, p.decisions[k])}</select></label>`).join("")}</div>
     <h3 class="pp-h">Parenting time log</h3>
     <p class="pp-summary">Other parent's time: ${s.them.total} logged, ${s.them.missed} missed, ${s.them.late} late. My time: ${s.us.total} logged, ${s.us.missed} missed, ${s.us.late} late.</p>
-    <ul class="pp-list pp-log">${p.log.slice(-12).reverse().map(x => `<li class="pp-${x.outcome}"><strong>${e(x.on)}</strong> ${e(x.who === "us" ? "My" : `${names.them || "Other parent"}'s`)} time: ${e(P.OUTCOMES[x.outcome])}${x.minutesLate ? ` (${x.minutesLate} min)` : ""}${x.note ? `: ${e(x.note)}` : ""} <button type="button" class="btn btn-small" data-pp-del-log="${e(x.id)}">Remove</button></li>`).join("")}</ul>
+    ${(() => { const months = ParentingPlan.byMonth(caseData).slice(-6); return months.length > 1 ? `<table class="pp-months"><caption>Other parent's time by month</caption><thead><tr><th>Month</th><th>Logged</th><th>Late</th><th>No-show</th></tr></thead><tbody>${months.map(m => `<tr><td>${e(m.month)}</td><td>${m.them.total}</td><td>${m.them.late}</td><td>${m.them.missed}</td></tr>`).join("")}</tbody></table>` : ""; })()}
+    <p class="field-hint">Log exchanges on the spot with the <button type="button" class="btn-link" data-pp-phone>Exchange log phone app</button>.</p>
+    <ul class="pp-list pp-log">${p.log.slice(-12).reverse().map(x => `<li class="pp-${x.outcome}"><strong>${e(x.on)}${x.time ? ` ${e(x.time)}` : ""}</strong>${x.source === "phone" ? ` <span class="pp-phone" title="Logged on the phone">phone</span>` : ""} ${e(x.who === "us" ? "My" : `${names.them || "Other parent"}'s`)} time: ${e(P.OUTCOMES[x.outcome])}${x.minutesLate ? ` (${x.minutesLate} min)` : ""}${x.note ? `: ${e(x.note)}` : ""}${x.handoff ? ` (hand-off: ${e(x.handoff)})` : ""}${x.photos && x.photos.length ? ` · ${x.photos.length} photo${x.photos.length === 1 ? "" : "s"}` : ""} <button type="button" class="btn btn-small" data-pp-del-log="${e(x.id)}">Remove</button></li>`).join("")}</ul>
     <div class="pp-grid pp-add">
       <label>Date <input type="date" class="field-input" data-pp-log="on" value="${e(today)}"></label>
       <label>Whose time <select class="field-input" data-pp-log="who"><option value="them">${e(who("them"))}</option><option value="us">${e(who("us"))}</option></select></label>
@@ -99,6 +101,7 @@ window.openParentingPlan = async function openParentingPlan() {
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-pp-phone")) { openPhoneApps(); return; }
     if (b.hasAttribute("data-pp-add-child")) done(ParentingPlan.addChild(caseData, { name: val("data-pp-child", "name"), born: val("data-pp-child", "born") }));
     else if (b.dataset.ppDelChild) { ParentingPlan.removeChild(caseData, b.dataset.ppDelChild); done(); }
     else if (b.hasAttribute("data-pp-add-holiday")) done(ParentingPlan.addHoliday(caseData, { name: val("data-pp-hol", "name"), on: val("data-pp-hol", "on"), nights: val("data-pp-hol", "nights"), to: val("data-pp-hol", "to"), rule: val("data-pp-hol", "rule") }));

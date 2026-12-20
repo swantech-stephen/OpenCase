@@ -176,3 +176,14 @@ body.ct-viewing { overflow: hidden; }
 .hub-switch input, .hub-check input { width: 22px; height: 22px; margin: 0; flex: none; }
 .hub-check { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; margin-right: 14px; }
 .hub-days { border: 0; padding: 0; margin: 6px 0; }
+
+/* Exchange log (#1173) */
+.ex-pick { border: 0; padding: 0; margin: 0 0 10px; }
+.ex-pick legend { font-weight: 600; margin-bottom: 6px; }
+.ex-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ex-choice { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 10px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); cursor: pointer; text-align: center; font-weight: 700; }
+.ex-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.ex-choice:has(input:checked) { border-color: var(--accent, var(--text)); box-shadow: 0 0 0 2px var(--accent, var(--text)) inset; }
+.ex-choice:has(input:focus-visible) { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }
+.ex-late:has(input:checked), .ex-missed:has(input:checked) { border-color: var(--danger, #b91c1c); box-shadow: 0 0 0 2px var(--danger, #b91c1c) inset; }
+.ex-when { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

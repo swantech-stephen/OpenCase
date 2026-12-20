@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null;
+  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -127,6 +127,18 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
       couldnt: m.couldnt, help: m.help, care: m.care, note: item.text, photos: shots.map(journalExhibitUid) }, { source: "phone", now: item.at || item.receivedAt || new Date() });
     if (diaryOut.error) { if (!shots.length) return { error: diaryOut.error }; diaryOut = null; }
     else diaryOut = diaryOut.entry;
+  } else if (item.kind === "exchange") {
+    // Exchange log: an entry in the parenting time log; its photos become evidence, linked from the entry
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const shots = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+    const m = item.meta || {};
+    const where = m.lat != null ? `${m.lat}, ${m.lon}${m.acc != null ? ` (within ${m.acc} m)` : ""}` : "";
+    const out = ParentingPlan.logExchange(caseData, { on: m.on || String(item.at || item.receivedAt || "").slice(0, 10), time: m.time, who: m.who === "us" ? "us" : "them",
+      outcome: m.outcome || "happened", minutesLate: m.minutesLate, handoff: m.handoff, note: [m.helper ? `Logged by ${m.helper}.` : "", item.text].filter(Boolean).join(" "), where,
+      photos: shots.map(journalExhibitUid), source: "phone", loggedAt: item.at || item.receivedAt });
+    if (out.error) { if (!shots.length) return { error: out.error }; } else exchangeOut = out.entry;
   } else if (item.kind === "receipt") {
     // Receipts: the photo becomes the proof, and a Payments line cited to it, sorted into a category
     const files = [];
@@ -152,10 +164,11 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && !diaryOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && !diaryOut && !exchangeOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
-    if (item.kind === "diary") ex.userDescription = [ex.userDescription, `Photo from the recovery diary, ${(item.meta && item.meta.on) || String(item.at || "").slice(0, 10)}.`, item.text].filter(Boolean).join("\n");
+    if (item.kind === "exchange") ex.userDescription = [ex.userDescription, `Photo from the parenting-time exchange, ${(item.meta && item.meta.on) || String(item.at || "").slice(0, 10)}${item.meta && item.meta.time ? ` ${item.meta.time}` : ""}.`, item.text].filter(Boolean).join("\n");
+    else if (item.kind === "diary") ex.userDescription = [ex.userDescription, `Photo from the recovery diary, ${(item.meta && item.meta.on) || String(item.at || "").slice(0, 10)}.`, item.text].filter(Boolean).join("\n");
     else if (item.kind === "note") ex.userDescription = [ex.userDescription, `Photo from Court day${item.meta && item.meta.hearingTitle ? `, ${item.meta.hearingTitle}` : ""}.`, item.text].filter(Boolean).join("\n");
     else if (item.kind !== "statement") ex.userDescription = [ex.userDescription, item.meta && item.meta.helper ? `Added by ${item.meta.helper}, who is helping.` : "", item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
     ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })), ...(item.meta && item.meta.helper ? { helper: item.meta.helper } : {}) };
@@ -170,8 +183,8 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   saveCaseState();
   renderAll?.();
   return {
-    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
-    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
+    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (exchangeOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(exchangeOut ? [`parenting time log entry ${exchangeOut.id} (${exchangeOut.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {}),
     ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {})
   };

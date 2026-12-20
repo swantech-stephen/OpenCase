@@ -55,7 +55,7 @@ window.openPhoneApps = async function openPhoneApps() {
   box.className = "phone-apps";
   let state = { apps: [], links: [], hubs: [] }, inbox = { items: [], files: [] }, shown = null, hubEdit = null;
   // The settings an app's phones read from the case (the same for its own link and for a Phone apps home)
-  const configFor = id => (id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "card" ? CaseCard.build(caseData) : undefined);
+  const configFor = id => (id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : undefined);
   const configsFor = ids => Object.fromEntries(ids.map(id => [id, configFor(id)]).filter(([, c]) => c));
 
   const load = async () => {
@@ -70,6 +70,11 @@ window.openPhoneApps = async function openPhoneApps() {
     if (state.links.some(l => l.app === "mileage" && JSON.stringify((l.config && l.config.vehicles) || []) !== JSON.stringify(cars))) {
       fetch("/api/companion/config/mileage", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vehicles: cars }) }).catch(() => {});
     }
+    // The Exchange log says whose time it was by the parents' names; keep phones' copies current
+    const names = CompanionApps.cleanConfig("exchange", parentingNames());
+    if (state.links.some(l => l.app === "exchange" && JSON.stringify(l.config || {}) !== JSON.stringify(names))) {
+      fetch("/api/companion/config/exchange", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(names) }).catch(() => {});
+    }
     try { inbox = await fetchCompanionInbox(); } catch { inbox = { items: [], files: [] }; }
   };
   const fileOf = id => inbox.files.find(f => f.id === id);
@@ -81,6 +86,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.text && it.kind !== "statement" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
       ${it.kind === "diary" ? `<p class="pa-item-text">${esc(CompanionApps.diaryLine(it))}</p>` : ""}
+      ${it.kind === "exchange" ? `<p class="pa-item-text">${esc(CompanionApps.exchangeLine(it, parentingNames()))}</p>` : ""}
       ${it.kind === "trip" ? `<p class="pa-item-text">${esc(CompanionApps.tripLine(it))}</p>` : ""}
       ${it.kind === "receipt" ? `<p class="pa-item-text">${esc(CompanionApps.receiptLine(it))}</p>` : ""}
       ${it.kind === "statement" ? `<p class="pa-item-text">${esc(paStatementLine(it))}</p>` : ""}
@@ -88,7 +94,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
