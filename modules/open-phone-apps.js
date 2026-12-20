@@ -55,7 +55,7 @@ window.openPhoneApps = async function openPhoneApps() {
   box.className = "phone-apps";
   let state = { apps: [], links: [], hubs: [] }, inbox = { items: [], files: [] }, shown = null, hubEdit = null;
   // The settings an app's phones read from the case (the same for its own link and for a Phone apps home)
-  const configFor = id => (id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : undefined);
+  const configFor = id => (id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "card" ? CaseCard.build(caseData) : undefined);
   const configsFor = ids => Object.fromEntries(ids.map(id => [id, configFor(id)]).filter(([, c]) => c));
 
   const load = async () => {
@@ -102,9 +102,10 @@ window.openPhoneApps = async function openPhoneApps() {
         <label class="field-hint" for="paQuickButtons">One per line, up to 12: what keeps happening, said the way you'd tell it.</label>
         <textarea id="paQuickButtons" rows="4" placeholder="They didn't show for the exchange&#10;No heat this morning&#10;Noise after 11 pm">${esc(quickLogButtons().join("\n"))}</textarea>
         <button type="button" class="btn pa-save-config">Save buttons${phones.length ? " (phones pick them up when they next have signal)" : ""}</button></details>` : ""}
+      ${a.id === "card" && phones.length ? `<button type="button" class="btn pa-card-send">Update the case card on my phones</button>` : ""}
       <div class="pa-link-slot"></div>
       ${a.perLink ? `<p class="field-hint">Made for one witness at a time, from their statement.</p><button type="button" class="btn pa-witness">Open witness statements</button>` : `<button type="button" class="btn pa-add">Add to a phone</button>`}
-      ${a.perLink ? "" : `<details class="pa-helper"><summary>For someone helping you</summary>
+      ${a.perLink || a.noHelper ? "" : `<details class="pa-helper"><summary>For someone helping you</summary>
         <p class="field-hint">A spouse, parent or friend can ${a.id === "scanner" ? "scan papers" : a.id === "share" ? "send screenshots and files" : a.id === "quicklog" ? "log what they see" : a.id === "recorder" ? "record" : a.id === "receipts" ? "snap receipts" : a.id === "mileage" ? "log drives" : "log mail"} into your inbox with their own link. They can't see your case. What they send is marked with their name, and you can turn their link off any time.</p>
         <label class="field-hint">Their name <input type="text" class="field-input pa-helper-name" maxlength="60" placeholder="Mom, Sam, my neighbor"></label>
         <button type="button" class="btn pa-add-helper">Add to their phone</button>
@@ -195,6 +196,11 @@ window.openPhoneApps = async function openPhoneApps() {
       draw();
     }, b);
     if (b.classList.contains("pa-hub-edit")) { hubEdit = hubEdit === phone.dataset.token ? null : phone.dataset.token; return draw(); }
+    if (b.classList.contains("pa-card-send")) return act(async () => {
+      const out = await sendCaseCardToPhone();
+      if (out.error) return notify(out.error, "error");
+      notify(`Sent. ${out.phones} phone${out.phones === 1 ? "" : "s"} pick${out.phones === 1 ? "s" : ""} it up the next time ${out.phones === 1 ? "it has" : "they have"} signal.`, "success");
+    }, b);
     if (b.classList.contains("pa-witness")) { box.closest("dialog")?.close(); return openWitnessStatement(); }
     if (b.classList.contains("pa-save-config")) return act(async () => {
       const out = await setQuickLogButtons(box.querySelector("#paQuickButtons").value.split("\n"));
