@@ -81,6 +81,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
         ${emailLinksHtml(ex)}
         ${webCaptureHtml(exIdx, ex)}
         ${pageWatchExhibitHtml(ex)}
+        ${docKindHintHtml(ex, exIdx)}
         <div ${collapseBodyAttrs(sectionId, open)}>
         <div class="exhibit-toolbar">
           <button type="button" class="btn-action btn-icon" onclick="moveExhibitGroup(${exIdx}, -1)" ${isFirstEx ? "disabled" : ""} title="Move exhibit up" aria-label="Move exhibit up">${icon("up")}<span class="visually-hidden">Up</span></button>
