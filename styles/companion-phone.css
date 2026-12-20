@@ -237,3 +237,16 @@ body.ct-viewing { overflow: hidden; }
 .fm-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fm-kinds .ex-choice { min-height: 52px; }
 #fmForm[hidden], #fmForm [hidden] { display: none; }
+/* Home inventory (#1191) */
+.hv-rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.hv-rooms .ex-choice em { font-style: normal; font-weight: 700; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--border-strong); color: var(--surface); }
+.hv-newroom { display: flex; gap: 8px; margin-bottom: 8px; }
+.hv-newroom input { flex: 1; min-width: 0; font-size: 1rem; padding: 10px; border: 2px solid var(--border-strong); border-radius: var(--radius); }
+.hv-newroom .phone-upload-button { margin: 0; width: auto; }
+.hv-total { font-weight: 700; margin: 4px 0 12px; }
+.hv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hv-shots { display: grid; gap: 8px; margin: 8px 0; }
+.hv-shot { margin: 0; }
+.hv-shot.is-done span::after { content: " ✓"; }
+.hv-sent { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.hv-sent li { padding: 6px 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }

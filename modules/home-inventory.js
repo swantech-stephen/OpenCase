@@ -35,13 +35,30 @@
     if ("exhibitUid" in input) o.exhibitUid = clean(input.exhibitUid, 80);
     if ("lost" in input) o.lost = input.lost === true || input.lost === "true" || input.lost === "yes";
     if ("notes" in input) o.notes = clean(input.notes, 500);
+    if ("photos" in input) o.photos = [...new Set((Array.isArray(input.photos) ? input.photos : []).map(u => clean(u, 80)).filter(Boolean))].slice(0, 20);
+    if ("source" in input) o.source = input.source === "phone" ? "phone" : "";
     return o;
   }
-  /** Adds an item: { room, what, brand, model, serial, boughtOn (YYYY-MM-DD or YYYY), price (dollars), qty, exhibitUid, lost } */
+  /**
+   * Adds an item: { room, what, brand, model, serial, boughtOn (YYYY-MM-DD or YYYY), price (dollars), qty, exhibitUid,
+   * photos (more exhibit uids), lost, key (the phone's id for it, so one sent twice is one item), source }
+   */
   function addItem(caseData, input = {}) {
     const x = fields(input, { room: "", what: "", brand: "", model: "", serial: "", boughtOn: "", price: 0, qty: 1, exhibitUid: "", lost: false, notes: "" });
     if (!x.what) return { error: "Say what the item is, like \"55-inch TV\"." };
     if (!x.room) x.room = "Other";
+    const key = /^i-[a-z0-9]{4,24}$/.test(String(input.key || "")) ? String(input.key) : "";
+    const same = key && read(caseData).items.find(y => y.key === key);
+    if (same) {
+      const more = [x.exhibitUid, ...(x.photos || [])].filter(u => u && u !== same.exhibitUid && !(same.photos || []).includes(u));
+      if (!same.exhibitUid && more.length) same.exhibitUid = more.shift();
+      if (more.length) same.photos = [...(same.photos || []), ...more].slice(0, 20);
+      return { item: same, duplicate: true };
+    }
+    if (key) x.key = key;
+    if (x.photos && x.exhibitUid) x.photos = x.photos.filter(u => u !== x.exhibitUid);
+    if (!x.exhibitUid && x.photos && x.photos.length) x.exhibitUid = x.photos.shift();
+    if (x.photos && !x.photos.length) delete x.photos;
     const h = store(caseData), id = "HI" + (h.items.reduce((m, y) => Math.max(m, Number(String(y.id).slice(2)) || 0), 0) + 1);
     const item = { id, ...x };
     h.items.push(item);
@@ -102,5 +119,8 @@
     return { added };
   }
 
-  return { TAG, ROOMS, read, set, addItem, updateItem, remove, ageYears, summary, warnings, listHtml, toPropertyClaim, money };
+  /** The rooms a phone offers: the usual ones and any the inventory already uses */
+  const rooms = caseData => [...new Set([...ROOMS, ...read(caseData).items.map(x => x.room).filter(Boolean)])];
+
+  return { TAG, ROOMS, rooms, read, set, addItem, updateItem, remove, ageYears, summary, warnings, listHtml, toPropertyClaim, money };
 });

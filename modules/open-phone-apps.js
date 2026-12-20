@@ -65,7 +65,8 @@ window.openPhoneApps = async function openPhoneApps() {
     for (const p of used) { const k = `${p.use}|${p.name.toLowerCase()}`; if (!seen.has(k)) seen.set(k, { name: p.name, epaReg: p.epaReg || "", use: p.use }); else if (!seen.get(k).epaReg && p.epaReg) seen.get(k).epaReg = p.epaReg; }
     return { fields: f.fields.map(x => ({ id: x.id, name: x.name, acres: x.acres })), animals: FarmLogs.animals(caseData).map(a => ({ id: a.id, tag: a.tag, species: a.species })), products: [...seen.values()].slice(0, 60) };
   };
-  const configFor = id => (id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : id === "repairs" ? repairProblems() : id === "farmlog" ? farmConfig() : undefined);
+  const inventoryRooms = () => ({ rooms: HomeInventory.rooms(caseData), address: HomeInventory.read(caseData).address });
+  const configFor = id => (id === "inventory" ? inventoryRooms() : id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : id === "repairs" ? repairProblems() : id === "farmlog" ? farmConfig() : undefined);
   const configsFor = ids => Object.fromEntries(ids.map(id => [id, configFor(id)]).filter(([, c]) => c));
 
   const load = async () => {
@@ -90,6 +91,11 @@ window.openPhoneApps = async function openPhoneApps() {
     if (state.links.some(l => l.app === "repairs" && JSON.stringify(l.config || {}) !== JSON.stringify(probs))) {
       fetch("/api/companion/config/repairs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(probs) }).catch(() => {});
     }
+    // Home inventory offers the rooms already used; keep phones' lists current
+    const inv = CompanionApps.cleanConfig("inventory", inventoryRooms());
+    if (state.links.some(l => l.app === "inventory" && JSON.stringify(l.config || {}) !== JSON.stringify(inv))) {
+      fetch("/api/companion/config/inventory", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(inv) }).catch(() => {});
+    }
     // Farm log offers the farm's fields, animals and products; keep phones' copies current
     const farm = CompanionApps.cleanConfig("farmlog", farmConfig());
     if (state.links.some(l => l.app === "farmlog" && JSON.stringify(l.config || {}) !== JSON.stringify(farm))) {
@@ -110,6 +116,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.kind === "call" ? `<p class="pa-item-text">${esc(CompanionApps.callLine(it))}</p>` : ""}
       ${it.kind === "farm" ? `<p class="pa-item-text">${esc(CompanionApps.farmLine(it))}</p>` : ""}
       ${it.kind === "repair" ? `<p class="pa-item-text">${esc(CompanionApps.repairLine(it))}</p>` : ""}
+      ${it.kind === "inventory" ? `<p class="pa-item-text">${esc(CompanionApps.inventoryLine(it))}</p>` : ""}
       ${it.kind === "punch" ? `<p class="pa-item-text">${esc(CompanionApps.punchLine(it))}</p>` : ""}
       ${it.kind === "exchange" ? `<p class="pa-item-text">${esc(CompanionApps.exchangeLine(it, parentingNames()))}</p>` : ""}
       ${it.kind === "trip" ? `<p class="pa-item-text">${esc(CompanionApps.tripLine(it))}</p>` : ""}
@@ -119,7 +126,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "punch" ? "Add to the time log" : it.kind === "repair" ? "Add to Tenant repairs" : it.kind === "farm" ? "Add to Fields and animals" : it.kind === "call" ? "Add to Correspondence" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "punch" ? "Add to the time log" : it.kind === "repair" ? "Add to Tenant repairs" : it.kind === "inventory" ? "Add to Home inventory" : it.kind === "farm" ? "Add to Fields and animals" : it.kind === "call" ? "Add to Correspondence" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
