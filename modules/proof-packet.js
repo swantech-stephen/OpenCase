@@ -19,7 +19,7 @@
   const cell = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const clip = (s, n = 240) => { const t = str(s).replace(/\s+/g, " "); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
-  const KINDS = { money: "Money", journal: "Journal", testify: "Testify note", contract: "Contract", equipment: "Equipment log", sale: "Sales contract", settlement: "Settlement", pesticide: "Pesticide record" };
+  const KINDS = { money: "Money", journal: "Journal", testify: "Testify note", contract: "Contract", equipment: "Equipment log", sale: "Sales contract", settlement: "Settlement", pesticide: "Pesticide record", care: "Care visit", diary: "Recovery diary" };
 
   /** Every dated record: [{ key, kind, date, title, text, amount (signed cents, money only), words }] */
   function records(caseData) {
@@ -35,6 +35,9 @@
     cs.forEach(k => k && push("sale", k.id, k.deliverFrom || k.deliverTo, `${k.commodity || "Sale"} to ${k.buyer || "buyer"}`, [k.number && `No. ${k.number}`, k.quantity && `${k.quantity} ${k.unit || ""}`, k.notes].filter(Boolean).join(", ")));
     arr(m.settlements).forEach(s => { if (!s) return; const k = cs.find(x => x && x.id === s.contractId) || {}; push("settlement", s.id, s.on, `Settlement: ${k.commodity || ""} ${k.buyer ? `from ${k.buyer}` : ""}`.trim(), [s.paidOn ? `paid ${s.paidOn}` : "not marked paid", Number(s.discounts) ? `discounts ${money(s.discounts)}` : "", s.notes].filter(Boolean).join(", "), { amount: (Number(s.gross) || 0) - (Number(s.discounts) || 0), buyer: k.buyer || "" }); });
     arr(obj(c.pesticideRecords).applications).forEach(a => a && push("pesticide", a.id, a.on, `${a.product || "Application"}${a.crop ? ` on ${a.crop}` : ""}`, [a.where, a.epaReg && `EPA ${a.epaReg}`, a.total && `total ${a.total}`, a.applicator].filter(Boolean).join(", ")));
+    // The record of care and the recovery diary (#1236) go together for an injury
+    arr(obj(c.careVisits).visits).forEach(v => v && push("care", v.id, v.on, `${v.provider || "Visit"}${v.what ? `: ${v.what}` : ""}`, [v.nextOn && `next ${v.nextOn}`, v.note].filter(Boolean).join(" · "), Number(v.paid) ? { amount: -Math.abs(Number(v.paid)) } : {}));
+    arr(c.recoveryDiary).forEach(e => e && push("diary", e.id, e.on, `Pain ${e.pain == null || e.pain === "" ? "not rated" : `${e.pain}/10`}${e.missed ? ", missed work" : ""}`, [e.couldnt && `Couldn't: ${e.couldnt}`, e.help && `Help: ${e.help}`, e.care && `Care: ${e.care}`, e.note].filter(Boolean).join(" · ")));
     return out;
   }
 

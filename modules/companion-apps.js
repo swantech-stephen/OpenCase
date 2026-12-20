@@ -59,6 +59,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Care visits (#1236): each visit as it happens, for the record of care (care-visits.js); offers the providers
+      // already in the case
+      id: "care", name: "Care visits", icon: "✚", config: true,
+      blurb: "After each appointment: who you saw, what was done, the next appointment, what you paid and miles driven, with a photo of the visit summary or receipt. It goes to the record of care.",
+      kinds: ["visit"], maxFiles: 4, meta: ["on", "provider", "careKind", "what", "nextOn", "nextTime", "nextWhat", "paid", "miles"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Exchange log (#1173): what happened at each parenting-time exchange, logged on the spot. Its settings are the
       // two parents' names, so the phone can say whose time it was; accepting it adds to the parenting time log
       id: "exchange", name: "Exchange log", icon: "⇄", config: true,
@@ -148,7 +156,7 @@
       // One answer (right or fixed) at a time comes back; accepting it marks the field checked in the case
       id: "check", name: "Check", icon: "✓", config: true, packet: true, configBytes: 400000,
       blurb: "In a spare minute: one field the readers filled in at a time, next to its page. Tap Right, type the right value, or skip. Nothing changes in the case until you accept the answers.",
-      kinds: ["checked"], maxFiles: 0, meta: ["fieldId", "how", "value", "shown", "label", "cite"],
+      kinds: ["checked"], maxFiles: 0, meta: ["fieldId", "how", "value", "shown", "label", "cite", "other"],
       types: /^$/
     },
     {
@@ -473,6 +481,7 @@
     }
     if (appId === "court") return cleanPacket(c);
     if (appId === "check") return cleanCheckPacket(c);
+    if (appId === "care") return { providers: [...new Set((Array.isArray(c.providers) ? c.providers : []).map(n => clip(n, 160)).filter(Boolean))].slice(0, 80) };
     if (appId === "answers") return cleanQuestions(c);
     if (appId === "card") return cleanCard(c);
     if (appId === "sweep") {
@@ -520,11 +529,19 @@
       id: clip(x.id, 200), area: clip(x.area, 80), label: clip(x.label, 120), type: TYPES.includes(x.type) ? x.type : "text",
       shown: clip(x.shown, 300), quote: clip(x.quote, 300), cite: clip(x.cite, 80), text: clip(x.text, 1500),
       needles: (Array.isArray(x.needles) ? x.needles : []).map(n => clip(n, 120)).filter(Boolean).slice(0, 6),
+      // the reading the other reader made, when the two disagree (#1243)
+      ...(clip(x.alt, 300) && clip(x.alt, 300) !== clip(x.shown, 300) ? { alt: clip(x.alt, 300), altBy: x.altBy === "model" ? "model" : "text",
+        altNeedles: (Array.isArray(x.altNeedles) ? x.altNeedles : []).map(n => clip(n, 120)).filter(Boolean).slice(0, 6) } : {}),
       page: Number.isInteger(Number(x.page)) && Number(x.page) > 0 ? Number(x.page) : 0
     })).filter(x => /^[a-z]+:[^:]+:.+$/.test(x.id) && x.label).slice(0, 60);
     if (!items.length) return {};
     return { key: clip(c.key, 60) || "batch", caseTitle: clip(c.caseTitle, 200), items,
       sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : "" };
+  }
+  /** A Care visits item as a line for the inbox: "2026-03-02, Valley PT (physical therapy): evaluation; next 2026-03-09" */
+  function visitLine(item) {
+    const m = (item && item.meta) || {};
+    return `${m.on || "?"}, ${m.provider || "a provider"}${m.careKind && m.careKind !== "other" ? ` (${m.careKind})` : ""}${m.what ? `: ${m.what}` : ""}${m.nextOn ? `; next ${m.nextOn}${m.nextTime ? ` ${m.nextTime}` : ""}` : ""}${m.paid ? `; paid $${m.paid}` : ""}`.slice(0, 600);
   }
   /** Questions for you, as the Answers app gets them (#1234): open questions only, plain text */
   function cleanQuestions(c) {
@@ -542,7 +559,7 @@
   /** One answer from the Check app as a line for the inbox */
   function checkLine(item) {
     const m = (item && item.meta) || {};
-    return m.how === "fixed" ? `${m.label || "A field"}: fixed to ${m.value}${m.shown ? ` (was ${m.shown})` : ""}${m.cite ? `, ${m.cite}` : ""}`
+    return m.how === "fixed" ? `${m.label || "A field"}: fixed to ${m.value}${m.other ? " (the other reader's reading)" : ""}${m.shown ? ` (was ${m.shown})` : ""}${m.cite ? `, ${m.cite}` : ""}`
       : `${m.label || "A field"}: ${m.shown || ""} is right${m.cite ? `, ${m.cite}` : ""}`;
   }
   /** The Case card's settings (#1168), as the phone gets them: plain text, phone numbers and emails checked */
@@ -772,5 +789,5 @@
     return { xml: "text/xml", txt: "text/plain", csv: "text/csv", json: "application/json", heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mov: "video/quicktime", mp4: "video/mp4" }[ext.toLowerCase()] || t;
   }
 
-  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });
