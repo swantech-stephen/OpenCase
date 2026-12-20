@@ -146,3 +146,12 @@ body.ct-viewing { overflow: hidden; }
 .rd-pain-n span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-weight: 700; font-size: 1.1rem; }
 .rd-pain-n:has(input:checked) span { border-color: var(--accent, var(--text)); box-shadow: 0 0 0 2px var(--accent, var(--text)) inset; }
 .rd-pain-n:has(input:focus-visible) span { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }
+/* Phone apps home (#1162): one big button per app; the way back from an app opened from it */
+.hub-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.hub-app { display: flex; flex-direction: column; gap: 4px; padding: 14px; min-height: 96px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; }
+.hub-app:active, .hub-app:focus-visible { border-color: var(--accent, var(--text)); outline: none; box-shadow: 0 0 0 2px var(--accent, var(--text)) inset; }
+.hub-icon { font-size: 1.6rem; line-height: 1; }
+.hub-name { font-weight: 700; }
+.hub-app small { color: var(--text-muted, var(--text)); opacity: 0.85; font-size: 0.8rem; }
+.hub-waiting { font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--warning, #b7791f); }
+.cp-home { display: inline-block; margin: 0 0 6px; font-weight: 600; color: var(--text); text-decoration: none; }
