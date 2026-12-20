@@ -33,6 +33,7 @@ window.readTaxForm = async function readTaxForm(exhibit, { useModel = !!window.a
   const r = TaxForms.add(caseData, got, { exhibitUid: journalExhibitUid(exhibit), cite: exhibit.id, readBy });
   if (r.error) return r;
   if (!r.kept && window.ToCheck) ToCheck.setAlt(r.form, readBy === "model" ? ToCheck.disagree("taxform", fromText, got) : null);
+  if (!r.kept && window.askAgainDisagreements) await askAgainDisagreements({ kind: "taxform", recordId: r.form.id, outside });
   CaseDocs.addTag(caseData, exhibit, "tax");
   saveCaseState();
   return r.kept ? { form: r.form, kept: true } : { form: r.form, readBy, ...(r.duplicateOf ? { duplicateOf: r.duplicateOf } : {}) };
