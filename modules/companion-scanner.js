@@ -10,7 +10,8 @@
       <label class="phone-upload-button">Pick photos<input type="file" id="scPick" accept="image/*" multiple hidden></label>
     </div>
     <ol id="scPages" class="sc-pages" aria-label="Pages"></ol>
-    <label class="sc-field">What is it? <input type="text" id="scTitle" maxlength="200" placeholder="Letter from the landlord, court notice, bill…"></label>
+    <label class="sc-field">What is it? <select id="scKind"><option value="">Choose (optional)</option>${CompanionApps.SCAN_KINDS.map(([k, label]) => `<option value="${k}">${label}</option>`).join("")}</select></label>
+    <label class="sc-field">Name it (optional) <input type="text" id="scTitle" maxlength="200" placeholder="Letter from the landlord, court notice, bill…"></label>
     <label class="sc-field">Note (optional) <textarea id="scNote" rows="2" placeholder="When it came, how, anything to remember"></textarea></label>
     <button type="button" id="scSave" class="phone-upload-button phone-upload-primary sc-save" disabled>Save scan</button>`;
   const $ = id => document.getElementById(id);
@@ -59,12 +60,13 @@
   $("scSave").addEventListener("click", async () => {
     if (!pages.length) return;
     $("scSave").disabled = true;
-    const title = $("scTitle").value.trim(), text = $("scNote").value.trim();
+    const readAs = $("scKind").value, kindName = (CompanionApps.SCAN_KINDS.find(k => k[0] === readAs) || [])[1] || "";
+    const title = $("scTitle").value.trim() || kindName, text = $("scNote").value.trim();
     const files = pages.map((p, i) => new File([p.blob], `Page ${i + 1}.${p.blob.type === "image/jpeg" ? "jpg" : (p.blob.type.split("/")[1] || "jpg")}`, { type: p.blob.type || "image/jpeg" }));
     const n = pages.length;
     pages.forEach(p => URL.revokeObjectURL(p.url));
-    pages = []; $("scTitle").value = ""; $("scNote").value = ""; draw();
-    await Companion.save({ kind: "scan", title: title || `Scan, ${n} page${n === 1 ? "" : "s"}`, text, meta: { pages: n } }, files);
+    pages = []; $("scTitle").value = ""; $("scNote").value = ""; $("scKind").value = ""; draw();
+    await Companion.save({ kind: "scan", title: title || `Scan, ${n} page${n === 1 ? "" : "s"}`, text, meta: { pages: n, ...(readAs ? { readAs } : {}) } }, files);
   });
   draw();
 })();

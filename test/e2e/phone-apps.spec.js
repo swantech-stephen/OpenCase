@@ -47,6 +47,8 @@ test("Phone apps: Scanner sends a scan that becomes one PDF exhibit", async ({ p
   if (process.env.PA_SHOT2) await inbox.screenshot({ path: process.env.PA_SHOT2 });
   await inbox.getByRole("button", { name: "Add as evidence (one PDF)" }).click();
   await expect.poll(() => page.evaluate(() => CaseDocs.exhibits(caseData).length), { timeout: 20_000 }).toBe(1);
+  // The exhibit appears before the accept finishes marking where it came from
+  await expect.poll(() => page.evaluate(() => !!CaseDocs.exhibits(caseData)[0].companionSource), { timeout: 20_000 }).toBe(true);
   const ex = await page.evaluate(() => CaseDocs.exhibits(caseData)[0]);
   expect(ex.companionSource).toMatchObject({ app: "scanner" });
   expect(ex.companionSource.files).toHaveLength(2);
