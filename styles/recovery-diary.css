@@ -25,3 +25,8 @@
 .rd-pain-mid { border-color: var(--warning, #b7791f); color: var(--warning, #b7791f); }
 .rd-meta { font-size: 0.85rem; color: var(--text-muted); }
 .rd-empty { color: var(--text-muted); }
+
+/* Declaration from the diary (#1167) */
+.rd-dec .rd-parts { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 0; }
+.rd-dec .rd-parts label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-weight: normal; }
+.rd-dec .rd-parts input { width: auto; margin: 0; }

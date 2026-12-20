@@ -65,3 +65,24 @@ test("Recovery diary: a day from the phone and a day from the window", async ({ 
   await expect(win.locator(".rd-entry")).toHaveCount(1);
   expect(await page.evaluate(() => RecoveryDiary.list(caseData).map(e => e.on))).toEqual(["2026-03-02"]);
 });
+
+test("Recovery diary: draft a declaration from it (#1167)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    RecoveryDiary.add(caseData, { on: "2026-03-01", pain: 8, sleep: 4, couldnt: "Couldn't drive" });
+    RecoveryDiary.add(caseData, { on: "2026-03-02", pain: 6, help: "My sister cooked" });
+  });
+  await page.evaluate(() => { openRecoveryDiary(); });
+  await page.locator("dialog[open]").last().getByRole("button", { name: "Draft a declaration" }).click();
+  const dlg = page.locator("dialog[open]").last();
+  await dlg.locator("[name=name]").fill("Sam Rivers");
+  await dlg.locator("[name=part][value=sleep]").uncheck();
+  if (process.env.RD_SHOT3) await dlg.screenshot({ path: process.env.RD_SHOT3 });
+  await dlg.getByRole("button", { name: "Make the draft" }).click();
+  await expect.poll(() => page.evaluate(() => (caseData.drafts || []).filter(d => d.type === "recovery_declaration").length)).toBe(1);
+  const html = await page.evaluate(() => caseData.drafts.find(d => d.type === "recovery_declaration").html);
+  expect(html).toContain("My name is Sam Rivers");
+  expect(html).toContain('"My sister cooked" (Diary: Mar 2, 2026.)');
+  expect(html).not.toContain("slept");
+});

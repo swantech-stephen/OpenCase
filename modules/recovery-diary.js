@@ -156,5 +156,77 @@
       </tbody></table>`;
   }
 
-  return { list, clean, add, update, remove, painOf, sleepOf, summary, summaryLines, chartSvg, printHtml };
+  const PARTS = ["pain", "sleep", "couldnt", "help", "missed", "care"];
+  const longDay = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const shortDay = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  /** Every diary day cited, with runs of 3 or more days in a row written as "Mar 1, 2026 to Mar 10, 2026" */
+  const cite = days => {
+    const u = [...new Set(days)].sort();
+    const next = d => new Date(Date.parse(`${d}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+    const runs = [];
+    for (const d of u) {
+      const last = runs[runs.length - 1];
+      if (last && next(last[1]) === d) last[1] = d; else runs.push([d, d]);
+    }
+    return runs.flatMap(([a, b]) => a === b ? [shortDay(a)] : next(a) === b ? [shortDay(a), shortDay(b)] : [`${shortDay(a)} to ${shortDay(b)}`]).join("; ");
+  };
+  /** The same words written on several days, kept once with all their days (first written first) */
+  function grouped(rows, field) {
+    const by = new Map();
+    for (const r of rows) {
+      const t = str(r[field]).trim();
+      if (!t) continue;
+      const k = t.toLowerCase().replace(/[.\s]+$/, "");
+      if (!by.has(k)) by.set(k, { text: t.replace(/\s+/g, " "), days: [] });
+      by.get(k).days.push(r.on);
+    }
+    return [...by.values()];
+  }
+
+  /**
+   * A first-person declaration made only from the diary (#1167): numbered paragraphs, each with the diary days it
+   * rests on. What the person wrote is quoted as written. opts: { from, to, parts: [pain, sleep, couldnt, help,
+   * missed, care], name }. Returns { from, to, days, paragraphs: [{ text, days }] } or { error }.
+   */
+  function declaration(caseData, { from = "", to = "", parts = PARTS, name = "" } = {}) {
+    const rows = list(caseData).filter(r => (!from || r.on >= from) && (!to || r.on <= to));
+    if (!rows.length) return { error: from || to ? "The diary has no days in those dates." : "The recovery diary is empty." };
+    const want = new Set((Array.isArray(parts) && parts.length ? parts : PARTS).filter(p => PARTS.includes(p)));
+    const days = [...new Set(rows.map(r => r.on))];
+    const a = days[0], b = days[days.length - 1];
+    const sub = { recoveryDiary: rows };
+    const s = summary(sub);
+    const out = [];
+    const add = (text, ds, cited = false) => out.push({ text, days: [...new Set(ds)].sort(), cited });
+    add(`My name is ${name || "[YOUR FULL NAME]"}. I am over 18 years old. I have personal knowledge of what is in this declaration.`, []);
+    // Said only when the saved times show it: every entry saved by the end of the next day
+    const prompt = rows.every(r => { const t = Date.parse(r.savedAt); return Number.isFinite(t) && t <= Date.parse(`${r.on}T00:00:00Z`) + 2 * DAY + 14 * 3600000; });
+    add(`From ${longDay(a)} to ${longDay(b)}, I kept a diary of how my injury affected my days${prompt ? ", writing each entry on the day or the day after" : ""}. I made entries on ${days.length} day${days.length === 1 ? "" : "s"}. The statements below come from those entries, and the days each one comes from are listed after it.`, [], true);
+    const painRows = rows.filter(r => r.pain != null);
+    if (want.has("pain") && painRows.length) {
+      const worstDays = s.worstDays;
+      let t = `Each day I rated my pain from 0 (no pain) to 10 (the worst pain I can imagine). Over the ${s.days > 1 ? `${new Set(painRows.map(r => r.on)).size} days I rated it` : "day I rated it"}, my pain averaged ${s.avgPain} out of 10. It was at its worst, ${s.worstPain} out of 10, on ${cite(worstDays)}.`;
+      if (s.firstWeekPain != null && s.lastWeekPain != null) t += ` In the first week it averaged ${s.firstWeekPain} out of 10; in the last week, ${s.lastWeekPain} out of 10.`;
+      add(t, painRows.map(r => r.on));
+    }
+    const sleepRows = rows.filter(r => r.sleep != null);
+    if (want.has("sleep") && sleepRows.length) add(`I wrote down how many hours I slept on ${new Set(sleepRows.map(r => r.on)).size} days. It averaged ${s.avgSleep} hours a night${sleepRows.some(r => r.sleep <= 4) ? `, and was 4 hours or less on ${cite(sleepRows.filter(r => r.sleep <= 4).map(r => r.on))}` : ""}.`, sleepRows.map(r => r.on));
+    if (want.has("missed") && s.missedDays) {
+      const m = rows.filter(r => r.missed).map(r => r.on);
+      add(`I missed work or school on ${s.missedDays} day${s.missedDays === 1 ? "" : "s"}: ${cite(m)}.`, m, true);
+    }
+    if (want.has("couldnt")) for (const g of grouped(rows, "couldnt")) add(`About what I could not do, I wrote: "${g.text}"`, g.days);
+    if (want.has("help")) for (const g of grouped(rows, "help")) add(`About help I needed from others, I wrote: "${g.text}"`, g.days);
+    if (want.has("care")) {
+      const care = grouped(rows, "care");
+      if (care.length) add(`The care I wrote down was: ${care.map(g => `"${g.text}" (${cite(g.days)})`).join("; ")}.`, care.flatMap(g => g.days), true);
+    }
+    const photos = rows.flatMap(r => r.photos.map(u => ({ u, on: r.on })));
+    if (photos.length) add(`I took ${photos.length} photo${photos.length === 1 ? "" : "s"} on the days of these entries, which I kept with the diary.`, photos.map(p => p.on));
+    // Each paragraph that rests on diary days says which ones
+    for (const p of out) if (p.days.length && !p.cited) p.text += ` (Diary: ${cite(p.days)}.)`;
+    return { from: a, to: b, days: days.length, paragraphs: out.map(({ text, days: ds }) => ({ text, days: ds })) };
+  }
+
+  return { list, clean, add, update, remove, painOf, sleepOf, summary, summaryLines, chartSvg, printHtml, PARTS, declaration };
 });

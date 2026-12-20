@@ -18,6 +18,27 @@
     }
   });
 
+  // The same as the window's Draft a declaration button (#1167)
+  AgentTools.register({
+    name: "recovery_declaration",
+    description: "Turn the recovery diary (pain diary) into a draft sworn declaration or statement in the person's words, made only from the diary: pain ratings, sleep, missed work, what they couldn't do, help and care, each paragraph citing the diary days. Goes to Drafts for them to read and sign.",
+    parameters: { type: "object", properties: {
+      from: { type: "string", description: "YYYY-MM-DD; first diary day to use" },
+      to: { type: "string", description: "YYYY-MM-DD; last diary day to use" },
+      name: { type: "string", description: "The person's full name, if they gave it" },
+      parts: { type: "array", items: { type: "string", enum: ["pain", "sleep", "couldnt", "help", "missed", "care"] }, description: "Leave out for all" }
+    } },
+    edits: true,
+    guide: "recovery_declaration drafts a declaration from the recovery diary, citing diary days.",
+    run: async (args, ctx) => {
+      { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
+      const out = recoveryDeclaration(args || {});
+      if (out.error) return ctx.fail(out.error);
+      return { result: { draft: out.draft.title, from: out.from, to: out.to, paragraphs: out.paragraphs.map(p => p.text), next: "Read it in Drafts and change anything that isn't right before signing." },
+        step: { text: `Drafted ${out.draft.title}` } };
+    }
+  });
+
   AgentTools.register({
     name: "add_recovery_diary_day",
     description: "Add a day to the recovery diary from what the person tells you about it: the day, pain 0 to 10, hours of sleep, what they couldn't do, who helped, whether they missed work or school, care (appointments, therapy, medicine) and a note. Use only what they said; leave out what they didn't.",
