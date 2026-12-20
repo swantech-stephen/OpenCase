@@ -201,6 +201,8 @@
     "Irrigated": "Regado",
     "Scouted": "Inspeccionado",
     "Harvested": "Cosechado",
+    "Care visits": "Visitas médicas",
+    "Every medical visit and the next appointment, next to the bills": "Cada visita médica y la próxima cita, junto a las facturas",
     "Withdrawal times running": "Tiempos de retiro en curso",
     "meat until": "carne hasta",
     "milk until": "leche hasta",
