@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null;
+  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -108,6 +108,14 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     const proof = CaseDocs.exhibits(caseData).filter(x => !before.has(x))[0];
     serviceOut = await companionService(item, proof, files);
     if (serviceOut.error) return { error: serviceOut.error };
+  } else if (item.kind === "trip") {
+    // Mileage: a trip in the vehicle log; an odometer photo becomes evidence
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const shot = CaseDocs.exhibits(caseData).filter(x => !before.has(x))[0];
+    tripOut = companionTrip(item, shot);
+    if (tripOut.error) return { error: tripOut.error };
   } else if (item.kind === "receipt") {
     // Receipts: the photo becomes the proof, and a Payments line cited to it, sorted into a category
     const files = [];
@@ -133,7 +141,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
     if (item.kind === "note") ex.userDescription = [ex.userDescription, `Photo from Court day${item.meta && item.meta.hearingTitle ? `, ${item.meta.hearingTitle}` : ""}.`, item.text].filter(Boolean).join("\n");
@@ -150,11 +158,40 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   saveCaseState();
   renderAll?.();
   return {
-    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
-    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
+    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {}),
     ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {})
   };
+};
+
+/** The case's vehicles as the Mileage app offers them: [{ id, name }] */
+window.mileageVehicles = function mileageVehicles() {
+  return VehicleLog.vehicles(caseData).map(v => ({ id: v.id, name: v.name })).slice(0, 20);
+};
+
+/**
+ * A Mileage item as a trip in the vehicle log. The vehicle is the one picked on the phone, or one with the name typed
+ * there, or the only one in Equipment; a new name typed there is added to Equipment as a vehicle.
+ * Returns { trip, vehicle, made } or { error }.
+ */
+window.companionTrip = function companionTrip(item, shot) {
+  const m = item.meta || {};
+  const cars = VehicleLog.vehicles(caseData);
+  const typed = String(m.vehicle || "").trim();
+  let car = cars.find(v => v.id === m.vehicleId) || (typed && cars.find(v => v.name.toLowerCase() === typed.toLowerCase())) || (!typed && cars.length === 1 ? cars[0] : null);
+  let made = false;
+  if (!car && typed) {
+    const out = Equipment.add(caseData, { name: typed, kind: "vehicle" });
+    if (out.error) return out;
+    car = out.item; made = true;
+  }
+  if (!car) return { error: "Which vehicle? Add it in Equipment as a vehicle, or type its name on the phone." };
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(m.on || "") ? m.on : String(item.at || item.receivedAt || "").slice(0, 10);
+  const purpose = [item.title !== "Trip" ? item.title : "", item.text, shot ? `Odometer photo: ${shot.id}.` : ""].filter(Boolean).join(" ");
+  const out = VehicleLog.addTrip(caseData, { vehicleId: car.id, on: day, miles: m.miles, start: m.start, end: m.end, from: m.from, to: m.to, purpose, business: m.business === "yes" });
+  if (out.error) return out;
+  return { trip: out.trip, vehicle: car.name, made };
 };
 
 /**

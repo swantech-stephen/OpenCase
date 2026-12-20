@@ -44,6 +44,13 @@
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/
     },
     {
+      // Its settings are the case's vehicles (Equipment), so the phone can offer them
+      id: "mileage", name: "Mileage", icon: "⛟", config: true,
+      blurb: "Log a drive when you make it: miles or odometer readings, from where to where and why; it goes to the vehicle log.",
+      kinds: ["trip"], maxFiles: 2, meta: ["vehicleId", "vehicle", "miles", "start", "end", "on", "from", "to", "business"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -115,6 +122,14 @@
     const money = c ? `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "(amount to read off the photo)";
     const got = m.direction === "in";
     return `${got ? "Got" : "Paid"} ${money}${m.vendor ? `${got ? " from" : " to"} ${m.vendor}` : ""}${m.on ? `, ${m.on}` : ""}${item && item.title && !/^(Receipt|Money in)$/.test(item.title) ? `: ${item.title}` : ""}`;
+  }
+  /** A Mileage item as one line: "42 miles in the Ford F-150, 2026-03-03, home to the vet clinic: vet visit (for work)" */
+  function tripLine(item) {
+    const m = (item && item.meta) || {};
+    const n = v => { const x = Number(String(v == null ? "" : v).replace(/[,\s]/g, "")); return Number.isFinite(x) && x > 0 ? x : 0; };
+    const miles = m.start !== undefined && m.end !== undefined && m.start !== "" && m.end !== "" ? Math.round((n(m.end) - n(m.start)) * 10) / 10 : n(m.miles);
+    const route = m.from || m.to ? `${m.from || "?"} to ${m.to || "?"}` : "";
+    return `${miles > 0 ? `${miles} mile${miles === 1 ? "" : "s"}` : "Miles not given"}${m.vehicle ? ` in the ${m.vehicle}` : ""}${m.on ? `, ${m.on}` : ""}${route ? `, ${route}` : ""}${item && item.title && item.title !== "Trip" ? `: ${item.title}` : ""}${m.business === "yes" ? " (for work)" : ""}`;
   }
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
   const OTHERS = [
@@ -191,6 +206,9 @@
       };
     }
     if (appId === "court") return cleanPacket(c);
+    if (appId === "mileage") {
+      return { vehicles: (Array.isArray(c.vehicles) ? c.vehicles : []).map(v => ({ id: clip(v && v.id, 40), name: clip(v && v.name, 80) })).filter(v => v.id && v.name).slice(0, 20) };
+    }
     if (appId !== "quicklog") return {};
     const seen = new Set();
     const buttons = (Array.isArray(c.buttons) ? c.buttons : []).map(b => clip(typeof b === "string" ? b : b && b.label, 60))
@@ -355,5 +373,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });
