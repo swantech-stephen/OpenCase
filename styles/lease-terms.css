@@ -1,0 +1,22 @@
+/* Lease key terms (#1190) */
+.app-dialog:has(.lease-terms) { width: min(960px, calc(100vw - 32px)); }
+.lease-terms .lt-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 8px 0 12px; }
+.lease-terms .lt-pick label:first-child { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; min-width: 220px; }
+.lease-terms .lt-body { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: start; }
+.lease-terms .lt-view { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; background: none; border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; cursor: zoom-in; font-size: 0.8em; color: var(--text); }
+.lease-terms .lt-thumb { width: 100%; max-height: 200px; object-fit: contain; object-position: top; background: var(--surface); }
+.lease-terms .lt-thumb-none { display: grid; place-items: center; height: 120px; color: var(--text-muted, #6b7280); }
+.lease-terms .lt-table { width: 100%; border-collapse: collapse; }
+.lease-terms .lt-table th { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; width: 9.5em; font-weight: 600; font-size: 0.9em; }
+.lease-terms .lt-table td { padding: 6px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.lease-terms .lt-table input, .lease-terms .lt-table textarea { width: 100%; }
+.lease-terms .lt-missing th { color: var(--text-muted, #6b7280); font-weight: 500; }
+.lease-terms .lt-quote { margin: 4px 0 0; padding: 4px 8px; border-left: 3px solid var(--border-strong, var(--border)); font-size: 0.85em; color: var(--text-muted, #4b5563); }
+.lease-terms .lt-ok { font-weight: 600; }
+.lease-terms .lt-fill, .lease-terms .lt-ask { margin-top: 14px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.lease-terms .lt-fill h3, .lease-terms .lt-ask h3 { margin: 2px 0 6px; font-size: 1rem; }
+.lease-terms .lt-ask-row { display: flex; gap: 8px; }
+.lease-terms .lt-ask-row input { flex: 1; }
+.lease-terms .lt-answers { padding-left: 18px; }
+.lease-terms .lt-answers li { margin: 6px 0; }
+@media (max-width: 640px) { .lease-terms .lt-body { grid-template-columns: 1fr; } .lease-terms .lt-view { position: static; max-width: 160px; } }
