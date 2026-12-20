@@ -1,6 +1,6 @@
 // Function Module: Home inventory (#1107). Rooms and items with a photo or receipt each, totals, the printable list
 // and copying lost items into a Property claim. Logic in home-inventory.js.
-window.hiExhibitLabel = function hiExhibitLabel(uid) { const ex = CaseDocs.exhibits(caseData).find(e => journalExhibitUid(e) === uid); return ex ? `Ex. ${ex.id}` : ""; };
+window.hiExhibitLabel = function hiExhibitLabel(uid) { const ex = CaseDocs.exhibits(caseData).find(e => journalExhibitUid(e) === uid); return ex ? (/^exhibit\b/i.test(String(ex.id)) ? String(ex.id) : `Ex. ${ex.id}`) : ""; };
 
 /** Puts the inventory (or just the lost items) into a draft for printing */
 window.draftHomeInventory = function draftHomeInventory(opts = {}) {
@@ -33,7 +33,7 @@ window.renderHomeInventory = function renderHomeInventory(wrap, state) {
   const shown = t.items.filter(x => !state.room || x.room === state.room);
   const cell = (x, k, l, attrs = "") => `<label class="hi-field hi-field-${k}"><span>${l}</span><input class="field-input" data-hi="${k}" data-id="${e(x.id)}" value="${e(k === "price" ? (x.price ? (x.price / 100).toFixed(2) : "") : x[k])}" aria-label="${l} for ${e(x.what)}" ${attrs}></label>`;
   wrap.innerHTML = `
-    <p class="field-hint">List what you own before anything happens. A photo of each item (and its serial label) is the best proof.</p>
+    <p class="field-hint">List what you own before anything happens. A photo of each item (and its serial label) is the best proof. Walk the house with your phone: the <button type="button" class="btn-link" data-hi-phone>Home inventory phone app</button> takes a photo of each item and its label and sends it here.</p>
     <label class="hi-address">Property address <input class="field-input" data-hi-set="address" value="${e(t.address)}"></label>
     <p class="hi-summary">${s.count} item${s.count === 1 ? "" : "s"} · ${e(H.money(s.total))} paid${s.lost ? ` · <strong>${s.lost} marked lost (${e(H.money(s.lostTotal))})</strong>` : ""}</p>
     <div class="hi-rooms" role="group" aria-label="Rooms"><button type="button" class="btn btn-sm${state.room ? "" : " is-active"}" data-hi-room="">All</button>${rooms.map(r => `<button type="button" class="btn btn-sm${state.room === r ? " is-active" : ""}" data-hi-room="${e(r)}">${e(r)}${s.rooms[r] ? ` (${s.rooms[r].count})` : ""}</button>`).join("")}</div>
@@ -41,7 +41,7 @@ window.renderHomeInventory = function renderHomeInventory(wrap, state) {
       <label class="btn btn-sm">Add from photos<input type="file" accept="image/*" multiple hidden class="hi-photos" aria-label="Add items from photos"></label></div>
     <ul class="hi-list">${shown.map(x => `<li class="${x.lost ? "hi-lost" : ""}">
       <div class="hi-row"><strong>${e(x.id)}</strong>${cell(x, "what", "Item")}${cell(x, "brand", "Brand")}${cell(x, "model", "Model")}${cell(x, "serial", "Serial")}${cell(x, "boughtOn", "Bought", 'type="date"')}${cell(x, "price", "Price", 'inputmode="decimal"')}${cell(x, "qty", "Qty", 'inputmode="numeric"')}</div>
-      <div class="hi-row hi-row-actions"><span class="hi-room">${e(x.room)}</span>${x.exhibitUid ? `<span class="hi-proof">${e(hiExhibitLabel(x.exhibitUid) || "Proof attached")}</span>` : `<label class="btn btn-sm">Add photo or receipt<input type="file" accept="image/*,application/pdf" hidden class="hi-proof-file" data-id="${e(x.id)}" aria-label="Photo or receipt for ${e(x.what)}"></label>`}
+      <div class="hi-row hi-row-actions"><span class="hi-room">${e(x.room)}</span>${x.source === "phone" ? '<span class="hi-phone" title="Sent from the Home inventory phone app">phone</span>' : ""}${x.exhibitUid ? `<span class="hi-proof">${e(hiExhibitLabel(x.exhibitUid) || "Proof attached")}${(x.photos || []).length ? ` +${x.photos.length} photo${x.photos.length === 1 ? "" : "s"}` : ""}</span>` : `<label class="btn btn-sm">Add photo or receipt<input type="file" accept="image/*,application/pdf" hidden class="hi-proof-file" data-id="${e(x.id)}" aria-label="Photo or receipt for ${e(x.what)}"></label>`}
         <label class="hi-check"><input type="checkbox" data-hi-lost="${e(x.id)}"${x.lost ? " checked" : ""}> Lost or damaged</label><button type="button" class="btn btn-sm" data-hi-del="${e(x.id)}" aria-label="Remove ${e(x.what)}">Remove</button></div></li>`).join("") || `<li class="hi-empty">No items${state.room ? " in this room" : ""} yet.</li>`}</ul>
     <div class="hi-actions"><button type="button" class="btn btn-primary" data-hi-act="print">Print inventory</button>${s.lost ? `<button type="button" class="btn" data-hi-act="print-lost">Print items lost</button><button type="button" class="btn" data-hi-act="claim">Copy lost items to Property claim</button>` : ""}</div>
     <div class="hi-warn">${H.warnings(caseData).map(w => `<p>${e(w)}</p>`).join("")}</div>`;
@@ -63,6 +63,7 @@ window.openHomeInventory = async function openHomeInventory() {
   });
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-hi-phone")) { openPhoneApps(); return; }
     const v = id => wrap.querySelector(`#${id}`).value, act = b.dataset.hiAct;
     if (act === "add") done(H.addItem(caseData, { what: v("hiWhat"), price: v("hiPrice"), room: v("hiRoom") || state.room }));
     else if (act === "print" || act === "print-lost") { const r = draftHomeInventory({ lostOnly: act === "print-lost" }); notify(`Drafted "${r.title}".`, "success"); }
