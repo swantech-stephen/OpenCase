@@ -67,3 +67,32 @@ test("To check: fields from a pay stub and an estimate are checked next to the p
   await expect(dlg.locator(".tc-counts")).toContainText("2 checked");
   if (process.env.TC_SHOT2) await page.screenshot({ path: process.env.TC_SHOT2 });
 });
+
+test("To check: where the text reader and the model disagree comes first, with a button for each reading (#1237)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async stub => {
+    startEmptyCase();
+    window.aiAvailable = true;
+    // A small model that misreads gross pay as 1,920.00
+    window.streamFetchJSON = async () => ({ employer: "Hollow Mills", periodStart: "2026-03-01", periodEnd: "2026-03-14", payDate: "2026-03-20", gross: "1,920.00", net: "1,021.40" });
+    CaseDocs.add(caseData, { name: "March pay stub.pdf", pages: [{ rawText: stub }] }, "exhibit");
+    await readPayStub(CaseDocs.exhibits(caseData)[0], { useModel: true });
+    saveCaseState();
+  }, STUB);
+  const stub = await page.evaluate(() => caseData.payStubs.stubs[0]);
+  expect(stub.gross).toBe(192000);
+  expect(stub.alt).toEqual({ gross: 129000 });
+
+  page.evaluate(() => { openToCheck(); });
+  const dlg = page.locator("dialog.app-dialog", { hasText: "To check" });
+  await expect(dlg.locator(".tc-counts")).toContainText("1 the readers disagree on");
+  await expect(dlg.locator(".tc-row").first()).toContainText("Gross pay: $1,920.00 or $1,290.00?");
+  await dlg.locator(".tc-row").first().getByRole("button", { name: /^Check/ }).click();
+  await expect(dlg.locator(".tc-disagree")).toContainText("The page-text reader read $1,290.00");
+  if (process.env.TC_SHOT) await page.screenshot({ path: process.env.TC_SHOT });
+  await dlg.getByRole("button", { name: "It says $1,290.00" }).click();
+  const after = await page.evaluate(() => ({ gross: caseData.payStubs.stubs[0].gross, check: caseData.toCheck["paystub:S1:gross"], n: ToCheck.counts(caseData) }));
+  expect(after.gross).toBe(129000);
+  expect(after.check.how).toBe("fixed");
+  expect(after.n.disagree).toBe(0);
+});

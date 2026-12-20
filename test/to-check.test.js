@@ -26,7 +26,7 @@ test("lists every field read, deadlines first, then amounts", () => {
   assert.equal(total.quote, "TOTAL $1,070.00");
   assert.equal(total.readBy, "text");
   assert.equal(xs.find(x => x.kind === "paystub" && x.key === "gross").readBy, "model");
-  assert.deepEqual(ToCheck.counts(c), { toCheck: xs.length, deadlines: 2, amounts: xs.filter(x => x.weight === 1).length, checked: 0 });
+  assert.deepEqual(ToCheck.counts(c), { toCheck: xs.length, disagree: 0, deadlines: 2, amounts: xs.filter(x => x.weight === 1).length, checked: 0 });
 });
 
 test("marking right keeps it off the list until the value changes", () => {
@@ -80,4 +80,36 @@ test("needles: the words to find on the page", () => {
   assert.ok(n.includes("5/15/2026"));
   const money = ToCheck.needles({ type: "money", value: 107000, quote: "" });
   assert.ok(money.includes("1,070.00"));
+});
+
+test("where the two readers disagree, the field comes first with the other reading (#1237)", () => {
+  const c = sample();
+  const stub = c.payStubs.stubs[0];
+  // The text reader read gross 1,200.00 and the pay date 3/20; the model read 1,260.00 and 2026-03-20 (the same date)
+  const fromText = { gross: 120000, payDate: "3/20/2026", employer: "ACME Farms" }, used = { gross: 126000, payDate: "2026-03-20", employer: "Acme Farms." };
+  const alt = ToCheck.disagree("paystub", fromText, used);
+  assert.deepEqual(alt, { gross: 120000 });
+  stub.gross = 126000;
+  ToCheck.setAlt(stub, alt, "text");
+  const xs = ToCheck.pending(c);
+  assert.equal(xs[0].id, "paystub:S1:gross");
+  assert.equal(xs[0].weight, 3);
+  assert.equal(xs[0].altShown, "$1,200.00");
+  assert.equal(xs[0].altBy, "text");
+  assert.equal(ToCheck.counts(c).disagree, 1);
+  // Picking the other reading fixes the field to it
+  assert.equal(ToCheck.fix(c, "paystub:S1:gross", "1200.00").value, 120000);
+  assert.equal(stub.gross, 120000);
+  assert.equal(ToCheck.counts(c).disagree, 0);
+  // Clearing
+  ToCheck.setAlt(stub, {});
+  assert.equal(stub.alt, undefined);
+});
+
+test("disagreements in readings kept as fields or lease terms", () => {
+  assert.deepEqual(ToCheck.disagree("utility", { fields: { amountDue: 8800, dueDate: "2026-05-01" } }, { fields: { amountDue: 8800, dueDate: "2026-05-11" } }), { dueDate: "2026-05-01" });
+  assert.deepEqual(ToCheck.disagree("lease", { rent: { value: 120000 }, dueDay: { value: 1 } }, { rent: { value: 125000 }, dueDay: { value: "1" } }), { rent: 120000 });
+  // A field only one reader filled is not a disagreement
+  assert.deepEqual(ToCheck.disagree("notice", { fields: { amount: 500 } }, { fields: { deadline: "2026-06-01" } }), {});
+  assert.deepEqual(ToCheck.disagree("nope", {}, {}), {});
 });

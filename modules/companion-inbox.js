@@ -82,6 +82,19 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     renderAll?.();
     return { added: 1, names: [CompanionApps.checkLine(item)], checked: r };
   }
+  // An answer from the Answers app (#1234): saved as the answer to that question, if it's still waiting
+  if (item.kind === "answer") {
+    const m = item.meta || {}, q = UserQuestions.get(caseData, m.questionId);
+    if (!q) return { error: "That question is no longer in the case." };
+    if (q.status !== "open") return { error: `That question was already ${q.status === "answered" ? "answered" : "skipped"} on the computer. Dismiss this one, or reopen the question first.` };
+    const r = answerUserQuestion(q.id, item.text, { resume: false, via: "phone" });
+    if (r.error) return { error: r.error };
+    await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
+    companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
+    updateCompanionBadge(companionInboxCache.items.length);
+    renderAll?.();
+    return { added: 1, names: [CompanionApps.answerLine(item)], answered: r.question };
+  }
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];

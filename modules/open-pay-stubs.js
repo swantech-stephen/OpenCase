@@ -40,6 +40,7 @@ window.readPayStub = async function readPayStub(exhibit, { useModel = window.rea
     return r.error ? r : { stub: r.stub, readBy: "person", empty: true };
   }
   const r = PayStubs.add(caseData, { exhibitUid: uid, readBy, ...fields });
+  if (!r.error && !r.kept && window.ToCheck) ToCheck.setAlt(r.stub, readBy === "model" ? ToCheck.disagree("paystub", fromText, fields) : null);
   return r.error ? r : { stub: r.stub, readBy, kept: !!r.kept };
 };
 
