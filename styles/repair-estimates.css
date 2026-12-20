@@ -1,0 +1,19 @@
+/* Repair estimates (#1203) */
+.repair-estimates { display: grid; gap: 14px; max-width: 900px; }
+.repair-estimates .re-read { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.repair-estimates .re-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; background: var(--surface); }
+.repair-estimates .re-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; }
+.repair-estimates .re-card h3, .repair-estimates .re-compare h3 { margin: 0; font-size: 1rem; }
+.repair-estimates .re-date, .repair-estimates .re-meta { color: var(--text-muted); font-size: 0.85rem; font-weight: normal; }
+.repair-estimates .re-table-wrap { overflow-x: auto; margin: 8px 0; }
+.repair-estimates .re-lines { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.repair-estimates .re-lines th, .repair-estimates .re-lines td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.repair-estimates .re-num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.repair-estimates .re-total td { font-weight: 600; }
+.repair-estimates .re-quote { display: inline-block; color: var(--text-muted); font-size: 0.8rem; font-style: italic; }
+.repair-estimates .re-ok { color: var(--success); margin: 4px 0; }
+.repair-estimates .re-problems { margin: 4px 0; padding-left: 20px; color: var(--danger); }
+.repair-estimates .re-attach { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.repair-estimates .re-diff td { background: var(--surface-2); }
+.repair-estimates .re-only em { color: var(--text-muted); font-size: 0.8rem; }
+.repair-estimates .re-empty { color: var(--text-muted); }

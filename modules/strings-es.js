@@ -744,6 +744,8 @@
     "Medical bills": "Facturas médicas",
     "Itemized bills, billing errors, financial assistance and the No Surprises Act": "Facturas detalladas, errores de facturación, asistencia financiera y la Ley Sin Sorpresas",
     "Contractor dispute": "Disputa con un contratista",
+    "Repair estimates": "Presupuestos de reparación",
+    "Read a body shop or contractor estimate, check it adds up, compare two": "Lea el presupuesto de un taller o contratista, revise que sume bien y compare dos",
     "A contractor who took money and didn't finish, or bad work to redo": "Un contratista que cobró y no terminó, o un trabajo mal hecho que hay que rehacer",
     "Draft the demand letter": "Redactar la carta de reclamación",
     "Send the claim to Damages": "Enviar el reclamo a Daños",
