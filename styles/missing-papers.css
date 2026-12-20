@@ -1,0 +1,14 @@
+/* Missing papers (#1228) */
+.missing-papers .mp-series { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; }
+.missing-papers .mp-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.missing-papers .mp-head h3 { margin: 0; font-size: 1em; }
+.missing-papers .mp-strip { display: flex; flex-wrap: wrap; gap: 3px; list-style: none; padding: 0; margin: 10px 0 6px; }
+.missing-papers .mp-cell { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border-strong); background: var(--surface-2); }
+.missing-papers .mp-have { background: var(--success); border-color: transparent; }
+.missing-papers .mp-late { background: var(--success); opacity: 0.55; border-color: transparent; }
+.missing-papers .mp-gap { background: var(--danger-bg); border: 2px solid var(--danger); }
+.missing-papers .mp-skip { background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 3px, var(--border) 3px, var(--border) 5px); }
+.missing-papers .mp-sum { margin: 4px 0; }
+.missing-papers .mp-gaps { margin: 4px 0 8px; padding-left: 1.2em; }
+.missing-papers .mp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.85em; color: var(--text-muted); margin: 4px 0; }
+.missing-papers .mp-legend .mp-cell { display: inline-block; width: 12px; height: 12px; margin-left: 6px; }

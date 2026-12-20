@@ -43,6 +43,7 @@
   {"text": "I'm on probation with 100 hours of community service, can I get off early", "tools": ["probation"]},
   {"text": "my probation officer says I'm behind on restitution and classes", "tools": ["probation"]},
   {"text": "compare the body shop estimate with the insurance adjuster estimate line by line", "tools": ["repair_estimates"]},
+  {"text": "which pay stubs am I missing? I think a couple of weeks of stubs and the March electric bill are gone", "tools": ["missing_papers"]},
   {"text": "the concert got cancelled and ticketmaster only offers a credit", "tools": ["event_refund"]},
   {"text": "my game tickets on stubhub were postponed, how do I get a refund", "tools": ["event_refund"]},
   {"text": "paypal froze my account and is holding $3000 for 180 days", "tools": ["frozen_account"]},

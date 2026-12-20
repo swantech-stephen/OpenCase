@@ -746,6 +746,8 @@
     "Contractor dispute": "Disputa con un contratista",
     "Repair estimates": "Presupuestos de reparación",
     "Utility bills": "Facturas de servicios",
+    "Missing papers": "Papeles que faltan",
+    "The pay stubs, bills and statements missing from a run, and a letter asking for them": "Los talones de pago, facturas y estados de cuenta que faltan en una serie, y una carta para pedirlos",
     "Read power, water, phone or internet bills and see usage by month": "Lea facturas de luz, agua, teléfono o internet y vea el consumo por mes",
     "Loan statements": "Estados de cuenta del préstamo",
     "Read monthly statements and see what doesn't add up": "Lea los estados de cuenta mensuales y vea lo que no cuadra",
