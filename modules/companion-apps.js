@@ -158,6 +158,14 @@
       blurb: "In a spare minute: one field the readers filled in at a time, next to its page. Tap Right, type the right value, or skip. Nothing changes in the case until you accept the answers.",
       kinds: ["checked"], maxFiles: 0, meta: ["fieldId", "how", "value", "shown", "label", "cite"],
       types: /^$/
+    },
+    {
+      // Answers (#1234): the questions only you can answer (Questions for you) on the phone, answered in a spare
+      // minute with no signal. Accepting an answer saves it on My statements, as if typed on the computer
+      id: "answers", name: "Answers", icon: "?", config: true, configBytes: 120000,
+      blurb: "The questions the AI asked you instead of guessing, one at a time. Tap a choice or type your answer, or skip. Answers are saved in the case once you accept them.",
+      kinds: ["answer"], maxFiles: 0, meta: ["questionId", "question", "about"],
+      types: /^$/
     }
   ];
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
@@ -474,6 +482,7 @@
     if (appId === "court") return cleanPacket(c);
     if (appId === "check") return cleanCheckPacket(c);
     if (appId === "care") return { providers: [...new Set((Array.isArray(c.providers) ? c.providers : []).map(n => clip(n, 160)).filter(Boolean))].slice(0, 80) };
+    if (appId === "answers") return cleanQuestions(c);
     if (appId === "card") return cleanCard(c);
     if (appId === "sweep") {
       const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
@@ -530,6 +539,19 @@
   function visitLine(item) {
     const m = (item && item.meta) || {};
     return `${m.on || "?"}, ${m.provider || "a provider"}${m.careKind && m.careKind !== "other" ? ` (${m.careKind})` : ""}${m.what ? `: ${m.what}` : ""}${m.nextOn ? `; next ${m.nextOn}${m.nextTime ? ` ${m.nextTime}` : ""}` : ""}${m.paid ? `; paid $${m.paid}` : ""}`.slice(0, 600);
+  }
+  /** Questions for you, as the Answers app gets them (#1234): open questions only, plain text */
+  function cleanQuestions(c) {
+    const questions = (Array.isArray(c && c.questions) ? c.questions : []).filter(q => q && /^Q\d{1,6}$/.test(String(q.id || ""))).map(q => ({
+      id: String(q.id), text: clip(q.text, 500), about: clip(q.about, 160),
+      choices: (Array.isArray(q.choices) ? q.choices : []).map(x => clip(x, 160)).filter(Boolean).slice(0, 8)
+    })).filter(q => q.text).slice(0, 60);
+    return { caseTitle: clip(c && c.caseTitle, 200), questions };
+  }
+  /** One answer from the Answers app as a line for the inbox */
+  function answerLine(item) {
+    const m = (item && item.meta) || {};
+    return `${m.question || "A question"} ${clip(item && item.text, 300)}`.slice(0, 600);
   }
   /** One answer from the Check app as a line for the inbox */
   function checkLine(item) {
@@ -764,5 +786,5 @@
     return { xml: "text/xml", txt: "text/plain", csv: "text/csv", json: "application/json", heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mov: "video/quicktime", mp4: "video/mp4" }[ext.toLowerCase()] || t;
   }
 
-  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });
