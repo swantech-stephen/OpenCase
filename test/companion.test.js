@@ -372,3 +372,21 @@ test("Phone apps home (#1162): one link opens a menu; apps added and turned off 
     assert.strictEqual((await fetch(`${s.base}/a/hub/${hub.token}/`)).status, 404);
   } finally { s.close(); }
 });
+
+test("Check (#1229): the batch is cleaned, its pages are the packet's, an answer reads as a line", () => {
+  const C = require("../modules/companion-apps");
+  const p = C.cleanConfig("check", { key: "b1", caseTitle: "Lee v. Acme", sentAt: "2026-12-20T10:00:00.000Z", items: [
+    { id: "paystub:S1:gross", area: "Hours and pay", label: "Gross pay", type: "money", shown: "$1,250.00", cite: "Exhibit 1, Pg 1", text: "Gross pay 1,250.00", needles: ["1,250.00"], page: 7 },
+    { id: "paystub:S1:net", label: "Net pay", type: "weird", shown: "$980.00", page: "x" },
+    { id: "no colons", label: "Bad" }, { id: "a:b:c" }, null] });
+  assert.equal(p.items.length, 2);
+  assert.equal(p.items[1].type, "text");
+  assert.equal(p.items[1].page, 0);
+  assert.deepEqual(C.packetPages(p), [7]);
+  assert.deepEqual(C.cleanConfig("check", { items: [] }), {});
+  assert.equal(C.checkLine({ meta: { how: "fixed", label: "Gross pay", value: "1,265.00", shown: "$1,250.00", cite: "Exhibit 1, Pg 1" } }), "Gross pay: fixed to 1,265.00 (was $1,250.00), Exhibit 1, Pg 1");
+  assert.equal(C.checkLine({ meta: { how: "right", label: "Net pay", shown: "$980.00" } }), "Net pay: $980.00 is right");
+  const ok = C.cleanItem("check", { kind: "checked", title: "Net pay: $980.00 is right", meta: { fieldId: "paystub:S1:net", how: "right", shown: "$980.00" } });
+  assert.equal(ok.item.meta.fieldId, "paystub:S1:net");
+  assert.ok(C.cleanItem("check", { kind: "checked", title: "x", files: [1] }).error, "Check sends no files");
+});
