@@ -14,7 +14,7 @@
       <label class="phone-upload-button">Pick a photo or PDF<input type="file" id="rcPick" accept="image/*,application/pdf" multiple hidden></label>
     </div>
     <p id="rcCount" class="phone-upload-note" hidden></p>
-    <label class="sc-field">Amount <input type="text" id="rcAmount" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="42.10"></label>
+    <label class="sc-field">Amount <input type="text" id="rcAmount" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="42.10, or empty to read it off the photo"></label>
     <label class="sc-field"><span id="rcWhoLabel">Paid to</span> <input type="text" id="rcVendor" maxlength="200" placeholder="A store, a person, a company"></label>
     <label class="sc-field">What for (optional) <input type="text" id="rcWhat" maxlength="200" placeholder="Fence posts, vet visit, filing fee"></label>
     <label class="sc-field">The day <input type="date" id="rcOn"></label>
@@ -42,7 +42,8 @@
 
   $("rcSave").addEventListener("click", async () => {
     const amount = $("rcAmount").value.trim();
-    if (!CompanionApps.receiptCents(amount)) { say("Type the amount, like 42.10."); $("rcAmount").focus(); return; }
+    // With a photo the amount can be left for OpenCase to read off it
+    if (!CompanionApps.receiptCents(amount) && !(files.length && !amount)) { say(files.length ? "That isn't an amount. Type it like 42.10, or leave it empty to read it off the photo." : "Type the amount, like 42.10, or add a photo of the receipt."); $("rcAmount").focus(); return; }
     say("");
     const meta = { direction: dir(), amount, on: $("rcOn").value, vendor: $("rcVendor").value.trim() };
     $("rcSave").disabled = true;

@@ -114,7 +114,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     for (const f of fileRows) files.push(await ciFile(f));
     if (files.length) await handleFiles(files, "exhibits");
     const proof = CaseDocs.exhibits(caseData).filter(x => !before.has(x))[0];
-    paymentOut = companionPayment(item, proof);
+    paymentOut = await companionPayment(item, proof, files);
     if (paymentOut.error) return { error: paymentOut.error };
   } else {
     const files = [];
@@ -159,20 +159,30 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
 
 /**
  * A Receipts item as a line in Payments, cited to its photo (page 1), with a category guessed for the year's totals.
- * Returns { line } or { error }.
+ * An amount or store left empty on the phone is read off the photo (the "Total" line and the first line) when OCR
+ * can run; the line then says to check it. Returns { line, read } or { error }.
  */
-window.companionPayment = function companionPayment(item, proof) {
+window.companionPayment = async function companionPayment(item, proof, files = []) {
   const m = item.meta || {};
-  const amount = CompanionApps.receiptCents(m.amount);
-  if (!amount) return { error: "The amount didn't come through. Add the line in Payments by hand." };
+  let amount = CompanionApps.receiptCents(m.amount), vendor = m.vendor || "", read = [];
+  const pic = files.find(f => /^image\//.test(f.type));
+  if (pic && (!amount || !vendor) && typeof ocrImageText === "function") {
+    try {
+      const found = Payments.documentTotal(await ocrImageText(await ciDataUrl(pic)), "receipt");
+      if (found && !amount && found.amount) { amount = found.amount; read.push("amount"); }
+      const store = found ? found.description.replace(/^Receipt:\s*/, "").trim() : "";
+      if (found && !vendor && store) { vendor = store; read.push("store"); }
+    } catch { /* no OCR here; what was typed stands */ }
+  }
+  if (!amount) return { error: "No amount was typed and none could be read off the photo. Add the line in Payments by hand." };
   const what = /^(Receipt|Money in)$/.test(item.title || "") ? "" : item.title;
-  const description = [m.vendor, what].filter(Boolean).join(": ") || (m.direction === "in" ? "Money in" : "Receipt");
+  const description = [vendor, what].filter(Boolean).join(": ") || (m.direction === "in" ? "Money in" : "Receipt");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(m.on || "") ? m.on : String(item.at || item.receivedAt || "").slice(0, 10);
-  const [line] = Payments.add(caseData, [{ date: day, description, amount, kind: m.direction === "in" ? "deposit" : "receipt", cite: proof ? `${proof.id}, Pg 1` : "", source: "phone" }]);
+  const [line] = Payments.add(caseData, [{ date: day, description: read.length ? `${description} (${read.join(" and ")} read off the photo; check it)` : description, amount, kind: m.direction === "in" ? "deposit" : "receipt", cite: proof ? `${proof.id}, Pg 1` : "", source: "phone" }]);
   if (!line) return { error: "That line is already in Payments." };
   const category = Expenses.guess(line, MatterType.of(caseData));
   if (category) line.category = category;
-  return { line };
+  return { line, read };
 };
 
 /**
