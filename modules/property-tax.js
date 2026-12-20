@@ -3,10 +3,12 @@
 // the user, since it differs by place), exemptions, record errors and comparable sales with value per square foot, and
 // drafts the appeal letter with a comparables table and a one-page hearing summary.
 //
-//   caseData.propertyTax = { county, state, parcel, address, noticeOn, appealDays, appealFiledOn, hearingOn,
+//   caseData.propertyTax = { county, state, parcel, address, owner, taxYear, noticeOn, appealDays, appealBy (a deadline
+//     printed on the notice; else noticeOn + appealDays), appealFiledOn, hearingOn,
 //     noticeValue (cents), lastYear (cents), sqft, exemptions: { key: "claimed"|"missing" },
 //     errors: [{ id, field, county, actual }],
-//     comps: [{ id, address, saleOn, price (cents), sqft, beds, baths, notes }], notes }
+//     comps: [{ id, address, saleOn, price (cents), sqft, beds, baths, notes }], notes,
+//     notice: { exhibitUid, cite, readOn, readBy, values, quotes } (what was read from the notice, property-tax-notice.js) }
 //
 // Pure logic with no DOM code, shared by the browser (window.PropertyTax) and the tests.
 (function (root, factory) {
@@ -42,6 +44,8 @@
     const ex = t.exemptions && typeof t.exemptions === "object" ? t.exemptions : {};
     return {
       county: str(t.county), state: STATES.test(str(t.state).toUpperCase()) ? str(t.state).toUpperCase() : "", parcel: str(t.parcel), address: str(t.address),
+      owner: str(t.owner), taxYear: /^\d{4}$/.test(str(t.taxYear)) ? str(t.taxYear) : "", appealBy: date(t.appealBy),
+      notice: t.notice && typeof t.notice === "object" && !Array.isArray(t.notice) ? t.notice : null,
       noticeOn: date(t.noticeOn), appealDays: Number.isInteger(t.appealDays) && t.appealDays > 0 && t.appealDays <= 366 ? t.appealDays : 0,
       appealFiledOn: date(t.appealFiledOn), hearingOn: date(t.hearingOn),
       noticeValue: stored(t.noticeValue), lastYear: stored(t.lastYear), sqft: count(t.sqft),
@@ -57,9 +61,10 @@
   function set(caseData, f = {}) {
     const t = read(caseData);
     if ("state" in f && str(f.state) && !STATES.test(str(f.state).toUpperCase())) return { error: "state is a two-letter code, like GA." };
-    for (const k of ["noticeOn", "appealFiledOn", "hearingOn"]) if (k in f && str(f[k]) && !ISO.test(str(f[k]))) return { error: `${k} should be YYYY-MM-DD.` };
+    for (const k of ["noticeOn", "appealBy", "appealFiledOn", "hearingOn"]) if (k in f && str(f[k]) && !ISO.test(str(f[k]))) return { error: `${k} should be YYYY-MM-DD.` };
+    if ("taxYear" in f && str(f.taxYear) && !/^\d{4}$/.test(str(f.taxYear))) return { error: "taxYear is a year, like 2026." };
     if ("appealDays" in f && str(f.appealDays) && !(Number.isInteger(Number(f.appealDays)) && Number(f.appealDays) > 0 && Number(f.appealDays) <= 366)) return { error: "appealDays is the number of days the notice gives to appeal, like 45." };
-    for (const k of ["county", "parcel", "address", "notes", "noticeOn", "appealFiledOn", "hearingOn"]) if (k in f) t[k] = str(f[k]);
+    for (const k of ["county", "parcel", "address", "owner", "taxYear", "notes", "noticeOn", "appealBy", "appealFiledOn", "hearingOn"]) if (k in f) t[k] = str(f[k]);
     if ("state" in f) t.state = str(f.state).toUpperCase();
     if ("appealDays" in f) t.appealDays = str(f.appealDays) ? Number(f.appealDays) : 0;
     for (const k of ["noticeValue", "lastYear"]) if (k in f) t[k] = dollars(f[k]);
@@ -128,12 +133,12 @@
     const change = t.lastYear && t.noticeValue ? Math.round(((t.noticeValue - t.lastYear) / t.lastYear) * 1000) / 10 : null;
     return { sqft: sq, rows, used: used.length, medianPerSqft: med, indicated, subjectPerSqft, over: indicated && t.noticeValue > indicated ? t.noticeValue - indicated : 0, change };
   }
-  function appealDue(t) { return t.noticeOn && t.appealDays ? addDays(t.noticeOn, t.appealDays) : ""; }
+  function appealDue(t) { return t.appealBy || (t.noticeOn && t.appealDays ? addDays(t.noticeOn, t.appealDays) : ""); }
 
   function warnings(caseData, { today = todayIso() } = {}) {
     const t = read(caseData), A = analysis(caseData), out = [], due = appealDue(t);
-    if (!t.noticeOn) out.push("Add the date on the assessment notice; the appeal period runs from it.");
-    else if (!t.appealDays) out.push("Enter the appeal period printed on the notice (often 30 to 45 days); it differs by state and county.");
+    if (!t.noticeOn && !t.appealBy) out.push("Add the date on the assessment notice; the appeal period runs from it.");
+    else if (!due) out.push("Enter the appeal period printed on the notice (often 30 to 45 days); it differs by state and county.");
     else if (!t.appealFiledOn) out.push(today > due ? `The appeal period on the notice ended ${due}. Ask the assessor's office whether a late appeal or an informal review is still possible.` : `File the appeal by ${due} (${daysBetween(today, due)} days left). Keep proof of when you filed.`);
     out.push("Use the market (appraised) value on the notice, not the taxable or assessed value, if the notice shows both; many places tax a percentage of market value.");
     if (A.change != null && A.change >= 10) out.push(`The value went up ${A.change}% from last year; ask the assessor for the property record card and the sales they used.`);
@@ -192,7 +197,9 @@
 
   function deadlineEntries(caseData) {
     const t = read(caseData), out = [], due = appealDue(t);
-    if (due && !t.appealFiledOn) out.push({ id: "ptx-appeal", type: "deadline", kind: "property-tax", title: `File the property tax appeal${t.parcel ? ` (parcel ${t.parcel})` : ""}`, due, rule: `${t.appealDays} days from the notice dated ${t.noticeOn}, as printed on the notice`, steps: ["Draft the appeal from Property tax appeal and file it with the assessor or board."], servedOn: t.noticeOn, method: "", count: t.appealDays, done: false });
+    if (due && !t.appealFiledOn) out.push({ id: "ptx-appeal", type: "deadline", kind: "property-tax", title: `File the property tax appeal${t.parcel ? ` (parcel ${t.parcel})` : ""}`, due,
+      rule: t.appealBy ? `Appeal deadline printed on the notice${t.noticeOn ? ` dated ${t.noticeOn}` : ""}` : `${t.appealDays} days from the notice dated ${t.noticeOn}, as printed on the notice`,
+      steps: ["Draft the appeal from Property tax appeal and file it with the assessor or board."], servedOn: t.noticeOn, method: "", count: t.appealBy ? (t.noticeOn ? daysBetween(t.noticeOn, t.appealBy) : 0) : t.appealDays, done: false });
     if (t.hearingOn) out.push({ id: "ptx-hearing", type: "hearing", kind: "property-tax", title: "Property tax appeal hearing", due: t.hearingOn, rule: "Date set by the board", steps: ["Print the hearing summary and copies of your evidence."], servedOn: "", method: "", count: 1, done: false });
     return out;
   }
