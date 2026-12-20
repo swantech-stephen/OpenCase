@@ -13,7 +13,9 @@
     {
       id: "scanner", name: "Scanner", icon: "▤",
       blurb: "Photograph papers (letters, notices, bills) into one clean PDF per document.",
-      kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages", "readAs"]
+      kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages", "readAs", "quick"],
+      // quick scan (#1248) finds the paper's edges in the live camera view
+      extra: ["doc-edges.js"]
     },
     {
       id: "share", name: "Share to SuperSuit", icon: "⇪", share: true,
@@ -163,7 +165,7 @@
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
   // Scanner's "What is it?": the reader on the computer that reads it when it's accepted (DocKinds' kinds)
   const SCAN_KINDS = [["paystub", "Pay stub"], ["bank", "Bank or card statement"], ["eob", "Medical bill or EOB"], ["lease", "Lease"], ["insurance", "Insurance declarations"],
-    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["collection", "Debt collector letter"], ["notice", "Notice or decision letter"], ["loanstatement", "Loan or mortgage statement"], ["utility", "Utility, phone or internet bill"], ["letter", "Letter or notice"], ["other", "Something else"]];
+    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["collection", "Debt collector letter"], ["notice", "Notice or decision letter"], ["loanstatement", "Loan or mortgage statement"], ["utility", "Utility, phone or internet bill"], ["receipt", "Receipt"], ["mail", "Mail"], ["letter", "Letter or notice"], ["other", "Something else"]];
   const MAIL_KINDS = [
     ["complaint", "Complaint and summons"], ["interrogatories", "Interrogatories"], ["documentRequests", "Requests for production"],
     ["timeline", "Requests for admission"], ["motion", "Motion or brief"], ["subpoena", "Subpoena"], ["other", "Other paper"]
@@ -667,10 +669,11 @@
   }
 
   /** The files the app's service worker keeps so it opens with no signal (besides the page itself) */
-  const offlineFiles = appId => ["/companion/companion-apps.js", "/companion/companion-phone.js", `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
+  const extras = appId => { const a = APPS.find(x => x.id === appId); return (a && a.extra) || []; };
+  const offlineFiles = appId => ["/companion/companion-apps.js", "/companion/companion-phone.js", ...extras(appId).map(f => `/companion/${f}`), `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
 
   /** The scripts the server may hand out under /companion/ */
-  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", "companion-hub.js", ...APPS.map(a => `companion-${a.id}.js`)];
+  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", "companion-hub.js", ...APPS.map(a => `companion-${a.id}.js`), ...[...new Set(APPS.flatMap(a => a.extra || []))]];
 
   // ---- One link for all the apps (#1162) ----
   // A phone's "Phone apps" home: one QR code, one icon, a menu of the apps the person turned on. Each app on it is an
@@ -702,7 +705,8 @@
   /** companion.html with the app filled in */
   function page(template, appId) {
     const app = find(appId);
-    return String(template).replace(/\{\{APP\}\}/g, app.id).replace(/\{\{NAME\}\}/g, escHtml(app.name)).replace(/\{\{BLURB\}\}/g, escHtml(app.blurb));
+    return String(template).replace(/\{\{APP\}\}/g, app.id).replace(/\{\{NAME\}\}/g, escHtml(app.name)).replace(/\{\{BLURB\}\}/g, escHtml(app.blurb))
+      .replace(/\{\{EXTRA\}\}/g, (app.extra || []).map(f => `<script src="/companion/${f}"></script>`).join("\n  "));
   }
 
   /** How many items wait, by app: { total, byApp: { scanner: 2 } } */
