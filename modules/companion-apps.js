@@ -65,6 +65,13 @@
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
     },
     {
+      // Read-only (#1168): the case's who, where and when, sent from OpenCase as its settings. Sends nothing; never a
+      // helper's link, since a helper can't see the case
+      id: "card", name: "Case card", icon: "☰", config: true, noHelper: true, configBytes: 120000,
+      blurb: "The case number, court, judge, each side's lawyer with tap-to-call, the next dates and who's who, kept on your phone for no signal.",
+      kinds: [], maxFiles: 0, meta: []
+    },
+    {
       // Its settings are the packet for one hearing (Court day → Send to my phone); the exhibits' pages go with it
       id: "court", name: "Court day", icon: "⚖", config: true, packet: true, configBytes: 600000,
       blurb: "One hearing on your phone, ready with no signal: where and when, what to bring, your outline with a timer, the exhibits, common objections, and quick notes.",
@@ -222,6 +229,7 @@
       };
     }
     if (appId === "court") return cleanPacket(c);
+    if (appId === "card") return cleanCard(c);
     if (appId === "mileage") {
       return { vehicles: (Array.isArray(c.vehicles) ? c.vehicles : []).map(v => ({ id: clip(v && v.id, 40), name: clip(v && v.name, 80) })).filter(v => v.id && v.name).slice(0, 20) };
     }
@@ -255,6 +263,22 @@
       sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : ""
     };
   }
+  /** The Case card's settings (#1168), as the phone gets them: plain text, phone numbers and emails checked */
+  function cleanCard(c) {
+    const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+    const phone = v => { const s = clip(v, 40); return /^[+\d\s().x-]{7,}$/i.test(s) && (s.match(/\d/g) || []).length >= 7 ? s : ""; };
+    const email = v => { const s = clip(v, 120); return /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(s) ? s : ""; };
+    const who = l => (l && clip(l.name, 120) ? { name: clip(l.name, 120), firm: clip(l.firm, 120), phone: phone(l.phone), email: email(l.email), address: clip(l.address, 300) } : null);
+    const out = {
+      caseTitle: clip(c.caseTitle, 200), caseNumber: clip(c.caseNumber, 80), court: clip(c.court, 200), judge: clip(c.judge, 120),
+      sides: (Array.isArray(c.sides) ? c.sides : []).map(s => ({ role: clip(s && s.role, 40), name: clip(s && s.name, 200), mine: !!(s && s.mine), phone: phone(s && s.phone), email: email(s && s.email), lawyer: who(s && s.lawyer) })).filter(s => s.name || s.lawyer).slice(0, 6),
+      dates: (Array.isArray(c.dates) ? c.dates : []).map(d => ({ date: day(d && d.date), time: clip(d && d.time, 20), title: clip(d && d.title, 200), place: clip(d && d.place, 300) })).filter(d => d.date && d.title).slice(0, 10),
+      people: (Array.isArray(c.people) ? c.people : []).map(p => ({ name: clip(p && p.name, 120), role: clip(p && p.role, 40), organization: clip(p && p.organization, 120), phone: phone(p && p.phone), email: email(p && p.email) })).filter(p => p.name).slice(0, 80),
+      sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : ""
+    };
+    return out.caseTitle || out.sides.length ? out : {};
+  }
+
   /** Every page image a packet names, for the phone to keep */
   const packetPages = p => [...new Set(((p && p.exhibits) || []).flatMap(e => e.pages || []))];
 
@@ -415,5 +439,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

@@ -155,3 +155,16 @@ body.ct-viewing { overflow: hidden; }
 .hub-app small { color: var(--text-muted, var(--text)); opacity: 0.85; font-size: 0.8rem; }
 .hub-waiting { font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--warning, #b7791f); }
 .cp-home { display: inline-block; margin: 0 0 6px; font-weight: 600; color: var(--text); text-decoration: none; }
+
+/* Case card (#1168) */
+.cc-head h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.cc-head p, .cc-side p { margin: 2px 0; }
+.cc-big { font-size: 1.15rem; }
+.cc-side, .cc-dates, .cc-people, .cc-head { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; }
+.cc-side h3, .cc-dates h3, .cc-people h3 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, #555); }
+.cc-act { display: inline-block; margin: 4px 8px 4px 0; padding: 8px 12px; min-height: 44px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: var(--radius); text-decoration: none; color: var(--text); background: var(--surface); }
+.cc-dates ul, .cc-people ul { list-style: none; margin: 0; padding: 0; }
+.cc-dates li, .cc-people li { padding: 8px 0; border-top: 1px solid var(--border); }
+.cc-dates li:first-child, .cc-people li:first-child { border-top: 0; }
+.cc-small { color: var(--text-muted, #555); font-size: 0.9rem; }
+.cc-map { margin-left: 6px; }

@@ -55,7 +55,7 @@ function mount(app, d) {
     const rows = await dbAll(`SELECT * FROM companion_links WHERE user_id = ? AND case_key = ? ORDER BY created_at`, [req.user.id, req.caseOwnerId]).catch(() => []);
     const tokens = new Set(rows.map(r => r.token));
     const hubs = rows.filter(r => r.app === 'hub').map(r => { const i = linkInfo(req, r); i.config.apps = i.config.apps.filter(a => tokens.has(a.token)); return i; });
-    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb, perLink }) => ({ id, name, icon, blurb, ...(perLink ? { perLink: true } : {}) })), links: rows.filter(r => r.app !== 'hub').map(r => ({ ...linkInfo(req, r), ...(expired(r) ? { expired: true } : {}) })), hubs, ...baseInfo(req) });
+    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb, perLink, noHelper }) => ({ id, name, icon, blurb, ...(perLink ? { perLink: true } : {}), ...(noHelper ? { noHelper: true } : {}) })), links: rows.filter(r => r.app !== 'hub').map(r => ({ ...linkInfo(req, r), ...(expired(r) ? { expired: true } : {}) })), hubs, ...baseInfo(req) });
   });
   /** Makes one app's link for the open case: { row } or { status, error } */
   async function makeLink(req, appId, { helper = '', label = '', config } = {}) {
@@ -80,7 +80,10 @@ function mount(app, d) {
     if (req.isDemo) return res.status(403).json({ error: 'Sign in to use phone apps.' });
     if (!d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
     const b = req.body || {};
-    const out = await makeLink(req, b.app, { helper: CompanionApps.helperName(b.helper), label: b.label, config: b.config });
+    const helperName = CompanionApps.helperName(b.helper);
+    const wants = CompanionApps.find(b.app);
+    if (helperName && wants && wants.noHelper) return res.status(400).json({ error: `${wants.name} shows your case, so it can't go on a helper's phone.` });
+    const out = await makeLink(req, b.app, { helper: helperName, label: b.label, config: b.config });
     if (out.error) return res.status(out.status).json({ error: out.error });
     res.json({ link: linkInfo(req, out.row), ...baseInfo(req) });
   });
