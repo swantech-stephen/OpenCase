@@ -66,6 +66,20 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null, farmOut = null, inventoryOut = null;
   // A phone sweep is looked through with the AI (Phone apps → Look through it), never added as it is
   if (item.kind === "sweep") return { error: "Look through a phone sweep with the AI: Phone apps → Look through it with the AI." };
+  // A Check answer (#1229): the field is marked checked (or fixed) as the phone said, if it hasn't changed since
+  if (item.kind === "checked") {
+    const m = item.meta || {}, now = (ToCheck.all(caseData) || []).find(x => x.id === m.fieldId);
+    if (!now) return { error: "That field is no longer in the case." };
+    if (now.shown !== m.shown) return { error: `${now.label} has changed since it went to the phone (it's ${now.shown} now). Check it again in To check.` };
+    const r = m.how === "fixed" ? ToCheck.fix(caseData, m.fieldId, m.value, { by: "phone" }) : ToCheck.right(caseData, m.fieldId, { by: "phone" });
+    if (r.error) return { error: r.error };
+    await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
+    companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
+    updateCompanionBadge(companionInboxCache.items.length);
+    saveCaseState();
+    renderAll?.();
+    return { added: 1, names: [CompanionApps.checkLine(item)], checked: r };
+  }
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
