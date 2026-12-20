@@ -1112,7 +1112,7 @@ app.get('/api/originals/:id', requireAuth, caseTarget, async (req, res) => {
 });
 
 // --- Free Law Project tools (issue #77) -------------------------------------------------------------
-// Doctor (https://github.com/freelawproject/doctor) and an eyecite service (freelaw/citations) run beside OpenCase
+// Doctor (https://github.com/freelawproject/doctor) and an eyecite service (freelaw/citations) run beside SuperSuit
 // in Docker. Both are optional: DOCTOR_URL and CITATIONS_URL point at them, and without them these routes say
 // the tool isn't set up.
 const DOCTOR_URL = (process.env.DOCTOR_URL || '').replace(/\/+$/, '');
@@ -1193,7 +1193,7 @@ app.post('/api/freelaw/text/:id', requireAuth, caseTarget, async (req, res) => {
   }
 });
 
-// Transcription (issue #213): a Whisper service beside OpenCase (openai-whisper-asr-webservice, or anything with
+// Transcription (issue #213): a Whisper service beside SuperSuit (openai-whisper-asr-webservice, or anything with
 // the same /asr API), so recordings never leave the server. A long recording takes a while, so starting one gives a
 // job id to poll. TRANSCRIBE_DIARIZE=1 asks for speaker labels (needs the whisperx engine).
 const TRANSCRIBE_URL = (process.env.TRANSCRIBE_URL || '').replace(/\/+$/, '');
@@ -1392,7 +1392,7 @@ async function captureArchive(url) {
   const base = (process.env.CAPTURE_ARCHIVE_URL || 'https://web.archive.org').replace(/\/+$/, '');
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
   try {
-    const r = await fetch(`${base}/save/${url}`, { headers: { 'User-Agent': 'OpenCase' }, redirect: 'follow', signal: ctrl.signal });
+    const r = await fetch(`${base}/save/${url}`, { headers: { 'User-Agent': 'SuperSuit' }, redirect: 'follow', signal: ctrl.signal });
     const loc = r.headers.get('content-location');
     if (loc) return { archiveUrl: /^https?:/.test(loc) ? loc : `${base}${loc}` };
     if (r.ok && /\/web\/\d{8,14}/.test(r.url)) return { archiveUrl: r.url };
@@ -1406,7 +1406,7 @@ const sha256Of = bytes => crypto.createHash('sha256').update(bytes).digest('hex'
 /** Fetches a page the way a capture does (no private addresses, redirects followed and recorded, 15 MB at most).
  *  Returns the hops; the last is the page. Throws an error with .status for the client. */
 async function captureFetch(startUrl) {
-  const requestHeaders = { 'User-Agent': 'Mozilla/5.0 (compatible; OpenCase web capture)', Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+  const requestHeaders = { 'User-Agent': 'Mozilla/5.0 (compatible; SuperSuit web capture)', Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
   const hops = [];
   let url = startUrl;
   const fail = (status, message) => { const e = new Error(message); e.status = status; return e; };
@@ -1513,7 +1513,7 @@ app.post('/api/online-accounts', requireAuth, async (req, res) => {
       let status = 0, body = '', error = '';
       const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 8000);
       try {
-        const r = await fetch(u.check, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OpenCase account check)', Accept: 'text/html,application/json;q=0.9,*/*;q=0.8' }, redirect: 'follow', signal: ctrl.signal });
+        const r = await fetch(u.check, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SuperSuit account check)', Accept: 'text/html,application/json;q=0.9,*/*;q=0.8' }, redirect: 'follow', signal: ctrl.signal });
         status = r.status;
         if (s.check === 'present' || s.check === 'absent') body = (await r.text()).slice(0, 300000);
         else r.body && r.body.cancel && r.body.cancel().catch(() => {});
@@ -1570,7 +1570,7 @@ async function startLanListener() {
   if (!lanServers.length) throw new Error(results.map(r => r.error).join('; '));
   lanHost = ips.find(ip => lanServers.some(s => s.ip === ip)) || lanServers[0].ip;
   syncPhoneHttps();
-  console.log(`OpenCase also reachable on your network at ${lanServers.map(s => `http://${s.ip}:${PORT}`).join(', ')}`);
+  console.log(`SuperSuit also reachable on your network at ${lanServers.map(s => `http://${s.ip}:${PORT}`).join(', ')}`);
   return lanHost;
 }
 function stopLanListener() {
@@ -1579,7 +1579,7 @@ function stopLanListener() {
   syncPhoneHttps();
 }
 
-// The phone link over https with OpenCase's own certificate (phone-cert.js), on PORT + 1, wherever the plain server
+// The phone link over https with SuperSuit's own certificate (phone-cert.js), on PORT + 1, wherever the plain server
 // listens: this computer, and its network addresses once phone access is on. A phone that trusts the certificate
 // (a one-time step the phone page walks through) installs Testify as an app. PHONE_HTTPS=0 turns it off.
 // node-forge came with the phone certificate; a copy updated with git pull but not "npm install" lacks it, so
@@ -1587,7 +1587,7 @@ function stopLanListener() {
 let PhoneCert = null;
 try { PhoneCert = require('./modules/phone-cert'); } catch (e) {
   if (e.code !== 'MODULE_NOT_FOUND') throw e;
-  console.warn('Phone link https is off: run "npm install" to add node-forge, then restart OpenCase.');
+  console.warn('Phone link https is off: run "npm install" to add node-forge, then restart SuperSuit.');
 }
 const PHONE_HTTPS_PORT = Number(process.env.PHONE_HTTPS_PORT) || Number(PORT) + 1;
 let phoneCert = null;
@@ -1597,7 +1597,7 @@ const phoneCertDir = () => path.resolve('data', 'phone-cert');   // next to user
 const phoneCertOn = () => process.env.PHONE_HTTPS !== '0';
 function getPhoneCert() {
   if (!phoneCert && PhoneCert && phoneCertOn()) {
-    try { phoneCert = PhoneCert.load(phoneCertDir()); } catch (e) { console.warn('OpenCase phone certificate:', e.message); }
+    try { phoneCert = PhoneCert.load(phoneCertDir()); } catch (e) { console.warn('SuperSuit phone certificate:', e.message); }
   }
   return phoneCert;
 }
@@ -1624,7 +1624,7 @@ const phoneHttpsReady = () => httpsServers.length > 0 && Boolean(phoneCert);
 app.get('/phone-cert/opencase.crt', (req, res) => {
   const ca = getPhoneCert();
   if (!ca) return res.status(404).type('text').send('The phone certificate is turned off on this computer.');
-  res.set({ 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="OpenCase-phone.crt"', 'Cache-Control': 'no-store' }).send(ca.der);
+  res.set({ 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="SuperSuit-phone.crt"', 'Cache-Control': 'no-store' }).send(ca.der);
 });
 app.get('/api/phone-cert/info', (req, res) => {
   const ca = phoneHttpsReady() ? phoneCert : null;
@@ -1638,7 +1638,7 @@ const phoneScans = new Map(); // scanId -> { user, source, media: Map(id -> item
 const PHONE_SCAN_MS = 6 * 60 * 60 * 1000;
 const phoneOnly = (req, res) => {
   if (fromThisComputer(req)) return true;
-  res.status(403).json({ error: 'Search a phone only works on the computer OpenCase runs on, where the phone or its backup is.' });
+  res.status(403).json({ error: 'Search a phone only works on the computer SuperSuit runs on, where the phone or its backup is.' });
   return false;
 };
 app.get('/api/phone/sources', requireAuth, async (req, res) => {
@@ -1701,7 +1701,7 @@ const streamToBuffer = stream => new Promise((resolve, reject) => { const parts 
 const setPhoneNetwork = on => dbRun(`INSERT INTO app_settings (key, value) VALUES ('phone_network', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [on ? '1' : '0']);
 
 app.post('/api/phone-network', requireAuth, async (req, res) => {
-  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Turn on phone access from the computer OpenCase runs on.' });
+  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Turn on phone access from the computer SuperSuit runs on.' });
   try {
     const ip = await startLanListener();
     await setPhoneNetwork(true);
@@ -1709,7 +1709,7 @@ app.post('/api/phone-network', requireAuth, async (req, res) => {
   } catch (err) { res.status(409).json({ error: err.message }); }
 });
 app.delete('/api/phone-network', requireAuth, async (req, res) => {
-  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Turn off phone access from the computer OpenCase runs on.' });
+  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Turn off phone access from the computer SuperSuit runs on.' });
   stopLanListener();
   await setPhoneNetwork(false).catch(() => {});
   res.json({ on: false });
@@ -1720,7 +1720,7 @@ app.get('/api/network', requireAuth, (req, res) => {
   res.json({ offline: offlineMode, entries: networkLog.list().slice(-500), onlineFeatures: NetworkLog.ONLINE_FEATURES });
 });
 app.put('/api/network', requireAuth, async (req, res) => {
-  if (!fromThisComputer(req) && req.user.role !== 'admin') return res.status(403).json({ error: 'Change offline mode from the computer OpenCase runs on, or as an admin.' });
+  if (!fromThisComputer(req) && req.user.role !== 'admin') return res.status(403).json({ error: 'Change offline mode from the computer SuperSuit runs on, or as an admin.' });
   offlineMode = Boolean((req.body || {}).offline);
   await dbRun(`INSERT INTO app_settings (key, value) VALUES ('offline', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [offlineMode ? '1' : '0']).catch(() => {});
   console.log(`Offline mode ${offlineMode ? 'on: only this computer and your network are reachable' : 'off'}`);
@@ -1753,7 +1753,7 @@ app.get('/api/plugins', requireAuth, (req, res) => {
   res.json({ plugins: readPlugins().map(p => ({ ...p, describe: p.ok ? PluginManifest.describe(p) : null })), canManage: canManagePlugins(req), folder: PLUGINS_DIR });
 });
 app.put('/api/plugins/:id', requireAuth, smallJson, async (req, res) => {
-  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Turn plugins on or off from the computer OpenCase runs on, or as an admin.' });
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Turn plugins on or off from the computer SuperSuit runs on, or as an admin.' });
   const p = readPlugins().find(x => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'No such plugin.' });
   if (!p.ok) return res.status(400).json({ error: p.errors.join(' ') });
@@ -1763,7 +1763,7 @@ app.put('/api/plugins/:id', requireAuth, smallJson, async (req, res) => {
 });
 // Install from files the page read out of a folder ({ files: [{ path, text }] }) or from the web address of a plugin.json
 app.post('/api/plugins', requireAuth, express.json({ limit: '4mb' }), async (req, res) => {
-  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Install plugins from the computer OpenCase runs on, or as an admin.' });
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Install plugins from the computer SuperSuit runs on, or as an admin.' });
   const body = req.body || {};
   let files = Array.isArray(body.files) ? body.files : null;
   try {
@@ -1796,7 +1796,7 @@ app.post('/api/plugins', requireAuth, express.json({ limit: '4mb' }), async (req
   res.json({ plugin: check.plugin, enabled: enabledPlugins.has(check.plugin.id) });
 });
 app.delete('/api/plugins/:id', requireAuth, async (req, res) => {
-  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Remove plugins from the computer OpenCase runs on, or as an admin.' });
+  if (!canManagePlugins(req)) return res.status(403).json({ error: 'Remove plugins from the computer SuperSuit runs on, or as an admin.' });
   const p = readPlugins().find(x => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'No such plugin.' });
   fs.rmSync(path.join(PLUGINS_DIR, p.folder), { recursive: true, force: true });
@@ -1850,14 +1850,14 @@ app.delete('/api/phone-upload/:token', requireAuth, (req, res) => {
 
 // The phone's side: the page, its script, and each file it sends
 app.get('/phone/:token', (req, res) => {
-  if (!phoneSession(req.params.token)) return res.status(404).type('text').send('This upload link has ended. Open a new one from OpenCase on your computer.');
+  if (!phoneSession(req.params.token)) return res.status(404).type('text').send('This upload link has ended. Open a new one from SuperSuit on your computer.');
   res.set('Cache-Control', 'no-store').sendFile(path.join(__dirname, 'phone-upload.html'));
 });
 app.get('/present', (req, res) => res.sendFile(path.join(__dirname, 'present.html')));
 app.get('/phone-upload-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'phone-upload-page.js')));
 app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit: PHONE_MAX_FILE }), (req, res) => {
   const s = phoneSession(req.params.token);
-  if (!s) return res.status(404).json({ error: 'This upload link has ended. Open a new one from OpenCase on your computer.' });
+  if (!s) return res.status(404).json({ error: 'This upload link has ended. Open a new one from SuperSuit on your computer.' });
   const type = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (!/^(image|video|audio)\/[\w.+-]+$|^application\/pdf$/.test(type)) return res.status(415).json({ error: 'Only photos, videos, recordings and PDFs can be sent.' });
   const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
@@ -1874,7 +1874,7 @@ app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit:
 // names them by their index. Time-stamped here, when the server received it; the workspace fingerprints it.
 app.post('/api/phone-upload/:token/journal', express.json({ limit: '100kb' }), (req, res) => {
   const s = phoneSession(req.params.token);
-  if (!s) return res.status(404).json({ error: 'This link has ended. Open a new one from OpenCase on your computer.' });
+  if (!s) return res.status(404).json({ error: 'This link has ended. Open a new one from SuperSuit on your computer.' });
   const b = req.body || {};
   const text = String(b.text || '').trim().slice(0, 20000);
   if (!text) return res.status(400).json({ error: 'Write what happened.' });
@@ -1904,7 +1904,7 @@ let phoneHttpsUrl = '';
 db.get(`SELECT value FROM app_settings WHERE key = 'phone_https_url'`, [], (err, row) => { if (!err && row) phoneHttpsUrl = row.value || ''; });
 app.get('/api/phone/https-address', requireAuth, (req, res) => res.json({ url: phoneHttpsUrl, fromEnv: Boolean(process.env.PUBLIC_URL), thisComputer: fromThisComputer(req) }));
 app.post('/api/phone/https-address', requireAuth, express.json(), async (req, res) => {
-  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Set the https address on the computer OpenCase runs on.' });
+  if (!fromThisComputer(req)) return res.status(403).json({ error: 'Set the https address on the computer SuperSuit runs on.' });
   const raw = String((req.body && req.body.url) || '').trim();
   let url = '';
   if (raw) {
@@ -1972,7 +1972,7 @@ app.post('/api/testify/memos', requireAuth, express.json(), async (req, res) => 
 // The phone app lives under /t/<token>/ so its service worker (which lets it open with no signal) covers it
 app.get('/t/:token', async (req, res) => {
   if (!req.path.endsWith('/')) return res.redirect(301, `/t/${String(req.params.token).replace(/[^0-9a-f]/g, '')}/`);
-  if (!(await testifyLink(req.params.token).catch(() => null))) return res.status(404).type('text').send('This Testify link was turned off. Make a new one in OpenCase on your computer: Testify, then Phone link.');
+  if (!(await testifyLink(req.params.token).catch(() => null))) return res.status(404).type('text').send('This Testify link was turned off. Make a new one in SuperSuit on your computer: Testify, then Phone link.');
   res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'testify-phone.html'));
 });
 app.get('/t/:token/sw.js', (req, res) => res.set({ 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': req.path.replace(/sw\.js$/, '') }).type('application/javascript').sendFile(path.join(__dirname, 'modules', 'testify-sw.js')));
@@ -1990,7 +1990,7 @@ app.post('/api/t/:token/file', express.raw({ type: () => true, limit: TESTIFY_MA
   const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   if (!bytes.length) return res.status(400).json({ error: 'The file was empty.' });
   const { total } = (await dbGet(`SELECT COALESCE(SUM(length(bytes)), 0) AS total FROM testify_files WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { total: 0 };
-  if (total + bytes.length > TESTIFY_MAX_INBOX) return res.status(413).json({ error: 'Your computer hasn\'t collected what you sent yet. Open Testify in OpenCase, then try again.' });
+  if (total + bytes.length > TESTIFY_MAX_INBOX) return res.status(413).json({ error: 'Your computer hasn\'t collected what you sent yet. Open Testify in SuperSuit, then try again.' });
   let name = String(req.get('x-file-name') || '');
   try { name = decodeURIComponent(name); } catch {}
   name = name.replace(/[\\/\x00-\x1f]/g, '_').slice(0, 120) || `Photo.${(type.split('/')[1] || 'bin').replace('jpeg', 'jpg')}`;
@@ -2007,7 +2007,7 @@ app.post('/api/t/:token/note', express.json({ limit: '100kb' }), async (req, res
   const files = (Array.isArray(b.files) ? b.files : []).map(Number).filter(Number.isInteger).slice(0, 40);
   if (!text && !files.length) return res.status(400).json({ error: 'Write something first.' });
   const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM testify_inbox WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { n: 0 };
-  if (n >= TESTIFY_MAX_NOTES) return res.status(413).json({ error: 'Your computer hasn\'t collected your notes yet. Open Testify in OpenCase, then try again.' });
+  if (n >= TESTIFY_MAX_NOTES) return res.status(413).json({ error: 'Your computer hasn\'t collected your notes yet. Open Testify in SuperSuit, then try again.' });
   const cid = /^[\w-]{8,64}$/.test(String(b.cid || '')) ? `${l.token}:${b.cid}` : '';
   if (cid && testifySeen.has(cid)) return res.json({ received: true, at: testifySeen.get(cid), again: true });
   const now = new Date().toISOString();
@@ -2375,7 +2375,7 @@ const precedentCache = new Map();
 
 // The only function that talks to CourtListener; fix the call here if their API changes.
 async function fetchCourtListener(url, options = {}) {
-  const headers = { Accept: 'application/json', 'User-Agent': 'OpenCase', ...(options.headers || {}) };
+  const headers = { Accept: 'application/json', 'User-Agent': 'SuperSuit', ...(options.headers || {}) };
   if (process.env.COURTLISTENER_TOKEN) headers.Authorization = `Token ${process.env.COURTLISTENER_TOKEN}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), PRECEDENT_TIMEOUT_MS);
@@ -2459,7 +2459,7 @@ app.get('/api/records/companies', requireAuth, async (req, res) => {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), PRECEDENT_TIMEOUT_MS);
       try {
-        const r = await fetch(`${OPENCORPORATES_URL}/v0.4/companies/search?${params}`, { headers: { Accept: 'application/json', 'User-Agent': 'OpenCase' }, signal: ctrl.signal });
+        const r = await fetch(`${OPENCORPORATES_URL}/v0.4/companies/search?${params}`, { headers: { Accept: 'application/json', 'User-Agent': 'SuperSuit' }, signal: ctrl.signal });
         if (!r.ok) { const e = new Error(r.status === 401 || r.status === 403 ? "OpenCorporates rejected the server's OPENCORPORATES_API_TOKEN." : `OpenCorporates returned an error (HTTP ${r.status}).`); e.status = 502; throw e; }
         return PublicRecords.normalizeCompanies(await r.json());
       } catch (err) {
@@ -2501,7 +2501,7 @@ app.get('/api/docket/check', requireAuth, async (req, res) => {
     await captureAddress(new URL(src.url).hostname.replace(/^\[|\]$/g, ''));
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
-      const r = await fetch(src.url, { headers: { 'User-Agent': 'OpenCase', Accept: 'application/rss+xml, application/xml, text/xml' }, redirect: 'error', signal: ctrl.signal });
+      const r = await fetch(src.url, { headers: { 'User-Agent': 'SuperSuit', Accept: 'application/rss+xml, application/xml, text/xml' }, redirect: 'error', signal: ctrl.signal });
       if (!r.ok) return res.status(502).json({ error: `The feed answered HTTP ${r.status}.` });
       const xml = (await r.text()).slice(0, 3 * 1024 * 1024);
       res.json({ kind: src.kind, entries: DocketWatch.fromRss(xml) });
@@ -2515,7 +2515,7 @@ app.get('/api/docket/document', requireAuth, async (req, res) => {
   if (!url.startsWith(COURTLISTENER_STORAGE) || /\.\./.test(url)) return res.status(400).json({ error: 'Only free RECAP documents can be fetched.' });
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'OpenCase' }, signal: ctrl.signal });
+    const r = await fetch(url, { headers: { 'User-Agent': 'SuperSuit' }, signal: ctrl.signal });
     if (!r.ok) return res.status(502).json({ error: `RECAP answered HTTP ${r.status}.` });
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 50 * 1024 * 1024) return res.status(413).json({ error: 'The document is too large.' });
@@ -2687,7 +2687,7 @@ function getMailer() {
   if (!mailer) mailer = require('nodemailer').createTransport(process.env.SMTP_URL);
   return mailer;
 }
-const mailFrom = () => process.env.SMTP_FROM || 'OpenCase <no-reply@localhost>';
+const mailFrom = () => process.env.SMTP_FROM || 'SuperSuit <no-reply@localhost>';
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 async function reminderPrefs(userId) {
@@ -2727,7 +2727,7 @@ async function sendDigest(user, prefs, { force = false } = {}) {
   if (!entries.length) return 'nocase';
   const mail = DeadlineDigest.email(entries, { days: prefs.days });
   if (!mail && !force) return 'nothing';
-  const message = mail || { subject: 'OpenCase: nothing due', text: `Nothing is overdue or due in the next ${prefs.days} days.`, html: `<p>Nothing is overdue or due in the next ${prefs.days} days.</p>` };
+  const message = mail || { subject: 'SuperSuit: nothing due', text: `Nothing is overdue or due in the next ${prefs.days} days.`, html: `<p>Nothing is overdue or due in the next ${prefs.days} days.</p>` };
   await getMailer().sendMail({ from: mailFrom(), to: user.email, ...message });
   return mail ? 'sent' : 'nothing';
 }
@@ -2788,7 +2788,7 @@ if (process.env.SMTP_URL) {
 }
 
 // --- Claude Code link (#612) ---------------------------------------------------------------------------------
-// Claude Code's MCP script (claude-code-plugin/opencase-mcp.js) calls OpenCase's agent tools; the open tab runs them.
+// Claude Code's MCP script (claude-code-plugin/opencase-mcp.js) calls SuperSuit's agent tools; the open tab runs them.
 // The script signs in with a link token (only its hash is stored); the tab uses the ordinary sign-in cookie.
 const ClaudeBridge = require('./modules/claude-bridge');
 const claudeBridge = ClaudeBridge.create();
@@ -2797,9 +2797,9 @@ db.run(`CREATE TABLE IF NOT EXISTS bridge_tokens (user_id INTEGER PRIMARY KEY, t
 const bridgeHash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const bridgeAuth = (req, res, next) => {
   const m = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization || ''));
-  if (!m) return res.status(401).json({ error: 'No OpenCase link token. In OpenCase, open AI settings → Connect Claude Code and copy the token.' });
+  if (!m) return res.status(401).json({ error: 'No SuperSuit link token. In SuperSuit, open AI settings → Connect Claude Code and copy the token.' });
   db.get(`SELECT b.user_id AS id, u.status FROM bridge_tokens b JOIN users u ON u.id = b.user_id WHERE b.token_hash = ?`, [bridgeHash(m[1])], (err, row) => {
-    if (err || !row || (row.status && row.status !== 'approved')) return res.status(401).json({ error: 'That OpenCase link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
+    if (err || !row || (row.status && row.status !== 'approved')) return res.status(401).json({ error: 'That SuperSuit link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
     req.bridgeUser = row.id;
     next();
   });
@@ -2839,7 +2839,7 @@ app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`OpenCase running at http://localhost:${PORT}`);
+  console.log(`SuperSuit running at http://localhost:${PORT}`);
   // Join the app's files now, so the first page load doesn't wait for it
   if (appBundle) setTimeout(() => { const j = appBundle.js(); if (j) j.gz = zlib.gzipSync(j.code); const c = appBundle.css(); if (c) c.gz = zlib.gzipSync(c.code); }, 20);
   setTimeout(() => syncPhoneHttps().catch(e => console.warn('Phone link over https:', e.message)), 50);

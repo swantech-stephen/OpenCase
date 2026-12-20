@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// OpenCase for Claude Code (#612): an MCP server (stdio, no dependencies) that offers Claude Code the tools of the
-// OpenCase case open in your browser. Each call goes to the OpenCase server, the open tab runs it with OpenCase's
+// SuperSuit for Claude Code (#612): an MCP server (stdio, no dependencies) that offers Claude Code the tools of the
+// SuperSuit case open in your browser. Each call goes to the SuperSuit server, the open tab runs it with SuperSuit's
 // own tools (the same ones its chat assistant and buttons use), and the result comes back here.
 //
-// Where OpenCase is and how to sign in: OPENCASE_URL and OPENCASE_TOKEN, or ~/.opencase/claude-code.json, which
-// OpenCase writes when you press "Make a link token" (AI settings → Claude Code) on the same computer.
+// Where SuperSuit is and how to sign in: OPENCASE_URL and OPENCASE_TOKEN, or ~/.opencase/claude-code.json, which
+// SuperSuit writes when you press "Make a link token" (AI settings → Claude Code) on the same computer.
 "use strict";
 const fs = require("fs");
 const os = require("os");
@@ -23,11 +23,11 @@ function settings() {
   };
 }
 
-const HOW = "Open OpenCase in your browser, open Settings → Claude Code in the top bar, press \"Make a link token\" and tick \"Connect Claude Code\".";
+const HOW = "Open SuperSuit in your browser, open Settings → Claude Code in the top bar, press \"Make a link token\" and tick \"Connect Claude Code\".";
 
 async function api(method, route, body) {
   const { url, token } = settings();
-  if (!token) return { error: `No OpenCase link token yet. ${HOW}` };
+  if (!token) return { error: `No SuperSuit link token yet. ${HOW}` };
   let res;
   try {
     res = await fetch(`${url}${route}`, {
@@ -36,16 +36,16 @@ async function api(method, route, body) {
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (err) {
-    return { error: `Can't reach OpenCase at ${url} (${err.cause && err.cause.code || err.message}). Is it running? Set OPENCASE_URL if it's somewhere else.` };
+    return { error: `Can't reach SuperSuit at ${url} (${err.cause && err.cause.code || err.message}). Is it running? Set OPENCASE_URL if it's somewhere else.` };
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) return { error: data.error || `OpenCase answered ${res.status}.` };
+  if (!res.ok) return { error: data.error || `SuperSuit answered ${res.status}.` };
   return data;
 }
 
 const statusTool = {
   name: STATUS_TOOL,
-  description: "Is OpenCase connected, which case is open, and can Claude Code change it or only read it? Call this first, and whenever an OpenCase tool says it isn't connected.",
+  description: "Is SuperSuit connected, which case is open, and can Claude Code change it or only read it? Call this first, and whenever a SuperSuit tool says it isn't connected.",
   inputSchema: { type: "object", properties: {} }
 };
 
@@ -74,8 +74,8 @@ async function callTool(name, args) {
     const s = await api("GET", "/api/bridge/status");
     if (s.error) return { content: [{ type: "text", text: s.error }], isError: true };
     const text = s.connected
-      ? `Connected to OpenCase. Open case: ${s.caseTitle || "(untitled)"}. ${s.tools} tools. Claude Code can ${s.allowEdits ? "read and change the case (each change is saved in OpenCase's History, so the person can undo it)" : "only read the case (the person can allow changes in OpenCase)"}.`
-      : `OpenCase is running but no tab is connected. ${HOW}`;
+      ? `Connected to SuperSuit. Open case: ${s.caseTitle || "(untitled)"}. ${s.tools} tools. Claude Code can ${s.allowEdits ? "read and change the case (each change is saved in SuperSuit's History, so the person can undo it)" : "only read the case (the person can allow changes in SuperSuit)"}.`
+      : `SuperSuit is running but no tab is connected. ${HOW}`;
     return { content: [{ type: "text", text }] };
   }
   const data = await api("POST", "/api/bridge/call", { name, arguments: args || {} });
@@ -122,13 +122,13 @@ const RESOURCE_TEMPLATES = [{
   uriTemplate: `${DOC_URI}{document}/page/{page}`,
   name: "document-page",
   title: "One page of a case document",
-  description: "One page of a document in the case open in OpenCase, e.g. opencase://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
+  description: "One page of a document in the case open in SuperSuit, e.g. opencase://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
   mimeType: "text/plain"
 }];
 
 async function readResource(uri) {
   const want = parseDocUri(uri);
-  if (!want) throw new Error(`Not an OpenCase document: ${uri}`);
+  if (!want) throw new Error(`Not a SuperSuit document: ${uri}`);
   let pages = want.page ? [want.page] : null;
   if (!pages) {
     const { result, error } = await bridgeCall("list_documents", {});
@@ -149,7 +149,7 @@ const send = msg => process.stdout.write(`${JSON.stringify(msg)}\n`);
 const reply = (id, result) => ({ jsonrpc: "2.0", id, result });
 const fail = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
 
-const INSTRUCTIONS = "These tools work on the case open in OpenCase, a litigation workspace, through the person's browser tab. Start with opencase_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into OpenCase's History. Describe what the documents and rules say; don't present it as legal advice.";
+const INSTRUCTIONS = "These tools work on the case open in SuperSuit, a litigation workspace, through the person's browser tab. Start with opencase_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
 
 /** One JSON-RPC message in, the reply out (null for a notification) */
 async function handle(msg) {

@@ -35,7 +35,7 @@
   };
   const PROTECTIVE = /protective\s+order/i;
 
-  // The rules a step mentions, by court. Only rules OpenCase's law library already cites; the response time is a
+  // The rules a step mentions, by court. Only rules SuperSuit's law library already cites; the response time is a
   // reminder to check, not a computed deadline, except where the court's own rule is in the deadline engine.
   function rulesFor(caseData) {
     const j = jurisdictionId(caseData);

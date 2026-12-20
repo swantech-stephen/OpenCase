@@ -3,7 +3,7 @@
 // person sets how many years they keep it. This shows how many records are older than that, the oldest date, and a
 // log of what they cleared (shredded, archived or moved) and when. A hold stops it: while a lawsuit, claim or dispute
 // is open or expected, nothing is listed as ready to clear, because getting rid of records then can be held against you.
-// It never deletes anything in OpenCase and never says how long the law requires: the person sets every period.
+// It never deletes anything in SuperSuit and never says how long the law requires: the person sets every period.
 // Pure logic: shared with Node tests.
 //   caseData.keepPlan = { years: { money: 7, ... }, hold: bool, holdNote, cleared: [{ id, kind, through, on, how, note }] }
 (function (root, factory) {

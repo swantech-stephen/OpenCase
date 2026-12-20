@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>OpenCase: set up the AI</title>
+<title>SuperSuit: set up the AI</title>
 <style>
   body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 28px 32px; color: #1f2937; background: #f9fafb; }
   h1 { font-size: 22px; margin: 0 0 6px; }
@@ -20,10 +20,10 @@
 </head>
 <body>
   <h1>Set up the AI</h1>
-  <p>OpenCase's AI runs on this computer, so nothing about your case leaves it. Pick a model to download once, or use one you already have.</p>
+  <p>SuperSuit's AI runs on this computer, so nothing about your case leaves it. Pick a model to download once, or use one you already have.</p>
   <div id="models"></div>
   <div class="choice"><div><strong>A model file I already have</strong><span>Any GGUF chat model (.gguf).</span></div><button id="choose">Choose file…</button></div>
-  <div class="choice"><div><strong>I use LM Studio or another server</strong><span>Start it before OpenCase; set its address in AI settings. You can also skip the AI for now.</span></div><button id="external">Continue without downloading</button></div>
+  <div class="choice"><div><strong>I use LM Studio or another server</strong><span>Start it before SuperSuit; set its address in AI settings. You can also skip the AI for now.</span></div><button id="external">Continue without downloading</button></div>
   <progress id="bar" max="1" value="0" hidden></progress>
   <p id="status" role="status"></p>
 <script>
@@ -38,7 +38,7 @@
   });
   async function run(promise) {
     busy(true);
-    try { await promise; status.textContent = "Starting OpenCase…"; }
+    try { await promise; status.textContent = "Starting SuperSuit…"; }
     catch (err) { status.textContent = err.message || String(err); busy(false); }
   }
   window.desktop.info().then(info => {

@@ -28,7 +28,7 @@ test("a captured web page: custody log, checksum check, report and certification
   await dlg.getByRole("button", { name: "Draft declaration" }).click();
   await expect.poll(() => page.evaluate(() => caseData.drafts[0]?.title)).toBe("Certification of Electronic Records (Exhibit 1)");
   const decl = await page.evaluate(() => caseData.drafts[0].html);
-  expect(decl).toContain("captured by the OpenCase server");
+  expect(decl).toContain("captured by the SuperSuit server");
   expect(decl).toContain("902(13) and 902(14)");
   expect(decl).toContain("matched the value recorded");
   expect(decl).toContain("28 U.S.C. § 1746");

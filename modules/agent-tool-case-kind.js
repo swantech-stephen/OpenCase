@@ -1,4 +1,4 @@
-// Agent tool: case_kind (#790). Lists the kinds of case OpenCase has a dedicated tool for, guesses which fits,
+// Agent tool: case_kind (#790). Lists the kinds of case SuperSuit has a dedicated tool for, guesses which fits,
 // or sets the case's kind, the same choice as Guided start's "What is your case about?".
 AgentTools.register({
   name: "case_kind",

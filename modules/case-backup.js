@@ -62,8 +62,8 @@
 
   /** Throws unless `m` is a manifest this version can restore. */
   function check(m) {
-    if (!m || m.format !== FORMAT) throw new Error("That zip isn't an OpenCase backup (no manifest.json).");
-    if (!(m.version >= 1) || m.version > VERSION) throw new Error(`This backup is from a newer OpenCase (format ${m.version}). Update OpenCase to restore it.`);
+    if (!m || m.format !== FORMAT) throw new Error("That zip isn't a SuperSuit backup (no manifest.json).");
+    if (!(m.version >= 1) || m.version > VERSION) throw new Error(`This backup is from a newer SuperSuit (format ${m.version}). Update SuperSuit to restore it.`);
     return m;
   }
 

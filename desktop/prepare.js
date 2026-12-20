@@ -1,4 +1,4 @@
-// Copies the OpenCase app (server, pages, modules, styles) into desktop/app, where main.js runs it and
+// Copies the SuperSuit app (server, pages, modules, styles) into desktop/app, where main.js runs it and
 // electron-builder packs it. Data is never copied: the desktop app keeps it in the user's app-data folder.
 const fs = require("fs");
 const path = require("path");

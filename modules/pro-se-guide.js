@@ -95,7 +95,7 @@
     actionsTitle: "Things in your case that need doing, with the soonest deadline first.",
     clerkCalendarTitle: "Hearings, deadlines and court dates from the court's notices and the docket.",
     clerkDocsTitle: "Papers the court has accepted for filing in this case.",
-    documentsTitle: "Court papers you've drafted in OpenCase. Open one to edit, check citations, print or prepare it for filing.",
+    documentsTitle: "Court papers you've drafted in SuperSuit. Open one to edit, check citations, print or prepare it for filing.",
     caseDetailsTitle: "The court, the case number and the parties. These fill in the caption on everything you draft.",
     chronologyTitle: "What happened, in date order. Tie each fact to an exhibit by typing #. The status shows whether the other side admitted or denied it.",
     claimTitle: "Each count is one legal claim, with the elements you have to prove for it.",
@@ -178,7 +178,7 @@
     let gaps = [];
     try { gaps = theirProduction().deficiencies(c, { today: now }); } catch {}
     if (gaps.length) {
-      steps.push({ id: "their-gaps", title: `They haven't fully answered ${gaps.length} of your requests for production`, detail: "First write to them and ask (meet and confer). If they still don't answer, you can file a motion to compel. OpenCase drafts the letter and keeps a record of it.", action: { label: "Draft the letter", fn: "generateGoodFaithLetter" } });
+      steps.push({ id: "their-gaps", title: `They haven't fully answered ${gaps.length} of your requests for production`, detail: "First write to them and ask (meet and confer). If they still don't answer, you can file a motion to compel. SuperSuit drafts the letter and keeps a record of it.", action: { label: "Draft the letter", fn: "generateGoodFaithLetter" } });
     } else {
       let theirOverdue = 0;
       try {
@@ -250,7 +250,7 @@
     if (tracker && typeof tracker.deficient === "function") {
       let bad = [];
       try { bad = tracker.deficient(c, { today, readOnly: true }); } catch {}
-      if (bad.length && !gaps.length) steps.push({ id: "deficient", title: `${bad.length} of their discovery answers ${bad.length === 1 ? "is" : "are"} incomplete or evasive`, detail: "Write to them listing what's missing. If they still don't fix it, OpenCase drafts a motion to compel with each request and answer quoted.", action: { label: "Discovery deficiencies", fn: "openDeficiencies" } });
+      if (bad.length && !gaps.length) steps.push({ id: "deficient", title: `${bad.length} of their discovery answers ${bad.length === 1 ? "is" : "are"} incomplete or evasive`, detail: "Write to them listing what's missing. If they still don't fix it, SuperSuit drafts a motion to compel with each request and answer quoted.", action: { label: "Discovery deficiencies", fn: "openDeficiencies" } });
     }
 
     // Interpreter or accessibility requests still to send for a hearing coming up (#492); on the Spanish screen,
@@ -262,7 +262,7 @@
         const r = pending[0];
         steps.push({ id: "court-access", urgent: !!r.date, due: r.date, title: `Send the ${access.kindOf(r.kind).label.toLowerCase()} request${r.date ? ` before ${fmt(r.date)}` : ""}`, detail: `For ${r.who}. Courts need time to arrange it, so send it to the court's ADA or interpreter coordinator now${pending.length > 1 ? `, with the ${pending.length - 1} other request${pending.length === 2 ? "" : "s"}` : ""}.`, action: { label: "Interpreter and access", fn: "openCourtAccess" } });
       } else if (opts.lang === "es" && !access.list(c).some(r => r.kind === "interpreter")) {
-        steps.push({ id: "court-access-es", title: "Need an interpreter in court?", detail: "Many courts provide a Spanish interpreter for parties and witnesses when asked ahead of time. OpenCase drafts the request.", action: { label: "Interpreter and access", fn: "openCourtAccess" } });
+        steps.push({ id: "court-access-es", title: "Need an interpreter in court?", detail: "Many courts provide a Spanish interpreter for parties and witnesses when asked ahead of time. SuperSuit drafts the request.", action: { label: "Interpreter and access", fn: "openCourtAccess" } });
       }
     }
 
@@ -285,7 +285,7 @@
 
     const st = stage(c, { now });
     if (st.id === "discovery" && !DISCOVERY_LISTS.some(k => { try { return partySide().filterBySide(c[k] || [], "ours", c.partyRole).length; } catch { return false; } })) {
-      steps.push({ id: "ask", title: "Ask the other side for information", detail: "You can send written questions (interrogatories), ask for documents, and ask them to admit facts. OpenCase drafts each from your case.", action: { label: "Draft interrogatories", fn: "generateInterrogatories" } });
+      steps.push({ id: "ask", title: "Ask the other side for information", detail: "You can send written questions (interrogatories), ask for documents, and ask them to admit facts. SuperSuit drafts each from your case.", action: { label: "Draft interrogatories", fn: "generateInterrogatories" } });
     }
     if (st.id === "trial" && !(c.trialExhibits || []).length) steps.push({ id: "trial-exhibits", title: "Pick and number your trial exhibits", detail: "Choose the exhibits you'll show at trial. They get trial numbers (P-1, P-2 …) and an exhibit list to file.", action: { label: "Trial exhibits", fn: "openTrialExhibits" } });
     if (st.id === "trial" && (c.trialExhibits || []).length) steps.push({ id: "present", title: "Practise presenting your evidence", detail: "Use Present to put exhibits on a second screen, zoom in and highlight the important parts.", action: { label: "Present", fn: "openPresenter" } });

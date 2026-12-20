@@ -45,7 +45,7 @@ function mount(app, d) {
 
   // What the calendar app fetches. Unknown, turned-off and no-longer-allowed links all answer the same 404.
   app.get(['/cal/:token.ics', '/cal/:token'], async (req, res) => {
-    const gone = () => res.status(404).type('text').send('This calendar link was turned off. Make a new one in OpenCase.');
+    const gone = () => res.status(404).type('text').send('This calendar link was turned off. Make a new one in SuperSuit.');
     try {
       const token = String(req.params.token || '').replace(/\.ics$/, '');
       if (!validToken(token)) return gone();

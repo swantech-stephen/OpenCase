@@ -13,7 +13,7 @@ window.openWebCapture = async function openWebCapture(prefill = "") {
     <label class="web-capture-archive"><input type="checkbox" checked> Also ask the Internet Archive to save a copy (an independent record)</label>
     <details class="web-capture-bookmarklet"><summary>Capture from your browser with one click</summary>
       <p class="muted">Drag this link to your bookmarks bar. On any public page, click it to open this dialog with that page's address. Pages that need you to sign in can't be fetched by the server: save those as a PDF from your browser and upload it.</p>
-      <a class="btn" href="${esc(WebCapture.bookmarklet(location.origin))}" onclick="event.preventDefault(); notify('Drag this link to your bookmarks bar.', 'info')">Capture in OpenCase</a>
+      <a class="btn" href="${esc(WebCapture.bookmarklet(location.origin))}" onclick="event.preventDefault(); notify('Drag this link to your bookmarks bar.', 'info')">Capture in SuperSuit</a>
     </details>`;
   const input = box.querySelector(".web-capture-url input");
   setTimeout(() => input.focus(), 50);
@@ -58,7 +58,7 @@ window.captureWebPage = async function captureWebPage(url, { archive = false } =
   return ex;
 };
 
-/** The bookmarklet opens OpenCase at #capture=<address>: once the case has loaded, open the dialog with it */
+/** The bookmarklet opens SuperSuit at #capture=<address>: once the case has loaded, open the dialog with it */
 window.openWebCaptureFromHash = function openWebCaptureFromHash() {
   const m = location.hash.match(/^#capture=(.+)$/);
   if (!m) return;

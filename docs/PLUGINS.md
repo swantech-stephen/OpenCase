@@ -26,7 +26,7 @@ A plugin is a folder in `plugins/` (or the folder in `OPENCASE_PLUGINS_DIR`) nam
 
 ## What a script can use
 
-Scripts run in the page after OpenCase has loaded, with the same globals as its own modules (`caseData`, `CaseDocs`, `People`, `saveCaseState()` and the rest). Add things through `OpenCasePlugins`, so OpenCase knows which plugin added them:
+Scripts run in the page after SuperSuit has loaded, with the same globals as its own modules (`caseData`, `CaseDocs`, `People`, `saveCaseState()` and the rest). Add things through `OpenCasePlugins`, so SuperSuit knows which plugin added them:
 
 - `OpenCasePlugins.registerTool(def)`: an agent tool, with the same definition as `AgentTools.register` (see AGENTS.md). An edit tool calls `ctx.claimEdit()` before changing the case, so the chat's limit on changes and **Undo the agent's changes** cover it.
 - `OpenCasePlugins.addJurisdiction({ id, name, base, rules })`: `base` copies a built-in jurisdiction's courts and rules, so give only what differs. Rule values you give count as unchecked unless you mark them `"checked": true` with a `source`.

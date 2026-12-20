@@ -1,6 +1,6 @@
-// Web push, sent by OpenCase itself (issue #1169). Server-only CommonJS, used by companion-server.js.
+// Web push, sent by SuperSuit itself (issue #1169). Server-only CommonJS, used by companion-server.js.
 //
-// No account with any service: OpenCase makes its own key pair (VAPID, RFC 8292) once and keeps it in app_settings.
+// No account with any service: SuperSuit makes its own key pair (VAPID, RFC 8292) once and keeps it in app_settings.
 // A phone that turns reminders on gives a subscription (an address at its maker's push service and two keys); a
 // reminder is encrypted for that phone alone (RFC 8291, aes128gcm per RFC 8188) and posted there, and the push
 // service hands it to the phone. The push service sees only that a message went to that phone, not what it says.

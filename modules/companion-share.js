@@ -1,7 +1,7 @@
-// Share to OpenCase, a companion app (issue #1136), served at /companion/companion-share.js for companion.html.
+// Share to SuperSuit, a companion app (issue #1136), served at /companion/companion-share.js for companion.html.
 // Once it's on the home screen it shows in the phone's Share sheet (Android): a screenshot, photo, PDF, link or
 // some text shared from Messages, Mail, a browser or social media lands here, kept on the phone (companion-sw.js
-// stores it, even with no signal). This page asks only for a note, then sends it to OpenCase's inbox. On an iPhone
+// stores it, even with no signal). This page asks only for a note, then sends it to SuperSuit's inbox. On an iPhone
 // (no share sheet for web apps) the same page takes picked files and pasted links or text.
 // Not imported in modules/index.js.
 (function () {
@@ -17,10 +17,10 @@
     <label class="sc-field">Link (optional) <input type="url" id="shUrl" inputmode="url" placeholder="https://…"></label>
     <label class="sc-field">Text or what it shows (optional) <textarea id="shText" rows="3" placeholder="Paste a message, or say what this is"></textarea></label>
     <label class="sc-field">Note (optional) <input type="text" id="shNote" maxlength="200" placeholder="Why it matters, who sent it"></label>
-    <button type="button" id="shSave" class="phone-upload-button phone-upload-primary sc-save" disabled>Send to OpenCase</button>
+    <button type="button" id="shSave" class="phone-upload-button phone-upload-primary sc-save" disabled>Send to SuperSuit</button>
     <p class="phone-upload-note">${isIos
       ? "On an iPhone: take a screenshot or save the file, then use Pick files here. For a link or a message, copy it and paste it above."
-      : "Add this app to your home screen, then use Share in any app and pick “Share to OpenCase”."}</p>`;
+      : "Add this app to your home screen, then use Share in any app and pick “Share to SuperSuit”."}</p>`;
   const $ = id => document.getElementById(id);
   const dbName = `opencase-share-${Companion.token}`;
   let files = [];      // { name, type, blob, url }
@@ -108,7 +108,7 @@
     }
     $("shUrl").value = links[0] || "";
     $("shText").value = [...texts, ...links.slice(1)].join("\n");
-    $("shGot").textContent = "Shared with OpenCase. Add a note if you like, then send.";
+    $("shGot").textContent = "Shared with SuperSuit. Add a note if you like, then send.";
     $("shGot").hidden = false;
     draw();
     $("shNote").focus();

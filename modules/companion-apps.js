@@ -1,4 +1,4 @@
-// Companion apps (issue #1134): small phone apps OpenCase hands out by QR code. Each installs from this computer,
+// Companion apps (issue #1134): small phone apps SuperSuit hands out by QR code. Each installs from this computer,
 // works with no signal (what's saved waits on the phone) and sends into a review inbox here; nothing reaches the
 // case until the person accepts it. This is the shared part: the list of apps, the checks on what a phone sends,
 // and the page, manifest and offline files for each app. The server side is companion-server.js, the phone side
@@ -15,7 +15,7 @@
       kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages", "readAs"]
     },
     {
-      id: "share", name: "Share to OpenCase", icon: "⇪", share: true,
+      id: "share", name: "Share to SuperSuit", icon: "⇪", share: true,
       blurb: "Send screenshots, photos, PDFs, links and text from any app with the phone's Share button.",
       kinds: ["share"], maxFiles: 20, meta: ["url", "from"],
       types: /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf|video\/(mp4|quicktime|webm|3gpp)|audio\/(mpeg|mp4|aac|x-m4a|wav|x-wav|ogg|webm|amr)|text\/plain)$/
@@ -83,7 +83,7 @@
     },
     {
       // Repairs (#1180): a renter's problems, when each was reported and each follow-up; one entry at a time. Its
-      // settings are the case's open problems, so the phone can report or follow up on one typed in OpenCase
+      // settings are the case's open problems, so the phone can report or follow up on one typed in SuperSuit
       id: "repairs", name: "Repairs", icon: "⚒", config: true,
       blurb: "A problem in your rental (heat, leak, mold, pests, a lock) with photos; when and how you reported it; and each visit after: still broken, partly fixed or fixed. It goes to Tenant repairs.",
       kinds: ["repair"], maxFiles: 6, meta: ["entry", "key", "room", "what", "severity", "startedOn", "on", "how", "result"],
@@ -120,7 +120,7 @@
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
     },
     {
-      // Read-only (#1168): the case's who, where and when, sent from OpenCase as its settings. Sends nothing; never a
+      // Read-only (#1168): the case's who, where and when, sent from SuperSuit as its settings. Sends nothing; never a
       // helper's link, since a helper can't see the case
       id: "card", name: "Case card", icon: "☰", config: true, noHelper: true, configBytes: 120000,
       blurb: "The case number, court, judge, each side's lawyer with tap-to-call, the next dates and who's who, kept on your phone for no signal.",
@@ -151,7 +151,7 @@
 
   /**
    * The declaration a witness reads and signs on the phone, as plain text: the same text is fingerprinted there and
-   * checked in OpenCase. cfg is the link's settings; answers are { q, a }; one numbered paragraph per answer, as
+   * checked in SuperSuit. cfg is the link's settings; answers are { q, a }; one numbered paragraph per answer, as
    * written. signer is the name they type; signedOn an ISO day; place "City, State".
    */
   function witnessDeclaration(cfg, answers, { signer = "", signedOn = "", place = "" } = {}) {
@@ -384,7 +384,7 @@
   /** Whether this app may send a file of this type: { ok } or { error } */
   function checkFile(appId, type, size) {
     const app = find(appId);
-    if (!app) return { error: "This app isn't part of OpenCase." };
+    if (!app) return { error: "This app isn't part of SuperSuit." };
     const t = String(type || "").split(";")[0].trim().toLowerCase();
     if (!app.types.test(t)) return { error: `${app.name} can't send this kind of file.` };
     if (!size) return { error: "The file was empty." };
@@ -398,7 +398,7 @@
    */
   function cleanItem(appId, body) {
     const app = find(appId);
-    if (!app) return { error: "This app isn't part of OpenCase." };
+    if (!app) return { error: "This app isn't part of SuperSuit." };
     const b = body && typeof body === "object" ? body : {};
     const kind = String(b.kind || app.kinds[0]);
     if (!app.kinds.includes(kind)) return { error: `${app.name} can't send that.` };
@@ -419,7 +419,7 @@
   }
 
   /**
-   * The settings a phone's copy of an app keeps (set in OpenCase, read by the phone): for Quick log, its buttons.
+   * The settings a phone's copy of an app keeps (set in SuperSuit, read by the phone): for Quick log, its buttons.
    * Returns a clean copy; anything else is dropped.
    */
   function cleanConfig(appId, cfg) {
@@ -579,7 +579,7 @@
     const app = find(appId);
     const start = scope(appId, token);
     return {
-      name: `${app.name} (OpenCase)`, short_name: app.name, start_url: start, scope: start, display: "standalone",
+      name: `${app.name} (SuperSuit)`, short_name: app.name, start_url: start, scope: start, display: "standalone",
       background_color: "#f4f3ef", theme_color: "#1f3a5f",
       icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
         { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }],
@@ -612,7 +612,7 @@
   // A phone's "Phone apps" home: one QR code, one icon, a menu of the apps the person turned on. Each app on it is an
   // ordinary link of its own (made and turned off with the home), so each keeps its own queue and works offline.
   // A helper's or a witness's link is never on a home.
-  const HUB = { id: "hub", name: "Phone apps", icon: "▦", blurb: "Your OpenCase apps in one place. Tap one to open it; each works with no signal and sends when it can." };
+  const HUB = { id: "hub", name: "Phone apps", icon: "▦", blurb: "Your SuperSuit apps in one place. Tap one to open it; each works with no signal and sends when it can." };
   /** The apps a home can hold */
   const hubApps = () => APPS.filter(a => !a.perLink).map(a => a.id);
   /** A home's settings: { apps: [{ app, token, name, icon }] }, in the shelf's order, one link per app */
@@ -627,7 +627,7 @@
   function hubManifest(token) {
     const start = scope("hub", token);
     return {
-      name: "Phone apps (OpenCase)", short_name: "OpenCase", start_url: start, scope: "/a/", display: "standalone",
+      name: "Phone apps (SuperSuit)", short_name: "SuperSuit", start_url: start, scope: "/a/", display: "standalone",
       background_color: "#f4f3ef", theme_color: "#1f3a5f",
       icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
         { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]

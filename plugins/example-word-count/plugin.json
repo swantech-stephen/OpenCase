@@ -2,7 +2,7 @@
   "id": "example-word-count",
   "name": "Word count (example plugin)",
   "version": "1.0.0",
-  "author": "OpenCase",
+  "author": "SuperSuit",
   "description": "An example of how plugins work: an agent tool that counts the words on a document's pages, and a short cover letter template. Copy this folder to start your own plugin.",
   "scripts": ["word-count.js"],
   "adds": { "tools": ["count_words"], "templates": ["example-cover-letter"] },

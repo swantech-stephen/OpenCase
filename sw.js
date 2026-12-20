@@ -1,4 +1,4 @@
-// OpenCase service worker (issue #350): lets the installed app open without a connection. The app's own files are
+// SuperSuit service worker (issue #350): lets the installed app open without a connection. The app's own files are
 // fetched fresh when online and kept for offline (network first); the versioned libraries from the CDN are kept
 // once fetched (cache first). The case itself lives in the browser's storage already, and nothing under /api is
 // ever cached. No push service is used.

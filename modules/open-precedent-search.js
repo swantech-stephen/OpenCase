@@ -72,7 +72,7 @@ window.openPrecedentSearch = function openPrecedentSearch() {
     } catch (err) {
       lastResults = [];
       renderResults();
-      status.textContent = err.message === "Failed to fetch" ? "Couldn't reach the OpenCase server." : err.message;
+      status.textContent = err.message === "Failed to fetch" ? "Couldn't reach the SuperSuit server." : err.message;
     } finally {
       $("precedentGo").disabled = false;
     }

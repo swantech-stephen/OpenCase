@@ -24,7 +24,7 @@ test("Calendar on my phone: a live link with the case's dates", async ({ page })
   expect(res.status()).toBe(200);
   const ics = await res.text();
   expect(ics).toContain("SUMMARY:Motion hearing");
-  expect(ics).toContain("X-WR-CALNAME:OpenCase: Pat Doe v. Acme LLC");
+  expect(ics).toContain("X-WR-CALNAME:SuperSuit: Pat Doe v. Acme LLC");
   await dlg.getByRole("button", { name: "Close" }).click();
 
   const out = await page.evaluate(async () => {

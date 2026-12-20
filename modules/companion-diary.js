@@ -1,6 +1,6 @@
 // Recovery diary, a companion app (#1161), served at /companion/companion-diary.js for companion.html. Once a day the
 // person taps how bad the pain was (0 to 10), how long they slept, whether they missed work or school, and writes what
-// they couldn't do or needed help with and any care (appointments, medicine), with a photo if they like. In OpenCase,
+// they couldn't do or needed help with and any care (appointments, medicine), with a photo if they like. In SuperSuit,
 // accepting it adds the day to the recovery diary. It records what the person reports, nothing more.
 // Not imported in modules/index.js.
 (function () {
@@ -19,7 +19,7 @@
     <label class="phone-upload-button">Photo (a bruise, a brace, a pill bottle)<input type="file" id="rdPhoto" accept="image/*" capture="environment" hidden></label>
     <p id="rdCount" class="phone-upload-note" hidden></p>
     <p id="rdError" class="phone-upload-note" role="alert" hidden></p>
-    <button type="button" id="rdSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>`;
+    <button type="button" id="rdSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>`;
   const $ = id => document.getElementById(id);
   let files = [];
   const say = msg => { $("rdError").textContent = msg; $("rdError").hidden = !msg; };

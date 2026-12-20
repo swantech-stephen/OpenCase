@@ -1,5 +1,5 @@
 // Repairs (#1180): a problem, its report and a visit logged on the phone go to Tenant repairs, with days open; a
-// problem typed in OpenCase reaches the phone through the app's settings.
+// problem typed in SuperSuit reaches the phone through the app's settings.
 const { test, expect, openApp } = require("./helpers");
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");

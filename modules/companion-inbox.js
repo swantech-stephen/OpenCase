@@ -32,7 +32,7 @@ window.companionScanPdf = async function companionScanPdf(files, title) {
   const { PDFDocument } = await loadPdfLib();
   const pdf = await PDFDocument.create();
   pdf.setTitle(title || "Scan");
-  pdf.setCreator("OpenCase Scanner");
+  pdf.setCreator("SuperSuit Scanner");
   for (const file of files) {
     let url = await ciDataUrl(file);
     try { const out = await cleanPageImage(url); if (out && out.imageBase64) url = out.imageBase64; } catch { /* keep the photo as it came */ }
@@ -440,7 +440,7 @@ window.companionStatement = async function companionStatement(item, fileRows) {
     const matches = CompanionApps.sha256Hex(new TextEncoder().encode(text)) === m.sha256;
     s.paragraphs = used.map(q => ({ text: q.a.replace(/\s*\n\s*/g, " "), facts: q.facts.slice(), exhibits: q.exhibits.slice() }));
     const signature = await new Promise(resolve => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => resolve(""); ciFile(sig).then(f => r.readAsDataURL(f)); });
-    const stamp = `\n\n---\nSigned on a phone through an OpenCase witness link by ${m.signer || person.name} on ${m.signedOn || "?"} at ${m.place || "?"}.\nSHA-256 of the text above as signed: ${m.sha256 || "(none)"}${matches ? " (matches what arrived)" : " (DOES NOT match what arrived)"}.`;
+    const stamp = `\n\n---\nSigned on a phone through a SuperSuit witness link by ${m.signer || person.name} on ${m.signedOn || "?"} at ${m.place || "?"}.\nSHA-256 of the text above as signed: ${m.sha256 || "(none)"}${matches ? " (matches what arrived)" : " (DOES NOT match what arrived)"}.`;
     const pre = new Set(CaseDocs.exhibits(caseData));
     await handleFiles([new File([text + stamp], `Declaration of ${ciSafeName(person.name) || "witness"}, signed ${m.signedOn || ""}.txt`, { type: "text/plain" })], "exhibits");
     const ex = CaseDocs.exhibits(caseData).find(x => !pre.has(x));
@@ -486,7 +486,7 @@ window.setQuickLogButtons = async function setQuickLogButtons(labels) {
   try {
     const res = await fetch("/api/companion/config/quicklog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ buttons }) });
     if (!res.ok) return { error: (await res.json().catch(() => ({}))).error || `HTTP ${res.status}` };
-  } catch { return { error: "Saved here, but OpenCase couldn't reach the phones' settings. Try again." }; }
+  } catch { return { error: "Saved here, but SuperSuit couldn't reach the phones' settings. Try again." }; }
   return { buttons };
 };
 

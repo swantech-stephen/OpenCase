@@ -46,7 +46,7 @@ test("make a link, the calendar fetches the case's dates, a new link ends the ol
     assert.match(ics, /BEGIN:VCALENDAR/);
     assert.match(ics, /SUMMARY:Motion hearing/);
     assert.match(ics, /DTSTART:20270304T093000/);
-    assert.match(ics, /X-WR-CALNAME:OpenCase: Pat Doe v. Acme LLC/);
+    assert.match(ics, /X-WR-CALNAME:SuperSuit: Pat Doe v. Acme LLC/);
     assert.ok((await fetch(s.base + path.replace(/\.ics$/, ""))).ok, "works without .ics too");
     await new Promise(r => setTimeout(r, 20));
     assert.ok((await j("/api/calendar/feed")).body.lastUsed, "the fetch is recorded");

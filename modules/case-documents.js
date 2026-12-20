@@ -310,7 +310,7 @@
     return data;
   }
 
-  /** True for anything that looks like a saved OpenCase case, in either shape. */
+  /** True for anything that looks like a saved SuperSuit case, in either shape. */
   function looksLikeCase(data) {
     return isObj(data) && (Array.isArray(data.documents) || Array.isArray(data.exhibits));
   }

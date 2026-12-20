@@ -1,5 +1,5 @@
 // Receipts, a companion app, served at /companion/companion-receipts.js for companion.html. When the person pays for
-// something (or is paid), they snap the receipt or bill and type the amount; in OpenCase, accepting it adds the photo
+// something (or is paid), they snap the receipt or bill and type the amount; in SuperSuit, accepting it adds the photo
 // as evidence and a line in Payments cited to it, sorted into an expense category for the year's totals. Waits on
 // the phone with no signal like the other apps. Not imported in modules/index.js.
 (function () {
@@ -19,7 +19,7 @@
     <label class="sc-field">What for (optional) <input type="text" id="rcWhat" maxlength="200" placeholder="Fence posts, vet visit, filing fee"></label>
     <label class="sc-field">The day <input type="date" id="rcOn"></label>
     <p id="rcError" class="phone-upload-note" role="alert" hidden></p>
-    <button type="button" id="rcSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>
+    <button type="button" id="rcSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>
     <p class="phone-upload-note">Keep the paper receipt too, until you no longer need it.</p>`;
   const $ = id => document.getElementById(id);
   let files = [];
@@ -42,7 +42,7 @@
 
   $("rcSave").addEventListener("click", async () => {
     const amount = $("rcAmount").value.trim();
-    // With a photo the amount can be left for OpenCase to read off it
+    // With a photo the amount can be left for SuperSuit to read off it
     if (!CompanionApps.receiptCents(amount) && !(files.length && !amount)) { say(files.length ? "That isn't an amount. Type it like 42.10, or leave it empty to read it off the photo." : "Type the amount, like 42.10, or add a photo of the receipt."); $("rcAmount").focus(); return; }
     say("");
     const meta = { direction: dir(), amount, on: $("rcOn").value, vendor: $("rcVendor").value.trim() };

@@ -1,4 +1,4 @@
-# Running and developing OpenCase
+# Running and developing SuperSuit
 
 Setup, configuration, the MCP server, tests and the code layout. For what the app does, see the [guide](GUIDE.md).
 
@@ -38,9 +38,9 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `CASE_VERSION_DAYS` | `30` | Also keep the last save of each day for this many days. |
 | `CASE_ENCRYPTION` | off | `1` encrypts saved cases and their earlier versions on the server (AES-256-GCM, with a key derived from `AI_KEY_SECRET` or `data/ai-key.secret`). Turning it on encrypts the cases already saved; keep that secret backed up, since cases can't be read without it. |
 | `SMTP_URL` | none | SMTP server for deadline reminder emails, e.g. `smtps://user:pass@smtp.example.com:465`. Without it, File → Email reminders sends nothing. |
-| `SMTP_FROM` | `OpenCase <no-reply@localhost>` | The From address on reminder emails. |
+| `SMTP_FROM` | `SuperSuit <no-reply@localhost>` | The From address on reminder emails. |
 | `REMINDER_HOUR` | `7` | Hour of the day (server time, 0–23) after which each day's reminder emails go out. |
-| `PUBLIC_URL` | none | The address people open OpenCase at; reminder emails link to it. |
+| `PUBLIC_URL` | none | The address people open SuperSuit at; reminder emails link to it. |
 | `VAPID_SUBJECT` | `PUBLIC_URL` if https, else a placeholder | The contact (`mailto:` or `https:`) put in phone reminders' push key token; some push services want a real one. |
 | `CAPTURE_CHROMIUM_PATH` | none | Chromium for web captures' screenshot and PDF and for **Prepare for filing**, when Playwright's own browser isn't installed. Without either, captures save the HTML, WARC and record only, and Prepare for filing says to use Print / Save PDF. |
 | `COURTLISTENER_TOKEN` | none | Free CourtListener API token (courtlistener.com, profile, API). Needed for **Check citations**, precedent search and federal case lookups in People → Research. |
@@ -61,7 +61,7 @@ The app finds it at `TRANSCRIBE_URL` (`http://whisper:9000`). `ASR_MODEL` picks 
 
 ### Free Law Project tools
 
-OpenCase can use two services from the [Free Law Project](https://free.law/open-source-tools/), run beside it in Docker:
+SuperSuit can use two services from the [Free Law Project](https://free.law/open-source-tools/), run beside it in Docker:
 
 - **[Doctor](https://github.com/freelawproject/doctor)** runs [X-Ray](https://github.com/freelawproject/x-ray) for **Evidence → Check for bad redactions** (text still in a PDF under a black box), and reads Word 97-2003 (`.doc`), WordPerfect (`.wpd`) and `.rtf` files on upload.
 - **[eyecite](https://github.com/freelawproject/eyecite)**, wrapped in a small web service (`freelaw/citations`), finds the cases and statutes the documents cite for **Evidence → Find legal citations**, each linked to a CourtListener search.
@@ -76,10 +76,10 @@ The app finds them at `DOCTOR_URL` (`http://doctor:5050`) and `CITATIONS_URL` (`
 
 ## Desktop app
 
-`desktop/` packages OpenCase with Electron and a bundled llama.cpp server; see [DESKTOP.md](DESKTOP.md). Its dependencies must include the root `package.json`'s (`node desktop/prepare.js` checks, and so does `test/desktop.test.js`).
+`desktop/` packages SuperSuit with Electron and a bundled llama.cpp server; see [DESKTOP.md](DESKTOP.md). Its dependencies must include the root `package.json`'s (`node desktop/prepare.js` checks, and so does `test/desktop.test.js`).
 ## E-filing providers
 
-E-file (`modules/open-efiling.js`) offers the court's own site (the "guided" provider) everywhere. Courts' electronic filing interfaces, such as Tyler Odyssey's EFM and federal CM/ECF, only accept filings from certified filing service providers, so OpenCase can't file directly. A provider that holds that certification can be added from its own module:
+E-file (`modules/open-efiling.js`) offers the court's own site (the "guided" provider) everywhere. Courts' electronic filing interfaces, such as Tyler Odyssey's EFM and federal CM/ECF, only accept filings from certified filing service providers, so SuperSuit can't file directly. A provider that holds that certification can be added from its own module:
 
 ```js
 Efiling.register({
@@ -93,7 +93,7 @@ Registered providers appear in E-file's second step next to the court's site. Ke
 
 ## MCP server
 
-`mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as OpenCase and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](../mcp/README.md).
+`mcp/server.js` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an outside AI host (Claude Desktop, Cursor or your own agent) read a user's saved case and work on it: review exhibit text, add chronology events, draft pleadings and discovery. It runs on the same machine as SuperSuit and reads `data/users.db`. Setup and the list of tools are in [mcp/README.md](../mcp/README.md).
 
 ## Development
 
@@ -156,7 +156,7 @@ The pictures in the README and the guide are in `docs/screenshots/`. `npm run sc
 
 ### Architecture
 
-OpenCase is an Express server (`server.js`) and a browser front end built from native ES modules: one small, single-purpose file per feature in `./modules`, with styles split the same way in `./styles`. There is no build step.
+SuperSuit is an Express server (`server.js`) and a browser front end built from native ES modules: one small, single-purpose file per feature in `./modules`, with styles split the same way in `./styles`. There is no build step.
 
 If you are a **developer** or an **AI coding agent** (Cursor, Windsurf, Copilot, Claude Code and so on), read [AGENTS.md](../AGENTS.md) before writing code or opening a pull request. The key rules:
 

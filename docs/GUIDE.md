@@ -1,6 +1,6 @@
-# OpenCase guide
+# SuperSuit guide
 
-Everything OpenCase does, in detail. For setup, configuration and contributing, see [DEVELOPMENT.md](DEVELOPMENT.md).
+Everything SuperSuit does, in detail. For setup, configuration and contributing, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 **Contents:** [Features](#features) · [Undo and history](#undo-and-history) · [Using the workspace](#using-the-workspace) · [AI features](#ai-features)
 
@@ -8,7 +8,7 @@ Everything OpenCase does, in detail. For setup, configuration and contributing, 
 
 ### Guided start
 
-A new, empty case shows **Guided start** (also under **Case → Guided start**). It begins with a plain notice: OpenCase is software for organizing your own case, not a law firm or a lawyer, and nothing in it is legal advice. Then it walks through:
+A new, empty case shows **Guided start** (also under **Case → Guided start**). It begins with a plain notice: SuperSuit is software for organizing your own case, not a law firm or a lawyer, and nothing in it is legal advice. Then it walks through:
 
 1. **Your case**: which side you're on and what's on the first page of your papers (the parties, the court's state, the county and the case number). Anything left blank can be filled in later.
 2. **Your papers**: upload the complaint, which is marked as the complaint straight away, and read its numbered paragraphs into facts and its counts into claims (you review it all first). Other papers and evidence can be added too.
@@ -37,7 +37,7 @@ Every fact in the chronology can cite exhibit pages: type `#` to pick one, and t
 - The **clerk calendar** and **clerk accepted documents** keep filing deadlines, court dates and court-stamped filings in one place.
 - Response due dates that land on a weekend or a court holiday move to the next court day, as O.C.G.A. § 1-3-1(d)(3) and Fed. R. Civ. P. 6(a) provide, and the due date says so ("moved from Jul 4, 2026, a Saturday"). Holidays are the U.S. federal holidays; check your court's own closures.
 - **Deadlines** (on the overview tab, and **Case → Deadlines**) lists every due date with the rule behind it and how it was counted: our answer to the complaint (enter the date the complaint was served on you), our responses to their discovery (from the date served under each request), and deadlines on the clerk calendar. Choose how each batch was served: where the court's rule adds days for service by mail (Fed. R. Civ. P. 6(d), O.C.G.A. § 9-11-6(e), Fla. R. Gen. Prac. & Jud. Admin. 2.514(b)), they're added and cited; elsewhere you're told to check. A banner on every tab warns two weeks ahead, then louder at 7, 3 and 1 days and once overdue. In Agent mode, **Check deadlines** lists them and records service from the certificates of service.
-- **Case → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to OpenCase. Importing a newer export updates those entries instead of adding copies.
+- **Case → Export deadlines to a calendar (.ics)** puts every response due date and clerk calendar date in Google Calendar, Outlook or Apple Calendar, with a reminder beforehand and a link back to SuperSuit. Importing a newer export updates those entries instead of adding copies.
 
 ### Every page, full size
 
@@ -52,7 +52,7 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 **Damages** (in the Relief section, or Case → Damages) itemizes the damages: category, item, date, amount and the exhibit page behind each line. **Find amounts in exhibits** proposes lines from the dollar amounts in the exhibits' text, and you keep or drop each one. It shows totals by category and, if you set a rate, simple prejudgment interest from each item's date (or a start date you choose). **Use total in prayer for relief** puts the total in the prayer for relief, the binder includes the schedule, and the agent can propose lines and read the totals when answering interrogatories about damages.
 
 **Payments** (Case → Payments) builds the money trail from your bank statements, invoices and receipts. **Find in exhibits** reads each statement line (date, description, amount), each invoice's and receipt's total, and lists them in date order with the page each came from and a running total paid out. A bank's CSV export can be imported too, tied to the exhibit it is. Flags point out invoices with no matching payment, receipts that match no payment, possible double payments, and months missing from the statements (worth asking for in discovery). Tick the lines that are your damages and **Add to Damages** puts them in the Damages list with their citations.
-**Discovery & court → Docket watch** links the case to its docket: paste a CourtListener docket address (federal courts, and the state courts CourtListener covers) or a court's RSS feed. The first check records what's already on the docket. After that OpenCase checks once a day while the case is open: new filings and orders appear in **Actions required** and on the clerk calendar, and they're listed in the reminder email. A new motion gets a response deadline (30 days in Georgia under Uniform Superior Court Rule 6.2; elsewhere set the days your local rules give), and a "due by" date written in a docket entry always wins. Free RECAP documents can be added to the clerk filings with **Add PDF to clerk filings**. For a court with no feed, paste its docket page instead and Actions required reminds you to look at it each week.
+**Discovery & court → Docket watch** links the case to its docket: paste a CourtListener docket address (federal courts, and the state courts CourtListener covers) or a court's RSS feed. The first check records what's already on the docket. After that SuperSuit checks once a day while the case is open: new filings and orders appear in **Actions required** and on the clerk calendar, and they're listed in the reminder email. A new motion gets a response deadline (30 days in Georgia under Uniform Superior Court Rule 6.2; elsewhere set the days your local rules give), and a "due by" date written in a docket entry always wins. Free RECAP documents can be added to the clerk filings with **Add PDF to clerk filings**. For a court with no feed, paste its docket page instead and Actions required reminds you to look at it each week.
 
 **Case → People** lists the parties, witnesses, counsel, experts and organizations, with contact details, other names they go by and what they know. **Suggest from case details** proposes the parties and counsel from the caption; in Agent mode the agent proposes the people the documents name. Each person shows where they are mentioned (exhibit pages, chronology facts, discovery). Kept people can go on the case board as cards, **Make witness list** drafts a captioned witness list, the agent uses the list to answer "persons with knowledge" interrogatories, and the privilege log marks exhibits that mention someone listed as counsel.
 
@@ -109,7 +109,7 @@ Each element shows where it stands: **Admitted** (an admitted fact proves it), *
 
 #### Suggest connections for one card
 
-Press **⇄** on any card. OpenCase first links the card to whatever its `#[…]` tags cite (a fact citing `#[Exhibit 2, Pg 3]` is connected to Exhibit 2, page 3), and links any card whose tags cite this one. Those are accepted links, since the citation is already in the case.
+Press **⇄** on any card. SuperSuit first links the card to whatever its `#[…]` tags cite (a fact citing `#[Exhibit 2, Pg 3]` is connected to Exhibit 2, page 3), and links any card whose tags cite this one. Those are accepted links, since the citation is already in the case.
 
 Then the AI is asked about **every other card on the board** that isn't connected yet, and must answer for each one: connect or not, which way, what kind of link, which exhibit pages, and why. The cards are split into batches, one subagent per batch, run side by side up to the subagent limits in **AI settings**. A bubble over each card shows the subagent checking it and then its answer; the bubble over your card logs the run and has **■** to stop. The AI's answers come in as dashed suggestions: **✓** accepts one, **✕** rejects it.
 
@@ -121,13 +121,13 @@ An event's place comes from its **Location** (in the event's edit form: coordina
 
 ### Chat and an agent that works on the case
 
-With an AI provider connected, **Chat with OpenCase** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed, answering requests for production and suggesting what proves each claim on the case board, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
+With an AI provider connected, **Chat with SuperSuit** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed, answering requests for production and suggesting what proves each claim on the case board, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
 
 <img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
 
 ### Saved, shared and yours
 
-Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the case as JSON (page images, but not the original files). **File → Download full backup** downloads one `.opencase.zip` with the case and every original file, each with its SHA-256; restore it on any OpenCase server with **Import case file or restore a backup**, which uploads the originals again and re-links them. The short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
+Cases save in your browser as you work and to the server with **Save to cloud**. **Share** makes a read-only link. **Export case file** downloads the case as JSON (page images, but not the original files). **File → Download full backup** downloads one `.opencase.zip` with the case and every original file, each with its SHA-256; restore it on any SuperSuit server with **Import case file or restore a backup**, which uploads the originals again and re-links them. The short hash under the case title changes with every edit, so two copies can be told apart at a glance. Light, dark or system theme.
 
 **Save to cloud** keeps the copy it replaces, and **File → Cloud versions** lists those earlier copies (the last 20 saves, and the last save of each day for 30 days) to load any of them. If the cloud copy was saved from another device or browser since this one last synced, Save to cloud asks before replacing it.
 
@@ -138,7 +138,7 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 The Overview tab's **Next steps** panel reads the case and says what to do now and why, most pressing first: deadlines and requests for admission, discovery to answer or chase, new docket entries, letters due for a follow-up, deficient answers to your discovery, and elements of your claims that nothing proves yet. Each step has the button that does it. **Show all** lists every step, and in the chat **What's next?** asks the agent for the same list.
 ## Explain this
 
-Select any legal text in OpenCase, such as an order on an exhibit page, a rule, their motion or a draft, and press the **Explain** button that appears beside it. You get what the text says in plain words, what it means for your side, what you must do, its legal terms, and the deadline it sets. The AI only reads the deadline's rule out of the text ("within 14 days after service"); OpenCase counts the date, moving it off weekends and court holidays. When the text counts from a date it doesn't state, enter that date. **Add to calendar** puts the deadline on the court calendar with the words that set it. In the chat, the agent's **Explain this** skill does the same. It's general information, not legal advice: check the rule or order itself.
+Select any legal text in SuperSuit, such as an order on an exhibit page, a rule, their motion or a draft, and press the **Explain** button that appears beside it. You get what the text says in plain words, what it means for your side, what you must do, its legal terms, and the deadline it sets. The AI only reads the deadline's rule out of the text ("within 14 days after service"); SuperSuit counts the date, moving it off weekends and court holidays. When the text counts from a date it doesn't state, enter that date. **Add to calendar** puts the deadline on the court calendar with the words that set it. In the chat, the agent's **Explain this** skill does the same. It's general information, not legal advice: check the rule or order itself.
 
 ## Undo and history
 
@@ -170,7 +170,7 @@ The toolbar keeps the everyday work in five menus, each opening as a wide panel 
 
 Every file you add goes into one **Documents** list in the left sidebar and starts as evidence (an exhibit). Each document carries tags:
 
-- **A category tag**: Evidence, Answer (the other side's answer) or Discovery. Every document has exactly one, and it decides how OpenCase treats the document: exhibits get Bates numbers, the answer can be read into the timeline and counts, discovery documents can be ingested. Click it to move the document to another category; its pages, original files, notes and other tags go with it. Exhibits are renumbered, and a document made the answer when there already is one adds its pages to that answer.
+- **A category tag**: Evidence, Answer (the other side's answer) or Discovery. Every document has exactly one, and it decides how SuperSuit treats the document: exhibits get Bates numbers, the answer can be read into the timeline and counts, discovery documents can be ingested. Click it to move the document to another category; its pages, original files, notes and other tags go with it. Exhibits are renumbered, and a document made the answer when there already is one adds its pages to that answer.
 - **Your own tags** ("Medical", "Key"), added with **+ Tag** and removed with ×. Clicking a tag shows only the documents that have it. **Manage tags** renames (renaming onto another tag merges them), recolors or deletes a tag on every document at once.
 
 The buttons above the list filter by category or by tag, each with a count. **Sort by** orders the list by category, name, page count or tag. Tags are searched by Ctrl+F and listed with each exhibit for the AI.
@@ -193,7 +193,7 @@ The sender, recipients and date are saved as the exhibit's metadata, so a privil
 
 ### Exhibit metadata
 
-When an exhibit file is uploaded, OpenCase reads the details stored inside the untouched original (not the page images made from it) in the browser and saves them on the exhibit:
+When an exhibit file is uploaded, SuperSuit reads the details stored inside the untouched original (not the page images made from it) in the browser and saves them on the exhibit:
 
 - Images: date taken, camera make and model, lens, software, orientation, size in pixels, GPS position, artist and copyright (read with [exifr](https://github.com/MikeKovarik/exifr) 7.1.3).
 - PDFs: title, author, subject, keywords, creator, producer, created and modified dates, page count (read with pdf.js).
@@ -205,7 +205,7 @@ Exhibits uploaded before this existed show **Read metadata** in the document lis
 
 ### Reading the answer
 
-When you make a document the other side's answer (with its category tag) or press **Read the answer** on it, OpenCase reads its text and proposes updates to the case:
+When you make a document the other side's answer (with its category tag) or press **Read the answer** on it, SuperSuit reads its text and proposes updates to the case:
 
 - Each timeline item (these are the requests for admission, numbered in timeline order) can move to Admitted, Denied or Objected, with a note quoting the answer and its page.
 - Each count gets the answer's response and any affirmative defenses in its answer field. Defenses aimed at the whole complaint are added to every count.
@@ -236,21 +236,21 @@ The logic is in `modules/discovery-ingest.js`. `node test-fixtures/make-discover
 
 ## AI features
 
-Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **Settings → AI settings** in the top bar. Everything else in OpenCase works without AI.
+Exhibit analysis, claim and relief drafting and the chat all go through one AI provider layer. Choose the provider with **Settings → AI settings** in the top bar. Everything else in SuperSuit works without AI.
 
 | Provider | Where the call is made | Needs |
 | --- | --- | --- |
 | LM Studio (default) | From the browser to `http://localhost:1234`, or the **LM Studio address** you set, default model `google/gemma-4-e4b` | LM Studio running with its server on and a model loaded |
-| OpenAI | From the OpenCase server | API key from platform.openai.com. Default model `gpt-4o`. |
-| Anthropic Claude | From the OpenCase server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
-| Google Gemini | From the OpenCase server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
-| Custom endpoint | From the OpenCase server | The address of any OpenAI-compatible server (include `/v1`, for example `https://openrouter.ai/api/v1` or an Ollama or vLLM server) and a model name. The key is optional. |
+| OpenAI | From the SuperSuit server | API key from platform.openai.com. Default model `gpt-4o`. |
+| Anthropic Claude | From the SuperSuit server (Messages API) | API key from console.anthropic.com. Default model `claude-sonnet-5-5`. |
+| Google Gemini | From the SuperSuit server | API key from aistudio.google.com. Default model `gemini-2.5-flash`. |
+| Custom endpoint | From the SuperSuit server | The address of any OpenAI-compatible server (include `/v1`, for example `https://openrouter.ai/api/v1` or an Ollama or vLLM server) and a model name. The key is optional. |
 
 In AI settings, pick the provider, type the model name (or press **Test connection** to load the models your key can use), add the key and save. The top bar shows **AI: connected** once the provider is ready. Each user has their own provider, model and keys.
 
 The AI doesn't read new uploads on its own: each document has its own button for that (**Analyze** on an exhibit, **Read the answer**, **Find dates** on a clerk document, **Ingest** on a discovery document). To have every upload read straight away, as before, tick **Run AI on new uploads automatically** in AI settings.
 
-**LM Studio on another machine.** If LM Studio runs on a different computer (say, one with a better graphics card), open **AI settings**, keep LM Studio as the provider and enter that computer's address and port under **LM Studio address**, such as `192.168.1.20:1234`; `http://` and `/v1` are added for you. On that computer, turn on **Serve on Local Network** and **Enable CORS** in LM Studio's server settings, then press **Test connection**. The browser calls LM Studio directly, so it's the computer you're using OpenCase on that must reach it, not the OpenCase server. If you open OpenCase over `https://`, the browser blocks a plain `http://` address; open OpenCase over http on your network, or put LM Studio behind https.
+**LM Studio on another machine.** If LM Studio runs on a different computer (say, one with a better graphics card), open **AI settings**, keep LM Studio as the provider and enter that computer's address and port under **LM Studio address**, such as `192.168.1.20:1234`; `http://` and `/v1` are added for you. On that computer, turn on **Serve on Local Network** and **Enable CORS** in LM Studio's server settings, then press **Test connection**. The browser calls LM Studio directly, so it's the computer you're using SuperSuit on that must reach it, not the SuperSuit server. If you open SuperSuit over `https://`, the browser blocks a plain `http://` address; open SuperSuit over http on your network, or put LM Studio behind https.
 
 **Several LM Studio computers at once.** Under **More LM Studio servers** in AI settings, press **+ Add a server** for each other computer running LM Studio and enter its address (such as `192.168.1.21`; port 1234 is assumed) and how many requests it takes **At once**. The address above gets its own **At once** too. Each AI request then goes to the least busy server with room; when all are full it waits for one to finish. A server that stops answering, or answers with an error, is skipped for a minute and its request goes to another. Subagents run as many at once as the servers take together: for example this computer at 3 plus three more at 3 each runs 12 at the same time. Load the same model on each, turn on **Serve on Local Network** and **Enable CORS** on each, and press **Test connection**, which checks every server.
 
@@ -258,7 +258,7 @@ With a cloud provider, the case text and exhibit page images for each AI action 
 
 ### Chat and Agent mode
 
-While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with OpenCase**. The switch at the top of the chat picks a mode:
+While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with SuperSuit**. The switch at the top of the chat picks a mode:
 
 - **Chat** answers questions. It can read the case (every document page by page, the chronology, discovery and search) but changes nothing.
 - **Agent** can also work on the case. Tell it what to do, for example "analyze the case" or "check Exhibit 2 for the payment date", or click one of its skills above the chat: **Analyze case**, **Check the chronology**, **Find missed discovery requests**, **Match evidence to their RFPs** and **Build the case board**. **All skills…** (or **What can the agent do?** in Chat mode) lists everything it can do, grouped, with a **Run** button each; a skill marked **Fill in** puts its prompt in the chat box with the part to fill in (an exhibit, a document, a name) selected. It starts from what the case still needs (the **Actions required** list) and can:
@@ -346,10 +346,10 @@ An administrator can require two-factor sign-in for every account on the Admin p
 
 The **Online / Offline** badge at the top opens **Privacy & network**.
 
-- **Connections this session:** every outside host OpenCase talked to, why (AI, case law, public records, web capture, page libraries), how many requests, and how much was sent and received. Requests to this computer and your local network are listed separately.
-- **Offline mode:** OpenCase connects only to this computer and your local network. A local AI model keeps working, including LM Studio on another PC on your network. Cloud AI, case law search, public records, docket watch, web capture and judge research are switched off, and anything that tries to go out is blocked and listed. The setting is remembered when OpenCase restarts.
-- Only someone at the computer OpenCase runs on, or an admin, can change it.
-- The PDF, Word and zip readers load from the internet when the page opens. In offline mode they still load from your browser's cache if you've opened OpenCase before.
+- **Connections this session:** every outside host SuperSuit talked to, why (AI, case law, public records, web capture, page libraries), how many requests, and how much was sent and received. Requests to this computer and your local network are listed separately.
+- **Offline mode:** SuperSuit connects only to this computer and your local network. A local AI model keeps working, including LM Studio on another PC on your network. Cloud AI, case law search, public records, docket watch, web capture and judge research are switched off, and anything that tries to go out is blocked and listed. The setting is remembered when SuperSuit restarts.
+- Only someone at the computer SuperSuit runs on, or an admin, can change it.
+- The PDF, Word and zip readers load from the internet when the page opens. In offline mode they still load from your browser's cache if you've opened SuperSuit before.
 
 ## Their production
 
@@ -385,9 +385,9 @@ Pick the conversations, and optionally a date range and whose messages to keep. 
 
 Tick **Also ask the Internet Archive to save a copy** for an independent record; its link is kept with the capture. **Verify** on the exhibit downloads each file again and checks it still matches its SHA-256.
 
-The dialog also has a **Capture in OpenCase** bookmarklet: drag it to your bookmarks bar, and clicking it on a page opens this dialog with that page's address. The server can only fetch public pages: for a page you need to be signed in to see, save it as a PDF from your browser and upload it. Addresses on the server's own machine or a private network are refused.
+The dialog also has a **Capture in SuperSuit** bookmarklet: drag it to your bookmarks bar, and clicking it on a page opens this dialog with that page's address. The server can only fetch public pages: for a page you need to be signed in to see, save it as a PDF from your browser and upload it. Addresses on the server's own machine or a private network are refused.
 
-**Evidence → Custody and authentication** shows an exhibit's chain of custody, built from what OpenCase records: when each original file came in and its SHA-256 checksum, the web capture or message import it came from, forensic checks, and each production with its Bates range.
+**Evidence → Custody and authentication** shows an exhibit's chain of custody, built from what SuperSuit records: when each original file came in and its SHA-256 checksum, the web capture or message import it came from, forensic checks, and each production with its Bates range.
 - **Check checksums** downloads each stored file again and recomputes its checksum. Each check goes in the log, and a file that changed is flagged.
 - **Custody report** (one exhibit or all) drafts a captioned report with a table of that history.
 - **Draft declaration** drafts a declaration to authenticate the exhibit, filled in from its records: a records custodian declaration for business records, a certification of electronic records (web pages, files and device data, identified by checksum), or a personal-knowledge declaration for photos and messages you took or received. The rules cited follow the case's court; complete the bracketed parts and check them before signing.
@@ -402,14 +402,14 @@ The dialog also has a **Capture in OpenCase** bookmarklet: drag it to your bookm
 
 **Prepare for filing**, next to Print / Save PDF in the document editor, turns a draft into a filing. It checks for the caption with the case number, a signature block, a certificate of service and, for a motion, a proposed order. It ticks the exhibits the document cites (you can add others), then builds one PDF: the document, a cover sheet before each exhibit, a bookmark for each part, page numbers on every page, and PDF/A metadata. Exhibits use their original PDF or picture, with any OCR text kept searchable. If the file would be over the size limit (10 MB by default, saved per case), it's split at exhibit boundaries into a zip of parts. A checklist lists what only you can confirm: the caption against the docket, the deadline, the filing fee and your court's e-filing rules. It needs Chromium on the server (see docs/DEVELOPMENT.md). The PDF/A output hasn't been checked with a PDF/A validator, so if your court rejects it, untick PDF/A.
 
-**E-file**, beside Prepare for filing, walks through filing: build the filing PDF, file it on the court's e-filing site (it lists the sites it knows for your state, such as PeachCourt and eFileGA in Georgia, and keeps the address you enter for the case), then attach the file-stamped copy the court sends back. The copy's stamp is read (the filed date, case number, envelope or transaction number), you check it and press **Save the filing**: the copy is kept as an original with its checksum, the document shows "Filed" with the date in your list, and an empty case number is filled in. A scanned copy has no text to read, so you type what the stamp shows. Courts' filing systems only connect directly to certified filing service providers, so OpenCase opens the court's own site rather than filing for you; a certified provider can be added later as an integration (docs/DEVELOPMENT.md). The agent can say what's been filed (`get_filings`) but can't file.
+**E-file**, beside Prepare for filing, walks through filing: build the filing PDF, file it on the court's e-filing site (it lists the sites it knows for your state, such as PeachCourt and eFileGA in Georgia, and keeps the address you enter for the case), then attach the file-stamped copy the court sends back. The copy's stamp is read (the filed date, case number, envelope or transaction number), you check it and press **Save the filing**: the copy is kept as an original with its checksum, the document shows "Filed" with the date in your list, and an empty case number is filled in. A scanned copy has no text to read, so you type what the stamp shows. Courts' filing systems only connect directly to certified filing service providers, so SuperSuit opens the court's own site rather than filing for you; a certified provider can be added later as an integration (docs/DEVELOPMENT.md). The agent can say what's been filed (`get_filings`) but can't file.
 
 **Print / Save PDF** checks first and asks before exporting a document with a citation that wasn't found or doesn't match. In Agent mode, the agent checks the citations in anything it writes. The server needs `COURTLISTENER_TOKEN` (see docs/DEVELOPMENT.md); without it, case citations are listed as not checked.
 
 ## Free Law Project tools
 
 When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
-- **Check for bad redactions:** checks every PDF original in the case for text still hidden under a black box, which anyone can copy out. Useful before producing a PDF someone else redacted, and on what the other side produces. It lists each page and the hidden text. OpenCase's own Redact tool isn't affected: it removes the text when producing.
+- **Check for bad redactions:** checks every PDF original in the case for text still hidden under a black box, which anyone can copy out. Useful before producing a PDF someone else redacted, and on what the other side produces. It lists each page and the hidden text. SuperSuit's own Redact tool isn't affected: it removes the text when producing.
 - **Find legal citations:** lists every case, statute and article the case documents cite, with the pages that cite each one and a link to search CourtListener for it.
 
 Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
@@ -418,9 +418,9 @@ Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also read
 
 The **Phone upload** button on the toolbar (when signed in) shows a QR code. Scan it with your phone's camera to open a page where you can take a photo or pick photos, videos, recordings or PDFs; each one is added to the open case as evidence while the window on your computer is open. The phone needs no account: the link is the only key, works for 30 minutes, accepts only files (25 MB each, 40 at most) and ends when you close the window.
 
-The QR code uses this computer's network address, even if you opened OpenCase at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices. If it doesn't yet, the dialog says so and shows **Let my phone connect**: press it and OpenCase also listens on this computer's network address, with no restart, and remembers that next time (**Turn off** in the same dialog stops it). Devices on your network then see OpenCase's sign-in page, and only the upload link works without signing in. You can also start the server with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use.
+The QR code uses this computer's network address, even if you opened SuperSuit at `localhost`, so your phone must be on the same Wi-Fi. The server must also accept connections from other devices. If it doesn't yet, the dialog says so and shows **Let my phone connect**: press it and SuperSuit also listens on this computer's network address, with no restart, and remembers that next time (**Turn off** in the same dialog stops it). Devices on your network then see SuperSuit's sign-in page, and only the upload link works without signing in. You can also start the server with `HOST=0.0.0.0` (Docker already does), or set `PUBLIC_URL` to the address your phone should use.
 
-**Installing Testify on your phone needs https, and OpenCase brings its own.** Phones only install a web app, and open it with no signal, from an https address they trust. OpenCase makes its own small certificate on your computer (kept in `data/phone-cert`) and also serves the phone link over https on the next port (`PORT + 1`, or `PHONE_HTTPS_PORT`). The first time you open the Testify link, the phone page shows **Download the certificate** and the steps to trust it once (Android: Settings → search "CA certificate"; iPhone: install the profile, then turn it on under General → About → Certificate Trust Settings). After that the page moves to https by itself, carrying any notes still waiting, and you get a real **Install**. The certificate can only vouch for home and office network addresses (10.x, 172.16–31.x, 192.168.x, 100.64.x and this computer), so it can't be used to impersonate other sites; check the fingerprint on the phone page matches the one in the computer's Phone link window. `PHONE_HTTPS=0` turns this off.
+**Installing Testify on your phone needs https, and SuperSuit brings its own.** Phones only install a web app, and open it with no signal, from an https address they trust. SuperSuit makes its own small certificate on your computer (kept in `data/phone-cert`) and also serves the phone link over https on the next port (`PORT + 1`, or `PHONE_HTTPS_PORT`). The first time you open the Testify link, the phone page shows **Download the certificate** and the steps to trust it once (Android: Settings → search "CA certificate"; iPhone: install the profile, then turn it on under General → About → Certificate Trust Settings). After that the page moves to https by itself, carrying any notes still waiting, and you get a real **Install**. The certificate can only vouch for home and office network addresses (10.x, 172.16–31.x, 192.168.x, 100.64.x and this computer), so it can't be used to impersonate other sites; check the fingerprint on the phone page matches the one in the computer's Phone link window. `PHONE_HTTPS=0` turns this off.
 
 If you'd rather not install a certificate, use **Testify → Phone link → Use an https address** instead. The easiest way is Tailscale on the computer and the phone: `tailscale serve --bg <port>` gives an `https://….ts.net` address. Paste that address in, and the Testify link and phone upload both use it. On a plain `http://192.168…` address with neither, you get a home-screen shortcut: notes you save are still kept on the phone until they're sent, but the page won't open with no signal.
 
@@ -447,10 +447,10 @@ If you'd rather not install a certificate, use **Testify → Phone link → Use 
 
 **Case → Plugins** lists the installed plugins, what each one adds (agent tools, jurisdictions, document templates) and what it can reach (the case, your AI model, the internet).
 
-- A new plugin starts turned off. Tick **Turned on**, then reload OpenCase.
+- A new plugin starts turned off. Tick **Turned on**, then reload SuperSuit.
 - Turning a plugin off, or removing it, keeps anything it added to your cases.
-- Installing, turning on and removing are done on the computer OpenCase runs on, or by an admin. Install from a folder, or from the web address of a plugin's `plugin.json`.
-- Plugins run inside OpenCase with the same access as its own features, so only use plugins from people you trust.
+- Installing, turning on and removing are done on the computer SuperSuit runs on, or by an admin. Install from a folder, or from the web address of a plugin's `plugin.json`.
+- Plugins run inside SuperSuit with the same access as its own features, so only use plugins from people you trust.
 
 To write one, see docs/PLUGINS.md. `plugins/example-word-count` is a small example to copy.
 ## Import from other tools
@@ -458,7 +458,7 @@ To write one, see docs/PLUGINS.md. `plugins/example-word-count` is a small examp
 **Evidence → Import from other tools** brings in what you already have. Nothing changes until you press Add, and anything already in the case starts unticked.
 
 - **A docket:** save the docket page from PACER or your court's portal (File → Save page as, .html), or copy the docket text into a .txt file, one dated entry per line. Each entry goes to the docket list and the clerk calendar. Imported entries count as already reviewed, so the docket watch doesn't flag them as new.
-- **A CSV export:** contacts go to People, events to the chronology, and a document index (file name, date, description) to the chronology as "Document: …" entries. OpenCase works out which kind it is from the column names.
+- **A CSV export:** contacts go to People, events to the chronology, and a document index (file name, date, description) to the chronology as "Document: …" entries. SuperSuit works out which kind it is from the column names.
 - **A folder:** every file becomes an exhibit, tagged with the folders it was in (Medical/Bills/x.pdf gets #Medical and #Bills). Files that match one already in the case by SHA-256 start unticked, and a file that appears twice in the folder is added once.
 
 The chat agent can import docket text or a CSV you paste into the chat: it shows what's new first, and adds it when you say so.
@@ -485,10 +485,10 @@ The chat agent can import docket text or a CSV you paste into the chat: it shows
 
 ## Search a phone
 
-**Evidence → Search a phone** reads a phone on the computer OpenCase runs on and finds the texts and photos about your case. Nothing on the phone is changed, and nothing is added to the case until you tick it.
+**Evidence → Search a phone** reads a phone on the computer SuperSuit runs on and finds the texts and photos about your case. Nothing on the phone is changed, and nothing is added to the case until you tick it.
 
-- **iPhone:** back the phone up to this computer first (the **Apple Devices** app on Windows, **Finder** on a Mac), with **Encrypt local backup** unticked. OpenCase reads the backup: texts and iMessages with their attachments, contact names, and the camera roll. Encrypted backups can't be read yet.
-- **Android:** turn on **USB debugging** (Settings → About phone → tap Build number seven times, then Developer options), install Google's free **SDK Platform-Tools** for `adb`, plug the phone in and tap **Allow**. OpenCase reads photos, screenshots, videos and downloads. If Android won't let it read the texts, export them with **SMS Backup & Restore** and use **Import messages**.
+- **iPhone:** back the phone up to this computer first (the **Apple Devices** app on Windows, **Finder** on a Mac), with **Encrypt local backup** unticked. SuperSuit reads the backup: texts and iMessages with their attachments, contact names, and the camera roll. Encrypted backups can't be read yet.
+- **Android:** turn on **USB debugging** (Settings → About phone → tap Build number seven times, then Developer options), install Google's free **SDK Platform-Tools** for `adb`, plug the phone in and tap **Allow**. SuperSuit reads photos, screenshots, videos and downloads. If Android won't let it read the texts, export them with **SMS Backup & Restore** and use **Import messages**.
 
 Then:
 1. **What to search:** the dates start from your chronology (45 days either side). Conversations with the case's people (their names, a/k/a names and phone numbers) or that mention the case are ticked; tick **Show every conversation** to add others. Add your own search words if you like.
@@ -499,7 +499,7 @@ The chat agent can open it too ("Search my phone"), and with your say-so add the
 
 ## Checking photos and videos
 
-Open a photo exhibit in the page viewer and press the magnifier (**Check photo**). OpenCase reads the photo's full metadata from the original file (or what was read when it was uploaded, if the original wasn't kept) and lists:
+Open a photo exhibit in the page viewer and press the magnifier (**Check photo**). SuperSuit reads the photo's full metadata from the original file (or what was read when it was uploaded, if the original wasn't kept) and lists:
 
 - **Warnings:** the date taken and the date last saved disagree; the file was saved by editing software such as Photoshop, Lightroom or Snapseed; or the camera and date were stripped, as messaging and social media apps do.
 - **Error level analysis:** the photo re-saved as a JPEG and compared with itself. Areas edited after the last save often show brighter. It's a screening aid, not proof: edges, text and photos saved many times also show bright.
@@ -553,9 +553,9 @@ Each step is ticked once the case shows it's done, and has buttons for the tools
 
 ## Court forms
 
-**New document → Court forms (fillable PDFs)** keeps your court's own forms with the case: civil cover sheets, summonses, financial affidavits, fee waivers, notices of hearing. Get the form from your court's or state's official website; OpenCase doesn't choose forms for you.
+**New document → Court forms (fillable PDFs)** keeps your court's own forms with the case: civil cover sheets, summonses, financial affidavits, fee waivers, notices of hearing. Get the form from your court's or state's official website; SuperSuit doesn't choose forms for you.
 
-- **Add a form:** pick the PDF you downloaded, or paste the https:// link to it and press Download. OpenCase records where it came from, the date and its SHA-256 fingerprint.
+- **Add a form:** pick the PDF you downloaded, or paste the https:// link to it and press Download. SuperSuit records where it came from, the date and its SHA-256 fingerprint.
 - **Fill:** fields whose names match the case details (parties, case number, court, county, your name, address, phone and email) are filled in from the case and say so. A plain "Date" field gets today's date. Everything else is marked **fill in**. Check boxes are never ticked for you.
 - **Save draft** keeps what you typed with the case. **Save filled PDF** downloads the filled form; tick **Flatten** if your court wants forms that can't be edited.
 - **Check for a newer version** downloads the form's link again. If the court's file changed, the form is marked **Newer version published**: download it again before filing.
@@ -649,7 +649,7 @@ The agent can do the same (**Find contradictions** under its skills), using a su
 
 They open it from **File → Cases shared with me**. A banner shows whose case is open, their role, and who else has it open right now; **Back to my case** returns to their own. Each case keeps its own copy in the browser, so opening a shared case never touches your own.
 
-Changes are shared through **Save to cloud**. While a shared case is open, OpenCase checks every 30 seconds whether someone else has saved:
+Changes are shared through **Save to cloud**. While a shared case is open, SuperSuit checks every 30 seconds whether someone else has saved:
 
 - **Nothing unsaved on your side:** their copy loads by itself, with a note saying who saved and what changed.
 - **You have unsaved changes:** the banner shows who saved, with **Merge their changes**. Merging keeps what you changed and what they changed. Where you both changed the same thing, yours is kept and the note says where. Then **Save to cloud** to share the result.
@@ -709,11 +709,11 @@ The list on the left shows how many things each exhibit still needs. The chat ag
 
 ## Install as an app
 
-**File → Install as an app** puts OpenCase on your home screen or in your apps, with its own window and shortcuts for **Journal entry**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so OpenCase opens without a connection and shows the case it last loaded; changes save when you're back online.
+**File → Install as an app** puts SuperSuit on your home screen or in your apps, with its own window and shortcuts for **Journal entry**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so SuperSuit opens without a connection and shows the case it last loaded; changes save when you're back online.
 
-**File → App notifications** turns on reminders on that device: deadlines 7, 3 and 1 days ahead, new docket entries, and subagent work finishing while OpenCase is in the background. They come from the device itself; no push service is used.
+**File → App notifications** turns on reminders on that device: deadlines 7, 3 and 1 days ahead, new docket entries, and subagent work finishing while SuperSuit is in the background. They come from the device itself; no push service is used.
 
-Browsers only install a page or show notifications from a secure address: `localhost` on the computer running OpenCase, or an `https` address. A phone reaching OpenCase over the Wi-Fi address (`http://192.168…`) can still use it in the browser, but can't install it. Signing out removes the offline copy.
+Browsers only install a page or show notifications from a secure address: `localhost` on the computer running SuperSuit, or an `https` address. A phone reaching SuperSuit over the Wi-Fi address (`http://192.168…`) can still use it in the browser, but can't install it. Signing out removes the offline copy.
 
 ## Location history
 
@@ -728,6 +728,6 @@ Location history shows where a phone reported being, not who was holding it. Che
 
 ## Speak instead of typing
 
-- **Dictate:** click into any text box (the chat, the journal, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to OpenCase (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, OpenCase offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
+- **Dictate:** click into any text box (the chat, the journal, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to SuperSuit (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, SuperSuit offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
 - **Case → Tell your story:** say (or type) what happened in your own words, then **Split into facts**. The AI separates it into dated facts in your words, each checked against what you said; tick the ones to add to the chronology.
 - **Read aloud:** the 🔊 under each chat reply, and the speaker button in the page viewer, read the text with a voice installed on your device. Press again to stop.

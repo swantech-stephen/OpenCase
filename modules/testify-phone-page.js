@@ -116,7 +116,7 @@
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) $("tfIosHint").hidden = false;
   // Phones only install the app and keep the page for no-signal use on https (a secure context). On plain http, move to
-  // OpenCase's own https address when the phone trusts its certificate (phone-cert.js), carrying any notes still
+  // SuperSuit's own https address when the phone trusts its certificate (phone-cert.js), carrying any notes still
   // waiting (each address keeps its own storage); otherwise show how to trust it once.
   const carried = /^#carry=/.test(location.hash) ? (() => { try { return JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch { return []; } })() : [];
   if (carried.length || /^#carry=/.test(location.hash)) {

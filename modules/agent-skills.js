@@ -441,7 +441,7 @@
       description: "After an accident or damage: keep the claim and adjuster details, log every call and promise, track offers, and send a demand letter.",
       prompt: "Use insurance_claim. Ask whose insurer it is, the claim number, the adjuster and what happened, a few at a time. Help me log my calls, make sure my losses are in damages, then tell me in plain words what to put in a demand and offer to draft it. Remind me that talking to the insurer doesn't stop the time limit to sue." },
     { id: "case-kind", group: "Review the case", label: "Which tool fits my case", tools: ["case_kind"],
-      description: "Find the tool OpenCase has for your kind of case: eviction, debt collection, security deposit, unpaid wages, job discrimination, credit report, insurance claim and more.",
+      description: "Find the tool SuperSuit has for your kind of case: eviction, debt collection, security deposit, unpaid wages, job discrimination, credit report, insurance claim and more.",
       prompt: "Use case_kind. Guess what kind of case this is from what's in it, ask me if it's right, store it, and tell me the name of the tool for it and where it is in the menu." },
     { id: "parenting-plan", group: "Review the case", label: "Parenting plan", tools: ["parenting_plan"],
       description: "Custody and parenting time: a proposed schedule, overnights for each parent, holidays, decisions, and a log of missed or late exchanges.",

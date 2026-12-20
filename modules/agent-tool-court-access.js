@@ -6,7 +6,7 @@ AgentTools.register({
     type: "object",
     properties: {
       add: { type: "object", description: "A request to add", properties: {
-        who: { type: "string", description: "Who needs it (a name; leave empty for the person using OpenCase)" },
+        who: { type: "string", description: "Who needs it (a name; leave empty for the person using SuperSuit)" },
         kind: { type: "string", enum: CourtAccess.KINDS.map(k => k.id) },
         detail: { type: "string", description: "The language and dialect for an interpreter, or what is needed" },
         date: { type: "string", description: "The hearing date it is for, YYYY-MM-DD (optional)" }

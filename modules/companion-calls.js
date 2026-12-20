@@ -1,6 +1,6 @@
 // Call notes, a companion app (#1179), served at /companion/companion-calls.js for companion.html. Right after a phone
 // call: who called whom, the number, when it started and about how long it lasted, what was said, and anything promised
-// with the date it was promised by; a screenshot of the call log if the person likes. In OpenCase, accepting it adds
+// with the date it was promised by; a screenshot of the call log if the person likes. In SuperSuit, accepting it adds
 // the call to Correspondence, and a promise to the calendar. It keeps the person's notes; it doesn't record the call.
 // Not imported in modules/index.js.
 (function () {
@@ -20,7 +20,7 @@
     <label class="phone-upload-button">Screenshot of the call log (optional)<input type="file" id="clShot" accept="image/*" hidden></label>
     <p id="clCount" class="phone-upload-note" hidden></p>
     <p id="clError" class="phone-upload-note" role="alert" hidden></p>
-    <button type="button" id="clSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>
+    <button type="button" id="clSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>
     <p class="phone-upload-note">Write it down while it's fresh: the closer to the call, the better the record.</p>`;
   const $ = id => document.getElementById(id);
   let files = [];

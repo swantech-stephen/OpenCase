@@ -1,4 +1,4 @@
-// Agent tools for My statements and Case memory (issue #451): read what the person already told OpenCase, and
+// Agent tools for My statements and Case memory (issue #451): read what the person already told SuperSuit, and
 // propose a note to remember. A proposed note waits in the chat with Keep and Dismiss, the same as a note the
 // person adds on the My statements panel (open-testimony.js); nothing is kept on its own.
 (function () {

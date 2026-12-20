@@ -1,6 +1,6 @@
 // Recorder, a companion app (issue #1140), served at /companion/companion-recorder.js for companion.html. Records
 // audio or video of something as it happens. When the recording stops, the phone takes its fingerprint (SHA-256)
-// and keeps it with the file, so OpenCase can show the file it received is the one recorded. It works with no
+// and keeps it with the file, so SuperSuit can show the file it received is the one recorded. It works with no
 // signal (the recording waits on the phone). Before first use it shows that recording laws differ by state, with
 // the general rule for the case's state, as information.
 //

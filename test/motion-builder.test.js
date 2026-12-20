@@ -10,7 +10,7 @@ test("authorities are the motion's rule for the jurisdiction plus statutes saved
   assert.deepEqual(M.authorities(c, "limine", "US").map(a => a.citation).slice(0, 2), ["Fed. R. Evid. 401", "Fed. R. Evid. 403"]);
   c.statutes = [{ citation: "O.C.G.A. § 51-9-1", title: "Trespass" }];
   assert.deepEqual(M.authorities(c, "dismiss", "GA").map(a => a.citation), ["O.C.G.A. § 9-11-12", "O.C.G.A. § 51-9-1"]);
-  assert.deepEqual(M.authorities(c, "compel", "FL").map(a => a.citation), ["O.C.G.A. § 51-9-1"], "no rule offered that OpenCase doesn't have");
+  assert.deepEqual(M.authorities(c, "compel", "FL").map(a => a.citation), ["O.C.G.A. § 51-9-1"], "no rule offered that SuperSuit doesn't have");
 });
 
 test("the prompt lists only cited facts and the offered authorities", () => {

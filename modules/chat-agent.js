@@ -712,7 +712,7 @@
   function subagentAddendum(task, index, total) {
     return [
       "",
-      `You are subagent ${index + 1} of ${total}, started by the OpenCase agent to do one task with your full attention: "${task.title}".`,
+      `You are subagent ${index + 1} of ${total}, started by the SuperSuit agent to do one task with your full attention: "${task.title}".`,
       "Do only this task, carefully and completely, reading whatever it needs. Don't do other work you notice; mention it in your summary instead.",
       ...(task.tools && task.tools.length ? [`You were given these action tools for it: ${task.tools.join(", ")}. You can read anything in the case.`] : []),
       "Anything you found that belongs in the case (a response, a request, an event) must be recorded with the tool for it before you finish, for example propose_responses for responses you found; your summary alone adds nothing for the user.",

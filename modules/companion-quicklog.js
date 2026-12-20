@@ -1,7 +1,7 @@
 // Quick log, a companion app (issue #1139), served at /companion/companion-quicklog.js for companion.html. Big
-// buttons the person sets up in OpenCase ("They didn't show for the exchange", "No heat this morning"): one tap
+// buttons the person sets up in SuperSuit ("They didn't show for the exchange", "No heat this morning"): one tap
 // saves the time (and where, if that's on), with a line or a photo if one was added first. Each tap waits on the
-// phone with no signal and goes to OpenCase's inbox; accepted, it's an incident journal entry. A count under each
+// phone with no signal and goes to SuperSuit's inbox; accepted, it's an incident journal entry. A count under each
 // button shows how often it has been logged from this phone ("12 times since Mar 3").
 // Not imported in modules/index.js.
 (function () {
@@ -20,7 +20,7 @@
       <label class="phone-upload-button">Attach a photo<input type="file" id="qlPhoto" accept="image/*" capture="environment" hidden></label>
       <p id="qlAttached" class="phone-upload-note" hidden></p>
     </details>
-    <p class="phone-upload-note">Change these buttons in OpenCase on your computer: Phone apps, Quick log.</p>`;
+    <p class="phone-upload-note">Change these buttons in SuperSuit on your computer: Phone apps, Quick log.</p>`;
   const $ = id => document.getElementById(id);
   let photo = null;
 
@@ -64,7 +64,7 @@
     $("qlAttached").hidden = false;
   });
 
-  // The buttons set in OpenCase, kept for when there's no signal
+  // The buttons set in SuperSuit, kept for when there's no signal
   fetch(`/api/a/${Companion.token}/ping`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(out => {
     if (!out || !out.config || !Array.isArray(out.config.buttons)) return;
     buttons = out.config.buttons;

@@ -1,5 +1,5 @@
-// The Claude Code link (#612): the plugin's MCP script calls OpenCase's tools through the server, the open tab runs
-// them with OpenCase's own functions. Read-only until the person allows changes; a change is a History entry.
+// The Claude Code link (#612): the plugin's MCP script calls SuperSuit's tools through the server, the open tab runs
+// them with SuperSuit's own functions. Read-only until the person allows changes; a change is a History entry.
 const { spawn } = require("child_process");
 const path = require("path");
 const { test, expect, openApp } = require("./helpers");

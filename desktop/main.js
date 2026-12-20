@@ -1,5 +1,5 @@
-// OpenCase desktop (issue #284): one install that runs the OpenCase server on this computer, opens the app in its
-// own window, and runs a local AI model with the bundled llama.cpp server on the port OpenCase already uses for LM
+// SuperSuit desktop (issue #284): one install that runs the SuperSuit server on this computer, opens the app in its
+// own window, and runs a local AI model with the bundled llama.cpp server on the port SuperSuit already uses for LM
 // Studio (1234). Case data lives in the user's app-data folder. If LM Studio (or anything else) already answers on
 // that port, it's used and the bundled runner isn't started.
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require("electron");
@@ -60,7 +60,7 @@ async function startServer() {
   process.env.PORT = String(port);
   require("./app/server.js");
   appUrl = `http://127.0.0.1:${port}/`;
-  if (!await waitFor(appUrl, 20000)) throw new Error("The OpenCase server didn't start.");
+  if (!await waitFor(appUrl, 20000)) throw new Error("The SuperSuit server didn't start.");
 }
 
 function startRunner(model) {
@@ -76,7 +76,7 @@ function stopRunner() { if (runnerProc) { runnerProc.kill(); runnerProc = null; 
 function openApp() {
   if (setupWindow) { setupWindow.close(); setupWindow = null; }
   if (mainWindow) return mainWindow.focus();
-  mainWindow = new BrowserWindow({ width: 1400, height: 900, title: "OpenCase", show: false });
+  mainWindow = new BrowserWindow({ width: 1400, height: 900, title: "SuperSuit", show: false });
   // Links to other sites open in the user's browser; the app's own pages (presentation mode) stay in a window
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(appUrl)) return { action: "allow" };
@@ -90,7 +90,7 @@ function openApp() {
 
 function openSetup() {
   if (setupWindow) return setupWindow.focus();
-  setupWindow = new BrowserWindow({ width: 640, height: 600, title: "OpenCase: set up the AI", resizable: true,
+  setupWindow = new BrowserWindow({ width: 640, height: 600, title: "SuperSuit: set up the AI", resizable: true,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false } });
   setupWindow.on("closed", () => { setupWindow = null; if (!mainWindow) openApp(); });
   setupWindow.loadFile(path.join(__dirname, "setup.html"));
@@ -145,8 +145,8 @@ function getUpdater() {
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = true;
   updater.on("update-downloaded", async info => {
-    const out = await dialog.showMessageBox(mainWindow || undefined, { type: "info", title: "OpenCase update",
-      message: `OpenCase ${info.version} is ready to install.`, detail: "Restart now to finish, or it installs the next time you quit.",
+    const out = await dialog.showMessageBox(mainWindow || undefined, { type: "info", title: "SuperSuit update",
+      message: `SuperSuit ${info.version} is ready to install.`, detail: "Restart now to finish, or it installs the next time you quit.",
       buttons: ["Restart now", "Later"], defaultId: 0, cancelId: 1 });
     if (out.response === 0) { stopRunner(); updater.quitAndInstall(); }
   });
@@ -156,7 +156,7 @@ function getUpdater() {
 async function checkForUpdates(manual = false) {
   const u = getUpdater();
   if (!u) {
-    if (manual) dialog.showMessageBox({ type: "info", title: "OpenCase", message: "Updates are checked only in the installed app." });
+    if (manual) dialog.showMessageBox({ type: "info", title: "SuperSuit", message: "Updates are checked only in the installed app." });
     return;
   }
   const settings = Runner.readSettings(SETTINGS);
@@ -165,17 +165,17 @@ async function checkForUpdates(manual = false) {
   let info, available;
   try { const r = await u.checkForUpdates(); info = r?.updateInfo; available = r?.isUpdateAvailable ?? (info?.version !== app.getVersion()); }
   catch (err) {
-    if (manual) dialog.showMessageBox({ type: "warning", title: "OpenCase", message: "Couldn't check for updates.", detail: err.message });
+    if (manual) dialog.showMessageBox({ type: "warning", title: "SuperSuit", message: "Couldn't check for updates.", detail: err.message });
     return;
   }
   const newer = Boolean(info && info.version && available);
   if (!newer || !Updates.shouldOffer(info, settings, { manual })) {
-    if (manual) dialog.showMessageBox({ type: "info", title: "OpenCase", message: `You have the latest version (${app.getVersion()}).` });
+    if (manual) dialog.showMessageBox({ type: "info", title: "SuperSuit", message: `You have the latest version (${app.getVersion()}).` });
     return;
   }
   const offer = Updates.offerMessage(info, app.getVersion());
-  const out = await dialog.showMessageBox(mainWindow || undefined, { type: "info", title: "OpenCase update", ...offer, defaultId: 0, cancelId: 1 });
-  if (out.response === 0) u.downloadUpdate().catch(err => dialog.showErrorBox("OpenCase", `The update didn't download: ${err.message}`));
+  const out = await dialog.showMessageBox(mainWindow || undefined, { type: "info", title: "SuperSuit update", ...offer, defaultId: 0, cancelId: 1 });
+  if (out.response === 0) u.downloadUpdate().catch(err => dialog.showErrorBox("SuperSuit", `The update didn't download: ${err.message}`));
   if (out.response === 2) Runner.writeSettings(SETTINGS, { ...Runner.readSettings(SETTINGS), skipVersion: info.version });
 }
 
@@ -201,7 +201,7 @@ function buildMenu() {
 app.whenReady().then(async () => {
   buildMenu();
   try { await startServer(); }
-  catch (err) { dialog.showErrorBox("OpenCase", err.message); return app.quit(); }
+  catch (err) { dialog.showErrorBox("SuperSuit", err.message); return app.quit(); }
   const settings = Runner.readSettings(SETTINGS);
   const externalUp = await answers(`http://127.0.0.1:${Runner.RUNNER_PORT}/v1/models`);
   const plan = Runner.plan({ externalUp, settings, serverPath: Runner.findServer(RUNNER_DIR) });

@@ -54,7 +54,7 @@
     const docLines = arr(documents).map(d => `- ${d.label}${d.name ? ` (${d.name})` : ""}${d.pageCount ? `, ${d.pageCount} page${d.pageCount === 1 ? "" : "s"}` : ""}`).join("\n");
     return [
       { role: "system", content: [
-        "You plan work for the OpenCase agent before it starts. Do not do the work: write the plan.",
+        "You plan work for the SuperSuit agent before it starts. Do not do the work: write the plan.",
         `Break the request into at most ${MAX_STEPS} steps, in the order they should run. Each step is done by its own subagent that sees only its step's instructions (and short notes from the steps before it), so write each step's instructions completely: what to read, what to look for and what to record.`,
         "Keep steps small enough for a small model: one kind of work on a few documents or a short list of items. Split a big batch into several steps (for example responses 1-20, then 21-40).",
         "Name in tools only the action tools a step needs, from the list below, by exact name. Every step can read the whole case without naming a tool. Name in documents the documents it will read, by their labels from the list.",

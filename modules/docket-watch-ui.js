@@ -72,7 +72,7 @@ window.docketActionsHtml = function docketActionsHtml() {
     const last = watch.lastChecked ? Date.parse(watch.lastChecked) : 0;
     if (Date.now() - last < 7 * 24 * 60 * 60 * 1000) return "";
     return `<div class="action-item-card action-group docket-actions"><strong>Check the docket</strong>
-      <p class="action-note">This court has no feed OpenCase can read, so look at the docket for new filings and orders${watch.lastChecked ? `: last checked ${esc(watch.lastChecked.slice(0, 10))}` : ""}.</p>
+      <p class="action-note">This court has no feed SuperSuit can read, so look at the docket for new filings and orders${watch.lastChecked ? `: last checked ${esc(watch.lastChecked.slice(0, 10))}` : ""}.</p>
       <div class="action-group-footer"><a class="btn" href="${esc(watch.url)}" target="_blank" rel="noopener">Open the docket</a> <button type="button" class="btn" onclick="markDocketLooked()">I checked it</button></div></div>`;
   }
   const list = DocketWatch.unreviewed(caseData);
@@ -119,7 +119,7 @@ window.openDocketWatch = async function openDocketWatch() {
   const draw = () => {
     const recent = watch.entries.slice(0, 8);
     wrap.innerHTML = `
-      <p class="muted">Paste the case's docket address: a CourtListener docket (federal courts, and the state courts it covers), or a court's RSS feed. OpenCase checks it once a day while the case is open. For a court without a feed, paste its docket page and you'll get a weekly reminder to look.</p>
+      <p class="muted">Paste the case's docket address: a CourtListener docket (federal courts, and the state courts it covers), or a court's RSS feed. SuperSuit checks it once a day while the case is open. For a court without a feed, paste its docket page and you'll get a weekly reminder to look.</p>
       <label class="field-label" for="docketUrl">Docket address</label>
       <input class="field-input" id="docketUrl" value="${esc(watch.url)}" placeholder="https://www.courtlistener.com/docket/…">
       <label class="field-label" for="docketMotionDays">Days to respond to a motion</label>

@@ -7,7 +7,7 @@ const CACHE = `companion-${APP}-v2`;
 const FILES = [SCOPE, "/companion/companion-apps.js", "/companion/companion-phone.js", `/companion/companion-${APP}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });
-// The phone's Share button posts here (Share to OpenCase): keep what was shared in this phone's storage, even with no
+// The phone's Share button posts here (Share to SuperSuit): keep what was shared in this phone's storage, even with no
 // signal, and open the app to ask what it is. companion-share.js picks it up from the same database.
 const SHARE_DB = `opencase-share-${new URL(SCOPE).pathname.split("/")[3] || ""}`;
 function keepShared(rec) {
@@ -18,12 +18,12 @@ function keepShared(rec) {
     open.onsuccess = () => { const tx = open.result.transaction("shared", "readwrite"); tx.objectStore("shared").add(rec); tx.oncomplete = () => { open.result.close(); resolve(); }; tx.onerror = () => reject(tx.error); };
   });
 }
-// Reminders (#1169): OpenCase sends a deadline or court date through the phone's push service; tapping one opens the
+// Reminders (#1169): SuperSuit sends a deadline or court date through the phone's push service; tapping one opens the
 // app it points at (Court day for a hearing, else the Case card or the Phone apps home)
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "OpenCase", { body: d.body || "", tag: d.tag || undefined, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: d.url || SCOPE } }));
+  e.waitUntil(self.registration.showNotification(d.title || "SuperSuit", { body: d.body || "", tag: d.tag || undefined, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: d.url || SCOPE } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

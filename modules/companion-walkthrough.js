@@ -1,7 +1,7 @@
 // Walkthrough, a companion app (#1174), served at /companion/companion-walkthrough.js for companion.html. Move-in or
 // move-out: the person picks the kind, the day and the address, then goes room by room, marking each item OK, dirty,
 // damaged or missing, with a note and a photo. Each room is sent on its own ("Save this room"), so a room saved is
-// never lost if the page closes. In OpenCase, accepting a room adds it to that walkthrough. It records what the person
+// never lost if the page closes. In SuperSuit, accepting a room adds it to that walkthrough. It records what the person
 // saw, nothing more. Not imported in modules/index.js.
 (function () {
   const box = document.getElementById("cpApp");

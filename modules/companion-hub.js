@@ -1,4 +1,4 @@
-// The Phone apps home's script (#1162), served at /companion/companion-hub.js for companion-hub.html. It asks OpenCase
+// The Phone apps home's script (#1162), served at /companion/companion-hub.js for companion-hub.html. It asks SuperSuit
 // which apps are on this phone (kept for no signal), draws them as big buttons, and registers each app's own offline
 // copy so it opens with no signal even before it was first opened. Each app keeps its own queue of what's waiting.
 // Not imported in modules/index.js.
@@ -58,7 +58,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  // ---- Reminders (#1169): OpenCase on the computer sends them through this phone's push service ----
+  // ---- Reminders (#1169): SuperSuit on the computer sends them through this phone's push service ----
   const remind = { prefs: null, choices: [], key: "" };
   const say = t => { $("hubRemindStatus").textContent = t || ""; };
   const keyBytes = k => { const s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (k.length % 4)) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
@@ -117,7 +117,7 @@
     say(r && r.ok ? "Sent. It should show on this phone in a moment." : out.error || "Couldn't send it.");
   });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  // The home keeps nothing waiting, so it moves to OpenCase's https address as soon as this phone trusts it
+  // The home keeps nothing waiting, so it moves to SuperSuit's https address as soon as this phone trusts it
   async function toHttps() {
     let info = null;
     try { info = await (await fetch("/api/phone-cert/info", { cache: "no-store" })).json(); } catch { info = null; }

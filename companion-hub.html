@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#1f3a5f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="OpenCase">
+  <meta name="apple-mobile-web-app-title" content="SuperSuit">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Phone apps</title>
@@ -16,17 +16,17 @@
   <link rel="stylesheet" href="/styles/companion-phone.css">
 </head>
 <!-- A phone's Phone apps home (#1162), served at /a/hub/<token>/: one icon that opens a menu of the companion apps the
-     person turned on in OpenCase. Each app on it is its own link (its own page, queue and offline copy);
+     person turned on in SuperSuit. Each app on it is its own link (its own page, queue and offline copy);
      companion-hub.js draws the menu and gets each app ready for no signal. -->
 <body class="phone-upload companion-phone companion-hub">
   <main>
     <header class="cp-head"><h1>Phone apps</h1><span id="hubNet" class="cp-net" aria-live="polite"></span><button type="button" id="hubInstall" class="cp-install" hidden>Install app</button></header>
-    <p class="cp-blurb">Your OpenCase apps in one place. Tap one to open it; each works with no signal and sends to OpenCase on your computer when it can.</p>
+    <p class="cp-blurb">Your SuperSuit apps in one place. Tap one to open it; each works with no signal and sends to SuperSuit on your computer when it can.</p>
     <nav id="hubApps" class="hub-apps" aria-label="Apps"></nav>
-    <p id="hubEmpty" class="phone-upload-note" hidden>No apps are turned on for this phone yet. Turn some on in OpenCase on your computer (Phone apps), then open this again with signal.</p>
+    <p id="hubEmpty" class="phone-upload-note" hidden>No apps are turned on for this phone yet. Turn some on in SuperSuit on your computer (Phone apps), then open this again with signal.</p>
     <section id="hubOff" class="cp-off" hidden>
       <h2>This link was turned off</h2>
-      <p>Anything still waiting in an app on this phone stays there. Make a new link in OpenCase on your computer (Phone apps).</p>
+      <p>Anything still waiting in an app on this phone stays there. Make a new link in SuperSuit on your computer (Phone apps).</p>
     </section>
     <p id="hubReady" class="phone-upload-note" role="status" aria-live="polite"></p>
     <section id="hubRemind" class="hub-remind" hidden>
@@ -44,7 +44,7 @@
     </section>
     <p id="hubInsecureHint" class="phone-upload-note cp-warn" hidden>This address isn't https, so your phone can only add a shortcut, and the apps won't open with no signal. Open any app once to set up https; what you save is kept on this phone until it's sent either way.</p>
     <p id="hubIosHint" class="phone-upload-note" hidden>To keep Phone apps on your home screen: tap Share, then Add to Home Screen.</p>
-    <p class="phone-upload-note">Apps you turn on later in OpenCase show up here the next time this phone has signal.</p>
+    <p class="phone-upload-note">Apps you turn on later in SuperSuit show up here the next time this phone has signal.</p>
   </main>
   <script src="/companion/companion-apps.js"></script>
   <script src="/companion/companion-hub.js"></script>

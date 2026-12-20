@@ -15,7 +15,7 @@
     all: { label: "All courts", courts: [] }
   };
 
-  /** The default court group for a case. Everything in OpenCase is Georgia today. */
+  /** The default court group for a case. Everything in SuperSuit is Georgia today. */
   function defaultCourtGroup() { return "georgia"; }
 
   function cleanDate(value) {
@@ -67,7 +67,7 @@
     return p.startsWith("/") ? SITE + p : "";
   }
 
-  /** Reduces one API result to the fields OpenCase shows and stores. Only what the API returned. */
+  /** Reduces one API result to the fields SuperSuit shows and stores. Only what the API returned. */
   function normalizeResult(r) {
     if (!r || typeof r !== "object") return null;
     const caseName = stripTags(r.caseName || r.caseNameFull);

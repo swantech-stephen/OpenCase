@@ -1,7 +1,7 @@
 // Exchange log, a companion app (#1173), served at /companion/companion-exchange.js for companion.html. At a
 // parenting-time exchange the person taps what happened (on time, late, a no-show, changed by agreement), whose time it
 // was, who did the hand-off, and adds a note and a photo. "Add where I am" (the shared switch) adds the place. In
-// OpenCase, accepting it adds an entry to the parenting time log. It records what happened, nothing more.
+// SuperSuit, accepting it adds an entry to the parenting time log. It records what happened, nothing more.
 // Not imported in modules/index.js.
 (function () {
   const box = document.getElementById("cpApp");
@@ -26,7 +26,7 @@
     <label class="phone-upload-button">Photo (the place, the car, a text on screen)<input type="file" id="exPhoto" accept="image/*" capture="environment" hidden></label>
     <p id="exCount" class="phone-upload-note" hidden></p>
     <p id="exError" class="phone-upload-note" role="alert" hidden></p>
-    <button type="button" id="exSave" class="phone-upload-button phone-upload-primary sc-save">Save to OpenCase</button>`;
+    <button type="button" id="exSave" class="phone-upload-button phone-upload-primary sc-save">Save to SuperSuit</button>`;
   const $ = id => document.getElementById(id);
   setThem();
   let files = [];
@@ -42,7 +42,7 @@
   box.addEventListener("change", ev => { if (ev.target.name === "exOut") $("exLateWrap").hidden = ev.target.value !== "late"; });
   box.addEventListener("input", () => say(""));
   reset();
-  // The parents' names, set in OpenCase, kept for when there's no signal
+  // The parents' names, set in SuperSuit, kept for when there's no signal
   fetch(`/api/a/${Companion.token}/ping`, { cache: "no-store" }).then(x => (x.ok ? x.json() : null)).then(out => {
     if (!out || !out.config || typeof out.config !== "object") return;
     names = { us: out.config.us || "", them: out.config.them || "" };

@@ -70,7 +70,7 @@
     const mentions = withItems.reduce((n, c) => n + (c.digest.mentions || []).length, 0);
     const docket = withItems.reduce((n, c) => n + (c.digest.docket || []).length, 0);
     const due = total - mentions - docket;
-    const subject = `OpenCase: ${[due ? `${due} deadline${due === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}` : "", docket ? `${docket} new docket entr${docket === 1 ? "y" : "ies"}` : "", mentions ? `${mentions} mention${mentions === 1 ? "" : "s"} of you` : ""].filter(Boolean).join("; ")}`;
+    const subject = `SuperSuit: ${[due ? `${due} deadline${due === 1 ? "" : "s"}${overdue ? `, ${overdue} overdue` : ""}` : "", docket ? `${docket} new docket entr${docket === 1 ? "y" : "ies"}` : "", mentions ? `${mentions} mention${mentions === 1 ? "" : "s"} of you` : ""].filter(Boolean).join("; ")}`;
     const sections = c => [
       ["Requests for admission: answer or they may be deemed admitted", c.digest.admissions],
       ["Overdue", c.digest.overdue],
@@ -82,12 +82,12 @@
       `Case: ${titleOf(c.caseData)}`,
       ...sections(c).map(([h, list]) => `\n${h}\n${list.map(e => `- ${line(e)}`).join("\n")}`),
       c.url ? `\nOpen the case: ${c.url}` : ""
-    ].join("\n")).join("\n\n") + "\n\nYou get this email because deadline reminders are on in OpenCase (File → Email reminders).";
+    ].join("\n")).join("\n\n") + "\n\nYou get this email because deadline reminders are on in SuperSuit (File → Email reminders).";
     const html = `<div style="font-family: Arial, sans-serif; font-size: 14px; color: #222;">${withItems.map(c => `
       <h2 style="font-size: 16px;">${esc(titleOf(c.caseData))}</h2>
       ${sections(c).map(([h, list]) => `<p style="margin: 12px 0 4px;"><strong>${esc(h)}</strong></p><ul style="margin: 0;">${list.map(e => `<li>${esc(line(e))}</li>`).join("")}</ul>`).join("")}
-      ${c.url ? `<p><a href="${esc(c.url)}">Open the case in OpenCase</a></p>` : ""}`).join("")}
-      <p style="color: #777; font-size: 12px;">You get this email because deadline reminders are on in OpenCase (File → Email reminders).</p></div>`;
+      ${c.url ? `<p><a href="${esc(c.url)}">Open the case in SuperSuit</a></p>` : ""}`).join("")}
+      <p style="color: #777; font-size: 12px;">You get this email because deadline reminders are on in SuperSuit (File → Email reminders).</p></div>`;
     return { subject, text, html };
   }
 

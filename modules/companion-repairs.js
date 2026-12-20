@@ -1,7 +1,7 @@
 // Repairs, a companion app (#1180), served at /companion/companion-repairs.js for companion.html. For a renter: each
 // problem in the rental (room, what's wrong, since when, how serious) with photos; each time it was reported to the
-// landlord and how; and each visit or check after: still broken, partly fixed or fixed. In OpenCase, accepting each
-// one adds it to Tenant repairs. Problems typed in OpenCase come with the app's settings; problems made on the phone
+// landlord and how; and each visit or check after: still broken, partly fixed or fixed. In SuperSuit, accepting each
+// one adds it to Tenant repairs. Problems typed in SuperSuit come with the app's settings; problems made on the phone
 // are kept here, so a report or visit can name either. Not imported in modules/index.js.
 (function () {
   const box = document.getElementById("cpApp");
@@ -10,7 +10,7 @@
   const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(`${store}-${k}`)) || fallback; } catch { return fallback; } };
   const write = (k, v) => { try { localStorage.setItem(`${store}-${k}`, JSON.stringify(v)); } catch { /* private mode */ } };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let fromCase = read("case-problems", []);     // [{ id: "P3", what, room, key? }] from OpenCase
+  let fromCase = read("case-problems", []);     // [{ id: "P3", what, room, key? }] from SuperSuit
   let mine = read("problems", []);              // [{ key: "r-…", what, room, on }] made on this phone
   let files = [], mode = "list", target = null;
   const opts = o => Object.entries(o).map(([k, l], i) => `<label class="ex-choice"><input type="radio" name="rpPick" value="${k}"${i === 0 ? " checked" : ""}><span>${esc(l)}</span></label>`).join("");
@@ -32,7 +32,7 @@
       <label class="phone-upload-button"><span id="rpShotLabel">Add a photo or video</span><input type="file" id="rpShot" accept="image/*,video/*" capture="environment" hidden></label>
       <p id="rpCount" class="phone-upload-note" hidden></p>
       <p id="rpError" class="phone-upload-note" role="alert" hidden></p>
-      <div class="sc-row"><button type="button" id="rpBack" class="phone-upload-button">Back</button><button type="button" id="rpSave" class="phone-upload-button phone-upload-primary">Save to OpenCase</button></div>
+      <div class="sc-row"><button type="button" id="rpBack" class="phone-upload-button">Back</button><button type="button" id="rpSave" class="phone-upload-button phone-upload-primary">Save to SuperSuit</button></div>
     </div>`;
   const $ = id => document.getElementById(id);
   const say = msg => { $("rpError").textContent = msg; $("rpError").hidden = !msg; };
@@ -104,7 +104,7 @@
     $("rpSave").disabled = false;
   });
 
-  // The case's open problems, typed in OpenCase, kept for when there's no signal
+  // The case's open problems, typed in SuperSuit, kept for when there's no signal
   fetch(`/api/a/${Companion.token}/ping`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(out => {
     if (!out || !out.config || !Array.isArray(out.config.problems)) return;
     fromCase = out.config.problems;

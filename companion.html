@@ -26,18 +26,18 @@
     <p id="cpStatus" class="cp-status" role="status" aria-live="polite"></p>
     <section id="cpOff" class="cp-off" hidden>
       <h2>This link was turned off</h2>
-      <p>Anything still waiting on this phone stays here. Make a new link in OpenCase on your computer (Phone apps), open it on this phone, and it sends from there.</p>
+      <p>Anything still waiting on this phone stays here. Make a new link in SuperSuit on your computer (Phone apps), open it on this phone, and it sends from there.</p>
     </section>
     <section id="cpCert" class="cp-cert" hidden>
       <h2>Install {{NAME}} as an app</h2>
-      <p>Your phone needs to trust this computer's OpenCase certificate once. After that, {{NAME}} installs like an app and opens with no signal.</p>
-      <p><a class="phone-upload-button phone-upload-primary" href="/phone-cert/opencase.crt" download="OpenCase-phone.crt">Download the certificate</a></p>
+      <p>Your phone needs to trust this computer's SuperSuit certificate once. After that, {{NAME}} installs like an app and opens with no signal.</p>
+      <p><a class="phone-upload-button phone-upload-primary" href="/phone-cert/opencase.crt" download="SuperSuit-phone.crt">Download the certificate</a></p>
       <details open>
         <summary>Android</summary>
         <ol>
           <li>Open Settings and search for <b>CA certificate</b>.</li>
           <li>Tap <b>Install a certificate</b> (or Encryption &amp; credentials → Install a certificate), then <b>CA certificate</b>.</li>
-          <li>Tap <b>Install anyway</b> and pick <b>OpenCase-phone.crt</b> from Downloads.</li>
+          <li>Tap <b>Install anyway</b> and pick <b>SuperSuit-phone.crt</b> from Downloads.</li>
         </ol>
       </details>
       <details>
@@ -45,7 +45,7 @@
         <ol>
           <li>Tap Download, then <b>Allow</b>.</li>
           <li>Open Settings → <b>Profile Downloaded</b> → <b>Install</b>.</li>
-          <li>Then Settings → General → About → <b>Certificate Trust Settings</b> and turn on <b>OpenCase phone link</b>.</li>
+          <li>Then Settings → General → About → <b>Certificate Trust Settings</b> and turn on <b>SuperSuit phone link</b>.</li>
         </ol>
       </details>
       <p class="phone-upload-note">It only works for addresses on your home or office network, so it can't be used to read your other sites. Check it matches the computer: <code id="cpCertPrint"></code></p>
@@ -56,7 +56,7 @@
     <p class="phone-upload-note cp-owner-only"><label class="cp-where"><input type="checkbox" id="cpWhere"> Add where I am to what I save</label></p>
     <p id="cpInsecureHint" class="phone-upload-note cp-warn cp-owner-only" hidden>This address isn't https, so your phone can only add a shortcut, not install the app, and the page won't open with no signal. What you save is still kept on this phone until it's sent.</p>
     <p id="cpIosHint" class="phone-upload-note cp-owner-only" hidden>To keep {{NAME}} on your home screen: tap Share, then Add to Home Screen.</p>
-    <p class="phone-upload-note cp-owner-only">What you send waits in OpenCase on your computer for you to look at; nothing goes into your case until you accept it there. With no signal it waits on this phone and sends when you're back.</p>
+    <p class="phone-upload-note cp-owner-only">What you send waits in SuperSuit on your computer for you to look at; nothing goes into your case until you accept it there. With no signal it waits on this phone and sends when you're back.</p>
   </main>
   <script src="/companion/companion-apps.js"></script>
   <script src="/companion/companion-phone.js"></script>

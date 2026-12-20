@@ -18,7 +18,7 @@ window.openMailboxImport = async function openMailboxImport() {
   const box = document.createElement("div");
   box.className = "mailbox-pick";
   box.innerHTML = `
-    <p class="muted">Pick a mailbox file or a folder of saved emails. OpenCase reads it on this computer; nothing is uploaded anywhere. You then choose the conversations to look through, and tick the emails to add as evidence.</p>
+    <p class="muted">Pick a mailbox file or a folder of saved emails. SuperSuit reads it on this computer; nothing is uploaded anywhere. You then choose the conversations to look through, and tick the emails to add as evidence.</p>
     <label>Mailbox or email files <input type="file" data-files multiple accept=".mbox,.mbx,.eml,.txt,message/rfc822,application/mbox"></label>
     <label>Or a folder of .eml files <input type="file" data-folder webkitdirectory multiple></label>
     <details><summary>Where to get a mailbox file</summary><ul>

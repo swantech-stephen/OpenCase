@@ -3,7 +3,7 @@
 //   npm run screenshots
 //   npm run screenshots -- --cdn-dir <folder>   (offline: serve the CDN libraries from local npm copies)
 //
-// It starts its own OpenCase server on a free port with a throwaway data folder, opens the no-account demo
+// It starts its own SuperSuit server on a free port with a throwaway data folder, opens the no-account demo
 // (/demo) on one of the fictional demo cases and captures each view. No account, real case or saved data is
 // involved. The chat shows a short example thread, because the demo has no AI model to talk to.
 //

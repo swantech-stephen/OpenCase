@@ -55,7 +55,7 @@ function verify(secret, code, { now = Date.now(), lastStep = -1 } = {}) {
 }
 
 /** The otpauth:// link authenticator apps read (as a QR code, or pasted) */
-const otpauthUrl = (secret, account, issuer = "OpenCase") =>
+const otpauthUrl = (secret, account, issuer = "SuperSuit") =>
   `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 
 // Recovery codes: shown once, stored only as hashes; each works once

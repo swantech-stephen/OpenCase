@@ -12,7 +12,7 @@ window.readLocationHistory = async function readLocationHistory(file) {
     for (const [name, bytes] of Object.entries(entries)) {
       try { const r = LocationHistory.parse(fflate.strFromU8(bytes), name); visits.push(...r.visits); formats.add(r.format); } catch {}
     }
-    if (!visits.length) throw new Error(`${file.name} has no location history OpenCase can read.`);
+    if (!visits.length) throw new Error(`${file.name} has no location history SuperSuit can read.`);
     return { format: [...formats].join(", "), visits: dedupe(visits) };
   }
   if (file.size > 500 * 1024 * 1024) throw new Error(`${file.name} is over 500 MB. Export a shorter date range, or use the Semantic Location History month files.`);

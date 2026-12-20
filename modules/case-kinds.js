@@ -1,4 +1,4 @@
-// Case kinds (#790): the kinds of case OpenCase has a dedicated tool for, a guess at which one fits from what is
+// Case kinds (#790): the kinds of case SuperSuit has a dedicated tool for, a guess at which one fits from what is
 // already in the case, and the chosen kind (caseInfo.caseKind). Guided start shows the choice; the chat agent uses
 // the case_kind tool. It names a tool; it never recommends a course of action. Pure: shared with Node tests.
 (function (root, factory) {

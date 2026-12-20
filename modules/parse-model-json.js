@@ -36,11 +36,11 @@ window.readModelReply = function readModelReply(content, responseFormat, model =
   throw e;
 };
 
-/** AI settings: how well each model's replies fit since OpenCase was opened (#556) */
+/** AI settings: how well each model's replies fit since SuperSuit was opened (#556) */
 window.aiJsonStatsHtml = function aiJsonStatsHtml() {
   const rows = Object.entries(window.aiJsonStats || {}).filter(([, s]) => s.replies);
   if (!rows.length) return "";
   const e = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  return `<p class="panel-hint"><strong>Replies since OpenCase opened:</strong> ${rows.map(([m, s]) =>
+  return `<p class="panel-hint"><strong>Replies since SuperSuit opened:</strong> ${rows.map(([m, s]) =>
     `${e(m)}: ${s.replies} repl${s.replies === 1 ? "y" : "ies"}, ${s.repaired} fixed automatically, ${s.askedAgain} asked again, ${s.unreadable} unreadable`).join("; ")}. A small model that is often asked again may do better with a shorter task or a larger model.</p>`;
 };

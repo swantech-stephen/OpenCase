@@ -223,7 +223,7 @@
       else if (kind === "documents") items = documentsFromCsv(rows);
       else { items = docketFromLines(text); kind = items.length ? "docket" : ""; }
     }
-    if (!kind || !items.length) return { kind: "", items: [], error: `Nothing OpenCase can import was found in ${name || "the file"}. It reads a saved docket page (.html), a docket or contacts/events/documents export (.csv), or docket text with one dated entry per line.` };
+    if (!kind || !items.length) return { kind: "", items: [], error: `Nothing SuperSuit can import was found in ${name || "the file"}. It reads a saved docket page (.html), a docket or contacts/events/documents export (.csv), or docket text with one dated entry per line.` };
     markDuplicates(caseData, kind, items);
     return { kind, items };
   }

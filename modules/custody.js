@@ -1,4 +1,4 @@
-// Chain of custody and authentication (issue #223): an exhibit's history, built from what OpenCase already keeps
+// Chain of custody and authentication (issue #223): an exhibit's history, built from what SuperSuit already keeps
 // (each original file's checksum and upload time, the web capture record, message and email imports, forensic
 // checks, productions) plus the checksum checks recorded here; a custody report; and drafts of the declarations
 // courts accept to authenticate evidence. Pure logic shared by the browser and the tests.
@@ -145,7 +145,7 @@
     } else if (kind === "electronic") {
       const cap = ex && ex.capture;
       paragraphs.push(`My name is ${name}. I am over 18 years of age and competent to make this declaration. I have knowledge of how the electronic records described below were collected and preserved.`);
-      if (cap) paragraphs.push(`On ${when(cap.at)}, the web page at ${cap.finalUrl || cap.url} was captured by the OpenCase server, which requested the page directly${cap.ip ? ` from the server at IP address ${cap.ip}` : ""} and saved the response it received, a screenshot and a web archive (WARC) file${cap.archiveUrl ? `. A copy was also saved by the Internet Archive at ${cap.archiveUrl}` : ""}.`);
+      if (cap) paragraphs.push(`On ${when(cap.at)}, the web page at ${cap.finalUrl || cap.url} was captured by the SuperSuit server, which requested the page directly${cap.ip ? ` from the server at IP address ${cap.ip}` : ""} and saved the response it received, a screenshot and a web archive (WARC) file${cap.archiveUrl ? `. A copy was also saved by the Internet Archive at ${cap.archiveUrl}` : ""}.`);
       else if (ex && ex.messageImport) paragraphs.push(`${what} was created from an export of ${ex.messageImport.count} messages made with the ${ex.messageImport.kind} application's own export feature, which I [made / received from ____] on [DATE].`);
       else paragraphs.push(`${what} is a copy of an electronic file that I [created / received from ____ / copied from ____ device] on [DATE].`);
       if (hashLines.length) paragraphs.push(`When the file${hashLines.length === 1 ? " was" : "s were"} received, ${hashLines.length === 1 ? "its" : "each one's"} SHA-256 hash value, a digital fingerprint that changes if even one bit of a file changes, was computed and recorded: ${hashLines.join("; ")}.`);

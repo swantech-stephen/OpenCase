@@ -1,4 +1,4 @@
-// Starts OpenCase for the browser tests on a throwaway data folder, which is deleted when the server stops.
+// Starts SuperSuit for the browser tests on a throwaway data folder, which is deleted when the server stops.
 // The server keeps ./data under its working folder, so it runs from a new temporary folder.
 const fs = require("fs");
 const os = require("os");
@@ -43,7 +43,7 @@ net.createServer(sock => {
   });
 }).listen(SMTP_PORT, "127.0.0.1");
 process.env.SMTP_URL = `smtp://127.0.0.1:${SMTP_PORT}`;
-process.env.SMTP_FROM = "OpenCase <reminders@example.test>";
+process.env.SMTP_FROM = "SuperSuit <reminders@example.test>";
 fs.writeFileSync(path.join(os.tmpdir(), `opencase-e2e-mail-${process.env.PORT}.path`), MAIL_LOG);
 
 // Stand-ins for the Free Law Project services (#77): Doctor answers with one hidden-text finding on page 1 of any

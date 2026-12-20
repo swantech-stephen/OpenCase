@@ -2,7 +2,7 @@
 // The order the chronology and the discovery lists are shown in, chosen per list: newest added first (the
 // default, so what you just added is at the top under the add form), oldest added first, by date (the
 // chronology) or by number (discovery). Only the display changes: the stored order, which numbers the
-// requests in the documents OpenCase generates, stays as it is.
+// requests in the documents SuperSuit generates, stays as it is.
 //
 // Dual-format, no DOM code: require()d in tests, imported as a module in the browser (sets window.ListOrder).
 (function (root, factory) {

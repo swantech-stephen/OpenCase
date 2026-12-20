@@ -1,8 +1,8 @@
 // Phone reminders, the server's side (issue #1169). Server-only CommonJS, mounted by companion-server.js.
 //
 // A phone with the Phone apps home (or one of the person's own app links) turns reminders on: it subscribes with
-// OpenCase's own push key and its choices (which days before, the morning of, whether to show titles). Every half
-// hour, from 7 am to 9 pm on this computer's clock, OpenCase reads each such case as saved and sends what's due
+// SuperSuit's own push key and its choices (which days before, the morning of, whether to show titles). Every half
+// hour, from 7 am to 9 pm on this computer's clock, SuperSuit reads each such case as saved and sends what's due
 // (PhoneReminders.due), encrypted for that phone (web-push.js). Turning the link off, losing access to the case or
 // the phone removing the subscription ends it. A helper's or a witness's link can't, since they can't see the case.
 const WebPush = require('./web-push');
@@ -58,7 +58,7 @@ function mount(app, d, { linkOf, express }) {
     const b = req.body || {};
     const old = await dbGet(`SELECT * FROM companion_push WHERE token = ?`, [l.token]).catch(() => null);
     const sub = b.subscription ? WebPush.cleanSubscription(b.subscription, { allowHttpLocal: d.allowHttpLocal }) : old && JSON.parse(old.sub);
-    if (!sub) return res.status(400).json({ error: "This phone's notification address wasn't one OpenCase can send to." });
+    if (!sub) return res.status(400).json({ error: "This phone's notification address wasn't one SuperSuit can send to." });
     const prefs = PhoneReminders.clean(b.prefs);
     await dbRun(`INSERT INTO companion_push (token, user_id, case_key, sub, prefs, sent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(token) DO UPDATE SET sub = excluded.sub, prefs = excluded.prefs`, [l.token, l.user_id, l.case_key, JSON.stringify(sub), JSON.stringify(prefs), '[]', new Date().toISOString()]).catch(() => {});
@@ -77,7 +77,7 @@ function mount(app, d, { linkOf, express }) {
     const row = await dbGet(`SELECT * FROM companion_push WHERE token = ?`, [l.token]).catch(() => null);
     if (!row) return res.status(400).json({ error: 'Turn reminders on first.' });
     try {
-      const out = await WebPush.send(JSON.parse(row.sub), { title: 'OpenCase reminders are on', body: 'Deadlines and court dates will show up here.', url: CompanionApps.scope(l.app, l.token) }, await keys(), { subject: d.subject() });
+      const out = await WebPush.send(JSON.parse(row.sub), { title: 'SuperSuit reminders are on', body: 'Deadlines and court dates will show up here.', url: CompanionApps.scope(l.app, l.token) }, await keys(), { subject: d.subject() });
       if (out.gone) await dbRun(`DELETE FROM companion_push WHERE token = ?`, [l.token]).catch(() => {});
       if (!out.ok) return res.status(502).json({ error: out.gone ? "The phone turned notifications off. Turn reminders on again." : `The phone's push service answered ${out.status}.` });
       res.json({ sent: true });

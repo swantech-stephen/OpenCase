@@ -18,7 +18,7 @@ test("verify allows one step of drift and refuses reuse", () => {
   assert.strictEqual(T.verify(secret, T.codeAt(secret, step - 3), { now }), -1);
   assert.strictEqual(T.verify(secret, T.codeAt(secret, step), { now, lastStep: step }), -1);
   assert.strictEqual(T.verify(secret, "abc", { now }), -1);
-  assert.match(T.otpauthUrl(secret, "a@b.test"), /^otpauth:\/\/totp\/OpenCase:a%40b\.test\?secret=/);
+  assert.match(T.otpauthUrl(secret, "a@b.test"), /^otpauth:\/\/totp\/SuperSuit:a%40b\.test\?secret=/);
 });
 
 test("recovery codes work once", () => {

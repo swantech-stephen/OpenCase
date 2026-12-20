@@ -1,4 +1,4 @@
-// The jurisdiction registry: everything in OpenCase that differs from one court system to another.
+// The jurisdiction registry: everything in SuperSuit that differs from one court system to another.
 //
 // A case stores only a jurisdiction id (caseInfo.jurisdiction, e.g. "GA"). Captions, court headers, document
 // text, deadlines, discovery limits and AI prompts all look the rest up here, so adding a state is a data
@@ -98,7 +98,7 @@
         "https://law.justia.com/codes/georgia/title-9/chapter-11/",
         "https://www.georgiacourts.gov/uniform-superior-court-rules/"
       ],
-      verification: "Existing OpenCase behaviour, moved here unchanged."
+      verification: "Existing SuperSuit behaviour, moved here unchanged."
     },
 
     FL: {

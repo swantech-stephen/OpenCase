@@ -1,4 +1,4 @@
-// Function Module: Case Chat (Chat with OpenCase)
+// Function Module: Case Chat (Chat with SuperSuit)
 window.renderCaseChat = function renderCaseChat() {
   const container = document.getElementById("chatMessages");
   if (!container) return;
@@ -16,12 +16,12 @@ window.renderCaseChat = function renderCaseChat() {
     container.innerHTML = currentChatMode() === "agent" ? `
       <div class="chat-welcome">
         <p><strong>Agent mode</strong></p>
-        <p class="muted">Tell OpenCase what to work on, such as "analyze the case" or "check Exhibit 2 for the payment date". It reads your case, re-analyzes exhibits where needed and reports each step here. You can stop it at any time.</p>
+        <p class="muted">Tell SuperSuit what to work on, such as "analyze the case" or "check Exhibit 2 for the payment date". It reads your case, re-analyzes exhibits where needed and reports each step here. You can stop it at any time.</p>
       </div>
     ` : `
       <div class="chat-welcome">
-        <p><strong>Welcome to Chat with OpenCase!</strong></p>
-        <p class="muted">Ask questions about your claims, evidence, timeline, discovery, or civil procedure rules. OpenCase AI can inspect your exhibits, interrogatories, and timeline automatically. Switch to <strong>Agent</strong> to let it work on the case for you.</p>
+        <p><strong>Welcome to Chat with SuperSuit!</strong></p>
+        <p class="muted">Ask questions about your claims, evidence, timeline, discovery, or civil procedure rules. SuperSuit AI can inspect your exhibits, interrogatories, and timeline automatically. Switch to <strong>Agent</strong> to let it work on the case for you.</p>
       </div>
     `;
     return;
@@ -62,7 +62,7 @@ window.renderCaseChat = function renderCaseChat() {
     return `
       <div class="chat-msg ${isUser ? "chat-msg-user" : "chat-msg-assistant"}">
         <div class="chat-msg-bubble">
-          <div class="chat-msg-author">${isUser ? "You" : "OpenCase AI"}</div>
+          <div class="chat-msg-author">${isUser ? "You" : "SuperSuit AI"}</div>
           <div class="chat-msg-content${isUser ? "" : " md"}">${textHtml}</div>
           ${isUser ? "" : `<button type="button" class="chat-read-aloud btn-link" onclick="readChatMessage(this)" aria-label="${esc(tr("Read aloud"))}" title="${esc(tr("Read aloud"))}">🔊</button>`}
         </div>
@@ -148,7 +148,7 @@ function updateStreamingBubble(text) {
     wrapper.className = "chat-msg chat-msg-assistant";
     wrapper.innerHTML = `
       <div class="chat-msg-bubble">
-        <div class="chat-msg-author">OpenCase AI</div>
+        <div class="chat-msg-author">SuperSuit AI</div>
         <div id="chatStreamingContent" class="chat-msg-content md"></div>
       </div>
     `;
@@ -563,7 +563,7 @@ function chatPromptFor(run, caseContext, poolNames) {
     const routed = names.length < poolNames.length
       ? `\nYou are shown the ${names.length} tools that fit this request, out of ${poolNames.length}. When you need to do something none of them does, call find_tools with a few words for it and the right tools are added.`
       : "";
-    return `You are OpenCase AI, an expert litigation assistant and co-counsel.
+    return `You are SuperSuit AI, an expert litigation assistant and co-counsel.
 You are helping the user litigate the following case:
 
 ${caseContext}

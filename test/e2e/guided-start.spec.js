@@ -43,7 +43,7 @@ test("guided start: the notice, the case details, the complaint, AI and the tour
 
   // AI (optional), then done
   await dialog.getByRole("button", { name: "Next" }).click();
-  await expect(dialog.getByText("OpenCase works without AI.")).toBeVisible();
+  await expect(dialog.getByText("SuperSuit works without AI.")).toBeVisible();
   await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("button", { name: "Show me around" }).click();
   await expect(dialog).toHaveCount(0);

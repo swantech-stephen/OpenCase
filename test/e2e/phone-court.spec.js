@@ -20,7 +20,7 @@ test("Court day: the hearing works on the phone with no signal and a note with t
     return iso;
   });
 
-  // Send it: no phone has Court day yet, so OpenCase offers to add it
+  // Send it: no phone has Court day yet, so SuperSuit offers to add it
   await page.evaluate(() => { openCourtDayKit(); });
   const kit = page.locator("dialog[open]").last();
   await kit.getByRole("button", { name: "Send to my phone" }).click();

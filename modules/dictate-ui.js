@@ -1,5 +1,5 @@
 // Dictation, Tell your story, and read-aloud (issue #352). Click into any text box and a microphone button
-// appears beside it: speech is transcribed by the Whisper service next to OpenCase, so the audio stays on this
+// appears beside it: speech is transcribed by the Whisper service next to SuperSuit, so the audio stays on this
 // server; if that isn't set up, the browser's own speech recognition is offered, after asking, because it sends
 // the audio to the browser's maker. Case → Tell your story turns a spoken account into dated facts to accept.
 // Read-aloud uses the voices installed on the device.
@@ -57,7 +57,7 @@ window.startDictation = async function startDictation(field) {
   dictationState.field = field;
   if (await dictationServerAvailable() && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { notify(tr("OpenCase can't use the microphone. Allow it in the browser's site settings."), "error"); return ""; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { notify(tr("SuperSuit can't use the microphone. Allow it in the browser's site settings."), "error"); return ""; }
     const rec = new MediaRecorder(stream);
     const chunks = [];
     rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
@@ -78,7 +78,7 @@ window.startDictation = async function startDictation(field) {
   const Speech = BrowserSpeech();
   if (!Speech) { notify(tr("Dictation needs the transcription service (see docs/DEVELOPMENT.md) or a browser with speech recognition."), "info"); return ""; }
   if (localStorage.getItem(SPEECH_OK_KEY) !== "yes") {
-    const ok = await openDialog({ title: tr("Use the browser's speech recognition?"), message: tr("The transcription service isn't set up on this OpenCase, so the browser would do the listening. Most browsers send the audio to their maker (Google for Chrome and Edge, Apple for Safari) to turn it into text. Use it anyway?"), actions: [{ label: tr("Cancel"), value: "no" }, { label: tr("Use it"), value: "yes", variant: "primary" }] });
+    const ok = await openDialog({ title: tr("Use the browser's speech recognition?"), message: tr("The transcription service isn't set up on this SuperSuit, so the browser would do the listening. Most browsers send the audio to their maker (Google for Chrome and Edge, Apple for Safari) to turn it into text. Use it anyway?"), actions: [{ label: tr("Cancel"), value: "no" }, { label: tr("Use it"), value: "yes", variant: "primary" }] });
     if (ok !== "yes") return "";
     localStorage.setItem(SPEECH_OK_KEY, "yes");
   }

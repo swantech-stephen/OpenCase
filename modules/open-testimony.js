@@ -1,5 +1,5 @@
 // Function Module: My statements (issue #451). Case → My statements lists everything the person has told
-// OpenCase about what happened, word for word and dated: chat messages that tell what happened, case interview
+// SuperSuit about what happened, word for word and dated: chat messages that tell what happened, case interview
 // answers with their questions, Tell your story text, and anything typed here. Below it is Case memory: short
 // notes the person keeps (the agent proposes them with remember; they are never kept on their own). The AI reads
 // both before it asks anything. Logic is in testimony.js; the agent tools are agent-tool-testimony.js.
@@ -21,7 +21,7 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
   const focused = document.activeElement && wrap.contains(document.activeElement) && document.activeElement.classList.contains("ts-search");
 
   wrap.innerHTML = `
-    <p class="field-hint">Everything you've told OpenCase about what happened, in your own words and dated, so you never have to say it twice or lose track of it. The AI reads this before it asks you anything.</p>
+    <p class="field-hint">Everything you've told SuperSuit about what happened, in your own words and dated, so you never have to say it twice or lose track of it. The AI reads this before it asks you anything.</p>
     <div class="ts-bar">
       <input type="search" class="field-input ts-search" placeholder="Find a name, date or event" aria-label="Find in my statements" value="${esc(q)}">
       <button type="button" class="btn ts-copy">Copy all</button>

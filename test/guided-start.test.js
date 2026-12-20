@@ -22,7 +22,7 @@ test("apply writes only what was filled in and reports what changed", () => {
 });
 
 // The guide helps people organize their own papers. Its wording must never read as advice about what to do in a
-// case, a promise about the outcome, or OpenCase acting as a lawyer.
+// case, a promise about the outcome, or SuperSuit acting as a lawyer.
 test("the guided start's wording gives no legal advice", () => {
   const files = ["modules/guided-start.js", "modules/open-guided-start.js", "modules/guided-tour.js"];
   const text = files.map(f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n")

@@ -2,7 +2,7 @@
 // odd years, decision-making, exchanges, and a log of what actually happened at each exchange. Counts overnights
 // for each parent (child support worksheets ask for them) and drafts a proposed plan and a parenting-time log.
 // Courts decide custody on the child's best interests and many have a required form: this organizes; it doesn't
-// advise. Pure: shared with Node tests. "us" is the person using OpenCase, "them" the other parent.
+// advise. Pure: shared with Node tests. "us" is the person using SuperSuit, "them" the other parent.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ParentingPlan = factory();

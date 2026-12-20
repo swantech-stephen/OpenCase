@@ -1,4 +1,4 @@
-// Function Module: Chat widget (floating launcher + panel for Chat with OpenCase)
+// Function Module: Chat widget (floating launcher + panel for Chat with SuperSuit)
 window.CHAT_WIDGET_STORAGE_KEY = "opencase.chatWidget";
 // mode is "chat" (answers questions) or "agent" (also works on the case, issue #80); see chat-agent.js
 window.chatWidgetState = { open: false, expanded: false, mode: "chat" };
@@ -30,7 +30,7 @@ window.updateChatWidgetVisibility = function updateChatWidgetVisibility() {
 
   launcher.classList.toggle("hidden", !connected);
   launcher.setAttribute("aria-expanded", String(open));
-  launcher.setAttribute("aria-label", open ? "Close Chat with OpenCase" : "Open Chat with OpenCase");
+  launcher.setAttribute("aria-label", open ? "Close Chat with SuperSuit" : "Open Chat with SuperSuit");
   panel.classList.toggle("hidden", !open);
   panel.classList.toggle("is-expanded", chatWidgetState.expanded);
   if (expandBtn) {
@@ -83,7 +83,7 @@ window.updateChatModeControls = function updateChatModeControls() {
   const input = document.getElementById("chatInput");
   if (input) {
     input.placeholder = mode === "agent"
-      ? "Tell OpenCase what to work on, e.g. analyze the case…"
+      ? "Tell SuperSuit what to work on, e.g. analyze the case…"
       : "Ask about this case or legal rules...";
   }
   const hint = document.getElementById("chatModeHint");

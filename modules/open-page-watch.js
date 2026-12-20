@@ -1,5 +1,5 @@
 // Function Module: Watch web pages (issue #363). Evidence → Watch web pages lists the pages being watched; each is
-// checked on its schedule while OpenCase is open (and on demand). A version is kept only when the page's text
+// checked on its schedule while SuperSuit is open (and on demand). A version is kept only when the page's text
 // changed, with the HTML kept as an original (SHA-256), what changed shown side by side, and a note when the page
 // is taken down. Any version becomes an exhibit on demand, and Capture now makes a full web capture (#210).
 
@@ -146,7 +146,7 @@ window.openPageWatch = async function openPageWatch() {
   const box = pageWatchBox = document.createElement("div");
   box.className = "page-watch";
   box.innerHTML = `
-    <p class="muted">Posts and profiles get edited or deleted. OpenCase checks each page here on its schedule while OpenCase is open, and keeps a new version only when the page's text changed: the time, the address, the site's IP address and a SHA-256 of what it sent. If a page is taken down, its last copy stays here. Pages that need you to sign in can't be watched.</p>
+    <p class="muted">Posts and profiles get edited or deleted. SuperSuit checks each page here on its schedule while SuperSuit is open, and keeps a new version only when the page's text changed: the time, the address, the site's IP address and a SHA-256 of what it sent. If a page is taken down, its last copy stays here. Pages that need you to sign in can't be watched.</p>
     <form class="page-watch-add">
       <label>Web address <input type="url" name="url" placeholder="https://" required></label>
       <label>Name (optional) <input type="text" name="label" placeholder="Their Facebook post about the truck"></label>

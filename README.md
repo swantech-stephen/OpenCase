@@ -1,16 +1,18 @@
-# OpenCase
+# SuperSuit
+
+*Formerly OpenCase. Everyone needs their supersuit: one place for your lawsuit, and for the records the rest of life runs on. Cases, backups and links made under the old name keep working.*
 
 **The litigation battlestation. Your whole lawsuit in one place, from the first exhibit to the jury's verdict, with an AI agent that does the grunt work.**
 
 Evidence, chronology, discovery, deadlines, motions, investigation and trial prep, all wired together so every fact points to the page that proves it. Built for civil cases from magistrate court to superior and federal court, for lawyers and for people representing themselves. Open source, runs on your own computer, and the AI is optional: use a free local model or your own key.
 
-![The OpenCase workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
+![The SuperSuit workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
 **[Download the desktop app](https://github.com/swantech-stephen/OpenCase/releases/latest)** for Windows, macOS or Linux: one install with a local AI model, and it updates itself.
 
 [Try the demo](#try-it) · [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md)
 
-| | Case management software | E-discovery platforms | AI legal research | **OpenCase** |
+| | Case management software | E-discovery platforms | AI legal research | **SuperSuit** |
 |---|:---:|:---:|:---:|:---:|
 | Exhibits, Bates numbers and production | some | ✓ | | **✓** |
 | Every fact cited to its page | | some | | **✓** |
@@ -113,7 +115,7 @@ Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events
 <img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
 </p>
 
-**Work the case from Claude Code.** Install the OpenCase plugin (`/plugin marketplace add swantech-stephen/OpenCase`, then `/plugin install opencase@opencase`), turn on **Settings → Claude Code** in OpenCase, and Claude Code gets the same tools as OpenCase's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
+**Work the case from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/OpenCase`, then `/plugin install opencase@opencase`), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
 ## Court-ready output
 
@@ -137,13 +139,13 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 - **Phone upload**: scan a QR code and photos from your phone become evidence
 - **Work together** with co-counsel or a helper, with comments and a record of who changed what
 - **Light and dark** themes, works on a phone
-- **Privacy & network**: see every outside host OpenCase talked to and why, and an **offline** switch that keeps everything on your computer and your network (a local AI model keeps working)
+- **Privacy & network**: see every outside host SuperSuit talked to and why, and an **offline** switch that keeps everything on your computer and your network (a local AI model keeps working)
 
 ![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
 
 ## Try it
 
-**[Open the live demo](https://swantech-stephen.github.io/OpenCase/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every OpenCase server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
+**[Open the live demo](https://swantech-stephen.github.io/OpenCase/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
 
 ## Get started
 
@@ -162,4 +164,4 @@ With Docker, put `JWT_SECRET=<long random value>` in a `.env` file and run `dock
 
 [GNU Affero General Public License v3.0](LICENSE).
 
-OpenCase is not a law firm and does not give legal advice. Check every draft, deadline and AI answer yourself, or with a lawyer, before you rely on it or file it.
+SuperSuit is not a law firm and does not give legal advice. Check every draft, deadline and AI answer yourself, or with a lawyer, before you rely on it or file it.

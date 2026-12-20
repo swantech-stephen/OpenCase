@@ -1,4 +1,4 @@
-// Demo cases for trying out OpenCase, based on public-domain fairy tales. Every person, business,
+// Demo cases for trying out SuperSuit, based on public-domain fairy tales. Every person, business,
 // address, county, phone number (555-01xx) and email (example.com) here is made up, and the pictures are
 // simple drawings made in code, so nothing needs to be downloaded and the whole file stays small.
 //

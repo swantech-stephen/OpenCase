@@ -16,7 +16,7 @@ window.saveAiSettings = async function saveAiSettings(draft) {
       body: JSON.stringify({ provider: draft.provider, config: draft.config, keys })
     });
   } catch {
-    throw new Error("Couldn't reach the OpenCase server to save the settings.");
+    throw new Error("Couldn't reach the SuperSuit server to save the settings.");
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Couldn't save the settings (HTTP ${res.status}).`);

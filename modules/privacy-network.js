@@ -1,5 +1,5 @@
 // Privacy & network (issue #316): the offline switch, the header badge, and the Network panel that lists every outside
-// host OpenCase talked to this session. The server logs and blocks its own requests (server.js wraps fetch); this file
+// host SuperSuit talked to this session. The server logs and blocks its own requests (server.js wraps fetch); this file
 // does the same for requests the page makes straight from the browser (LM Studio, page libraries).
 (function () {
   networkState.log = NetworkLog.createLog({ max: 500 });
@@ -43,7 +43,7 @@ window.showNetworkState = function showNetworkState() {
     el.textContent = networkState.offline ? "Offline" : "Online";
     el.classList.toggle("is-warn", networkState.offline);
     el.classList.toggle("is-ok", !networkState.offline);
-    el.title = networkState.offline ? "Offline mode: only this computer and your network are reachable. Click for Privacy & network." : "Privacy & network: what OpenCase connects to, and the offline switch";
+    el.title = networkState.offline ? "Offline mode: only this computer and your network are reachable. Click for Privacy & network." : "Privacy & network: what SuperSuit connects to, and the offline switch";
   }
   document.body.classList.toggle("is-offline", networkState.offline);
   for (const b of document.querySelectorAll("[data-needs-internet]")) {

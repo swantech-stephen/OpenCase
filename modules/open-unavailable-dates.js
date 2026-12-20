@@ -40,7 +40,7 @@ window.openUnavailableDates = async function openUnavailableDates() {
     const ranges = UnavailableDates.list(caseData);
     const clashes = UnavailableDates.conflicts(caseData, { today });
     content.innerHTML = `
-      <p class="ud-intro">Days you can't make: work, travel, medical, children. Courts ask for these at scheduling, and OpenCase warns you when a hearing, deposition or deadline lands on one. The reason stays with you; it never goes in the paragraph.</p>
+      <p class="ud-intro">Days you can't make: work, travel, medical, children. Courts ask for these at scheduling, and SuperSuit warns you when a hearing, deposition or deadline lands on one. The reason stays with you; it never goes in the paragraph.</p>
       <div class="ud-add" data-ud-add>
         <label>From <input type="date" class="field-input" name="from" required></label>
         <label>To <input type="date" class="field-input" name="to"></label>

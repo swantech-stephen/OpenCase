@@ -134,7 +134,7 @@
     let out = null;
     if (/^[[{]/.test(s)) { try { out = fromJson(JSON.parse(s)); } catch { out = null; } }
     else if (s.startsWith("<")) out = fromXml(s);
-    if (!out) throw new Error(`${fileName || "This file"} isn't a location history OpenCase can read. Use Google Takeout's Location History (Records.json or a Semantic Location History month), the Timeline export from Google Maps on the phone, or a GPX or KML file.`);
+    if (!out) throw new Error(`${fileName || "This file"} isn't a location history SuperSuit can read. Use Google Takeout's Location History (Records.json or a Semantic Location History month), the Timeline export from Google Maps on the phone, or a GPX or KML file.`);
     const seen = new Set();
     out.visits = out.visits.filter(v => { const k = `${v.start}|${v.lat}|${v.lon}`; if (seen.has(k)) return false; seen.add(k); return true; })
       .sort((a, b) => ms(a.start) - ms(b.start));

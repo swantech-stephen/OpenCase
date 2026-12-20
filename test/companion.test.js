@@ -137,7 +137,7 @@ test("a phone link: make it, open the app, send photos and a scan, collect them,
   } finally { s.close(); }
 });
 
-test("Share to OpenCase: shows in the phone's Share sheet, takes its kinds of files, and finds the link in shared text", () => {
+test("Share to SuperSuit: shows in the phone's Share sheet, takes its kinds of files, and finds the link in shared text", () => {
   const t = "b".repeat(40);
   const st = CompanionApps.manifest("share", t).share_target;
   assert.strictEqual(st.action, `/a/share/${t}/share`);

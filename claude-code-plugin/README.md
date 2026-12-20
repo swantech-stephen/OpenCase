@@ -1,10 +1,10 @@
-# OpenCase for Claude Code
+# SuperSuit for Claude Code
 
-Work on the case open in [OpenCase](../README.md) from [Claude Code](https://claude.com/claude-code). Claude Code gets the same tools as OpenCase's own assistant, and uses them on the case open in your browser: it reads the documents, finds discovery responses, checks facts against the filings, drafts, and more.
+Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://claude.com/claude-code). Claude Code gets the same tools as SuperSuit's own assistant, and uses them on the case open in your browser: it reads the documents, finds discovery responses, checks facts against the filings, drafts, and more.
 
 ## Set up
 
-1. Start OpenCase and sign in.
+1. Start SuperSuit and sign in.
 2. Add the plugin in Claude Code:
 
    ```
@@ -12,19 +12,19 @@ Work on the case open in [OpenCase](../README.md) from [Claude Code](https://cla
    /plugin install opencase@opencase
    ```
 
-3. In OpenCase, open **Settings → Claude Code** in the top bar:
+3. In SuperSuit, open **Settings → Claude Code** in the top bar:
    - press **Make a link token** (on the same computer it's saved to `~/.opencase/claude-code.json`, where the plugin finds it);
    - tick **Connect Claude Code**;
    - tick **Let Claude Code change the case** if you want it to make changes, not just read.
 4. Restart Claude Code (or run `/mcp`) and ask about your case.
 
-If OpenCase runs on another computer, or on a port other than 13641, set `OPENCASE_URL` and `OPENCASE_TOKEN` before starting Claude Code.
+If SuperSuit runs on another computer, or on a port other than 13641, set `OPENCASE_URL` and `OPENCASE_TOKEN` before starting Claude Code.
 
 ## Commands
 
 - `/opencase:status`: which case is open and whether Claude Code may change it
 - `/opencase:check-facts [focus]`: check the chronology and discovery against the filed documents, with pages
-- `/opencase:find-responses [which]`: find the other side's responses to our requests (left as suggestions in OpenCase)
+- `/opencase:find-responses [which]`: find the other side's responses to our requests (left as suggestions in SuperSuit)
 - `/opencase:next-steps`: what to do next, most pressing first
 
 Type `@` in Claude Code to attach a case document (or one page of it) by name; it is read from the open case.
@@ -34,10 +34,10 @@ You can also just ask in your own words; the plugin's skill tells Claude Code ho
 ## How it works
 
 ```
-Claude Code ──MCP (stdio)──▶ opencase-mcp.js ──HTTP + link token──▶ OpenCase server ◀──long poll── your OpenCase tab
+Claude Code ──MCP (stdio)──▶ opencase-mcp.js ──HTTP + link token──▶ SuperSuit server ◀──long poll── your SuperSuit tab
 ```
 
-- The tab runs every call with OpenCase's own tool functions, so the case is never changed behind its back.
+- The tab runs every call with SuperSuit's own tool functions, so the case is never changed behind its back.
 - Each change Claude Code makes is its own History entry: **Undo** takes it back.
 - With the link off, or the tab closed, Claude Code can't reach the case.
 - The token is a random string; the server stores only its hash. Making a new one stops the old one.

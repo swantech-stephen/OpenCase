@@ -18,7 +18,7 @@ window.phoneAppLinkHtml = async function phoneAppLinkHtml(link, info) {
   const app = CompanionApps.find(link.app);
   if (app && app.perLink) {
     // A witness's one-time link: sent by text or email, opened once in their browser, nothing to install
-    if (info.loopbackOnly || info.noNetwork || info.reachable === false) hints.push("Their phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server. If they aren't on the same network as this computer, the link only works once OpenCase can be reached from the internet.");
+    if (info.loopbackOnly || info.noNetwork || info.reachable === false) hints.push("Their phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server. If they aren't on the same network as this computer, the link only works once SuperSuit can be reached from the internet.");
     return `<div class="pa-qr">
       ${svg ? `<div class="phone-qr-code" aria-label="QR code for the link">${svg}</div>` : ""}
       <div class="phone-qr-url">${esc(link.url)}</div>
@@ -28,7 +28,7 @@ window.phoneAppLinkHtml = async function phoneAppLinkHtml(link, info) {
     </div>`;
   }
   if (info.loopbackOnly || info.noNetwork || info.reachable === false) hints.push("Your phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server.");
-  if (!info.secure && info.phoneCert) hints.push("The first time, the phone page shows how to trust this computer's OpenCase certificate. After that it switches to https by itself, so the app installs and opens with no signal.");
+  if (!info.secure && info.phoneCert) hints.push("The first time, the phone page shows how to trust this computer's SuperSuit certificate. After that it switches to https by itself, so the app installs and opens with no signal.");
   else if (!info.secure) hints.push("This address isn't https, so phones only add a shortcut: the app won't install or open with no signal. What's saved on the phone is still kept there until it's sent.");
   return `<div class="pa-qr">
       ${svg ? `<div class="phone-qr-code" aria-label="QR code for the link">${svg}</div>` : ""}
