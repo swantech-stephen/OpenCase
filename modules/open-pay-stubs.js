@@ -41,6 +41,7 @@ window.readPayStub = async function readPayStub(exhibit, { useModel = window.rea
   }
   const r = PayStubs.add(caseData, { exhibitUid: uid, readBy, ...fields });
   if (!r.error && !r.kept && window.ToCheck) ToCheck.setAlt(r.stub, readBy === "model" ? ToCheck.disagree("paystub", fromText, fields) : null);
+  if (!r.error && !r.kept && window.askAgainDisagreements) await askAgainDisagreements({ kind: "paystub", recordId: r.stub.id, outside });
   return r.error ? r : { stub: r.stub, readBy, kept: !!r.kept };
 };
 

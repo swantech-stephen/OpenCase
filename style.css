@@ -281,6 +281,7 @@
 @import "./styles/phone-apps.css";
 @import "./styles/incident-journal.css";
 @import "./styles/recovery-diary.css";
+@import "./styles/care-visits.css";
 @import "./styles/service-log.css";
 @import "./styles/exhibit-objections.css";
 @import "./styles/discovery-plan.css";
@@ -654,6 +655,7 @@
 @import "./styles/insurance-policies.css";
 @import "./styles/insurance-dec.css";
 @import "./styles/records-overview.css";
+@import "./styles/waiting-on-you.css";
 @import "./styles/emergency-binder.css";
 @import "./styles/tax-packet.css";
 @import "./styles/keep-or-shred.css";

@@ -1,5 +1,5 @@
 // Reader bench (#1216): how many fields does the model you run get right on a pay stub, an estimate, a utility bill, a
-// loan statement, a notice or a lease, next to the text reader alone? Each sample paper (made up, with its right
+// loan statement, a notice, a lease or a bank statement, next to the text reader alone? Each sample paper (made up, with its right
 // answers, in bench/readers/) is read both ways and scored field by field: right, wrong, left out, and the
 // time it took. Per reader it recommends the model or the text reader; the person keeps that choice, and the
 // reader then skips the model when the text reader did better. Pure logic: the readers' own modules are passed in.
@@ -34,6 +34,29 @@
       out.push({ kind: "lease", label: "Leases", schema: T.SCHEMA, text: paper => values(T.readText(pagesOf(paper))),
         messages: paper => T.messages(pagesOf(paper)), model: (parsed, paper) => values(T.fromModel(parsed, pagesOf(paper))) });
     }
+    // Bank and card statements (#1226): the rows the reader finds, summed. The balances are printed and read from the
+    // text both ways; the model only reads the rows, so a row missed or read the wrong way round shows in the sums.
+    const B = mods.Payments;
+    if (B) {
+      const sums = (rows, text) => {
+        const list = (rows || []).filter(r => r && (r.kind === "deposit" || r.kind === "payment"));
+        // On a card statement a payment is printed negative: it's money in, toward what's owed
+        const card = /\b(minimum payment|credit limit|available credit)\b/i.test(text);
+        const isIn = r => r.kind === "deposit" || (card && r.shownNegative);
+        const out = { rows: list.length,
+          moneyIn: list.filter(isIn).reduce((t, r) => t + r.amount, 0),
+          moneyOut: list.filter(r => !isIn(r)).reduce((t, r) => t + r.amount, 0) };
+        const { opening, closing } = B.balances(text);
+        if (opening != null) out.opening = opening;
+        if (closing != null) out.closing = closing;
+        return out;
+      };
+      const all = paper => pagesOf(paper).map(p => p.text).join("\n");
+      out.push({ kind: "statement", label: "Bank and card statements", schema: B.STATEMENT_SCHEMA,
+        text: paper => sums(B.statementLines(all(paper)), all(paper)),
+        messages: paper => B.statementMessages(all(paper)),
+        model: (parsed, paper) => { const y = (/\b(20\d{2})\b/.exec(all(paper)) || [])[1] || ""; return sums(B.fromModel(parsed, { year: y }), all(paper)); } });
+    }
     if (O) {
       // An order: the date entered, the judge, and each requirement's due date and each date it sets, in order
       const flat = o => { const out = {}; if (o.fields.entered) out.entered = o.fields.entered; if (o.fields.judge) out.judge = o.fields.judge;
@@ -44,7 +67,7 @@
     return out;
   }
 
-  const norm = v => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().toLowerCase() : v);
+  const norm =v => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().toLowerCase() : v);
   /** One reading against the right answers: fields right, wrong (and which), left out; extra fields aren't counted */
   function score(expect, got) {
     const right = [], wrong = [], missing = [];
@@ -58,6 +81,33 @@
   }
   const add = (a, b) => ({ right: a.right + b.right, wrong: a.wrong + b.wrong, missing: a.missing + b.missing, fields: a.fields + b.fields, ms: a.ms + (b.ms || 0), failed: a.failed + (b.failed ? 1 : 0) });
   const zero = () => ({ right: 0, wrong: 0, missing: 0, fields: 0, ms: 0, failed: 0 });
+
+  /**
+   * Ask again (#1244): where the text reader and the model disagree on a field, the model is asked about that field
+   * alone (as the readers do) and the answer is scored against the right one. Needs mods.AskAgain and mods.ToCheck.
+   */
+  async function askAgainRuns({ kind, paper, textGot, found, mods, callModel }) {
+    const A = mods.AskAgain, T = mods.ToCheck, runs = [];
+    if (!A || !T) return runs;
+    const area = (T.AREAS || []).find(a => a.kind === kind);
+    const fields = area && Array.isArray(area.fields) ? area.fields : [];
+    const page = pagesOf(paper).map(p => p.text).join("\n");
+    for (const [k, want] of Object.entries(paper.expect || {})) {
+      const f = fields.find(x => x[0] === k), a = found[k], b = textGot[k];
+      if (!f || a == null || a === "" || b == null || b === "" || norm(a) === norm(b)) continue;
+      const shownOf = v => (f[2] === "money" ? T.money(v) : str(v));
+      const item = { id: `${kind}:${str(paper.id)}:${k}`, label: f[1], shown: shownOf(a), altShown: shownOf(b) };
+      item.needles = T.needles({ type: f[2], value: a, shown: item.shown, quote: "" });
+      item.altNeedles = T.needles({ type: f[2], value: b, shown: item.altShown, quote: "" });
+      const truth = norm(a) === norm(want) ? "kept" : norm(b) === norm(want) ? "other" : null;
+      const q = A.question(item, page);
+      if (!q) continue;
+      let winner = null;
+      try { let reply = await callModel({ messages: q.messages, response_format: q.schema }); if (typeof reply === "string") reply = JSON.parse(reply); winner = A.judge(item, q, reply, page); } catch { winner = null; }
+      runs.push({ field: k, winner, truth });
+    }
+    return runs;
+  }
 
   /**
    * Reads every paper both ways. callModel({ messages, response_format }) -> the parsed reply (or a JSON string).
@@ -83,6 +133,8 @@
             // A stand-in model (the CLI's --mock) answers { __bench: fields } in place of the reader's own shape
             const found = reply && reply.__bench && typeof reply.__bench === "object" ? reply.__bench : r.model(reply, paper);
             model = { ...score(paper.expect, { ...textGot, ...found }), ms: now() - t0 };
+            const runs = await askAgainRuns({ kind: r.kind, paper, textGot, found, mods, callModel });
+            if (runs.length) row.askAgain = (row.askAgain || []).concat(runs);
           } catch (err) { model = { ...score(paper.expect, textGot), ms: now() - t0, failed: true, error: str(err && err.message) || "The model's reply couldn't be read." }; }
         }
         row.papers.push({ id: str(paper.id), text, model });
@@ -90,6 +142,7 @@
         if (model) row.model = add(row.model, model);
         if (onPaper) onPaper({ kind: r.kind, id: paper.id, text, model });
       }
+      if (row.askAgain && mods.AskAgain) row.askAgain = mods.AskAgain.score(row.askAgain);
       Object.assign(row, recommend(row));
       out.push(row);
     }

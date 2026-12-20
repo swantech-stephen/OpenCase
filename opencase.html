@@ -106,6 +106,7 @@
                 <div class="menu-heading">Collect</div>
                 <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Incident journal</span><span class="menu-item-desc">Dated, fingerprinted log of what happens; write it from your phone</span></button>
                 <button type="button" class="menu-item" onclick="openRecoveryDiary()"><span class="menu-item-title">Recovery diary</span><span class="menu-item-desc">Pain, sleep and what you couldn't do, day by day after an injury</span></button>
+                <button type="button" class="menu-item" onclick="openCareVisits()"><span class="menu-item-title">Care visits</span><span class="menu-item-desc">Every medical visit and the next appointment, next to the bills</span></button>
                 <button type="button" class="menu-item account-only" onclick="openPhoneSearch()"><span class="menu-item-title">Search a phone</span><span class="menu-item-desc">Plug in an iPhone or Android phone; subagents find texts and photos about the case for you to add</span></button>
                 <button type="button" class="menu-item" onclick="openMessageImportPicker()"><span class="menu-item-title">Import messages</span><span class="menu-item-desc">WhatsApp, text messages, Facebook, Instagram or CSV exports</span></button>
                 <button type="button" class="menu-item" onclick="openTextShots()"><span class="menu-item-title">Text message screenshots</span><span class="menu-item-desc">Read screenshots of a text thread into numbered messages you can cite</span></button>
@@ -422,6 +423,7 @@
           <button type="button" class="btn btn-featured account-only" id="phoneAppsBtn" onclick="openPhoneApps()" title="Apps for your phone: Scanner and more. Install from a QR code; what they send waits here for you to add"><span class="btn-featured-icon" aria-hidden="true">▤</span>Phone apps <span class="phone-apps-count" hidden>0</span></button>
           </div>
           <div class="toolbar-group" role="group" aria-label="Help">
+          <button type="button" class="btn" id="waitingBtn" onclick="openWaitingOnYou()" title="Everything that needs you">Waiting on you <span class="wy-count" hidden>0</span></button>
           <button type="button" class="btn uq-btn" id="userQuestionsBtn" onclick="openUserQuestions()" hidden title="Questions the AI asked you">Questions for you <span class="uq-count" hidden>0</span></button>
           <button type="button" class="btn" id="tourBtn" onclick="startGuidedTour()" title="A short tour of where everything is"><span aria-hidden="true">?</span> Tour</button>
           </div>
