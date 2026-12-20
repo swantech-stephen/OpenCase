@@ -14,11 +14,11 @@ window.draftTenantLetter = function draftTenantLetter(which = "request") {
 };
 
 window.renderTenantRepairs = function renderTenantRepairs(wrap) {
-  const T = TenantRepairs, e = esc, t = T.read(caseData), st = T.status(caseData);
+  const T = TenantRepairs, e = esc, t = T.read(caseData), st = T.status(caseData), tl = T.timeline(caseData);
   const exhibits = (caseData.exhibits || []).map((x, i) => ({ id: String(x.id || i), label: `${x.label || x.number || `Exhibit ${i + 1}`}${x.title ? `: ${x.title}` : ""}` }));
   const fl = (k, label, attrs = "") => `<label>${e(label)} <input class="field-input" data-tr="${k}" value="${e(t[k])}" ${attrs}></label>`;
   wrap.innerHTML = `
-    <p class="field-hint">List each problem with dated photos, ask in writing and keep copies. A city or county housing inspection can back you up.</p>
+    <p class="field-hint">List each problem with dated photos, ask in writing and keep copies. A city or county housing inspection can back you up. Log problems, reports and each visit from your phone with the <button type="button" class="btn-link" data-tr-phone>Repairs phone app</button>.</p>
     <div class="tr-grid">${fl("landlord", "Landlord or manager")}${fl("property", "Rental address")}
       <label class="tr-wide">Landlord's address <input class="field-input" data-tr="landlordAddress" value="${e(t.landlordAddress)}"></label>
       <label>State <select class="field-input" data-tr="state"><option value="">Choose…</option>${Object.entries(T.STATES).map(([k, s]) => `<option value="${k}"${t.state === k ? " selected" : ""}>${e(s.name)}</option>`).join("")}</select></label>
@@ -28,6 +28,9 @@ window.renderTenantRepairs = function renderTenantRepairs(wrap) {
     <ul class="tr-list">${t.problems.map(p => { const s = st.find(x => x.id === p.id); return `<li class="tr-item tr-${e(p.severity)}${p.fixedOn ? " tr-fixed" : ""}">
       <strong>${p.room ? `${e(p.room)}: ` : ""}${e(p.what)}</strong> <span class="tr-meta">${e(T.SEVERITY[p.severity].split(" (")[0])}${p.startedOn ? ` · since ${e(p.startedOn)}` : ""}${p.fixedOn ? ` · fixed ${e(p.fixedOn)}` : s && s.fixBy ? ` · fix by ${e(s.fixBy)}` : " · not asked in writing"}</span>
       ${exhibits.length ? `<label>Photos <select class="field-input" multiple size="2" data-tr-ex="${e(p.id)}">${exhibits.map(x => `<option value="${e(x.id)}"${p.exhibitIds.includes(x.id) ? " selected" : ""}>${e(x.label)}</option>`).join("")}</select></label>` : ""}
+      ${(() => { const h = tl.find(x => x.id === p.id); return h && h.daysOpen != null ? `<span class="tr-days${h.open ? " tr-days-open" : ""}">${h.open ? `Open ${h.daysOpen} day${h.daysOpen === 1 ? "" : "s"}` : `Took ${h.daysOpen} day${h.daysOpen === 1 ? "" : "s"}`} since it was ${e(h.since)}${h.since === "reported" ? ` (${e(h.firstReported)})` : ""}</span>` : ""; })()}
+      ${(p.visits || []).length ? `<ul class="tr-visits">${p.visits.map(v => `<li class="tr-visit tr-visit-${e(v.result)}"><strong>${e(v.on)}</strong> ${e(T.VISIT[v.result])}${v.note ? ` · ${e(v.note)}` : ""}${v.exhibitIds.length ? ` · ${v.exhibitIds.length} photo${v.exhibitIds.length === 1 ? "" : "s"}` : ""}${v.source === "phone" ? ' <span class="tr-phone">phone</span>' : ""}</li>`).join("")}</ul>` : ""}
+      <span class="tr-visit-add" data-tr-visit-row="${e(p.id)}"><input type="date" class="field-input" name="on" aria-label="Visit day"><select class="field-input" name="result" aria-label="Result">${Object.entries(T.VISIT).map(([k, l]) => `<option value="${k}">${e(l)}</option>`).join("")}</select><input class="field-input" name="note" placeholder="What you saw" aria-label="Visit note"><button type="button" class="btn btn-small" data-tr-visit="${e(p.id)}">Log a visit</button></span>
       <label>Fixed on <input type="date" class="field-input" data-tr-fixed="${e(p.id)}" value="${e(p.fixedOn)}"></label>
       <button type="button" class="btn btn-small" data-tr-del="problems:${e(p.id)}">Remove</button></li>`; }).join("") || '<li class="field-hint">No problems listed yet.</li>'}</ul>
     <div class="tr-add" data-tr-add="problem"><input class="field-input" name="room" placeholder="Room"><input class="field-input" name="what" placeholder="What's wrong"><input type="date" class="field-input" name="startedOn" title="Since">
@@ -62,6 +65,11 @@ window.openTenantRepairs = async function openTenantRepairs() {
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-tr-phone")) { openPhoneApps(); return; }
+    if (b.dataset.trVisit) {
+      const row = wrap.querySelector(`[data-tr-visit-row="${b.dataset.trVisit}"]`), v = n => (row.querySelector(`[name="${n}"]`) || {}).value || "";
+      return done(T.addVisit(caseData, b.dataset.trVisit, { on: v("on"), result: v("result"), note: v("note") }));
+    }
     if (b.dataset.trLetter) { const r = draftTenantLetter(b.dataset.trLetter); return r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
     if (b.dataset.trDel) { const [list, id] = b.dataset.trDel.split(":"); T.remove(caseData, list, id); return done(); }
     if (b.dataset.trGo) {

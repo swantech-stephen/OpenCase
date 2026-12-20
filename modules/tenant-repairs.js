@@ -1,6 +1,8 @@
 // Tenant repairs and habitability (#805): each problem with photos, written repair requests and the landlord's
 // answers, a code inspection, the state's remedies to check, and letters. Remedies such as repair-and-deduct or rent
 // withholding have strict steps; this lists them as starting points to check, never as advice to hold back rent.
+// Each problem also keeps its follow-up visits (still broken, partly fixed, fixed) with photos; the Repairs phone app
+// (#1180) sends new problems, reports and visits, joined to a problem by its key (the phone's) or id.
 // Pure: shared with Node tests.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -17,6 +19,7 @@
   const SEVERITY = { urgent: "Urgent (no heat, water, power, sewage; gas or fire danger)", serious: "Serious (leaks, mold, pests, broken locks)", minor: "Minor" };
   const HOW = { letter: "Letter", email: "Email", text: "Text message", portal: "Online portal", phone: "Phone", person: "In person" };
   const WRITTEN = new Set(["letter", "email", "text", "portal"]);
+  const VISIT = { still: "Still broken", partly: "Partly fixed", fixed: "Fixed" };
 
   const str = v => (v == null ? "" : String(v)).trim();
   const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(str(d));
@@ -29,7 +32,7 @@
   const DATES = ["inspectionOn", "noticeToVacateOn"];
   function read(caseData) {
     const t = caseData && caseData.tenantRepairs && typeof caseData.tenantRepairs === "object" ? caseData.tenantRepairs : {};
-    const out = { state: STATES[t.state] ? t.state : "", rentCurrent: t.rentCurrent !== false, problems: arr(t.problems), requests: arr(t.requests), noticeDays: t.noticeDays || null };
+    const out = { state: STATES[t.state] ? t.state : "", rentCurrent: t.rentCurrent !== false, problems: arr(t.problems).map(p => (Array.isArray(p.visits) ? p : { ...p, visits: [] })), requests: arr(t.requests), noticeDays: t.noticeDays || null };
     TEXT.concat(DATES).forEach(k => { out[k] = t[k] || ""; });
     return out;
   }
@@ -48,14 +51,51 @@
     if (fields.noticeDays !== undefined) t.noticeDays = fields.noticeDays === "" || fields.noticeDays == null ? null : Math.max(1, Math.min(60, Number(fields.noticeDays) || 14));
     return { repairs: read(caseData) };
   }
-  function addProblem(caseData, { room, what, startedOn, severity = "serious", exhibitIds } = {}) {
+  function addProblem(caseData, { room, what, startedOn, severity = "serious", exhibitIds, key, source } = {}) {
     if (!str(what)) return { error: "What is wrong?" };
     if (!SEVERITY[severity]) return { error: "Severity is urgent, serious or minor." };
     if (startedOn && !isDate(startedOn)) return { error: "The start date should be YYYY-MM-DD." };
     const t = store(caseData); t.problems = arr(t.problems);
-    const p = { id: nextId(t.problems, "P"), room: str(room), what: str(what), startedOn: startedOn || "", severity, exhibitIds: arr(exhibitIds).map(String), fixedOn: "" };
+    // The phone sends a problem once; sent again, its photos join the one already here
+    const same = str(key) && t.problems.find(x => x.key === str(key));
+    if (same) { same.exhibitIds = [...new Set([...arr(same.exhibitIds), ...arr(exhibitIds).map(String)])]; return { problem: same, duplicate: true }; }
+    const p = { id: nextId(t.problems, "P"), room: str(room), what: str(what), startedOn: startedOn || "", severity, exhibitIds: arr(exhibitIds).map(String), fixedOn: "", visits: [] };
+    if (str(key)) p.key = str(key).slice(0, 40);
+    if (source === "phone") p.source = "phone";
     t.problems.push(p);
     return { problem: p };
+  }
+  /** A problem by its id (P3) or the phone's key */
+  function findProblem(caseData, ref) {
+    const r = str(ref);
+    return r ? arr(store(caseData).problems).find(p => p.id === r || (p.key && p.key === r)) || null : null;
+  }
+  /** A follow-up: on that day it was still broken, partly fixed or fixed (which sets the fixed date) */
+  function addVisit(caseData, ref, { on, result = "still", note, exhibitIds, source } = {}) {
+    const p = findProblem(caseData, ref);
+    if (!p) return { error: `No problem ${str(ref) || "given"}. Add the problem first.` };
+    if (!isDate(on)) return { error: "Which day? (YYYY-MM-DD)" };
+    if (!VISIT[result]) return { error: "Was it still broken, partly fixed or fixed?" };
+    if (!Array.isArray(p.visits)) p.visits = [];
+    const v = { on, result, note: str(note).slice(0, 2000), exhibitIds: arr(exhibitIds).map(String) };
+    if (source === "phone") v.source = "phone";
+    p.visits.push(v);
+    p.visits.sort((a, b) => a.on.localeCompare(b.on));
+    if (result === "fixed" && (!p.fixedOn || on < p.fixedOn)) p.fixedOn = on;
+    if (result !== "fixed" && p.fixedOn && on > p.fixedOn) p.fixedOn = "";   // broken again after it was marked fixed
+    return { problem: p, visit: v };
+  }
+  /** Each problem's history: first reported, fixed, days open (from the first report, or the start, to fixed or today) */
+  function timeline(caseData, { today = todayIso() } = {}) {
+    const t = read(caseData);
+    return t.problems.map(p => {
+      const reqs = t.requests.filter(r => r.problemIds.includes(p.id)).sort((a, b) => a.on.localeCompare(b.on));
+      const from = (reqs[0] && reqs[0].on) || p.startedOn || "";
+      const until = p.fixedOn || today;
+      return { id: p.id, what: p.what, room: p.room, severity: p.severity, startedOn: p.startedOn, firstReported: (reqs[0] && reqs[0].on) || "", reports: reqs.length,
+        visits: p.visits.length, lastVisit: p.visits[p.visits.length - 1] || null, fixedOn: p.fixedOn, open: !p.fixedOn,
+        daysOpen: from && from <= until ? Math.round((ms(until) - ms(from)) / 86400000) : null, since: (reqs[0] && "reported") || (p.startedOn && "started") || "" };
+    });
   }
   function updateProblem(caseData, id, fields = {}) {
     const p = arr(store(caseData).problems).find(x => x.id === id);
@@ -66,12 +106,14 @@
     if (fields.exhibitIds !== undefined) p.exhibitIds = arr(fields.exhibitIds).map(String);
     return { problem: p };
   }
-  function addRequest(caseData, { on, how = "letter", problemIds, answer } = {}) {
+  function addRequest(caseData, { on, how = "letter", problemIds, answer, exhibitIds, source } = {}) {
     if (!isDate(on)) return { error: "When did you ask? (YYYY-MM-DD)" };
     if (!HOW[how]) return { error: `How is one of: ${Object.keys(HOW).join(", ")}.` };
     const t = store(caseData); t.requests = arr(t.requests);
     const ids = arr(problemIds).length ? arr(problemIds).map(String) : arr(t.problems).filter(p => !p.fixedOn).map(p => p.id);
     const r = { id: nextId(t.requests, "R"), on, how, problemIds: ids, answer: str(answer) };
+    if (arr(exhibitIds).length) r.exhibitIds = arr(exhibitIds).map(String);
+    if (source === "phone") r.source = "phone";
     t.requests.push(r);
     return { request: r };
   }
@@ -118,6 +160,7 @@
 <p>I ask that you repair the following problems:</p>
 <ol>${list.map(p => `<li>${p.room ? `${esc(p.room)}: ` : ""}${esc(p.what)}${p.startedOn ? ` (since ${esc(fmt(p.startedOn))})` : ""}</li>`).join("") || "<li>[problem]</li>"}</ol>
 ${earlier.length ? `<p>I reported these before on ${earlier.map(r => `${esc(fmt(r.on))} (${esc(HOW[r.how].toLowerCase())})`).join(", ")}.</p>` : ""}
+${list.some(p => p.visits && p.visits.length) ? `<p>Since then: ${list.filter(p => p.visits && p.visits.length).map(p => { const v = p.visits[p.visits.length - 1]; return `${esc(p.what)} was ${esc(VISIT[v.result].toLowerCase())} on ${esc(fmt(v.on))}${v.note ? ` (${esc(v.note)})` : ""}`; }).join("; ")}.</p>` : ""}
 <p>Please make the repairs within ${days} days of this letter, by ${esc(fmt(iso(ms(today) + days * 86400000)))}${list.some(p => p.severity === "urgent") ? ", and the urgent items right away" : ""}. Let me know when someone will come; I will give access at reasonable times.${s && t.state !== "US" ? ` This notice is given under ${esc(s.duty)}.` : ""}</p>
 <p>Photos are available on request. Please keep this letter with my file.</p>
 <p>Sincerely,<br><br>${esc(me || "[Your name]")}<br>${esc(t.property || "[Address]")}<br>[Phone and email]</p>`;
@@ -144,5 +187,5 @@ ${earlier.length ? `<p>I reported these before on ${earlier.map(r => `${esc(fmt(
     return out;
   }
 
-  return { STATES, SEVERITY, HOW, read, set, addProblem, updateProblem, addRequest, remove, status, warnings, requestHtml, inspectionHtml, deadlineEntries };
+  return { STATES, SEVERITY, HOW, VISIT, read, set, addProblem, findProblem, addVisit, timeline, updateProblem, addRequest, remove, status, warnings, requestHtml, inspectionHtml, deadlineEntries };
 });
