@@ -472,5 +472,6 @@
   {"text": "save a note: the landlord came by today without notice #landlord", "tools": ["add_note"]},
   {"text": "turn my Testify notes T3 and T4 into chronology facts", "tools": ["send_note"]},
   {"text": "put my court dates and deadlines in my phone calendar so they update by themselves", "tools": ["calendar_on_phone"]},
-  {"text": "how many hours did I work each week in march, any weeks over 40?", "tools": ["work_hours"]}
+  {"text": "how many hours did I work each week in march, any weeks over 40?", "tools": ["work_hours"]},
+  {"text": "what did the adjuster promise on the phone and did they do it by the date?", "tools": ["call_notes"]}
 ]

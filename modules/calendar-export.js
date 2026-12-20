@@ -109,6 +109,18 @@
     }));
   }
 
+  /** What someone promised (Call notes, #1179), on the day it was promised by */
+  function promiseEvents(caseData) {
+    const list = Array.isArray(caseData?.correspondence) ? caseData.correspondence : [];
+    return list.filter(e => e && str(e.promised).trim() && ISO.test(str(e.followUp))).map(e => ({
+      uid: `promise-${hash(`${e.id}|${e.followUp}`)}`,
+      date: e.followUp,
+      title: `Promised by today${e.with ? `: ${str(e.with)}` : ""}`,
+      description: [`${e.with ? str(e.with) : "They"} promised: ${str(e.promised)}`, e.date ? `On the ${str(e.method).toLowerCase() || "contact"} of ${e.date}${e.time ? ` at ${e.time}` : ""}.` : ""].filter(Boolean).join("\n"),
+      alarmDays: 0,
+    }));
+  }
+
   /**
    * The .ics text and a summary: { ics, count, responses, clerk }. `appUrl` is the address of the case in
    * OpenCase, added to each event; `now` sets today and the time stamp.
@@ -117,6 +129,7 @@
     const responses = responseEvents(caseData, now);
     const clerk = clerkEvents(caseData);
     const limits = limitationEvents(caseData);
+    const promises = promiseEvents(caseData);
     const title = caseTitle(caseData);
     const key = caseKey(caseData);
     // Increases with every export, so calendars that compare versions take the newer copy
@@ -129,7 +142,7 @@
       "METHOD:PUBLISH",
       `X-WR-CALNAME:${escapeText(`OpenCase: ${title}`)}`,
     ];
-    for (const e of [...responses, ...clerk, ...limits].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+    for (const e of [...responses, ...clerk, ...limits, ...promises].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
       const description = [`Case: ${title}`, e.description, appUrl ? `Open the case in OpenCase: ${appUrl}` : ""].filter(Boolean).join("\n\n");
       lines.push(
         "BEGIN:VEVENT",
@@ -153,12 +166,12 @@
       );
     }
     lines.push("END:VCALENDAR");
-    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length, responses: responses.length, clerk: clerk.length, limitations: limits.length };
+    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length + promises.length, responses: responses.length, clerk: clerk.length, limitations: limits.length, promises: promises.length };
   }
 
   /** Every dated event, soonest first: our response deadlines and the clerk calendar (used by the email digest) */
   function events(caseData, { now = new Date() } = {}) {
-    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData), ...promiseEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
   }
 
   return { escapeText, fold, caseKey, caseTitle, buildIcs, events };

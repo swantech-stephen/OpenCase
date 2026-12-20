@@ -2,6 +2,15 @@
 // The correspondence and meet-and-confer log: letters, emails, calls and conferences with opposing counsel, the
 // requests each concerns, agreed extensions (which move those requests' due dates) and follow-up dates, and a
 // good-faith conference certificate drafted from it. The logic is in correspondence.js.
+/** Drafts a list of phone calls (Call notes, #1179), with someone or everyone, between dates; returns { title, count } or { error } */
+window.draftCallList = function draftCallList({ with: who = "", from = "", to = "" } = {}) {
+  const list = Correspondence.calls(caseData, { with: who, from, to });
+  if (!list.length) return { error: who ? `No phone calls with "${who}".` : "No phone calls logged." };
+  const title = `Phone calls${who ? ` with ${who}` : ""}${from || to ? `, ${from || "start"} to ${to || "latest"}` : ""}`;
+  createDraft("call-list", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.4; padding: 20px;"><h2 style="text-align:center">${title.toUpperCase().replace(/[&<>]/g, "")}</h2>${Correspondence.callsHtml(list, { exhibitName: uid => journalExhibitLabel(uid) || "" })}<p>${list.length} call${list.length === 1 ? "" : "s"}. The notes are my own, written ${list.some(e => e.source === "phone") ? "on my phone after each call where marked" : "after each call"}.</p></div>`);
+  return { title, count: list.length };
+};
+
 window.openCorrespondence = async function openCorrespondence() {
   const wrap = document.createElement("div");
   wrap.className = "corr";
@@ -15,7 +24,11 @@ window.openCorrespondence = async function openCorrespondence() {
     const labelOf = new Map(reqs.map(r => [r.key, r.label]));
     const due = new Set(Correspondence.followUpsDue(caseData, today).map(x => x.id));
     const rows = Correspondence.sorted(caseData);
+    const promises = Correspondence.promisesDue(caseData, today);
+    const nCalls = Correspondence.calls(caseData).length;
     wrap.innerHTML = `
+      <p class="field-hint corr-phone-hint">After a phone call, write it down on your phone with the <button type="button" class="btn-link" data-corr-phone>Call notes phone app</button>; it comes here with the time.</p>
+      ${promises.length ? `<p class="corr-promises" role="status">${promises.length} promise${promises.length === 1 ? "" : "s"} past due: ${promises.slice(0, 5).map(p => `${esc(p.entry.with || "They")} promised "${esc(p.entry.promised)}" by ${esc(p.entry.followUp)}`).join("; ")}${promises.length > 5 ? "…" : ""}.</p>` : ""}
       <div class="corr-form" role="group" aria-label="${editing ? "Edit entry" : "New entry"}">
         <div class="corr-grid">
           <label>Date <input type="date" class="field-input" name="date" value="${esc(e.date || "")}"></label>
@@ -46,14 +59,22 @@ window.openCorrespondence = async function openCorrespondence() {
             <strong>${esc(x.date || "No date")}</strong>
             <span class="badge">${esc(Correspondence.TYPES[x.type])} · ${esc(x.method)}</span>
             ${x.with ? `<span>${esc(x.with)}</span>` : ""}
-            ${x.followUp ? `<span class="badge${due.has(x.id) ? " badge-warning" : ""}">Follow up ${esc(x.followUp)}</span>` : ""}
+            ${x.time ? `<span>${esc(x.time)}${x.minutes ? ` · about ${x.minutes} min` : ""}</span>` : x.minutes ? `<span>about ${x.minutes} min</span>` : ""}
+            ${x.phone ? `<span class="muted">${esc(x.phone)}</span>` : ""}
+            ${x.source === "phone" ? `<span class="badge corr-from-phone" title="Written on the phone${x.loggedAt ? ` at ${esc(x.loggedAt.replace("T", " ").slice(0, 16))}` : ""}">Call notes</span>` : ""}
+            ${x.followUp ? `<span class="badge${due.has(x.id) ? " badge-warning" : ""}">${x.promised ? "Promised by" : "Follow up"} ${esc(x.followUp)}</span>` : ""}
             <span class="corr-entry-actions"><button type="button" class="btn-action" data-edit>Edit</button><button type="button" class="btn-action btn-danger" data-delete aria-label="Delete entry">✕</button></span>
           </div>
           ${x.topic ? `<div>${esc(x.topic)}</div>` : ""}
           ${x.summary ? `<div class="muted">${esc(x.summary)}</div>` : ""}
+          ${x.promised ? `<div class="corr-promised">Promised: ${esc(x.promised)}</div>` : ""}
           ${x.requests.length || x.extendedTo ? `<div class="muted">${esc(x.requests.map(k => labelOf.get(k)).filter(Boolean).join(", "))}${x.extendedTo ? ` · extended to ${esc(x.extendedTo)}` : ""}</div>` : ""}
           ${x.record ? `<button type="button" class="btn-link" data-record="${esc(x.record)}">${esc((exhibits.find(ex => ex.uid === x.record) || {}).id || "Letter")}</button>` : ""}
         </li>`).join("")}</ul>` : `<p class="panel-hint">Nothing logged yet.</p>`}
+      ${nCalls ? `<div class="corr-cert corr-calls">
+        <label>Phone calls with <input class="field-input" data-calls-with placeholder="anyone (a name or number)"></label>
+        <button type="button" class="btn" data-calls-draft>Draft a list of calls</button>
+      </div>` : ""}
       ${rows.length ? `<div class="corr-cert">
         <label>Conference certificate for <select class="field-input" data-cert-for><option value="">all of it</option>${reqs.filter(r => rows.some(x => x.requests.includes(r.key))).map(r => `<option value="${esc(r.key)}">${esc(r.label)}</option>`).join("")}</select></label>
         <button type="button" class="btn" data-cert>Make conference certificate</button>
@@ -82,6 +103,12 @@ window.openCorrespondence = async function openCorrespondence() {
   });
   wrap.addEventListener("click", async ev => {
     if (ev.target.closest("[data-save]")) { save(); return; }
+    if (ev.target.closest("[data-corr-phone]")) { openPhoneApps(); return; }
+    if (ev.target.closest("[data-calls-draft]")) {
+      const r = draftCallList({ with: wrap.querySelector("[data-calls-with]").value });
+      if (r.error) notify(r.error, "error"); else { notify(`Drafted "${r.title}".`, "success"); wrap.closest("dialog")?.close(); }
+      return;
+    }
     const id = ev.target.closest("[data-entry]")?.dataset.entry;
     if (ev.target.closest("[data-edit]")) { editing = id; draw(); wrap.querySelector('input[name="topic"]')?.focus(); }
     else if (ev.target.closest("[data-cancel]")) { editing = null; draw(); }
