@@ -4,13 +4,13 @@
   const groups = (keys) => ({ type: "object", properties: Object.fromEntries(Object.entries(keys).map(([k, d]) => [k, { type: "number", description: `${d}, per month` }])) });
   AgentTools.register({
     name: "fee_waiver_numbers",
-    description: "Reads the fee waiver (in forma pauperis, pauper's affidavit) form: household, monthly income and expenses, assets and benefits, and how the income compares with the federal poverty guideline. It never says whether the court will grant it.",
+    description: "Reads the fee waiver (in forma pauperis, pauper's affidavit) form: household, monthly income and expenses, assets and benefits, how the income compares with the federal poverty guideline, and the monthly averages of household spending in Payments (last 3 full months) to suggest for the expenses. It never says whether the court will grant it.",
     parameters: { type: "object", properties: {} },
     edits: false,
-    guide: "fee_waiver_numbers shows the saved fee waiver numbers against the poverty guideline.",
+    guide: "fee_waiver_numbers shows the saved fee waiver numbers against the poverty guideline, and Payments' monthly spending averages (fromPayments) to offer for the expenses; save them with save_fee_waiver only after the person agrees.",
     run: async () => {
       const f = FeeWaiver.clean(caseData.feeWaiver || {});
-      return { result: { saved: !!caseData.feeWaiver, fields: f, numbers: FeeWaiver.numbers(f), summary: FeeWaiver.summary(f), law: FeeWaiver.lawOf(feeWaiverLaw()) } };
+      return { result: { saved: !!caseData.feeWaiver, fields: f, numbers: FeeWaiver.numbers(f), summary: FeeWaiver.summary(f), law: FeeWaiver.lawOf(feeWaiverLaw()), fromPayments: FeeWaiver.fromPayments(caseData) } };
     }
   });
   AgentTools.register({

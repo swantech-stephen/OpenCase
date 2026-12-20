@@ -27,6 +27,30 @@ window.draftFeeWaiver = function draftFeeWaiver() {
   return caseData.drafts[0];
 };
 
+/**
+ * Shows the monthly averages Payments gives for each kind of expense (#1163) and fills them in if the person agrees.
+ * Returns true when something was filled.
+ */
+window.feeWaiverFromPayments = async function feeWaiverFromPayments() {
+  const months = 3;
+  const out = FeeWaiver.fromPayments(caseData, { months });
+  const month = ym => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const rows = Object.entries(FeeWaiver.EXPENSES).filter(([k]) => out.expenses[k]);
+  if (!rows.length) { notify(`Payments has no household spending from ${month(out.from)} through ${month(out.to)} to average.`, "info"); return false; }
+  const box = document.createElement("div");
+  box.className = "fw-from-payments";
+  box.innerHTML = `<p>The monthly average of what Payments shows was paid from ${esc(month(out.from))} through ${esc(month(out.to))}. Check each number; change any that don't fit a usual month.</p>
+    <table class="fw-pay-table"><thead><tr><th>Expense</th><th>Now</th><th>From Payments</th></tr></thead><tbody>${rows.map(([k, label]) => `<tr><td>${esc(label)}</td><td>${caseData.feeWaiver?.expenses?.[k] ? esc(FeeWaiver.money(caseData.feeWaiver.expenses[k])) : "—"}</td><td>${esc(FeeWaiver.money(out.expenses[k]))} <span class="field-hint">(${out.counts[k]} line${out.counts[k] === 1 ? "" : "s"})</span></td></tr>`).join("")}</tbody></table>
+    ${out.skipped ? `<p class="field-hint">${out.skipped} line${out.skipped === 1 ? " was" : "s were"} left out: business or farm costs, or ones that don't fit a kind here. Sort them in Payments → Money by category to include them.</p>` : ""}`;
+  const go = await openDialog({ title: "Fill expenses from Payments", content: box, actions: [{ label: "Cancel", value: null }, { label: "Fill these in", value: "fill", variant: "primary" }] });
+  if (go !== "fill") return false;
+  const f = FeeWaiver.clean(caseData.feeWaiver || {});
+  rows.forEach(([k]) => { f.expenses[k] = out.expenses[k]; });
+  saveFeeWaiver(f);
+  notify(`Filled ${rows.length} expense${rows.length === 1 ? "" : "s"} from Payments. Check them before you file.`, "success");
+  return true;
+};
+
 window.openFeeWaiver = async function openFeeWaiver() {
   const wrap = document.createElement("div");
   wrap.className = "fee-waiver";
@@ -43,7 +67,8 @@ window.openFeeWaiver = async function openFeeWaiver() {
         <label>Employer <input class="field-input" name="employer" value="${esc(f.employer)}"></label>
       </div>
       <fieldset><legend>Monthly income</legend><div class="fw-grid">${money("income", FeeWaiver.INCOME)}</div></fieldset>
-      <fieldset><legend>Necessary monthly expenses</legend><div class="fw-grid">${money("expenses", FeeWaiver.EXPENSES)}</div></fieldset>
+      <fieldset><legend>Necessary monthly expenses</legend><div class="fw-grid">${money("expenses", FeeWaiver.EXPENSES)}</div>
+        ${(caseData.payments?.lines || []).length ? `<button type="button" class="btn" data-fw-payments>Fill from Payments</button>` : ""}</fieldset>
       <fieldset><legend>What you own</legend><div class="fw-grid">${money("assets", FeeWaiver.ASSETS)}</div></fieldset>
       <fieldset><legend>Public benefits you receive</legend><div class="fw-benefits">${Object.entries(FeeWaiver.BENEFITS).map(([k, label]) => `<label class="fw-check"><input type="checkbox" name="benefits" value="${k}"${f.benefits.includes(k) ? " checked" : ""}> ${esc(label)}</label>`).join("")}</div></fieldset>
       <label>Debts <textarea class="field-input" name="debts" rows="2">${esc(f.debts)}</textarea></label>
@@ -84,6 +109,7 @@ window.openFeeWaiver = async function openFeeWaiver() {
     const f = ev.target.closest("[data-fw-form]");
     if (f) { refresh(); wrap.closest("dialog")?.close(); return openCourtForms(f.dataset.fwForm); }
     if (ev.target.closest("[data-fw-forms]")) { refresh(); wrap.closest("dialog")?.close(); return openCourtForms(); }
+    if (ev.target.closest("[data-fw-payments]")) { clearTimeout(timer); refresh(false); return feeWaiverFromPayments().then(filled => { if (filled) draw(); }); }
   });
   draw();
   await openDialog({ title: "Fee waiver", content: wrap, actions: [{ label: "Close", value: "close" }] });
