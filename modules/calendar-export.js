@@ -13,6 +13,9 @@
   // The last day to file each count (#449); absent in a page that didn't load it
   const limitationEvents = caseData => { try { const L = isNode ? require("./limitations") : self.Limitations; return L ? L.events(caseData) : []; } catch { return []; } };
 
+  // Every other deadline OpenCase tracks (deadline-rules.js): the answer, the notice of appeal, experts, replies…
+  const deadlineRules = () => { try { return isNode ? require("./deadline-rules") : self.DeadlineRules; } catch { return null; } };
+
   const str = v => (v == null ? "" : String(v));
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -110,6 +113,31 @@
   }
 
   /**
+   * The rest of the case's deadlines from deadline-rules.js. Discovery responses, clerk calendar dates and
+   * filing limits already have their own events, so they are left out here and never listed twice.
+   */
+  function ruleEvents(caseData, now) {
+    const rules = deadlineRules();
+    if (!rules || typeof rules.list !== "function") return [];
+    let list = [];
+    try { list = rules.list(caseData, { now }); } catch { return []; }
+    const seen = new Set();
+    return list.filter(e => e && !e.done && ISO.test(str(e.due)) && e.type !== "response" && e.kind !== "clerk" && e.type !== "limitations" && e.kind !== "limitations")
+      .map(e => {
+        let uid = `rule-${str(e.id).replace(/[^A-Za-z0-9_.-]/g, "-") || hash(`${e.title}|${e.due}`)}`;
+        while (seen.has(uid)) uid += "-x";
+        seen.add(uid);
+        const steps = Array.isArray(e.steps) ? e.steps.map(str).filter(Boolean) : [];
+        return {
+          uid, date: e.due,
+          title: str(e.title) || "Deadline",
+          description: [e.rule ? `Rule: ${e.rule}` : "", e.warning ? str(e.warning) : "", ...steps.map(x => `- ${x}`)].filter(Boolean).join("\n"),
+          alarmDays: 3,
+        };
+      });
+  }
+
+  /**
    * The .ics text and a summary: { ics, count, responses, clerk }. `appUrl` is the address of the case in
    * OpenCase, added to each event; `now` sets today and the time stamp.
    */
@@ -117,6 +145,7 @@
     const responses = responseEvents(caseData, now);
     const clerk = clerkEvents(caseData);
     const limits = limitationEvents(caseData);
+    const rules = ruleEvents(caseData, now);
     const title = caseTitle(caseData);
     const key = caseKey(caseData);
     // Increases with every export, so calendars that compare versions take the newer copy
@@ -129,7 +158,7 @@
       "METHOD:PUBLISH",
       `X-WR-CALNAME:${escapeText(`OpenCase: ${title}`)}`,
     ];
-    for (const e of [...responses, ...clerk, ...limits].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+    for (const e of [...responses, ...clerk, ...limits, ...rules].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
       const description = [`Case: ${title}`, e.description, appUrl ? `Open the case in OpenCase: ${appUrl}` : ""].filter(Boolean).join("\n\n");
       lines.push(
         "BEGIN:VEVENT",
@@ -153,12 +182,12 @@
       );
     }
     lines.push("END:VCALENDAR");
-    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length, responses: responses.length, clerk: clerk.length, limitations: limits.length };
+    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length + rules.length, responses: responses.length, clerk: clerk.length, limitations: limits.length, deadlines: rules.length };
   }
 
   /** Every dated event, soonest first: our response deadlines and the clerk calendar (used by the email digest) */
   function events(caseData, { now = new Date() } = {}) {
-    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData), ...ruleEvents(caseData, now)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
   }
 
   return { escapeText, fold, caseKey, caseTitle, buildIcs, events };
