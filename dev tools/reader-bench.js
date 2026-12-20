@@ -12,7 +12,7 @@ const ModelJSON = require("../modules/model-json");
 
 const root = path.join(__dirname, "..");
 const M = n => require(path.join(root, "modules", n));
-const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms") };
+const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), AskAgain: M("ask-again"), ToCheck: M("to-check") };
 
 function option(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);

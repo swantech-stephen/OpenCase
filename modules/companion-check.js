@@ -49,12 +49,19 @@
     return items.filter(x => !sk.includes(x.id)).concat(sk.map(id => items.find(x => x.id === id)).filter(Boolean));
   }
 
-  function marked(text, needles) {
+  // Marks the first place the page has the value; with a second list (the other reader's), that one too, in its own colour
+  function marked(text, needles, other) {
     let html = esc(text);
-    for (const n of [...(needles || [])].sort((a, b) => b.length - a.length)) {
-      const re = new RegExp(esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-      if (re.test(html)) return html.replace(re, m => `<mark>${m}</mark>`);
-    }
+    const once = (list, cls) => {
+      for (const n of [...(list || [])].sort((a, b) => b.length - a.length)) {
+        const re = new RegExp(esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+        const parts = html.split(/(<mark[^>]*>.*?<\/mark>)/);
+        const i = parts.findIndex(p => !p.startsWith("<mark") && re.test(p));
+        if (i >= 0) { parts[i] = parts[i].replace(re, m => `<mark${cls ? ` class="${cls}"` : ""}>${m}</mark>`); html = parts.join(""); return; }
+      }
+    };
+    once(needles, "");
+    if (other) once(other, "ck-mark-alt");
     return html;
   }
 
@@ -81,20 +88,21 @@
         <p class="ck-label">${esc(x.label)}</p>
         <p class="ck-value">${esc(x.shown)}</p>
         ${x.quote ? `<p class="ck-quote">Read from: “${esc(x.quote)}”</p>` : ""}
+        ${x.alt ? `<p class="ck-alt">The readers disagree. ${x.altBy === "model" ? "The AI model" : "The page's text"} read <strong>${esc(x.alt)}</strong></p>` : ""}
       </div>
       ${shownUrl ? `<div class="ck-page"><img src="${shownUrl}" alt="The page ${esc(x.label)} was read from"></div>` : x.page ? `<p class="ck-hint">This page isn't on the phone yet. Open the app once with signal.</p>` : ""}
-      ${x.text ? `<pre class="ck-text">${marked(x.text, x.needles)}</pre>` : ""}
+      ${x.text ? `<pre class="ck-text">${marked(x.text, x.needles, x.alt ? x.altNeedles : null)}</pre>` : ""}
       ${fixing ? `<form class="ck-fix" id="ckFix"><label>What the page says <input id="ckValue" ${input} value="${esc(x.type === "date" ? "" : x.shown)}" autocomplete="off"></label>
           <div class="ck-buttons"><button type="submit" class="btn btn-primary">Save</button><button type="button" class="btn" data-ck-cancel>Cancel</button></div></form>`
-        : `<div class="ck-buttons"><button type="button" class="btn btn-primary" data-ck-right>Right</button><button type="button" class="btn" data-ck-fix>Fix</button><button type="button" class="btn" data-ck-skip>Skip</button></div>`}`;
+        : `<div class="ck-buttons"><button type="button" class="btn btn-primary" data-ck-right>Right</button>${x.alt ? `<button type="button" class="btn" data-ck-other>It says ${esc(x.alt)}</button>` : ""}<button type="button" class="btn" data-ck-fix>Fix</button><button type="button" class="btn" data-ck-skip>Skip</button></div>`}`;
     if (fixing) document.getElementById("ckValue")?.focus();
   }
 
-  async function answer(how, value) {
+  async function answer(how, value, other = false) {
     const x = left()[0];
     if (!x) return;
     await Companion.save({ kind: "checked", title: how === "fixed" ? `${x.label}: fixed to ${value} (read as ${x.shown})` : `${x.label}: ${x.shown} is right`, text: "",
-      meta: { fieldId: x.id, how, value: how === "fixed" ? value : "", shown: x.shown, label: x.label, cite: x.cite } });
+      meta: { fieldId: x.id, how, value: how === "fixed" ? value : "", shown: x.shown, label: x.label, cite: x.cite, ...(other ? { other: true } : {}) } });
     write(`answered-${batch.key}`, [...answered(), x.id]);
     write(`skipped-${batch.key}`, skipped().filter(id => id !== x.id));
     fixing = false;
@@ -105,6 +113,7 @@
     const b = ev.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-ck-right")) return answer("right");
+    if (b.hasAttribute("data-ck-other")) { const x = left()[0]; if (x && x.alt) return answer("fixed", x.alt, true); }
     if (b.hasAttribute("data-ck-fix")) { fixing = true; return draw(); }
     if (b.hasAttribute("data-ck-cancel")) { fixing = false; return draw(); }
     if (b.hasAttribute("data-ck-skip")) {

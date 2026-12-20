@@ -16,3 +16,4 @@
 @media (max-width: 720px) { .to-check .tc-check { grid-template-columns: 1fr; } }
 .to-check .tc-disagree { background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
 .to-check .tc-or { color: var(--warning); font-weight: 600; }
+.to-check .tc-asked { background: var(--surface-alt, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.5rem 0; font-size: 0.92rem; }

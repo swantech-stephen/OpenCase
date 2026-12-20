@@ -113,3 +113,23 @@ test("disagreements in readings kept as fields or lease terms", () => {
   assert.deepEqual(ToCheck.disagree("notice", { fields: { amount: 500 } }, { fields: { deadline: "2026-06-01" } }), {});
   assert.deepEqual(ToCheck.disagree("nope", {}, {}), {});
 });
+
+test("only the rows of a statement that doesn't add up are on the list (#1226)", () => {
+  const CaseDocs = require("../modules/case-documents");
+  const Payments = require("../modules/payments");
+  const c = {};
+  CaseDocs.add(c, { name: "March.pdf", pages: [{ rawText: "Checking Account Statement 2026\nBeginning Balance $100.00\n03/02 Payroll Deposit 50.00\n03/05 Grocery 20.00\nEnding Balance $130.00" }] }, "exhibit");
+  CaseDocs.add(c, { name: "April.pdf", pages: [{ rawText: "Checking Account Statement 2026\nBeginning Balance $130.00\n04/02 Payroll Deposit 50.00\n04/05 Grocery 20.00\nEnding Balance $100.00" }] }, "exhibit");
+  const [mar, apr] = CaseDocs.exhibits(c);
+  Payments.add(c, Payments.scanExhibits(CaseDocs.exhibits(c)));
+  assert.strictEqual(c.payments.lines.length, 4);
+  const rows = ToCheck.pending(c).filter(x => x.kind === "statementrow");
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every(x => x.cite.startsWith(`${apr.id}, Pg`)), "only April, which is off");
+  assert.ok(!rows.some(x => x.cite.startsWith(`${mar.id}, Pg`)));
+  // Fixing the misread row makes April add up, and its rows leave the list
+  const grocery = c.payments.lines.find(l => l.cite.startsWith(apr.id) && /Grocery/.test(l.description));
+  ToCheck.fix(c, `statementrow:${grocery.id}:amount`, "80.00", { on: "2026-12-20" });
+  assert.strictEqual(grocery.amount, 8000);
+  assert.strictEqual(ToCheck.pending(c).filter(x => x.kind === "statementrow").length, 0);
+});
