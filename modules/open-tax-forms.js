@@ -17,6 +17,7 @@ window.readTaxForm = async function readTaxForm(exhibit, { useModel = !!window.a
   const pages = taxFormPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first, or add the form and type its boxes.` };
   let got = TaxForms.readText(pages), readBy = "text";
+  const fromText = got;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: TaxForms.messages(pages), temperature: 0, response_format: TaxForms.SCHEMA }, `Reading the tax form ${exhibit.id}`);
@@ -31,6 +32,7 @@ window.readTaxForm = async function readTaxForm(exhibit, { useModel = !!window.a
   }
   const r = TaxForms.add(caseData, got, { exhibitUid: journalExhibitUid(exhibit), cite: exhibit.id, readBy });
   if (r.error) return r;
+  if (!r.kept && window.ToCheck) ToCheck.setAlt(r.form, readBy === "model" ? ToCheck.disagree("taxform", fromText, got) : null);
   CaseDocs.addTag(caseData, exhibit, "tax");
   saveCaseState();
   return r.kept ? { form: r.form, kept: true } : { form: r.form, readBy, ...(r.duplicateOf ? { duplicateOf: r.duplicateOf } : {}) };
