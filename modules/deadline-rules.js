@@ -486,6 +486,9 @@
     // Notices and decision letters (notice-reader.js, #1211)
     const noticeReader = typeof module === "object" && module.exports ? require("./notice-reader") : self.NoticeReader;
     if (noticeReader && Array.isArray(caseData.notices) && caseData.notices.length) noticeReader.deadlineEntries(caseData).forEach(e => push(e));
+    // Court orders: what each requires and the dates it sets, once checked (order-reader.js, #1235)
+    const orderReader = typeof module === "object" && module.exports ? require("./order-reader") : self.OrderReader;
+    if (orderReader && Array.isArray(caseData.orders) && caseData.orders.length) orderReader.deadlineEntries(caseData).forEach(e => push(e));
 
     // Child support hearing and agency review (child-support.js, #820)
     const childSupport = typeof module === "object" && module.exports ? require("./child-support") : self.ChildSupport;
