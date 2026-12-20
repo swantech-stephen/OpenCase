@@ -1,0 +1,17 @@
+[
+  {
+    "id": "order-1",
+    "kind": "order",
+    "pages": [
+      "IN THE DISTRICT COURT OF SAMPLE COUNTY\nPAT LEE, Plaintiff, v. RIVER BEND CO-OP, Defendant.\nORDER GRANTING MOTION FOR EXTENSION OF TIME\nThe Motion for Extension of Time is GRANTED.\nDefendant shall file its response to the Amended Complaint within twenty-one (21) days of the entry of this order.\nThe parties shall exchange initial disclosures no later than August 3, 2026.\nA scheduling conference is set for August 17, 2026 at 10:00 a.m.",
+      "Entered: July 1, 2026\n\nJudge Samuel K. Price"
+    ],
+    "expect": {
+      "entered": "2026-07-01",
+      "judge": "Samuel K. Price",
+      "due1": "2026-07-22",
+      "due2": "2026-08-03",
+      "date1": "2026-08-17"
+    }
+  }
+]
