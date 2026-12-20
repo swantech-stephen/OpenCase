@@ -137,3 +137,12 @@ body.ct-viewing { overflow: hidden; }
 .sc-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .sc-check input { width: 20px; height: 20px; }
 .sc-field[hidden], .sc-row[hidden] { display: none; }
+/* Recovery diary phone app (#1161): pain 0 to 10 as big buttons */
+.rd-pain-pick { border: 0; padding: 0; margin: 0; }
+.rd-pain-pick legend { font-weight: 600; margin-bottom: 6px; }
+.rd-pain-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.rd-pain-n { position: relative; }
+.rd-pain-n input { position: absolute; opacity: 0; pointer-events: none; }
+.rd-pain-n span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-weight: 700; font-size: 1.1rem; }
+.rd-pain-n:has(input:checked) span { border-color: var(--accent, var(--text)); box-shadow: 0 0 0 2px var(--accent, var(--text)) inset; }
+.rd-pain-n:has(input:focus-visible) span { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }

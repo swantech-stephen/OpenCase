@@ -51,6 +51,13 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Recovery diary (#1161): one entry a day of how an injury changed it
+      id: "diary", name: "Recovery diary", icon: "♥",
+      blurb: "Once a day: pain from 0 to 10, sleep, what you couldn't do or needed help with, missed work and care, with a photo if you like. It goes to the recovery diary.",
+      kinds: ["diary"], maxFiles: 4, meta: ["on", "pain", "sleep", "missed", "couldnt", "help", "care"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -130,6 +137,15 @@
     const miles = m.start !== undefined && m.end !== undefined && m.start !== "" && m.end !== "" ? Math.round((n(m.end) - n(m.start)) * 10) / 10 : n(m.miles);
     const route = m.from || m.to ? `${m.from || "?"} to ${m.to || "?"}` : "";
     return `${miles > 0 ? `${miles} mile${miles === 1 ? "" : "s"}` : "Miles not given"}${m.vehicle ? ` in the ${m.vehicle}` : ""}${m.on ? `, ${m.on}` : ""}${route ? `, ${route}` : ""}${item && item.title && item.title !== "Trip" ? `: ${item.title}` : ""}${m.business === "yes" ? " (for work)" : ""}`;
+  }
+  /** A Recovery diary item in one line, for the inbox: "Dec 3: pain 6/10, slept 5 h, missed work. Couldn't lift ..." */
+  function diaryLine(item) {
+    const m = (item && item.meta) || {};
+    const pain = m.pain !== undefined && m.pain !== "" && Number.isFinite(Number(m.pain)) ? `pain ${Number(m.pain)}/10` : "";
+    const sleep = m.sleep !== undefined && m.sleep !== "" && Number.isFinite(Number(m.sleep)) ? `slept ${Number(m.sleep)} h` : "";
+    const head = [pain, sleep, m.missed === "yes" ? "missed work or school" : ""].filter(Boolean).join(", ");
+    const rest = [m.couldnt ? `Couldn't: ${m.couldnt}` : "", m.help ? `Help: ${m.help}` : "", m.care ? `Care: ${m.care}` : ""].filter(Boolean).join(" ");
+    return `${m.on || "No day"}${head ? `: ${head}` : ""}${rest ? `. ${rest}` : ""}`.slice(0, 600);
   }
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
   const OTHERS = [
@@ -373,5 +389,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });
