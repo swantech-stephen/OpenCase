@@ -15,8 +15,12 @@ test("Case channel: plays the case in its own window, follows the choices, priva
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
   await win.setViewportSize({ width: 1280, height: 720 });
   await expect(dlg.locator(".cc-status")).toHaveText("Channel window connected");
-  await expect(win.locator(".ch-title-card h1")).toBeVisible();
+  // the top of the loop is the guide, then each segment's title card
+  await expect(win.locator(".ch-guide li").first()).toBeVisible();
   await expect(win.locator("#chCase")).toContainText("Wolfe");
+  await expect(win.locator("#chTicker")).toContainText("facts in the timeline");
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-title-card h1")).toBeVisible();
   // skip through: title card, then cards with a source line
   await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card h2")).toBeVisible();
@@ -61,7 +65,7 @@ test("Case channel: a note rolling on the channel goes into the case with one pr
   const before = await page.evaluate(() => caseData.timeline.length);
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
   await win.setViewportSize({ width: 1280, height: 720 });
-  await expect(win.locator(".ch-title-card h1")).toBeVisible();
+  await expect(win.locator(".ch-guide")).toBeVisible();
   // find the note card
   for (let i = 0; i < 6 && !(await win.locator(".ch-card", { hasText: "Saw the wolf" }).count()); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card")).toContainText("Saw the wolf at the fence again");
@@ -76,5 +80,42 @@ test("Case channel: a note rolling on the channel goes into the case with one pr
   await expect(win.locator(".ch-toast")).toHaveText("Added to the chronology as Pending.");
   expect(await page.evaluate(() => caseData.timeline.at(-1))).toMatchObject({ channelRef: "farm:L1", event: "Farm log: planted, corn on North 40" });
   if (process.env.CC_SHOT4) await win.waitForTimeout(900), await win.screenshot({ path: process.env.CC_SHOT4 });
+  await win.close();
+});
+
+test("Case channel: the guide, a live countdown to the next court date, the story's track, the crawl", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["coming", "story"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data));
+    const d = new Date(Date.now() + 9 * 864e5), day = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    caseData.clerkCalendarEvents = [{ date: day, time: "13:30", title: "Hearing on the motion to compel", type: "hearing" }];
+    normalizeCaseData(); saveCaseState(); renderAll();
+  });
+  // choices saved before Countdown existed still get it
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "countdown", "week"]);
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  // pause on the guide so the checks have time
+  await win.keyboard.press(" ");
+  await expect(win.locator(".ch-guide li")).toHaveCount(3);
+  await expect(win.locator(".ch-guide li").first()).toContainText("Countdown");
+  await expect(win.locator("#chTicker")).toContainText("Next: Hearing on the motion to compel, in 9 days");
+  if (process.env.CC_SHOT5) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT5 });
+  await win.keyboard.press("ArrowRight");
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("Next court date");
+  await expect(win.locator(".ch-lower")).toContainText("Up next: Coming up");
+  await expect(win.locator(".ch-count div")).toHaveCount(4, { timeout: 3000 });
+  await expect(win.locator(".ch-count div").first()).toContainText(/^(8|9)days$/);
+  await expect(win.locator("#chUp")).toHaveText("Next: Coming up");
+  if (process.env.CC_SHOT6) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT6 });
+  for (let i = 0; i < 8 && !(await win.locator(".ch-track").count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-track li.is-at")).toHaveCount(1);
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-track li.is-past")).toHaveCount(1);
+  if (process.env.CC_SHOT7) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT7 });
   await win.close();
 });

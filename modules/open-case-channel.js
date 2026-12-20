@@ -3,7 +3,15 @@
 // the choices change. Optional AI lead-ins go through the shared pool and are kept only if they stick to the facts.
 window.caseChannelPrefs = function caseChannelPrefs() {
   const base = { include: CaseChannel.SEGMENTS.map(s => s.id), privacy: false, leads: false, cardSeconds: CaseChannel.CARD_SECONDS };
-  try { return { ...base, ...(JSON.parse(localStorage.getItem("case-channel-prefs")) || {}) }; } catch { return base; }
+  try {
+    const saved = JSON.parse(localStorage.getItem("case-channel-prefs")) || {};
+    const out = { ...base, ...saved };
+    // segments added since the choices were saved start on (#1255: Countdown, This week)
+    const known = Array.isArray(saved.known) ? saved.known : ["coming", "story", "spotlight", "photos", "numbers", "claims", "open", "notes", "journal", "farm", "records"];
+    if (Array.isArray(saved.include)) out.include = [...saved.include, ...base.include.filter(id => !known.includes(id) && !saved.include.includes(id))];
+    out.known = base.include;
+    return out;
+  } catch { return base; }
 };
 
 window.caseChannelProgram = async function caseChannelProgram({ now = new Date() } = {}) {
@@ -108,7 +116,8 @@ window.openCaseChannel = async function openCaseChannel() {
       include: [...box.querySelectorAll("[data-seg]:checked")].map(x => x.dataset.seg),
       privacy: box.querySelector("[data-opt=privacy]").checked,
       leads: box.querySelector("[data-opt=leads]").checked,
-      cardSeconds: Math.max(5, Math.min(30, Number(box.querySelector("[data-opt=cardSeconds]").value) || CaseChannel.CARD_SECONDS))
+      cardSeconds: Math.max(5, Math.min(30, Number(box.querySelector("[data-opt=cardSeconds]").value) || CaseChannel.CARD_SECONDS)),
+      known: CaseChannel.SEGMENTS.map(s => s.id)
     };
     localStorage.setItem("case-channel-prefs", JSON.stringify(next));
     preview(); caseChannelSend(); tv.update();
