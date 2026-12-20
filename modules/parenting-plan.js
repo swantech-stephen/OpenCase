@@ -151,16 +151,24 @@
     return { from: start, days: days.length, us, them, usPct: days.length ? Math.round((us / days.length) * 1000) / 10 : 0, themPct: days.length ? Math.round((them / days.length) * 1000) / 10 : 0 };
   }
 
-  /** Logs an exchange or a scheduled time: { on, who (whose time it was), outcome, minutesLate, note } */
-  function logExchange(caseData, { on, who = "us", outcome = "happened", minutesLate, note } = {}) {
+  /**
+   * Logs an exchange or a scheduled time: { on, who (whose time it was), outcome, minutesLate, note }, and from the
+   * Exchange log phone app (#1173) also { time (HH:MM), where, handoff, photos (exhibit ids), source: "phone", loggedAt }
+   */
+  function logExchange(caseData, { on, who = "us", outcome = "happened", minutesLate, note, time, where, handoff, photos, source, loggedAt } = {}) {
     if (!isDate(on)) return { error: "When was it? (YYYY-MM-DD)" };
     if (!["us", "them"].includes(who)) return { error: "who is us or them: whose parenting time it was." };
     if (!OUTCOMES[outcome]) return { error: `outcome is one of: ${Object.keys(OUTCOMES).join(", ")}.` };
     const p = store(caseData);
     p.log = Array.isArray(p.log) ? p.log : [];
     const entry = { id: nextId(p.log, "L"), on, who, outcome, minutesLate: outcome === "late" ? Math.max(0, Number(minutesLate) || 0) : 0, note: str(note) };
+    if (/^\d{2}:\d{2}$/.test(str(time))) entry.time = str(time);
+    if (str(where)) entry.where = str(where).slice(0, 200);
+    if (str(handoff)) entry.handoff = str(handoff).slice(0, 200);
+    if (Array.isArray(photos) && photos.length) entry.photos = photos.map(str).filter(Boolean).slice(0, 8);
+    if (source === "phone") { entry.source = "phone"; if (str(loggedAt)) entry.loggedAt = str(loggedAt).slice(0, 40); }
     p.log.push(entry);
-    p.log.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+    p.log.sort((a, b) => { const x = `${a.on} ${a.time || ""}`, y = `${b.on} ${b.time || ""}`; return x < y ? -1 : x > y ? 1 : 0; });
     return { entry };
   }
   function removeLog(caseData, id) {
@@ -177,6 +185,25 @@
     const s = { us: blank(), them: blank() };
     log.forEach(x => { const t = s[x.who] || s.us; t.total++; t[x.outcome] = (t[x.outcome] || 0) + 1; t.minutesLate += x.minutesLate || 0; });
     return s;
+  }
+
+  /** Entries in a date range (inclusive; either end may be blank), optionally only some outcomes or one parent's time */
+  function logBetween(caseData, { from = "", to = "", outcomes = null, who = "" } = {}) {
+    return read(caseData).log.filter(x => (!from || x.on >= from) && (!to || x.on <= to) && (!outcomes || !outcomes.length || outcomes.includes(x.outcome)) && (!who || x.who === who));
+  }
+
+  /** Counts by month, oldest first: [{ month: "YYYY-MM", us: {…}, them: {…} }] with the same fields as logSummary */
+  function byMonth(caseData) {
+    const blank = () => ({ total: 0, happened: 0, late: 0, missed: 0, changed: 0, minutesLate: 0 });
+    const m = new Map();
+    read(caseData).log.forEach(x => {
+      const k = String(x.on || "").slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(k)) return;
+      if (!m.has(k)) m.set(k, { month: k, us: blank(), them: blank() });
+      const t = m.get(k)[x.who === "them" ? "them" : "us"];
+      t.total++; t[x.outcome] = (t[x.outcome] || 0) + 1; t.minutesLate += x.minutesLate || 0;
+    });
+    return [...m.values()].sort((a, b) => (a.month < b.month ? -1 : 1));
   }
 
   function ageOn(born, on) {
@@ -234,7 +261,8 @@
   /** The parenting-time log, as a table for court */
   function logHtml(caseData, names = {}) {
     const plan = read(caseData), s = logSummary(caseData);
-    const rows = plan.log.map(x => `<tr><td>${esc(fmt(x.on))}</td><td>${esc(nameOf(x.who, names))}</td><td>${esc(OUTCOMES[x.outcome])}${x.outcome === "late" && x.minutesLate ? ` (${x.minutesLate} min)` : ""}</td><td>${esc(x.note)}</td></tr>`).join("");
+    const notes = x => [x.note, x.handoff ? `Hand-off: ${x.handoff}.` : "", x.where ? `Where: ${x.where}.` : "", x.photos && x.photos.length ? `${x.photos.length} photo${x.photos.length === 1 ? "" : "s"} kept as evidence.` : "", x.source === "phone" ? `Logged on the phone${x.loggedAt ? ` at ${x.loggedAt.replace("T", " ").slice(0, 16)}` : ""}.` : ""].filter(Boolean).map(esc).join(" ");
+    const rows = plan.log.map(x => `<tr><td>${esc(fmt(x.on))}${x.time ? `, ${esc(x.time)}` : ""}</td><td>${esc(nameOf(x.who, names))}</td><td>${esc(OUTCOMES[x.outcome])}${x.outcome === "late" && x.minutesLate ? ` (${x.minutesLate} min)` : ""}</td><td>${notes(x)}</td></tr>`).join("");
     const line = who => { const t = s[who]; return `${esc(nameOf(who, names))}'s time: ${t.total} logged, ${t.missed} missed, ${t.late} late${t.minutesLate ? ` (${t.minutesLate} minutes in all)` : ""}, ${t.changed} changed by agreement.`; };
     return `<h2 style="text-align:center">PARENTING TIME LOG</h2>
 <p>${line("us")}<br>${line("them")}</p>
@@ -242,5 +270,5 @@
 <p>I kept this log at or near the time of each entry.</p>`;
   }
 
-  return { PATTERNS, DECISIONS, DECIDERS, OUTCOMES, HOLIDAY_RULES, read, set, addChild, removeChild, addHoliday, removeHoliday, calendar, overnights, logExchange, removeLog, logSummary, ageOn, warnings, planHtml, logHtml };
+  return { PATTERNS, DECISIONS, DECIDERS, OUTCOMES, HOLIDAY_RULES, read, set, addChild, removeChild, addHoliday, removeHoliday, calendar, overnights, logExchange, removeLog, logSummary, logBetween, byMonth, ageOn, warnings, planHtml, logHtml };
 });

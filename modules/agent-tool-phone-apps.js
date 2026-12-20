@@ -4,9 +4,9 @@
   AgentTools.register({
     name: "phone_inbox",
     description: "What my phone apps sent (Scanner scans of letters, notices and bills; screenshots, links and texts shared to OpenCase; " +
-      "Quick log taps; recordings; mail that came or was sent, with the envelope or receipt; receipts and bills paid; drives logged for mileage) waiting to be added to the case: list them, " +
+      "Quick log taps; recordings; mail that came or was sent, with the envelope or receipt; receipts and bills paid; drives logged for mileage; parenting-time exchanges) waiting to be added to the case: list them, " +
       "add one or more (a scan becomes one cleaned-up PDF, a Quick log tap an incident journal entry, mail a service log entry with the " +
-      "response deadline it starts, a receipt a line in Payments, a drive a trip in the vehicle log), or dismiss them.",
+      "response deadline it starts, a receipt a line in Payments, a drive a trip in the vehicle log, an exchange an entry in the parenting time log), or dismiss them.",
     parameters: {
       type: "object",
       properties: {

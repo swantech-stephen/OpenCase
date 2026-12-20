@@ -70,3 +70,30 @@ test("the plan and the log drafts", () => {
   assert.match(log, /Sam Doe's time: 1 logged, 1 missed/);
   assert.match(log, /No call &lt;b&gt;/);
 });
+
+test("Exchange log (#1173): phone entries keep time, place, hand-off and photos; ranges and months", () => {
+  const CA = require("../modules/companion-apps");
+  const c = {};
+  P.logExchange(c, { on: "2026-02-06", who: "them", outcome: "missed", note: "No word" });
+  const r = P.logExchange(c, { on: "2026-02-06", time: "17:45", who: "them", outcome: "late", minutesLate: "40", handoff: "Grandmother", where: "33.7, -84.4",
+    photos: ["ex1"], source: "phone", loggedAt: "2026-02-06T17:52:00" });
+  assert.ok(r.entry);
+  assert.deepStrictEqual({ time: r.entry.time, handoff: r.entry.handoff, photos: r.entry.photos, source: r.entry.source }, { time: "17:45", handoff: "Grandmother", photos: ["ex1"], source: "phone" });
+  assert.strictEqual(P.logExchange(c, { on: "2026-03-01", time: "nope", who: "us", outcome: "happened" }).entry.time, undefined);
+  assert.strictEqual(P.logExchange(c, { on: "2026-03-08", who: "them", outcome: "missed", source: "typed" }).entry.source, undefined);
+  assert.deepStrictEqual(P.logBetween(c, { from: "2026-02-01", to: "2026-02-28", outcomes: ["missed", "late"] }).map(x => x.outcome), ["missed", "late"]);
+  assert.strictEqual(P.logBetween(c, { who: "us" }).length, 1);
+  const months = P.byMonth(c);
+  assert.deepStrictEqual(months.map(m => [m.month, m.them.missed, m.them.late, m.us.happened]), [["2026-02", 1, 1, 0], ["2026-03", 1, 0, 1]]);
+  const html = P.logHtml(c, { us: "Jane", them: "John" });
+  assert.match(html, /February 6, 2026, 17:45/);
+  assert.match(html, /Hand-off: Grandmother\. Where: 33\.7, -84\.4\. 1 photo kept as evidence\. Logged on the phone at 2026-02-06 17:52\./);
+
+  // The phone app: its settings are the two names; its meta passes; the inbox line
+  assert.ok(CA.find("exchange") && CA.scripts().includes("companion-exchange.js"));
+  assert.deepStrictEqual(CA.cleanConfig("exchange", { us: "Jane", them: "John", other: "x" }), { us: "Jane", them: "John" });
+  const out = CA.cleanItem("exchange", { kind: "exchange", title: "Exchange", meta: { on: "2026-02-06", time: "17:45", who: "them", outcome: "late", minutesLate: "40", handoff: "Grandmother", secret: "no" } });
+  assert.deepStrictEqual(Object.keys(out.item.meta).sort(), ["handoff", "minutesLate", "on", "outcome", "time", "who"]);
+  assert.strictEqual(CA.exchangeLine(out.item, { them: "John" }), "2026-02-06 17:45: John's time, late (40 min). Hand-off: Grandmother");
+  assert.strictEqual(CA.exchangeLine({ meta: { on: "2026-02-07", who: "us", outcome: "missed" } }), "2026-02-07: My time, no-show");
+});
