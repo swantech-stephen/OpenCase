@@ -52,6 +52,39 @@
     };
   }
 
+  // Household spending in Payments (expenses.js's personal categories) and the fee waiver's kinds of expense
+  const FROM_CATEGORY = { Housing: "housing", Utilities: "utilities", Groceries: "food", Transportation: "transport", Medical: "medical", Insurance: "medical", "Childcare and education": "childcare", "Debt payments": "debts" };
+  const isNode = typeof module === "object" && module.exports;
+  const expensesLib = () => (isNode ? require("./expenses") : self.Expenses);
+
+  /**
+   * Monthly averages of the money paid out in Payments over the last `months` full months before today, by the fee
+   * waiver's kinds of expense (#1163), for the person to check before anything is filled. A line's own category is
+   * used when it is one of the household ones, or one is guessed from its description; business and farm costs and
+   * lines that can't be placed are left out (and counted). Returns
+   * { from, to, months, expenses: { kind: dollars }, counts: { kind: lines }, skipped, used }.
+   */
+  function fromPayments(caseData, { months = 3, today = new Date() } = {}) {
+    const n = Math.max(1, Math.min(12, Math.round(Number(months) || 3)));
+    const t = typeof today === "string" ? new Date(`${today}T12:00:00Z`) : today;
+    const ym = (y, m) => `${y}-${String(m + 1).padStart(2, "0")}`;
+    const list = [];
+    for (let i = n; i >= 1; i--) { const d = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - i, 1)); list.push(ym(d.getUTCFullYear(), d.getUTCMonth())); }
+    const lines = (caseData && caseData.payments && Array.isArray(caseData.payments.lines)) ? caseData.payments.lines : [];
+    const sums = {}, counts = {};
+    let skipped = 0, used = 0;
+    const E = expensesLib();
+    for (const l of lines) {
+      if (!l || (l.kind !== "payment" && l.kind !== "receipt") || !list.includes(str(l.date).slice(0, 7))) continue;
+      const kind = FROM_CATEGORY[l.category] || (!l.category && E ? FROM_CATEGORY[E.guess(l, "personal")] : "") || (l.category === "Other" ? "other" : "");
+      if (!kind) { skipped++; continue; }
+      sums[kind] = (sums[kind] || 0) + (Number(l.amount) || 0);
+      counts[kind] = (counts[kind] || 0) + 1; used++;
+    }
+    const expenses = Object.fromEntries(Object.entries(sums).map(([k, c]) => [k, Math.round(c / n) / 100]));
+    return { from: list[0], to: list[list.length - 1], months: n, expenses, counts, skipped, used };
+  }
+
   /** The poverty guideline (a year's income) for a household size and region */
   function povertyLine(household, region = "48") {
     const r = GUIDELINES.regions[region] || GUIDELINES.regions["48"];
@@ -145,5 +178,5 @@
     return (Array.isArray(forms) ? forms : []).find(f => /fee waiver|waive|pauper|indigen|in forma|ifp|without prepaying|\bao ?24[09]\b/i.test(str(f && f.title))) || null;
   }
 
-  return { GUIDELINES, INCOME, EXPENSES, ASSETS, BENEFITS, OUTCOMES, LAWS, lawOf, clean, povertyLine, numbers, summary, bodyHtml, notaryHtml, payEvent, syncCalendar, courtForm, money };
+  return { fromPayments, GUIDELINES, INCOME, EXPENSES, ASSETS, BENEFITS, OUTCOMES, LAWS, lawOf, clean, povertyLine, numbers, summary, bodyHtml, notaryHtml, payEvent, syncCalendar, courtForm, money };
 });

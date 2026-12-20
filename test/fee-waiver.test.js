@@ -50,3 +50,23 @@ test("a denial with a pay-by date goes on the calendar once, and comes off when 
   assert.strictEqual(cd.clerkCalendarEvents.length, 1);
   assert.strictEqual(F.courtForm([{ title: "Summons" }, { title: "Affidavit of Indigence" }]).title, "Affidavit of Indigence");
 });
+
+test("fromPayments: three full months of household spending averaged by kind, business costs left out (#1163)", () => {
+  const FW = require("../modules/fee-waiver");
+  const line = (date, description, dollars, extra = {}) => ({ id: date + description, date, description, amount: dollars * 100, kind: "payment", ...extra });
+  const c = { payments: { lines: [
+    line("2026-09-01", "Rent to landlord", 900), line("2026-10-01", "Rent to landlord", 900), line("2026-11-01", "Rent to landlord", 900),
+    line("2026-10-12", "Kroger groceries", 300), line("2026-11-12", "Kroger", 150, { kind: "receipt" }),
+    line("2026-11-20", "Doctor visit", 90, { category: "Medical" }),
+    line("2026-11-21", "Fence posts", 400, { category: "Supplies" }),          // a farm cost
+    line("2026-12-02", "Rent to landlord", 900),                                 // this month: not a full month yet
+    line("2026-08-01", "Rent to landlord", 900),                                 // before the window
+    line("2026-10-05", "Paycheck", 2000, { kind: "deposit" }),
+  ] } };
+  const out = FW.fromPayments(c, { today: "2026-12-20" });
+  assert.deepEqual([out.from, out.to, out.months], ["2026-09", "2026-11", 3]);
+  assert.deepEqual(out.expenses, { housing: 900, food: 150, medical: 30 });
+  assert.deepEqual(out.counts, { housing: 3, food: 2, medical: 1 });
+  assert.equal(out.skipped, 1);
+  assert.equal(FW.fromPayments({}, { today: "2026-12-20" }).used, 0);
+});
