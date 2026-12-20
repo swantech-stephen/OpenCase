@@ -1,0 +1,21 @@
+/* Court orders (#1235) */
+.order-reader .or-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.order-reader .or-h4 { margin: 0.75rem 0 0.25rem; font-size: 0.95rem; }
+.order-reader .or-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: end; margin: 0.35rem 0; }
+.order-reader .or-row label { display: flex; flex-direction: column; font-size: 0.85em; }
+.order-reader .or-review { padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2, var(--surface)); }
+.order-reader .or-table-wrap { overflow-x: auto; }
+.order-reader .or-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.order-reader .or-table th { text-align: left; white-space: nowrap; padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; }
+.order-reader .or-table td { padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; border-top: 1px solid var(--border); }
+.order-reader .or-quote, .order-reader .or-meta, .order-reader .or-how { color: var(--text-muted); }
+.order-reader .or-quote { font-size: 0.9em; }
+.order-reader .or-cite { font-size: 0.85em; white-space: nowrap; }
+.order-reader .or-reqs { margin: 0; padding-left: 1.1rem; }
+.order-reader .or-reqs li { margin: 0.35rem 0; }
+.order-reader .or-due { margin: 0.15rem 0; }
+.order-reader .or-list { list-style: none; margin: 0; padding: 0; }
+.order-reader .or-item { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.order-reader .or-more summary { cursor: pointer; margin: 0.25rem 0; }
+.order-reader .or-badge { padding: 0.1rem 0.5rem; border-radius: var(--radius); background: var(--warning-bg); border: 1px solid var(--warning-border); font-size: 0.85em; }
+.order-reader .or-ok { color: var(--success); font-weight: 600; font-size: 0.9em; }

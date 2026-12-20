@@ -10,6 +10,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const str = v => (v == null ? "" : String(v)).trim();
   const arr = v => (Array.isArray(v) ? v : []);
+  const orders = () => (typeof module === "object" && module.exports ? require("./order-reader") : self.OrderReader);
   const money = c => (c == null || c === "" ? "" : `$${(Number(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   function cents(v) {
     if (v == null || str(v) === "") return null;
@@ -61,13 +62,32 @@
     { kind: "utility", area: "Utility bills", open: "openUtilityBills",
       records: c => arr(c && c.utilityBills),
       fields: [["provider", "Provider", "text"], ["statementDate", "Bill date", "date"], ["periodFrom", "Service from", "date"], ["periodTo", "Service to", "date"], ["usage", "Usage", "number"],
-        ["pastDue", "Past due", "money"], ["amountDue", "Amount due", "money"], ["dueDate", "Due date", "date"], ["disconnectOn", "Disconnection date", "date"]] }
+        ["pastDue", "Past due", "money"], ["amountDue", "Amount due", "money"], ["dueDate", "Due date", "date"], ["disconnectOn", "Disconnection date", "date"]] },
+    { kind: "order", area: "Court orders", open: "openOrderReader",
+      records: c => arr(c && c.orders).filter(o => !o.confirmed),
+      fields: r => [["title", "Order", "text"], ["entered", "Entered", "date"], ["judge", "Judge", "text"], ["outcome", "Ruling", "text"],
+        ...arr(r.reqs).map((q, i) => [`req:${i}`, `Due: ${orders() ? orders().reqLabel(q) : str(q.what)}`, "date"]),
+        ...arr(r.dates).map((d, i) => [`date:${i}`, `${str(d.what) || "Date"} set for`, "date"])],
+      get: (r, k) => (k.startsWith("req:") ? (orders() ? orders().due(r, arr(r.reqs)[Number(k.slice(4))]) || null : null)
+        : k.startsWith("date:") ? (arr(r.dates)[Number(k.slice(5))] || {}).date : (r.fields || {})[k]),
+      quote: (r, k) => (k.startsWith("req:") ? (arr(r.reqs)[Number(k.slice(4))] || {}).quote : k.startsWith("date:") ? (arr(r.dates)[Number(k.slice(5))] || {}).quote : ((r.quotes || {})[k] || {}).quote),
+      set: (r, k, v) => {
+        if (k.startsWith("req:")) { const q = arr(r.reqs)[Number(k.slice(4))]; if (q) q.due = v || ""; }
+        else if (k.startsWith("date:")) { const d = arr(r.dates)[Number(k.slice(5))]; if (d) d.date = v || ""; }
+        else { r.fields = r.fields || {}; r.fields[k] = v; }
+      },
+      // After a ruling keeps the entered date the time limits count from
+      after: (c, r, k, v) => {
+        if (k !== "entered" && k !== "title") return;
+        const ruling = r.rulingId && arr(c.rulings).find(x => x.id === r.rulingId);
+        if (ruling) { if (k === "entered") ruling.enteredOn = v || ""; else ruling.title = str(v).slice(0, 300) || ruling.title; }
+      } }
   ];
   // Areas that keep what they read in r.fields and r.quotes
   for (const a of AREAS) {
     if (a.get) continue;
     a.get = (r, k) => (r.fields || {})[k];
-    a.quote = (r, k) => (r.quotes || {})[k];
+    a.quote = (r, k) => { const q = (r.quotes || {})[k]; return q && typeof q === "object" ? q.quote : q; };
     a.set = (r, k, v) => { r.fields = r.fields || {}; r.fields[k] = v; };
   }
   const byKind = k => AREAS.find(a => a.kind === k) || null;
@@ -80,7 +100,7 @@
     return str(v);
   }
   const state = c => (c && c.toCheck && typeof c.toCheck === "object" && !Array.isArray(c.toCheck) ? c.toCheck : {});
-  function weight(kind, key, type) { return DEADLINE.has(key) || DEADLINE.has(`${kind}.${key}`) ? 2 : type === "money" ? 1 : 0; }
+  function weight(kind, key, type) { if (kind === "order" && (key === "entered" || /^(req|date):/.test(key))) return 2; return DEADLINE.has(key) || DEADLINE.has(`${kind}.${key}`) ? 2 : type === "money" ? 1 : 0; }
   // Two readings of a field agree when they say the same thing: amounts and numbers as numbers, dates as dates,
   // words without case, spacing or punctuation at the ends
   function norm(type, v) {
@@ -171,6 +191,7 @@
     else v = str(typed).slice(0, 300);
     const was = f.a.get(f.r, f.key);
     f.a.set(f.r, f.key, v);
+    if (f.a.after) f.a.after(caseData, f.r, f.key, v);
     mark(caseData, id, "fixed", v, opts);
     if (caseData.toCheck[id]) caseData.toCheck[id].was = was == null ? null : was;
     return { id, value: v, was };
