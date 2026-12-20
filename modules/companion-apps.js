@@ -59,6 +59,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Care visits (#1236): each visit as it happens, for the record of care (care-visits.js); offers the providers
+      // already in the case
+      id: "care", name: "Care visits", icon: "✚", config: true,
+      blurb: "After each appointment: who you saw, what was done, the next appointment, what you paid and miles driven, with a photo of the visit summary or receipt. It goes to the record of care.",
+      kinds: ["visit"], maxFiles: 4, meta: ["on", "provider", "careKind", "what", "nextOn", "nextTime", "nextWhat", "paid", "miles"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Exchange log (#1173): what happened at each parenting-time exchange, logged on the spot. Its settings are the
       // two parents' names, so the phone can say whose time it was; accepting it adds to the parenting time log
       id: "exchange", name: "Exchange log", icon: "⇄", config: true,
@@ -473,6 +481,7 @@
     }
     if (appId === "court") return cleanPacket(c);
     if (appId === "check") return cleanCheckPacket(c);
+    if (appId === "care") return { providers: [...new Set((Array.isArray(c.providers) ? c.providers : []).map(n => clip(n, 160)).filter(Boolean))].slice(0, 80) };
     if (appId === "answers") return cleanQuestions(c);
     if (appId === "card") return cleanCard(c);
     if (appId === "sweep") {
@@ -528,6 +537,11 @@
     if (!items.length) return {};
     return { key: clip(c.key, 60) || "batch", caseTitle: clip(c.caseTitle, 200), items,
       sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : "" };
+  }
+  /** A Care visits item as a line for the inbox: "2026-03-02, Valley PT (physical therapy): evaluation; next 2026-03-09" */
+  function visitLine(item) {
+    const m = (item && item.meta) || {};
+    return `${m.on || "?"}, ${m.provider || "a provider"}${m.careKind && m.careKind !== "other" ? ` (${m.careKind})` : ""}${m.what ? `: ${m.what}` : ""}${m.nextOn ? `; next ${m.nextOn}${m.nextTime ? ` ${m.nextTime}` : ""}` : ""}${m.paid ? `; paid $${m.paid}` : ""}`.slice(0, 600);
   }
   /** Questions for you, as the Answers app gets them (#1234): open questions only, plain text */
   function cleanQuestions(c) {
@@ -775,5 +789,5 @@
     return { xml: "text/xml", txt: "text/plain", csv: "text/csv", json: "application/json", heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mov: "video/quicktime", mp4: "video/mp4" }[ext.toLowerCase()] || t;
   }
 
-  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });
