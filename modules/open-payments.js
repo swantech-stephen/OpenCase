@@ -2,11 +2,38 @@
 // exhibits (or a bank's CSV export tied to its exhibit), its flags, and "Add to Damages". Logic: payments.js.
 // The agent's tools (agent-tool-payments.js) call the same functions.
 
-/** Reads every exhibit for statement lines, invoices and receipts; returns the lines added */
-window.findPaymentsInExhibits = function findPaymentsInExhibits() {
-  const added = Payments.add(caseData, Payments.scanExhibits(CaseDocs.exhibits(caseData) || []));
+/** Reads every exhibit for statement lines, invoices and receipts (statement pages with the AI model if asked) and
+ *  adds the new ones; lines with the same date and amount as one already there are left for the person. Returns
+ *  { added, maybe } */
+window.findPaymentsInExhibits = async function findPaymentsInExhibits({ useModel = false, outside = false } = {}) {
+  const found = useModel && window.aiAvailable ? await readStatementsWithModel({ outside }) : Payments.scanExhibits(CaseDocs.exhibits(caseData) || []);
+  const reviewed = Payments.review(caseData, found);
+  const added = Payments.add(caseData, reviewed.filter(l => l.status === "new"));
   if (added.length) saveCaseState();
-  return added;
+  return { added, maybe: reviewed.filter(l => l.status === "maybe").length };
+};
+
+/** Reads statement pages with the AI model (each page through the shared pool); returns the lines found, not added.
+ *  Pages the model can't read keep what the text reader found. */
+window.readStatementsWithModel = async function readStatementsWithModel({ outside = false, onProgress = null } = {}) {
+  const pages = Payments.statementPages(CaseDocs.exhibits(caseData) || []);
+  const out = [];
+  let done = 0;
+  await Promise.all(pages.map(async pg => {
+    let lines = null;
+    try {
+      const work = () => streamFetchJSON({ model: MODEL_NAME, messages: Payments.statementMessages(pg.text), temperature: 0, response_format: Payments.STATEMENT_SCHEMA }, `Reading statement ${pg.cite}`);
+      const reply = await (window.agentPool ? agentPool.run(work, { label: `Statement · ${pg.cite}`, group: "statements", outside }) : work());
+      lines = Payments.fromModel(typeof reply === "string" ? (window.ModelJSON ? ModelJSON.parse(reply) : JSON.parse(reply)) : reply, { cite: pg.cite, year: pg.year });
+    } catch { lines = null; }
+    if (!lines || !lines.length) lines = Payments.statementLines(pg.text).map(l => ({ ...l, cite: pg.cite, source: "statement" }));
+    out.push(...lines);
+    done++;
+    if (onProgress) onProgress(done, pages.length);
+  }));
+  // Invoices and receipts still come from the text reader
+  out.push(...Payments.scanExhibits(CaseDocs.exhibits(caseData) || []).filter(l => l.source !== "statement"));
+  return out;
 };
 
 /** A bank's CSV export, cited to the exhibit it is (or came with); returns { added } or { error } */
@@ -32,6 +59,9 @@ window.openPayments = async function openPayments() {
   const checked = new Set();
   let note = "";
   let year = "";
+  let found = null;            // lines found, waiting for the person to pick which to add
+  const pickedFound = new Set();
+  const filt = { q: "", from: "", to: "", dir: "" };
   const money = c => Damages.money(c);
   const catOptions = (l) => {
     const names = [Expenses.INCOME, ...Expenses.categories(expenseMatter())];
@@ -61,8 +91,30 @@ window.openPayments = async function openPayments() {
       </section>`;
   }
 
+  function setFound(lines) {
+    found = Payments.review(caseData, lines).filter(l => l.status !== "have").sort((a, b) => a.date.localeCompare(b.date));
+    pickedFound.clear();
+    found.forEach((l, i) => { if (l.status === "new") pickedFound.add(i); });
+  }
+
+  function foundPart() {
+    if (!found) return "";
+    if (!found.length) return `<section class="pay-found"><p>Nothing new found in the exhibits' text.</p><button type="button" class="btn" data-found-cancel>OK</button></section>`;
+    return `<section class="pay-found" aria-label="Lines found">
+      <h3>Found ${found.length} line${found.length === 1 ? "" : "s"}: check them against the pages, then add</h3>
+      <div class="pay-scroll"><table class="pay-table"><thead><tr><th><span class="sr-only">Add</span></th><th>Date</th><th>Description</th><th>Kind</th><th class="num">Amount</th><th>Page</th></tr></thead><tbody>
+        ${found.map((l, i) => `<tr class="${l.status === "maybe" ? "pay-maybe" : ""}"><td><input type="checkbox" data-found="${i}" aria-label="Add ${esc(l.description)}"${pickedFound.has(i) ? " checked" : ""}></td>
+          <td>${esc(l.date)}</td><td>${esc(l.description)}${l.status === "maybe" ? `<br><span class="field-hint">Same date and amount is already in the trail from another page; left unticked.</span>` : ""}</td>
+          <td>${esc(Payments.KINDS[l.kind])}</td><td class="num">${money(l.amount)}</td><td>${l.cite ? `<a href="#" data-pay-ref="${esc(l.cite)}">${esc(l.cite)}</a>` : ""}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="pay-actions"><button type="button" class="btn btn-primary" data-found-add${pickedFound.size ? "" : " disabled"}>Add ${pickedFound.size} picked</button><button type="button" class="btn" data-found-cancel>Cancel</button></div>
+    </section>`;
+  }
+
   function render() {
-    const lines = Payments.trail(caseData);
+    const all = Payments.trail(caseData);
+    const lines = Payments.filter(all, filt);
+    const filtering = !!(filt.q || filt.from || filt.to || filt.dir);
     const flags = Payments.flags(caseData);
     const flagged = new Set(flags.flatMap(f => f.ids));
     const exhibits = CaseDocs.exhibits(caseData) || [];
@@ -70,6 +122,7 @@ window.openPayments = async function openPayments() {
       <p class="pay-intro">Payments, invoices and receipts read from your bank statements and bills, in date order, each with the page it's on.</p>
       <div class="pay-actions">
         <button type="button" class="btn" data-pay-scan>Find in exhibits</button>
+        ${window.aiAvailable ? `<button type="button" class="btn" data-pay-scan-ai title="For scanned or messy statements: the AI model reads each statement page">Read statements with AI</button>` : ""}
         <label class="pay-csv">Import CSV for <select data-pay-csv-exhibit aria-label="Exhibit the CSV is"><option value="">Pick an exhibit</option>${exhibits.map(ex => `<option value="${esc(ex.id)}">${esc(ex.id)}${ex.userDescription ? `: ${esc(String(ex.userDescription).slice(0, 40))}` : ""}</option>`).join("")}</select>
           <input type="file" accept=".csv,text/csv" data-pay-csv aria-label="Bank CSV file"></label>
       </div>
@@ -83,7 +136,16 @@ window.openPayments = async function openPayments() {
         </div>
       </details>
       ${note ? `<p class="pay-note">${esc(note)}</p>` : ""}
+      ${foundPart()}
       ${flags.length ? `<ul class="pay-flags">${flags.map(f => `<li class="pay-${f.level}">${esc(f.text)}</li>`).join("")}</ul>` : ""}
+      ${all.length ? `
+      <div class="pay-filter" role="search">
+        <label>Search <input type="search" data-filt="q" value="${esc(filt.q)}" placeholder="Payee or words"></label>
+        <label>From <input type="date" data-filt="from" value="${esc(filt.from)}"></label>
+        <label>To <input type="date" data-filt="to" value="${esc(filt.to)}"></label>
+        <label>Show <select data-filt="dir"><option value="">All</option><option value="out"${filt.dir === "out" ? " selected" : ""}>Money out</option><option value="in"${filt.dir === "in" ? " selected" : ""}>Money in</option></select></label>
+        ${filtering ? `<span class="field-hint">${lines.length} of ${all.length} · ${money(lines.reduce((t, l) => t + (l.kind === "deposit" ? 0 : l.amount), 0))} out, ${money(lines.filter(l => l.kind === "deposit").reduce((t, l) => t + l.amount, 0))} in</span> <button type="button" class="btn btn-small" data-filt-clear>Clear</button>` : ""}
+      </div>` : ""}
       ${lines.length ? `
       <div class="pay-scroll"><table class="pay-table">
         <thead><tr><th><span class="sr-only">Pick</span></th><th>Date</th><th>Description</th><th>Kind</th><th class="num">Amount</th><th class="num">Paid out so far</th><th>Category</th><th>Source</th><th></th></tr></thead>
@@ -102,16 +164,30 @@ window.openPayments = async function openPayments() {
         <label>Category <select data-pay-category>${Damages.CATEGORIES.map(c => `<option${c === "Out-of-pocket" ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
         <button type="button" class="btn btn-primary" data-pay-to-damages${checked.size ? "" : " disabled"}>Add ${checked.size || ""} to Damages</button>
       </div>
-      ${MatterType.isCourt(caseData) ? yearPart() : ""}` : `<p>Nothing yet. Press <strong>Find in exhibits</strong> after uploading statements, invoices or receipts, or import a bank's CSV, or add a line by hand.</p>`}`;
+      ${MatterType.isCourt(caseData) ? yearPart() : ""}` : all.length ? `<p>No lines match.</p>` : `<p>Nothing yet. Press <strong>Find in exhibits</strong> after uploading statements, invoices or receipts, or import a bank's CSV, or add a line by hand.</p>`}`;
   }
 
   content.addEventListener("click", e => {
     const t = e.target;
     if (t.closest("[data-pay-scan]")) {
-      const n = findPaymentsInExhibits().length;
-      note = n ? `Found ${n} new line${n === 1 ? "" : "s"}.` : "Nothing new found in the exhibits' text.";
+      note = "";
+      setFound(Payments.scanExhibits(CaseDocs.exhibits(caseData) || []));
       return render();
     }
+    if (t.closest("[data-pay-scan-ai]")) {
+      const b = t.closest("[data-pay-scan-ai]");
+      b.disabled = true; b.textContent = "Reading…";
+      readStatementsWithModel({ onProgress: (d, n) => { b.textContent = `Reading ${d} of ${n}…`; } }).then(lines => { note = ""; setFound(lines); render(); }, err => { note = `Couldn't read the statements: ${err.message}`; render(); });
+      return;
+    }
+    if (t.closest("[data-found-add]")) {
+      const added = Payments.add(caseData, found.filter((l, i) => pickedFound.has(i)));
+      if (added.length) saveCaseState();
+      note = `Added ${added.length} line${added.length === 1 ? "" : "s"}.`;
+      found = null; return render();
+    }
+    if (t.closest("[data-found-cancel]")) { found = null; return render(); }
+    if (t.closest("[data-filt-clear]")) { Object.assign(filt, { q: "", from: "", to: "", dir: "" }); return render(); }
     if (t.closest("[data-pay-guess]")) {
       const n = guessExpenseCategories();
       note = n ? `Guessed a category for ${n} line${n === 1 ? "" : "s"}. Check them and change any that are wrong.` : "No new guesses. Pick a category for the rest yourself.";
@@ -141,8 +217,36 @@ window.openPayments = async function openPayments() {
     }
   });
 
+  let typing = null;
+  content.addEventListener("input", e => {
+    const t = e.target;
+    if (!t.matches('[data-filt="q"]')) return;
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      filt.q = t.value;
+      render();
+      const el = content.querySelector('[data-filt="q"]');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    }, 200);
+  });
+
   content.addEventListener("change", async e => {
     const t = e.target;
+    if (t.matches("[data-found]")) {
+      const i = Number(t.dataset.found);
+      t.checked ? pickedFound.add(i) : pickedFound.delete(i);
+      const b = content.querySelector("[data-found-add]");
+      b.disabled = !pickedFound.size; b.textContent = `Add ${pickedFound.size} picked`;
+      return;
+    }
+    if (t.matches("[data-filt]")) {
+      filt[t.dataset.filt] = t.value;
+      const focus = t.dataset.filt;
+      render();
+      const el = content.querySelector(`[data-filt="${focus}"]`);
+      if (el && focus === "q") { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      return;
+    }
     if (t.matches("[data-pay-check]")) {
       const id = t.closest("tr").dataset.id;
       t.checked ? checked.add(id) : checked.delete(id);

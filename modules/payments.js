@@ -146,6 +146,69 @@
     return added;
   }
 
+  /** Found lines marked against the trail: "have" (already there from the same page), "maybe" (the same date,
+   *  amount and direction from another page or by hand: possibly the same money twice), or "new" */
+  function review(caseData, lines) {
+    const have = (caseData && caseData.payments && Array.isArray(caseData.payments.lines)) ? caseData.payments.lines : [];
+    return (lines || []).map(l => {
+      const line = { ...l, cite: str(l.cite).replace(/^#\[|\]$/g, "").trim() };
+      const status = have.some(x => sameLine(x, line)) ? "have" : have.some(x => x.date === line.date && x.amount === line.amount && x.kind === line.kind) ? "maybe" : "new";
+      return { ...line, status };
+    });
+  }
+
+  /** Lines matching a search (description words), a date range and the direction (in: deposits, out: payments) */
+  function filter(lines, { q = "", from = "", to = "", dir = "" } = {}) {
+    const words = str(q).toLowerCase().split(/\s+/).filter(Boolean);
+    return (lines || []).filter(l => (!from || str(l.date) >= from) && (!to || str(l.date) <= to)
+      && (!dir || (dir === "in" ? l.kind === "deposit" : dir === "out" ? l.kind === "payment" : true))
+      && words.every(w => `${str(l.description)} ${str(l.category)}`.toLowerCase().includes(w)));
+  }
+
+  /** Reading a statement page with a model: the request, and its reply as lines */
+  const STATEMENT_SCHEMA = {
+    type: "json_schema",
+    json_schema: { name: "statement_lines", strict: false, schema: { type: "object", properties: {
+      transactions: { type: "array", items: { type: "object", properties: {
+        date: { type: "string", description: "Date as printed, e.g. 03/04/2026 or 03/04" },
+        description: { type: "string" },
+        amount: { type: "number", description: "Amount in dollars, positive" },
+        direction: { type: "string", enum: ["in", "out"], description: "in: a deposit or credit; out: a payment, withdrawal, purchase or fee" } }, required: ["date", "description", "amount", "direction"] } } }, required: ["transactions"] } }
+  };
+  function statementMessages(text) {
+    return [
+      { role: "system", content: "You read bank and card statement pages. List every transaction row on the page: its date as printed, its description as printed, the amount in dollars and whether money went in or out. Leave out balances, totals, interest summaries and year-to-date figures. Never make up a row. Reply with JSON only." },
+      { role: "user", content: `Statement page text:\n\n${str(text).slice(0, 12000)}` }
+    ];
+  }
+  function fromModel(reply, { cite = "", year = "" } = {}) {
+    const r = reply && typeof reply === "object" ? reply : {};
+    const list = Array.isArray(r.transactions) ? r.transactions : Array.isArray(r) ? r : [];
+    const out = [];
+    for (const x of list) {
+      if (!x || typeof x !== "object") continue;
+      const raw = str(x.date).trim();
+      let date = isoDate(raw);
+      if (!date && /^\d{1,2}[/.-]\d{1,2}$/.test(raw) && year) date = isoDate(`${raw}/${year}`);
+      const cents = typeof x.amount === "number" ? Math.round(Math.abs(x.amount) * 100) : damages().parseAmount(str(x.amount).replace(/[()$-]/g, ""));
+      const description = str(x.description).replace(/\s+/g, " ").trim().slice(0, 200);
+      if (!date || !cents || !description || /^(beginning|ending|opening|closing) balance/i.test(description)) continue;
+      out.push({ date, description, amount: Math.abs(cents), kind: x.direction === "in" ? "deposit" : "payment", cite, source: "statement" });
+    }
+    return out;
+  }
+
+  /** Statement pages in the exhibits: [{ ex, page, text, cite, year }] */
+  function statementPages(exhibits) {
+    const out = [];
+    (exhibits || []).forEach(ex => (ex.pages || []).forEach((p, i) => {
+      const text = str(p && (p.rawText || p.textExtract || p.extractedText));
+      if (!text.trim() || documentKind(text) !== "statement" || !/\d{1,2}[/.-]\d{1,2}/.test(text) || !/\d\.\d{2}\b/.test(text)) return;
+      out.push({ ex, page: i, text, cite: `${ex.id}, Pg ${i + 1}`, year: (/\b(20\d{2})\b/.exec(text) || [])[1] || "" });
+    }));
+    return out;
+  }
+
   /** The trail: all lines in date order, with money paid out so far */
   function trail(caseData) {
     let paid = 0;
@@ -202,5 +265,5 @@
     return added;
   }
 
-  return { KINDS, state, isoDate, documentKind, statementLines, documentTotal, scanExhibits, parseCsv, add, trail, flags, toDamages };
+  return { KINDS, state, isoDate, documentKind, statementLines, documentTotal, scanExhibits, parseCsv, add, review, filter, STATEMENT_SCHEMA, statementMessages, fromModel, statementPages, trail, flags, toDamages };
 });
