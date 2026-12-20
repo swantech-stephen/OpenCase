@@ -6,7 +6,7 @@ const ntPages = ex => (ex.pages || []).map((p, i) => ({ text: String(p.rawText |
 window.ntPending = null;   // { uid, cite, idx, reading, readBy, areas } until it's kept or discarded
 
 /** Reads one exhibit for review; returns { reading, readBy, deadline, areas } or { error } */
-window.readNoticeLetter = async function readNoticeLetter(exhibit, { useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readNoticeLetter = async function readNoticeLetter(exhibit, { useModel = window.readerUseModel ? readerUseModel("notice") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = ntPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };

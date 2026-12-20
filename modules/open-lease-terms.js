@@ -24,7 +24,7 @@ window.leaseTermPages = function leaseTermPages() {
 };
 
 /** Reads an exhibit's lease terms; returns { lease, readBy } or { error }. A confirmed lease is kept unless replace */
-window.readLeaseTerms = async function readLeaseTerms(exhibit, { useModel = !!window.aiAvailable, outside = false, replace = false } = {}) {
+window.readLeaseTerms = async function readLeaseTerms(exhibit, { useModel = window.readerUseModel ? readerUseModel("lease") : !!window.aiAvailable, outside = false, replace = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const uid = window.journalExhibitUid ? journalExhibitUid(exhibit) : exhibit.uid;
   const pages = leasePages(exhibit);

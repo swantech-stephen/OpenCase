@@ -1,0 +1,33 @@
+[
+  {
+    "id": "paystub-1",
+    "text": "Earnings Statement\nEmployer: Hollow Mills\nPay Period: 03/01/2026 - 03/14/2026\nPay Date: 03/20/2026\nRegular   80.00   15.00   1,200.00\nOvertime  4.00    22.50   90.00\nGross Pay  $1,290.00\nFederal Income Tax 120.00\nNet Pay  $1,021.40",
+    "expect": {
+      "employer": "Hollow Mills",
+      "periodStart": "2026-03-01",
+      "periodEnd": "2026-03-14",
+      "payDate": "2026-03-20",
+      "hoursRegular": 80,
+      "rate": 1500,
+      "hoursOvertime": 4,
+      "overtimeRate": 2250,
+      "gross": 129000,
+      "net": 102140
+    },
+    "kind": "paystub"
+  },
+  {
+    "id": "paystub-2",
+    "text": "RIVERBEND FOODS LLC\nAdvice of deposit\nCheck Date 6/12/2026      Period Beginning 5/31/2026   Period Ending 6/6/2026\nEarnings        rate     hours    this period    year to date\nHourly          17.25    38.50    664.13         12,450.00\nGross Earnings                    664.13         12,450.00\nTake home   $541.20",
+    "expect": {
+      "periodStart": "2026-05-31",
+      "periodEnd": "2026-06-06",
+      "payDate": "2026-06-12",
+      "hoursRegular": 38.5,
+      "rate": 1725,
+      "gross": 66413,
+      "net": 54120
+    },
+    "kind": "paystub"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "estimate-1",
+    "text": "ABC Collision Center\nEstimate of Record\nEstimate Date: 10/02/2026\n1  Repl  Front Bumper Cover   1   $425.00\nBody Labor 5.3 hrs @ $58.00/hr   $307.40\nSubtotal   $732.40\nTax   $49.50\nGrand Total   $781.90",
+    "expect": {
+      "date": "2026-10-02",
+      "subtotal": 73240,
+      "tax": 4950,
+      "total": 78190,
+      "writer": "ABC Collision Center"
+    },
+    "kind": "estimate"
+  },
+  {
+    "id": "estimate-2",
+    "text": "Proposal\nPrepared by: Dale Roofing Co.\nDate: 4/18/2026\nTear off and replace 22 squares architectural shingles   $9,350.00\nReplace drip edge   $410.00\nTOTAL DUE   $9,760.00",
+    "expect": {
+      "date": "2026-04-18",
+      "total": 976000,
+      "writer": "Dale Roofing Co."
+    },
+    "kind": "estimate"
+  }
+]

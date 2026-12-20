@@ -5,7 +5,7 @@
 const ubPages = ex => (ex.pages || []).map((p, i) => ({ text: String(p.rawText || p.textExtract || p.extractedText || p.text || ""), cite: `${ex.id}, Pg ${i + 1}` }));
 
 /** Reads one bill exhibit and keeps it: { bill } or { error } */
-window.readUtilityBill = async function readUtilityBill(exhibit, { useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readUtilityBill = async function readUtilityBill(exhibit, { useModel = window.readerUseModel ? readerUseModel("utility") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = ubPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };
