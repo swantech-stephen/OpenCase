@@ -6,7 +6,7 @@ const path = require("path");
 const RB = require("../modules/reader-bench");
 
 const M = n => require(`../modules/${n}`);
-const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), Payments: M("payments") };
+const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), Payments: M("payments"), OrderReader: M("order-reader") };
 const dir = path.join(__dirname, "..", "bench", "readers");
 const papers = fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
 
@@ -21,7 +21,7 @@ test("every reader has sample papers, and the text reader reads them", async () 
   const kinds = new Set(papers.map(p => p.kind));
   for (const r of RB.readers(mods)) assert.ok(kinds.has(r.kind), `papers for ${r.kind}`);
   const result = await RB.run({ papers, mods });
-  assert.strictEqual(result.readers.length, 7);
+  assert.strictEqual(result.readers.length, 8);
   for (const r of result.readers) {
     assert.strictEqual(r.model, null);
     assert.strictEqual(r.recommend, "");

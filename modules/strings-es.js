@@ -109,6 +109,8 @@
     "Whose binder": "De quién es la carpeta",
     "Sections": "Secciones",
     "Records overview": "Resumen de registros",
+    "Court orders": "Órdenes del tribunal",
+    "Read an order: what it requires, by when, and the dates it sets": "Leer una orden: qué exige, para cuándo y las fechas que fija",
     "Every area at a glance, with what needs a look": "Cada área de un vistazo, con lo que necesita atención",
     "Everyday": "Todos los días",
     "Home and vehicles": "Casa y vehículos",

@@ -21,7 +21,7 @@ window.readerUseModel = function readerUseModel(kind) {
 };
 
 function readerBenchMods() {
-  return { PayStubs: window.PayStubs, RepairEstimates: window.RepairEstimates, UtilityBills: window.UtilityBills, LoanStatements: window.LoanStatements, NoticeReader: window.NoticeReader, LeaseTerms: window.LeaseTerms, Payments: window.Payments };
+  return { PayStubs: window.PayStubs, RepairEstimates: window.RepairEstimates, UtilityBills: window.UtilityBills, LoanStatements: window.LoanStatements, NoticeReader: window.NoticeReader, LeaseTerms: window.LeaseTerms, Payments: window.Payments, OrderReader: window.OrderReader };
 }
 
 /** Runs the bench in the page with the connected model. onProgress(done, total) */

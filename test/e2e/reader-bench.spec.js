@@ -14,8 +14,9 @@ test("reader bench: run with the model, keep the choices, the readers follow the
   await expect(bench.locator("[data-rb-status]")).toHaveText("Done.");
   // The fake model's reply holds none of the fields, so the text reader wins every row
   const rows = bench.locator(".reader-bench-table tbody tr");
-  await expect(rows).toHaveCount(7);
+  await expect(rows).toHaveCount(8);
   await expect(bench.locator(".reader-bench-table")).toContainText("Bank and card statements");
+  await expect(bench.locator(".reader-bench-table")).toContainText("Court orders");
   await expect(rows.first()).toContainText("Pay stubs");
   await expect(rows.first()).toContainText("15 of 17 right");
   await expect(rows.first()).toContainText("Text reader");
