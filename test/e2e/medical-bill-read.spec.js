@@ -66,3 +66,47 @@ test("read a bill and an EOB, fix a line, confirm, match and add to Damages", as
   expect(r.share).toBe(20840);
   expect(r.checks).toBeGreaterThan(1);
 });
+
+// Denied EOB lines (#1227): the remark code read with its legend, listed as denied, and a health appeal started from it
+test("a denied EOB line starts a health appeal with its claim, service and reason", async ({ page }) => {
+  await openApp(page);
+  const DENIED = "Explanation of Benefits - THIS IS NOT A BILL\nProvider: Riverbend Imaging\nClaim number: CLM-55821\n03/02/2026 70553 MRI brain 2,400.00 0.00 0.00 0.00 CO-50\n03/02/2026 99213 Office visit 180.00 120.00 96.00 24.00 PR-2\nCO-50: These are non-covered services because this is not deemed a medical necessity by the payer.\nPR-2: Coinsurance amount.";
+  await page.evaluate(e => {
+    startEmptyCase();
+    window.aiAvailable = false;
+    CaseDocs.add(caseData, { name: "eob-denied.pdf", pages: [{ rawText: e }] }, "exhibit");
+    reindexExhibits(); renderAll();
+    openMedicalBills();
+  }, DENIED);
+  const dlg = page.locator("dialog.app-dialog", { hasText: "Medical bills" });
+  await dlg.getByRole("button", { name: "Read them" }).click();
+  const card = dlg.locator(".mbr-card");
+  await expect(card.locator('[data-mbr-cell="0:remark"]')).toHaveValue(/^CO-50 These are non-covered/);
+  await expect(card.locator('[data-mbr-cell="1:remark"]')).toHaveValue("PR-2 Coinsurance amount.");
+  await card.getByRole("button", { name: "Confirm" }).click();
+  const denied = dlg.locator(".mbr-denied li");
+  await expect(denied).toHaveCount(1);
+  await expect(denied).toContainText("MRI brain");
+  if (process.env.SHOT) await dlg.locator(".mbr-match").screenshot({ path: process.env.SHOT });
+  await denied.getByRole("button", { name: "Start a health appeal" }).click();
+  await expect(page.locator("dialog.app-dialog", { hasText: "Appeal" }).last()).toBeVisible();
+  const t = await page.evaluate(() => HealthAppeal.read(caseData));
+  expect(t.request).toBe("claim");
+  expect(t.provider).toBe("Riverbend Imaging");
+  expect(t.item).toContain("MRI brain (70553) on 2026-03-02");
+  expect(t.reason).toMatch(/^CO-50/);
+  expect(t.notes).toContain("Claim number: CLM-55821.");
+
+  // The agent's tool lists the denial and can start the appeal (without asking, as the person asked the agent)
+  const r = await page.evaluate(async () => {
+    const ctx = { inPool: false, claimEdit: () => null, fail: e => ({ error: e }) };
+    const tool = AgentTools.get("read_medical_bills");
+    const list = await tool.run({ action: "denials" }, ctx);
+    caseData.healthAppeal = {};
+    const d = list.result.denials[0];
+    const started = await tool.run({ action: "appeal", billId: d.billId, eobId: d.eobId }, ctx);
+    return { n: list.result.denials.length, item: started.result.healthAppeal.item };
+  });
+  expect(r.n).toBe(1);
+  expect(r.item).toContain("MRI brain");
+});
