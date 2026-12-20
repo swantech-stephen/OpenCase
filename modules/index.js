@@ -1022,7 +1022,6 @@ import "./visual-exhibits-view.js";
 import "./timeline-location-html.js";
 import "./export-story.js";
 import "./calendar-export.js";
-import "./deadline-digest.js";
 import "./export-calendar.js";
 import "./open-calendar-feed.js";
 import "./exhibit-tag-html.js";
