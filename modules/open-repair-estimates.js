@@ -35,6 +35,7 @@ window.readRepairEstimate = async function readRepairEstimate(exhibit, { useMode
   const r = RepairEstimates.add(caseData, got, { exhibitUid: journalExhibitUid(exhibit), exhibitId: exhibit.id, cite: exhibit.id, readBy });
   if (r.error) return r;
   if (window.ToCheck) ToCheck.setAlt(r.estimate, readBy === "model" ? ToCheck.disagree("estimate", fromText, got) : null);
+  if (window.askAgainDisagreements) await askAgainDisagreements({ kind: "estimate", recordId: r.estimate.id, outside });
   CaseDocs.addTag(caseData, exhibit, "estimate");
   saveCaseState();
   return { estimate: r.estimate, readBy };

@@ -391,6 +391,15 @@ test("Check (#1229): the batch is cleaned, its pages are the packet's, an answer
   assert.ok(C.cleanItem("check", { kind: "checked", title: "x", files: [1] }).error, "Check sends no files");
 });
 
+test("Check packet keeps the other reader's reading when the readers disagree (#1243)", () => {
+  const A = require("../modules/companion-apps");
+  const base = { id: "paystub:S1:gross", area: "Hours and pay", label: "Gross pay", type: "money", shown: "$1,250.00" };
+  const p = A.cleanConfig("check", { key: "b1", items: [{ ...base, alt: "$1,265.00", altBy: "text", altNeedles: ["1,265.00", 5] }, { ...base, id: "paystub:S1:net", alt: "$1,250.00", altBy: "evil" }] });
+  assert.deepStrictEqual([p.items[0].alt, p.items[0].altBy, p.items[0].altNeedles], ["$1,265.00", "text", ["1,265.00", "5"]]);
+  assert.strictEqual(p.items[1].alt, undefined);   // the same as what was kept: nothing to show
+  assert.match(A.checkLine({ meta: { label: "Gross pay", how: "fixed", value: "$1,265.00", shown: "$1,250.00", other: "true" } }), /fixed to \$1,265\.00 \(the other reader's reading\) \(was \$1,250\.00\)/);
+});
+
 test("Answers (#1234): open questions are cleaned for the phone, an answer reads as a line", () => {
   const C = require("../modules/companion-apps");
   const c = C.cleanConfig("answers", { caseTitle: "Lee v. Acme", questions: [
@@ -404,4 +413,15 @@ test("Answers (#1234): open questions are cleaned for the phone, an answer reads
   assert.equal(C.answerLine(ok.item), "Did you sign the lease renewal? No, I never got it.");
   assert.ok(C.cleanItem("answers", { kind: "checked", title: "x" }).error);
   assert.ok(C.cleanItem("answers", { kind: "answer", title: "x", files: [1] }).error, "Answers sends no files");
+});
+
+test("Scanner's quick scan (#1248): the edge finder is served, kept offline and loaded on its page only", () => {
+  const C = require("../modules/companion-apps");
+  assert.ok(C.scripts().includes("doc-edges.js"));
+  assert.ok(C.offlineFiles("scanner").includes("/companion/doc-edges.js"));
+  assert.ok(!C.offlineFiles("receipts").includes("/companion/doc-edges.js"));
+  assert.strictEqual(C.page("{{EXTRA}}|{{APP}}", "scanner"), '<script src="/companion/doc-edges.js"></script>|scanner');
+  assert.strictEqual(C.page("{{EXTRA}}|{{APP}}", "receipts"), "|receipts");
+  assert.ok(C.SCAN_KINDS.some(k => k[0] === "receipt") && C.SCAN_KINDS.some(k => k[0] === "mail"));
+  assert.ok(C.APPS.find(a => a.id === "scanner").meta.includes("quick"));
 });

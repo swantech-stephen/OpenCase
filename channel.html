@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SuperSuit channel</title>
+  <link rel="stylesheet" href="/styles/variables.css">
+  <link rel="stylesheet" href="/styles/channel.css">
+</head>
+<body class="channel-screen">
+  <header class="ch-bar">
+    <span class="ch-live" aria-hidden="true">●</span>
+    <span id="chCase" class="ch-case">SuperSuit channel</span>
+    <span id="chClock" class="ch-clock"></span>
+  </header>
+  <main id="chStage" class="ch-stage" aria-live="polite">
+    <div class="ch-wait"><h1>SuperSuit channel</h1><p>Waiting for SuperSuit. Open your case in this browser and choose <strong>Case channel</strong>, then <strong>Open the channel window</strong>.</p></div>
+  </main>
+  <footer class="ch-foot">
+    <div id="chLower" class="ch-lower"></div>
+    <div class="ch-progress"><div id="chProgress"></div></div>
+    <div class="ch-keys">
+      <button type="button" id="chPrev" aria-label="Previous (left arrow)">‹</button>
+      <button type="button" id="chPlay" aria-label="Pause (space)">Pause</button>
+      <button type="button" id="chNext" aria-label="Next (right arrow)">›</button>
+      <button type="button" id="chVoice" aria-pressed="false">Voice off</button>
+      <button type="button" id="chFull">Full screen (F)</button>
+    </div>
+  </footer>
+  <script src="/modules/case-channel.js"></script>
+  <script src="/modules/channel-screen.js"></script>
+</body>
+</html>

@@ -1854,6 +1854,7 @@ app.get('/phone/:token', (req, res) => {
   res.set('Cache-Control', 'no-store').sendFile(path.join(__dirname, 'phone-upload.html'));
 });
 app.get('/present', (req, res) => res.sendFile(path.join(__dirname, 'present.html')));
+app.get('/channel', (req, res) => res.sendFile(path.join(__dirname, 'channel.html')));
 app.get('/phone-upload-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'phone-upload-page.js')));
 app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit: PHONE_MAX_FILE }), (req, res) => {
   const s = phoneSession(req.params.token);
@@ -2223,6 +2224,8 @@ function cleanAiConfig(input) {
       if (typeof src.embedModel === 'string' && src.embedModel.trim()) entry.embedModel = src.embedModel.trim().slice(0, 200);
       // A second reading confirms what the AI read before it's suggested (#453): on/off, and the model that checks
       if (src.secondCheck === 'on') entry.secondCheck = 'on';
+      // Ask the model again about one field when the two readers disagree (#1244): on unless turned off
+      if (src.askAgain === 'off') entry.askAgain = 'off';
       if (typeof src.checkModel === 'string' && src.checkModel.trim()) entry.checkModel = src.checkModel.trim().slice(0, 200);
       // Model for each job: which loaded model does which kind of AI work
       const jobs = JobModels.clean(src.jobModels);

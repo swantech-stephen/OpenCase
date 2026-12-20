@@ -6,7 +6,7 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "app");
 const FILES = ["server.js", "main.js", "style.css", "opencase.html", "index.html", "login.html", "admin.html",
-  "phone-upload.html", "present.html", "testify-phone.html", "companion.html", "sw.js", "manifest.webmanifest", "package.json", "LICENSE"];
+  "phone-upload.html", "present.html", "channel.html", "testify-phone.html", "companion.html", "sw.js", "manifest.webmanifest", "package.json", "LICENSE"];
 const DIRS = ["modules", "styles", "icons", "plugins", "bench"];
 
 function copy() {

@@ -21,7 +21,7 @@ window.readerUseModel = function readerUseModel(kind) {
 };
 
 function readerBenchMods() {
-  return { PayStubs: window.PayStubs, RepairEstimates: window.RepairEstimates, UtilityBills: window.UtilityBills, LoanStatements: window.LoanStatements, NoticeReader: window.NoticeReader, LeaseTerms: window.LeaseTerms, Payments: window.Payments, OrderReader: window.OrderReader };
+  return { PayStubs: window.PayStubs, RepairEstimates: window.RepairEstimates, UtilityBills: window.UtilityBills, LoanStatements: window.LoanStatements, NoticeReader: window.NoticeReader, LeaseTerms: window.LeaseTerms, Payments: window.Payments, AskAgain: window.AskAgain, ToCheck: window.ToCheck, OrderReader: window.OrderReader };
 }
 
 /** Runs the bench in the page with the connected model. onProgress(done, total) */
@@ -59,7 +59,7 @@ window.renderReaderBench = async function renderReaderBench(el) {
       ${rows.length ? `<p class="panel-hint">${result.model ? `With ${esc(result.model)}` : "Text reader only"}${result.at ? `, ${esc(new Date(result.at).toLocaleString())}` : ""}.</p>
       <table class="ai-bench-table reader-bench-table">
         <thead><tr><th scope="col">Papers</th><th scope="col">Text reader</th><th scope="col">With the model</th><th scope="col">Use</th></tr></thead>
-        <tbody>${rows.map(r => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(cell(r.text))}</td><td>${esc(cell(r.model))}</td>
+        <tbody>${rows.map(r => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(cell(r.text))}</td><td>${esc(cell(r.model))}${r.askAgain && r.askAgain.asked ? `<br><span class="panel-hint">Asked again ${r.askAgain.asked}: ${r.askAgain.settled} settled right, ${r.askAgain.wrong} wrong, ${r.askAgain.unsettled} left for you</span>` : ""}</td>
           <td>${r.recommend ? `<strong>${r.recommend === "model" ? "The model" : "Text reader"}</strong> <span class="panel-hint">${esc(r.why)}</span>` : "-"}${kept[r.kind] ? ` <span class="panel-hint">(kept: ${kept[r.kind] === "model" ? "the model" : "text reader"})</span>` : ""}</td></tr>`).join("")}</tbody>
       </table>` : `<p class="panel-hint">Not run on this computer yet.</p>`}
       <div class="reader-bench-actions">

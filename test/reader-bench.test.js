@@ -91,3 +91,21 @@ test("bank and card statements: rows summed both ways, the messy paper needs the
     { date: "Jun 21", description: "Zelle to R. Mendez", amount: 120, direction: "out" }] };
   assert.deepStrictEqual(r.model(reply, own[2]), own[2].expect, "a model's rows, dated without a year, are read");
 });
+
+test("ask again: a disagreement is asked about alone and scored against the right answer (#1244)", async () => {
+  const all = { ...mods, AskAgain: M("ask-again"), ToCheck: M("to-check") };
+  const paper = { kind: "paystub", id: "aa1", text: "ACME FARMS PAY STUB\nPay date 03/15/2026\nGross pay 1,265.00\nNet pay 980.00\nYTD 1,250.00", expect: { payDate: "2026-03-15", gross: 126500, net: 98000 } };
+  // the model misreads gross (the YTD figure); asked again, it picks the line that says Gross pay
+  const model = async ({ messages }) => {
+    const user = messages[messages.length - 1].content;
+    if (!/Which of these does the page say/.test(user)) return { __bench: { gross: 125000 } };
+    return { answer: /A: \$1,265\.00/.test(user) ? "A" : "B" };
+  };
+  const r = (await RB.run({ papers: [paper], mods: all, callModel: model })).readers[0];
+  assert.deepStrictEqual(r.askAgain, { asked: 1, settled: 1, wrong: 0, unsettled: 0 });
+  const stubborn = async ({ messages }) => (/Which of these/.test(messages[messages.length - 1].content) ? { answer: /A: \$1,250\.00/.test(messages[1].content) ? "A" : "B" } : { __bench: { gross: 125000 } });
+  const r2 = (await RB.run({ papers: [paper], mods: all, callModel: stubborn })).readers[0];
+  assert.deepStrictEqual(r2.askAgain, { asked: 1, settled: 0, wrong: 0, unsettled: 1 });   // 1,250.00 isn't by "Gross pay": not kept
+  const none = (await RB.run({ papers: [paper], mods, callModel: model })).readers[0];
+  assert.strictEqual(none.askAgain, undefined);
+});
