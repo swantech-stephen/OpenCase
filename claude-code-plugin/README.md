@@ -8,7 +8,7 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
 2. Add the plugin in Claude Code:
 
    ```
-   /plugin marketplace add swantech-stephen/OpenCase
+   /plugin marketplace add swantech-stephen/SuperSuit
    /plugin install opencase@opencase
    ```
 
