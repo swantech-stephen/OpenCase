@@ -412,6 +412,7 @@
   {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]},
   {"text": "read the collection letter from the debt collector and check the amount", "tools": ["debt_collectors"]},
   {"text": "I got a letter saying my benefits were denied, when is the deadline to appeal", "tools": ["notices"]},
+  {"text": "the judge signed an order on my motion to compel, what do I have to do and by when", "tools": ["read_order"]},
   {"text": "my mortgage servicer did not apply my payment, check my statements", "tools": ["loan_statements"]},
   {"text": "my electric bill doubled this month and they say they will shut off my power", "tools": ["utility_bills"]},
   {"text": "I lost my job and need to lower my child support payments", "tools": ["child_support"]},
