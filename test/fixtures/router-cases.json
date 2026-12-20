@@ -276,6 +276,7 @@
   {"text": "I moved to a new apartment, how do I tell the court my new address?", "tools": ["change_of_address"]},
   {"text": "I got fired after reporting harassment, when do I have to file with the EEOC?", "tools": ["discrimination_charge"]},
   {"text": "my boss never paid me overtime for working 55 hours a week", "tools": ["unpaid_wages"]},
+  {"text": "I only have screenshots of the texts with my landlord, can you read them so I can cite them?", "tools": ["text_screenshots"]},
   {"text": "can you read my paychecks and see if the hours on them match what I actually worked?", "tools": ["pay_stubs"]},
   {"text": "my landlord kept my whole deposit and said the carpet was dirty", "tools": ["security_deposit"]},
   {"text": "there is an account on my credit report from Experian that isn't mine", "tools": ["credit_dispute"]},

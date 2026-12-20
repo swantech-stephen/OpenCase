@@ -1,0 +1,31 @@
+/* Text message screenshots (#1187) */
+.app-dialog:has(.text-shots) { width: min(960px, calc(100vw - 32px)); }
+.text-shots { display: flex; flex-direction: column; gap: 10px; max-width: 940px; }
+.text-shots .ts-pick, .text-shots .ts-new, .text-shots .ts-actions, .text-shots .ts-thread-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.text-shots .ts-thread-head label, .text-shots .ts-new label, .text-shots .ts-date { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; }
+.text-shots .ts-cands { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.text-shots .ts-cands legend { font-size: 0.9rem; }
+.text-shots .ts-cand { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8rem; width: 96px; }
+.text-shots .ts-cand .ts-thumb { width: 90px; max-height: 160px; }
+.text-shots .ts-new { flex-basis: 100%; }
+.text-shots .ts-thread { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--border-strong, var(--border)); padding-top: 10px; }
+.text-shots .ts-shot { display: grid; grid-template-columns: minmax(80px, 130px) minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.text-shots .ts-shot.is-confirmed { border-color: var(--success, var(--border-strong)); }
+.text-shots .ts-view { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; color: var(--text); cursor: zoom-in; font-size: 0.82rem; text-align: left; }
+.text-shots .ts-thumb { width: 100%; max-height: 260px; object-fit: contain; object-position: top; border: 1px solid var(--border); border-radius: var(--radius); }
+.text-shots .ts-thumb-none { height: 80px; display: flex; align-items: center; justify-content: center; }
+.text-shots .ts-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.text-shots .ts-msgs { display: flex; flex-direction: column; gap: 4px; border: 0; padding: 0; margin: 0; }
+.text-shots .ts-msg { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(120px, 1fr) minmax(90px, 1fr) auto; gap: 4px; align-items: start; padding: 3px; border-left: 4px solid var(--border); }
+.text-shots .ts-msg.ts-side-me { border-left-color: var(--accent, #2563eb); }
+.text-shots .ts-msg.ts-side-them { border-left-color: var(--text-muted, #888); }
+.text-shots .ts-msg.ts-side-unknown { border-left-color: var(--warning, #d97706); }
+.text-shots .ts-msg textarea { min-height: 2.2em; resize: vertical; grid-column: 1 / -1; grid-row: 2; }
+.text-shots .ts-join, .text-shots .ts-gap { margin: 0; font-size: 0.85rem; padding: 4px 8px; border-radius: var(--radius); }
+.text-shots .ts-gap { background: color-mix(in srgb, var(--warning, #d97706) 15%, transparent); }
+.text-shots .ts-join { color: var(--text-muted, var(--text)); }
+@media (max-width: 700px) {
+  .text-shots .ts-shot { grid-template-columns: 1fr; }
+  .text-shots .ts-thumb { width: 100%; max-height: 320px; }
+}
+.text-shots .ts-msg > * { min-width: 0; }

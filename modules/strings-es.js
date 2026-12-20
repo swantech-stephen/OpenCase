@@ -409,6 +409,8 @@
     "Import from other tools": "Importar desde otras herramientas",
     "A PACER or court portal docket, CSV exports, or a folder (sub-folders become tags)": "Un expediente de PACER o del portal del tribunal, archivos CSV o una carpeta (las subcarpetas se vuelven etiquetas)",
     "Import messages": "Importar mensajes",
+    "Text message screenshots": "Capturas de pantalla de mensajes",
+    "Read screenshots of a text thread into numbered messages you can cite": "Lea capturas de pantalla de una conversación como mensajes numerados que puede citar",
     "WhatsApp, text messages, Facebook, Instagram or CSV exports": "WhatsApp, mensajes de texto, Facebook, Instagram o archivos CSV",
     "Capture a web page": "Capturar una página web",
     "Save a page with its hashes and a web archive file": "Guardar una página con sus huellas y un archivo web",
