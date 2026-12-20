@@ -112,7 +112,7 @@
   function receiptLine(item) {
     const m = (item && item.meta) || {};
     const c = receiptCents(m.amount);
-    const money = c ? `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "an amount not given";
+    const money = c ? `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "(amount to read off the photo)";
     const got = m.direction === "in";
     return `${got ? "Got" : "Paid"} ${money}${m.vendor ? `${got ? " from" : " to"} ${m.vendor}` : ""}${m.on ? `, ${m.on}` : ""}${item && item.title && !/^(Receipt|Money in)$/.test(item.title) ? `: ${item.title}` : ""}`;
   }
