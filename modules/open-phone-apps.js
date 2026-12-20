@@ -37,10 +37,11 @@ window.openPhoneApps = async function openPhoneApps() {
     const pics = it.files.map(fileOf).filter(f => f && /^image\//.test(f.type)).slice(0, 4);
     return `<li class="pa-item" data-id="${it.id}">
       <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong></div>
-      ${it.text ? `<p class="pa-item-text">${esc(it.text)}</p>` : ""}
+      ${it.text ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
+      ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : "Add to the case"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {

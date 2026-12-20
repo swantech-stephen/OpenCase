@@ -13,6 +13,12 @@
       id: "scanner", name: "Scanner", icon: "▤",
       blurb: "Photograph papers (letters, notices, bills) into one clean PDF per document.",
       kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages"]
+    },
+    {
+      id: "share", name: "Share to OpenCase", icon: "⇪", share: true,
+      blurb: "Send screenshots, photos, PDFs, links and text from any app with the phone's Share button.",
+      kinds: ["share"], maxFiles: 20, meta: ["url", "from"],
+      types: /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf|video\/(mp4|quicktime|webm|3gpp)|audio\/(mpeg|mp4|aac|x-m4a|wav|x-wav|ogg|webm|amr)|text\/plain)$/
     }
   ];
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
@@ -80,15 +86,31 @@
       name: `${app.name} (OpenCase)`, short_name: app.name, start_url: start, scope: start, display: "standalone",
       background_color: "#f4f3ef", theme_color: "#1f3a5f",
       icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-        { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]
+        { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }],
+      // An app that takes shares shows in the phone's Share sheet once installed (Android; iPhone has no web share target)
+      ...(app.share ? { share_target: { action: `${start}share`, method: "POST", enctype: "multipart/form-data",
+        params: { title: "title", text: "text", url: "url", files: [{ name: "files", accept: ["image/*", "application/pdf", "video/*", "audio/*", "text/plain"] }] } } } : {})
     };
   }
 
+  /**
+   * What another app shared, sorted out: { title, text, url }. Many apps put the link inside the text
+   * ("Look at this https://…"), and some send the page's title as the text; the first web address found is the link.
+   */
+  function sharedParts({ title = "", text = "", url = "" } = {}) {
+    title = clip(title, LIMITS.title); text = clip(text, LIMITS.text); url = clip(url, 2000);
+    const found = /\bhttps?:\/\/[^\s<>"]+/i;
+    if (!url) { const m = text.match(found); if (m) { url = m[0].replace(/[).,;!?]+$/, ""); text = text.replace(m[0], "").trim(); } }
+    if (url && !/^https?:\/\//i.test(url)) url = "";
+    if (text === title) text = "";
+    return { title, text, url };
+  }
+
   /** The files the app's service worker keeps so it opens with no signal (besides the page itself) */
-  const offlineFiles = appId => ["/companion/companion-phone.js", `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
+  const offlineFiles = appId => ["/companion/companion-apps.js", "/companion/companion-phone.js", `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
 
   /** The scripts the server may hand out under /companion/ */
-  const scripts = () => ["companion-phone.js", "companion-sw.js", ...APPS.map(a => `companion-${a.id}.js`)];
+  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", ...APPS.map(a => `companion-${a.id}.js`)];
 
   const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   /** companion.html with the app filled in */
@@ -113,5 +135,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, sharedParts, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

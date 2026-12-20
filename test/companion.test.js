@@ -136,3 +136,20 @@ test("a phone link: make it, open the app, send photos and a scan, collect them,
     assert.strictEqual((await fetch(`${s.base}/a/scanner/${token}/`)).status, 404);
   } finally { s.close(); }
 });
+
+test("Share to OpenCase: shows in the phone's Share sheet, takes its kinds of files, and finds the link in shared text", () => {
+  const t = "b".repeat(40);
+  const st = CompanionApps.manifest("share", t).share_target;
+  assert.strictEqual(st.action, `/a/share/${t}/share`);
+  assert.strictEqual(st.method, "POST");
+  assert.strictEqual(st.enctype, "multipart/form-data");
+  assert.strictEqual(st.params.files[0].name, "files");
+  assert.strictEqual(CompanionApps.manifest("scanner", t).share_target, undefined);
+  for (const type of ["image/png", "application/pdf", "video/mp4", "audio/x-m4a", "text/plain"]) assert.ok(CompanionApps.checkFile("share", type, 10).ok, type);
+  assert.match(CompanionApps.checkFile("share", "application/x-msdownload", 10).error, /can't send this kind/);
+  assert.deepStrictEqual(CompanionApps.cleanItem("share", { title: "Shared link", meta: { url: "https://example.com/p", from: "share" } }).item.meta, { url: "https://example.com/p", from: "share" });
+  assert.deepStrictEqual(CompanionApps.sharedParts({ title: "A post", text: "Look at this https://example.com/a/b?c=1).", url: "" }), { title: "A post", text: "Look at this", url: "https://example.com/a/b?c=1" });
+  assert.deepStrictEqual(CompanionApps.sharedParts({ title: "Page", text: "Page", url: "https://example.com" }), { title: "Page", text: "", url: "https://example.com" });
+  assert.strictEqual(CompanionApps.sharedParts({ url: "javascript:alert(1)" }).url, "");
+  assert.ok(CompanionApps.scripts().includes("companion-share.js") && CompanionApps.scripts().includes("companion-apps.js"));
+});

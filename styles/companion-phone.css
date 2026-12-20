@@ -35,3 +35,11 @@
 .sc-field input, .sc-field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
 .sc-save { width: 100%; margin-top: 12px; font-weight: 600; }
 .sc-save:disabled { opacity: 0.5; }
+/* Share to OpenCase (companion-share.js) */
+.sh-got { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2); font-weight: 600; }
+.sh-files { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sh-files li { display: flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sh-files img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; }
+.sh-files .sh-kind { width: 44px; height: 44px; display: grid; place-items: center; font-size: 0.7rem; text-transform: uppercase; background: var(--surface-2); border-radius: 4px; }
+.sh-files .sh-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
+.sh-files .sc-del { position: static; border: 0; background: none; color: var(--danger); font-size: 1.4rem; line-height: 1; padding: 8px 12px; cursor: pointer; }
