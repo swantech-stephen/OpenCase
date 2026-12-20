@@ -78,9 +78,10 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     if (files.length) await handleFiles(files, "exhibits");
     const shots = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
     const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
-    const out = await addJournalEntry({ at: item.at || item.receivedAt, text: CompanionApps.logLine(item), where, exhibits: shots.map(journalExhibitUid) }, { source: "phone" });
+    const helper = item.meta && item.meta.helper;
+    const out = await addJournalEntry({ at: item.at || item.receivedAt, text: `${helper ? `Logged by ${helper}: ` : ""}${CompanionApps.logLine(item)}`, where, exhibits: shots.map(journalExhibitUid) }, { source: "phone" });
     if (out.error) return { error: out.error };
-    out.entry.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
+    out.entry.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })), ...(helper ? { helper } : {}) };
     journalOut = out.entry;
   } else if (item.kind === "mail") {
     // Mail and service: the photos become the proof, and a service-log entry records who, what, how and when
@@ -110,8 +111,8 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   if (!made.length && !journalOut && !serviceOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
-    ex.userDescription = [ex.userDescription, item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
-    ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
+    ex.userDescription = [ex.userDescription, item.meta && item.meta.helper ? `Added by ${item.meta.helper}, who is helping.` : "", item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
+    ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })), ...(item.meta && item.meta.helper ? { helper: item.meta.helper } : {}) };
     // A recording fingerprinted on the phone when it stopped: whether the file that arrived is the same one
     if (item.meta && item.meta.sha256) Object.assign(ex.companionSource, { phoneSha256: item.meta.sha256, matches: fileRows.length === 1 && fileRows[0].sha256 === item.meta.sha256 });
   }
@@ -146,7 +147,7 @@ window.companionService = async function companionService(item, proof, files = [
     } catch { /* no OCR here; the typed details stand */ }
   }
   const method = ServiceLog.methodOf(m.method) ? m.method : "";
-  const note = [item.text, tracking ? `Tracking ${tracking}.` : "", m.method === "other" ? "Served some other way (see the photo)." : "", read ? `The ${read} was read off the photo; check it.` : "", "Logged from the Mail and service phone app."].filter(Boolean).join(" ");
+  const note = [item.text, tracking ? `Tracking ${tracking}.` : "", m.method === "other" ? "Served some other way (see the photo)." : "", read ? `The ${read} was read off the photo; check it.` : "", m.helper ? `Logged by ${m.helper} from the Mail and service phone app.` : "Logged from the Mail and service phone app."].filter(Boolean).join(" ");
   const out = recordService({ paper: item.title, kind: m.paperKind, party: m.party || (m.direction === "by-us" ? "" : "Unknown sender"), direction: m.direction === "by-us" ? "by-us" : "on-us", method, on, proof: proof ? journalExhibitUid(proof) : "", note });
   if (out.error) return out;
   // The deadline engine already counts from this date when it dated a matching paper in the case

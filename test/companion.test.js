@@ -229,3 +229,26 @@ test("Mail and service: a paper served on us suggests its response deadline, wit
   assert.strictEqual(ServiceLog.suggestDeadline(caseData, { direction: "on-us", kind: "motion", on: "2026-03-03" }), null);
   assert.strictEqual(ServiceLog.suggestDeadline(caseData, { direction: "by-us", kind: "interrogatories", on: "2026-03-03" }), null);
 });
+
+test("Helper link: what a helper's phone sends is marked with their name, set by the link and not by the phone", async () => {
+  assert.strictEqual(CompanionApps.helperName("  Mom \n  Smith "), "Mom Smith");
+  assert.strictEqual(CompanionApps.helperName("x".repeat(90)).length, 60);
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const post = body => j("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const mine = (await post({ app: "share" })).body.link;
+    const theirs = (await post({ app: "share", helper: "Mom" })).body.link;
+    assert.strictEqual(mine.helper, "");
+    assert.deepStrictEqual([theirs.helper, theirs.label], ["Mom", "Mom's phone"]);
+    assert.strictEqual((await j(`/api/a/${theirs.token}/ping`)).body.helper, "Mom");
+    assert.strictEqual((await j(`/api/a/${mine.token}/ping`)).body.helper, undefined);
+    const send = (l, body) => j(`/api/a/${l.token}/item`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    // A phone can't claim to be a helper, or another helper
+    await send(mine, { kind: "share", title: "Mine", text: "a", meta: { helper: "Someone" }, cid: "share-0001" });
+    await send(theirs, { kind: "share", title: "Theirs", text: "b", meta: { helper: "Someone else" }, cid: "share-0002" });
+    const box = (await j("/api/companion/inbox")).body;
+    assert.deepStrictEqual(box.items.map(i => [i.title, i.meta.helper]), [["Mine", undefined], ["Theirs", "Mom"]]);
+    assert.deepStrictEqual((await j("/api/companion/apps")).body.links.map(l => l.helper), ["", "Mom"]);
+  } finally { s.close(); }
+});
