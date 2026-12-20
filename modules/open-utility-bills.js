@@ -24,6 +24,7 @@ window.readUtilityBill = async function readUtilityBill(exhibit, { useModel = wi
   if (reading.fields.amountDue == null && reading.fields.usage == null) return { error: `No amount due or usage was found in ${exhibit.id}.` };
   const out = UtilityBills.add(caseData, reading, { exhibitUid: journalExhibitUid(exhibit), cite: exhibit.id, readBy });
   if (out && out.bill && window.ToCheck) ToCheck.setAlt(out.bill, fromModel ? ToCheck.disagree("utility", fromModel, reading) : null, "model");
+  if (out && out.bill && window.askAgainDisagreements) await askAgainDisagreements({ kind: "utility", recordId: out.bill.id, outside });
   CaseDocs.addTag(caseData, exhibit, "utility-bill");
   saveCaseState();
   return out;

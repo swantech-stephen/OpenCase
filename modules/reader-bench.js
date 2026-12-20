@@ -53,6 +53,33 @@
   const zero = () => ({ right: 0, wrong: 0, missing: 0, fields: 0, ms: 0, failed: 0 });
 
   /**
+   * Ask again (#1244): where the text reader and the model disagree on a field, the model is asked about that field
+   * alone (as the readers do) and the answer is scored against the right one. Needs mods.AskAgain and mods.ToCheck.
+   */
+  async function askAgainRuns({ kind, paper, textGot, found, mods, callModel }) {
+    const A = mods.AskAgain, T = mods.ToCheck, runs = [];
+    if (!A || !T) return runs;
+    const area = (T.AREAS || []).find(a => a.kind === kind);
+    const fields = area && Array.isArray(area.fields) ? area.fields : [];
+    const page = pagesOf(paper).map(p => p.text).join("\n");
+    for (const [k, want] of Object.entries(paper.expect || {})) {
+      const f = fields.find(x => x[0] === k), a = found[k], b = textGot[k];
+      if (!f || a == null || a === "" || b == null || b === "" || norm(a) === norm(b)) continue;
+      const shownOf = v => (f[2] === "money" ? T.money(v) : str(v));
+      const item = { id: `${kind}:${str(paper.id)}:${k}`, label: f[1], shown: shownOf(a), altShown: shownOf(b) };
+      item.needles = T.needles({ type: f[2], value: a, shown: item.shown, quote: "" });
+      item.altNeedles = T.needles({ type: f[2], value: b, shown: item.altShown, quote: "" });
+      const truth = norm(a) === norm(want) ? "kept" : norm(b) === norm(want) ? "other" : null;
+      const q = A.question(item, page);
+      if (!q) continue;
+      let winner = null;
+      try { let reply = await callModel({ messages: q.messages, response_format: q.schema }); if (typeof reply === "string") reply = JSON.parse(reply); winner = A.judge(item, q, reply, page); } catch { winner = null; }
+      runs.push({ field: k, winner, truth });
+    }
+    return runs;
+  }
+
+  /**
    * Reads every paper both ways. callModel({ messages, response_format }) -> the parsed reply (or a JSON string).
    * Without callModel only the text reader is scored. Returns { readers: [{ kind, label, papers, text, model, recommend, why }] }.
    */
@@ -76,6 +103,8 @@
             // A stand-in model (the CLI's --mock) answers { __bench: fields } in place of the reader's own shape
             const found = reply && reply.__bench && typeof reply.__bench === "object" ? reply.__bench : r.model(reply, paper);
             model = { ...score(paper.expect, { ...textGot, ...found }), ms: now() - t0 };
+            const runs = await askAgainRuns({ kind: r.kind, paper, textGot, found, mods, callModel });
+            if (runs.length) row.askAgain = (row.askAgain || []).concat(runs);
           } catch (err) { model = { ...score(paper.expect, textGot), ms: now() - t0, failed: true, error: str(err && err.message) || "The model's reply couldn't be read." }; }
         }
         row.papers.push({ id: str(paper.id), text, model });
@@ -83,6 +112,7 @@
         if (model) row.model = add(row.model, model);
         if (onPaper) onPaper({ kind: r.kind, id: paper.id, text, model });
       }
+      if (row.askAgain && mods.AskAgain) row.askAgain = mods.AskAgain.score(row.askAgain);
       Object.assign(row, recommend(row));
       out.push(row);
     }

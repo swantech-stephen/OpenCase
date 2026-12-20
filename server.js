@@ -2223,6 +2223,8 @@ function cleanAiConfig(input) {
       if (typeof src.embedModel === 'string' && src.embedModel.trim()) entry.embedModel = src.embedModel.trim().slice(0, 200);
       // A second reading confirms what the AI read before it's suggested (#453): on/off, and the model that checks
       if (src.secondCheck === 'on') entry.secondCheck = 'on';
+      // Ask the model again about one field when the two readers disagree (#1244): on unless turned off
+      if (src.askAgain === 'off') entry.askAgain = 'off';
       if (typeof src.checkModel === 'string' && src.checkModel.trim()) entry.checkModel = src.checkModel.trim().slice(0, 200);
       // Model for each job: which loaded model does which kind of AI work
       const jobs = JobModels.clean(src.jobModels);
