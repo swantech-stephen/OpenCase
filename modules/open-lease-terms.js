@@ -30,6 +30,7 @@ window.readLeaseTerms = async function readLeaseTerms(exhibit, { useModel = wind
   const pages = leasePages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first, or type the terms.` };
   let terms = LeaseTerms.readText(pages), readBy = "text";
+  const fromText = terms;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: LeaseTerms.messages(pages), temperature: 0, response_format: LeaseTerms.SCHEMA }, `Reading the lease ${exhibit.id}`);
@@ -40,6 +41,7 @@ window.readLeaseTerms = async function readLeaseTerms(exhibit, { useModel = wind
     } catch { /* the text reader's terms stand */ }
   }
   const r = LeaseTerms.setReading(caseData, { exhibitUid: uid, cite: exhibit.id, readBy, terms }, { replace });
+  if (!r.kept && window.ToCheck && caseData.leaseTerms) ToCheck.setAlt(caseData.leaseTerms, readBy === "model" ? ToCheck.disagree("lease", fromText, terms) : null);
   return r.kept ? { lease: r.lease, kept: true } : { lease: r.lease, readBy };
 };
 
