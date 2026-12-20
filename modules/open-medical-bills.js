@@ -26,6 +26,7 @@ window.renderMedicalBills = function renderMedicalBills(wrap, view) {
   wrap.innerHTML = `
     <p class="field-hint">Many medical bills have errors, and nonprofit hospitals must offer financial assistance. Ask for the itemized bill, check each line, and keep the dates that matter.</p>
     <p class="mb-total">${t.bills} bill${t.bills === 1 ? "" : "s"} · balance ${e(M.money(t.balance))}${t.flagged ? ` · ${t.flagged} line${t.flagged === 1 ? "" : "s"} to ask about` : ""}</p>
+    ${window.MedBillRead ? renderMedicalBillReadings() : ""}
     <div class="mb-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="btn btn-small${x.id === view.id ? " is-active" : ""}" aria-selected="${x.id === view.id}" data-mb-pick="${e(x.id)}">${e(x.provider)}</button>`).join("")}</div>
     <div class="mb-grid mb-add">
       <label>New bill from <input class="field-input" data-mb-new="provider" placeholder="Mercy General Hospital"></label>
@@ -57,6 +58,7 @@ window.renderMedicalBills = function renderMedicalBills(wrap, view) {
     <div class="mb-table-wrap"><table class="mb-lines"><thead><tr><th>Date</th><th>Code</th><th>Description</th><th>Qty</th><th>Amount</th><th></th></tr></thead><tbody>
       ${(b.lines || []).map(l => `<tr class="${flagged.has(l.id) ? "is-flagged" : ""}"><td>${e(l.date)}</td><td>${e(l.code)}</td><td>${e(l.description)}${flagged.has(l.id) ? `<div class="mb-why">${s.flags.filter(x => x.lineId === l.id).map(x => e(x.why)).join(" ")}</div>` : ""}</td><td>${l.qty}</td><td>${e(M.money(l.amount))}</td><td><button type="button" class="btn btn-small" data-mb-del-line="${e(l.id)}" aria-label="Remove line ${e(l.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="6" class="field-hint">Paste the lines from the itemized bill below.</td></tr>`}
     </tbody></table></div>
+    ${window.MedBillRead ? renderMedicalBillMatch(b) : ""}
     <label class="mb-paste">Paste lines (date, code, description, amount; one per line) <textarea class="field-input" rows="3" data-mb-paste placeholder="03/01/2026	85025	CBC with differential	$48.00"></textarea></label>
     <button type="button" class="btn" data-mb-import>Add lines</button>
     <div class="mb-actions">
@@ -78,14 +80,57 @@ window.openMedicalBills = async function openMedicalBills() {
   const draw = () => renderMedicalBills(wrap, view);
   draw();
   const done = r => { if (r && r.error) return notify(r.error, "error"); saveCaseState(); draw(); };
-  wrap.addEventListener("change", ev => {
+  const readingOf = t => t.closest("[data-mbr]")?.dataset.mbr;
+  wrap.addEventListener("change", async ev => {
     const t = ev.target;
+    if (t.matches("[data-mbr-upload]")) {
+      const files = [...t.files];
+      if (!files.length) return;
+      await handleFiles(files, "exhibits");
+      await readMedicalBillsInExhibits();
+      return draw();
+    }
+    if (t.dataset.mbrF) return done(MedBillRead.updateReading(caseData, readingOf(t), { [t.dataset.mbrF]: t.value }));
+    if (t.dataset.mbrCell) {
+      const [index, field] = t.dataset.mbrCell.split(":");
+      const rid = readingOf(t), n = MedBillRead.findReading(caseData, rid)?.lines.length || 0, isNew = Number(index) >= n;
+      if (!t.value.trim() && isNew) return;
+      const r = MedBillRead.updateReading(caseData, rid, { line: { index: Number(index), field, value: t.value } });
+      if (r.error) { notify(r.error, "error"); return draw(); }
+      saveCaseState();
+      // Redraw only to show the new line's row, so moving between cells keeps the cursor
+      if (isNew) { draw(); wrap.querySelector(`[data-mbr="${rid}"] [data-mbr-cell="${index}:${field}"]`)?.focus(); }
+      return;
+    }
     if (t.dataset.mb) done(MedicalBills.updateBill(caseData, view.id, { [t.dataset.mb]: t.value }));
     else if (t.dataset.mbFlag) done(MedicalBills.updateBill(caseData, view.id, { [t.dataset.mbFlag]: t.checked }));
   });
-  wrap.addEventListener("click", ev => {
+  wrap.addEventListener("click", async ev => {
+    const ref = ev.target.closest("[data-mbr-ref]");
+    if (ref) { ev.preventDefault(); return goToExhibitRef(ref.dataset.mbrRef); }
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-mbr-read")) {
+      b.disabled = true; b.textContent = "Reading…";
+      const r = await readMedicalBillsInExhibits({ onProgress: (d, n) => { b.textContent = `Reading ${d} of ${n}…`; } });
+      if (!r.pages) notify("No bill or explanation of benefits pages were found in the exhibits.", "info");
+      return draw();
+    }
+    if (b.dataset.mbrView != null && b.dataset.mbrView !== "-1") return openPageViewer("exhibit", Number(b.dataset.mbrView), Number(b.dataset.mbrPage) || 0, b);
+    if (b.hasAttribute("data-mbr-confirm")) {
+      const r = MedBillRead.confirm(caseData, readingOf(b));
+      if (r.bill) view.id = r.bill.id;
+      return done(r);
+    }
+    if (b.hasAttribute("data-mbr-remove")) { MedBillRead.removeReading(caseData, readingOf(b)); return done(); }
+    if (b.dataset.mbrDelLine != null) return done(MedBillRead.updateReading(caseData, readingOf(b), { line: { index: Number(b.dataset.mbrDelLine), remove: true } }));
+    if (b.dataset.mbrUnconfirm) return done(MedBillRead.unconfirm(caseData, b.dataset.mbrUnconfirm));
+    if (b.hasAttribute("data-mbr-dmg")) {
+      const r = MedBillRead.toDamages(caseData, view.id, { use: wrap.querySelector("[data-mbr-dmg-use]").value });
+      if (r.error) return notify(r.error, "error");
+      notify(r.added.length ? `Added ${r.added.length} line${r.added.length === 1 ? "" : "s"} to Damages.` : "Those lines are already in Damages.", r.added.length ? "success" : "info");
+      return done();
+    }
     if (b.dataset.mbPick) { view.id = b.dataset.mbPick; draw(); }
     else if (b.hasAttribute("data-mb-add")) {
       const r = MedicalBills.addBill(caseData, { provider: wrap.querySelector('[data-mb-new="provider"]').value, serviceOn: wrap.querySelector('[data-mb-new="serviceOn"]').value });

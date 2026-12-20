@@ -4,7 +4,8 @@
   AgentTools.register({
     name: "verdict_amount",
     description: "After the verdict, check whether the jury's award is too high or too low against the evidence (remittitur or additur): " +
-      "awarded versus proved damages by category, the amount to ask for, the deadline, the motion, and a ground for the motion for new trial.",
+      "awarded versus proved damages by category, the amount to ask for, the deadline, the motion, and a ground for the motion for new trial. " +
+      "For when the jury gave too little or too much and the person wants to ask the judge to increase or reduce the award.",
     parameters: {
       type: "object",
       properties: {
