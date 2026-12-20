@@ -313,6 +313,9 @@ function mount(app, d) {
     } catch { return res.status(500).json({ error: 'Could not keep it.' }); }
     res.json({ received: true, at: now });
   });
+
+  // Reminders on the phone (#1169), for the person's own links
+  if (d.loadCase) require('./phone-reminders-server').mount(app, d, { linkOf, express });
 }
 
 module.exports = { mount };
