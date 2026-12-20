@@ -209,7 +209,7 @@
 
   /** A custody note for an item taken from a phone */
   function custodyNote(source, item) {
-    const where = source.kind === "iphone" ? `iPhone backup of "${str(source.name)}"${source.date ? ` made ${str(source.date).slice(0, 10)}` : ""}` : `Android phone ${str(source.name || source.serial)} over USB (adb)`;
+    const where = source.kind === "phoneapp" ? `phone itself, sent by the Phone sweep app${source.date ? ` (it arrived ${str(source.date).slice(0, 16).replace("T", " ")})` : ""}` : source.kind === "iphone" ? `iPhone backup of "${str(source.name)}"${source.date ? ` made ${str(source.date).slice(0, 10)}` : ""}` : `Android phone ${str(source.name || source.serial)} over USB (adb)`;
     return `Taken from the ${where}${item.path ? `, file ${str(item.path)}` : ""}, by SuperSuit "Search a phone" on ${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}.`;
   }
 
