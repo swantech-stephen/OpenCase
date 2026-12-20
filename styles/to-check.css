@@ -14,3 +14,5 @@
 .to-check .tc-area { color: var(--text-muted, var(--text)); margin: 0; }
 .to-check .tc-actions, .to-check .tc-fix { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin: 0.5rem 0; }
 @media (max-width: 720px) { .to-check .tc-check { grid-template-columns: 1fr; } }
+.to-check .tc-disagree { background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.to-check .tc-or { color: var(--warning); font-weight: 600; }

@@ -81,6 +81,39 @@
   }
   const state = c => (c && c.toCheck && typeof c.toCheck === "object" && !Array.isArray(c.toCheck) ? c.toCheck : {});
   function weight(kind, key, type) { return DEADLINE.has(key) || DEADLINE.has(`${kind}.${key}`) ? 2 : type === "money" ? 1 : 0; }
+  // Two readings of a field agree when they say the same thing: amounts and numbers as numbers, dates as dates,
+  // words without case, spacing or punctuation at the ends
+  function norm(type, v) {
+    if (!filled(v)) return null;
+    if (type === "money" || type === "number") { const n = Number(str(v).replace(/[$,\s]/g, "")); return Number.isFinite(n) ? n : str(v); }
+    if (type === "date") return isoDate(v) || str(v);
+    return str(v).toLowerCase().replace(/\s+/g, " ").replace(/^[\s.,;:]+|[\s.,;:]+$/g, "");
+  }
+  // A reading as a flat { key: value }: the lease keeps { key: { value } }, notices, statements and bills keep .fields
+  function flat(kind, reading) {
+    const r = reading && typeof reading === "object" ? reading : {};
+    if (kind === "lease") { const out = {}; for (const [k, v] of Object.entries(r.terms || r)) out[k] = v && typeof v === "object" ? v.value : v; return out; }
+    if (r.fields && typeof r.fields === "object" && !Array.isArray(r.fields)) return r.fields;
+    return r;
+  }
+  /** Where two readings both filled a field and say different things: { key: other's value }. The reader saves
+   *  this as the record's alt (the reading it didn't keep), so To check puts those fields first */
+  function disagree(kind, other, used) {
+    const a = byKind(kind), out = {};
+    if (!a || typeof a.fields === "function") return out;
+    const t = flat(kind, other), u = flat(kind, used);
+    for (const [key, , type] of a.fields) {
+      const x = norm(type, t[key]), y = norm(type, u[key]);
+      if (x != null && y != null && x !== y) out[key] = t[key];
+    }
+    return out;
+  }
+  /** Saves (or clears) a record's disagreements; by is the reader whose value is in alt ("text" or "model") */
+  function setAlt(record, alt, by = "text") {
+    if (!record || typeof record !== "object") return record;
+    if (alt && Object.keys(alt).length) { record.alt = { ...alt }; record.altBy = by === "model" ? "model" : "text"; } else { delete record.alt; delete record.altBy; }
+    return record;
+  }
 
   /** Every field a reader filled in, with whether a person has checked it at its current value */
   function all(caseData) {
@@ -92,9 +125,10 @@
           const value = a.get(r, key);
           if (!filled(value)) continue;
           const id = keyOf(a.kind, str(r.id), key), c = checks[id];
+          const alt = r.alt && filled(r.alt[key]) && norm(type, r.alt[key]) !== norm(type, value) ? r.alt[key] : null;
           out.push({ id, kind: a.kind, area: a.area, open: a.open, recordId: str(r.id), key, label, type, value, shown: show(type, value),
             quote: str(a.quote ? a.quote(r, key) : ""), cite: str(r.cite), exhibitUid: str(r.exhibitUid), readBy: str(r.readBy) || "text",
-            weight: weight(a.kind, key, type), checked: !!(c && same(c.value) === same(value)), check: c || null });
+            weight: alt != null ? 3 : weight(a.kind, key, type), alt, altShown: alt != null ? show(type, alt) : "", altBy: alt != null ? (r.altBy === "model" ? "model" : "text") : "", checked: !!(c && same(c.value) === same(value)), check: c || null });
         }
       }
     }
@@ -144,7 +178,7 @@
   /** Counts for a badge and the agent */
   function counts(caseData) {
     const xs = all(caseData), open = xs.filter(x => !x.checked);
-    return { toCheck: open.length, deadlines: open.filter(x => x.weight === 2).length, amounts: open.filter(x => x.weight === 1).length, checked: xs.length - open.length };
+    return { toCheck: open.length, disagree: open.filter(x => x.alt != null).length, deadlines: open.filter(x => x.weight === 2).length, amounts: open.filter(x => x.weight === 1).length, checked: xs.length - open.length };
   }
   /** The words to find on the page for a field: its quote, else the value as printed */
   function needles(item) {
@@ -155,5 +189,5 @@
     if (item.type === "date" && item.value) { const [y, m, d] = str(item.value).split("-"); if (d) out.push(`${Number(m)}/${Number(d)}/${y}`, `${m}/${d}/${y}`); }
     return [...new Set(out.filter(s => str(s).length >= 2))];
   }
-  return { AREAS, all, pending, find, right, fix, counts, needles, cents, isoDate, money };
+  return { AREAS, disagree, setAlt, all, pending, find, right, fix, counts, needles, cents, isoDate, money };
 });

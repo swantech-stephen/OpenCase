@@ -10,17 +10,20 @@ window.readUtilityBill = async function readUtilityBill(exhibit, { useModel = wi
   const pages = ubPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };
   let reading = UtilityBills.readText(pages), readBy = "text";
+  let fromModel = null;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: UtilityBills.messages(pages), temperature: 0, response_format: UtilityBills.SCHEMA }, `Reading the bill ${exhibit.id}`);
       const reply = await (window.agentPool ? agentPool.run(work, { label: `Utility bill · ${exhibit.id}`, group: "utility-bills", outside }) : work());
       const parsed = typeof reply === "string" ? (window.ModelJSON ? ModelJSON.parse(reply) : JSON.parse(reply)) : reply;
-      const merged = UtilityBills.merge(reading, UtilityBills.fromModel(parsed, pages));
+      fromModel = UtilityBills.fromModel(parsed, pages);
+      const merged = UtilityBills.merge(reading, fromModel);
       if (Object.keys(merged.fields).length > Object.keys(reading.fields).length) { reading = merged; readBy = "model"; }
     } catch { /* the text reader's reading stands */ }
   }
   if (reading.fields.amountDue == null && reading.fields.usage == null) return { error: `No amount due or usage was found in ${exhibit.id}.` };
   const out = UtilityBills.add(caseData, reading, { exhibitUid: journalExhibitUid(exhibit), cite: exhibit.id, readBy });
+  if (out && out.bill && window.ToCheck) ToCheck.setAlt(out.bill, fromModel ? ToCheck.disagree("utility", fromModel, reading) : null, "model");
   CaseDocs.addTag(caseData, exhibit, "utility-bill");
   saveCaseState();
   return out;

@@ -17,6 +17,7 @@ window.readRepairEstimate = async function readRepairEstimate(exhibit, { useMode
   const pages = repairEstimatePages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };
   let got = RepairEstimates.readText(pages), readBy = "text";
+  const fromText = got;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: RepairEstimates.messages(pages), temperature: 0, response_format: RepairEstimates.SCHEMA }, `Reading the estimate ${exhibit.id}`);
@@ -33,6 +34,7 @@ window.readRepairEstimate = async function readRepairEstimate(exhibit, { useMode
   }
   const r = RepairEstimates.add(caseData, got, { exhibitUid: journalExhibitUid(exhibit), exhibitId: exhibit.id, cite: exhibit.id, readBy });
   if (r.error) return r;
+  if (window.ToCheck) ToCheck.setAlt(r.estimate, readBy === "model" ? ToCheck.disagree("estimate", fromText, got) : null);
   CaseDocs.addTag(caseData, exhibit, "estimate");
   saveCaseState();
   return { estimate: r.estimate, readBy };

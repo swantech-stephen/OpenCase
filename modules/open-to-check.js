@@ -44,9 +44,11 @@ window.renderToCheck = function renderToCheck(wrap, ui) {
           <h3>${e(cur.label)}</h3>
           <p class="tc-value">${e(cur.shown)}</p>
           <p class="field-hint">Read by ${by(cur)}${cur.cite ? ` from ${e(cur.cite)}` : p.ex ? ` from ${e(p.ex.id)}` : ""}.${cur.quote ? ` It read: “${e(cur.quote)}”` : ""}</p>
+          ${cur.alt != null ? `<div class="tc-disagree" role="note"><b>The two readers disagree.</b> ${cur.altBy === "model" ? "The AI model" : "The page-text reader"} read <b>${e(cur.altShown)}</b> here instead. Look at the page and pick the one it says, or type what it says.</div>` : ""}
           <p>Does the page say this?</p>
           <div class="tc-actions">
-            <button type="button" class="btn btn-primary" data-tc-right>Right</button>
+            <button type="button" class="btn btn-primary" data-tc-right>Right${cur.alt != null ? `: ${e(cur.shown)}` : ""}</button>
+            ${cur.alt != null ? `<button type="button" class="btn" data-tc-alt>It says ${e(cur.altShown)}</button>` : ""}
             <button type="button" class="btn" data-tc-fixopen>Fix it</button>
           </div>
           <div class="tc-fix" ${ui.fixing ? "" : "hidden"}>
@@ -58,10 +60,10 @@ window.renderToCheck = function renderToCheck(wrap, ui) {
       </div>`;
     return;
   }
-  wrap.innerHTML = `<p class="field-hint">Readers fill in pay stubs, estimates, your lease, tax forms, notices, loan statements and utility bills from the page. A reader, and a small AI model most of all, can misread a number or a date. Look at each one next to the page once: what starts a deadline is first, then amounts.</p>
-    <p class="tc-counts"><b>${n.toCheck}</b> to check${n.deadlines ? ` · ${n.deadlines} deadline${n.deadlines === 1 ? "" : "s"}` : ""}${n.amounts ? ` · ${n.amounts} amount${n.amounts === 1 ? "" : "s"}` : ""}${n.checked ? ` · ${n.checked} checked` : ""}</p>
+  wrap.innerHTML = `<p class="field-hint">Readers fill in pay stubs, estimates, your lease, tax forms, notices, loan statements and utility bills from the page. A reader, and a small AI model most of all, can misread a number or a date. Look at each one next to the page once: where the page-text reader and the AI model read it differently comes first, then what starts a deadline, then amounts.</p>
+    <p class="tc-counts"><b>${n.toCheck}</b> to check${n.disagree ? ` · ${n.disagree} the readers disagree on` : ""}${n.deadlines ? ` · ${n.deadlines} deadline${n.deadlines === 1 ? "" : "s"}` : ""}${n.amounts ? ` · ${n.amounts} amount${n.amounts === 1 ? "" : "s"}` : ""}${n.checked ? ` · ${n.checked} checked` : ""}</p>
     ${items.length ? `<ul class="tc-list">${items.map(x => `<li class="tc-row">
-        <span class="tc-what"><b>${e(x.label)}</b>: ${e(x.shown)} ${kindOf(x)}<br><span class="muted">${e(x.area)} · ${e(x.recordId)} · read by ${by(x)}</span></span>
+        <span class="tc-what"><b>${e(x.label)}</b>: ${e(x.shown)}${x.alt != null ? ` <span class="tc-or">or ${e(x.altShown)}?</span>` : ""} ${kindOf(x)}<br><span class="muted">${e(x.area)} · ${e(x.recordId)} · read by ${by(x)}</span></span>
         <button type="button" class="btn btn-small" data-tc-open="${e(x.id)}" aria-label="Check ${e(x.label)}: ${e(x.shown)}">Check</button></li>`).join("")}</ul>`
       : `<p class="tc-empty">Nothing to check: everything a reader filled in has been looked at.</p>`}`;
 };
@@ -84,6 +86,14 @@ window.openToCheck = async function openToCheck() {
       const r = ToCheck.right(caseData, ui.open, { by: window.currentUserName || "" });
       if (r.error) return notify(r.error, "error");
       saveCaseState(); return next();
+    }
+    if (b.hasAttribute("data-tc-alt")) {
+      const cur = ToCheck.all(caseData).find(x => x.id === ui.open);
+      if (!cur || cur.alt == null) return;
+      const typed = cur.type === "money" ? (Number(cur.alt) / 100).toFixed(2) : String(cur.alt);
+      const r = ToCheck.fix(caseData, ui.open, typed, { by: window.currentUserName || "" });
+      if (r.error) return notify(r.error, "error");
+      saveCaseState(); notify("Changed to what the page says.", "success"); return next();
     }
     if (b.hasAttribute("data-tc-save")) {
       const r = ToCheck.fix(caseData, ui.open, wrap.querySelector("[data-tc-value]").value, { by: window.currentUserName || "" });
