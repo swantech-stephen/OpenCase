@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null;
+  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null, farmOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -151,6 +151,48 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
       with: m.with, topic: `Phone call${who ? ` ${m.direction === "me" ? "to" : "from"} ${who}` : ""}`, summary: [m.helper ? `Written by ${m.helper}.` : "", item.text].filter(Boolean).join(" "),
       time: m.time, minutes: m.minutes, phone: m.phone, promised: m.promised, followUp: m.promised ? m.promisedBy : "", record: shots[0] ? journalExhibitUid(shots[0]) : "",
       photos: shots.map(journalExhibitUid), source: "phone", loggedAt: item.at || item.receivedAt });
+  } else if (item.kind === "farm") {
+    // Farm log: field work or an animal treatment in Fields and animals (a spray also in Pesticide records); photos become evidence
+    const m = item.meta || {};
+    const F = FarmLogs, f = F.state(caseData);
+    const on = /^\d{4}-\d{2}-\d{2}$/.test(m.on || "") ? m.on : String(item.at || item.receivedAt || "").slice(0, 10);
+    let field = null, herd = [];
+    if (m.entry === "treat") {
+      const onHand = F.animals(caseData);
+      const tags = String(m.tags || "").split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+      herd = m.group ? onHand.filter(a => a.species.toLowerCase() === String(m.group).toLowerCase()) : onHand.filter(a => tags.some(t => t.toLowerCase() === a.tag.toLowerCase()));
+      const missing = m.group ? [] : tags.filter(t => !onHand.some(a => a.tag.toLowerCase() === t.toLowerCase()));
+      if (!herd.length && !missing.length) return { error: m.group ? `No ${m.group} on hand in Fields and animals.` : "Which animals? Add their tags on the phone." };
+      for (const t of missing) { const r = F.addAnimal(caseData, { tag: t }); if (r.animal) herd.push(r.animal); }
+      if (!String(m.product || "").trim()) return { error: "Name the product given." };
+    } else {
+      field = F.fieldOf(caseData, m.fieldId) || f.fields.find(x => x.name.toLowerCase() === String(m.field || "").trim().toLowerCase()) || null;
+      if (!field && String(m.field || "").trim()) field = F.addField(caseData, { name: m.field, acres: m.acres }).field || null;
+      if (!field) return { error: "Which field? Pick or type one on the phone." };
+    }
+    const files = [];
+    for (const fr of fileRows) files.push(await ciFile(fr));
+    if (files.length) await handleFiles(files, "exhibits");
+    const shots = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+    const photos = shots.map(journalExhibitUid);
+    let out;
+    if (m.entry === "treat") {
+      out = F.treat(caseData, { animalIds: herd.map(a => a.id), date: on, product: m.product, dose: m.dose, route: m.route, meatDays: m.meatDays, milkDays: m.milkDays, notes: item.text, photos, source: "phone" });
+      if (!out.error) out = { what: "treat", treatment: out.treatment, herd };
+    } else {
+      const what = CompanionApps.FARM.WORK[m.entry] || "note";
+      out = F.logField(caseData, { fieldId: field.id, date: on, what, crop: m.crop, product: m.product, epaReg: m.epaReg, amount: m.amount, rate: m.rate, area: m.acres, yieldText: m.yieldText,
+        notes: item.text || (what === "note" && photos.length ? "Photo from the field." : ""), photos, source: "phone" });
+      if (!out.error) {
+        let pest = null;
+        if (what === "applied" && typeof PesticideRecords !== "undefined") {
+          const r = PesticideRecords.addApplication(caseData, { on, time: m.time, fieldId: field.id, crop: m.crop, product: m.product, epaReg: m.epaReg, rate: m.rate, total: m.amount, acres: m.acres || field.acres, wind: m.wind, temp: m.temp, notes: item.text });
+          pest = r.application || null;
+        }
+        out = { what, entry: out.entry, field, pest };
+      }
+    }
+    if (out.error) { if (!shots.length) return { error: out.error }; } else farmOut = out;
   } else if (item.kind === "repair") {
     // Repairs: a problem in the rental, a report of it to the landlord, or a visit after; photos become evidence
     const files = [];
@@ -225,7 +267,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && !diaryOut && !exchangeOut && !roomOut && !punchOut && !callOut && !repairOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && !tripOut && !diaryOut && !exchangeOut && !roomOut && !punchOut && !callOut && !repairOut && !farmOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
     if (item.kind === "room") { /* described as each photo was added */ }
@@ -247,8 +289,8 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   saveCaseState();
   renderAll?.();
   return {
-    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (exchangeOut ? 1 : 0) + (roomOut ? 1 : 0) + (punchOut ? 1 : 0) + (callOut ? 1 : 0) + (repairOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
-    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(repairOut ? [repairOut.entry === "report" ? `the report of ${repairOut.on} in Tenant repairs` : repairOut.entry === "visit" ? `the visit of ${repairOut.on} (${TenantRepairs.VISIT[repairOut.result].toLowerCase()}) for ${repairOut.problem.what}` : `${repairOut.problem.what} (${repairOut.problem.id}) in Tenant repairs`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(exchangeOut ? [`parenting time log entry ${exchangeOut.id} (${exchangeOut.on})`] : []), ...(callOut ? [`the call of ${callOut.date}${callOut.with ? ` with ${callOut.with}` : ""} in Correspondence${callOut.promised && callOut.followUp ? ` (promise due ${callOut.followUp})` : ""}`] : []), ...(punchOut ? [`${CompanionApps.CLOCK.PUNCHES[punchOut.punch].toLowerCase()} at ${punchOut.at.replace("T", " ")} in the time log`] : []), ...(roomOut ? [`${roomOut.room.name} in walkthrough ${roomOut.walk.id} (${roomOut.walk.kind}, ${roomOut.walk.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
+    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (exchangeOut ? 1 : 0) + (roomOut ? 1 : 0) + (punchOut ? 1 : 0) + (callOut ? 1 : 0) + (repairOut ? 1 : 0) + (farmOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(farmOut ? [farmOut.what === "treat" ? `a treatment of ${farmOut.herd.length} animal${farmOut.herd.length === 1 ? "" : "s"} (${farmOut.treatment.product})` : `${String((FarmLogs.FIELD_WORK.find(w => w.id === farmOut.what) || {}).label || "an entry").toLowerCase()} on ${farmOut.field.name} (${farmOut.entry.date})${farmOut.pest ? `; application ${farmOut.pest.id} in Pesticide records` : ""}`] : []), ...(repairOut ? [repairOut.entry === "report" ? `the report of ${repairOut.on} in Tenant repairs` : repairOut.entry === "visit" ? `the visit of ${repairOut.on} (${TenantRepairs.VISIT[repairOut.result].toLowerCase()}) for ${repairOut.problem.what}` : `${repairOut.problem.what} (${repairOut.problem.id}) in Tenant repairs`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(exchangeOut ? [`parenting time log entry ${exchangeOut.id} (${exchangeOut.on})`] : []), ...(callOut ? [`the call of ${callOut.date}${callOut.with ? ` with ${callOut.with}` : ""} in Correspondence${callOut.promised && callOut.followUp ? ` (promise due ${callOut.followUp})` : ""}`] : []), ...(punchOut ? [`${CompanionApps.CLOCK.PUNCHES[punchOut.punch].toLowerCase()} at ${punchOut.at.replace("T", " ")} in the time log`] : []), ...(roomOut ? [`${roomOut.room.name} in walkthrough ${roomOut.walk.id} (${roomOut.walk.kind}, ${roomOut.walk.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {}),
     ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {})
   };

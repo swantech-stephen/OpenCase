@@ -16,3 +16,10 @@
 .farm-logs .fl-table th, .farm-logs .fl-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
 .farm-logs .fl-withdraw { border: 1px solid var(--warning); background: var(--warning-bg); border-radius: var(--radius); padding: 8px 12px; }
 .farm-logs .fl-withdraw ul { margin: 4px 0 0; padding-left: 1.2em; }
+/* Season by field (#1181) */
+.farm-logs .fl-season { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; background: var(--surface); }
+.farm-logs .fl-season h3 { margin: 0 0 4px; font-size: 1rem; }
+.farm-logs .fl-season-sum { margin: 0 0 6px; color: var(--text-muted); font-size: 0.9em; }
+.farm-logs .fl-season-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 3px; font-size: 0.92em; }
+.farm-logs .fl-season-damage strong { color: var(--danger, #b3261e); }
+.farm-logs .fl-phone { font-size: 0.8em; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 0.3rem; }

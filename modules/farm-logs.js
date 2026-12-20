@@ -4,9 +4,10 @@
 // list. Exports: an application record (the columns commonly kept for restricted-use pesticides) and a treatment log.
 //
 //   caseData.farm = { fields: [{ id, name, acres, fsa, notes }],
-//                     fieldLog: [{ id, fieldId, date, what, crop, product, epaReg, amount, rate, area, applicator, cert, yieldText, notes }],
+//                     fieldLog: [{ id, fieldId, date, what, crop, product, epaReg, amount, rate, area, applicator, cert, yieldText, notes, photos?, source? }],
 //                     animals: [{ id, tag, species, breed, sex, born, dam, from, gone, goneHow, goneTo, notes }],
-//                     treatments: [{ id, animalIds: [], date, product, lot, dose, route, reason, givenBy, meatDays, milkDays, notes }] }
+//                     treatments: [{ id, animalIds: [], date, product, lot, dose, route, reason, givenBy, meatDays, milkDays, notes, photos?, source? }] }
+// photos are exhibit uids (from the Farm log phone app, #1181); source "phone" marks an entry made on a phone.
 // Pure logic: shared with Node tests.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -23,8 +24,11 @@
   const FIELD_WORK = [
     { id: "planted", label: "Planted" }, { id: "applied", label: "Sprayed or applied" }, { id: "fertilized", label: "Fertilized" },
     { id: "tilled", label: "Tilled" }, { id: "irrigated", label: "Irrigated" }, { id: "scouted", label: "Scouted" },
-    { id: "harvested", label: "Harvested" }, { id: "note", label: "Note" }
+    { id: "harvested", label: "Harvested" }, { id: "damage", label: "Damage (weather, pests, animals)" }, { id: "note", label: "Note" }
   ];
+  const photosOf = v => (Array.isArray(v) ? v.map(str).filter(Boolean).slice(0, 20) : []);
+  // Where an entry came from and its photos, kept only when given, so older records stay as they were
+  const extras = (e, input) => { const p = photosOf(input.photos); if (p.length) e.photos = p; if (input.source === "phone") e.source = "phone"; return e; };
   const GONE = [{ id: "sold", label: "Sold" }, { id: "died", label: "Died" }, { id: "butchered", label: "Butchered" }, { id: "other", label: "Other" }];
 
   function state(caseData) {
@@ -53,7 +57,8 @@
       applicator: str(input.applicator).slice(0, 80), cert: str(input.cert).slice(0, 40), yieldText: str(input.yieldText).slice(0, 80), notes: str(input.notes).slice(0, 500)
     };
     if ((what === "applied" || what === "fertilized") && !e.product) return { error: "Name the product applied." };
-    if (what === "note" && !e.notes) return { error: "Say what happened." };
+    if ((what === "note" || what === "damage") && !e.notes && !photosOf(input.photos).length) return { error: "Say what happened." };
+    extras(e, input);
     state(caseData).fieldLog.push(e);
     return { entry: e };
   }
@@ -88,6 +93,7 @@
     if (!ids.length) return { error: "Pick the animal or animals." };
     if (!str(input.product)) return { error: "Name the product given." };
     const t = { id: newId("tx"), animalIds: ids, date: iso(input.date) || todayIso(), product: str(input.product).slice(0, 120), lot: str(input.lot).slice(0, 40), dose: str(input.dose).slice(0, 40), route: str(input.route).slice(0, 40), reason: str(input.reason).slice(0, 200), givenBy: str(input.givenBy).slice(0, 80), meatDays: days(input.meatDays), milkDays: days(input.milkDays), notes: str(input.notes).slice(0, 500) };
+    extras(t, input);
     state(caseData).treatments.push(t);
     return { treatment: t };
   }
@@ -117,6 +123,28 @@
     return out;
   }
 
+  /** Field work filtered by field, kind and dates, oldest first */
+  function entries(caseData, { fieldId = "", what = "", from = "", to = "" } = {}) {
+    return state(caseData).fieldLog.filter(e => (!fieldId || e.fieldId === fieldId) && (!what || e.what === what) && (!iso(from) || e.date >= from) && (!iso(to) || e.date <= to))
+      .slice().sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  /** A year by field: what was planted, each application, harvest and damage, with the photos counted */
+  function season(caseData, { year = todayIso().slice(0, 4) } = {}) {
+    const y = String(year);
+    const f = state(caseData);
+    const of = id => f.fieldLog.filter(e => e.fieldId === id && e.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date));
+    return f.fields.map(field => {
+      const list = of(field.id);
+      const planted = list.find(e => e.what === "planted");
+      const harvest = list.filter(e => e.what === "harvested");
+      return { field, entries: list, crop: (planted && planted.crop) || (list.find(e => e.crop) || {}).crop || "", plantedOn: planted ? planted.date : "",
+        applications: list.filter(e => e.what === "applied" || e.what === "fertilized").length, harvestedOn: harvest.length ? harvest[harvest.length - 1].date : "",
+        yieldText: harvest.map(e => e.yieldText).filter(Boolean).join("; "), damage: list.filter(e => e.what === "damage").length,
+        photos: list.reduce((n, e) => n + photosOf(e.photos).length, 0) };
+    }).filter(s => s.entries.length || f.fields.length <= 40);
+  }
+
   const cell = v => { const s = str(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const toCsv = rows => rows.map(r => r.map(cell).join(",")).join("\n") + "\n";
 
@@ -125,6 +153,14 @@
     const rows = state(caseData).fieldLog.filter(e => (e.what === "applied" || e.what === "fertilized") && (!year || e.date.startsWith(String(year)))).sort((a, b) => a.date.localeCompare(b.date));
     return toCsv([["Date", "Field", "FSA farm/tract/field", "Crop", "Product (brand name)", "EPA reg. no.", "Total amount applied", "Rate", "Acres treated", "Applicator", "Certification no.", "Notes"],
       ...rows.map(e => { const f = fieldOf(caseData, e.fieldId) || {}; return [e.date, f.name, f.fsa, e.crop, e.product, e.epaReg, e.amount, e.rate, e.area || "", e.applicator, e.cert, e.notes]; })]);
+  }
+
+  /** Every field entry of a year (or all), for a spreadsheet */
+  function seasonCsv(caseData, year = "") {
+    const label = id => (FIELD_WORK.find(w => w.id === id) || {}).label || id;
+    const rows = state(caseData).fieldLog.filter(e => !year || e.date.startsWith(String(year))).sort((a, b) => a.date.localeCompare(b.date) || String((fieldOf(caseData, a.fieldId) || {}).name).localeCompare(String((fieldOf(caseData, b.fieldId) || {}).name)));
+    return toCsv([["Date", "Field", "Acres", "What", "Crop", "Product", "EPA reg. no.", "Amount", "Rate", "Acres treated", "Yield", "Notes", "Photos", "Made on a phone"],
+      ...rows.map(e => { const f = fieldOf(caseData, e.fieldId) || {}; return [e.date, f.name, f.acres || "", label(e.what), e.crop, e.product, e.epaReg, e.amount, e.rate, e.area || "", e.yieldText, e.notes, photosOf(e.photos).length || "", e.source === "phone" ? "yes" : ""]; })]);
   }
 
   function treatmentsCsv(caseData, year = "") {
@@ -146,5 +182,5 @@
     return lines.join("\n");
   }
 
-  return { FIELD_WORK, GONE, state, addField, fieldOf, logField, fieldLog, addAnimal, animalOf, animals, animalGone, treat, withdrawals, deadlineEntries, applicationsCsv, treatmentsCsv, summary, addDays };
+  return { FIELD_WORK, GONE, state, addField, fieldOf, logField, fieldLog, addAnimal, animalOf, animals, animalGone, treat, withdrawals, deadlineEntries, applicationsCsv, treatmentsCsv, summary, addDays, entries, season, seasonCsv };
 });
