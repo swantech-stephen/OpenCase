@@ -1,0 +1,16 @@
+/* Care visits (#1236) */
+.cv-sum { margin: 6px 0; }
+.cv-gaps, .cv-next { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; background: var(--surface-2); }
+.cv-gaps { border-color: var(--warning-border); background: var(--warning-bg); }
+.cv-gaps h4, .cv-next h4 { margin: 0 0 4px; }
+.cv-gaps ul, .cv-next ul { margin: 0; padding-left: 18px; }
+.cv-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.cv-table th, .cv-table td { border-bottom: 1px solid var(--border); padding: 6px; text-align: left; vertical-align: top; }
+.cv-flag { color: var(--text); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius); padding: 0 4px; }
+.cv-ok { color: var(--success); }
+.cv-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 10px; }
+.cv-form label { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
+.cv-form .cv-wide { grid-column: 1 / -1; }
+.cv-none { color: var(--text-muted); }
+.cv-table td:first-child, .cv-flag, .cv-ok { white-space: nowrap; }
+.cv-table-wrap { overflow-x: auto; }

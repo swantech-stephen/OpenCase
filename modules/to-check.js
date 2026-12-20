@@ -132,6 +132,8 @@
   function setAlt(record, alt, by = "text") {
     if (!record || typeof record !== "object") return record;
     if (alt && Object.keys(alt).length) { record.alt = { ...alt }; record.altBy = by === "model" ? "model" : "text"; } else { delete record.alt; delete record.altBy; }
+    // a new reading's disagreements haven't been asked about yet (#1244)
+    if (record.askedAgain) { for (const k of Object.keys(record.alt || {})) delete record.askedAgain[k]; if (!Object.keys(record.askedAgain).length) delete record.askedAgain; }
     return record;
   }
 
@@ -148,6 +150,7 @@
           const alt = r.alt && filled(r.alt[key]) && norm(type, r.alt[key]) !== norm(type, value) ? r.alt[key] : null;
           out.push({ id, kind: a.kind, area: a.area, open: a.open, recordId: str(r.id), key, label, type, value, shown: show(type, value),
             quote: str(a.quote ? a.quote(r, key) : ""), cite: str(r.cite), exhibitUid: str(r.exhibitUid), readBy: str(r.readBy) || "text",
+            askedAgain: str(r.askedAgain && r.askedAgain[key]),
             weight: alt != null ? 3 : weight(a.kind, key, type), alt, altShown: alt != null ? show(type, alt) : "", altBy: alt != null ? (r.altBy === "model" ? "model" : "text") : "", checked: !!(c && same(c.value) === same(value)), check: c || null });
         }
       }
@@ -196,6 +199,25 @@
     if (caseData.toCheck[id]) caseData.toCheck[id].was = was == null ? null : was;
     return { id, value: v, was };
   }
+  /** Settles a disagreement after the model was asked again (#1244): winner "kept" leaves the value, "other" puts the
+   *  other reader's value in (the record keeps who read it). Either way the field is no longer a disagreement and
+   *  is noted as asked again; it still waits in To check for a person */
+  function settle(caseData, id, winner) {
+    const f = find(caseData, id);
+    if (!f) return { error: "That field isn't waiting to be checked." };
+    const rec = f.r._ref || f.r;
+    const alt = rec.alt && rec.alt[f.key];
+    if (!filled(alt)) return { error: `${f.label} has no disagreement to settle.` };
+    if (!["kept", "other", "unsure"].includes(winner)) return { error: "Say which reading the page has." };
+    // asked, and the answer didn't settle it: it stays a disagreement and isn't asked about again
+    if (winner === "unsure") { rec.askedAgain = { ...(rec.askedAgain || {}), [f.key]: "unsure" }; return { id, winner }; }
+    const was = f.a.get(f.r, f.key);
+    if (winner === "other") { const by = rec.readBy; f.a.set(f.r, f.key, alt); if (by === undefined) delete rec.readBy; else rec.readBy = by; }
+    delete rec.alt[f.key];
+    if (!Object.keys(rec.alt).length) { delete rec.alt; delete rec.altBy; }
+    rec.askedAgain = { ...(rec.askedAgain || {}), [f.key]: winner };
+    return { id, winner, value: winner === "other" ? alt : was, was };
+  }
   /** Counts for a badge and the agent */
   function counts(caseData) {
     const xs = all(caseData), open = xs.filter(x => !x.checked);
@@ -210,5 +232,5 @@
     if (item.type === "date" && item.value) { const [y, m, d] = str(item.value).split("-"); if (d) out.push(`${Number(m)}/${Number(d)}/${y}`, `${m}/${d}/${y}`); }
     return [...new Set(out.filter(s => str(s).length >= 2))];
   }
-  return { AREAS, disagree, setAlt, all, pending, find, right, fix, counts, needles, cents, isoDate, money };
+  return { AREAS, disagree, setAlt, settle, all, pending, find, right, fix, counts, needles, cents, isoDate, money };
 });
