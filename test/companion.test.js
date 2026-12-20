@@ -288,3 +288,18 @@ test("Witness link: made per witness with an end date, its settings kept per lin
     assert.strictEqual((await fetch(`${s.base}/a/witness/${a.token}/`)).status, 200);
   } finally { s.close(); }
 });
+
+test("Receipts: amounts read as cents, items checked, and one line to show in the inbox", () => {
+  assert.strictEqual(CompanionApps.receiptCents("$1,234.56"), 123456);
+  assert.strictEqual(CompanionApps.receiptCents("12,50"), 1250);
+  assert.strictEqual(CompanionApps.receiptCents("42.1"), 4210);
+  assert.strictEqual(CompanionApps.receiptCents("free"), 0);
+  assert.strictEqual(CompanionApps.receiptCents("-0"), 0);
+  const got = CompanionApps.cleanItem("receipts", { kind: "receipt", title: "Fence posts", meta: { direction: "out", amount: "42.10", on: "2026-03-03", vendor: "Tractor Supply", extra: "dropped" } });
+  assert.deepStrictEqual(got.item.meta, { direction: "out", amount: "42.10", on: "2026-03-03", vendor: "Tractor Supply" });
+  assert.strictEqual(CompanionApps.receiptLine(got.item), "Paid $42.10 to Tractor Supply, 2026-03-03: Fence posts");
+  assert.strictEqual(CompanionApps.receiptLine({ title: "Money in", meta: { direction: "in", amount: "1500", vendor: "Co-op" } }), "Got $1,500.00 from Co-op");
+  assert.ok(CompanionApps.checkFile("receipts", "application/pdf", 10).ok);
+  assert.ok(!CompanionApps.checkFile("receipts", "video/mp4", 10).ok);
+  assert.ok(CompanionApps.scripts().includes("companion-receipts.js"));
+});

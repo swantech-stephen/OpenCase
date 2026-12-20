@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null;
+  let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -108,6 +108,14 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     const proof = CaseDocs.exhibits(caseData).filter(x => !before.has(x))[0];
     serviceOut = await companionService(item, proof, files);
     if (serviceOut.error) return { error: serviceOut.error };
+  } else if (item.kind === "receipt") {
+    // Receipts: the photo becomes the proof, and a Payments line cited to it, sorted into a category
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const proof = CaseDocs.exhibits(caseData).filter(x => !before.has(x))[0];
+    paymentOut = companionPayment(item, proof);
+    if (paymentOut.error) return { error: paymentOut.error };
   } else {
     const files = [];
     for (const f of fileRows) files.push(await ciFile(f));
@@ -125,7 +133,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && !statementOut && !noteOut && !paymentOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
     if (item.kind === "note") ex.userDescription = [ex.userDescription, `Photo from Court day${item.meta && item.meta.hearingTitle ? `, ${item.meta.hearingTitle}` : ""}.`, item.text].filter(Boolean).join("\n");
@@ -142,11 +150,29 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   saveCaseState();
   renderAll?.();
   return {
-    added: made.length + (journalOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
-    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
+    added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {}),
     ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {})
   };
+};
+
+/**
+ * A Receipts item as a line in Payments, cited to its photo (page 1), with a category guessed for the year's totals.
+ * Returns { line } or { error }.
+ */
+window.companionPayment = function companionPayment(item, proof) {
+  const m = item.meta || {};
+  const amount = CompanionApps.receiptCents(m.amount);
+  if (!amount) return { error: "The amount didn't come through. Add the line in Payments by hand." };
+  const what = /^(Receipt|Money in)$/.test(item.title || "") ? "" : item.title;
+  const description = [m.vendor, what].filter(Boolean).join(": ") || (m.direction === "in" ? "Money in" : "Receipt");
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(m.on || "") ? m.on : String(item.at || item.receivedAt || "").slice(0, 10);
+  const [line] = Payments.add(caseData, [{ date: day, description, amount, kind: m.direction === "in" ? "deposit" : "receipt", cite: proof ? `${proof.id}, Pg 1` : "", source: "phone" }]);
+  if (!line) return { error: "That line is already in Payments." };
+  const category = Expenses.guess(line, MatterType.of(caseData));
+  if (category) line.category = category;
+  return { line };
 };
 
 /**
