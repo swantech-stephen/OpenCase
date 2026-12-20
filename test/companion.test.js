@@ -390,3 +390,12 @@ test("Check (#1229): the batch is cleaned, its pages are the packet's, an answer
   assert.equal(ok.item.meta.fieldId, "paystub:S1:net");
   assert.ok(C.cleanItem("check", { kind: "checked", title: "x", files: [1] }).error, "Check sends no files");
 });
+
+test("Check packet keeps the other reader's reading when the readers disagree (#1243)", () => {
+  const A = require("../modules/companion-apps");
+  const base = { id: "paystub:S1:gross", area: "Hours and pay", label: "Gross pay", type: "money", shown: "$1,250.00" };
+  const p = A.cleanConfig("check", { key: "b1", items: [{ ...base, alt: "$1,265.00", altBy: "text", altNeedles: ["1,265.00", 5] }, { ...base, id: "paystub:S1:net", alt: "$1,250.00", altBy: "evil" }] });
+  assert.deepStrictEqual([p.items[0].alt, p.items[0].altBy, p.items[0].altNeedles], ["$1,265.00", "text", ["1,265.00", "5"]]);
+  assert.strictEqual(p.items[1].alt, undefined);   // the same as what was kept: nothing to show
+  assert.match(A.checkLine({ meta: { label: "Gross pay", how: "fixed", value: "$1,265.00", shown: "$1,250.00", other: "true" } }), /fixed to \$1,265\.00 \(the other reader's reading\) \(was \$1,250\.00\)/);
+});

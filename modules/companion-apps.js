@@ -148,7 +148,7 @@
       // One answer (right or fixed) at a time comes back; accepting it marks the field checked in the case
       id: "check", name: "Check", icon: "✓", config: true, packet: true, configBytes: 400000,
       blurb: "In a spare minute: one field the readers filled in at a time, next to its page. Tap Right, type the right value, or skip. Nothing changes in the case until you accept the answers.",
-      kinds: ["checked"], maxFiles: 0, meta: ["fieldId", "how", "value", "shown", "label", "cite"],
+      kinds: ["checked"], maxFiles: 0, meta: ["fieldId", "how", "value", "shown", "label", "cite", "other"],
       types: /^$/
     }
   ];
@@ -511,6 +511,9 @@
       id: clip(x.id, 200), area: clip(x.area, 80), label: clip(x.label, 120), type: TYPES.includes(x.type) ? x.type : "text",
       shown: clip(x.shown, 300), quote: clip(x.quote, 300), cite: clip(x.cite, 80), text: clip(x.text, 1500),
       needles: (Array.isArray(x.needles) ? x.needles : []).map(n => clip(n, 120)).filter(Boolean).slice(0, 6),
+      // the reading the other reader made, when the two disagree (#1243)
+      ...(clip(x.alt, 300) && clip(x.alt, 300) !== clip(x.shown, 300) ? { alt: clip(x.alt, 300), altBy: x.altBy === "model" ? "model" : "text",
+        altNeedles: (Array.isArray(x.altNeedles) ? x.altNeedles : []).map(n => clip(n, 120)).filter(Boolean).slice(0, 6) } : {}),
       page: Number.isInteger(Number(x.page)) && Number(x.page) > 0 ? Number(x.page) : 0
     })).filter(x => /^[a-z]+:[^:]+:.+$/.test(x.id) && x.label).slice(0, 60);
     if (!items.length) return {};
@@ -520,7 +523,7 @@
   /** One answer from the Check app as a line for the inbox */
   function checkLine(item) {
     const m = (item && item.meta) || {};
-    return m.how === "fixed" ? `${m.label || "A field"}: fixed to ${m.value}${m.shown ? ` (was ${m.shown})` : ""}${m.cite ? `, ${m.cite}` : ""}`
+    return m.how === "fixed" ? `${m.label || "A field"}: fixed to ${m.value}${m.other ? " (the other reader's reading)" : ""}${m.shown ? ` (was ${m.shown})` : ""}${m.cite ? `, ${m.cite}` : ""}`
       : `${m.label || "A field"}: ${m.shown || ""} is right${m.cite ? `, ${m.cite}` : ""}`;
   }
   /** The Case card's settings (#1168), as the phone gets them: plain text, phone numbers and emails checked */

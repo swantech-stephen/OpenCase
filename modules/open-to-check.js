@@ -37,7 +37,9 @@ window.toCheckBatch = function toCheckBatch({ count = 20 } = {}) {
     const at = needles.map(n => lower.indexOf(n.toLowerCase())).find(i => i >= 0);
     const from = at == null ? 0 : Math.max(0, at - 500);
     const text = p.text.slice(from, from + 1200).trim();
-    return { item: { id: x.id, area: x.area, label: x.label, type: x.type, shown: x.shown, quote: x.quote, cite: x.cite, needles, text: (from ? "…" : "") + text, page: 0 },
+    // When the two readers disagree (#1243): the other reading and its words on the page go too
+    const other = x.alt != null ? { alt: x.altShown, altBy: x.altBy, altNeedles: ToCheck.needles({ ...x, quote: "", value: x.alt, shown: x.altShown }) } : {};
+    return { item: { id: x.id, area: x.area, label: x.label, type: x.type, shown: x.shown, quote: x.quote, cite: x.cite, needles, text: (from ? "…" : "") + text, page: 0, ...other },
       image: p.page && p.page.imageBase64 };
   });
 };
