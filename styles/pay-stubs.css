@@ -1,0 +1,15 @@
+/* Read pay stubs (#1182) */
+.pay-stubs { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
+.pay-stubs .ps-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pay-stubs .ps-list { display: flex; flex-direction: column; gap: 10px; }
+.pay-stubs .ps-card { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pay-stubs .ps-card.is-confirmed { border-color: var(--success, var(--border-strong)); }
+.pay-stubs .ps-view { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; color: var(--text); cursor: zoom-in; text-align: left; font-size: 0.82rem; }
+.pay-stubs .ps-thumb { width: 150px; max-height: 190px; object-fit: contain; object-position: top; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg, var(--surface)); }
+.pay-stubs .ps-thumb-none { height: 90px; display: flex; align-items: center; justify-content: center; color: var(--text-muted, var(--text)); }
+.pay-stubs .ps-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+.pay-stubs .ps-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; }
+.pay-stubs .ps-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pay-stubs .ps-h { margin: 6px 0 0; font-size: 1rem; }
+.pay-stubs .ps-table tr.is-short td { background: color-mix(in srgb, var(--warning, #d97706) 14%, transparent); }
+@media (max-width: 560px) { .pay-stubs .ps-card { grid-template-columns: 1fr; } .pay-stubs .ps-thumb { width: 100%; } }
