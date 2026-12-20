@@ -85,8 +85,9 @@
     files = []; pendingIds = [];
     $("shUrl").value = ""; $("shText").value = ""; $("shNote").value = ""; $("shGot").hidden = true;
     draw();
-    await Companion.save({ kind: "share", title, text, meta: { url, from: ids.length ? "share" : "picked" } }, sent);
-    await forget(ids);   // only now: until it's in the phone's outbox, the share stays where the Share button left it
+    // Let go of the kept share once it's in the phone's outbox (not after the upload, so closing the app mid-send
+    // doesn't offer it again); until then it stays where the Share button left it
+    await Companion.save({ kind: "share", title, text, meta: { url, from: ids.length ? "share" : "picked" } }, sent, { kept: () => forget(ids) });
   });
 
   // What the phone's Share button left for us
