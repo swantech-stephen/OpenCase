@@ -42,6 +42,7 @@ window.readLeaseTerms = async function readLeaseTerms(exhibit, { useModel = wind
   }
   const r = LeaseTerms.setReading(caseData, { exhibitUid: uid, cite: exhibit.id, readBy, terms }, { replace });
   if (!r.kept && window.ToCheck && caseData.leaseTerms) ToCheck.setAlt(caseData.leaseTerms, readBy === "model" ? ToCheck.disagree("lease", fromText, terms) : null);
+  if (!r.kept && window.askAgainDisagreements) await askAgainDisagreements({ kind: "lease", recordId: "lease", outside });
   return r.kept ? { lease: r.lease, kept: true } : { lease: r.lease, readBy };
 };
 

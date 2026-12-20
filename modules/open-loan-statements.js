@@ -26,6 +26,7 @@ window.readLoanStatement = async function readLoanStatement(exhibit, { loanId = 
   if (!loanId) { const ls = (window.Loans ? Loans.list(caseData) : []).filter(l => !l.paidOff); if (ls.length === 1) loanId = ls[0].id; }
   const out = LoanStatements.add(caseData, reading, { loanId, exhibitUid: journalExhibitUid(exhibit), cite: exhibit.id, readBy });
   if (out && out.statement && window.ToCheck) ToCheck.setAlt(out.statement, fromModel ? ToCheck.disagree("loanstatement", fromModel, reading) : null, "model");
+  if (out && out.statement && window.askAgainDisagreements) await askAgainDisagreements({ kind: "loanstatement", recordId: out.statement.id, outside });
   CaseDocs.addTag(caseData, exhibit, "loan-statement");
   saveCaseState();
   return out;
