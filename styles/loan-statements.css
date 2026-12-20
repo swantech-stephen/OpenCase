@@ -1,0 +1,15 @@
+/* Loan statements (#1213) */
+.loan-statements .ls-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: end; margin: 0.4rem 0; }
+.loan-statements .ls-row label { display: flex; flex-direction: column; font-size: 0.85em; }
+.loan-statements .ls-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.loan-statements .ls-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.loan-statements .ls-table { border-collapse: collapse; font-size: 0.85em; min-width: 100%; }
+.loan-statements .ls-table th { text-align: left; padding: 0.3rem 0.5rem; background: var(--surface-2, var(--surface)); white-space: nowrap; font-weight: 600; }
+.loan-statements .ls-table td { padding: 0.3rem 0.5rem; border-top: 1px solid var(--border); white-space: nowrap; }
+.loan-statements .ls-num { text-align: right; font-variant-numeric: tabular-nums; }
+.loan-statements .ls-flag td { background: color-mix(in srgb, var(--warning, #b7791f) 10%, transparent); }
+.loan-statements .ls-x { margin-left: 0.25rem; color: var(--text-muted); }
+.loan-statements .ls-points { margin: 0; padding-left: 0; list-style: none; }
+.loan-statements .ls-points li { margin: 0.3rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.loan-statements .ls-points label { display: flex; gap: 0.5rem; align-items: flex-start; }
+.loan-statements .ls-ok { color: var(--success); }

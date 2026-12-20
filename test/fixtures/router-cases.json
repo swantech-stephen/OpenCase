@@ -410,6 +410,7 @@
   {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]},
   {"text": "read the collection letter from the debt collector and check the amount", "tools": ["debt_collectors"]},
   {"text": "I got a letter saying my benefits were denied, when is the deadline to appeal", "tools": ["notices"]},
+  {"text": "my mortgage servicer did not apply my payment, check my statements", "tools": ["loan_statements"]},
   {"text": "I lost my job and need to lower my child support payments", "tools": ["child_support"]},
   {"text": "my dad passed away and I need to close his bank account without probate", "tools": ["small_estate"]},
   {"text": "I hurt my back at work and the workers comp insurance stopped paying", "tools": ["workers_comp"]},

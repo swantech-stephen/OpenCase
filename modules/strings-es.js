@@ -745,6 +745,8 @@
     "Itemized bills, billing errors, financial assistance and the No Surprises Act": "Facturas detalladas, errores de facturación, asistencia financiera y la Ley Sin Sorpresas",
     "Contractor dispute": "Disputa con un contratista",
     "Repair estimates": "Presupuestos de reparación",
+    "Loan statements": "Estados de cuenta del préstamo",
+    "Read monthly statements and see what doesn't add up": "Lea los estados de cuenta mensuales y vea lo que no cuadra",
     "Notices and decision letters": "Avisos y cartas de decisión",
     "Read a notice for its deadline and where it belongs": "Lea un aviso para ver su plazo y dónde corresponde",
     "Read a body shop or contractor estimate, check it adds up, compare two": "Lea el presupuesto de un taller o contratista, revise que sume bien y compare dos",
