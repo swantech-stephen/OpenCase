@@ -95,6 +95,13 @@ function mount(app, d) {
     const html = CompanionApps.page(fs.readFileSync(path.join(d.root, 'companion.html'), 'utf8'), a.id);
     res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'text/html; charset=utf-8' }).send(html);
   });
+  // A share that reached the server means the app's offline part isn't running yet: say so on the app's page
+  app.post('/a/:app/:token/share', (req, res) => {
+    const a = CompanionApps.find(req.params.app);
+    if (!a || !a.share) return res.status(404).end();
+    req.resume();
+    res.redirect(303, `${CompanionApps.scope(a.id, tokenOk(req.params.token))}?shared=0`);
+  });
   app.get('/a/:app/:token/sw.js', (req, res) => {
     if (!CompanionApps.find(req.params.app)) return res.status(404).end();
     res.set({ 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': CompanionApps.scope(req.params.app, tokenOk(req.params.token)) })

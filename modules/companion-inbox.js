@@ -71,13 +71,26 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     const day = String(item.at || item.receivedAt || "").slice(0, 10);
     await handleFiles([new File([pdf], `${ciSafeName(item.title) || "Scan"}${day ? ` (${day})` : ""}.pdf`, { type: "application/pdf" })], "exhibits");
   } else {
-    if (fileRows.length) { const files = []; for (const f of fileRows) files.push(await ciFile(f)); await handleFiles(files, "exhibits"); }
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    const link = item.meta && item.meta.url;
+    if (link && !files.length) {
+      // A shared link: capture the page now, with its screenshot, time and hash (web capture)
+      if (!(await captureWebPage(link))) return { error: "The link couldn't be captured. Check that this computer can open it, then try again." };
+    } else {
+      // Shared text with nothing else becomes a text exhibit, so it keeps when and where it came from
+      if (!files.length && item.text) {
+        const day = String(item.at || item.receivedAt || "").slice(0, 10);
+        files.push(new File([item.text], `${ciSafeName(item.title) || "Shared text"}${day ? ` (${day})` : ""}.txt`, { type: "text/plain" }));
+      }
+      if (files.length) await handleFiles(files, "exhibits");
+    }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && fileRows.length) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
-    ex.userDescription = [ex.userDescription, item.title, item.text].filter(Boolean).join("\n");
+    ex.userDescription = [ex.userDescription, item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
     ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
   }
   await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });

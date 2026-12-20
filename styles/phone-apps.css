@@ -23,3 +23,5 @@
 .phone-apps .pa-phones small { color: var(--text-muted); flex-basis: 100%; }
 .phone-apps .pa-qr { margin: 8px 0; }
 .phone-apps .pa-qr .phone-qr-code { max-width: 200px; }
+.phone-apps .pa-item-link { margin: 4px 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.phone-apps .pa-item-link span { color: var(--accent); }
