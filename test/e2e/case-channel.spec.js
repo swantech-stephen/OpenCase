@@ -119,3 +119,40 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
   if (process.env.CC_SHOT7) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT7 });
   await win.close();
 });
+
+test("Case channel: a note added while the channel plays breaks in as Just in; the week ahead", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["coming", "notes", "story"], privacy: false, leads: false, cardSeconds: 30, known: CaseChannel.SEGMENTS.map(s => s.id) }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data));
+    const day = n => { const d = new Date(Date.now() + n * 864e5); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+    caseData.clerkCalendarEvents = [{ date: day(2), title: "Response due on the motion", type: "deadline" }, { date: day(5), time: "09:00", title: "Status conference", type: "hearing" }];
+    caseData.testify = [{ id: "N1", text: "Gate was open at dawn", createdAt: new Date().toISOString(), files: [] }];
+    normalizeCaseData(); saveCaseState(); renderAll(); openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator(".ch-guide")).toBeVisible();
+  for (let i = 0; i < 4 && !(await win.locator(".ch-forecast").count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-forecast li")).toHaveCount(7);
+  await expect(win.locator(".ch-forecast li.has-dates")).toHaveCount(2);
+  await expect(win.locator(".ch-forecast li").first()).toContainText("Today");
+  if (process.env.CC_SHOT8) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT8 });
+  // a note comes in from the phone: it breaks in within a few seconds
+  await page.evaluate(() => { caseData.testify.push({ id: "N2", text: "Truck parked across the drive again", createdAt: new Date().toISOString(), files: [] }); saveCaseState(); });
+  await expect(win.locator(".ch-justin")).toBeVisible({ timeout: 15000 });
+  await expect(win.locator(".ch-card")).toContainText("Truck parked across the drive again");
+  await expect(win.locator(".ch-lower strong")).toHaveText("Just in");
+  if (process.env.CC_SHOT9) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT9 });
+  // it plays once: next goes on with the program, and the note stays in its own segment
+  const count = await win.evaluate(() => channelState().count);
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-justin")).toHaveCount(0);
+  expect((await win.evaluate(() => channelState())).count).toBe(count - 1);
+  // and it can go into the case from its card
+  for (let i = 0; i < 8 && !(await win.locator(".ch-card", { hasText: "Truck parked" }).count()); i++) await win.keyboard.press("ArrowRight");
+  await win.keyboard.press("a");
+  await expect(win.locator(".ch-in")).toHaveText("In the case ✓");
+  await win.close();
+});

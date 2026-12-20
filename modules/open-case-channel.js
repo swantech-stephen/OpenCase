@@ -92,8 +92,15 @@ window.openCaseChannel = async function openCaseChannel() {
       }
     };
   }
-  // keeps rolling with what's new: a fresh program every few minutes while the window is open
-  if (!window.caseChannelTimer) window.caseChannelTimer = setInterval(() => caseChannelSend(), 5 * 60 * 1000);
+  // keeps rolling with what's new: a fresh program as soon as a note, journal entry, farm log line or payment comes in
+  // (checked every few seconds, so it breaks in on the channel as Just in), and every five minutes anyway
+  if (!window.caseChannelTimer) {
+    let sig = CaseChannel.recordKeys(caseData).join("|"), last = Date.now();
+    window.caseChannelTimer = setInterval(() => {
+      const now = CaseChannel.recordKeys(caseData).join("|");
+      if (now !== sig || Date.now() - last > 5 * 60 * 1000) { sig = now; last = Date.now(); caseChannelSend(); }
+    }, 5000);
+  }
   const p = caseChannelPrefs();
   const esc = s => String(s ?? "").replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));
   const box = document.createElement("div");

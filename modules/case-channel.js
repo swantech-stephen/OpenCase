@@ -131,11 +131,20 @@
       const DD = need("DeadlineDigest", "deadline-digest");
       let d = null; try { d = DD && DD.build(caseData, { now: o.now, prefs: { days: 14 } }); } catch { d = null; }
       const rows = d ? [...d.overdue.map(e => ({ ...e, late: true })), ...d.upcoming] : [];
+      // the week ahead, like a forecast: one tile a day with what's due
+      const today = isoDay(o.now);
+      const days = Array.from({ length: 7 }, (_, k) => isoDay(new Date(o.now.getFullYear(), o.now.getMonth(), o.now.getDate() + k, 12)));
+      const evs = eventsOf(caseData, o.now).filter(e => e && days.includes(str(e.date)));
+      const forecast = evs.length ? [{ heading: "The week ahead", source: "Calendar", lines: [`${evs.length} date${evs.length === 1 ? "" : "s"} in the next seven days`],
+        forecast: days.map(day => {
+          const here = evs.filter(e => e.date === day);
+          return { day, label: day === today ? "Today" : new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }), count: here.length, titles: here.slice(0, 2).map(e => clip(e.title, 60)) };
+        }) }] : [];
       const cards = rows.slice(0, 8).map(e => {
         const days = Math.round((Date.parse(e.date) - Date.parse(d.today)) / 864e5);
         return { heading: e.late ? "Past due" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`, lines: [clip(e.title, 160), `${e.date}${e.time ? ` at ${e.time}` : ""}`], source: "Calendar", stamp: e.date };
       });
-      return cards.length ? { title: "Coming up", cards } : null;
+      return cards.length || forecast.length ? { title: "Coming up", cards: [...forecast, ...cards] } : null;
     },
     story(caseData, o) {
       const facts = (caseData.timeline || []).map((f, i) => ({ f, i, day: dayOf(f.date), ...sourced(f.event) })).filter(x => x.text);
@@ -297,9 +306,11 @@
       try { seg = build[s.id](caseData || {}, { now, rand, privacy }); } catch { seg = null; }
       if (!seg || !seg.cards.length) continue;
       seg.id = s.id;
+      seg.cards.forEach(c => { if (c.send) c.key = c.send.to === "fact" ? c.send.key : `${c.send.to}:${c.send.id}`; });
       if (privacy) {
         seg.cards.forEach(c => { c.heading = hide(c.heading, swaps); c.lines = (c.lines || []).map(l => hide(l, swaps)); if (c.text) c.text = hide(c.text, swaps); if (c.send && c.send.event) c.send = { ...c.send, event: undefined, hidden: true }; });
       }
+      if (privacy) seg.cards.forEach(c => { if (c.forecast) c.forecast = c.forecast.map(f => ({ ...f, titles: f.titles.map(t => hide(t, swaps)) })); });
       if (privacy && seg.track) seg.track = seg.track.map(t => ({ ...t, label: hide(t.label, swaps) }));
       seg.cards.forEach(c => { c.say = say(seg, c, now); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
       seg.lead = leadFallback(seg);
@@ -340,6 +351,25 @@
     const UQ = need("UserQuestions", "user-questions");
     try { const q = UQ ? UQ.open(caseData) : []; if (q.length) out.push(`${q.length} question${q.length === 1 ? "" : "s"} waiting for you`); } catch {}
     return out.filter(Boolean);
+  }
+
+  /** The everyday records the channel rolls, as keys ("testify:N1", "journal:J1", "farm:L1", "pay:P1"): when this list
+   *  changes, the window asks for a fresh program, and what's new breaks in as Just in */
+  function recordKeys(caseData) {
+    const cd = caseData || {};
+    const ids = (list, pre) => (Array.isArray(list) ? list : []).filter(x => x && x.id != null).map(x => `${pre}:${x.id}`);
+    return [
+      ...ids(Array.isArray(cd.testify) ? cd.testify.filter(n => n && !n.archived) : [], "testify"),
+      ...ids(cd.journal, "journal"),
+      ...ids(cd.farm && cd.farm.fieldLog, "farm"),
+      ...ids(cd.payments && cd.payments.lines, "pay")
+    ];
+  }
+  /** Cards in a new program whose record wasn't in the keys seen before: what breaks in as Just in */
+  function justIn(prog, seen) {
+    const out = [];
+    for (const seg of (prog && prog.segments) || []) for (const card of seg.cards) if (card.key && !seen.has(card.key) && !out.some(x => x.card.key === card.key)) out.push({ seg, card });
+    return out;
   }
 
   /** The guide: each segment with when it starts (seconds from the top of the loop) and how long it runs */
@@ -398,5 +428,5 @@
     return out;
   }
 
-  return { SEGMENTS, CARD_SECONDS, countdownParts, ticker, guide, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
+  return { SEGMENTS, CARD_SECONDS, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
 });

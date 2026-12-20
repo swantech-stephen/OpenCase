@@ -161,3 +161,31 @@ test("ticker and guide: lines from the case, names hidden in private room; the g
   const all = JSON.stringify(priv.ticker) + JSON.stringify(story.track);
   assert.doesNotMatch(all, /Porcino|Wolfe/);
 });
+
+test("the week ahead: seven tiles, today first, with what's due each day", () => {
+  const cd = pigs();
+  cd.clerkCalendarEvents = [{ date: "2026-05-03", title: "Response due on the motion", type: "deadline" }, { date: "2026-05-20", title: "Later", type: "deadline" }];
+  const p = C.program(cd, { now: NOW, include: ["coming"] });
+  const fc = p.segments[0].cards[0];
+  assert.equal(fc.heading, "The week ahead");
+  assert.equal(fc.forecast.length, 7);
+  assert.equal(fc.forecast[0].label, "Today");
+  assert.deepStrictEqual(fc.forecast[2], { day: "2026-05-03", label: "Sun", count: 1, titles: ["Response due on the motion"] });
+  assert.equal(fc.forecast.reduce((n, f) => n + f.count, 0), 1, "only the next seven days");
+});
+
+test("Just in: record keys, and the cards a new program has that weren't seen", () => {
+  const cd = pigs();
+  cd.testify = [{ id: "N1", text: "First", at: "2026-04-30T10:00" }];
+  cd.journal = [{ id: "J1", at: "2026-04-29T08:00", text: "Gate open" }];
+  const a = C.program(cd, { now: NOW, include: ["notes", "journal"] });
+  const seen = new Set(a.segments.flatMap(s => s.cards.map(c => c.key)));
+  assert.deepStrictEqual([...seen].sort(), ["journal:J1", "testify:N1"]);
+  assert.deepStrictEqual(C.recordKeys(cd), ["testify:N1", "journal:J1"]);
+  cd.testify.push({ id: "N2", text: "Second, from the phone", at: "2026-04-30T11:00" });
+  const b = C.program(cd, { now: NOW, include: ["notes", "journal"] });
+  const fresh = C.justIn(b, seen);
+  assert.deepStrictEqual(fresh.map(x => x.card.key), ["testify:N2"]);
+  assert.equal(fresh[0].seg.id, "notes");
+  assert.deepStrictEqual(C.justIn(b, new Set([...seen, "testify:N2"])), []);
+});
