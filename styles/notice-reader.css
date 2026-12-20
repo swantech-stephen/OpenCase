@@ -1,0 +1,18 @@
+/* Notices and decision letters (#1211) */
+.notice-reader .nt-h { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.notice-reader .nt-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: end; margin: 0.35rem 0; }
+.notice-reader .nt-row label { display: flex; flex-direction: column; font-size: 0.85em; }
+.notice-reader .nt-row .nt-check { flex-direction: row; align-items: center; gap: 0.3rem; }
+.notice-reader .nt-review { padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2, var(--surface)); }
+.notice-reader .nt-table-wrap { overflow-x: auto; }
+.notice-reader .nt-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.notice-reader .nt-table th { text-align: left; white-space: nowrap; padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; }
+.notice-reader .nt-table td { padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; border-top: 1px solid var(--border); }
+.notice-reader .nt-quote, .notice-reader .nt-meta { color: var(--text-muted); }
+.notice-reader .nt-cite { font-size: 0.85em; white-space: nowrap; }
+.notice-reader .nt-due { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.notice-reader .nt-nodue { margin: 0.5rem 0; color: var(--text-muted); }
+.notice-reader .nt-list { list-style: none; margin: 0; padding: 0; }
+.notice-reader .nt-item { padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
+.notice-reader .nt-done { opacity: 0.65; }
+.notice-reader .nt-badge { padding: 0.1rem 0.5rem; border-radius: var(--radius); background: var(--surface-2, var(--surface)); border: 1px solid var(--border-strong); font-size: 0.85em; }

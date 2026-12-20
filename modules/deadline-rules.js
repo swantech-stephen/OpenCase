@@ -480,6 +480,9 @@
     // Debt collector dispute windows (debt-collectors.js, #823)
     const debtCollectors = typeof module === "object" && module.exports ? require("./debt-collectors") : self.DebtCollectors;
     if (debtCollectors && caseData.debtCollectors && typeof caseData.debtCollectors === "object") debtCollectors.deadlineEntries(caseData, { today }).forEach(e => push(e));
+    // Notices and decision letters (notice-reader.js, #1211)
+    const noticeReader = typeof module === "object" && module.exports ? require("./notice-reader") : self.NoticeReader;
+    if (noticeReader && Array.isArray(caseData.notices) && caseData.notices.length) noticeReader.deadlineEntries(caseData).forEach(e => push(e));
 
     // Child support hearing and agency review (child-support.js, #820)
     const childSupport = typeof module === "object" && module.exports ? require("./child-support") : self.ChildSupport;
