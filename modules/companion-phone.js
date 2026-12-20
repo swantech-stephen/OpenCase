@@ -117,11 +117,12 @@
   });
 
   /** Keeps an item and its files on this phone, then tries to send: resolves "sent" or "waiting" */
-  async function save(item, files = []) {
+  async function save(item, files = [], { kept } = {}) {
     const pos = await where();
     const rec = { cid: cid(), createdAt: Date.now(), at: localNow(), kind: item.kind || "", title: item.title || "", text: item.text || "",
       meta: { ...(item.meta || {}), ...(pos || {}) }, files: files.map((f, i) => ({ name: f.name || `Page ${i + 1}.jpg`, type: f.type || "image/jpeg", blob: f, id: null })) };
     await put(rec);
+    if (kept) await kept();   // it's in the outbox now: the caller can let go of its own copy before the upload
     status("Saving…");
     await draw();
     await flush();
