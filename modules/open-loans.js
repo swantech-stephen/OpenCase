@@ -36,7 +36,7 @@ window.renderLoans = function renderLoans(wrap, pick) {
       <label class="ln-wide">Collateral <input class="field-input" data-lnf="collateral" value="${e(l.collateral)}" placeholder="What the lender can take if it isn't paid"></label>
       ${left != null ? `<p class="ln-left">${left === Infinity ? "At this rate the payment doesn't cover the interest." : `About ${left} payment${left === 1 ? "" : "s"} left at this balance, rate and payment (an estimate; the lender's statement controls).`}</p>` : ""}
       <div class="ln-row">${l.noteUid ? `<span>Note: <strong>${e(lnExhibitLabel(l.noteUid) || "attached")}</strong></span>` : ""}<label class="btn btn-sm">${l.noteUid ? "Replace" : "Add"} the note<input type="file" accept="application/pdf,image/*" hidden class="ln-note" aria-label="Loan note or agreement"></label>
-        <button type="button" class="btn btn-sm" data-ln-act="paid">Paid</button><button type="button" class="btn btn-sm" data-ln-act="paidoff">Paid off</button><button type="button" class="btn btn-sm" data-ln-del="${e(l.id)}">Remove loan</button></div>
+        <button type="button" class="btn btn-sm" data-ln-act="statements">Statements</button><button type="button" class="btn btn-sm" data-ln-act="paid">Paid</button><button type="button" class="btn btn-sm" data-ln-act="paidoff">Paid off</button><button type="button" class="btn btn-sm" data-ln-del="${e(l.id)}">Remove loan</button></div>
       <h4>Reports the lender asks for</h4>
       <ul class="ln-list">${(l.reports || []).filter(r => !r.done).map(r => `<li><span><strong>${e(r.due)}</strong> · ${e(r.what)}${r.every ? ` · every ${r.every} mo` : ""}</span><button type="button" class="btn btn-sm" data-ln-sent="${e(r.id)}">Sent</button></li>`).join("") || `<li class="ln-empty">None.</li>`}</ul>
       <div class="ln-add"><input class="field-input" id="lnrWhat" placeholder="Yearly financial statement" aria-label="Report the lender asks for"><input type="date" class="field-input" id="lnrDue" aria-label="Report due"><select class="field-input" id="lnrEvery" aria-label="Report repeats">${opts({ 12: "Yearly", 6: "Every 6 months", 3: "Quarterly", 1: "Monthly", 0: "Once" }, 12)}</select><button type="button" class="btn btn-sm" data-ln-act="report">Add report</button></div>
@@ -66,6 +66,7 @@ window.openLoans = async function openLoans() {
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
     const v = id => wrap.querySelector(`#${id}`).value, act = b.dataset.lnAct;
+    if (act === "statements") { openLoanStatements(pick); return; }
     if (act === "add") { const r = L.add(caseData, { kind: v("lnKind"), lender: v("lnLender") }); if (r.loan) pick = r.loan.id; done(r); }
     else if (act === "paid") { const r = L.paid(caseData, pick, {}); if (done(r)) notify(r.loan.nextDue ? `Next payment ${r.loan.nextDue}.` : "Payment recorded.", "success"); }
     else if (act === "paidoff") done(L.update(caseData, pick, { paidOff: new Date().toISOString().slice(0, 10) }));
