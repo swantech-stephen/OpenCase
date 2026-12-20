@@ -238,7 +238,7 @@
       description: "Searches your Testify quick notes by words or #tag, saves new notes in your words, and turns notes into chronology facts, statements or journal entries.",
       prompt: "Search my Testify notes for anything about [topic] and tell me which ones aren't in the chronology yet; then, with send_note, add the ones I pick as facts." },
     { id: "phone_inbox", group: "Review the case", label: "Phone apps inbox", tools: ["phone_inbox"],
-      description: "What your phone apps sent (Scanner scans of letters, notices and bills): see what's waiting, and add it to the case as evidence or dismiss it.",
+      description: "What your phone apps sent (Scanner scans of letters, notices and bills, receipts, drives, mail): see what's waiting, and add it to the case as evidence or dismiss it.",
       prompt: "Use phone_inbox to show me what my phone apps sent. For each one, tell me what it looks like (a court notice, a bill, a letter from the other side) and ask which to add; add only the ones I pick." },
     { id: "calendar-on-phone", group: "Review the case", label: "Deadlines in my phone's calendar", tools: ["calendar_on_phone"],
       description: "A link your phone's calendar subscribes to once: the case's deadlines and court dates show up there by themselves and stay current, with reminders.",

@@ -248,6 +248,8 @@
   {"text": "what did my phone apps send?", "tools": ["phone_inbox"]},
   {"text": "set up quick log buttons on my phone for the missed custody exchanges", "tools": ["quick_log_buttons"]},
   {"text": "add the screenshot I shared from my phone", "tools": ["phone_inbox"]},
+  {"text": "add the receipts I snapped on my phone to payments", "tools": ["phone_inbox"]},
+  {"text": "add the drives I logged on my phone to the mileage log", "tools": ["phone_inbox"]},
   {"text": "the jury sent out a note asking to see the contract again, what do I say to the judge?", "tools": ["jury_notes"]},
   {"text": "we lost the trial, what errors did the judge make that I can raise in a motion for new trial?", "tools": ["trial_errors"]},
   {"text": "They moved for summary judgment, help me respond to their statement of undisputed facts", "tools": ["respond_summary_judgment"]},
