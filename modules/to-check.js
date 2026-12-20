@@ -1,0 +1,159 @@
+// To check (#1215): one list of every field a reader filled in (pay stubs, repair estimates, the lease, tax forms,
+// notices, loan statements, utility bills) that no person has checked against the page yet. A person marks a field
+// right, or fixes it; either way the check is kept with the value it was checked at, so a field read again later is
+// back on the list. A record its own area already confirmed (a confirmed pay stub, lease or tax form) counts as
+// checked. Fields that start a deadline come first, then amounts. Pure logic, used by the page, the agent and tests.
+//   caseData.toCheck = { "<kind>:<record id>:<key>": { how: "right"|"fixed", on, by, value } }
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ToCheck = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const str = v => (v == null ? "" : String(v)).trim();
+  const arr = v => (Array.isArray(v) ? v : []);
+  const money = c => (c == null || c === "" ? "" : `$${(Number(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+  function cents(v) {
+    if (v == null || str(v) === "") return null;
+    const n = Number(str(v).replace(/[$,\s]/g, ""));
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
+  }
+  function isoDate(v) {
+    const s = str(v);
+    if (!s) return "";
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(s);
+    if (m) return `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+    return undefined;
+  }
+  // Fields that start or set a deadline
+  const DEADLINE = new Set(["dueDate", "deadline", "disconnectOn", "end", "noticeToEnd", "notice.date"]);
+
+  /** Each area a reader fills: where its records are, which fields, and how to change one */
+  const AREAS = [
+    { kind: "paystub", area: "Hours and pay", open: "openPayStubs",
+      records: c => arr(c && c.payStubs && c.payStubs.stubs).filter(s => s.status !== "confirmed"),
+      fields: [["employer", "Employer", "text"], ["periodStart", "Period from", "date"], ["periodEnd", "Period to", "date"], ["payDate", "Pay date", "date"], ["hoursRegular", "Regular hours", "number"], ["hoursOvertime", "Overtime hours", "number"], ["rate", "Rate", "money"], ["gross", "Gross pay", "money"], ["net", "Net pay", "money"]],
+      get: (r, k) => r[k], set: (r, k, v) => { r[k] = v; r.readBy = "person"; } },
+    { kind: "estimate", area: "Repair estimates", open: "openRepairEstimates",
+      records: c => arr(c && c.repairEstimates),
+      fields: [["writer", "Written by", "text"], ["date", "Estimate date", "date"], ["subtotal", "Subtotal", "money"], ["tax", "Tax", "money"], ["total", "Total", "money"]],
+      get: (r, k) => r[k], quote: (r, k) => (k === "total" ? r.totalQuote : ""), set: (r, k, v) => { r[k] = v; } },
+    { kind: "lease", area: "My lease", open: "openLeaseTerms",
+      records: c => (c && c.leaseTerms && typeof c.leaseTerms === "object" && !c.leaseTerms.confirmed ? [{ ...c.leaseTerms, id: "lease", _ref: c.leaseTerms }] : []),
+      fields: [["landlord", "Landlord", "text"], ["tenant", "Tenant", "text"], ["address", "Address", "text"], ["start", "Starts", "date"], ["end", "Ends", "date"], ["rent", "Rent", "money"], ["dueDay", "Rent due on day", "number"], ["deposit", "Security deposit", "money"], ["noticeToEnd", "Notice to end (days)", "number"]],
+      get: (r, k) => (r.terms && r.terms[k] ? r.terms[k].value : null), quote: (r, k) => (r.terms && r.terms[k] ? r.terms[k].quote : ""),
+      set: (r, k, v) => { const t = r._ref.terms = r._ref.terms || {}; t[k] = { ...(t[k] || {}), value: v }; } },
+    { kind: "taxform", area: "Tax forms", open: "openTaxForms",
+      records: c => arr(c && c.taxForms).filter(f => !f.confirmed),
+      fields: r => [["form", "Form", "text"], ["year", "Year", "text"], ["payer", "Payer", "text"], ["recipient", "Recipient", "text"],
+        ...arr(r.boxes).map((b, i) => [`box:${i}`, `Box ${str(b.box)}${b.label ? ` (${str(b.label)})` : ""}`, "money"])],
+      get: (r, k) => (k.startsWith("box:") ? (arr(r.boxes)[Number(k.slice(4))] || {}).amount : r[k]),
+      quote: (r, k) => (k.startsWith("box:") ? (arr(r.boxes)[Number(k.slice(4))] || {}).quote : ""),
+      set: (r, k, v) => { if (k.startsWith("box:")) { const b = arr(r.boxes)[Number(k.slice(4))]; if (b) b.amount = v; } else r[k] = v; } },
+    { kind: "notice", area: "Notices and decision letters", open: "openNoticeReader",
+      records: c => arr(c && c.notices),
+      fields: [["from", "From", "text"], ["date", "Notice dated", "date"], ["decision", "What it says", "text"], ["amount", "Amount", "money"], ["deadline", "Deadline printed", "date"], ["answer", "How to answer", "text"]] },
+    { kind: "loanstatement", area: "Loan statements", open: "openLoanStatements",
+      records: c => arr(c && c.loanStatements),
+      fields: [["statementDate", "Statement date", "date"], ["dueDate", "Payment due", "date"], ["amountDue", "Amount due", "money"], ["receivedOn", "Payment received on", "date"], ["paymentReceived", "Payment received", "money"],
+        ["toPrincipal", "To principal", "money"], ["toInterest", "To interest", "money"], ["toEscrow", "To escrow", "money"], ["toFees", "To fees", "money"], ["unapplied", "Unapplied (suspense)", "money"],
+        ["principal", "Principal balance", "money"], ["escrowBalance", "Escrow balance", "money"], ["lateFee", "Late fee", "money"], ["pastDue", "Past due", "money"]] },
+    { kind: "utility", area: "Utility bills", open: "openUtilityBills",
+      records: c => arr(c && c.utilityBills),
+      fields: [["provider", "Provider", "text"], ["statementDate", "Bill date", "date"], ["periodFrom", "Service from", "date"], ["periodTo", "Service to", "date"], ["usage", "Usage", "number"],
+        ["pastDue", "Past due", "money"], ["amountDue", "Amount due", "money"], ["dueDate", "Due date", "date"], ["disconnectOn", "Disconnection date", "date"]] }
+  ];
+  // Areas that keep what they read in r.fields and r.quotes
+  for (const a of AREAS) {
+    if (a.get) continue;
+    a.get = (r, k) => (r.fields || {})[k];
+    a.quote = (r, k) => (r.quotes || {})[k];
+    a.set = (r, k, v) => { r.fields = r.fields || {}; r.fields[k] = v; };
+  }
+  const byKind = k => AREAS.find(a => a.kind === k) || null;
+  const keyOf = (kind, recId, field) => `${kind}:${recId}:${field}`;
+  const filled = v => v != null && str(v) !== "";
+  const same = v => JSON.stringify(v == null ? null : v);
+  function show(type, v) {
+    if (!filled(v)) return "";
+    if (type === "money") return money(v);
+    return str(v);
+  }
+  const state = c => (c && c.toCheck && typeof c.toCheck === "object" && !Array.isArray(c.toCheck) ? c.toCheck : {});
+  function weight(kind, key, type) { return DEADLINE.has(key) || DEADLINE.has(`${kind}.${key}`) ? 2 : type === "money" ? 1 : 0; }
+
+  /** Every field a reader filled in, with whether a person has checked it at its current value */
+  function all(caseData) {
+    const checks = state(caseData), out = [];
+    for (const a of AREAS) {
+      for (const r of a.records(caseData)) {
+        const fields = typeof a.fields === "function" ? a.fields(r) : a.fields;
+        for (const [key, label, type] of fields) {
+          const value = a.get(r, key);
+          if (!filled(value)) continue;
+          const id = keyOf(a.kind, str(r.id), key), c = checks[id];
+          out.push({ id, kind: a.kind, area: a.area, open: a.open, recordId: str(r.id), key, label, type, value, shown: show(type, value),
+            quote: str(a.quote ? a.quote(r, key) : ""), cite: str(r.cite), exhibitUid: str(r.exhibitUid), readBy: str(r.readBy) || "text",
+            weight: weight(a.kind, key, type), checked: !!(c && same(c.value) === same(value)), check: c || null });
+        }
+      }
+    }
+    return out;
+  }
+  /** What's still to check, deadlines first, then amounts, then the rest; within each, by area and record */
+  function pending(caseData) {
+    return all(caseData).filter(x => !x.checked).sort((a, b) => b.weight - a.weight || a.area.localeCompare(b.area) || a.recordId.localeCompare(b.recordId, undefined, { numeric: true }));
+  }
+  function find(caseData, id) {
+    const [kind, recordId, ...rest] = str(id).split(":"), key = rest.join(":");
+    const a = byKind(kind);
+    if (!a) return null;
+    const r = a.records(caseData).find(x => str(x.id) === recordId);
+    if (!r) return null;
+    const fields = typeof a.fields === "function" ? a.fields(r) : a.fields;
+    const f = fields.find(x => x[0] === key);
+    return f ? { a, r, key, label: f[1], type: f[2] } : null;
+  }
+  const mark = (caseData, id, how, value, { by = "", today = new Date().toISOString().slice(0, 10) } = {}) => {
+    if (!caseData.toCheck || typeof caseData.toCheck !== "object" || Array.isArray(caseData.toCheck)) caseData.toCheck = {};
+    caseData.toCheck[id] = { how, on: today, by: str(by), value: value == null ? null : value };
+  };
+  /** The person looked at the page and the field is right */
+  function right(caseData, id, opts = {}) {
+    const f = find(caseData, id);
+    if (!f) return { error: "That field isn't waiting to be checked." };
+    const value = f.a.get(f.r, f.key);
+    mark(caseData, id, "right", value, opts);
+    return { id, value };
+  }
+  /** The person fixed the field: the area's value changes and it is marked checked at the new value */
+  function fix(caseData, id, typed, opts = {}) {
+    const f = find(caseData, id);
+    if (!f) return { error: "That field isn't waiting to be checked." };
+    let v;
+    if (f.type === "money") { v = cents(typed); if (v === undefined) return { error: `${f.label} should be an amount, like 1,250.00.` }; }
+    else if (f.type === "date") { v = isoDate(typed); if (v === undefined) return { error: `${f.label} should be a date, like 2026-03-01.` }; }
+    else if (f.type === "number") { const n = Number(str(typed).replace(/,/g, "")); if (str(typed) && !Number.isFinite(n)) return { error: `${f.label} should be a number.` }; v = str(typed) ? n : null; }
+    else v = str(typed).slice(0, 300);
+    const was = f.a.get(f.r, f.key);
+    f.a.set(f.r, f.key, v);
+    mark(caseData, id, "fixed", v, opts);
+    if (caseData.toCheck[id]) caseData.toCheck[id].was = was == null ? null : was;
+    return { id, value: v, was };
+  }
+  /** Counts for a badge and the agent */
+  function counts(caseData) {
+    const xs = all(caseData), open = xs.filter(x => !x.checked);
+    return { toCheck: open.length, deadlines: open.filter(x => x.weight === 2).length, amounts: open.filter(x => x.weight === 1).length, checked: xs.length - open.length };
+  }
+  /** The words to find on the page for a field: its quote, else the value as printed */
+  function needles(item) {
+    const out = [];
+    if (item.quote) out.push(item.quote);
+    if (item.type === "money" && item.value != null) { const d = (Number(item.value) / 100).toFixed(2); out.push(d, Number(d).toLocaleString("en-US", { minimumFractionDigits: 2 })); }
+    else if (item.shown) out.push(item.shown);
+    if (item.type === "date" && item.value) { const [y, m, d] = str(item.value).split("-"); if (d) out.push(`${Number(m)}/${Number(d)}/${y}`, `${m}/${d}/${y}`); }
+    return [...new Set(out.filter(s => str(s).length >= 2))];
+  }
+  return { AREAS, all, pending, find, right, fix, counts, needles, cents, isoDate, money };
+});

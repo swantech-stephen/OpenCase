@@ -745,6 +745,8 @@
     "Itemized bills, billing errors, financial assistance and the No Surprises Act": "Facturas detalladas, errores de facturación, asistencia financiera y la Ley Sin Sorpresas",
     "Contractor dispute": "Disputa con un contratista",
     "Repair estimates": "Presupuestos de reparación",
+    "To check": "Por revisar",
+    "Look over each number and date a reader filled in, next to its page, and mark it right or fix it": "Revise cada número y fecha que un lector llenó, junto a su página, y márquelo como correcto o corríjalo",
     "Utility bills": "Facturas de servicios",
     "Read power, water, phone or internet bills and see usage by month": "Lea facturas de luz, agua, teléfono o internet y vea el consumo por mes",
     "Loan statements": "Estados de cuenta del préstamo",
