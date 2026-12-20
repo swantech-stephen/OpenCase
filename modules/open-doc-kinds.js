@@ -6,10 +6,13 @@ const docKindCache = new WeakMap();
 /** The reader suggested for an exhibit, or null; only kinds whose area is in this build */
 window.docKindSuggestion = function docKindSuggestion(ex) {
   if (!ex || ex.readerDone) return null;
-  const sig = `${(ex.pages || []).length}:${DocKinds.textOf(ex).length}:${[].concat(ex.readerSkip || []).join(",")}`;
+  const sig = `${ex.readerWant || ""}:${(ex.pages || []).length}:${DocKinds.textOf(ex).length}:${[].concat(ex.readerSkip || []).join(",")}`;
   const hit = docKindCache.get(ex);
   if (hit && hit.sig === sig) return hit.s;
-  const s = DocKinds.guess(DocKinds.textOf(ex)).find(g => !(ex.readerSkip || []).includes(g.kind) && typeof window[g.open] === "function") || null;
+  // A kind chosen on the phone (Scanner's "What is it?") comes first, even before its text is recognized
+  const want = ex.readerWant && !(ex.readerSkip || []).includes(ex.readerWant) ? DocKinds.byKind(ex.readerWant) : null;
+  const s = want && typeof window[want.open] === "function" ? { kind: want.kind, label: want.label, area: want.area, why: ["you said so on the phone"], open: want.open, read: want.read || "", tool: want.tool }
+    : DocKinds.guess(DocKinds.textOf(ex)).find(g => !(ex.readerSkip || []).includes(g.kind) && typeof window[g.open] === "function") || null;
   docKindCache.set(ex, { sig, s });
   return s;
 };
@@ -24,7 +27,7 @@ window.docKindHintHtml = function docKindHintHtml(ex, exIdx) {
 };
 
 /** Reads an exhibit with a kind's reader (where it reads one document) and opens that area */
-window.readDocAsKind = async function readDocAsKind(exIdx, kind) {
+window.readDocAsKind = async function readDocAsKind(exIdx, kind, { wait = true } = {}) {
   const ex = CaseDocs.exhibits(caseData)[exIdx], k = DocKinds.byKind(kind);
   if (!ex || !k || typeof window[k.open] !== "function") return { error: "That reader isn't available." };
   DocKinds.mark(ex, kind, "done");
@@ -35,7 +38,9 @@ window.readDocAsKind = async function readDocAsKind(exIdx, kind) {
     try { read = await window[k.read](ex); } catch (err) { read = { error: err.message || String(err) }; }
     if (read && read.error) notify?.(read.error, "warning");
   }
-  await window[k.open]();
+  // From the phone apps inbox the area opens over it without holding up the accept
+  const opening = window[k.open]();
+  if (wait) await opening;
   return { opened: k.area, read: !!(read && !read.error) };
 };
 

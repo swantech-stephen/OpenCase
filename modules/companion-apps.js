@@ -12,7 +12,7 @@
     {
       id: "scanner", name: "Scanner", icon: "▤",
       blurb: "Photograph papers (letters, notices, bills) into one clean PDF per document.",
-      kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages"]
+      kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages", "readAs"]
     },
     {
       id: "share", name: "Share to OpenCase", icon: "⇪", share: true,
@@ -135,6 +135,9 @@
     }
   ];
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
+  // Scanner's "What is it?": the reader on the computer that reads it when it's accepted (DocKinds' kinds)
+  const SCAN_KINDS = [["paystub", "Pay stub"], ["bank", "Bank or card statement"], ["eob", "Medical bill or EOB"], ["lease", "Lease"], ["insurance", "Insurance declarations"],
+    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["letter", "Letter or notice"], ["other", "Something else"]];
   const MAIL_KINDS = [
     ["complaint", "Complaint and summons"], ["interrogatories", "Interrogatories"], ["documentRequests", "Requests for production"],
     ["timeline", "Requests for admission"], ["motion", "Motion or brief"], ["subpoena", "Subpoena"], ["other", "Other paper"]
@@ -654,5 +657,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  return { APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });

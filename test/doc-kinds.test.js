@@ -60,3 +60,19 @@ test("a court filing about a lease or a letter about a policy isn't offered a re
   assert.ok(!K.guess(denial).some(g => g.kind === "insurance"));
   assert.ok(K.isFiling(complaint) && !K.isFiling(SAMPLES.lease));
 });
+
+test("tax forms, credit reports, property tax notices and repair estimates are told apart (#1204)", () => {
+  const top = t => (K.guess(t)[0] || {}).kind;
+  assert.equal(top("Form W-2 Wage and Tax Statement 2026\nDepartment of the Treasury - Internal Revenue Service\nOMB No. 1545-0008\nEmployer's identification number 12-3456789\n1 Wages, tips, other compensation 41,200.00\n2 Federal income tax withheld 3,900.00"), "taxform");
+  assert.equal(top("TransUnion Credit Report\nDate of report: 2026-11-05\nAdverse Accounts\nCAPITAL ONE #517805******4321\nDate Opened: 03/15/2018  Balance: $3,980  Pay Status: >30 days late<\nPayment History: OK OK 30 60\nRegarding Inquiries"), "creditreport");
+  assert.equal(top("Fulton County Board of Assessors\nAnnual Assessment Notice 2026\nParcel ID: 14-0032-0005\nCurrent Year Fair Market Value $312,400  Prior Year $268,000\nThe last day to file an appeal is 45 days from the date of this notice."), "propertytax");
+  assert.equal(top("ABC Collision Center\nEstimate of Record\nRepl Front Bumper Cover 1 $425.00\nBody Labor 5.3 hrs @ $58.00/hr $307.40\nParts $735.00\nSubtotal $1,316.80\nGrand Total $1,366.30"), "estimate");
+  assert.ok(K.byKind("estimate").read === "readRepairEstimate");
+});
+
+test("the Scanner's \"What is it?\" goes with the pages", () => {
+  const A = require("../modules/companion-apps");
+  assert.ok(A.SCAN_KINDS.every(([k]) => K.byKind(k) || ["letter", "other"].includes(k)));
+  const r = A.cleanItem("scanner", { kind: "scan", title: "Pay stub", files: [1], meta: { pages: 1, readAs: "paystub", other: "x" } });
+  assert.deepStrictEqual(r.item.meta, { pages: 1, readAs: "paystub" });
+});

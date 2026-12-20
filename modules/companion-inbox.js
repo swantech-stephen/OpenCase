@@ -293,6 +293,21 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     // A recording fingerprinted on the phone when it stopped: whether the file that arrived is the same one
     if (item.meta && item.meta.sha256) Object.assign(ex.companionSource, { phoneSha256: item.meta.sha256, matches: fileRows.length === 1 && fileRows[0].sha256 === item.meta.sha256 });
   }
+  // Scanner's "What is it?": the matching reader reads it once its text is recognized; until then the document's
+  // card offers that reader ("To check")
+  let readerOut = null;
+  const readAs = item.kind === "scan" && item.meta && window.DocKinds ? DocKinds.byKind(item.meta.readAs) : null;
+  if (readAs && made[0] && typeof window[readAs.open] === "function") {
+    made[0].readerWant = readAs.kind;
+    // Asked to be read, so its pages are recognized now even when OCR on upload is turned off
+    if (!DocKinds.textOf(made[0]).trim() && window.ocrScannedPages && window.OcrPages && OcrPages.pending(caseData, made[0]).length) {
+      try { await ocrScannedPages({ doc: made[0], quiet: true }); } catch { /* it waits on its card */ }
+    }
+    if (DocKinds.textOf(made[0]).trim() && window.readDocAsKind) {
+      saveCaseState();
+      readerOut = await readDocAsKind(CaseDocs.exhibits(caseData).indexOf(made[0]), readAs.kind, { wait: false });
+    } else readerOut = { waiting: readAs.area };
+  }
   if (item.kind === "recording") made.forEach(companionTranscribe);
   if (item.kind === "statement") made.filter(x => x.pages && x.pages[0] && x.pages[0].media).forEach(companionTranscribe);
   await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
@@ -304,7 +319,8 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     added: made.length + (journalOut ? 1 : 0) + (paymentOut ? 1 : 0) + (tripOut ? 1 : 0) + (diaryOut ? 1 : 0) + (exchangeOut ? 1 : 0) + (roomOut ? 1 : 0) + (punchOut ? 1 : 0) + (callOut ? 1 : 0) + (repairOut ? 1 : 0) + (farmOut ? 1 : 0) + (inventoryOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0) + (noteOut ? 1 : 0),
     names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(farmOut ? [farmOut.what === "treat" ? `a treatment of ${farmOut.herd.length} animal${farmOut.herd.length === 1 ? "" : "s"} (${farmOut.treatment.product})` : `${String((FarmLogs.FIELD_WORK.find(w => w.id === farmOut.what) || {}).label || "an entry").toLowerCase()} on ${farmOut.field.name} (${farmOut.entry.date})${farmOut.pest ? `; application ${farmOut.pest.id} in Pesticide records` : ""}`] : []), ...(repairOut ? [repairOut.entry === "report" ? `the report of ${repairOut.on} in Tenant repairs` : repairOut.entry === "visit" ? `the visit of ${repairOut.on} (${TenantRepairs.VISIT[repairOut.result].toLowerCase()}) for ${repairOut.problem.what}` : `${repairOut.problem.what} (${repairOut.problem.id}) in Tenant repairs`] : []), ...(inventoryOut ? [inventoryOut.duplicate ? `more photos for ${inventoryOut.item.what} (${inventoryOut.item.id}) in Home inventory` : `${inventoryOut.item.what} (${inventoryOut.item.id}, ${inventoryOut.item.room}) in Home inventory`] : []), ...(tripOut ? [`a trip in the vehicle log (${tripOut.trip.miles} miles${tripOut.made ? `; ${tripOut.vehicle} was added to Equipment` : ""})`] : []), ...(diaryOut ? [`recovery diary entry ${diaryOut.id} (${diaryOut.on})`] : []), ...(exchangeOut ? [`parenting time log entry ${exchangeOut.id} (${exchangeOut.on})`] : []), ...(callOut ? [`the call of ${callOut.date}${callOut.with ? ` with ${callOut.with}` : ""} in Correspondence${callOut.promised && callOut.followUp ? ` (promise due ${callOut.followUp})` : ""}`] : []), ...(punchOut ? [`${CompanionApps.CLOCK.PUNCHES[punchOut.punch].toLowerCase()} at ${punchOut.at.replace("T", " ")} in the time log`] : []), ...(roomOut ? [`${roomOut.room.name} in walkthrough ${roomOut.walk.id} (${roomOut.walk.kind}, ${roomOut.walk.on})`] : []), ...(paymentOut ? [`a line in Payments${paymentOut.line.category ? ` (${paymentOut.line.category})` : ""}`] : []), ...(noteOut ? [`a note with ${noteOut.title || "the hearing"} (Court day)`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {}),
-    ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {})
+    ...(noteOut && noteOut.deadline ? { deadline: noteOut.deadline } : {}),
+    ...(readerOut ? { reader: readerOut } : {})
   };
 };
 

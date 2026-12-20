@@ -2,6 +2,12 @@
 // a phone (a QR code), which phones have it and turn one off; and what the phones sent, to accept into the case or
 // dismiss. The logic is in companion-inbox.js and companion-apps.js; the server side in companion-server.js.
 
+/** The reader a scan was marked for on the phone ("What is it?"), if this build has it */
+window.paScanReader = function paScanReader(it) {
+  const k = it && it.meta && window.DocKinds ? DocKinds.byKind(it.meta.readAs) : null;
+  return k && typeof window[k.open] === "function" ? k : null;
+};
+
 const paWhen = s => { const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? s : `${String(s).replace(" ", "T")}Z`); return isNaN(d) ? "" : d.toLocaleString(); };
 
 /** The QR code and address for one phone's link, with what to do if the phone can't reach it */
@@ -126,7 +132,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "punch" ? "Add to the time log" : it.kind === "repair" ? "Add to Tenant repairs" : it.kind === "inventory" ? "Add to Home inventory" : it.kind === "farm" ? "Add to Fields and animals" : it.kind === "call" ? "Add to Correspondence" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? (paScanReader(it) ? `Add and read in ${esc(paScanReader(it).area)}` : "Add as evidence (one PDF)") : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "punch" ? "Add to the time log" : it.kind === "repair" ? "Add to Tenant repairs" : it.kind === "inventory" ? "Add to Home inventory" : it.kind === "farm" ? "Add to Fields and animals" : it.kind === "call" ? "Add to Correspondence" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
@@ -193,7 +199,7 @@ window.openPhoneApps = async function openPhoneApps() {
     if (b.classList.contains("pa-accept")) return act(async () => {
       const out = await acceptCompanionItem(Number(itemEl.dataset.id), { box: inbox });
       if (out.error) return notify(out.error, "error");
-      notify(`Added to the case: ${(out.names || []).join(", ") || "done"}.${out.dated ? ` ${out.dated} deadline${out.dated === 1 ? " now counts" : "s now count"} from that date.` : ""}`, "success");
+      notify(`Added to the case: ${(out.names || []).join(", ") || "done"}.${out.reader && out.reader.waiting ? ` Its text isn't recognized yet, so it waits on its card to be read in ${out.reader.waiting}.` : ""}${out.dated ? ` ${out.dated} deadline${out.dated === 1 ? " now counts" : "s now count"} from that date.` : ""}`, "success");
       inbox.items = inbox.items.filter(i => i.id !== Number(itemEl.dataset.id)); draw();
       await paOfferDeadline(out.deadline);
     }, b);
