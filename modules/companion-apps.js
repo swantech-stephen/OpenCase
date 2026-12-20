@@ -36,6 +36,13 @@
       blurb: "Log papers that came or that you sent, with a photo of the envelope or receipt, so the dates they start are on record.",
       kinds: ["mail"], maxFiles: 4, meta: ["direction", "paperKind", "method", "on", "party", "tracking"],
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/
+    },
+    {
+      // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
+      id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
+      blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
+      kinds: ["statement"], maxFiles: 20, meta: ["personId", "signed", "place", "signedOn", "sha256", "signer"],
+      types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
     }
   ];
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
@@ -49,6 +56,26 @@
   ];
   /** A helper's name as kept on their link (#1141): plain text, short, or "" */
   const helperName = v => clip(v, 60).replace(/\s+/g, " ");
+
+  /**
+   * The declaration a witness reads and signs on the phone, as plain text: the same text is fingerprinted there and
+   * checked in OpenCase. cfg is the link's settings; answers are { q, a }; one numbered paragraph per answer, as
+   * written. signer is the name they type; signedOn an ISO day; place "City, State".
+   */
+  function witnessDeclaration(cfg, answers, { signer = "", signedOn = "", place = "" } = {}) {
+    const c = cfg || {};
+    const name = clip(signer, 120) || clip(c.name, 120) || "[name]";
+    const paras = [clip(c.first, 400) || "I am over eighteen years old. I have personal knowledge of the facts in this declaration, and if called as a witness I could and would testify to them."]
+      .concat((answers || []).map(x => clip(x && x.a, 8000).replace(/\s*\n\s*/g, " ")).filter(Boolean));
+    return [
+      `DECLARATION OF ${name.toUpperCase()}`, "",
+      `I, ${name}, declare as follows:`, "",
+      ...paras.flatMap((p, i) => [`${i + 1}. ${p}`, ""]),
+      clip(c.sworn, 600) || "I declare under penalty of perjury that the foregoing is true and correct.", "",
+      `Signed on ${clip(signedOn, 10) || "[date]"} at ${clip(place, 200) || "[place]"}.`, "",
+      name
+    ].join("\n");
+  }
 
   /** A Mail item as one line: "Came: Requests for production from Acme Corp, certified mail, Mar 3 (tracking 9407…)" */
   function mailLine(item) {
@@ -99,7 +126,7 @@
     if (!app.kinds.includes(kind)) return { error: `${app.name} can't send that.` };
     const files = (Array.isArray(b.files) ? b.files : []).map(Number).filter(n => Number.isInteger(n) && n > 0);
     if (files.length > app.maxFiles) return { error: `At most ${app.maxFiles} files at once.` };
-    const title = clip(b.title, LIMITS.title), text = clip(b.text, LIMITS.text);
+    const title = clip(b.title, LIMITS.title), text = clip(b.text, app.textMax || LIMITS.text);
     if (!files.length && !text && !title) return { error: "There's nothing to send." };
     const meta = {};
     const m = b.meta && typeof b.meta === "object" ? b.meta : {};
@@ -120,6 +147,14 @@
   function cleanConfig(appId, cfg) {
     const c = cfg && typeof cfg === "object" ? cfg : {};
     if (appId === "recorder") { const st = String(c.state || "").toUpperCase(); return { state: STATES[st] ? st : "" }; }
+    if (appId === "witness") {
+      const expires = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.expires || "")) ? String(c.expires) : "";
+      return {
+        personId: clip(c.personId, 80), name: clip(c.name, 120),
+        questions: (Array.isArray(c.questions) ? c.questions : []).map(q => clip(typeof q === "string" ? q : q && q.q, 600)).filter(Boolean).slice(0, 80),
+        first: clip(c.first, 400), sworn: clip(c.sworn, 600), notary: !!c.notary, expires
+      };
+    }
     if (appId !== "quicklog") return {};
     const seen = new Set();
     const buttons = (Array.isArray(c.buttons) ? c.buttons : []).map(b => clip(typeof b === "string" ? b : b && b.label, 60))
@@ -259,5 +294,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, helperName, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, witnessDeclaration, helperName, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

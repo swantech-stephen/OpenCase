@@ -22,3 +22,11 @@
 .ws-paragraphs li { grid-template-columns: auto 1fr auto; }
 .ws-paragraphs .ws-links { grid-column: 2; }
 .ws-n { font-weight: 600; padding-top: 6px; }
+
+/* Witness link (#1137) */
+.ws-link-section .ws-buttons { align-items: center; }
+.ws-wlinks { list-style: none; padding: 0; margin: 8px 0; }
+.ws-wlinks li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.ws-wlinks li span { flex: 1 1 240px; }
+.ws-phone-signed { display: flex; gap: 12px; align-items: center; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--accent-soft); }
+.ws-phone-signed img { width: 150px; height: 50px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); }

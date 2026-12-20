@@ -20,7 +20,7 @@
      script, companion-<app>.js, fills #cpApp. -->
 <body class="phone-upload companion-phone" data-app="{{APP}}">
   <main>
-    <header class="cp-head"><h1>{{NAME}}</h1><span id="cpNet" class="cp-net" aria-live="polite"></span><button type="button" id="cpInstall" class="cp-install" hidden>Install app</button></header>
+    <header class="cp-head"><h1>{{NAME}}</h1><span id="cpNet" class="cp-net" aria-live="polite"></span><button type="button" id="cpInstall" class="cp-install cp-owner-only" hidden>Install app</button></header>
     <p class="cp-blurb">{{BLURB}}</p>
     <div id="cpApp"></div>
     <p id="cpStatus" class="cp-status" role="status" aria-live="polite"></p>
@@ -53,10 +53,10 @@
     </section>
     <h2>From this phone</h2>
     <ul id="cpSent" class="cp-sent"></ul>
-    <p class="phone-upload-note"><label class="cp-where"><input type="checkbox" id="cpWhere"> Add where I am to what I save</label></p>
-    <p id="cpInsecureHint" class="phone-upload-note cp-warn" hidden>This address isn't https, so your phone can only add a shortcut, not install the app, and the page won't open with no signal. What you save is still kept on this phone until it's sent.</p>
-    <p id="cpIosHint" class="phone-upload-note" hidden>To keep {{NAME}} on your home screen: tap Share, then Add to Home Screen.</p>
-    <p class="phone-upload-note">What you send waits in OpenCase on your computer for you to look at; nothing goes into your case until you accept it there. With no signal it waits on this phone and sends when you're back.</p>
+    <p class="phone-upload-note cp-owner-only"><label class="cp-where"><input type="checkbox" id="cpWhere"> Add where I am to what I save</label></p>
+    <p id="cpInsecureHint" class="phone-upload-note cp-warn cp-owner-only" hidden>This address isn't https, so your phone can only add a shortcut, not install the app, and the page won't open with no signal. What you save is still kept on this phone until it's sent.</p>
+    <p id="cpIosHint" class="phone-upload-note cp-owner-only" hidden>To keep {{NAME}} on your home screen: tap Share, then Add to Home Screen.</p>
+    <p class="phone-upload-note cp-owner-only">What you send waits in OpenCase on your computer for you to look at; nothing goes into your case until you accept it there. With no signal it waits on this phone and sends when you're back.</p>
   </main>
   <script src="/companion/companion-apps.js"></script>
   <script src="/companion/companion-phone.js"></script>

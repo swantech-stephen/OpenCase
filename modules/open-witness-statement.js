@@ -90,6 +90,45 @@ window.makeDeclaration = function makeDeclaration(personId) {
   return title;
 };
 
+/**
+ * A one-time link for this witness (#1137): their questions and the declaration wording go with it; it ends after
+ * `days`. Returns { link, info } or { error }.
+ */
+window.makeWitnessLink = async function makeWitnessLink(personId, { days = 14 } = {}) {
+  if (window.IS_DEMO) return { error: "Sign in to send a witness link." };
+  const s = WitnessStatements.forPerson(caseData, personId);
+  if (!s) return { error: "That person isn't in People." };
+  if (!s.questions.length) return { error: "Add some questions first." };
+  const d = WitnessStatements.declaration(caseData, s);
+  const expires = new Date(Date.now() + Math.min(Math.max(Number(days) || 14, 1), 90) * 86400000).toISOString();
+  const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ app: "witness", config: { personId, name: d.name, questions: s.questions.map(q => q.q), first: d.first, sworn: d.sworn, notary: d.notary, expires } }) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) return { error: out.error || `HTTP ${res.status}` };
+  if (s.status === "draft") WitnessStatements.setStatus(s, "sent");
+  caseData.companionOn = true;
+  saveCaseState();
+  return { link: out.link, info: out };
+};
+
+/** This witness's links, newest first: [{ token, url, createdAt, lastUsed, expires, expired }] */
+window.witnessLinks = async function witnessLinks(personId) {
+  const out = await (await fetch("/api/companion/apps")).json().catch(() => ({ links: [] }));
+  return (out.links || []).filter(l => l.app === "witness" && l.config && l.config.personId === personId)
+    .map(l => ({ ...l, expires: l.config.expires })).reverse();
+};
+
+/** Draws the witness link section: the links made for them, and a new one with its QR code */
+window.wsDrawLinks = async function wsDrawLinks(personId) {
+  const slot = statementUI.box && statementUI.box.querySelector("[data-wlinks]");
+  if (!slot) return;
+  const links = await witnessLinks(personId).catch(() => []);
+  const day = iso => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
+  slot.innerHTML = `${links.length ? `<ul class="ws-wlinks">${links.map(l => `<li data-token="${esc(l.token)}"><span>Made ${esc(day(l.createdAt))} · ${l.expired ? "ended" : `works until ${esc(day(l.expires))}`}${l.lastUsed ? ` · they sent something ${esc(day(l.lastUsed))}` : ""}</span>
+      ${l.expired ? "" : `<button type="button" class="btn-link" data-wshow>Show link</button>`}<button type="button" class="btn-link" data-woff>${l.expired ? "Remove" : "Turn off"}</button></li>`).join("")}</ul>` : ""}
+    ${statementUI.shown ? statementUI.shown : ""}`;
+};
+
 function wsFactsHtml(keys, exhibits) {
   const facts = keys.map(k => WitnessStatements.factOf(caseData, k)).filter(Boolean);
   const bits = [...facts.map(f => `Fact ${f.number}${f.date ? ` (${esc(f.date)})` : ""}`), ...exhibits.map(esc)];
@@ -103,7 +142,9 @@ window.renderWitnessStatement = function renderWitnessStatement() {
   if (!s) { box.innerHTML = `<p class="muted">That person isn't in People any more.</p>`; return; }
   const d = WitnessStatements.declaration(caseData, s);
   const statusText = s.status === "signed" ? `Signed ${esc(s.signedAt)}${s.signedExhibit ? ` · ${esc(s.signedExhibit)}` : ""}` : s.status === "sent" ? `Sent ${esc(s.sentAt)} · waiting for the signed copy` : "Draft";
+  const ps = s.phoneSigned;
   box.innerHTML = `
+    ${ps ? `<div class="ws-phone-signed"><img src="${esc(ps.signature)}" alt="${esc(`Signature of ${ps.signer || d.name}`)}"><span>Signed on their phone ${esc(ps.signedOn)} at ${esc(ps.place)}. ${ps.matches ? "The text that arrived is the text they signed ✓" : "The text that arrived doesn't match what they signed; ask them to sign again."}</span></div>` : ""}
     <div class="ws-status">
       <span class="ws-badge is-${esc(s.status)}">${statusText}</span>
       ${s.status === "draft" ? `<button type="button" class="btn btn-sm" data-status="sent">Mark sent</button>` : ""}
@@ -128,7 +169,14 @@ window.renderWitnessStatement = function renderWitnessStatement() {
           <button type="button" class="btn-action" data-drop-p="${i}" aria-label="Remove paragraph ${i + 2}">✕</button></li>`).join("")}</ol>
       <p class="muted">Paragraph 1 says they're over eighteen and know these facts themselves. Every paragraph must be true in the witness's own words before they sign.</p>
       <p class="ws-sworn">Closing line: “${esc(d.sworn)}”${d.notary ? " · signed before a notary" : ""}${d.unchecked ? ` <span class="ws-unchecked">Check your court's rule for declarations; this wording isn't confirmed for your court.</span>` : ""}</p>
+    </details>
+    <details class="ws-section ws-link-section"${s.status === "draft" ? "" : " open"}><summary>Send a link to ${esc(d.name || "the witness")}</summary>
+      <p class="muted">They open it on their phone, answer these questions in their own words (or by speaking), add photos, files or a voice recording, and can sign a declaration made from their answers. They see only these questions, so remove anything you don't want them to read. What they send waits in Phone apps for you to add.</p>
+      <div class="ws-buttons"><label class="muted">Works for <select class="field-input" data-wdays><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label>
+        <button type="button" class="btn btn-sm btn-primary" data-wlink>Make a link for ${esc(d.name || "the witness")}</button></div>
+      <div data-wlinks></div>
     </details>`;
+  if (statementUI.personId) wsDrawLinks(statementUI.personId);
 };
 
 window.openWitnessStatement = async function openWitnessStatement(personId) {
@@ -168,6 +216,22 @@ window.openWitnessStatement = async function openWitnessStatement(personId) {
     if (!b) return;
     const st = s();
     if (b.dataset.status) { statementSetStatus(personId, b.dataset.status); return; }
+    if (b.hasAttribute("data-wlink")) {
+      b.disabled = true;
+      makeWitnessLink(personId, { days: Number(box.querySelector("[data-wdays]").value) }).then(async out => {
+        b.disabled = false;
+        if (out.error) return notify(out.error, "error");
+        statementUI.shown = await phoneAppLinkHtml(out.link, out.info);
+        renderWitnessStatement();
+      });
+      return;
+    }
+    if (b.hasAttribute("data-wshow") || b.hasAttribute("data-woff")) {
+      const token = b.closest("[data-token]").dataset.token;
+      if (b.hasAttribute("data-woff")) fetch(`/api/companion/links/${encodeURIComponent(token)}`, { method: "DELETE" }).then(() => { statementUI.shown = ""; wsDrawLinks(personId); });
+      else witnessLinks(personId).then(async list => { const l = list.find(x => x.token === token); if (l) { statementUI.shown = await phoneAppLinkHtml(l, await (await fetch("/api/companion/apps")).json()); wsDrawLinks(personId); } });
+      return;
+    }
     if (b.dataset.dropQ != null) st.questions.splice(Number(b.dataset.dropQ), 1);
     else if (b.dataset.dropP != null) st.paragraphs.splice(Number(b.dataset.dropP), 1);
     else if (b.hasAttribute("data-add-q")) { const i = box.querySelector("[data-new-q]"); if (!WitnessStatements.addQuestion(st, i.value)) return; }
@@ -182,6 +246,7 @@ window.openWitnessStatement = async function openWitnessStatement(personId) {
   renderWitnessStatement();
   const choice = await openDialog({ title: `Witness statement: ${person.name}`, content: box, actions: [{ label: "Close", value: "close" }, { label: "Make the declaration", value: "declaration", variant: "primary" }] });
   statementUI.box = null;
+  statementUI.shown = "";
   saveCaseState();
   if (choice === "declaration") makeDeclaration(personId);
 };

@@ -27,8 +27,13 @@ function mount(app, d) {
     d.db.run(`CREATE INDEX IF NOT EXISTS companion_files_case ON companion_files (user_id, case_key)`);
   });
 
-  const linkOf = async token => (CompanionApps.validToken(token) ? dbGet(`SELECT * FROM companion_links WHERE token = ?`, [String(token)]) : null);
-  const offMessage = 'This link was turned off. Make a new one in OpenCase on your computer: Phone apps.';
+  // A link past its expiry date (a witness link) works like one turned off
+  const expired = row => { try { const e = JSON.parse(row.config || '{}').expires; return !!e && Date.parse(e) < Date.now(); } catch { return false; } };
+  const linkOf = async token => {
+    const row = CompanionApps.validToken(token) ? await dbGet(`SELECT * FROM companion_links WHERE token = ?`, [String(token)]) : null;
+    return row && !expired(row) ? row : null;
+  };
+  const offMessage = 'This link was turned off or has expired. Ask the person who sent it for a new one.';
   const urlFor = (req, row) => `${d.phoneBase(req).base}${CompanionApps.scope(row.app, row.token)}`;
   const configOf = row => { try { return CompanionApps.cleanConfig(row.app, JSON.parse(row.config || '{}')); } catch { return CompanionApps.cleanConfig(row.app, {}); } };
   const linkInfo = (req, row) => ({ token: row.token, app: row.app, label: row.label || '', helper: row.helper || '', createdAt: row.created_at, lastUsed: row.last_used, url: urlFor(req, row), config: configOf(row) });
@@ -40,7 +45,7 @@ function mount(app, d) {
   // ---- The workspace's side (signed in, for the open case) ----
   app.get('/api/companion/apps', requireAuth, caseTarget, async (req, res) => {
     const rows = await dbAll(`SELECT * FROM companion_links WHERE user_id = ? AND case_key = ? ORDER BY created_at`, [req.user.id, req.caseOwnerId]).catch(() => []);
-    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb }) => ({ id, name, icon, blurb })), links: rows.map(r => linkInfo(req, r)), ...baseInfo(req) });
+    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb, perLink }) => ({ id, name, icon, blurb, ...(perLink ? { perLink: true } : {}) })), links: rows.map(r => ({ ...linkInfo(req, r), ...(expired(r) ? { expired: true } : {}) })), ...baseInfo(req) });
   });
   app.post('/api/companion/links', requireAuth, caseTarget, express.json(), async (req, res) => {
     if (req.isDemo) return res.status(403).json({ error: 'Sign in to use phone apps.' });
@@ -50,8 +55,10 @@ function mount(app, d) {
     const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_links WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null)) || { n: 0 };
     if (n >= L.linksPerApp) return res.status(400).json({ error: `${a.name} is on ${n} phones already. Remove one first.` });
     const helper = CompanionApps.helperName(req.body && req.body.helper);
-    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60) || (helper ? `${helper}'s phone` : ''), helper, created_at: new Date().toISOString(), last_used: null,
-      config: JSON.stringify(CompanionApps.cleanConfig(a.id, req.body && req.body.config)) };
+    const cfg = CompanionApps.cleanConfig(a.id, req.body && req.body.config);
+    if (a.perLink && !cfg.personId) return res.status(400).json({ error: 'Make a witness link from that person\'s statement.' });
+    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60) || (helper ? `${helper}'s phone` : cfg.name || ''), helper, created_at: new Date().toISOString(), last_used: null,
+      config: JSON.stringify(cfg) };
     try { await dbRun(`INSERT INTO companion_links (token, user_id, case_key, app, label, helper, created_at, config) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [row.token, req.user.id, req.caseOwnerId, row.app, row.label, row.helper, row.created_at, row.config]); }
     catch { return res.status(500).json({ error: 'Could not make the link.' }); }
     res.json({ link: linkInfo(req, row), ...baseInfo(req) });
@@ -64,7 +71,7 @@ function mount(app, d) {
   app.put('/api/companion/config/:app', requireAuth, caseTarget, express.json(), async (req, res) => {
     if (req.isDemo || !d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not change it.' });
     const a = CompanionApps.find(req.params.app);
-    if (!a || !a.config) return res.status(400).json({ error: 'This app has no settings.' });
+    if (!a || !a.config || a.perLink) return res.status(400).json({ error: 'This app has no settings shared by every phone.' });
     const config = CompanionApps.cleanConfig(a.id, req.body);
     await dbRun(`UPDATE companion_links SET config = ? WHERE user_id = ? AND case_key = ? AND app = ?`, [JSON.stringify(config), req.user.id, req.caseOwnerId, a.id]).catch(() => {});
     res.json({ config });

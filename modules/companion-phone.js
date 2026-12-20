@@ -151,6 +151,9 @@
   }
   async function secureSetup() {
     if (window.isSecureContext || location.protocol === "https:") return;
+    // A one-time link (a witness's) isn't installed, so don't ask them to trust a certificate
+    const me = CompanionApps.find(document.body.dataset.app);
+    if (me && me.perLink) return;
     let info = null;
     try { info = await (await fetch("/api/phone-cert/info", { cache: "no-store" })).json(); } catch { info = null; }
     if (!info || !info.httpsPort) { $("cpInsecureHint").hidden = false; return; }

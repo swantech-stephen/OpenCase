@@ -63,7 +63,7 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const app = CompanionApps.find(item.app);
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
-  let journalOut = null, serviceOut = null;
+  let journalOut = null, serviceOut = null, statementOut = null;
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];
@@ -83,6 +83,10 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     if (out.error) return { error: out.error };
     out.entry.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })), ...(helper ? { helper } : {}) };
     journalOut = out.entry;
+  } else if (item.kind === "statement") {
+    // A witness's answers (and their signed declaration) go into that person's statement
+    statementOut = await companionStatement(item, fileRows);
+    if (statementOut.error) return { error: statementOut.error };
   } else if (item.kind === "mail") {
     // Mail and service: the photos become the proof, and a service-log entry records who, what, how and when
     const files = [];
@@ -108,23 +112,24 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
     }
   }
   const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
-  if (!made.length && !journalOut && !serviceOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
+  if (!made.length && !journalOut && !serviceOut && !statementOut && (fileRows.length || item.text || (item.meta && item.meta.url))) return { error: "It wasn't added (it may already be in the case)." };
   const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
   for (const ex of made) {
-    ex.userDescription = [ex.userDescription, item.meta && item.meta.helper ? `Added by ${item.meta.helper}, who is helping.` : "", item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
+    if (item.kind !== "statement") ex.userDescription = [ex.userDescription, item.meta && item.meta.helper ? `Added by ${item.meta.helper}, who is helping.` : "", item.title, item.text, item.meta && item.meta.url && !ex.capture ? `Link: ${item.meta.url}` : ""].filter(Boolean).join("\n");
     ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })), ...(item.meta && item.meta.helper ? { helper: item.meta.helper } : {}) };
     // A recording fingerprinted on the phone when it stopped: whether the file that arrived is the same one
     if (item.meta && item.meta.sha256) Object.assign(ex.companionSource, { phoneSha256: item.meta.sha256, matches: fileRows.length === 1 && fileRows[0].sha256 === item.meta.sha256 });
   }
   if (item.kind === "recording") made.forEach(companionTranscribe);
+  if (item.kind === "statement") made.filter(x => x.pages && x.pages[0] && x.pages[0].media).forEach(companionTranscribe);
   await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
   companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
   updateCompanionBadge(companionInboxCache.items.length);
   saveCaseState();
   renderAll?.();
   return {
-    added: made.length + (journalOut ? 1 : 0) + (serviceOut ? 1 : 0),
-    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(serviceOut ? ["a service log entry"] : []), ...made.map(x => x.name)],
+    added: made.length + (journalOut ? 1 : 0) + (serviceOut ? 1 : 0) + (statementOut ? 1 : 0),
+    names: [...(journalOut ? [`journal entry ${journalOut.id}`] : []), ...(serviceOut ? ["a service log entry"] : []), ...(statementOut ? [`${statementOut.name}'s statement${statementOut.signed ? " (signed)" : ""}`] : []), ...made.map(x => x.name)],
     ...(serviceOut ? { dated: serviceOut.dated, deadline: serviceOut.deadline } : {})
   };
 };
@@ -153,6 +158,50 @@ window.companionService = async function companionService(item, proof, files = [
   // The deadline engine already counts from this date when it dated a matching paper in the case
   const deadline = out.dated ? null : ServiceLog.suggestDeadline(caseData, out.entry);
   return { entry: out.entry, dated: out.dated || 0, deadline };
+};
+
+/**
+ * A witness link's answers into that person's statement: each answer under its question (questions they were sent
+ * that the sheet no longer has are added back), their photos, files and recordings as exhibits, and, when they
+ * signed, the paragraphs exactly as signed, the signed text as an exhibit with its fingerprint checked, and the
+ * statement marked signed. Returns { name, signed } or { error }.
+ */
+window.companionStatement = async function companionStatement(item, fileRows) {
+  const m = item.meta || {};
+  const person = People.list(caseData).find(p => p.id === m.personId);
+  if (!person) return { error: "That witness isn't in People any more. Add them back, then add this." };
+  let payload = null;
+  try { payload = JSON.parse(item.text || "{}"); } catch { payload = null; }
+  const answers = payload && Array.isArray(payload.answers) ? payload.answers.filter(x => x && String(x.a || "").trim()) : [];
+  if (!answers.length) return { error: "The witness's answers didn't come through. Ask them to send again." };
+  const s = WitnessStatements.forPerson(caseData, person.id);
+  const questionFor = q => s.questions.find(x => x.q === q) || WitnessStatements.addQuestion(s, q);
+  const used = answers.map(x => { const q = questionFor(String(x.q)); if (q) q.a = String(x.a).trim(); return q; }).filter(Boolean);
+
+  // Their photos, files and voice recordings; the signature stays with the statement
+  const sig = fileRows.find(f => f.name === "signature.png" && f.type === "image/png");
+  const others = [];
+  for (const f of fileRows.filter(f => f !== sig)) others.push(await ciFile(f));
+  const before = new Set(CaseDocs.exhibits(caseData));
+  if (others.length) await handleFiles(others, "exhibits");
+  const from = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+  for (const ex of from) ex.userDescription = [ex.userDescription, `From ${person.name}, sent with their witness statement.`].filter(Boolean).join("\n");
+
+  const signed = m.signed === "yes" && payload.declaration && sig;
+  if (signed) {
+    const text = String(payload.declaration);
+    const matches = CompanionApps.sha256Hex(new TextEncoder().encode(text)) === m.sha256;
+    s.paragraphs = used.map(q => ({ text: q.a.replace(/\s*\n\s*/g, " "), facts: q.facts.slice(), exhibits: q.exhibits.slice() }));
+    const signature = await new Promise(resolve => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => resolve(""); ciFile(sig).then(f => r.readAsDataURL(f)); });
+    const stamp = `\n\n---\nSigned on a phone through an OpenCase witness link by ${m.signer || person.name} on ${m.signedOn || "?"} at ${m.place || "?"}.\nSHA-256 of the text above as signed: ${m.sha256 || "(none)"}${matches ? " (matches what arrived)" : " (DOES NOT match what arrived)"}.`;
+    const pre = new Set(CaseDocs.exhibits(caseData));
+    await handleFiles([new File([text + stamp], `Declaration of ${ciSafeName(person.name) || "witness"}, signed ${m.signedOn || ""}.txt`, { type: "text/plain" })], "exhibits");
+    const ex = CaseDocs.exhibits(caseData).find(x => !pre.has(x));
+    if (ex) { ex.userDescription = `Signed declaration of ${person.name} (signed on their phone)`; s.signedExhibit = ex.id; }
+    s.phoneSigned = { at: item.receivedAt, signedOn: m.signedOn || "", place: m.place || "", signer: m.signer || "", sha256: m.sha256 || "", matches, signature };
+    WitnessStatements.setStatus(s, "signed", m.signedOn || undefined);
+  } else if (s.status === "draft") WitnessStatements.setStatus(s, "sent");
+  return { name: person.name, signed: !!signed, exhibits: from.map(x => x.id) };
 };
 
 /** Adds the deadline a served paper starts to the court calendar; false when it was already there */
