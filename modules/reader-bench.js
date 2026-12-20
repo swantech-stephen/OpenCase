@@ -14,7 +14,7 @@
   /** The readers on the bench: how each reads a paper with the text reader and with the model */
   function readers(mods = {}) {
     const out = [];
-    const P = mods.PayStubs, E = mods.RepairEstimates, U = mods.UtilityBills, L = mods.LoanStatements, N = mods.NoticeReader, T = mods.LeaseTerms;
+    const P = mods.PayStubs, E = mods.RepairEstimates, U = mods.UtilityBills, L = mods.LoanStatements, N = mods.NoticeReader, T = mods.LeaseTerms, O = mods.OrderReader;
     if (P) out.push({ kind: "paystub", label: "Pay stubs", schema: P.SCHEMA,
       text: paper => P.readText(pagesOf(paper).map(p => p.text).join("\n")),
       messages: paper => P.messages(pagesOf(paper).map(p => p.text).join("\n")),
@@ -33,6 +33,13 @@
       const values = terms => { const out = {}; for (const [k, v] of Object.entries(terms || {})) if (v && v.value != null && v.value !== "") out[k] = v.value; return out; };
       out.push({ kind: "lease", label: "Leases", schema: T.SCHEMA, text: paper => values(T.readText(pagesOf(paper))),
         messages: paper => T.messages(pagesOf(paper)), model: (parsed, paper) => values(T.fromModel(parsed, pagesOf(paper))) });
+    }
+    if (O) {
+      // An order: the date entered, the judge, and each requirement's due date and each date it sets, in order
+      const flat = o => { const out = {}; if (o.fields.entered) out.entered = o.fields.entered; if (o.fields.judge) out.judge = o.fields.judge;
+        (o.reqs || []).forEach((q, i) => { const d = O.due(o, q); if (d) out[`due${i + 1}`] = d; }); (o.dates || []).forEach((d, i) => { out[`date${i + 1}`] = d.date; }); return out; };
+      out.push({ kind: "order", label: "Court orders", schema: O.SCHEMA, text: paper => flat(O.readText(pagesOf(paper))),
+        messages: paper => O.messages(pagesOf(paper)), model: (parsed, paper) => { const ps = pagesOf(paper); return flat(O.merge(O.readText(ps), O.fromModel(parsed, ps))); } });
     }
     return out;
   }
