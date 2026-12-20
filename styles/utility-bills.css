@@ -1,0 +1,21 @@
+/* Utility bills (#1214) */
+.utility-bills .ub-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: end; margin: 0.4rem 0; }
+.utility-bills .ub-row label { display: flex; flex-direction: column; font-size: 0.85em; }
+.utility-bills .ub-account { margin-top: 1rem; }
+.utility-bills .ub-h { margin: 0 0 0.35rem; font-size: 1rem; }
+.utility-bills .ub-meta { color: var(--text-muted); font-weight: normal; font-size: 0.9em; }
+.utility-bills .ub-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.utility-bills .ub-table { border-collapse: collapse; font-size: 0.85em; min-width: 100%; }
+.utility-bills .ub-table th { text-align: left; padding: 0.3rem 0.5rem; background: var(--surface-2, var(--surface)); white-space: nowrap; font-weight: 600; }
+.utility-bills .ub-table td { padding: 0.3rem 0.5rem; border-top: 1px solid var(--border); white-space: nowrap; }
+.utility-bills .ub-num { text-align: right; font-variant-numeric: tabular-nums; }
+.utility-bills .ub-bar-cell { width: 6rem; min-width: 4rem; }
+.utility-bills .ub-bar { display: block; height: 0.55rem; border-radius: 0.3rem; background: var(--accent, var(--text-muted)); opacity: 0.7; }
+.utility-bills .ub-est { color: var(--warning, #b7791f); font-weight: 600; }
+.utility-bills .ub-cut { color: var(--danger); }
+.utility-bills .ub-flag td { background: color-mix(in srgb, var(--warning, #b7791f) 10%, transparent); }
+.utility-bills .ub-acts { display: flex; gap: 0.35rem; align-items: center; }
+.utility-bills .ub-x { color: var(--text-muted); }
+.utility-bills .ub-points { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.utility-bills .ub-points li { margin: 0.3rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warning, #b7791f); background: var(--surface); }
+.utility-bills .ub-ok { color: var(--success); }
