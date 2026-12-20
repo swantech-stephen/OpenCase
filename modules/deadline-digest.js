@@ -42,7 +42,7 @@
     const until = addDays(today, choice.days);
     const all = calendar().events(caseData, { now });
     const isRfa = e => e.kind === "timeline";
-    const overdue = choice.overdue ? all.filter(e => e.date < today && str(e.uid).startsWith("response-")) : [];
+    const overdue = choice.overdue ? all.filter(e => e.date < today && /^(response|rule)-/.test(str(e.uid))) : [];
     const upcoming = all.filter(e => e.date >= today && e.date <= until);
     const admissions = choice.admissions ? [...overdue, ...upcoming].filter(isRfa) : [];
     const notRfa = list => (choice.admissions ? list.filter(e => !isRfa(e)) : list);
