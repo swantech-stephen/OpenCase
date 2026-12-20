@@ -399,3 +399,18 @@ test("Check packet keeps the other reader's reading when the readers disagree (#
   assert.strictEqual(p.items[1].alt, undefined);   // the same as what was kept: nothing to show
   assert.match(A.checkLine({ meta: { label: "Gross pay", how: "fixed", value: "$1,265.00", shown: "$1,250.00", other: "true" } }), /fixed to \$1,265\.00 \(the other reader's reading\) \(was \$1,250\.00\)/);
 });
+
+test("Answers (#1234): open questions are cleaned for the phone, an answer reads as a line", () => {
+  const C = require("../modules/companion-apps");
+  const c = C.cleanConfig("answers", { caseTitle: "Lee v. Acme", questions: [
+    { id: "Q1", text: "Did you sign the lease renewal?", about: "Lease", choices: ["Yes", "No", "", "Yes"] },
+    { id: "bad", text: "Not a question id" }, { id: "Q2", text: "" }, null] });
+  assert.equal(c.questions.length, 1);
+  assert.deepEqual(c.questions[0].choices, ["Yes", "No", "Yes"]);
+  assert.deepEqual(C.cleanConfig("answers", {}), { caseTitle: "", questions: [] });
+  const ok = C.cleanItem("answers", { kind: "answer", title: "Did you sign the lease renewal?", text: "No, I never got it.", meta: { questionId: "Q1", question: "Did you sign the lease renewal?" } });
+  assert.equal(ok.item.meta.questionId, "Q1");
+  assert.equal(C.answerLine(ok.item), "Did you sign the lease renewal? No, I never got it.");
+  assert.ok(C.cleanItem("answers", { kind: "checked", title: "x" }).error);
+  assert.ok(C.cleanItem("answers", { kind: "answer", title: "x", files: [1] }).error, "Answers sends no files");
+});
