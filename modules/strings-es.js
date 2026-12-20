@@ -1034,6 +1034,8 @@
     "Mock trial": "Juicio simulado",
     "Scan a QR code and send photos from your phone": "Escanee un código QR y envíe fotos desde su teléfono",
     "Phone upload": "Subir desde el teléfono",
+    "Apps for your phone: Scanner and more. Install from a QR code; what they send waits here for you to add": "Apps para su teléfono: Escáner y más. Se instalan con un código QR; lo que envían espera aquí hasta que usted lo agregue",
+    "Phone apps": "Apps del teléfono",
     "Situations": "Situaciones",
     "Recent": "Recientes",
     "Opened recently": "Abierto hace poco",

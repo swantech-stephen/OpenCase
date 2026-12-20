@@ -1,0 +1,25 @@
+/* The Phone apps window (open-phone-apps.js, issue #1134) and its count on the toolbar */
+#phoneAppsBtn .phone-apps-count { display: inline-block; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.5; text-align: center; }
+#phoneAppsBtn .phone-apps-count[hidden] { display: none; }
+.app-dialog:has(.phone-apps) { width: min(760px, calc(100vw - 32px)); }
+.phone-apps { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.phone-apps .pa-item, .phone-apps .pa-app-card { min-width: 0; overflow-wrap: anywhere; }
+.phone-apps h3 { margin: 12px 0 4px; font-size: 1rem; }
+.phone-apps .pa-empty { color: var(--text-muted); margin: 0; }
+.phone-apps .pa-items { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.phone-apps .pa-item { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.phone-apps .pa-item-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.phone-apps .pa-app { font-size: 0.8rem; color: var(--accent); font-weight: 600; }
+.phone-apps .pa-item-text { margin: 6px 0; white-space: pre-wrap; }
+.phone-apps .pa-thumbs { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+.phone-apps .pa-thumbs img { width: 56px; height: 72px; object-fit: cover; border: 1px solid var(--border); border-radius: 4px; }
+.phone-apps .pa-item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.phone-apps .pa-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.phone-apps .pa-app-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2); }
+.phone-apps .pa-app-card h3 { margin-top: 0; }
+.phone-apps .pa-app-card p { margin: 4px 0 8px; }
+.phone-apps .pa-phones { list-style: none; padding: 0; margin: 0 0 8px; }
+.phone-apps .pa-phones li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.phone-apps .pa-phones small { color: var(--text-muted); flex-basis: 100%; }
+.phone-apps .pa-qr { margin: 8px 0; }
+.phone-apps .pa-qr .phone-qr-code { max-width: 200px; }

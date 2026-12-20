@@ -1,0 +1,105 @@
+// Function Module: what the companion phone apps sent (issue #1134), waiting for review. Nothing reaches the case
+// until it's accepted: accepting a Scanner scan cleans up each page, makes one PDF and adds it as evidence, with
+// where it came from (the phone's time, when it arrived, where, and each photo's SHA-256) kept for its chain of
+// custody. The window is open-phone-apps.js; the server side companion-server.js.
+
+let companionInboxCache = { items: [], files: [], at: 0 };
+
+/** What's waiting: { items, files }. Each item: { id, app, kind, title, text, at, meta, files: [file ids], receivedAt } */
+window.fetchCompanionInbox = async function fetchCompanionInbox() {
+  if (window.IS_DEMO) return { items: [], files: [] };
+  const res = await fetch("/api/companion/inbox");
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+  const box = await res.json();
+  companionInboxCache = { ...box, at: Date.now() };
+  updateCompanionBadge(box.items.length);
+  return box;
+};
+
+/** The count on the toolbar's Phone apps button */
+window.updateCompanionBadge = function updateCompanionBadge(n) {
+  const badge = document.querySelector("#phoneAppsBtn .phone-apps-count");
+  if (!badge) return;
+  badge.textContent = String(n || 0);
+  badge.hidden = !n;
+};
+
+const ciFile = async (f) => new File([await (await fetch(`/api/companion/inbox/files/${f.id}`)).blob()], f.name, { type: f.type });
+const ciDataUrl = file => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
+
+/** Scanner pages into one PDF, each page straightened and cleaned when that helps (the originals' hashes are kept) */
+window.companionScanPdf = async function companionScanPdf(files, title) {
+  const { PDFDocument } = await loadPdfLib();
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(title || "Scan");
+  pdf.setCreator("OpenCase Scanner");
+  for (const file of files) {
+    let url = await ciDataUrl(file);
+    try { const out = await cleanPageImage(url); if (out && out.imageBase64) url = out.imageBase64; } catch { /* keep the photo as it came */ }
+    // pdf-lib embeds JPEG and PNG; anything else goes through a canvas first
+    if (!/^data:image\/(jpeg|png)/.test(url)) {
+      const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error(`${file.name} couldn't be read as a picture`)); i.src = url; });
+      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext("2d").drawImage(img, 0, 0); url = c.toDataURL("image/jpeg", 0.9);
+    }
+    const bytes = Uint8Array.from(atob(url.split(",")[1]), ch => ch.charCodeAt(0));
+    const image = /^data:image\/png/.test(url) ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+    // Letter width, the page as tall as the photo needs
+    const w = 612, h = Math.round(612 * image.height / image.width);
+    pdf.addPage([w, h]).drawImage(image, { x: 0, y: 0, width: w, height: h });
+  }
+  return new Uint8Array(await pdf.save());
+};
+
+const ciSafeName = s => String(s || "").replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+
+/** Accepts one item into the case: { added, error? } */
+window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null } = {}) {
+  if (window.IS_DEMO) return { error: "Sign in to use phone apps." };
+  box = box || (companionInboxCache.at && Date.now() - companionInboxCache.at < 30000 ? companionInboxCache : await fetchCompanionInbox());
+  const item = box.items.find(i => i.id === Number(id));
+  if (!item) return { error: "That's no longer waiting." };
+  const fileRows = item.files.map(fid => box.files.find(f => f.id === fid)).filter(Boolean);
+  const app = CompanionApps.find(item.app);
+  const appName = app ? app.name : item.app;
+  const before = new Set(CaseDocs.exhibits(caseData));
+  if (item.kind === "scan") {
+    if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
+    const pages = [];
+    for (const f of fileRows) pages.push(await ciFile(f));
+    const pdf = await companionScanPdf(pages, item.title);
+    const day = String(item.at || item.receivedAt || "").slice(0, 10);
+    await handleFiles([new File([pdf], `${ciSafeName(item.title) || "Scan"}${day ? ` (${day})` : ""}.pdf`, { type: "application/pdf" })], "exhibits");
+  } else {
+    if (fileRows.length) { const files = []; for (const f of fileRows) files.push(await ciFile(f)); await handleFiles(files, "exhibits"); }
+  }
+  const made = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+  if (!made.length && fileRows.length) return { error: "It wasn't added (it may already be in the case)." };
+  const where = item.meta && item.meta.lat != null ? `${item.meta.lat}, ${item.meta.lon}${item.meta.acc != null ? ` (within ${item.meta.acc} m)` : ""}` : "";
+  for (const ex of made) {
+    ex.userDescription = [ex.userDescription, item.title, item.text].filter(Boolean).join("\n");
+    ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, where, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
+  }
+  await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
+  companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
+  updateCompanionBadge(companionInboxCache.items.length);
+  saveCaseState();
+  renderAll?.();
+  return { added: made.length, names: made.map(x => x.name) };
+};
+
+/** Lets go of items without adding them: { dismissed } */
+window.dismissCompanionItems = async function dismissCompanionItems(ids) {
+  const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter(Number.isInteger);
+  if (!list.length) return { dismissed: 0 };
+  const res = await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: list }) });
+  if (!res.ok) return { error: "Couldn't clear them." };
+  companionInboxCache = { ...companionInboxCache, items: companionInboxCache.items.filter(i => !list.includes(i.id)) };
+  updateCompanionBadge(companionInboxCache.items.length);
+  return { dismissed: list.length };
+};
+
+// While a phone app is set up for this case, check for what it sent every minute and show the count
+setInterval(() => {
+  if (window.caseData && caseData.companionOn && !document.hidden && !window.IS_DEMO) fetchCompanionInbox().catch(() => {});
+}, 60000);

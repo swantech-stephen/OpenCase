@@ -1,0 +1,167 @@
+// Companion apps, the server's side (issue #1134). Server-only CommonJS, mounted by server.js.
+//
+// Each phone gets its own link (a 40-hex token) for one app and one case; it can be turned off from OpenCase. What
+// the phone sends waits here in an inbox (items and their files, each file with its SHA-256) until the workspace
+// collects it for review. Sending is safe to repeat: a file or item the phone sends again (it lost the answer to
+// a bad signal) is recognised by its client id and not kept twice.
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const CompanionApps = require('./companion-apps');
+
+const L = CompanionApps.LIMITS;
+
+/**
+ * d: { express, db, dbRun, dbGet, dbAll, requireAuth, caseTarget, canSave(role), phoneBase(req), phoneCert(), root }
+ * phoneCert() gives { httpsPort, fingerprint } when the phone https address is ready, else null.
+ */
+function mount(app, d) {
+  const { express, dbRun, dbGet, dbAll, requireAuth, caseTarget } = d;
+  d.db.serialize(() => {
+    d.db.run(`CREATE TABLE IF NOT EXISTS companion_links (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, label TEXT, created_at TEXT, last_used TEXT)`);
+    d.db.run(`CREATE TABLE IF NOT EXISTS companion_items (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, token TEXT, kind TEXT, title TEXT, text TEXT, at TEXT, meta TEXT, files TEXT, cid TEXT, received_at TEXT)`);
+    d.db.run(`CREATE TABLE IF NOT EXISTS companion_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, app TEXT NOT NULL, token TEXT, name TEXT, type TEXT, bytes BLOB, sha256 TEXT, cid TEXT, received_at TEXT)`);
+    d.db.run(`CREATE INDEX IF NOT EXISTS companion_items_case ON companion_items (user_id, case_key)`);
+    d.db.run(`CREATE INDEX IF NOT EXISTS companion_files_case ON companion_files (user_id, case_key)`);
+  });
+
+  const linkOf = async token => (CompanionApps.validToken(token) ? dbGet(`SELECT * FROM companion_links WHERE token = ?`, [String(token)]) : null);
+  const offMessage = 'This link was turned off. Make a new one in OpenCase on your computer: Phone apps.';
+  const urlFor = (req, row) => `${d.phoneBase(req).base}${CompanionApps.scope(row.app, row.token)}`;
+  const linkInfo = (req, row) => ({ token: row.token, app: row.app, label: row.label || '', createdAt: row.created_at, lastUsed: row.last_used, url: urlFor(req, row) });
+  const baseInfo = req => {
+    const b = d.phoneBase(req), secure = /^https:/i.test(b.base), cert = d.phoneCert();
+    return { secure, phoneCert: !secure && cert ? cert : null, loopbackOnly: !!b.loopbackOnly, reachable: b.reachable, noNetwork: !!b.noNetwork };
+  };
+
+  // ---- The workspace's side (signed in, for the open case) ----
+  app.get('/api/companion/apps', requireAuth, caseTarget, async (req, res) => {
+    const rows = await dbAll(`SELECT * FROM companion_links WHERE user_id = ? AND case_key = ? ORDER BY created_at`, [req.user.id, req.caseOwnerId]).catch(() => []);
+    res.json({ apps: CompanionApps.APPS.map(({ id, name, icon, blurb }) => ({ id, name, icon, blurb })), links: rows.map(r => linkInfo(req, r)), ...baseInfo(req) });
+  });
+  app.post('/api/companion/links', requireAuth, caseTarget, express.json(), async (req, res) => {
+    if (req.isDemo) return res.status(403).json({ error: 'Sign in to use phone apps.' });
+    if (!d.canSave(req.caseRole)) return res.status(403).json({ error: 'You can view this case but not add to it.' });
+    const a = CompanionApps.find(req.body && req.body.app);
+    if (!a) return res.status(400).json({ error: 'No such app.' });
+    const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_links WHERE user_id = ? AND case_key = ? AND app = ?`, [req.user.id, req.caseOwnerId, a.id]).catch(() => null)) || { n: 0 };
+    if (n >= L.linksPerApp) return res.status(400).json({ error: `${a.name} is on ${n} phones already. Remove one first.` });
+    const row = { token: crypto.randomBytes(20).toString('hex'), app: a.id, label: String((req.body && req.body.label) || '').trim().slice(0, 60), created_at: new Date().toISOString(), last_used: null };
+    try { await dbRun(`INSERT INTO companion_links (token, user_id, case_key, app, label, created_at) VALUES (?, ?, ?, ?, ?, ?)`, [row.token, req.user.id, req.caseOwnerId, row.app, row.label, row.created_at]); }
+    catch { return res.status(500).json({ error: 'Could not make the link.' }); }
+    res.json({ link: linkInfo(req, row), ...baseInfo(req) });
+  });
+  app.delete('/api/companion/links/:token', requireAuth, caseTarget, async (req, res) => {
+    await dbRun(`DELETE FROM companion_links WHERE token = ? AND user_id = ? AND case_key = ?`, [String(req.params.token), req.user.id, req.caseOwnerId]).catch(() => {});
+    res.json({ success: true });
+  });
+  app.get('/api/companion/inbox', requireAuth, caseTarget, async (req, res) => {
+    try {
+      const items = await dbAll(`SELECT id, app, kind, title, text, at, meta, files, received_at FROM companion_items WHERE user_id = ? AND case_key = ? ORDER BY id LIMIT 300`, [req.user.id, req.caseOwnerId]);
+      const files = await dbAll(`SELECT id, app, name, type, length(bytes) AS size, sha256 FROM companion_files WHERE user_id = ? AND case_key = ? ORDER BY id`, [req.user.id, req.caseOwnerId]);
+      res.json({
+        items: items.map(i => ({ id: i.id, app: i.app, kind: i.kind, title: i.title || '', text: i.text || '', at: i.at || '', meta: JSON.parse(i.meta || '{}'), files: JSON.parse(i.files || '[]'), receivedAt: i.received_at })),
+        files
+      });
+    } catch { res.status(500).json({ error: 'Could not read what your phones sent.' }); }
+  });
+  app.get('/api/companion/inbox/files/:id', requireAuth, caseTarget, async (req, res) => {
+    const f = await dbGet(`SELECT type, bytes FROM companion_files WHERE id = ? AND user_id = ? AND case_key = ?`, [Number(req.params.id), req.user.id, req.caseOwnerId]).catch(() => null);
+    if (!f) return res.status(404).json({ error: 'No such file.' });
+    res.set({ 'Content-Type': f.type || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).send(f.bytes);
+  });
+  // Accepted or dismissed: the item and its files leave the inbox
+  app.post('/api/companion/inbox/done', requireAuth, caseTarget, express.json(), async (req, res) => {
+    const ids = (Array.isArray(req.body && req.body.items) ? req.body.items : []).map(Number).filter(Number.isInteger).slice(0, 1000);
+    if (!ids.length) return res.json({ success: true });
+    try {
+      const rows = await dbAll(`SELECT files FROM companion_items WHERE user_id = ? AND case_key = ? AND id IN (${ids.map(() => '?').join(',')})`, [req.user.id, req.caseOwnerId, ...ids]);
+      const files = rows.flatMap(r => JSON.parse(r.files || '[]')).map(Number).filter(Number.isInteger);
+      await dbRun(`DELETE FROM companion_items WHERE user_id = ? AND case_key = ? AND id IN (${ids.map(() => '?').join(',')})`, [req.user.id, req.caseOwnerId, ...ids]);
+      if (files.length) await dbRun(`DELETE FROM companion_files WHERE user_id = ? AND case_key = ? AND id IN (${files.map(() => '?').join(',')})`, [req.user.id, req.caseOwnerId, ...files]);
+      res.json({ success: true });
+    } catch { res.status(500).json({ error: 'Could not clear the inbox.' }); }
+  });
+
+  // ---- The phone's side (no account: the token in the address is the key) ----
+  const tokenOk = t => String(t || '').replace(/[^0-9a-f]/g, '');
+  app.get('/a/:app/:token', async (req, res) => {
+    const a = CompanionApps.find(req.params.app);
+    const token = tokenOk(req.params.token);
+    if (!a) return res.status(404).type('text').send('No such app.');
+    if (!req.path.endsWith('/')) return res.redirect(301, CompanionApps.scope(a.id, token));
+    const l = await linkOf(token).catch(() => null);
+    if (!l || l.app !== a.id) return res.status(404).type('text').send(offMessage);
+    const html = CompanionApps.page(fs.readFileSync(path.join(d.root, 'companion.html'), 'utf8'), a.id);
+    res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'text/html; charset=utf-8' }).send(html);
+  });
+  app.get('/a/:app/:token/sw.js', (req, res) => {
+    if (!CompanionApps.find(req.params.app)) return res.status(404).end();
+    res.set({ 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': CompanionApps.scope(req.params.app, tokenOk(req.params.token)) })
+      .type('application/javascript').sendFile(path.join(d.root, 'modules', 'companion-sw.js'));
+  });
+  app.get('/a/:app/:token/manifest.webmanifest', (req, res) => {
+    if (!CompanionApps.find(req.params.app)) return res.status(404).end();
+    res.type('application/manifest+json').send(JSON.stringify(CompanionApps.manifest(req.params.app, tokenOk(req.params.token))));
+  });
+  app.get('/companion/:file', (req, res) => {
+    if (!CompanionApps.scripts().includes(req.params.file)) return res.status(404).end();
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(d.root, 'modules', req.params.file));
+  });
+  // The phone checks its link still works (and which app it is) before it sends
+  app.get('/api/a/:token/ping', async (req, res) => {
+    const l = await linkOf(req.params.token).catch(() => null);
+    res.set('Cache-Control', 'no-store');
+    if (!l) return res.status(404).json({ error: offMessage });
+    res.json({ ok: true, app: l.app });
+  });
+  app.post('/api/a/:token/file', express.raw({ type: () => true, limit: L.fileBytes }), async (req, res) => {
+    const l = await linkOf(req.params.token).catch(() => null);
+    if (!l) return res.status(404).json({ error: offMessage });
+    const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const ok = CompanionApps.checkFile(l.app, req.get('content-type'), bytes.length);
+    if (ok.error) return res.status(bytes.length ? 415 : 400).json({ error: ok.error });
+    const cid = CompanionApps.validCid(req.get('x-cid')) ? `${l.token}:${req.get('x-cid')}` : '';
+    if (cid) {
+      const again = await dbGet(`SELECT id FROM companion_files WHERE cid = ? AND user_id = ?`, [cid, l.user_id]).catch(() => null);
+      if (again) return res.json({ id: again.id, again: true });
+    }
+    const { total } = (await dbGet(`SELECT COALESCE(SUM(length(bytes)), 0) AS total FROM companion_files WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { total: 0 };
+    if (total + bytes.length > L.inboxBytes) return res.status(413).json({ error: "Your computer hasn't collected what you sent yet. Open Phone apps in OpenCase, then try again." });
+    const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    const name = CompanionApps.fileName(req.get('x-file-name'), ok.type);
+    d.db.run(`INSERT INTO companion_files (user_id, case_key, app, token, name, type, bytes, sha256, cid, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [l.user_id, l.case_key, l.app, l.token, name, ok.type, bytes, sha256, cid, new Date().toISOString()], function (err) {
+        if (err) return res.status(500).json({ error: 'Could not keep the file.' });
+        res.json({ id: this.lastID, sha256 });
+      });
+  });
+  app.post('/api/a/:token/item', express.json({ limit: '200kb' }), async (req, res) => {
+    const l = await linkOf(req.params.token).catch(() => null);
+    if (!l) return res.status(404).json({ error: offMessage });
+    const out = CompanionApps.cleanItem(l.app, req.body);
+    if (out.error) return res.status(400).json({ error: out.error });
+    const it = out.item;
+    const cid = it.cid ? `${l.token}:${it.cid}` : '';
+    if (cid) {
+      const again = await dbGet(`SELECT received_at FROM companion_items WHERE cid = ? AND user_id = ?`, [cid, l.user_id]).catch(() => null);
+      if (again) return res.json({ received: true, at: again.received_at, again: true });
+    }
+    // Only files this link sent may be named
+    if (it.files.length) {
+      const mine = await dbAll(`SELECT id FROM companion_files WHERE token = ? AND id IN (${it.files.map(() => '?').join(',')})`, [l.token, ...it.files]).catch(() => []);
+      if (mine.length !== it.files.length) return res.status(400).json({ error: 'Some photos never arrived. Send them again.', resend: true });
+    }
+    const { n } = (await dbGet(`SELECT COUNT(*) AS n FROM companion_items WHERE user_id = ? AND case_key = ?`, [l.user_id, l.case_key]).catch(() => null)) || { n: 0 };
+    if (n >= L.items) return res.status(413).json({ error: "Your computer hasn't collected what you sent yet. Open Phone apps in OpenCase, then try again." });
+    const now = new Date().toISOString();
+    try {
+      await dbRun(`INSERT INTO companion_items (user_id, case_key, app, token, kind, title, text, at, meta, files, cid, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [l.user_id, l.case_key, l.app, l.token, it.kind, it.title, it.text, it.at, JSON.stringify(it.meta), JSON.stringify(it.files), cid, now]);
+      await dbRun(`UPDATE companion_links SET last_used = ? WHERE token = ?`, [now, l.token]);
+    } catch { return res.status(500).json({ error: 'Could not keep it.' }); }
+    res.json({ received: true, at: now });
+  });
+}
+
+module.exports = { mount };

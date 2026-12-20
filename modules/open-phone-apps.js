@@ -1,0 +1,126 @@
+// Function Module: the Phone apps window (issue #1134). Every companion app in one place: what each is for, add it to
+// a phone (a QR code), which phones have it and turn one off; and what the phones sent, to accept into the case or
+// dismiss. The logic is in companion-inbox.js and companion-apps.js; the server side in companion-server.js.
+
+const paWhen = s => { const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? s : `${String(s).replace(" ", "T")}Z`); return isNaN(d) ? "" : d.toLocaleString(); };
+
+/** The QR code and address for one phone's link, with what to do if the phone can't reach it */
+window.phoneAppLinkHtml = async function phoneAppLinkHtml(link, info) {
+  let svg = "";
+  try { await loadQrLibrary(); const qr = qrcode(0, "M"); qr.addData(link.url); qr.make(); svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { /* the address still shows */ }
+  const hints = [];
+  if (info.loopbackOnly || info.noNetwork || info.reachable === false) hints.push("Your phone can't reach this address yet. Open Phone upload on the toolbar and press Let my phone connect, or set PUBLIC_URL on the server.");
+  if (!info.secure && info.phoneCert) hints.push("The first time, the phone page shows how to trust this computer's OpenCase certificate. After that it switches to https by itself, so the app installs and opens with no signal.");
+  else if (!info.secure) hints.push("This address isn't https, so phones only add a shortcut: the app won't install or open with no signal. What's saved on the phone is still kept there until it's sent.");
+  return `<div class="pa-qr">
+      ${svg ? `<div class="phone-qr-code" aria-label="QR code for the link">${svg}</div>` : ""}
+      <div class="phone-qr-url">${esc(link.url)}</div>
+      <p>Scan it with the phone's camera, then install it (Install app, or Share → Add to Home Screen).</p>
+      ${hints.map(h => `<p class="field-hint">${esc(h)}</p>`).join("")}
+      <p class="field-hint">Anyone with this link can send to this case, so keep it to that phone. What it sends waits here for you to accept.</p>
+    </div>`;
+};
+
+window.openPhoneApps = async function openPhoneApps() {
+  if (window.IS_DEMO) { notify("Sign in to use phone apps.", "info"); return; }
+  const box = document.createElement("div");
+  box.className = "phone-apps";
+  let state = { apps: [], links: [] }, inbox = { items: [], files: [] }, shown = null;
+
+  const load = async () => {
+    try { const r = await fetch("/api/companion/apps"); if (r.ok) state = await r.json(); } catch { /* offline */ }
+    try { inbox = await fetchCompanionInbox(); } catch { inbox = { items: [], files: [] }; }
+  };
+  const fileOf = id => inbox.files.find(f => f.id === id);
+  const itemHtml = it => {
+    const app = CompanionApps.find(it.app);
+    const pics = it.files.map(fileOf).filter(f => f && /^image\//.test(f.type)).slice(0, 4);
+    return `<li class="pa-item" data-id="${it.id}">
+      <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong></div>
+      ${it.text ? `<p class="pa-item-text">${esc(it.text)}</p>` : ""}
+      ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
+      <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : ""].filter(Boolean).join(" · "))}</p>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : "Add to the case"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+    </li>`;
+  };
+  const appHtml = a => {
+    const phones = state.links.filter(l => l.app === a.id);
+    return `<section class="pa-app-card" data-app="${a.id}">
+      <h3><span aria-hidden="true">${a.icon}</span> ${esc(a.name)}</h3>
+      <p>${esc(a.blurb)}</p>
+      ${phones.length ? `<ul class="pa-phones">${phones.map(l => `<li data-token="${l.token}"><span>${esc(l.label || "A phone")}</span><small>${esc(`added ${paWhen(l.createdAt)}${l.lastUsed ? ` · last sent ${paWhen(l.lastUsed)}` : ""}`)}</small>
+        <button type="button" class="btn-link pa-show">Show QR</button><button type="button" class="btn-link pa-remove">Turn off</button></li>`).join("")}</ul>` : ""}
+      <div class="pa-link-slot"></div>
+      <button type="button" class="btn pa-add">Add to a phone</button>
+    </section>`;
+  };
+  const draw = () => {
+    box.innerHTML = `
+      ${inbox.items.length ? `<section class="pa-inbox"><h3>Waiting from your phones (${inbox.items.length})</h3>
+        <p class="field-hint">Nothing goes into the case until you add it.</p>
+        <ul class="pa-items">${inbox.items.map(itemHtml).join("")}</ul>
+        ${inbox.items.length > 1 ? `<button type="button" class="btn pa-accept-all">Add all ${inbox.items.length}</button>` : ""}</section>`
+        : `<p class="pa-empty">Nothing is waiting from your phones.</p>`}
+      <h3 class="pa-apps-title">Apps for your phone</h3>
+      <p class="field-hint">Each installs from a QR code, works with no signal and sends here when it can.</p>
+      <div class="pa-apps">${state.apps.map(appHtml).join("")}
+        ${CompanionApps.OTHERS.map(o => `<section class="pa-app-card" data-other="${o.id}"><h3><span aria-hidden="true">${o.icon}</span> ${esc(o.name)}</h3><p>${esc(o.blurb)}</p><button type="button" class="btn pa-other">Open ${esc(o.name)}'s phone link</button></section>`).join("")}
+      </div>`;
+    if (shown) {
+      const slot = box.querySelector(`.pa-app-card[data-app="${shown.link.app}"] .pa-link-slot`);
+      if (slot) slot.innerHTML = shown.html;
+    }
+  };
+  const act = async (fn, btn) => { if (btn) btn.disabled = true; try { await fn(); } finally { if (btn && btn.isConnected) btn.disabled = false; } };
+
+  box.addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const itemEl = b.closest(".pa-item"), card = b.closest(".pa-app-card"), phone = b.closest("li[data-token]");
+    if (b.classList.contains("pa-accept")) return act(async () => {
+      const out = await acceptCompanionItem(Number(itemEl.dataset.id), { box: inbox });
+      if (out.error) return notify(out.error, "error");
+      notify(`Added to the case: ${(out.names || []).join(", ") || "done"}.`, "success");
+      inbox.items = inbox.items.filter(i => i.id !== Number(itemEl.dataset.id)); draw();
+    }, b);
+    if (b.classList.contains("pa-accept-all")) return act(async () => {
+      let added = 0;
+      for (const it of [...inbox.items]) { const out = await acceptCompanionItem(it.id, { box: inbox }); if (!out.error) { added++; inbox.items = inbox.items.filter(i => i.id !== it.id); } }
+      notify(`Added ${added} from your phones.`, "success"); draw();
+    }, b);
+    if (b.classList.contains("pa-dismiss")) return act(async () => {
+      if (!(await confirmDialog({ title: "Dismiss this?", message: "It won't be added to the case, and it's removed from the inbox.", confirmLabel: "Dismiss" }))) return;
+      await dismissCompanionItems([Number(itemEl.dataset.id)]);
+      inbox.items = inbox.items.filter(i => i.id !== Number(itemEl.dataset.id)); draw();
+    }, b);
+    if (b.classList.contains("pa-add")) return act(async () => {
+      const res = await fetch("/api/companion/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: card.dataset.app }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) return notify(out.error || `HTTP ${res.status}`, "error");
+      caseData.companionOn = true; saveCaseState();
+      state.links.push(out.link);
+      shown = { link: out.link, html: await phoneAppLinkHtml(out.link, out) };
+      draw();
+    }, b);
+    if (b.classList.contains("pa-show")) return act(async () => {
+      const link = state.links.find(l => l.token === phone.dataset.token);
+      shown = { link, html: await phoneAppLinkHtml(link, state) };
+      draw();
+    }, b);
+    if (b.classList.contains("pa-remove")) return act(async () => {
+      await fetch(`/api/companion/links/${phone.dataset.token}`, { method: "DELETE" });
+      state.links = state.links.filter(l => l.token !== phone.dataset.token);
+      if (shown && shown.link.token === phone.dataset.token) shown = null;
+      draw();
+    }, b);
+    if (b.classList.contains("pa-other")) {
+      const dlg = box.closest("dialog");
+      if (dlg) dlg.querySelector("button[value='close']")?.click();
+      if (card.dataset.other === "testify") openTestifyPhoneLink();
+    }
+  });
+
+  await load();
+  draw();
+  await openDialog({ title: "Phone apps", content: box, actions: [{ label: "Close", value: "close" }] });
+};

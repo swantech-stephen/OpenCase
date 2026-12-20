@@ -2019,6 +2019,15 @@ app.post('/api/t/:token/note', express.json({ limit: '100kb' }), async (req, res
   res.json({ received: true, at: now });
 });
 
+// Companion phone apps (issue #1134): Scanner and the others, each installed from a QR code (modules/companion-server.js)
+require('./modules/companion-server').mount(app, {
+  express, db, requireAuth, caseTarget, root: __dirname,
+  dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a), dbAll: (...a) => dbAllP(...a),   // declared further down
+  canSave: role => CaseMembers.canSave(role),
+  phoneBase: testifyBase,
+  phoneCert: () => (phoneHttpsReady() ? { httpsPort: PHONE_HTTPS_PORT, fingerprint: phoneCert.fingerprint } : null)
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {

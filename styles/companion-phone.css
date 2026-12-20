@@ -1,0 +1,37 @@
+/* Companion apps' phone page (companion.html, issue #1134) and Scanner (companion-scanner.js) */
+.companion-phone h2 { font-size: 1rem; margin: 24px 0 4px; }
+.cp-head { display: flex; align-items: center; gap: 10px; }
+.cp-head h1 { margin: 0; flex: 1; }
+.cp-blurb { color: var(--text-muted); margin: 4px 0 12px; }
+.cp-net { color: var(--warning); font-weight: 600; font-size: 0.9rem; }
+.cp-install { font: inherit; font-weight: 600; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--accent); background: var(--surface); color: var(--accent); }
+.cp-status { font-weight: 600; min-height: 1.2em; }
+.cp-sent { list-style: none; padding: 0; margin: 0; }
+.cp-sent li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; overflow-wrap: anywhere; }
+.cp-sent small { display: block; color: var(--text-muted); }
+.cp-sent .is-waiting small { color: var(--warning); }
+.cp-sent .is-failed small { color: var(--danger); }
+.cp-warn, .cp-off { border-left: 3px solid var(--warning); padding-left: 10px; }
+.cp-where { display: flex; gap: 8px; align-items: center; }
+.cp-cert { margin-top: 20px; padding: 12px; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--surface-2); }
+.cp-cert h2 { margin-top: 0; }
+.cp-cert ol { padding-left: 1.2em; margin: 6px 0; }
+.cp-cert summary { font-weight: 600; padding: 6px 0; cursor: pointer; }
+.cp-cert code { overflow-wrap: anywhere; font-size: 0.8rem; }
+.cp-cert a.phone-upload-button { display: block; text-align: center; text-decoration: none; }
+
+/* Scanner */
+.sc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sc-row .phone-upload-button { margin: 0; }
+.sc-pages { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sc-pages:empty { display: none; }
+.sc-pages li { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); aspect-ratio: 3 / 4; }
+.sc-pages img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-pages .sc-num { position: absolute; left: 4px; top: 4px; background: var(--surface); border-radius: 999px; padding: 0 7px; font-size: 0.8rem; font-weight: 600; }
+.sc-pages button { position: absolute; border: none; border-radius: 999px; width: 32px; height: 32px; font: inherit; font-weight: 700; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.sc-pages .sc-del { right: 4px; top: 4px; color: var(--danger); }
+.sc-pages .sc-left { left: 4px; bottom: 4px; }
+.sc-field { display: block; margin-top: 10px; font-weight: 600; }
+.sc-field input, .sc-field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.sc-save { width: 100%; margin-top: 12px; font-weight: 600; }
+.sc-save:disabled { opacity: 0.5; }
