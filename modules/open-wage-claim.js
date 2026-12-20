@@ -27,7 +27,7 @@ window.renderWageClaim = function renderWageClaim(wrap) {
   const W = WageClaim, e = esc, s = W.read(caseData), list = W.weeks(caseData), t = W.totals(caseData), m = W.money;
   const rateText = c => (c ? (c / 100).toFixed(2) : "");
   wrap.innerHTML = `
-    <p class="field-hint">Owed overtime or paid less than you earned? Log each week: hours worked and what you were paid. Hours over 40 in a week are figured at 1.5 times your rate.</p>
+    <p class="field-hint">Owed overtime or paid less than you earned? Log each week: hours worked and what you were paid. Hours over 40 in a week are figured at 1.5 times your rate. Keeping your hours on your phone? The <button type="button" class="btn-link" onclick="this.closest('dialog')?.close(); openWorkClock()">Work hours clock</button> can copy them here.</p>
     <div class="wc-grid">
       <label>Employer <input class="field-input" data-wc="employer" value="${e(s.employer || "")}"></label>
       <label>Hourly rate <input class="field-input" data-wc="rate" inputmode="decimal" value="${e(rateText(s.rate))}" placeholder="15.00"></label>

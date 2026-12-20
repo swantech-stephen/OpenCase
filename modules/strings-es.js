@@ -708,6 +708,8 @@
     "Log your weeks, figure the overtime and what you're owed, and draft a demand letter": "Anote sus semanas, calcule las horas extra y lo que le deben, y redacte una carta de reclamo",
     "Security deposit": "Depósito de seguridad",
     "Move-in and move-out walkthrough": "Inspección al mudarse y al irse",
+    "Work hours clock": "Reloj de horas de trabajo",
+    "Clock in and out on your phone; daily and weekly hours and a time sheet": "Marque la entrada y la salida en su teléfono; horas por día y por semana, y una hoja de horas",
     "Room-by-room condition with photos, and move-in next to move-out": "El estado de cada cuarto con fotos, y la entrada junto a la salida",
     "Get your deposit back: the landlord's deadline, the charges you dispute, and a demand letter": "Recupere su depósito: el plazo del arrendador, los cargos que disputa y una carta de reclamo",
     "Credit report errors": "Errores en el informe de crédito",
