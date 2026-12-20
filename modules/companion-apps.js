@@ -90,6 +90,14 @@
       types: /^(image\/(jpeg|png|webp|heic|heif)|video\/(mp4|quicktime|webm))$/
     },
     {
+      // Farm log (#1181): field work, spraying, harvest, damage and animal treatments, made in the field. Its settings
+      // are the farm's fields, animals on hand and products used, kept on the phone for no signal
+      id: "farmlog", name: "Farm log", icon: "🌾", config: true, textMax: 2000,
+      blurb: "In the field: spraying, planting, fertilizer, harvest, damage or an animal treatment, with the field or animals, the product and amount, a photo and a note. It goes to Fields and animals, and a spray to Pesticide records.",
+      kinds: ["farm"], maxFiles: 4, meta: ["entry", "on", "time", "fieldId", "field", "acres", "crop", "product", "epaReg", "rate", "amount", "yieldText", "wind", "temp", "group", "tags", "dose", "route", "meatDays", "milkDays"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Call notes (#1179): written right after a phone call; accepting it adds the call to Correspondence
       id: "calls", name: "Call notes", icon: "☎", textMax: 8000,
       blurb: "Right after a call: who called whom, when and for how long, what was said, and anything they promised with a date. It goes to Correspondence.",
@@ -306,6 +314,17 @@
       : `New problem: ${what}${REPAIR.SEVERITY[m.severity] ? ` (${REPAIR.SEVERITY[m.severity].toLowerCase()})` : ""}${m.startedOn ? `, since ${m.startedOn}` : ""}`;
     return line.slice(0, 600);
   }
+  const FARM = { ENTRIES: { spray: "Spray", plant: "Plant", fertilize: "Fertilize", harvest: "Harvest", treat: "Animal treatment", damage: "Damage", other: "Other" },
+    WORK: { spray: "applied", plant: "planted", fertilize: "fertilized", harvest: "harvested", damage: "damage", other: "note" } };
+  /** A Farm log item in one line, for the inbox */
+  function farmLine(item) {
+    const m = (item && item.meta) || {};
+    const kind = FARM.ENTRIES[m.entry] || "Entry";
+    const where = m.entry === "treat" ? (m.group ? `all ${m.group}` : m.tags ? `animals ${m.tags}` : "animals") : m.field || "a field";
+    const bits = [m.crop, m.product, m.amount && `total ${m.amount}`, m.rate && `rate ${m.rate}`, m.yieldText && `yield ${m.yieldText}`, m.dose && `dose ${m.dose}`,
+      m.meatDays && `meat withdrawal ${m.meatDays} days`, m.milkDays && `milk withdrawal ${m.milkDays} days`].filter(Boolean);
+    return `${m.on || "?"}${m.time ? ` ${m.time}` : ""}: ${kind}, ${where}${bits.length ? ` (${bits.join(", ")})` : ""}`.slice(0, 600);
+  }
   /** A Call notes item in one line, for the inbox */
   function callLine(item) {
     const m = (item && item.meta) || {};
@@ -386,6 +405,13 @@
    */
   function cleanConfig(appId, cfg) {
     const c = cfg && typeof cfg === "object" ? cfg : {};
+    if (appId === "farmlog") {
+      const list = (v, n) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === "object").slice(0, n);
+      const id = v => (/^[a-z]{2,4}-[a-z0-9-]{3,40}$/.test(String(v || "")) ? String(v) : "");
+      return { fields: list(c.fields, 80).filter(f => id(f.id) && clip(f.name, 120)).map(f => ({ id: id(f.id), name: clip(f.name, 120), acres: Number(f.acres) > 0 ? Math.round(Number(f.acres) * 100) / 100 : 0 })),
+        animals: list(c.animals, 400).filter(x => id(x.id) && clip(x.tag, 40)).map(x => ({ id: id(x.id), tag: clip(x.tag, 40), species: clip(x.species, 40) })),
+        products: list(c.products, 60).filter(p => clip(p.name, 120)).map(p => ({ name: clip(p.name, 120), epaReg: clip(p.epaReg, 40), use: p.use === "animal" ? "animal" : "field" })) };
+    }
     if (appId === "repairs") return { problems: (Array.isArray(c.problems) ? c.problems : []).filter(p => p && /^P\d+$/.test(String(p.id))).slice(0, 40).map(p => ({ id: String(p.id), what: clip(p.what, 200), room: clip(p.room, 80), ...(/^r-[a-z0-9]{4,24}$/.test(String(p.key || "")) ? { key: String(p.key) } : {}) })) };
     if (appId === "recorder") { const st = String(c.state || "").toUpperCase(); return { state: STATES[st] ? st : "" }; }
     if (appId === "witness") {
@@ -608,5 +634,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });

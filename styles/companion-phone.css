@@ -233,3 +233,7 @@ body.ct-viewing { overflow: hidden; }
 .rp-picks.rp-three { grid-template-columns: 1fr 1fr 1fr; }
 .rp-picks:not(.rp-three) { grid-template-columns: 1fr 1fr; }
 #rpNew[hidden], #rpList[hidden], #rpForm[hidden] { display: none; }
+/* Farm log (#1181) */
+.fm-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fm-kinds .ex-choice { min-height: 52px; }
+#fmForm[hidden], #fmForm [hidden] { display: none; }
