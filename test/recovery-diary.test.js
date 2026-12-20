@@ -58,3 +58,28 @@ test("the Recovery diary phone app: its item and its inbox line", () => {
   const line = CA.diaryLine(out.item);
   assert.match(line, /^2026-05-02: pain 6\/10, slept 4\.5 h, missed work or school\. Couldn't: drive Care: PT$/);
 });
+
+test("declaration cites every diary day and says only what the diary says (#1167)", () => {
+  const c = { recovery_diary: [] };
+  for (let i = 1; i <= 10; i++) {
+    const on = `2026-03-${String(i).padStart(2, "0")}`;
+    RD.add(c, { on, pain: 10 - i % 5, sleep: 5, missed: i < 3, couldnt: i === 2 ? "lift my son" : "", help: i === 3 ? "wife drove me" : "", care: i === 4 ? "PT" : "" }, { now: new Date(`${on}T20:00:00Z`) });
+  }
+  RD.add(c, { on: "2026-03-20", pain: 2 }, { now: new Date("2026-03-20T20:00:00Z") });
+  const d = RD.declaration(c, { name: "Pat Doe", to: "2026-03-10" });
+  const all = d.paragraphs.map(p => p.text).join("\n");
+  assert.match(all, /My name is Pat Doe/);
+  assert.match(all, /on the day or the day after/);
+  assert.match(all, /Diary: Mar 1, 2026 to Mar 10, 2026\./);
+  assert.match(all, /"lift my son" \(Diary: Mar 2, 2026\.\)/);
+  assert.match(all, /missed work or school on 2 days: Mar 1, 2026; Mar 2, 2026\./);
+  assert.doesNotMatch(all, /Mar 20|because of|worth|\$/);
+  assert.equal(d.paragraphs.filter(p => /\(Diary:.*\(Diary:/.test(p.text)).length, 0);
+  // Only the parts asked for
+  const only = RD.declaration(c, { parts: ["help"], to: "2026-03-10" });
+  assert.doesNotMatch(only.paragraphs.map(p => p.text).join(" "), /pain|slept/);
+  // An entry written long after the day drops the "on the day" claim
+  RD.add(c, { on: "2026-03-11", pain: 5 }, { now: new Date("2026-04-30T20:00:00Z") });
+  assert.doesNotMatch(RD.declaration(c, { to: "2026-03-11" }).paragraphs[1].text, /on the day or the day after/);
+  assert.ok(RD.declaration(c, { from: "2027-01-01" }).error);
+});

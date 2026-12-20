@@ -25,6 +25,53 @@ window.printRecoveryDiary = function printRecoveryDiary() {
   w.document.close();
 };
 
+/**
+ * A declaration in Drafts made only from the diary (#1167), every paragraph citing its diary days.
+ * opts: { from, to, parts, name }. Returns { draft, paragraphs } or { error }.
+ */
+window.recoveryDeclaration = function recoveryDeclaration(opts = {}) {
+  const d = RecoveryDiary.declaration(caseData, opts);
+  if (d.error) return d;
+  const ctx = getDocumentContext();
+  const r = Custody.rules(caseData);
+  const title = "Declaration About My Injury and Recovery";
+  const line = '<span style="display:inline-block;min-width:3in;border-bottom:1px solid #000">&nbsp;</span>';
+  const html = `
+    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 2.0; color: #000; padding: 20px;">
+      ${docCourtHeader(ctx)}
+      ${docCaption(ctx)}
+      ${docTitleBlock(title.toUpperCase())}
+      ${d.paragraphs.map((p, i) => `<p style="text-indent: 36pt; margin: 12pt 0;"><strong>${i + 1}.</strong> ${rdEsc(p.text)}</p>`).join("")}
+      <p style="text-indent: 36pt; margin: 12pt 0;">${rdEsc(r.sworn)}</p>
+      <p style="margin-top: 24pt; line-height: 1.6;">Executed on [DATE] at [CITY, STATE].<br><br>${line}<br>${rdEsc(opts.name || "[YOUR FULL NAME]")}</p>
+      ${r.notary ? `<p style="margin-top: 24pt; line-height: 1.6;">Sworn to and subscribed before me this ____ day of ____________, 20__.<br><br>${line}<br>Notary Public<br>My commission expires: ____________</p>` : ""}
+    </div>`;
+  createDraft("recovery_declaration", title, html);
+  const draft = caseData.drafts[0];
+  return { draft, paragraphs: d.paragraphs, from: d.from, to: d.to };
+};
+
+/** Asks for the dates, parts and name, then makes the declaration */
+window.openRecoveryDeclaration = async function openRecoveryDeclaration() {
+  const rows = RecoveryDiary.list(caseData);
+  if (!rows.length) return notify("The recovery diary is empty.", "error");
+  const labels = { pain: "Pain ratings", sleep: "Sleep", missed: "Missed work or school", couldnt: "What I couldn't do", help: "Help from others", care: "Care" };
+  const box = document.createElement("div");
+  box.className = "rd rd-dec";
+  box.innerHTML = `<p class="field-hint">A sworn statement in your words, made only from what your diary says. Each paragraph lists the diary days it comes from. Read it, change what isn't right, and sign it only if it's true.</p>
+    <div class="rd-form">
+      <div class="rd-row"><label>From <input class="field-input" type="date" name="from" value="${rows[0].on}"></label><label>To <input class="field-input" type="date" name="to" value="${rows[rows.length - 1].on}"></label></div>
+      <label>Your full name <input class="field-input" name="name" value=""></label>
+      <fieldset class="rd-parts"><legend class="field-hint">Include</legend>${RecoveryDiary.PARTS.map(p => `<label><input type="checkbox" name="part" value="${p}" checked> ${labels[p]}</label>`).join("")}</fieldset>
+    </div>`;
+  const ok = await openDialog({ title: "Declaration from the diary", content: box, actions: [{ label: "Cancel", value: "cancel" }, { label: "Make the draft", value: "make", variant: "primary" }] });
+  if (ok !== "make") return;
+  const val = n => box.querySelector(`[name=${n}]`).value;
+  const out = recoveryDeclaration({ from: val("from"), to: val("to"), name: val("name").trim(), parts: [...box.querySelectorAll("[name=part]:checked")].map(i => i.value) });
+  if (out.error) return notify(out.error, "error");
+  notify(`Made "${out.draft.title}" in Drafts, ${out.paragraphs.length} paragraphs.`, "success");
+};
+
 window.openRecoveryDiary = async function openRecoveryDiary() {
   const wrap = document.createElement("div");
   wrap.className = "rd";
@@ -49,7 +96,7 @@ window.openRecoveryDiary = async function openRecoveryDiary() {
     wrap.innerHTML = `<p class="field-hint">Write down how the injury changed each day, on the day: pain, sleep, what you couldn't do, who helped, missed work and care. A record made at the time is easier to rely on than memory months later. The Recovery diary phone app (Phone apps) adds a day from your phone.</p>
       ${editing ? "" : `<details class="rd-new"${rows.length ? "" : " open"}><summary class="btn">New day</summary>${form(null)}</details>`}
       ${lines.length ? `<div class="rd-summary"><ul>${lines.map(t => `<li>${rdEsc(t)}</li>`).join("")}</ul>${RecoveryDiary.chartSvg(caseData)}</div>` : ""}
-      <div class="rd-tools">${rows.length ? `<button type="button" class="btn rd-print">Print the diary</button>` : ""}<button type="button" class="btn rd-phone">Write it from my phone</button></div>
+      <div class="rd-tools">${rows.length ? `<button type="button" class="btn rd-print">Print the diary</button><button type="button" class="btn rd-declare">Draft a declaration</button>` : ""}<button type="button" class="btn rd-phone">Write it from my phone</button></div>
       <ol class="rd-list">${rows.map(e => editing === e.id ? `<li class="rd-entry">${form(e)}</li>` : `<li class="rd-entry" data-id="${rdEsc(e.id)}">
         <div class="rd-head"><strong>${rdEsc(new Date(`${e.on}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }))}</strong>
           ${e.pain != null ? `<span class="rd-pain rd-pain-${e.pain >= 7 ? "high" : e.pain >= 4 ? "mid" : "low"}">Pain ${e.pain}/10</span>` : ""}${e.sleep != null ? `<span>Slept ${e.sleep} h</span>` : ""}${e.missed ? `<span>Missed work or school</span>` : ""}${e.source === "phone" ? `<span class="ij-badge">From phone</span>` : ""}</div>
@@ -74,6 +121,7 @@ window.openRecoveryDiary = async function openRecoveryDiary() {
       return draw();
     }
     if (ev.target.closest(".rd-print")) return printRecoveryDiary();
+    if (ev.target.closest(".rd-declare")) return openRecoveryDeclaration();
     if (ev.target.closest(".rd-phone")) return openPhoneApps();
     if (ev.target.closest(".rd-cancel")) { editing = null; return draw(); }
     if (ev.target.closest(".rd-edit")) { editing = id; return draw(); }
