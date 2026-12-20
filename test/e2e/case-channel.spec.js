@@ -156,3 +156,31 @@ test("Case channel: a note added while the channel plays breaks in as Just in; t
   await expect(win.locator(".ch-in")).toHaveText("In the case ✓");
   await win.close();
 });
+
+test("Case channel: sound chimes between segments when turned on; dims at night unless told not to", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims", "open"], privacy: false, leads: false, cardSeconds: 30, known: CaseChannel.SEGMENTS.map(s => s.id) }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await expect(win.locator(".ch-guide")).toBeVisible();
+  expect(await win.evaluate(() => channelState())).toMatchObject({ sound: false, night: true });
+  await win.locator("#chSound").click();
+  await expect(win.locator("#chSound")).toHaveText("Sound on");
+  const before = await win.evaluate(() => window.channelChimes || 0);
+  await win.keyboard.press("ArrowRight"); // a title card chimes
+  await expect.poll(() => win.evaluate(() => window.channelChimes || 0)).toBe(before + 1);
+  await win.keyboard.press("ArrowRight"); // a card doesn't
+  expect(await win.evaluate(() => window.channelChimes || 0)).toBe(before + 1);
+  await win.keyboard.press("s");
+  await expect(win.locator("#chSound")).toHaveText("Sound off");
+  // night: the class follows the hour, and the button turns it off
+  const isNight = await win.evaluate(() => { const h = new Date().getHours(); return h >= 22 || h < 6; });
+  await expect(win.locator("body")).toHaveClass(isNight ? /is-night/ : /channel-screen/);
+  await win.locator("#chNight").click();
+  await expect(win.locator("#chNight")).toHaveText("Bright all night");
+  await expect(win.locator("body")).not.toHaveClass(/is-night/);
+  await win.close();
+});

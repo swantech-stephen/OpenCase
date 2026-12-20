@@ -116,3 +116,9 @@ body.channel-screen.is-justin { --ch-accent: #ff6b70; }
 .channel-screen .ch-forecast small { color: #c9d1dc; font-size: 0.9rem; line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) { .channel-screen .ch-justin { animation: none; } }
 @media (max-width: 800px) { .channel-screen .ch-forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Living room (#1259): dim and slow late at night; a slow drift of a few pixels against burn-in */
+.channel-screen .ch-stage, .channel-screen .ch-bar { transform: translate(var(--ch-dx, 0), var(--ch-dy, 0)); transition: transform 20s linear; }
+body.channel-screen.is-night { filter: brightness(0.55); }
+body.channel-screen.is-night .ch-crawl { animation-duration: 140s !important; }
+@media (prefers-reduced-motion: reduce) { .channel-screen .ch-stage, .channel-screen .ch-bar { transform: none; transition: none; } }
