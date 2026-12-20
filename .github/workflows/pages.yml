@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The build bundles the modules with acorn; no install scripts are needed for that (sqlite3's native build is skipped)
+      - run: npm install --ignore-scripts --no-audit --no-fund
       - run: node "dev tools/build-pages.js" _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
