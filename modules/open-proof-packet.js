@@ -48,23 +48,30 @@ window.openProofPacket = async function openProofPacket() {
   const draw = () => renderProofPacket(wrap);
   draw();
   let timer = null;
+  // Save what is typed in the fields now. A click within the 250 ms wait would otherwise
+  // redraw (or download) from the old values and lose the typing.
+  const flush = () => {
+    if (!timer) return false;
+    clearTimeout(timer); timer = null;
+    const r = ProofPacket.save(caseData, { query: wrap.querySelector("#ppQuery").value, from: wrap.querySelector("#ppFrom").value, to: wrap.querySelector("#ppTo").value, title: wrap.querySelector("#ppTitle").value });
+    if (!r.error) saveCaseState();
+    return !r.error;
+  };
   wrap.addEventListener("input", ev => {
     if (!["ppQuery", "ppFrom", "ppTo", "ppTitle"].includes(ev.target.id)) return;
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      const r = ProofPacket.save(caseData, { query: wrap.querySelector("#ppQuery").value, from: wrap.querySelector("#ppFrom").value, to: wrap.querySelector("#ppTo").value, title: wrap.querySelector("#ppTitle").value });
-      if (r.error) return;
-      saveCaseState(); if (ev.target.id !== "ppTitle") draw();
-    }, 250);
+    timer = setTimeout(() => { if (flush() && ev.target.id !== "ppTitle") draw(); }, 250);
   });
   wrap.addEventListener("change", ev => {
     if (!ev.target.dataset.ppKey) return;
+    flush();
     const keys = new Set(ProofPacket.read(caseData).picked);
     ev.target.checked ? keys.add(ev.target.dataset.ppKey) : keys.delete(ev.target.dataset.ppKey);
     ProofPacket.save(caseData, { picked: [...keys] }); saveCaseState(); draw();
   });
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
+    flush();
     if (b.dataset.ppAct === "all") ProofPacket.save(caseData, { picked: ProofPacket.find(caseData, ProofPacket.read(caseData)).map(r => r.key) });
     else if (b.dataset.ppAct === "none") ProofPacket.save(caseData, { picked: [] });
     else if (b.dataset.ppOut === "draft") { const r = draftProofPacket(""); notify(r.error || `Drafted "${r.title}" with ${r.count} records.`, r.error ? "error" : "success"); return; }
