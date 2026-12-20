@@ -60,6 +60,7 @@ window.renderSecurityDeposit = function renderSecurityDeposit(wrap) {
     </div>
     <div class="sd-total"><div><span>Kept from you</span><strong>${e(m(t.withheld))}</strong></div><div><span>You can ask for</span><strong>${e(m(t.claim))}</strong></div></div>
     <div class="sd-warn">${SD.warnings(caseData).map(x => `<p>${e(x)}</p>`).join("")}</div>
+    <p class="field-hint">${(() => { const w = Walkthrough.pair(caseData); const ch = w.moveIn && w.moveOut ? Walkthrough.compare(w.moveIn, w.moveOut).filter(r => r.changed).length : null; return ch == null ? "Photos of the place when you moved in and out help with charges for damage." : `Your walkthroughs show ${ch} item${ch === 1 ? "" : "s"} with a problem at move-out that wasn't noted at move-in.`; })()} <button type="button" class="btn-link" data-sd-walk>Move-in and move-out walkthrough</button></p>
     <div class="sd-actions"><button type="button" class="btn" data-sd-damages>Add to Damages</button><button type="button" class="btn" data-sd-draft="claim">Draft the statement of claim</button><button type="button" class="btn btn-primary" data-sd-draft="demand">Draft the demand letter</button></div>
     <p class="field-hint">Deadlines and penalties vary by state and lease; check your state's law. Information, not legal advice.</p>`;
 };
@@ -85,6 +86,7 @@ window.openSecurityDeposit = async function openSecurityDeposit() {
       done(SecurityDeposit.addDeduction(caseData, { what: v("what"), amount: v("amount"), kind: v("kind") }));
     } else if (b.dataset.sdRemove) {
       SecurityDeposit.removeDeduction(caseData, b.dataset.sdRemove); done();
+    } else if (b.hasAttribute("data-sd-walk")) { wrap.closest("dialog")?.close(); openWalkthrough();
     } else if (b.hasAttribute("data-sd-damages")) {
       const a = syncDepositDamages(); saveCaseState();
       notify(a ? `Damages now shows ${SecurityDeposit.money(a)} for the deposit.` : "Nothing owed back to add.", a ? "success" : "info");

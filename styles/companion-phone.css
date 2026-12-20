@@ -187,3 +187,26 @@ body.ct-viewing { overflow: hidden; }
 .ex-choice:has(input:focus-visible) { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }
 .ex-late:has(input:checked), .ex-missed:has(input:checked) { border-color: var(--danger, #b91c1c); box-shadow: 0 0 0 2px var(--danger, #b91c1c) inset; }
 .ex-when { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Walkthrough (#1174) */
+.wk-head { margin: 0 0 8px; }
+.wk-rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.wk-room { min-height: 52px; padding: 10px; border: 2px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.wk-room.is-done { border-color: var(--success, #15803d); }
+.wk-other { display: flex; gap: 8px; margin-bottom: 10px; }
+.wk-other input { flex: 1; min-width: 0; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); font: inherit; }
+.wk-other .phone-upload-button { width: auto; margin: 0; }
+.wk-finish { margin-top: 6px; }
+.wk-items { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 10px; }
+.wk-items li { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px; background: var(--surface); }
+.wk-name { font-weight: 700; margin-bottom: 6px; }
+.wk-status { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.wk-s { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; border: 2px solid var(--border); border-radius: var(--radius); font-size: 0.85em; font-weight: 600; cursor: pointer; text-align: center; }
+.wk-s input { position: absolute; opacity: 0; pointer-events: none; }
+.wk-s:has(input:checked) { border-color: var(--accent, var(--text)); box-shadow: 0 0 0 1px var(--accent, var(--text)) inset; }
+.wk-damaged:has(input:checked), .wk-missing:has(input:checked) { border-color: var(--danger, #b91c1c); box-shadow: 0 0 0 1px var(--danger, #b91c1c) inset; }
+.wk-s:has(input:focus-visible) { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }
+.wk-more { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.wk-note { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
+.wk-cam { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
+.wk-n { min-width: 2.5em; font-size: 0.85em; }

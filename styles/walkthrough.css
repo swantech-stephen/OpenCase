@@ -1,0 +1,17 @@
+/* Move-in and move-out walkthrough (#1174) */
+.walkthrough .wk-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.walkthrough .wk-list li { padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.walkthrough .wk-list li.is-open { border-color: var(--border-strong); background: var(--surface-2, var(--surface)); }
+.walkthrough .wk-c { color: var(--text-muted, var(--text)); font-size: 0.9em; }
+.walkthrough .wk-changed { padding: 8px 10px; border-left: 3px solid var(--danger, #b91c1c); background: var(--surface-2, var(--surface)); }
+.walkthrough .wk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.walkthrough .wk-h { margin: 14px 0 6px; font-size: 1em; }
+.walkthrough .wk-room-box { margin-bottom: 6px; }
+.walkthrough .wk-room-box summary { font-weight: 600; cursor: pointer; }
+.walkthrough .wk-table { width: 100%; border-collapse: collapse; }
+.walkthrough .wk-table td { padding: 3px 4px; vertical-align: middle; }
+.walkthrough .wk-table td:first-child { width: 28%; }
+.walkthrough .wk-ph { font-size: 0.85em; color: var(--text-muted, var(--text)); }
+.walkthrough .wk-add-room, .walkthrough .wk-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.walkthrough .wk-add-room label, .walkthrough .wk-new label { display: grid; gap: 2px; }
+.walkthrough .wk-del { margin-left: auto; }

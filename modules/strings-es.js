@@ -707,6 +707,8 @@
     "Unpaid wages and overtime": "Salarios y horas extra no pagados",
     "Log your weeks, figure the overtime and what you're owed, and draft a demand letter": "Anote sus semanas, calcule las horas extra y lo que le deben, y redacte una carta de reclamo",
     "Security deposit": "Depósito de seguridad",
+    "Move-in and move-out walkthrough": "Inspección al mudarse y al irse",
+    "Room-by-room condition with photos, and move-in next to move-out": "El estado de cada cuarto con fotos, y la entrada junto a la salida",
     "Get your deposit back: the landlord's deadline, the charges you dispute, and a demand letter": "Recupere su depósito: el plazo del arrendador, los cargos que disputa y una carta de reclamo",
     "Credit report errors": "Errores en el informe de crédito",
     "Dispute wrong items with the bureaus and the company that reported them, and track the 30 days": "Dispute los datos erróneos ante las agencias y la empresa que los reportó, y siga los 30 días",

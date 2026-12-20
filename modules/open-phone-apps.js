@@ -83,9 +83,10 @@ window.openPhoneApps = async function openPhoneApps() {
     const pics = it.files.map(fileOf).filter(f => f && /^image\//.test(f.type)).slice(0, 4);
     return `<li class="pa-item" data-id="${it.id}">
       <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong>${it.meta && it.meta.helper ? ` <span class="pa-helper-tag">from ${esc(it.meta.helper)}</span>` : ""}</div>
-      ${it.text && it.kind !== "statement" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
+      ${it.text && it.kind !== "statement" && it.kind !== "room" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
       ${it.kind === "diary" ? `<p class="pa-item-text">${esc(CompanionApps.diaryLine(it))}</p>` : ""}
+      ${it.kind === "room" ? `<p class="pa-item-text">${esc(CompanionApps.roomLine(it))}</p>` : ""}
       ${it.kind === "exchange" ? `<p class="pa-item-text">${esc(CompanionApps.exchangeLine(it, parentingNames()))}</p>` : ""}
       ${it.kind === "trip" ? `<p class="pa-item-text">${esc(CompanionApps.tripLine(it))}</p>` : ""}
       ${it.kind === "receipt" ? `<p class="pa-item-text">${esc(CompanionApps.receiptLine(it))}</p>` : ""}
@@ -94,7 +95,7 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? "Add as evidence (one PDF)" : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
