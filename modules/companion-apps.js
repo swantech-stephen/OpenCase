@@ -38,6 +38,12 @@
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/
     },
     {
+      id: "receipts", name: "Receipts", icon: "$",
+      blurb: "Snap a receipt or bill when you pay, with the amount; it goes to Payments with the photo as its proof, sorted for the year's totals.",
+      kinds: ["receipt"], maxFiles: 4, meta: ["direction", "amount", "on", "vendor"],
+      types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -91,6 +97,24 @@
     const how = (MAIL_METHODS.find(k => k[0] === m.method) || [, ""])[1];
     const who = m.party ? (m.direction === "by-us" ? ` to ${m.party}` : ` from ${m.party}`) : "";
     return `${m.direction === "by-us" ? "Sent" : "Came"}: ${(item && item.title) || kind}${who}${how ? `, ${how.toLowerCase()}` : ""}${m.on ? `, ${m.on}` : ""}${m.tracking ? ` (tracking ${m.tracking})` : ""}`;
+  }
+  /** "$1,234.56", "12.5", "12,50" -> cents (123456, 1250, 1250), or 0 when it isn't an amount */
+  function receiptCents(text) {
+    let t = String(text == null ? "" : text).replace(/[^\d.,]/g, "");
+    if (!t) return 0;
+    // A comma followed by exactly two digits at the end is a decimal comma ("12,50")
+    if (/,\d{2}$/.test(t) && !/\.\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+    else t = t.replace(/,/g, "");
+    const n = Number(t);
+    return Number.isFinite(n) && n > 0 && n < 1e9 ? Math.round(n * 100) : 0;
+  }
+  /** A Receipts item as one line: "Paid $42.10 to Tractor Supply, 2026-03-03: fence posts" */
+  function receiptLine(item) {
+    const m = (item && item.meta) || {};
+    const c = receiptCents(m.amount);
+    const money = c ? `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "an amount not given";
+    const got = m.direction === "in";
+    return `${got ? "Got" : "Paid"} ${money}${m.vendor ? `${got ? " from" : " to"} ${m.vendor}` : ""}${m.on ? `, ${m.on}` : ""}${item && item.title && !/^(Receipt|Money in)$/.test(item.title) ? `: ${item.title}` : ""}`;
   }
   // Testify has its own phone link (older than this base); the shelf lists it so every phone app is in one place.
   const OTHERS = [
@@ -331,5 +355,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, witnessDeclaration, helperName, cleanPacket, packetPages, find, validToken, validCid, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });
