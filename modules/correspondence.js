@@ -4,8 +4,12 @@
 // and the tests; the dialog is open-correspondence.js.
 //
 //   caseData.correspondence = [{ id, date, type, method, with, topic, summary, requests: ["documentRequests:<id>"],
-//                                extendedTo, followUp, record }]
+//                                extendedTo, followUp, record,
+//                                time, minutes, phone, promised, photos, source, loggedAt }]
 //   type: sent | received | conference; dates are "YYYY-MM-DD"; record is an exhibit's uid (the letter itself).
+//   A phone call (#1179) can also hold its start time (HH:MM), about how many minutes it lasted, the number, what was
+//   promised (followUp is then the day it was promised by), screenshots (exhibit uids) and source "phone" when it came
+//   from the Call notes phone app (loggedAt is the phone's time it was written).
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.Correspondence = factory();
@@ -47,7 +51,14 @@
       requests: Array.isArray(entry.requests) ? [...new Set(entry.requests.map(str).filter(k => /^(interrogatories|documentRequests|admissions):./.test(k)))] : [],
       extendedTo: iso(entry.extendedTo),
       followUp: iso(entry.followUp),
-      record: str(entry.record)
+      record: str(entry.record),
+      ...(/^\d{2}:\d{2}$/.test(str(entry.time)) ? { time: str(entry.time) } : {}),
+      ...(Number(entry.minutes) > 0 ? { minutes: Math.min(1440, Math.round(Number(entry.minutes))) } : {}),
+      ...(str(entry.phone).trim() ? { phone: str(entry.phone).trim().slice(0, 40) } : {}),
+      ...(str(entry.promised).trim() ? { promised: str(entry.promised).trim().slice(0, 1000) } : {}),
+      ...(Array.isArray(entry.photos) && entry.photos.length ? { photos: entry.photos.map(str).filter(Boolean).slice(0, 6) } : {}),
+      ...(entry.source === "phone" ? { source: "phone" } : {}),
+      ...(str(entry.loggedAt) ? { loggedAt: str(entry.loggedAt).slice(0, 40) } : {})
     };
   }
 
@@ -132,6 +143,29 @@
     return entries.filter(e => iso(e.followUp) && e.followUp <= today).sort((a, b) => a.followUp.localeCompare(b.followUp));
   }
 
+  /** Phone calls, oldest first, with a person or company (any part of the name or number) and between two dates */
+  function calls(caseData, { with: who = "", from = "", to = "" } = {}) {
+    const q = str(who).trim().toLowerCase(), digits = q.replace(/\D/g, "");
+    const entries = Array.isArray(caseData && caseData.correspondence) ? caseData.correspondence.filter(e => e && typeof e === "object") : [];
+    return entries.filter(e => /call/i.test(str(e.method)) && (!from || str(e.date) >= from) && (!to || str(e.date) <= to) &&
+      (!q || str(e.with).toLowerCase().includes(q) || (digits.length >= 4 && str(e.phone).replace(/\D/g, "").includes(digits))))
+      .sort((a, b) => (str(a.date) + str(a.time)).localeCompare(str(b.date) + str(b.time)));
+  }
+
+  /** What they promised by a date that has come: { entry, overdueDays } */
+  function promisesDue(caseData, today) {
+    const entries = Array.isArray(caseData && caseData.correspondence) ? caseData.correspondence.filter(e => e && typeof e === "object") : [];
+    const day = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    return entries.filter(e => str(e.promised).trim() && iso(e.followUp) && e.followUp <= today)
+      .sort((a, b) => a.followUp.localeCompare(b.followUp)).map(e => ({ entry: e, overdueDays: Math.round((day(today) - day(e.followUp)) / 86400000) }));
+  }
+
+  /** A list of calls as HTML, for a demand letter or a timeline */
+  function callsHtml(list, { exhibitName = null } = {}) {
+    const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    return `<table style="width:100%; border-collapse:collapse; font-size:10.5pt" border="1" cellpadding="4"><thead><tr><th>When</th><th>Who called</th><th>With</th><th>What was said</th><th>Promised</th></tr></thead><tbody>${list.map(e => `<tr><td>${esc(e.date)}${e.time ? ` ${esc(e.time)}` : ""}${e.minutes ? ` (about ${e.minutes} min)` : ""}</td><td>${e.type === "received" ? "They called" : e.type === "sent" ? "I called" : esc(TYPES[e.type] || "")}</td><td>${esc(e.with)}${e.phone ? `<br>${esc(e.phone)}` : ""}</td><td>${esc(e.summary || e.topic)}${e.source === "phone" ? `<br><em>Notes written on a phone${e.loggedAt ? ` at ${esc(e.loggedAt.replace("T", " ").slice(0, 16))}` : ""}.</em>` : ""}${(e.photos || []).length && exhibitName ? `<br>${esc(e.photos.map(exhibitName).filter(Boolean).join(", "))}` : ""}</td><td>${esc(e.promised)}${e.promised && e.followUp ? ` (by ${esc(e.followUp)})` : ""}</td></tr>`).join("") || '<tr><td colspan="5">No calls.</td></tr>'}</tbody></table>`;
+  }
+
   /**
    * What a good-faith conference certificate states: the conferences and letters about the chosen requests (or all,
    * when none are chosen), oldest first, each as one sentence.
@@ -157,5 +191,5 @@
       });
   }
 
-  return { TYPES, METHODS, list, sorted, add, update, remove, requests, applyExtension, followUpsDue, conferenceStatements };
+  return { TYPES, METHODS, list, sorted, add, update, remove, requests, applyExtension, followUpsDue, calls, promisesDue, callsHtml, conferenceStatements };
 });

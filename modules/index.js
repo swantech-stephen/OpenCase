@@ -1149,6 +1149,7 @@ import "./agent-tool-wage-claim.js";
 import "./agent-tool-security-deposit.js";
 import "./agent-tool-walkthrough.js";
 import "./agent-tool-work-clock.js";
+import "./agent-tool-call-notes.js";
 import "./agent-tool-credit-dispute.js";
 import "./agent-tool-insurance-claim.js";
 import "./agent-tool-case-kind.js";

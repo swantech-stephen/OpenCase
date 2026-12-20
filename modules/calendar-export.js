@@ -112,6 +112,18 @@
     }));
   }
 
+  /** What someone promised (Call notes, #1179), on the day it was promised by */
+  function promiseEvents(caseData) {
+    const list = Array.isArray(caseData?.correspondence) ? caseData.correspondence : [];
+    return list.filter(e => e && str(e.promised).trim() && ISO.test(str(e.followUp))).map(e => ({
+      uid: `promise-${hash(`${e.id}|${e.followUp}`)}`,
+      date: e.followUp,
+      title: `Promised by today${e.with ? `: ${str(e.with)}` : ""}`,
+      description: [`${e.with ? str(e.with) : "They"} promised: ${str(e.promised)}`, e.date ? `On the ${str(e.method).toLowerCase() || "contact"} of ${e.date}${e.time ? ` at ${e.time}` : ""}.` : ""].filter(Boolean).join("\n"),
+      alarmDays: 0,
+    }));
+  }
+
   /**
    * The rest of the case's deadlines from deadline-rules.js. Discovery responses, clerk calendar dates and
    * filing limits already have their own events, so they are left out here and never listed twice.
@@ -145,6 +157,7 @@
     const responses = responseEvents(caseData, now);
     const clerk = clerkEvents(caseData);
     const limits = limitationEvents(caseData);
+    const promises = promiseEvents(caseData);
     const rules = ruleEvents(caseData, now);
     const title = caseTitle(caseData);
     const key = caseKey(caseData);
@@ -158,7 +171,7 @@
       "METHOD:PUBLISH",
       `X-WR-CALNAME:${escapeText(`OpenCase: ${title}`)}`,
     ];
-    for (const e of [...responses, ...clerk, ...limits, ...rules].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+    for (const e of [...responses, ...clerk, ...limits, ...rules, ...promises].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
       const description = [`Case: ${title}`, e.description, appUrl ? `Open the case in OpenCase: ${appUrl}` : ""].filter(Boolean).join("\n\n");
       lines.push(
         "BEGIN:VEVENT",
@@ -182,12 +195,12 @@
       );
     }
     lines.push("END:VCALENDAR");
-    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length + rules.length, responses: responses.length, clerk: clerk.length, limitations: limits.length, deadlines: rules.length };
+    return { ics: lines.map(fold).join("\r\n") + "\r\n", count: responses.length + clerk.length + limits.length + rules.length + promises.length, responses: responses.length, clerk: clerk.length, limitations: limits.length, deadlines: rules.length, promises: promises.length };
   }
 
   /** Every dated event, soonest first: our response deadlines and the clerk calendar (used by the email digest) */
   function events(caseData, { now = new Date() } = {}) {
-    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData), ...ruleEvents(caseData, now)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    return [...responseEvents(caseData, now), ...clerkEvents(caseData), ...limitationEvents(caseData), ...ruleEvents(caseData, now), ...promiseEvents(caseData)].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
   }
 
   return { escapeText, fold, caseKey, caseTitle, buildIcs, events };

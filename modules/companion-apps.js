@@ -82,6 +82,13 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Call notes (#1179): written right after a phone call; accepting it adds the call to Correspondence
+      id: "calls", name: "Call notes", icon: "☎", textMax: 8000,
+      blurb: "Right after a call: who called whom, when and for how long, what was said, and anything they promised with a date. It goes to Correspondence.",
+      kinds: ["call"], maxFiles: 2, meta: ["direction", "with", "phone", "on", "time", "minutes", "promised", "promisedBy"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Made per witness from their statement (People → Statement), not from the shelf; expires; perLink settings
       id: "witness", name: "Witness statement", icon: "✍", config: true, perLink: true, textMax: 60000,
       blurb: "A one-time link for a witness: they answer your questions in their own words, add photos or a voice recording, and can sign a declaration made from their answers.",
@@ -279,6 +286,12 @@
   function punchLine(item) {
     const m = (item && item.meta) || {};
     return `${CLOCK.PUNCHES[m.punch] || "Punch"} ${String(m.at || "").replace("T", " at ")}${m.job ? ` (${m.job})` : ""}`.slice(0, 600);
+  }
+  /** A Call notes item in one line, for the inbox */
+  function callLine(item) {
+    const m = (item && item.meta) || {};
+    const who = m.with || m.phone || "someone";
+    return `${m.on || "No day"}${m.time ? ` ${m.time}` : ""}: ${m.direction === "me" ? `I called ${who}` : `${who} called me`}${Number(m.minutes) > 0 ? `, about ${Number(m.minutes)} min` : ""}${m.promised ? `. Promised: ${m.promised}${m.promisedBy ? ` by ${m.promisedBy}` : ""}` : ""}`.slice(0, 600);
   }
   const EXCHANGE_OUTCOMES = { happened: "On time", late: "Late", missed: "No-show", changed: "Changed by agreement" };
   /** An Exchange log item in one line, for the inbox */
@@ -575,5 +588,5 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
+  return { APPS, OTHERS, LIMITS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance };
 });
