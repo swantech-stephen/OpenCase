@@ -15,6 +15,20 @@ window.draftHealthAppealDoc = function draftHealthAppealDoc(which = "appeal") {
   return { title };
 };
 
+/** Starts (or, after asking, replaces) the health appeal with a denied EOB line's claim, service and reason, then opens it */
+window.startHealthAppealFromDenial = async function startHealthAppealFromDenial(denial, { ask = true } = {}) {
+  const f = MedBillRead.appealFields(denial), old = HealthAppeal.read(caseData);
+  if (ask && old.item && old.item !== f.item) {
+    const ok = await confirmDialog({ title: "Replace the health appeal?", message: `The health appeal is about ${old.item}. Start it over for ${f.item}?`, confirmLabel: "Start over" });
+    if (!ok) return { cancelled: true };
+  }
+  const r = HealthAppeal.set(caseData, f);
+  if (r.error) return r;
+  saveCaseState();
+  if (ask) openHealthAppeal();
+  return r;
+};
+
 window.renderHealthAppeal = function renderHealthAppeal(wrap) {
   const H = HealthAppeal, e = esc, t = H.read(caseData), d = H.dates(caseData);
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-hap="${k}" value="${e(t[k])}"></label>`;
