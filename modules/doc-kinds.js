@@ -1,0 +1,74 @@
+// What kind of paper a document looks like (#1199), so the right reader can be offered: pay stubs, bank statements,
+// text screenshots, medical bills and EOBs, leases, insurance declarations. Each kind has a few strong words and
+// patterns; a document is that kind when enough of them are on its pages. Local and quick; it only suggests, and
+// never reads anything. A new reader adds one entry to KINDS.
+// Pure logic: shared with Node tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.DocKinds = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  const str = v => (v == null ? "" : String(v));
+
+  // [pattern, weight, the words shown as the reason]. A kind needs `min` in weight from at least two patterns.
+  const KINDS = [
+    { kind: "paystub", label: "a pay stub", area: "Hours and pay", open: "openPayStubs", read: "readPayStub", tool: "pay_stubs", min: 5,
+      signs: [[/\bgross\s+(pay|earnings|wages)\b/i, 2, "gross pay"], [/\bnet\s+pay\b/i, 2, "net pay"], [/\b(ytd|year[\s-]to[\s-]date)\b/i, 1, "year to date"],
+        [/\bpay\s+(period|date)\b|\bperiod\s+(ending|beginning)\b/i, 2, "pay period"], [/\b(fica|medicare|social\s+security|federal\s+(income\s+)?(tax|withholding)|fed\s+w\/?h)\b/i, 1, "withholding"],
+        [/\b(regular|overtime|o\/t)\s+(hours|pay|earnings)\b|\bhours\s+rate\b/i, 1, "hours and rate"], [/\bearnings\s+statement\b|\bpay\s*stub\b|\bdirect\s+deposit\s+advice\b/i, 2, "earnings statement"]] },
+    { kind: "bank", label: "a bank or card statement", area: "Payments", open: "openPayments", tool: "find_payments", min: 5,
+      signs: [[/\b(beginning|opening|previous)\s+balance\b/i, 2, "beginning balance"], [/\b(ending|closing|new)\s+balance\b/i, 2, "ending balance"],
+        [/\bstatement\s+(period|date|closing date)\b/i, 2, "statement period"], [/\bdeposits?\s+(and|&)\s+(other\s+)?(credits|additions)\b|\bwithdrawals?\s+(and|&)\s+(other\s+)?(debits|subtractions)\b/i, 2, "deposits and withdrawals"],
+        [/\bchecks?\s+(paid|cleared)\b|\bdebit\s+card\s+purchase\b|\bpayment\s+due\s+date\b|\bminimum\s+payment\b/i, 1, "checks or card activity"], [/\b(account|acct)\s*(number|no\.?|#)\b/i, 1, "account number"]] },
+    { kind: "eob", label: "a medical bill or EOB", area: "Medical bills", open: "openMedicalBills", tool: "read_medical_bills", min: 5,
+      signs: [[/\bexplanation\s+of\s+benefits\b|\bthis\s+is\s+not\s+a\s+bill\b/i, 3, "explanation of benefits"], [/\b(dates?\s+of\s+service|service\s+dates?)\b/i, 2, "date of service"],
+        [/\b(patient|member)\s+(responsibility|balance|owes)\b|\bamount\s+(you|patient)\s+(may\s+)?owes?\b/i, 2, "patient responsibility"], [/\b(allowed|billed|charged)\s+amount\b|\bamount\s+(billed|allowed)\b/i, 1, "billed and allowed"],
+        [/\bcpt\b|\bprocedure\s+code\b|\bicd-?10\b/i, 1, "procedure codes"], [/\b(guarantor|statement\s+date).{0,40}\b(patient|account)\b|\bplease\s+pay\s+this\s+amount\b/i, 1, "patient statement"]] },
+    { kind: "lease", label: "a lease", area: "My lease", open: "openLeaseTerms", read: "readLeaseTerms", tool: "lease_terms", min: 5, need: /\blease\b|\brental\s+agreement\b/i,
+      signs: [[/\b(residential\s+)?lease(\s+agreement)?\b|\brental\s+agreement\b/i, 2, "lease"], [/\blandlord\b/i, 1, "landlord"], [/\btenants?\b|\blessee\b/i, 1, "tenant"],
+        [/\bsecurity\s+deposit\b/i, 2, "security deposit"], [/\b(monthly\s+)?rent\s+(of|is|shall\s+be|in\s+the\s+amount)\b|\brent\s+is\s+due\b/i, 2, "rent"], [/\bterm\s+of\s+(this\s+)?(lease|agreement)\b|\bcommenc\w+\s+on\b/i, 1, "the term"]] },
+    { kind: "insurance", label: "an insurance declarations page", area: "Insurance policies", open: "openInsurancePolicies", tool: "insurance_policies", min: 5, need: /\bdeclarations?\b/i,
+      signs: [[/\bdeclarations?(\s+page)?\b/i, 2, "declarations"], [/\bpolicy\s+(number|no\.?|period)\b/i, 2, "policy number"], [/\bnamed\s+insured\b/i, 2, "named insured"],
+        [/\bcoverage\s+[a-f]\b|\b(bodily\s+injury|property\s+damage)\s+liability\b|\bcollision\b|\bcomprehensive\b/i, 1, "coverages"], [/\b(annual|total|policy)\s+premium\b/i, 1, "premium"], [/\bdeductible\b/i, 1, "deductible"]] },
+    { kind: "textshot", label: "a screenshot of text messages", area: "Text screenshots", open: "openTextShots", tool: "text_screenshots", min: 4,
+      signs: [[/\b(imessage|text\s+message|sms|mms)\b/i, 2, "text message"], [/\b(delivered|read\s+\d{1,2}:\d{2})\b/i, 2, "delivered or read"],
+        [/^\s*(today|yesterday|mon|tue|wed|thu|fri|sat|sun)\w*,?\s+\d{1,2}:\d{2}\s*(am|pm)?\s*$/im, 2, "message times"], [/\btype\s+a\s+message\b|\bmessage\s*\.\.\.?$/im, 1, "message box"]] }
+  ];
+
+  // A court filing (a complaint about a lease, a motion quoting a pay stub) is read by the case's own tools, not these
+  const CAPTION = [/\b(in\s+the\s+)?(superior|state|magistrate|district|circuit|county|municipal|probate|justice|small\s+claims)\s+court\b|\bcourt\s+of\b/i,
+    /\bplaintiffs?\b/i, /\bdefendants?\b/i, /\b(civil\s+action|case|cause|docket)\s+(no\.?|number|#)/i, /\bcomes?\s+now\b|\brespectfully\s+(submitted|requests?|moves?)\b/i];
+  const isFiling = t => CAPTION.filter(re => re.test(t.slice(0, 3000))).length >= 3;
+  const pageText = pg => str(pg && (pg.rawText || pg.textExtract || pg.extractedText || pg.text));
+  /** A document's text, first pages first, up to `max` characters */
+  const textOf = (doc, max = 12000) => ((doc && doc.pages) || []).slice(0, 6).map(pageText).join("\n").slice(0, max);
+
+  /** The kinds a text looks like, best first: [{ kind, label, area, score, why: [words], open, read, tool }] */
+  function guess(text) {
+    const t = str(text);
+    if (t.trim().length < 40 || isFiling(t)) return [];
+    const out = [];
+    for (const k of KINDS) {
+      const hits = k.signs.filter(([re]) => re.test(t));
+      const score = hits.reduce((a, [, w]) => a + w, 0);
+      if (hits.length >= 2 && score >= k.min && (!k.need || k.need.test(t))) out.push({ kind: k.kind, label: k.label, area: k.area, score, why: hits.map(h => h[2]), open: k.open, read: k.read || "", tool: k.tool });
+    }
+    return out.sort((a, b) => b.score - a.score);
+  }
+  /** The one kind a document most looks like, or null; a kind it was marked "not this" for is skipped */
+  function suggest(doc) {
+    if (!doc || doc.readerDone) return null;
+    const skip = new Set([].concat(doc.readerSkip || []));
+    return guess(textOf(doc)).find(g => !skip.has(g.kind)) || null;
+  }
+  /** Marks a document read with a kind's reader, or "not this" for that kind */
+  function mark(doc, kind, how) {
+    if (!doc || !KINDS.some(k => k.kind === kind)) return { error: "No such kind of paper." };
+    if (how === "skip") doc.readerSkip = [...new Set([].concat(doc.readerSkip || [], kind))];
+    else doc.readerDone = kind;
+    return { ok: true };
+  }
+  const byKind = kind => KINDS.find(k => k.kind === kind) || null;
+
+  return { KINDS, isFiling, guess, suggest, mark, byKind, textOf };
+});
