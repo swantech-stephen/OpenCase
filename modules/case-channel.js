@@ -524,6 +524,8 @@
     "Play": "Reproducir", "Pause": "Pausa", "Voice on": "Voz activada", "Voice off": "Voz desactivada", "Sound on": "Sonido activado",
     "Sound off": "Sonido desactivado", "Dim at night": "Atenuar de noche", "Bright all night": "Brillante toda la noche",
     "Full screen (F)": "Pantalla completa (F)", "Add to the case (A)": "Añadir al caso (A)", "Adding…": "Añadiendo…", "Added.": "Añadido.",
+    "Mark (M)": "Marcar (M)", "Marked ✓": "Marcada ✓", "Marked. It's in the Marked list of the Case channel window.": "Marcada. Está en la lista Marcadas de la ventana del canal.",
+    "Couldn't mark it.": "No se pudo marcar.",
     "In the case": "En el caso", "Nothing to play yet": "Todavía no hay nada que mostrar",
     "Add facts, exhibits or dates to the case and the channel fills itself.": "Añada hechos, pruebas o fechas al caso y el canal se llena solo.",
     "Source": "Fuente", "Record": "Grabar", "Record a loop": "Grabar una vuelta",
@@ -925,5 +927,23 @@
     return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
   }
 
-  return { BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
+  // Marks (#1287): a card noticed on the channel, kept to come back to. caseData.channelMarks = [{ id, at, from, seg,
+  // segTitle, heading, line, source, open }], newest first; the same card marked again moves to the top.
+  const MARK_LIMIT = 200;
+  function markOf(card, seg, { from = "window", now = new Date() } = {}) {
+    if (!card || !seg) return null;
+    const open = card.open && typeof card.open === "object" && typeof card.open.to === "string" ? { ...card.open } : null;
+    return { id: `m${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: now.toISOString(), from: from === "tv" ? "tv" : "window",
+      seg: clip(seg.id, 40), segTitle: clip(seg.title, 120), heading: clip(card.heading, 200), line: clip((card.lines || [])[0] || card.text || "", 300), source: clip(card.source, 200), open };
+  }
+  const sameMark = (a, b) => a && b && a.seg === b.seg && a.heading === b.heading && a.source === b.source && a.line === b.line;
+  /** The list with `mark` added at the top (a mark of the same card replaced), kept to MARK_LIMIT */
+  function addMark(list, mark) {
+    const rest = (Array.isArray(list) ? list : []).filter(m => m && !sameMark(m, mark));
+    return mark ? [mark, ...rest].slice(0, MARK_LIMIT) : rest.slice(0, MARK_LIMIT);
+  }
+  /** Whether this card is marked already */
+  const isMarked = (list, card, seg) => (Array.isArray(list) ? list : []).some(m => sameMark(m, markOf(card, seg)));
+
+  return { MARK_LIMIT, markOf, addMark, isMarked, BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
 });
