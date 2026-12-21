@@ -31,6 +31,7 @@
     { id: "journal", label: "Journal" },
     { id: "farm", label: "Farm log" },
     { id: "records", label: "Records" },
+    { id: "money", label: "Money this month" },
     { id: "loose", label: "Loose ends" }
   ];
   const CARD_SECONDS = 9;
@@ -502,6 +503,31 @@
           send: { to: "fact", key: `farm:${e.id}`, date: str(e.date), event: `Farm log: ${clip(event, 400)}`, done: (caseData.timeline || []).some(t => t && t.channelRef === `farm:${e.id}`) } };
       }) };
     },
+    // Money this month (#1293): adds up the payments list, this month so far and last month in all. It only adds up
+    // what's recorded; it doesn't judge it. A month with nothing in it is left out.
+    money(caseData, o) {
+      const pay = caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : [];
+      const thisMonth = isoDay(o.now).slice(0, 7);
+      const d = new Date(o.now.getFullYear(), o.now.getMonth() - 1, 15);
+      const lastMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const sums = month => {
+        const lines = pay.filter(l => l && Number.isFinite(l.amount) && l.amount > 0 && str(l.date).slice(0, 7) === month);
+        const by = k => lines.filter(l => (MONEY_KIND[l.kind] || "out") === k).reduce((n, l) => n + l.amount, 0);
+        return { lines, out: by("out"), in: by("in"), billed: by("billed") };
+      };
+      const now = sums(thisMonth), before = sums(lastMonth);
+      const big = m => [["Paid out", m.out], ["Money in", m.in], ["Billed", m.billed]].filter(([, v]) => v).map(([label, v]) => ({ label, value: dollars(v) }));
+      const cards = [];
+      if (now.lines.length) {
+        const ups = [["Paid out", "out"], ["Money in", "in"], ["Billed", "billed"]].filter(([, k]) => before.lines.length && now[k] > before[k])
+          .map(([label, k]) => `${label} is ${dollars(now[k] - before[k])} more than all of last month`);
+        cards.push({ heading: "This month so far", big: big(now), lines: [`${now.lines.length} line${now.lines.length === 1 ? "" : "s"} recorded, ${thisMonth}`, ...ups], source: "Payments", open: { to: "payments" } });
+        const top = now.lines.slice().sort((a, b) => b.amount - a.amount).slice(0, 3);
+        cards.push({ heading: "The biggest this month", lines: top.map(l => `${dollars(l.amount)}  ${clip(l.description || "(no description)", 90)}, ${l.date}`), source: top.map(l => l.cite).filter(Boolean).slice(0, 3).join("; ") || "Payments", open: { to: "payments" } });
+      }
+      if (before.lines.length) cards.push({ heading: "Last month in all", big: big(before), lines: [`${before.lines.length} line${before.lines.length === 1 ? "" : "s"} recorded, ${lastMonth}`], source: "Payments", open: { to: "payments" } });
+      return cards.length ? { title: "Money this month", cards } : null;
+    },
     records(caseData, o) {
       const cards = [];
       const R = need("Renewals", "renewals");
@@ -523,7 +549,8 @@
   // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
   // person's records (notes, facts, journal, titles of dates) are never changed.
   const ES = {
-    "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
+    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "This month so far": "Este mes hasta ahora", "The biggest this month": "Lo más grande este mes",
+    "Last month in all": "Todo el mes pasado", "Paid out": "Pagado", "Money in": "Dinero recibido", "Billed": "Facturado", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
     "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "Loose ends": "Cabos sueltos", "A fact with no source": "Un hecho sin fuente",
     "An exhibit no fact cites": "Una prueba que ningún hecho cita", "A note not in the case yet": "Una nota que aún no está en el caso",
@@ -564,7 +591,12 @@
     "Add to the case": "Añadir al caso", "Close": "Cerrar", "Getting the channel ready…": "Preparando el canal…", "Recording": "Grabando",
     "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Ask (Q)": "Preguntar (Q)", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso.", "Answer": "Respuesta", "Think of the answer…": "Piense en la respuesta…"
   };
+  /** Payments kinds (payments.js): paid out, money in, or billed (an invoice isn't money moved yet) */
+  const MONEY_KIND = { payment: "out", receipt: "out", deposit: "in", invoice: "billed" };
+  const dollars = cents => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const ES_LINES = [
+    [/^(\d+) lines? recorded, (\d{4}-\d{2})$/, m => `${m[1]} línea${m[1] === "1" ? "" : "s"} registrada${m[1] === "1" ? "" : "s"}, ${m[2]}`],
+    [/^(Paid out|Money in|Billed) is (\$[\d,.]+) more than all of last month$/, m => `${ES[m[1]]}: ${m[2]} más que todo el mes pasado`],
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
     [/^Now (.+)$/, m => `Ahora ${m[1]}`],
     [/^(\d+) suggestions? waiting for you to accept or dismiss$/, m => `${m[1]} sugerencia${m[1] === "1" ? "" : "s"} esperando que las acepte o descarte`],
@@ -767,7 +799,7 @@
   }
   /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
   const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
-    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" } };
+    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" } };
   function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
     const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];
@@ -805,7 +837,7 @@
       const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
         week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, overnight: "lo que encontró el turno de noche mientras no estaba", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
-        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar",
+        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo",
         loose: "registros que aún no están conectados",
         today: "lo que se añadió y cambió hoy", proof: `${n} demanda${s(n)}, elemento por elemento`, quiz: `${n} pregunta${s(n)} sacadas de sus propios registros`,
@@ -815,7 +847,7 @@
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
       week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, overnight: "what Night shift found while you were away", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
-      open: "what's still open", records: "papers and payments to keep an eye on",
+      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields",
       loose: "records that aren't tied in yet",
       today: "what was added and changed today", proof: `${n} claim${n === 1 ? "" : "s"}, element by element`, quiz: `${n} question${n === 1 ? "" : "s"} from your own records`,
