@@ -16,19 +16,20 @@ const validToken = t => /^[0-9a-f]{40}$/.test(String(t || ''));
 // What the TV page loads, served under its own link (it isn't signed in)
 const TV_FILES = { 'variables.css': 'styles/variables.css', 'channel.css': 'styles/channel.css', 'case-channel.js': 'modules/case-channel.js', 'channel-screen.js': 'modules/channel-screen.js' };
 
-/** The choices a link keeps, cleaned: { privacy, include, cardSeconds } */
+/** The choices a link keeps, cleaned: { privacy, include, cardSeconds, lang } */
 function cleanOptions(o) {
   const src = o && typeof o === 'object' ? o : {};
   const ids = new Set(CaseChannel.SEGMENTS.map(s => s.id));
   const include = Array.isArray(src.include) ? [...new Set(src.include.map(String).filter(id => ids.has(id)))] : null;
   const secs = Number(src.cardSeconds);
-  return { privacy: src.privacy !== false, include: include && include.length ? include : null, cardSeconds: Number.isFinite(secs) ? Math.min(60, Math.max(4, Math.round(secs))) : 9 };
+  return { privacy: src.privacy !== false, include: include && include.length ? include : null, cardSeconds: Number.isFinite(secs) ? Math.min(60, Math.max(4, Math.round(secs))) : 9,
+    lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en' };
 }
 
 /** The program a TV plays: the channel built from the saved case, with nothing on it that adds to the case */
 function tvProgram(caseData, options, now = new Date()) {
   const o = cleanOptions(options);
-  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds });
+  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang });
   for (const seg of prog.segments) for (const c of seg.cards) delete c.send;
   return { ...prog, tv: true };
 }

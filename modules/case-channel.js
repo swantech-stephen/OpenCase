@@ -278,11 +278,86 @@
     }
   };
 
+  // ---- The channel in Spanish (#1261) ----
+  // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
+  // person's records (notes, facts, journal, titles of dates) are never changed.
+  const ES = {
+    "Countdown": "Cuenta regresiva", "Coming up": "Próximamente", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
+    "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
+    "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
+    "Farm log": "Registro de la granja", "Records": "Registros", "Next court date": "Próxima fecha en el tribunal",
+    "Next date on the calendar": "Próxima fecha en el calendario", "Calendar": "Calendario", "This case": "Este caso",
+    "Journal entries": "Entradas del diario", "Payments": "Pagos", "Facts dated this week": "Hechos de esta semana", "Note": "Nota", "Fact": "Hecho",
+    "The week ahead": "La semana que viene", "Today": "Hoy", "Tomorrow": "Mañana", "Past due": "Vencido", "Undated": "Sin fecha",
+    "Exhibit": "Prueba", "Photo": "Foto", "Damages kept": "Daños anotados", "Facts in the timeline": "Hechos en la cronología",
+    "Admitted": "Admitidos", "Denied": "Negados", "Exhibits": "Pruebas", "Pages": "Páginas", "Payments kept": "Pagos anotados",
+    "A question for you": "Una pregunta para usted", "Still in dispute": "Todavía en disputa", "Renewal past due": "Renovación vencida",
+    "Renewal coming": "Renovación próxima", "Renewals": "Renovaciones", "Payment": "Pago", "On the channel": "En el canal"
+  };
+  const ES_UI = {
+    "On the channel": "En el canal", "Now": "Ahora", "Next": "Siguiente", "Up next": "A continuación", "Just in": "Recién llegado",
+    "Passed": "Ya pasó", "Today": "Hoy", "days": "días", "hours": "horas", "minutes": "minutos", "seconds": "segundos",
+    "day": "día", "hour": "hora", "minute": "minuto", "second": "segundo", "cards": "tarjetas", "minutes long": "minutos",
+    "Play": "Reproducir", "Pause": "Pausa", "Voice on": "Voz activada", "Voice off": "Voz desactivada", "Sound on": "Sonido activado",
+    "Sound off": "Sonido desactivado", "Dim at night": "Atenuar de noche", "Bright all night": "Brillante toda la noche",
+    "Full screen (F)": "Pantalla completa (F)", "Add to the case (A)": "Añadir al caso (A)", "Adding…": "Añadiendo…", "Added.": "Añadido.",
+    "In the case": "En el caso", "Nothing to play yet": "Todavía no hay nada que mostrar",
+    "Add facts, exhibits or dates to the case and the channel fills itself.": "Añada hechos, pruebas o fechas al caso y el canal se llena solo.",
+    "Source": "Fuente"
+  };
+  const ES_LINES = [
+    [/^Status: (.+)$/, m => `Estado: ${m[1]}`],
+    [/^(\d{4}-\d{2}-\d{2}) at (\d{1,2}:\d{2})$/, m => `${m[1]} a las ${m[2]}`],
+    [/^(\d+) dates? in the next seven days$/, m => `${m[1]} fecha${m[1] === "1" ? "" : "s"} en los próximos siete días`]
+  ];
+  const ES_HEADINGS = [
+    [/^In (\d+) days$/, m => `En ${m[1]} días`],
+    [/^Count (\d+): (.*)$/, m => `Demanda ${m[1]}: ${m[2]}`],
+    [/^(.*), page (\d+) of (\d+)$/, m => `${m[1]}, página ${m[2]} de ${m[3]}`],
+    [/^(Note|Journal|Farm log|Fact), (.*)$/, m => `${ES[m[1]]}, ${m[2]}`],
+    [/^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, m => `Del ${m[1]} al ${m[2]}`],
+    [/^(Testify|Journal|Farm log) (.+)$/, m => `${m[1] === "Testify" ? "Testify" : ES[m[1]]} ${m[2]}`]
+  ];
+  const ES_TICKER = [
+    [/^Next: (.*), (today|tomorrow|in (\d+) days) \((.*)\)$/, m => `Siguiente: ${m[1]}, ${m[2] === "today" ? "hoy" : m[2] === "tomorrow" ? "mañana" : `en ${m[3]} días`} (${m[4]})`],
+    [/^(\d+) facts? in the timeline(.*)$/, m => `${m[1]} hecho${m[1] === "1" ? "" : "s"} en la cronología${m[2].replace(/(\d+) admitted/, "$1 admitidos").replace(/(\d+) denied/, "$1 negados")}`],
+    [/^(\d+) exhibits?, (\d+) pages$/, m => `${m[1]} prueba${m[1] === "1" ? "" : "s"}, ${m[2]} páginas`],
+    [/^(\d+) claims? in the case$/, m => `${m[1]} demanda${m[1] === "1" ? "" : "s"} en el caso`],
+    [/^This week: (.*)$/, m => `Esta semana: ${m[1].split(", ").map(x => { const k = x.match(/^(\d+) (.*)$/); if (!k) return x; const en = Object.keys(ES).find(e => e.toLowerCase() === k[2]); return `${k[1]} ${en ? ES[en].toLowerCase() : k[2]}`; }).join(", ")}`],
+    [/^Damages kept: (.*)$/, m => `Daños anotados: ${m[1]}`],
+    [/^(\d+) questions? waiting for you$/, m => `${m[1]} pregunta${m[1] === "1" ? "" : "s"} esperando su respuesta`]
+  ];
+  const LANGS = ["en", "es"];
+  function byRules(text, rules) {
+    for (const [re, fn] of rules) { const m = str(text).match(re); if (m) return fn(m); }
+    return null;
+  }
+  /** One of the channel's own words in the language, or the text as it was (a record's own words stay as written) */
+  function word(text, lang, rules = []) {
+    if (lang !== "es" || !text) return text;
+    return ES[text] || byRules(text, rules) || text;
+  }
+  /** The screen's own words (buttons, labels) for a language: the table the window looks words up in */
+  function uiWords(lang) { return lang === "es" ? { ...ES_UI } : {}; }
+  function localizeSegment(seg, lang, now) {
+    if (lang !== "es") return;
+    seg.title = word(seg.title, lang);
+    if (seg.track) seg.track = seg.track.map(t => ({ ...t, label: word(t.label, lang) }));
+    seg.cards.forEach(c => {
+      c.heading = word(c.heading, lang, ES_HEADINGS);
+      c.source = word(c.source, lang, ES_HEADINGS);
+      c.lines = (c.lines || []).map(l => byRules(l, ES_LINES) || l);
+      if (c.big) c.big = c.big.map(b => ({ ...b, label: word(b.label, lang) }));
+      if (c.forecast) c.forecast = c.forecast.map(f => ({ ...f, label: f.label === "Today" ? "Hoy" : new Date(`${f.day}T12:00:00`).toLocaleDateString("es-ES", { weekday: "short" }) }));
+    });
+  }
+
   /** The narration for a card, read aloud: plain sentences from what's on the screen */
-  function say(seg, card, now = new Date()) {
+  function say(seg, card, now = new Date(), lang = "en") {
     if (card.countdown) {
       const p = countdownParts(card.countdown.to, now);
       const n = p ? p.days : 0;
+      if (lang === "es") return `${card.heading}: ${(card.lines || [])[0] || ""}. ${p && !p.past ? (n === 0 ? "Hoy." : `Falta${n === 1 ? "" : "n"} ${n} día${n === 1 ? "" : "s"}.`) : ""}`.trim();
       return `${card.heading}: ${(card.lines || [])[0] || ""}. ${p && !p.past ? (n === 0 ? "Today." : `${n} day${n === 1 ? "" : "s"} away.`) : ""}`.trim();
     }
     if (card.big) return `${seg.title}. ${card.big.map(b => `${b.label}: ${b.value}`).join(". ")}.`;
@@ -293,7 +368,8 @@
    * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
    * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
    */
-  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS } = {}) {
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en" } = {}) {
+    if (!LANGS.includes(lang)) lang = "en";
     const day = isoDay(now);
     const useSeed = str(seed) || day;
     const rand = rng(useSeed);
@@ -312,22 +388,30 @@
       }
       if (privacy) seg.cards.forEach(c => { if (c.forecast) c.forecast = c.forecast.map(f => ({ ...f, titles: f.titles.map(t => hide(t, swaps)) })); });
       if (privacy && seg.track) seg.track = seg.track.map(t => ({ ...t, label: hide(t.label, swaps) }));
-      seg.cards.forEach(c => { c.say = say(seg, c, now); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
-      seg.lead = leadFallback(seg);
+      const enTitle = seg.title;
+      localizeSegment(seg, lang, now);
+      seg.cards.forEach(c => { c.say = say(seg, c, now, lang); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
+      seg.lead = leadFallback(seg, lang, enTitle);
       segs.push(seg);
     }
     // the countdown and what's coming up open the hour; the rest in the day's order
     const lead = ["countdown", "coming"];
     const first = lead.map(id => segs.find(s => s.id === id)).filter(Boolean);
     const rest = shuffle(segs.filter(s => !lead.includes(s.id)), rand);
-    const title = privacy ? "This case" : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
-    const out = { seed: useSeed, made: now.toISOString(), title: clip(title, 120), privacy: !!privacy, segments: [...first, ...rest] };
-    out.ticker = ticker(caseData || {}, out, { now }).map(t => (privacy ? hide(t, swaps) : t));
+    const title = privacy ? word("This case", lang) : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
+    const out = { seed: useSeed, made: now.toISOString(), title: clip(title, 120), privacy: !!privacy, lang, segments: [...first, ...rest] };
+    if (lang !== "en") out.ui = uiWords(lang);
+    out.ticker = ticker(caseData || {}, out, { now, lang }).map(t => (privacy ? hide(t, swaps) : t));
     return out;
   }
 
   /** The crawl along the bottom: short lines from the case, each one true on its own */
-  function ticker(caseData, prog, { now = new Date() } = {}) {
+  function ticker(caseData, prog, { now = new Date(), lang = "en" } = {}) {
+    if (lang === "es") {
+      // "This week" reads the Spanish labels back, so read the crawl in English first and translate each line
+      const enProg = { ...prog, segments: (prog.segments || []).map(s => s.id !== "week" ? s : { ...s, cards: s.cards.map((c, i) => i || !c.big ? c : { ...c, big: c.big.map(b => ({ ...b, label: Object.keys(ES).find(k => ES[k] === b.label) || b.label })) }) }) };
+      return ticker(caseData, enProg, { now }).map(t => byRules(t, ES_TICKER) || t);
+    }
     const out = [];
     const today = isoDay(now);
     const next = eventsOf(caseData, now).find(e => e && str(e.date) >= today);
@@ -383,8 +467,17 @@
     }, []);
   }
 
-  function leadFallback(seg) {
+  function leadFallback(seg, lang = "en", enTitle = seg.title) {
     const n = seg.cards.length;
+    if (lang === "es") {
+      const s = k => (k === 1 ? "" : "s");
+      const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
+        week: "lo que se añadió en los últimos siete días", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
+        spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
+        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar",
+        notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo" }[seg.id] || "";
+      return `${seg.title}: ${what}.`;
+    }
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
       week: "what was added in the last seven days", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
@@ -420,7 +513,11 @@
     const out = [];
     const segs = (prog && prog.segments) || [];
     // the top of each loop: the lineup, like a channel guide
-    if (segs.length > 1) out.push({ segIndex: -1, cardIndex: -1, seg: { id: "guide", title: "On the channel", lead: "Coming up on the channel.", cards: [] }, card: null, guide: true, say: `On the channel: ${segs.map(s => s.title).join(", ")}.`, seconds: 7 });
+    if (segs.length > 1) {
+      const es = prog.lang === "es";
+      const on = es ? "En el canal" : "On the channel";
+      out.push({ segIndex: -1, cardIndex: -1, seg: { id: "guide", title: on, lead: es ? "Próximamente en el canal." : "Coming up on the channel.", cards: [] }, card: null, guide: true, say: `${on}: ${segs.map(s => s.title).join(", ")}.`, seconds: 7 });
+    }
     (prog && prog.segments || []).forEach((seg, si) => {
       out.push({ segIndex: si, cardIndex: -1, seg, card: null, say: seg.lead, seconds: 4 });
       seg.cards.forEach((card, ci) => out.push({ segIndex: si, cardIndex: ci, seg, card, say: card.say, seconds: card.seconds }));
@@ -428,5 +525,5 @@
     return out;
   }
 
-  return { SEGMENTS, CARD_SECONDS, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
+  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
 });
