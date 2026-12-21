@@ -414,3 +414,14 @@ test("Answers (#1234): open questions are cleaned for the phone, an answer reads
   assert.ok(C.cleanItem("answers", { kind: "checked", title: "x" }).error);
   assert.ok(C.cleanItem("answers", { kind: "answer", title: "x", files: [1] }).error, "Answers sends no files");
 });
+
+test("Scanner's quick scan (#1248): the edge finder is served, kept offline and loaded on its page only", () => {
+  const C = require("../modules/companion-apps");
+  assert.ok(C.scripts().includes("doc-edges.js"));
+  assert.ok(C.offlineFiles("scanner").includes("/companion/doc-edges.js"));
+  assert.ok(!C.offlineFiles("receipts").includes("/companion/doc-edges.js"));
+  assert.strictEqual(C.page("{{EXTRA}}|{{APP}}", "scanner"), '<script src="/companion/doc-edges.js"></script>|scanner');
+  assert.strictEqual(C.page("{{EXTRA}}|{{APP}}", "receipts"), "|receipts");
+  assert.ok(C.SCAN_KINDS.some(k => k[0] === "receipt") && C.SCAN_KINDS.some(k => k[0] === "mail"));
+  assert.ok(C.APPS.find(a => a.id === "scanner").meta.includes("quick"));
+});

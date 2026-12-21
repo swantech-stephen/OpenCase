@@ -72,7 +72,7 @@ test("tax forms, credit reports, property tax notices and repair estimates are t
 
 test("the Scanner's \"What is it?\" goes with the pages", () => {
   const A = require("../modules/companion-apps");
-  assert.ok(A.SCAN_KINDS.every(([k]) => K.byKind(k) || ["letter", "other"].includes(k)));
+  assert.ok(A.SCAN_KINDS.every(([k]) => K.byKind(k) || ["letter", "other", "receipt", "mail"].includes(k)));
   const r = A.cleanItem("scanner", { kind: "scan", title: "Pay stub", files: [1], meta: { pages: 1, readAs: "paystub", other: "x" } });
   assert.deepStrictEqual(r.item.meta, { pages: 1, readAs: "paystub" });
 });
