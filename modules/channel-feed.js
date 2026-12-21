@@ -85,6 +85,25 @@ function cleanOptions(o) {
     lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en' };
 }
 
+/** All my matters (#1273): the same choices, and the cases left out (their ids) */
+function cleanMatterOptions(o) {
+  const src = o && typeof o === 'object' ? o : {};
+  const skip = Array.isArray(src.skip) ? [...new Set(src.skip.map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500) : [];
+  return { ...cleanOptions(src), skip };
+}
+
+/**
+ * All my matters on one TV: each case the person owns, not archived and not left out, built as its own TV program and
+ * joined (CaseChannel.combine). cases: [{ id, name, archived, caseData }]
+ */
+function mattersProgram(cases, options, now = new Date(), dayStart = () => null) {
+  const o = cleanMatterOptions(options);
+  const skip = new Set(o.skip);
+  const list = (cases || []).filter(c => c && !c.archived && !skip.has(Number(c.id)) && c.caseData)
+    .map(c => ({ name: c.name, program: tvProgram(c.caseData, o, now, dayStart(c)) }));
+  return { ...CaseChannel.combine(list, { privacy: o.privacy, lang: o.lang, now }), tv: true };
+}
+
 /**
  * Today in the case on a TV (#1271): the case as it was the first time a TV link asked for it today, kept in memory
  * per link (a restart starts the day over; the recap then shows records dated today).
@@ -125,6 +144,8 @@ function mount(app, d) {
     return { on: true, url: `${b.base}/tv/${row.token}`, options, createdAt: row.created_at, lastUsed: row.last_used || null,
       remoteUrl: `${b.base}/tv/${row.token}/remote`, reachable: b.reachable !== false, loopbackOnly: !!b.loopbackOnly, noNetwork: !!b.noNetwork };
   };
+  const hasMatters = typeof d.ownCases === 'function';
+  if (hasMatters) d.db.run(`CREATE TABLE IF NOT EXISTS channel_matters (user_id INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, options TEXT, created_at TEXT, last_used TEXT)`);
   const mine = req => dbGet(`SELECT * FROM channel_feeds WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]);
 
   app.get('/api/channel/tv', requireAuth, caseTarget, async (req, res) => {
@@ -154,11 +175,50 @@ function mount(app, d) {
     catch { res.status(500).json({ error: "Couldn't turn the TV link off" }); }
   });
 
+  // All my matters (#1273): one link per person that rotates every case they own
+  if (hasMatters) {
+    const myMatters = req => dbGet(`SELECT * FROM channel_matters WHERE user_id = ?`, [req.user.id]);
+    const describeMatters = async (req, row) => {
+      const cases = (await d.ownCases(req.user.id)).map(c => ({ id: c.id, name: c.name, archived: !!c.archived }));
+      if (!row) return { on: false, cases };
+      const b = d.feedBase(req);
+      let options = {};
+      try { options = cleanMatterOptions(JSON.parse(row.options || '{}')); } catch { options = cleanMatterOptions({}); }
+      return { on: true, url: `${b.base}/tv/${row.token}`, remoteUrl: `${b.base}/tv/${row.token}/remote`, options, cases, createdAt: row.created_at,
+        lastUsed: row.last_used || null, reachable: b.reachable !== false };
+    };
+    app.get('/api/channel/matters', requireAuth, async (req, res) => {
+      try { res.json(await describeMatters(req, await myMatters(req))); } catch { res.status(500).json({ error: "Couldn't read the TV link" }); }
+    });
+    app.post('/api/channel/matters', requireAuth, json, async (req, res) => {
+      try {
+        const token = crypto.randomBytes(20).toString('hex');
+        await dbRun(`DELETE FROM channel_matters WHERE user_id = ?`, [req.user.id]);
+        await dbRun(`INSERT INTO channel_matters (user_id, token, options, created_at) VALUES (?, ?, ?, ?)`, [req.user.id, token, JSON.stringify(cleanMatterOptions(req.body && req.body.options)), new Date().toISOString()]);
+        res.json(await describeMatters(req, await myMatters(req)));
+      } catch { res.status(500).json({ error: "Couldn't make the TV link" }); }
+    });
+    app.put('/api/channel/matters', requireAuth, json, async (req, res) => {
+      try {
+        const row = await myMatters(req);
+        if (!row) return res.status(404).json({ error: 'There is no TV link to change.' });
+        await dbRun(`UPDATE channel_matters SET options = ? WHERE token = ?`, [JSON.stringify(cleanMatterOptions(req.body && req.body.options)), row.token]);
+        res.json(await describeMatters(req, await myMatters(req)));
+      } catch { res.status(500).json({ error: "Couldn't change the TV link" }); }
+    });
+    app.delete('/api/channel/matters', requireAuth, async (req, res) => {
+      try { await dbRun(`DELETE FROM channel_matters WHERE user_id = ?`, [req.user.id]); res.json({ on: false, cases: (await d.ownCases(req.user.id)).map(c => ({ id: c.id, name: c.name, archived: !!c.archived })) }); }
+      catch { res.status(500).json({ error: "Couldn't turn the TV link off" }); }
+    });
+  }
+
   const live = async token => {
     if (!validToken(token)) return null;
     const row = await dbGet(`SELECT * FROM channel_feeds WHERE token = ?`, [token]);
-    if (!row || !(await d.canRead(row.user_id, row.case_key))) return null;
-    return row;
+    if (row) return (await d.canRead(row.user_id, row.case_key)) ? row : null;
+    if (!hasMatters) return null;
+    const all = await dbGet(`SELECT * FROM channel_matters WHERE token = ?`, [token]);
+    return all ? { ...all, all: true } : null;
   };
   const gone = res => res.status(404).type('text').send('This TV link was turned off. Make a new one in SuperSuit (Case channel).');
 
@@ -227,6 +287,18 @@ function mount(app, d) {
       if (!row) return res.status(404).json({ error: 'This TV link was turned off.' });
       let options = {};
       try { options = JSON.parse(row.options || '{}'); } catch { options = {}; }
+      if (row.all) {
+        dbRun(`UPDATE channel_matters SET last_used = ? WHERE token = ?`, [new Date().toISOString(), token]).catch(() => {});
+        const cases = [];
+        for (const c of await d.ownCases(row.user_id)) {
+          if (c.archived) continue;
+          let caseData = null;
+          try { caseData = await d.loadCase(c.id); } catch { caseData = null; }
+          if (caseData) cases.push({ id: c.id, name: c.name, archived: false, caseData });
+        }
+        const now = new Date();
+        return res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json(mattersProgram(cases, options, now, c => dayStartFor(`${token}:${c.id}`, c.caseData, now)));
+      }
       const caseData = await d.loadCase(row.case_key);
       dbRun(`UPDATE channel_feeds SET last_used = ? WHERE token = ?`, [new Date().toISOString(), token]).catch(() => {});
       res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json(tvProgram(caseData, options, new Date(), dayStartFor(token, caseData)));
@@ -234,4 +306,4 @@ function mount(app, d) {
   });
 }
 
-module.exports = { mount, cleanOptions, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage };
+module.exports = { mount, cleanOptions, cleanMatterOptions, mattersProgram, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage };

@@ -712,10 +712,40 @@
   }
 
   /** "Case channel 2026-12-21.webm" (private: "Case channel (private) …") */
+  /**
+   * All my matters (#1273): one channel that rotates every case. matters: [{ name, program }] (each program built with
+   * program()). Each matter opens with its own title card (its next date and what it holds), then its segments, whose
+   * titles say which matter they're from. In private room a matter is "Matter 1", not its name. The crawl gives each
+   * matter's next date.
+   */
+  function combine(matters, { privacy = true, lang = "en", now = new Date() } = {}) {
+    if (!LANGS.includes(lang)) lang = "en";
+    const es = lang === "es";
+    const list = (matters || []).filter(m => m && m.program && (m.program.segments || []).length);
+    const segments = [], tick = [];
+    list.forEach((m, i) => {
+      const name = privacy ? `${es ? "Asunto" : "Matter"} ${i + 1}` : clip(str(m.name) || `${es ? "Asunto" : "Matter"} ${i + 1}`, 80);
+      const p = m.program;
+      const next = (p.ticker || []).find(t => /^(Next|Próximo|Siguiente)\b/i.test(t));
+      const rest = (p.ticker || []).filter(t => t !== next).slice(0, 3);
+      const lines = [next || (es ? "Sin fechas próximas" : "No dates coming up"), ...rest].map(l => clip(l, 160));
+      const heading = `${name}${list.length > 1 ? ` (${i + 1} ${es ? "de" : "of"} ${list.length})` : ""}`;
+      const card = { heading, lines, source: es ? "Este asunto" : "This matter", open: null };
+      card.say = `${heading}. ${lines.join(". ")}.`;
+      card.seconds = Math.max(6, Math.min(20, Math.round(6 + card.say.length / 40)));
+      segments.push({ id: "matter", key: `m${i}:matter`, matter: name, title: name, lead: clip(lines[0], 160), cards: [card] });
+      for (const seg of p.segments) segments.push({ ...seg, key: `m${i}:${seg.id}`, matter: name, title: `${name}: ${seg.title}`, lead: `${name}. ${seg.lead || ""}`.trim() });
+      tick.push(`${name}: ${(next || (es ? "sin fechas próximas" : "no dates coming up")).replace(/^(Next|Próximo|Siguiente):?\s*/i, "")}`);
+    });
+    const out = { seed: isoDay(now), made: now.toISOString(), title: es ? "Todos mis asuntos" : "All my matters", privacy: !!privacy, lang, all: true, matters: list.length, segments, ticker: tick };
+    if (lang !== "en") out.ui = uiWords(lang);
+    return out;
+  }
+
   function recordName(prog, { now = new Date(), privacy = false } = {}) {
     const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
   }
 
-  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys };
+  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
 });

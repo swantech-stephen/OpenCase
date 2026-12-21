@@ -161,7 +161,7 @@
   requestAnimationFrame(tick);
 
   function load(p) {
-    const keepSeg = list[at] ? list[at].seg.id : null, keepCard = list[at] ? list[at].cardIndex : -1;
+    const keepSeg = list[at] ? (list[at].seg.key || list[at].seg.id) : null, keepCard = list[at] ? list[at].cardIndex : -1;
     const onScreen = list[at] && list[at].card ? list[at] : null;
     // what's new since the last program breaks in right after the card on screen (not on the first program)
     const fresh = seen ? CaseChannel.justIn(p, seen) : [];
@@ -173,8 +173,8 @@
     setTicker(p.ticker || []);
     if (!list.length) { $("chStage").innerHTML = `<div class="ch-wait"><h1>${t("Nothing to play yet")}</h1><p>${t("Add facts, exhibits or dates to the case and the channel fills itself.")}</p></div>`; return; }
     // a new program while playing: stay on the same card if it's still there, else the start of its segment
-    let same = keepSeg ? list.findIndex(x => x.seg.id === keepSeg && x.cardIndex === keepCard) : -1;
-    if (same < 0 && keepSeg) same = list.findIndex(x => x.seg.id === keepSeg && !x.card);
+    let same = keepSeg ? list.findIndex(x => (x.seg.key || x.seg.id) === keepSeg && x.cardIndex === keepCard) : -1;
+    if (same < 0 && keepSeg) same = list.findIndex(x => (x.seg.key || x.seg.id) === keepSeg && !x.card);
     at = same >= 0 ? same : 0;
     // the card on screen left the new program (a phone item just added to the case leaves the inbox): it finishes
     // playing where it is, then goes, rather than jumping away mid-card
