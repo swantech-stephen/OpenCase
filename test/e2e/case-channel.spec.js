@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "loose"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "streak", "loose"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -601,7 +601,7 @@ test("Case channel: a date 5 days away stays in the corner over other cards; it 
 test("Case channel: Money this month adds up the payments list and opens Payments (#1293)", async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {
-    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["money"], privacy: false, leads: false, cardSeconds: 30 }));
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["money"], known: CaseChannel.SEGMENTS.map(s => s.id), privacy: false, leads: false, cardSeconds: 30 }));
     caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
     const d = new Date(), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     caseData.payments = { lines: [{ id: "p1", date: `${m}-01`, description: "Feed bill", amount: 125000, kind: "payment" }, { id: "p2", date: `${m}-01`, description: "Hog sale", amount: 300000, kind: "deposit" }] };
@@ -620,5 +620,26 @@ test("Case channel: Money this month adds up the payments list and opens Payment
   await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card h2")).toHaveText("The biggest this month");
   await expect(win.locator(".ch-card")).toContainText("Hog sale");
+  await win.close();
+});
+
+test("Case channel: Keeping records shows the days in a row with a record (#1294)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["streak"], known: CaseChannel.SEGMENTS.map(s => s.id), privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    caseData.journal = [0, 1, 2].map(n => ({ id: `j${n}`, at: day(n), text: `Checked the fence ${n}` }));
+    saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  for (let i = 0; i < 6 && !(await win.locator(".ch-card h2").count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("Days in a row with a record");
+  await expect(win.locator(".ch-big div").first()).toContainText("3");
+  if (process.env.STREAK_SHOT) await win.waitForTimeout(1500), await win.screenshot({ path: process.env.STREAK_SHOT });
   await win.close();
 });

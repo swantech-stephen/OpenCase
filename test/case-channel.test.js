@@ -599,3 +599,27 @@ test("Money this month (#1293): adds up this month so far and all of last month;
   // January compares with December of the year before
   assert.strictEqual(C.program({ payments: { lines: [{ id: "x", date: "2026-12-05", description: "Feed", amount: 100, kind: "payment" }] } }, { now: new Date(2027, 0, 4), include: ["money"] }).segments[0].cards[0].heading, "Last month in all");
 });
+
+test("Keeping records (#1294): a streak across a month boundary, stopped by a missed day; today without a record doesn't break it", () => {
+  const now = new Date(2026, 11, 2, 9, 0, 0); // Dec 2
+  const cd = {
+    journal: [{ id: "j1", at: "2026-11-29", text: "a" }, { id: "j2", at: "2026-11-30", text: "b" }, { id: "j3", at: "2026-11-20", text: "c" }],
+    testify: [{ id: "n1", at: "2026-12-01T21:00:00", text: "note" }, { id: "n2", at: "2026-11-27", text: "note" }],
+    farm: { fieldLog: [{ id: "f1", date: "2026-11-28", what: "Fed" }, { id: "f2", date: "2026-11-27", what: "Fed" }] }
+  };
+  // Nov 27, 28, 29, 30, Dec 1 in a row; nothing yet on Dec 2
+  const k = C.streakOf(cd, now);
+  assert.strictEqual(k.current, 5);
+  assert.strictEqual(k.longest, 5);
+  assert.strictEqual(k.week, 6, "Nov 26 to Dec 2: 6 records");
+  assert.strictEqual(k.weekBefore, 1);
+  // once Dec 2 is over with nothing, Dec 3 starts at 0
+  assert.strictEqual(C.streakOf(cd, new Date(2026, 11, 3, 9)).current, 0);
+  assert.strictEqual(C.streakOf({}, now), null);
+  const seg = C.program(cd, { now, include: ["streak"] }).segments[0];
+  assert.deepStrictEqual(seg.cards[0].big.map(b => b.value), ["5", "5", "6"]);
+  assert.strictEqual(seg.cards[0].lines[0], "6 records in the last 7 days, 1 the 7 days before");
+  const later = C.program(cd, { now: new Date(2026, 11, 9, 9), include: ["streak"] }).segments[0];
+  assert.ok(later.cards[0].lines.includes("Last record: 2026-12-01"));
+  assert.strictEqual(C.program(cd, { now, include: ["streak"], lang: "es" }).segments[0].cards[0].lines[0], "6 registros en los últimos 7 días, 1 en los 7 días anteriores");
+});

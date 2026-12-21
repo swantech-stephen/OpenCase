@@ -32,6 +32,7 @@
     { id: "farm", label: "Farm log" },
     { id: "records", label: "Records" },
     { id: "money", label: "Money this month" },
+    { id: "streak", label: "Keeping records" },
     { id: "loose", label: "Loose ends" }
   ];
   const CARD_SECONDS = 9;
@@ -528,6 +529,16 @@
       if (before.lines.length) cards.push({ heading: "Last month in all", big: big(before), lines: [`${before.lines.length} line${before.lines.length === 1 ? "" : "s"} recorded, ${lastMonth}`], source: "Payments", open: { to: "payments" } });
       return cards.length ? { title: "Money this month", cards } : null;
     },
+    // Keeping records (#1294): how steadily the everyday records are kept. Counts records only.
+    streak(caseData, o) {
+      const k = streakOf(caseData, o.now);
+      if (!k) return null;
+      const lines = [`${k.week} record${k.week === 1 ? "" : "s"} in the last 7 days, ${k.weekBefore} the 7 days before`];
+      if (!k.current && k.last) lines.push(`Last record: ${k.last}`);
+      return { title: "Keeping records", cards: [{ heading: k.current >= 2 ? "Days in a row with a record" : "Keeping records", lines,
+        big: [{ label: "Days in a row", value: String(k.current) }, { label: "Longest run", value: String(k.longest) }, { label: "This week", value: String(k.week) }],
+        source: "Journal, Testify and the farm log" }] };
+    },
     records(caseData, o) {
       const cards = [];
       const R = need("Renewals", "renewals");
@@ -549,7 +560,8 @@
   // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
   // person's records (notes, facts, journal, titles of dates) are never changed.
   const ES = {
-    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "This month so far": "Este mes hasta ahora", "The biggest this month": "Lo más grande este mes",
+    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "Keeping records": "Llevar los registros", "Days in a row with a record": "Días seguidos con un registro",
+    "Days in a row": "Días seguidos", "Longest run": "La racha más larga", "Journal, Testify and the farm log": "Diario, Testify y el registro de la granja", "This month so far": "Este mes hasta ahora", "The biggest this month": "Lo más grande este mes",
     "Last month in all": "Todo el mes pasado", "Paid out": "Pagado", "Money in": "Dinero recibido", "Billed": "Facturado", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
     "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "Loose ends": "Cabos sueltos", "A fact with no source": "Un hecho sin fuente",
@@ -591,10 +603,37 @@
     "Add to the case": "Añadir al caso", "Close": "Cerrar", "Getting the channel ready…": "Preparando el canal…", "Recording": "Grabando",
     "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Ask (Q)": "Preguntar (Q)", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso.", "Answer": "Respuesta", "Think of the answer…": "Piense en la respuesta…"
   };
+  /**
+   * Keeping records (#1294): days with a journal entry, Testify note or farm log line. current: days in a row up to
+   * today (today without a record yet doesn't break it until the day is over); longest; records in the last 7 days
+   * and the 7 before. null with no records at all.
+   */
+  function streakOf(caseData, now = new Date()) {
+    const local = v => { const x = str(v).trim(); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : dayOf(x); };
+    const all = [];
+    (Array.isArray(caseData.journal) ? caseData.journal : []).forEach(e => { if (e && str(e.text).trim()) all.push(local(e.at)); });
+    (Array.isArray(caseData.testify) ? caseData.testify : []).forEach(n => { if (n && str(n.text).trim()) all.push(local(n.at || n.createdAt)); });
+    const f = caseData.farm && Array.isArray(caseData.farm.fieldLog) ? caseData.farm.fieldLog : [];
+    f.forEach(e => { if (e) all.push(local(e.date)); });
+    const today = isoDay(now);
+    const days = all.filter(d => d && d <= today);
+    if (!days.length) return null;
+    const set = new Set(days);
+    const shift = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return isoDay(x); };
+    let current = 0;
+    for (let d = set.has(today) ? today : shift(today, -1); set.has(d); d = shift(d, -1)) current++;
+    const sorted = [...set].sort();
+    let longest = 0, run = 0;
+    sorted.forEach((d, i) => { run = i && shift(sorted[i - 1], 1) === d ? run + 1 : 1; longest = Math.max(longest, run); });
+    const from = shift(today, -6), before = shift(today, -13);
+    return { current, longest, week: days.filter(d => d >= from).length, weekBefore: days.filter(d => d >= before && d < from).length, last: sorted[sorted.length - 1] };
+  }
   /** Payments kinds (payments.js): paid out, money in, or billed (an invoice isn't money moved yet) */
   const MONEY_KIND = { payment: "out", receipt: "out", deposit: "in", invoice: "billed" };
   const dollars = cents => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const ES_LINES = [
+    [/^(\d+) records? in the last 7 days, (\d+) the 7 days before$/, m => `${m[1]} registro${m[1] === "1" ? "" : "s"} en los últimos 7 días, ${m[2]} en los 7 días anteriores`],
+    [/^Last record: (.+)$/, m => `Último registro: ${m[1]}`],
     [/^(\d+) lines? recorded, (\d{4}-\d{2})$/, m => `${m[1]} línea${m[1] === "1" ? "" : "s"} registrada${m[1] === "1" ? "" : "s"}, ${m[2]}`],
     [/^(Paid out|Money in|Billed) is (\$[\d,.]+) more than all of last month$/, m => `${ES[m[1]]}: ${m[2]} más que todo el mes pasado`],
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
@@ -799,7 +838,7 @@
   }
   /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
   const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
-    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" } };
+    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" }, streak: { to: "journal" } };
   function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
     const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];
@@ -837,7 +876,7 @@
       const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
         week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, overnight: "lo que encontró el turno de noche mientras no estaba", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
-        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes",
+        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes", streak: "cuántos días seguidos lleva registros",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo",
         loose: "registros que aún no están conectados",
         today: "lo que se añadió y cambió hoy", proof: `${n} demanda${s(n)}, elemento por elemento`, quiz: `${n} pregunta${s(n)} sacadas de sus propios registros`,
@@ -847,7 +886,7 @@
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
       week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, overnight: "what Night shift found while you were away", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
-      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month",
+      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month", streak: "how many days in a row the records have been kept",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields",
       loose: "records that aren't tied in yet",
       today: "what was added and changed today", proof: `${n} claim${n === 1 ? "" : "s"}, element by element`, quiz: `${n} question${n === 1 ? "" : "s"} from your own records`,
@@ -1008,5 +1047,5 @@
   /** Whether this card is marked already */
   const isMarked = (list, card, seg) => (Array.isArray(list) ? list : []).some(m => sameMark(m, markOf(card, seg)));
 
-  return { CORNER_DAYS, cornerOf, cornerText, MARK_LIMIT, markOf, addMark, isMarked, BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
+  return { streakOf, CORNER_DAYS, cornerOf, cornerText, MARK_LIMIT, markOf, addMark, isMarked, BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
 });
