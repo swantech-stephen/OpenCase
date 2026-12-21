@@ -2044,6 +2044,15 @@ require('./modules/calendar-feed').mount(app, {
   feedBase: req => ({ ...PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp }), public: !!process.env.PUBLIC_URL })
 });
 
+// The case channel on a TV (#1253): a secret link that plays the saved case, no sign-in on the TV
+require('./modules/channel-feed').mount(app, {
+  db, requireAuth, caseTarget, json: smallJson, root: __dirname,
+  dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a),
+  loadCase: key => loadCaseFor(key),
+  canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
+  feedBase: req => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp })
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {

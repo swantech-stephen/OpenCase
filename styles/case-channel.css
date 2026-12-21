@@ -11,3 +11,10 @@
 .case-channel .cc-preview p { margin: 0 0 4px; }
 .case-channel .cc-preview ol { margin: 0; padding-left: 1.4em; }
 .case-channel .cc-preview span { color: var(--text-muted); }
+/* On a TV (#1253) */
+.case-channel .cc-tv { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 8px; }
+.case-channel .cc-tv h3 { margin: 0; font-size: 1rem; }
+.case-channel .cc-tv p { margin: 0; }
+.case-channel .ctv-qr { width: 160px; }
+.case-channel .ctv-url { word-break: break-all; }
+.case-channel .ctv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
