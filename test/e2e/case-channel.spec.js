@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "countdown", "week", "overnight", "phone"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -384,5 +384,38 @@ test("Case channel: Ask puts a question about the card in the chat, without send
   await page.evaluate(() => { window.aiAvailable = false; });
   await win.locator("#chAsk").click();
   await expect(win.locator(".ch-toast")).toHaveText("Turn on AI in AI settings to ask about a card.");
+  await win.close();
+});
+
+test("Case channel: Today in the case opens the channel in the evening, not the morning (#1271)", async ({ page }) => {
+  await openApp(page);
+  const lineup = await page.evaluate(async () => {
+    localStorage.removeItem("case-channel-prefs");
+    Object.keys(localStorage).filter(k => k.startsWith("channel-day:")).forEach(k => localStorage.removeItem(k));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll();
+    const morning = new Date(2026, 3, 20, 8, 30), evening = new Date(2026, 3, 20, 19, 30);
+    caseChannelMarkDay(morning);
+    caseData.timeline.push({ date: "2026-04-20", event: "The wolf came back with a ladder.", status: "Pending" });
+    const ids = async now => (await caseChannelProgram({ now })).segments.map(s => s.id);
+    return { morning: await ids(morning), evening: await ids(evening), prog: await caseChannelProgram({ now: evening }) };
+  });
+  expect(lineup.morning).not.toContain("today");
+  expect(lineup.evening[0]).toBe("today");
+  const today = lineup.prog.segments[0];
+  expect(today.cards.map(c => c.heading)).toEqual(["Today in the case", "New fact: 2026-04-20"]);
+  // in the window, right after the guide
+  await page.clock.setFixedTime(new Date(2026, 3, 20, 19, 30));
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator(".ch-guide li").first()).toContainText("Today in the case");
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-title-card h1")).toHaveText("Today in the case");
+  await win.keyboard.press("ArrowRight");
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("New fact: 2026-04-20");
+  await expect(win.locator(".ch-card")).toContainText("ladder");
+  if (process.env.TODAY_SHOT) await win.waitForTimeout(800), await win.screenshot({ path: process.env.TODAY_SHOT });
   await win.close();
 });

@@ -341,3 +341,37 @@ test("Ask about this card (#1274): a question that names the record", () => {
   assert.equal(C.askQuestion(null), "");
   assert.match(C.askQuestion({ heading: "Payment", lines: ["Feed, $40"], source: "Receipt 3" }, "records"), /^This record \(Payment, Receipt 3\): "Feed, \$40"\. Does it bear/);
 });
+
+test("Today in the case (#1271): in the evening, what changed since the case was first opened today", () => {
+  const morning = JSON.parse(JSON.stringify(D.DEMO_CASES.pigs.data));
+  const evening = new Date(2026, 3, 20, 19, 0);
+  const dayStart = C.dayKeys(morning, new Date(2026, 3, 20, 8, 0));
+  const cd = JSON.parse(JSON.stringify(morning));
+  cd.timeline.push({ date: "2026-04-20", event: "The wolf came back with a ladder.", status: "Pending" });
+  cd.timeline[0].status = "Denied";
+  cd.counts.push({ title: "Count for the ladder", description: "Trespass again." });
+  const p = C.program(cd, { now: evening, dayStart });
+  assert.equal(p.segments[0].id, "today");
+  const today = p.segments[0];
+  assert.equal(today.cards[0].heading, "Today in the case");
+  const heads = today.cards.slice(1).map(c => c.heading);
+  assert.ok(heads.includes("New fact: 2026-04-20"));
+  assert.ok(heads.some(h => h === "Fact changed: Now Denied"));
+  assert.ok(heads.includes("New claim: Count for the ladder"));
+  assert.equal(heads.length, 3, "older records stay out");
+  const newFact = today.cards.find(c => c.heading === "New fact: 2026-04-20");
+  assert.deepEqual(newFact.open, { to: "fact", index: cd.timeline.length - 1 });
+  // the morning has no recap, and nothing changed means none either
+  assert.ok(!C.program(cd, { now: new Date(2026, 3, 20, 9, 0), dayStart }).segments.some(s => s.id === "today"));
+  assert.ok(!C.program(morning, { now: evening, dayStart }).segments.some(s => s.id === "today"));
+  // with no record of the morning, only records dated today
+  const noted = JSON.parse(JSON.stringify(morning));
+  noted.testify = [{ id: "N9", text: "Fence down again #fence", createdAt: new Date(2026, 3, 20, 15, 0).toISOString() }, { id: "N1", text: "old", createdAt: "2026-01-02T10:00:00Z" }];
+  const t2 = C.program(noted, { now: evening, include: ["today"] }).segments[0];
+  assert.deepEqual(t2.cards.slice(1).map(c => c.heading), ["New note: Testify N9"]);
+  assert.equal(t2.cards[1].lines[0], "Fence down again");
+  // Spanish
+  const es = C.program(cd, { now: evening, dayStart, lang: "es", include: ["today"] }).segments[0];
+  assert.equal(es.title, "Hoy en el caso");
+  assert.ok(es.cards.some(c => c.heading === "Hecho nuevo: 2026-04-20"));
+});

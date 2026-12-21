@@ -11,6 +11,8 @@ setupDropZone(null, discoveryInput, 'discovery');
 
 // Anything that reads or writes the case at startup waits for this (a plugin's saved data, for one)
 document.addEventListener("DOMContentLoaded", () => { window.caseStateReady = Promise.resolve().then(() => loadCaseState()).catch(() => {}); });
+// Today in the case (#1271): note what the case holds the first time it's opened each day
+document.addEventListener("DOMContentLoaded", () => { window.caseStateReady.then(() => { if (typeof caseChannelMarkDay === "function") caseChannelMarkDay(); }); });
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
 document.addEventListener("DOMContentLoaded", () => { const sel = document.getElementById("chatPlanFirst"); if (sel && typeof planFirstSetting === "function") sel.value = planFirstSetting(); });
