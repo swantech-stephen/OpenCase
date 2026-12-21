@@ -1,0 +1,13 @@
+/* Case channel (#1250): the workspace dialog */
+.case-channel { display: grid; gap: 12px; max-width: 640px; }
+.case-channel .cc-intro, .case-channel .cc-hint { margin: 0; color: var(--text-muted); }
+.case-channel .cc-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.case-channel .cc-status { color: var(--text-muted); }
+.case-channel .cc-status.is-on { color: var(--success, var(--text)); font-weight: 600; }
+.case-channel .cc-segs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 0; }
+.case-channel .cc-opt { display: flex; gap: 8px; align-items: baseline; }
+.case-channel .cc-opt input[type=number] { width: 4.5em; }
+.case-channel .cc-preview { background: var(--surface-2); border-radius: var(--radius); padding: 8px 12px; }
+.case-channel .cc-preview p { margin: 0 0 4px; }
+.case-channel .cc-preview ol { margin: 0; padding-left: 1.4em; }
+.case-channel .cc-preview span { color: var(--text-muted); }

@@ -14,6 +14,7 @@
   {"text": "what is waiting on me, what do i need to do today", "tools": ["waiting_on_you"]},
   {"text": "what needs my attention right now", "tools": ["waiting_on_you"]},
   {"text": "give me an overview of all my records and what needs attention", "tools": ["records_overview"]},
+  {"text": "put my case on the tv like a channel that plays my records", "tools": ["case_channel"]},
   {"text": "show me a records overview, what do i have on file", "tools": ["records_overview"]},
   {"text": "which of my insurance policies covers the barn and when does it renew", "tools": ["insurance_policies"]},
   {"text": "add my auto insurance policy number and the declarations page limits", "tools": ["insurance_policies"]},
