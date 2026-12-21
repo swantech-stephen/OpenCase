@@ -279,6 +279,7 @@
     $("chNight").textContent = night ? t("Dim at night") : t("Bright all night");
     $("chVoice").textContent = voice ? t("Voice on") : t("Voice off");
     $("chFull").textContent = t("Full screen (F)");
+    $("chRec").textContent = t("Record");
   }
   function setPaused(v) {
     if (v && !paused) { left = Math.max(0, left - (performance.now() - started)); clearTimeout(timer); if (window.speechSynthesis) speechSynthesis.pause(); }
@@ -324,6 +325,102 @@
     else if (ev.key === "v" || ev.key === "V") setVoice(!voice);
     else if (ev.key === "a" || ev.key === "A") addCard();
     else if (ev.key === "s" || ev.key === "S") setSound(!sound);
+    else if ((ev.key === "r" || ev.key === "R") && !$("chRecDlg")?.open) openRecord();
   });
+  // Record a loop (#1265): one pass of the channel as a video to show someone. Private room is on by default; in the
+  // window the workspace builds the program for it, on a TV it records what the TV link shows (already its own choices).
+  let recording = null, recUrl = "", recBlob = null, recName = "";
+  const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  function recDialog() {
+    let d = $("chRecDlg");
+    if (d) return d;
+    d = document.createElement("dialog");
+    d.id = "chRecDlg"; d.className = "ch-rec"; d.setAttribute("aria-labelledby", "chRecTitle");
+    d.innerHTML = `<h2 id="chRecTitle">${t("Record a loop")}</h2>
+      <p class="ch-rec-hint">${t("Plays one pass of the channel into a video you can show someone. It records in real time, so the window has to stay open.")}</p>
+      ${tvToken ? `<p class="ch-rec-hint">${t("Uses the TV link's choices.")}</p>` : `<label class="ch-rec-opt"><input type="checkbox" id="chRecPrivate" checked> ${t("Private room: \"Plaintiff\" and \"Defendant\" instead of names, and no pictures or private exhibits")}</label>`}
+      <label class="ch-rec-opt">${t("Length")} <select id="chRecLen"><option value="900">${t("The whole loop (up to 15 minutes)")}</option><option value="120">${t("The first 2 minutes")}</option></select></label>
+      <div class="ch-rec-view"><canvas id="chRecCanvas" width="1280" height="720" aria-label="${t("Recording preview")}"></canvas></div>
+      <p id="chRecStatus" class="ch-rec-status" role="status"></p>
+      <div class="ch-rec-btns">
+        <button type="button" id="chRecStart" class="is-main">${t("Start recording")}</button>
+        <button type="button" id="chRecStop" hidden>${t("Stop")}</button>
+        <a id="chRecSave" class="is-main" hidden>${t("Save the video")}</a>
+        ${tvToken ? "" : `<button type="button" id="chRecAdd" hidden>${t("Add to the case")}</button>`}
+        <button type="button" id="chRecClose">${t("Close")}</button>
+      </div>`;
+    document.body.appendChild(d);
+    $("chRecStart").onclick = startRecording;
+    $("chRecStop").onclick = () => recording && recording.stop();
+    $("chRecClose").onclick = () => { if (recording) recording.stop(); d.close(); };
+    d.addEventListener("close", () => { if (!recording) setPaused(false); });
+    if ($("chRecAdd")) $("chRecAdd").onclick = () => {
+      if (!recBlob) return;
+      $("chRecAdd").disabled = true; $("chRecStatus").textContent = t("Adding…");
+      bus.postMessage({ type: "recording", name: recName, blob: recBlob });
+    };
+    return d;
+  }
+  function openRecord() {
+    if (!prog) return toast(t("Nothing to play yet"), true);
+    const d = recDialog();
+    setPaused(true);
+    if (!d.open) d.showModal();
+  }
+  /** The program to record: in the window, ask the workspace for one with the chosen private room (5 s, else this one) */
+  function recordProgram(privacy) {
+    if (tvToken) return Promise.resolve(prog);
+    return new Promise(res => {
+      const once = e => { if (e.data && e.data.type === "record-program") { bus.removeEventListener("message", once); clearTimeout(h); res(e.data.program || prog); } };
+      const h = setTimeout(() => { bus.removeEventListener("message", once); res(prog); }, 5000);
+      bus.addEventListener("message", once);
+      bus.postMessage({ type: "record-program", privacy });
+    });
+  }
+  async function startRecording() {
+    if (recording || !window.ChannelRecord) return;
+    const privacy = $("chRecPrivate") ? $("chRecPrivate").checked : true;
+    const maxSeconds = +$("chRecLen").value || 900;
+    ["chRecStart", "chRecSave", "chRecAdd"].forEach(id => { if ($(id)) $(id).hidden = true; });
+    if (recUrl) URL.revokeObjectURL(recUrl), recUrl = "";
+    recBlob = null;
+    $("chRecStatus").textContent = t("Getting the channel ready…");
+    const p = await recordProgram(privacy);
+    const r = ChannelRecord.record(p, { maxSeconds, canvas: $("chRecCanvas"), onFrame: (i, n) => { $("chRecStatus").dataset.card = `${i + 1}/${n}`; } });
+    recording = r;
+    document.body.classList.add("is-recording");
+    $("chRecStop").hidden = false;
+    const t0 = performance.now();
+    const tickRec = setInterval(() => {
+      const [i, n] = ($("chRecStatus").dataset.card || "1/1").split("/");
+      $("chRecStatus").textContent = `${t("Recording")} ${fmt((performance.now() - t0) / 1000)} / ${fmt(r.seconds || 0)} · ${t("card")} ${i} / ${n}`;
+    }, 500);
+    try {
+      const out = await r.done;
+      recBlob = out.blob;
+      recName = CaseChannel.recordName(p, { privacy: tvToken ? !!p.privacy : privacy });
+      recUrl = URL.createObjectURL(out.blob);
+      const save = $("chRecSave");
+      save.href = recUrl; save.download = recName; save.hidden = false;
+      if ($("chRecAdd")) { $("chRecAdd").hidden = false; $("chRecAdd").disabled = false; }
+      $("chRecStatus").textContent = `${t("Done")}: ${fmt(out.seconds)} · ${Math.max(1, Math.round(out.blob.size / 1024))} KB`;
+    } catch (err) {
+      $("chRecStatus").textContent = err.message || String(err);
+    } finally {
+      clearInterval(tickRec);
+      recording = null;
+      document.body.classList.remove("is-recording");
+      $("chRecStop").hidden = true; $("chRecStart").hidden = false; $("chRecStart").textContent = t("Record again");
+    }
+  }
+  bus.addEventListener("message", e => {
+    const m = e.data || {};
+    if (m.type !== "recorded" || !$("chRecStatus")) return;
+    $("chRecStatus").textContent = m.error || m.message || t("Added.");
+    if ($("chRecAdd")) { $("chRecAdd").disabled = !m.error; if (!m.error) $("chRecAdd").textContent = `${t("In the case")} ✓`; }
+  });
+  $("chRec").onclick = openRecord;
+  window.channelRecording = () => ({ on: !!recording, url: recUrl, name: recName, size: recBlob ? recBlob.size : 0 });
+
   window.channelState = () => ({ at, paused, voice, sound, night, count: list.length, seg: list[at] && list[at].seg.id, card: list[at] && list[at].cardIndex });
 })();

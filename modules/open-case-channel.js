@@ -14,9 +14,9 @@ window.caseChannelPrefs = function caseChannelPrefs() {
   } catch { return base; }
 };
 
-window.caseChannelProgram = async function caseChannelProgram({ now = new Date() } = {}) {
+window.caseChannelProgram = async function caseChannelProgram({ now = new Date(), privacy = null } = {}) {
   const p = caseChannelPrefs();
-  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: p.privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en",
+  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: privacy === null ? p.privacy : !!privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en",
     inbox: window.companionInboxLast || null, fileUrl: id => `/api/companion/inbox/files/${encodeURIComponent(id)}` });
   if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
     const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
@@ -70,6 +70,18 @@ window.caseChannelAdd = async function caseChannelAdd(send) {
   return { error: "Nothing to add." };
 };
 
+/** A recorded loop (#1265) goes into the case as a video file, like any recording added by hand */
+window.caseChannelSaveRecording = async function caseChannelSaveRecording(blob, name) {
+  if (!blob || !blob.size) return { error: "The recording is empty." };
+  const file = new File([blob], /\.webm$/i.test(String(name || "")) ? name : "Case channel.webm", { type: "video/webm" });
+  try {
+    await handleFiles([file], "exhibits");
+    return { message: `${file.name} added to the case.` };
+  } catch (err) {
+    return { error: `Couldn't add the video: ${err.message || err}` };
+  }
+};
+
 window.caseChannelSend = async function caseChannelSend() {
   if (!window.caseChannelBus) return;
   const program = await caseChannelProgram();
@@ -90,6 +102,15 @@ window.openCaseChannel = async function openCaseChannel() {
       const t = e.data && e.data.type;
       if (t === "add") {
         caseChannelAdd(e.data.send).then(out => { caseChannelBus.postMessage({ type: "added", key: e.data.key, ...out }); if (!out.error) caseChannelSend(); });
+        return;
+      }
+      // Record a loop (#1265): the program for the video, private room as the window asks (on by default)
+      if (t === "record-program") {
+        caseChannelProgram({ privacy: e.data.privacy !== false }).then(program => caseChannelBus.postMessage({ type: "record-program", program }));
+        return;
+      }
+      if (t === "recording") {
+        caseChannelSaveRecording(e.data.blob, e.data.name).then(out => caseChannelBus.postMessage({ type: "recorded", ...out }));
         return;
       }
       if (t === "hello" || t === "again") {
