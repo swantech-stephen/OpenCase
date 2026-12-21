@@ -360,7 +360,7 @@
     "Length": "Duración", "The whole loop (up to 15 minutes)": "La vuelta completa (hasta 15 minutos)", "The first 2 minutes": "Los primeros 2 minutos",
     "Recording preview": "Vista previa de la grabación", "Start recording": "Empezar a grabar", "Stop": "Detener", "Save the video": "Guardar el video",
     "Add to the case": "Añadir al caso", "Close": "Cerrar", "Getting the channel ready…": "Preparando el canal…", "Recording": "Grabando",
-    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso."
+    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Ask (Q)": "Preguntar (Q)", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso."
   };
   const ES_LINES = [
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
@@ -627,11 +627,31 @@
     return lines;
   }
 
+  /**
+   * Ask about this card (#1274): the question the chat box is filled with. It names the record so the chat can look it
+   * up; the person reads it and presses Send.
+   */
+  function askQuestion(card, segId) {
+    if (!card) return "";
+    const c = card, o = c.open || {};
+    const line = clip(str((c.lines || [])[0]).replace(/\s+/g, " "), 220);
+    const q = t => `"${str(t).replace(/[.!?]+$/, "")}"`;
+    if (o.to === "claim") return `Tell me about ${c.heading}. What in the case supports it, and what's still missing?`;
+    if (o.to === "fact") return `About this fact${/^Still in dispute$/.test(c.heading) ? ", still in dispute" : c.heading ? ` (${c.heading})` : ""}: ${q(line)}. What in the case supports it, and does anything say otherwise?`;
+    if (o.to === "exhibit") return `What does ${o.ref}${Number.isInteger(o.page) ? `, page ${o.page + 1},` : ""} show, and which facts or counts does it bear on?`;
+    if (o.to === "deadlines" || segId === "countdown" || segId === "coming") return `What is ${line ? q(line) : "this date"}${c.lines && c.lines[1] ? ` on ${c.lines[1]}` : ""} about, and what should be ready for it?`;
+    if (o.to === "questions") return `Help me answer this question about the case: ${q(line)}`;
+    if (segId === "week") return `Walk me through what happened in the case from ${c.heading}.`;
+    if (segId === "numbers") return "Walk me through the case's numbers: facts, exhibits, claims and money.";
+    if (segId === "overnight") return `Walk me through what Night shift found${line ? `: ${q(line)}` : ""}.`;
+    return `This record (${c.heading}${c.source ? `, ${c.source}` : ""}): ${q(line || c.heading)}. Does it bear on any fact or count in the case?`;
+  }
+
   /** "Case channel 2026-12-21.webm" (private: "Case channel (private) …") */
   function recordName(prog, { now = new Date(), privacy = false } = {}) {
     const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
   }
 
-  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName };
+  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion };
 });
