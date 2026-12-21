@@ -20,25 +20,76 @@
     speechSynthesis.speak(u);
   }
 
+  const timeAt = sec => new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  let tickTimer = 0;
+  /** The live countdown on a countdown card, every second */
+  function countdownTick() {
+    const box = document.querySelector(".ch-count");
+    if (!box) return;
+    const p = CaseChannel.countdownParts(box.dataset.to, new Date());
+    if (!p) return;
+    const parts = box.dataset.timed === "1" || p.days < 2 ? [["days", p.days], ["hours", p.hours], ["minutes", p.minutes], ["seconds", p.seconds]] : [["days", p.days], ["hours", p.hours]];
+    box.innerHTML = p.past ? `<p class="ch-count-past">${box.dataset.timed === "1" || p.days >= 1 ? "Passed" : "Today"}</p>`
+      : parts.map(([label, n]) => `<div><b>${String(n).padStart(label === "days" ? 1 : 2, "0")}</b><span>${label}</span></div>`).join("");
+  }
+  /** Big numbers count up from zero; "$1,234.50" keeps its dollar sign and cents */
+  function countUp(root) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    root.querySelectorAll(".ch-big dd").forEach(dd => {
+      const m = /^(\D*)([\d,]+)(\.\d+)?(.*)$/.exec(dd.textContent);
+      if (!m) return;
+      const end = Number(m[2].replace(/,/g, "") + (m[3] || ""));
+      if (!Number.isFinite(end) || end <= 0) return;
+      const dec = m[3] ? m[3].length - 1 : 0, t0 = performance.now(), dur = 1400;
+      const step = now => {
+        if (!dd.isConnected) return;
+        const k = Math.min(1, (now - t0) / dur), v = end * (1 - Math.pow(1 - k, 3));
+        dd.textContent = `${m[1]}${v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec })}${m[4]}`;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  function nextTitle() {
+    for (let i = 1; i <= list.length; i++) { const x = list[(at + i) % list.length]; if (x && x.seg !== list[at].seg && x.seg.id !== "guide") return x.seg.title; }
+    return "";
+  }
+
   function show() {
     const item = list[at];
     if (!item) return;
     const stage = $("chStage");
     stage.classList.remove("is-in"); void stage.offsetWidth; stage.classList.add("is-in");
-    if (!item.card) {
+    document.body.dataset.seg = item.seg.id;
+    clearInterval(tickTimer);
+    if (item.guide) {
+      const rows = CaseChannel.guide(prog);
+      stage.innerHTML = `<section class="ch-guide"><p class="ch-kicker">On the channel</p><h1>${esc(prog.title || "This case")}</h1>
+        <ol>${rows.map((r, i) => `<li data-seg="${esc(r.id)}"${i === 0 ? ' class="is-next"' : ""}><time>${esc(timeAt(r.starts))}</time><span>${esc(r.title)}</span><em>${Math.max(1, Math.round(r.seconds / 60))} min</em></li>`).join("")}</ol></section>`;
+    } else if (!item.card) {
       stage.innerHTML = `<section class="ch-title-card" data-seg="${esc(item.seg.id)}"><p class="ch-kicker">Now</p><h1>${esc(item.seg.title)}</h1><p class="ch-lead">${esc(item.seg.lead)}</p></section>`;
     } else {
       const c = item.card;
       const media = c.image ? `<img class="ch-img" alt="${esc(c.heading)}" src="${esc(c.image)}">` : c.text ? `<pre class="ch-page">${esc(c.text)}</pre>` : "";
+      const media2 = c.countdown ? `<div class="ch-count" data-to="${esc(c.countdown.to)}" data-timed="${c.countdown.timed ? 1 : 0}" aria-hidden="true"></div>` : "";
+      const track = item.seg.track && Number.isInteger(c.trackAt) ? `<ol class="ch-track" aria-hidden="true">${item.seg.track.map((t, k) => `<li class="${k < c.trackAt ? "is-past" : k === c.trackAt ? "is-at" : ""}"><span>${esc(t.label)}</span></li>`).join("")}</ol>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
       stage.innerHTML = `<section class="ch-card${media ? " has-media" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
-        <div class="ch-words"><h2>${esc(c.heading)}</h2>${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}
+        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}
           ${c.send ? (c.send.done ? `<p class="ch-in">In the case ✓</p>` : `<button type="button" class="ch-add" id="chAdd">Add to the case (A)</button>`) : ""}</div>
-      </section>`;
+      </section>${track}`;
+      if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
+      if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
+      if (c.big) countUp(stage);
     }
     const n = item.seg.cards.length;
-    $("chLower").innerHTML = `<strong>${esc(item.seg.title)}</strong>${item.card ? ` <span>${item.cardIndex + 1} of ${n}</span>` : ""}${item.card && item.card.source ? ` <span class="ch-src">Source: ${esc(item.card.source)}</span>` : ""}`;
+    const last = item.card && item.cardIndex === n - 1;
+    const up = nextTitle();
+    $("chLower").innerHTML = item.guide ? `<strong>On the channel</strong> <span>${list.length - 1} cards, about ${Math.max(1, Math.round(list.reduce((t, x) => t + x.seconds, 0) / 60))} minutes a loop</span>`
+      : `<strong>${esc(item.seg.title)}</strong>${item.card ? ` <span>${item.cardIndex + 1} of ${n}</span>` : ""}${item.card && item.card.source ? ` <span class="ch-src">Source: ${esc(item.card.source)}</span>` : ""}${last && up ? ` <span class="ch-upnext">Up next: ${esc(up)}</span>` : ""}`;
+    $("chNext").title = up ? `Up next: ${up}` : "";
+    $("chUp").textContent = up ? `Next: ${up}` : "";
     const add = $("chAdd");
     if (add) add.onclick = () => addCard();
     speak(item.say);
@@ -69,12 +120,24 @@
     const keepSeg = list[at] ? list[at].seg.id : null, keepCard = list[at] ? list[at].cardIndex : -1;
     prog = p; list = CaseChannel.playlist(p);
     $("chCase").textContent = p.title || "This case";
+    setTicker(p.ticker || []);
     if (!list.length) { $("chStage").innerHTML = `<div class="ch-wait"><h1>Nothing to play yet</h1><p>Add facts, exhibits or dates to the case and the channel fills in.</p></div>`; return; }
     // a new program while playing: stay on the same card if it's still there, else the start of its segment
     let same = keepSeg ? list.findIndex(x => x.seg.id === keepSeg && x.cardIndex === keepCard) : -1;
     if (same < 0 && keepSeg) same = list.findIndex(x => x.seg.id === keepSeg && !x.card);
     at = same >= 0 ? same : 0;
     show();
+  }
+  /** The crawl along the bottom; it scrolls at a steady speed however long it is, and stands still for reduced motion */
+  function setTicker(lines) {
+    const box = $("chTicker");
+    const text = lines.map(esc).join(' <i aria-hidden="true">◆</i> ');
+    if (box.dataset.text === text) return;
+    box.dataset.text = text;
+    box.hidden = !lines.length;
+    box.innerHTML = lines.length ? `<div class="ch-crawl"><span>${text}</span><span aria-hidden="true">${text}</span></div>` : "";
+    const crawl = box.firstElementChild;
+    if (crawl) crawl.style.animationDuration = `${Math.max(20, Math.round(crawl.firstElementChild.textContent.length / 5))}s`;
   }
   function toast(text, bad) {
     let t = document.querySelector(".ch-toast");

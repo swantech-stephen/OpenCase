@@ -75,9 +75,10 @@ test("AI lead-ins are kept only when they stick to the segment's facts", () => {
 test("playlist: a title card then each card, per segment", () => {
   const p = C.program(pigs(), { now: NOW, include: ["claims", "open"] });
   const l = C.playlist(p);
-  assert.equal(l.length, p.segments.reduce((n, s) => n + s.cards.length + 1, 0));
-  assert.equal(l[0].card, null);
-  assert.equal(l[0].say, p.segments[0].lead);
+  assert.equal(l.length, 1 + p.segments.reduce((n, s) => n + s.cards.length + 1, 0), "the guide, then a title card and the cards per segment");
+  assert.ok(l[0].guide && l[0].seg.id === "guide" && /On the channel/.test(l[0].say));
+  assert.equal(l[1].card, null);
+  assert.equal(l[1].say, p.segments[0].lead);
   assert.deepStrictEqual(C.playlist(null), []);
 });
 
@@ -109,4 +110,54 @@ test("everyday records roll on the channel and can be added to the case", () => 
   // private room keeps the words off the screen's add request
   const r = C.program(cd, { now: NOW, privacy: true });
   assert.equal(r.segments.find(s => s.id === "farm").cards[0].send.event, undefined);
+});
+
+test("countdown: the next court date first, with a live countdown; it opens the hour", () => {
+  const cd = pigs();
+  cd.clerkCalendarEvents = [
+    { date: "2026-05-03", title: "Response due on the motion", type: "deadline" },
+    { date: "2026-05-11", time: "13:30", title: "Hearing on the motion to compel", type: "hearing" }
+  ];
+  const p = C.program(cd, { now: NOW });
+  assert.equal(p.segments[0].id, "countdown");
+  const cards = p.segments[0].cards;
+  assert.equal(cards[0].heading, "Next court date");
+  assert.deepStrictEqual(cards[0].countdown, { to: "2026-05-11T13:30", timed: true });
+  assert.equal(cards[1].heading, "Next date on the calendar");
+  assert.match(cards[0].say, /10 days away/);
+  assert.match(p.ticker[0], /^Next: Response due on the motion, in 2 days/);
+});
+
+test("countdownParts: days, hours, minutes; past dates say so; a day alone means 9 am", () => {
+  assert.deepStrictEqual(C.countdownParts("2026-05-02T13:30", NOW), { past: false, days: 1, hours: 1, minutes: 30, seconds: 0 });
+  assert.equal(C.countdownParts("2026-05-01", NOW).past, true);
+  assert.equal(C.countdownParts("2026-05-01", NOW).hours, 3);
+  assert.equal(C.countdownParts("soon", NOW), null);
+});
+
+test("this week: counts of what was added in the last seven days, and the latest of them", () => {
+  const cd = pigs();
+  cd.journal = [{ id: "j1", at: "2026-04-29T08:00", text: "Fence down again on the north side" }, { id: "j2", at: "2026-03-01T08:00", text: "Old" }];
+  cd.testify = [{ id: "n1", at: "2026-04-30T19:00", text: "Saw the truck at the gate #pigs" }];
+  const p = C.program(cd, { now: NOW, include: ["week"] });
+  const wk = p.segments[0];
+  assert.equal(wk.id, "week");
+  assert.deepStrictEqual(wk.cards[0].big.map(b => `${b.label} ${b.value}`), ["Notes 1", "Journal entries 1"]);
+  assert.match(wk.cards[1].heading, /^Note, 2026-04-30 19:00/);
+  assert.doesNotMatch(wk.cards[1].lines[0], /#pigs/);
+  assert.ok(p.ticker.some(t => /^This week: 1 notes, 1 journal entries/.test(t)));
+});
+
+test("ticker and guide: lines from the case, names hidden in private room; the guide adds up", () => {
+  const p = C.program(pigs(), { now: NOW });
+  assert.ok(p.ticker.some(t => /facts in the timeline/.test(t)));
+  const g = C.guide(p);
+  assert.equal(g.length, p.segments.length);
+  assert.equal(g[0].starts, 7, "after the guide card");
+  for (let i = 1; i < g.length; i++) assert.equal(g[i].starts, g[i - 1].starts + g[i - 1].seconds);
+  const priv = C.program(pigs(), { now: NOW, privacy: true });
+  const story = priv.segments.find(s => s.id === "story");
+  assert.ok(story.track.length === story.cards.length && story.cards.every((c, k) => c.trackAt === k));
+  const all = JSON.stringify(priv.ticker) + JSON.stringify(story.track);
+  assert.doesNotMatch(all, /Porcino|Wolfe/);
 });

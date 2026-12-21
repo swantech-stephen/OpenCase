@@ -12,7 +12,9 @@
   const need = (name, file) => g[name] || (typeof require === "function" ? (() => { try { return require(`./${file}`); } catch { return null; } })() : null);
 
   const SEGMENTS = [
+    { id: "countdown", label: "Countdown" },
     { id: "coming", label: "Coming up" },
+    { id: "week", label: "This week" },
     { id: "story", label: "The story so far" },
     { id: "spotlight", label: "Exhibit spotlight" },
     { id: "photos", label: "Photo reel" },
@@ -72,10 +74,62 @@
   }
 
   // ---- Segments: each returns { id, title, cards: [{ heading, lines, source, image, text }] } or null ----
+  const COURT = /hearing|trial|conference|mediation|deposition|calendar call|arraign|court|oral argument|status/i;
+  /** Days, hours, minutes and seconds from now until `to` (local "YYYY-MM-DDTHH:MM", or a day: 9 am that day) */
+  function countdownParts(to, now = new Date()) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(str(to));
+    if (!m) return null;
+    const at = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 9, m[5] ? +m[5] : 0).getTime();
+    let ms = at - now.getTime();
+    const past = ms < 0; ms = Math.abs(ms);
+    const sec = Math.floor(ms / 1000);
+    return { past, days: Math.floor(sec / 86400), hours: Math.floor(sec / 3600) % 24, minutes: Math.floor(sec / 60) % 60, seconds: sec % 60 };
+  }
+  function eventsOf(caseData, now) {
+    const Cal = need("CalendarExport", "calendar-export");
+    try { return Cal ? Cal.events(caseData, { now }) : []; } catch { return []; }
+  }
+
   const build = {
+    countdown(caseData, o) {
+      const today = isoDay(o.now);
+      const ahead = eventsOf(caseData, o.now).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(str(e.date)) && e.date >= today);
+      if (!ahead.length) return null;
+      const court = ahead.find(e => COURT.test(str(e.title)));
+      const next = ahead[0];
+      const picks = court && court !== next ? [court, next] : [court || next];
+      return { title: "Countdown", cards: picks.map(e => ({
+        heading: e === court ? "Next court date" : "Next date on the calendar",
+        lines: [clip(e.title, 160), `${e.date}${e.time ? ` at ${e.time}` : ""}`],
+        countdown: { to: `${e.date}${e.time ? `T${e.time}` : ""}`, timed: !!e.time }, source: "Calendar", stamp: e.date
+      })) };
+    },
+    week(caseData, o) {
+      const today = isoDay(o.now);
+      const from = isoDay(new Date(o.now.getTime() - 6 * 864e5));
+      const inWeek = d => { const x = dayOf(d); return x && x >= from && x <= today; };
+      const T = need("Testify", "testify");
+      let notes = []; try { notes = (T ? T.list(caseData) : (caseData.testify || [])).filter(n => n && !n.archived && inWeek(n.at || n.createdAt)); } catch { notes = []; }
+      const journal = (Array.isArray(caseData.journal) ? caseData.journal : []).filter(e => e && inWeek(e.at));
+      const farm = (caseData.farm && Array.isArray(caseData.farm.fieldLog) ? caseData.farm.fieldLog : []).filter(e => e && inWeek(e.date));
+      const pay = (caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : []).filter(l => l && inWeek(l.date));
+      const facts = (caseData.timeline || []).filter(f => f && inWeek(f.date));
+      const big = [["Notes", notes.length], ["Journal entries", journal.length], ["Farm log", farm.length], ["Payments", pay.length], ["Facts dated this week", facts.length]]
+        .filter(([, n]) => n).map(([label, n]) => ({ label, value: String(n) }));
+      if (!big.length) return null;
+      const cards = [{ heading: `${from} to ${today}`, big, lines: [], source: "This case" }];
+      const latest = [
+        ...notes.map(n => ({ at: str(n.at || n.createdAt), what: "Note", text: str(n.text).replace(/(^|\s)#[\p{L}_][\p{L}\p{N}_\-/]*/gu, "$1") })),
+        ...journal.map(e => ({ at: str(e.at), what: "Journal", text: e.text })),
+        ...farm.map(e => ({ at: str(e.date), what: "Farm log", text: [e.what, e.crop, e.product].filter(Boolean).join(", ") })),
+        ...facts.map(f => ({ at: str(f.date), what: "Fact", text: sourced(f.event).text }))
+      ].filter(x => str(x.text).trim()).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
+      latest.forEach(x => cards.push({ heading: `${x.what}, ${x.at.slice(0, 16).replace("T", " ")}`, lines: [clip(x.text, 240)], source: x.what }));
+      return { title: "This week", cards };
+    },
     coming(caseData, o) {
       const DD = need("DeadlineDigest", "deadline-digest");
-      let d = null; try { d = DD && DD.build(caseData, { now: o.now, prefs: { days: 21 } }); } catch { d = null; }
+      let d = null; try { d = DD && DD.build(caseData, { now: o.now, prefs: { days: 14 } }); } catch { d = null; }
       const rows = d ? [...d.overdue.map(e => ({ ...e, late: true })), ...d.upcoming] : [];
       const cards = rows.slice(0, 8).map(e => {
         const days = Math.round((Date.parse(e.date) - Date.parse(d.today)) / 864e5);
@@ -94,7 +148,8 @@
       const pick = today.length ? today : facts.slice(start, start + 6);
       return {
         title: today.length ? "On this day" : "The story so far",
-        cards: pick.map(x => ({ heading: str(x.f.date) || "Undated", lines: [clip(x.text, 260), x.f.status ? `Status: ${x.f.status}` : ""].filter(Boolean), source: x.sources.join("; ") }))
+        track: pick.map(x => ({ day: x.day, label: str(x.f.date) || "Undated" })),
+        cards: pick.map((x, k) => ({ trackAt: k, heading: str(x.f.date) || "Undated", lines: [clip(x.text, 260), x.f.status ? `Status: ${x.f.status}` : ""].filter(Boolean), source: x.sources.join("; ") }))
       };
     },
     spotlight(caseData, o) {
@@ -215,7 +270,12 @@
   };
 
   /** The narration for a card, read aloud: plain sentences from what's on the screen */
-  function say(seg, card) {
+  function say(seg, card, now = new Date()) {
+    if (card.countdown) {
+      const p = countdownParts(card.countdown.to, now);
+      const n = p ? p.days : 0;
+      return `${card.heading}: ${(card.lines || [])[0] || ""}. ${p && !p.past ? (n === 0 ? "Today." : `${n} day${n === 1 ? "" : "s"} away.`) : ""}`.trim();
+    }
     if (card.big) return `${seg.title}. ${card.big.map(b => `${b.label}: ${b.value}`).join(". ")}.`;
     return [card.heading, ...(card.lines || [])].filter(Boolean).join(". ").replace(/\.\./g, ".");
   }
@@ -240,20 +300,63 @@
       if (privacy) {
         seg.cards.forEach(c => { c.heading = hide(c.heading, swaps); c.lines = (c.lines || []).map(l => hide(l, swaps)); if (c.text) c.text = hide(c.text, swaps); if (c.send && c.send.event) c.send = { ...c.send, event: undefined, hidden: true }; });
       }
-      seg.cards.forEach(c => { c.say = say(seg, c); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
+      if (privacy && seg.track) seg.track = seg.track.map(t => ({ ...t, label: hide(t.label, swaps) }));
+      seg.cards.forEach(c => { c.say = say(seg, c, now); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
       seg.lead = leadFallback(seg);
       segs.push(seg);
     }
-    // what's coming up opens the hour; the rest in the day's order
-    const first = segs.filter(s => s.id === "coming");
-    const rest = shuffle(segs.filter(s => s.id !== "coming"), rand);
+    // the countdown and what's coming up open the hour; the rest in the day's order
+    const lead = ["countdown", "coming"];
+    const first = lead.map(id => segs.find(s => s.id === id)).filter(Boolean);
+    const rest = shuffle(segs.filter(s => !lead.includes(s.id)), rand);
     const title = privacy ? "This case" : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
-    return { seed: useSeed, made: now.toISOString(), title: clip(title, 120), privacy: !!privacy, segments: [...first, ...rest] };
+    const out = { seed: useSeed, made: now.toISOString(), title: clip(title, 120), privacy: !!privacy, segments: [...first, ...rest] };
+    out.ticker = ticker(caseData || {}, out, { now }).map(t => (privacy ? hide(t, swaps) : t));
+    return out;
+  }
+
+  /** The crawl along the bottom: short lines from the case, each one true on its own */
+  function ticker(caseData, prog, { now = new Date() } = {}) {
+    const out = [];
+    const today = isoDay(now);
+    const next = eventsOf(caseData, now).find(e => e && str(e.date) >= today);
+    if (next) {
+      const days = Math.round((Date.parse(next.date) - Date.parse(today)) / 864e5);
+      out.push(`Next: ${clip(next.title, 80)}, ${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`} (${next.date})`);
+    }
+    const tl = caseData.timeline || [];
+    if (tl.length) {
+      const by = re => tl.filter(f => re.test(str(f && f.status))).length;
+      out.push([`${tl.length} fact${tl.length === 1 ? "" : "s"} in the timeline`, by(/^admit/i) ? `${by(/^admit/i)} admitted` : "", by(/^den/i) ? `${by(/^den/i)} denied` : ""].filter(Boolean).join(", "));
+    }
+    const ex = exhibitsOf(caseData);
+    if (ex.length) out.push(`${ex.length} exhibit${ex.length === 1 ? "" : "s"}, ${ex.reduce((n, e) => n + ((e && e.pages) || []).length, 0)} pages`);
+    const counts = (caseData.counts || []).filter(c => c && c.title);
+    if (counts.length) out.push(`${counts.length} claim${counts.length === 1 ? "" : "s"} in the case`);
+    const wk = (prog.segments || []).find(s => s.id === "week");
+    if (wk && wk.cards[0] && wk.cards[0].big) out.push(`This week: ${wk.cards[0].big.map(b => `${b.value} ${b.label.toLowerCase()}`).join(", ")}`);
+    const Dm = need("Damages", "damages");
+    try { const t = Dm && Dm.totals(caseData, today); if (t && t.total) out.push(`Damages kept: ${Dm.money ? Dm.money(t.total) : `$${(t.total / 100).toFixed(2)}`}`); } catch {}
+    const UQ = need("UserQuestions", "user-questions");
+    try { const q = UQ ? UQ.open(caseData) : []; if (q.length) out.push(`${q.length} question${q.length === 1 ? "" : "s"} waiting for you`); } catch {}
+    return out.filter(Boolean);
+  }
+
+  /** The guide: each segment with when it starts (seconds from the top of the loop) and how long it runs */
+  function guide(prog) {
+    let t = 0;
+    return playlist(prog).reduce((rows, item) => {
+      if (item.cardIndex === -1 && item.seg && item.seg.id !== "guide") rows.push({ id: item.seg.id, title: item.seg.title, starts: t, seconds: 0 });
+      if (rows.length && item.seg && item.seg.id !== "guide") rows[rows.length - 1].seconds += item.seconds;
+      t += item.seconds;
+      return rows;
+    }, []);
   }
 
   function leadFallback(seg) {
     const n = seg.cards.length;
-    const what = { coming: `${n} date${n === 1 ? "" : "s"} in the next three weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
+    const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
+      week: "what was added in the last seven days", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
       open: "what's still open", records: "papers and payments to keep an eye on",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields" }[seg.id] || "";
@@ -285,6 +388,9 @@
   /** The playlist flattened: [{ seg, card, segIndex, cardIndex }], with a title card per segment */
   function playlist(prog) {
     const out = [];
+    const segs = (prog && prog.segments) || [];
+    // the top of each loop: the lineup, like a channel guide
+    if (segs.length > 1) out.push({ segIndex: -1, cardIndex: -1, seg: { id: "guide", title: "On the channel", lead: "Coming up on the channel.", cards: [] }, card: null, guide: true, say: `On the channel: ${segs.map(s => s.title).join(", ")}.`, seconds: 7 });
     (prog && prog.segments || []).forEach((seg, si) => {
       out.push({ segIndex: si, cardIndex: -1, seg, card: null, say: seg.lead, seconds: 4 });
       seg.cards.forEach((card, ci) => out.push({ segIndex: si, cardIndex: ci, seg, card, say: card.say, seconds: card.seconds }));
@@ -292,5 +398,5 @@
     return out;
   }
 
-  return { SEGMENTS, CARD_SECONDS, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
+  return { SEGMENTS, CARD_SECONDS, countdownParts, ticker, guide, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
 });
