@@ -8,6 +8,7 @@
   const bus = new BroadcastChannel("supersuit-channel");
   let prog = null, list = [], at = 0, timer = 0, started = 0, left = 0, paused = false;
   let voice = localStorage.getItem("channel-voice") === "on";
+  let seen = null; // record keys already on the channel: a new one breaks in as Just in
 
   function clock() { $("chClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   setInterval(clock, 15000); clock();
@@ -61,6 +62,7 @@
     const stage = $("chStage");
     stage.classList.remove("is-in"); void stage.offsetWidth; stage.classList.add("is-in");
     document.body.dataset.seg = item.seg.id;
+    document.body.classList.toggle("is-justin", !!item.justIn);
     clearInterval(tickTimer);
     if (item.guide) {
       const rows = CaseChannel.guide(prog);
@@ -73,10 +75,11 @@
       const media = c.image ? `<img class="ch-img" alt="${esc(c.heading)}" src="${esc(c.image)}">` : c.text ? `<pre class="ch-page">${esc(c.text)}</pre>` : "";
       const media2 = c.countdown ? `<div class="ch-count" data-to="${esc(c.countdown.to)}" data-timed="${c.countdown.timed ? 1 : 0}" aria-hidden="true"></div>` : "";
       const track = item.seg.track && Number.isInteger(c.trackAt) ? `<ol class="ch-track" aria-hidden="true">${item.seg.track.map((t, k) => `<li class="${k < c.trackAt ? "is-past" : k === c.trackAt ? "is-at" : ""}"><span>${esc(t.label)}</span></li>`).join("")}</ol>` : "";
+      const fc = c.forecast ? `<ol class="ch-forecast">${c.forecast.map(f => `<li class="${f.count ? "has-dates" : ""}${f.label === "Today" ? " is-today" : ""}"><b>${esc(f.label)}</b><span class="ch-fc-day">${esc(f.day.slice(5).replace("-", "/"))}</span><strong>${f.count || "–"}</strong>${f.titles.map(t => `<small>${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
-      stage.innerHTML = `<section class="ch-card${media ? " has-media" : ""}" data-seg="${esc(item.seg.id)}">
+      stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">Just in</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
-        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}
+        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}
           ${c.send ? (c.send.done ? `<p class="ch-in">In the case ✓</p>` : `<button type="button" class="ch-add" id="chAdd">Add to the case (A)</button>`) : ""}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
@@ -87,6 +90,7 @@
     const last = item.card && item.cardIndex === n - 1;
     const up = nextTitle();
     $("chLower").innerHTML = item.guide ? `<strong>On the channel</strong> <span>${list.length - 1} cards, about ${Math.max(1, Math.round(list.reduce((t, x) => t + x.seconds, 0) / 60))} minutes a loop</span>`
+      : item.justIn ? `<strong>Just in</strong> <span>${esc(item.seg.title)}</span>${item.card.source ? ` <span class="ch-src">Source: ${esc(item.card.source)}</span>` : ""}`
       : `<strong>${esc(item.seg.title)}</strong>${item.card ? ` <span>${item.cardIndex + 1} of ${n}</span>` : ""}${item.card && item.card.source ? ` <span class="ch-src">Source: ${esc(item.card.source)}</span>` : ""}${last && up ? ` <span class="ch-upnext">Up next: ${esc(up)}</span>` : ""}`;
     $("chNext").title = up ? `Up next: ${up}` : "";
     $("chUp").textContent = up ? `Next: ${up}` : "";
@@ -103,6 +107,7 @@
   }
   function go(step) {
     if (!list.length) return;
+    if (list[at] && list[at].justIn) { list.splice(at, 1); if (step > 0) step -= 1; if (!list.length) return; }
     at = (at + step + list.length) % list.length;
     // a full loop: ask for a fresh program (new deadlines, new facts), keep playing this one until it comes
     if (at === 0 && step > 0) { if (tvToken) fetchTv(); else bus.postMessage({ type: "again" }); }
@@ -118,6 +123,9 @@
 
   function load(p) {
     const keepSeg = list[at] ? list[at].seg.id : null, keepCard = list[at] ? list[at].cardIndex : -1;
+    // what's new since the last program breaks in right after the card on screen (not on the first program)
+    const fresh = seen ? CaseChannel.justIn(p, seen) : [];
+    seen = new Set([...(seen || []), ...p.segments.flatMap(s => s.cards.map(c => c.key)).filter(Boolean)]);
     prog = p; list = CaseChannel.playlist(p);
     $("chCase").textContent = p.title || "This case";
     setTicker(p.ticker || []);
@@ -126,6 +134,11 @@
     let same = keepSeg ? list.findIndex(x => x.seg.id === keepSeg && x.cardIndex === keepCard) : -1;
     if (same < 0 && keepSeg) same = list.findIndex(x => x.seg.id === keepSeg && !x.card);
     at = same >= 0 ? same : 0;
+    if (fresh.length && list.length) {
+      // a Just in card is a copy of the card, played now; the card also stays in its own segment
+      list.splice(at + 1, 0, ...fresh.slice(0, 4).map(({ seg, card }) => ({ seg, card, segIndex: -1, cardIndex: seg.cards.indexOf(card), justIn: true, say: `Just in. ${card.say}`, seconds: card.seconds })));
+      at += 1;
+    }
     show();
   }
   /** The crawl along the bottom; it scrolls at a steady speed however long it is, and stands still for reduced motion */
@@ -183,7 +196,7 @@
     document.body.classList.add("is-tv");
     $("chStage").innerHTML = `<div class="ch-wait"><h1>SuperSuit channel</h1><p>Loading…</p></div>`;
     fetchTv();
-    setInterval(fetchTv, 5 * 60 * 1000);
+    setInterval(fetchTv, 60 * 1000);
   }
   window.channelTv = () => tvToken;
 
