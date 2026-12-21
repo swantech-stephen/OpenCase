@@ -16,7 +16,7 @@ test("Case channel on a TV: a link another screen opens with no sign-in", async 
   await tv.getByRole("button", { name: "Play on a TV" }).click();
   const url = (await tv.locator(".ctv-url").textContent()).trim();
   expect(url).toMatch(/\/tv\/[0-9a-f]{40}$/);
-  await expect(tv.locator(".phone-qr-code svg")).toBeVisible();
+  await expect(tv.locator(".phone-qr-code svg").first()).toBeVisible();
   await expect(tv.locator(".ctv-private")).toContainText("Private room is on");
   if (process.env.SHOT) await tv.screenshot({ path: process.env.SHOT });
 
@@ -38,6 +38,22 @@ test("Case channel on a TV: a link another screen opens with no sign-in", async 
   await expect(screen.locator("#chAdd")).toHaveCount(0);
   expect(await screen.locator("body").innerText()).not.toMatch(/Wolfe|Porcino/);
   if (process.env.SHOT2) await screen.waitForTimeout(900), await screen.screenshot({ path: process.env.SHOT2 });
+
+  // A phone as the remote (#1263): Pause and Next move the TV, and the remote shows what's on screen
+  await expect(tv.locator(".ctv-remote-url")).toHaveText(`${url}/remote`);
+  const phone = await ctx.newPage();
+  await phone.setViewportSize({ width: 390, height: 760 });
+  await phone.goto(`${new URL(page.url()).origin}${path}/remote`);
+  await expect(phone.locator("#chrHeading")).toHaveText(await screen.locator(".ch-card h2").textContent(), { timeout: 10000 });
+  await expect(phone.locator("#chrSource")).toContainText("Source:");
+  const before = await screen.evaluate(() => channelState().at);
+  await phone.locator("[data-cmd=toggle]").click();
+  await expect.poll(() => screen.evaluate(() => channelState().paused), { timeout: 8000 }).toBe(true);
+  await expect(phone.locator("#chrPlay")).toHaveText("Play", { timeout: 8000 });
+  await phone.locator("[data-cmd=next]").click();
+  await expect.poll(() => screen.evaluate(() => channelState().at), { timeout: 8000 }).not.toBe(before);
+  if (process.env.SHOT3) await phone.waitForTimeout(1500), await phone.screenshot({ path: process.env.SHOT3 });
+  await phone.close();
 
   // Private room in the workspace window doesn't change the TV's; the TV's own box does
   await dlg.locator("[data-opt=privacy]").check();

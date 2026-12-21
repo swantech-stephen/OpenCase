@@ -133,6 +133,7 @@
     const add = $("chAdd");
     if (add) add.onclick = () => addCard();
     speak(item.say);
+    tellRemote();
     left = item.seconds * 1000; run();
   }
   function run() {
@@ -244,6 +245,32 @@
     setInterval(fetchTv, 60 * 1000);
   }
   window.channelTv = () => tvToken;
+
+  // The phone remote (#1263): the TV picks up Pause, Previous and Next sent from /tv/<token>/remote, and says what's on
+  // screen so the remote can show it
+  let remoteSeq = -1;
+  function tellRemote() {
+    if (!tvToken) return;
+    const item = list[at];
+    if (!item) return;
+    const body = { seg: item.justIn ? `${t("Just in")} · ${item.seg.title}` : item.seg.title, heading: item.card ? item.card.heading : item.guide ? t("On the channel") : item.seg.title, source: item.card ? item.card.source || "" : "", paused };
+    fetch(`/api/tv/${tvToken}/now`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+  }
+  async function pollRemote() {
+    if (!tvToken) return;
+    try {
+      const res = await fetch(`/api/tv/${tvToken}/remote?after=${remoteSeq}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const r = await res.json();
+      remoteSeq = r.seq;
+      for (const cmd of r.cmds || []) {
+        if (cmd === "next") go(1);
+        else if (cmd === "prev") go(-1);
+        else if (cmd === "toggle") { setPaused(!paused); tellRemote(); }
+      }
+    } catch { /* the computer is away: the TV keeps playing */ }
+  }
+  if (tvToken) setInterval(pollRemote, 1500), pollRemote();
 
   /** The buttons in the program's language */
   function relabel() {

@@ -129,3 +129,17 @@ body.channel-screen.is-night .ch-crawl { animation-duration: 140s !important; }
 .channel-screen .ch-guide.is-long li { font-size: clamp(1rem, 1.5vw, 1.4rem); padding: 10px 14px; grid-template-columns: 5.5em minmax(0, 1fr) auto; }
 .channel-screen .ch-guide.is-long li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .channel-screen .ch-guide.is-long ol { grid-template-columns: minmax(0, 1fr); } }
+
+/* The phone remote (#1263): three big buttons and what's on the TV now */
+body.channel-remote { margin: 0; min-height: 100vh; background: #0b0e13; color: #eef1f5; font-family: var(--font-sans, system-ui, sans-serif); display: flex; flex-direction: column; gap: 20px; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.channel-remote h1 { font-size: 1rem; letter-spacing: 0.2em; text-transform: uppercase; color: #7fb2ff; margin: 0; }
+.channel-remote .chr-now { background: #151a22; border-radius: 14px; padding: 18px; min-height: 7em; }
+.channel-remote .chr-seg { margin: 0; color: #aab3c0; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.channel-remote .chr-heading { margin: 6px 0; font-size: 1.4rem; font-weight: 700; overflow-wrap: anywhere; }
+.channel-remote .chr-source { margin: 0; color: #8792a2; font-size: 0.95rem; }
+.channel-remote .chr-keys { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; }
+.channel-remote .chr-keys button { min-height: 96px; font-size: 2rem; border-radius: 16px; border: 1px solid #2a323e; background: #1c2533; color: #eef1f5; touch-action: manipulation; }
+.channel-remote .chr-keys button#chrPlay { font-size: 1.3rem; font-weight: 700; background: #23324a; }
+.channel-remote .chr-keys button:active { transform: scale(0.97); background: #2a3d5c; }
+.channel-remote .chr-keys button:disabled { opacity: 0.4; }
+.channel-remote .chr-note { color: #8792a2; font-size: 0.9rem; margin: 0; }
