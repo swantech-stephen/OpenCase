@@ -564,3 +564,36 @@ test("Case channel: M marks the card on screen; it's kept in the Marked list and
   await expect(dlg2.locator(".cc-marks")).toContainText("Nothing marked yet");
   expect(await page.evaluate(() => caseData.channelMarks.length)).toBe(0);
 });
+
+test("Case channel: a date 5 days away stays in the corner over other cards; it can be turned off (#1292)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.removeItem("case-channel-prefs");
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    const d = new Date(Date.now() + 5 * 864e5);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    caseData.clerkCalendarEvents = [{ date: day, title: "Hearing on the motion", type: "hearing" }];
+    saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator("[data-opt=corner]")).toBeChecked();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  // skip to a card in a segment that isn't the countdown
+  for (let i = 0; i < 40; i++) {
+    await win.keyboard.press("ArrowRight");
+    const s = await win.evaluate(() => channelState());
+    if (s.seg && s.seg !== "countdown" && s.card >= 0 && await win.locator(".ch-card").count()) break;
+  }
+  await expect(win.locator(".ch-corner")).toContainText("Hearing on the motion");
+  await expect(win.locator(".ch-corner b")).toHaveText("5 days");
+  if (process.env.CORNER_SHOT) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CORNER_SHOT });
+  await dlg.locator("[data-opt=corner]").uncheck();
+  expect(await page.evaluate(() => caseChannelPrefs().corner)).toBe(false);
+  await win.keyboard.press("ArrowRight");
+  await win.keyboard.press("ArrowLeft");
+  await expect(win.locator(".ch-corner")).toHaveCount(0);
+  await win.close();
+});

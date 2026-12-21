@@ -94,6 +94,33 @@
     const sec = Math.floor(ms / 1000);
     return { past, days: Math.floor(sec / 86400), hours: Math.floor(sec / 3600) % 24, minutes: Math.floor(sec / 60) % 60, seconds: sec % 60 };
   }
+  /**
+   * The corner countdown (#1292): the nearest date on the calendar within 14 days, kept in a corner over every card.
+   * { title, to, date } or null. The screen counts it down itself (days, or hours on the last day).
+   */
+  const CORNER_DAYS = 14;
+  function cornerOf(caseData, now = new Date()) {
+    const today = isoDay(now);
+    const limit = isoDay(new Date(now.getTime() + CORNER_DAYS * 864e5));
+    const e = eventsOf(caseData, now).find(x => x && /^\d{4}-\d{2}-\d{2}$/.test(str(x.date)) && x.date >= today && x.date <= limit);
+    if (!e) return null;
+    const to = `${e.date}${e.time ? `T${e.time}` : ""}`;
+    const p = countdownParts(to, now);
+    if (p && p.past) return null;
+    return { title: clip(e.title, 60), to, date: e.date };
+  }
+  /** What the corner says: "3 days" / "5 hours" / "Today" (Spanish: "3 días" / "5 horas" / "Hoy") */
+  function cornerText(corner, now = new Date(), lang = "en") {
+    const p = corner && countdownParts(corner.to, now);
+    if (!p || p.past) return "";
+    const es = lang === "es";
+    // whole days by the calendar ("9 days" to the 30th from the 21st, whatever the hour); hours on the day itself
+    const days = Math.round((Date.parse(`${corner.date}T12:00:00`) - Date.parse(`${isoDay(now)}T12:00:00`)) / 864e5);
+    if (days >= 1) return es ? `${days} día${days === 1 ? "" : "s"}` : `${days} day${days === 1 ? "" : "s"}`;
+    if (p.days >= 1) return es ? `${p.days} día${p.days === 1 ? "" : "s"}` : `${p.days} day${p.days === 1 ? "" : "s"}`;
+    if (p.hours >= 1) return es ? `${p.hours} hora${p.hours === 1 ? "" : "s"}` : `${p.hours} hour${p.hours === 1 ? "" : "s"}`;
+    return es ? "Hoy" : "Today";
+  }
   function eventsOf(caseData, now) {
     const Cal = need("CalendarExport", "calendar-export");
     try { return Cal ? Cal.events(caseData, { now }) : []; } catch { return []; }
@@ -635,13 +662,13 @@
    * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
    * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
    */
-  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null, schedule = false } = {}) {
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null, schedule = false, corner = true } = {}) {
     if (!LANGS.includes(lang)) lang = "en";
     const block = schedule ? blockAt(now) : null;
     if (block && block.include) {
       // a block with little to show in this case is filled out with the person's own lineup
       const own = include;
-      const only = program(caseData, { now, seed, include: block.include, privacy, cardSeconds, lang, inbox, fileUrl, dayStart });
+      const only = program(caseData, { now, seed, include: block.include, privacy, cardSeconds, lang, inbox, fileUrl, dayStart, corner: false });
       include = only.segments.length >= 2 ? block.include : [...block.include, ...(own || SEGMENTS.filter(x => !OFF.has(x.id)).map(x => x.id)).filter(id => !block.include.includes(id))];
     }
     const day = isoDay(now);
@@ -683,6 +710,10 @@
     if (lang !== "en") out.ui = uiWords(lang);
     if (block) out.block = { id: block.id, title: lang === "es" ? block.es : block.title, hours: `${hourLabel(block.from, lang)}–${hourLabel(block.to, lang)}` };
     out.ticker = ticker(caseData || {}, out, { now, lang }).map(t => (privacy ? hide(t, swaps) : t));
+    if (corner) {
+      const c = cornerOf(caseData || {}, now);
+      if (c) out.corner = privacy ? { ...c, title: hide(c.title, swaps) } : c;
+    }
     return out;
   }
 
@@ -945,5 +976,5 @@
   /** Whether this card is marked already */
   const isMarked = (list, card, seg) => (Array.isArray(list) ? list : []).some(m => sameMark(m, markOf(card, seg)));
 
-  return { MARK_LIMIT, markOf, addMark, isMarked, BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
+  return { CORNER_DAYS, cornerOf, cornerText, MARK_LIMIT, markOf, addMark, isMarked, BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
 });
