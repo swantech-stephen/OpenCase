@@ -159,3 +159,7 @@ body.channel-remote { margin: 0; min-height: 100vh; background: #0b0e13; color: 
 .channel-screen .ch-rec-btns [hidden] { display: none; }
 .channel-screen.is-recording .ch-live { animation: ch-rec-blink 1s steps(2) infinite; }
 @keyframes ch-rec-blink { 50% { opacity: 0.2; } }
+/* Open in the case (#1272) */
+.channel-screen .ch-acts { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 0.6em; }
+.channel-screen .ch-acts .ch-add, .channel-screen .ch-acts .ch-in { margin-top: 0; }
+.channel-screen .ch-open { border-color: #2f3744; background: #1d232d; }

@@ -317,3 +317,16 @@ test("Record a loop: lines wrap to the width and end with … when cut", () => {
   assert.equal(C.recordName({}, { now: new Date(2026, 11, 3) }), "Case channel 2026-12-03.webm");
   assert.equal(C.recordName({}, { now: new Date(2026, 11, 3), privacy: true }), "Case channel (private) 2026-12-03.webm");
 });
+
+test("Open in the case (#1272): each card says where its record is", () => {
+  const cd = JSON.parse(JSON.stringify(D.DEMO_CASES.pigs.data));
+  cd.counts.unshift({ title: "", description: "" }); // an untitled count isn't on the channel; the others keep their own index
+  const p = C.program(cd, { now: new Date(2026, 3, 20), include: ["claims", "story", "open", "countdown", "spotlight"] });
+  const seg = id => p.segments.find(s => s.id === id);
+  assert.deepEqual(seg("claims").cards.map(c => c.open), seg("claims").cards.map((c, i) => ({ to: "claim", index: i + 1 })));
+  for (const c of seg("story").cards) { assert.equal(c.open.to, "fact"); assert.ok(cd.timeline[c.open.index]); }
+  for (const c of seg("open").cards.filter(c => c.heading === "Still in dispute")) assert.match(cd.timeline[c.open.index].status, /^den/i);
+  if (seg("countdown")) assert.deepEqual(seg("countdown").cards[0].open, { to: "deadlines" });
+  const sp = seg("spotlight");
+  if (sp) { assert.equal(sp.cards[0].open.to, "exhibit"); assert.match(sp.cards[0].open.ref, /^Exhibit/); assert.equal(sp.cards[0].open.page, 0); }
+});

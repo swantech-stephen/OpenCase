@@ -116,7 +116,7 @@
       stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}
-          ${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}</div>
+          ${c.send || (c.open && !tvToken) ? `<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button>` : ""}</div>` : ""}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
@@ -132,6 +132,7 @@
     $("chUp").textContent = up ? `${t("Next")}: ${up}` : "";
     const add = $("chAdd");
     if (add) add.onclick = () => addCard();
+    if ($("chOpen")) $("chOpen").onclick = () => openCard();
     speak(item.say);
     tellRemote();
     left = item.seconds * 1000; run();
@@ -213,8 +214,17 @@
     setPaused(true);
     bus.postMessage({ type: "add", key, send: item.card.send });
   }
+  /** Open in the case (#1272): the workspace brings up the card's record; the channel pauses so the card stays */
+  function openCard() {
+    const item = list[at];
+    if (tvToken || !item || !item.card || !item.card.open) return;
+    setPaused(true);
+    try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch { /* another origin */ }
+    bus.postMessage({ type: "open", open: item.card.open });
+  }
   bus.onmessage = e => {
     const m = e.data || {};
+    if (m.type === "opened") { toast(m.error || m.message || t("Opened in the case."), !!m.error); return; }
     if (m.type === "added") {
       toast(m.error || m.message || t("Added."), !!m.error);
       const item = list[at];
@@ -324,6 +334,7 @@
     else if (ev.key === "f" || ev.key === "F") $("chFull").click();
     else if (ev.key === "v" || ev.key === "V") setVoice(!voice);
     else if (ev.key === "a" || ev.key === "A") addCard();
+    else if (ev.key === "o" || ev.key === "O") openCard();
     else if (ev.key === "s" || ev.key === "S") setSound(!sound);
     else if ((ev.key === "r" || ev.key === "R") && !$("chRecDlg")?.open) openRecord();
   });

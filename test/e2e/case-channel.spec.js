@@ -329,3 +329,32 @@ test("Case channel: the recorder paints a private program without names (#1265)"
   }
   await win.close();
 });
+
+test("Case channel: Open in the case brings up a card's record in the workspace (#1272)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims", "story"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll();
+    setWorkspaceTab("overview");
+  });
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator("#chCase")).toContainText("Wolfe");
+  await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  // to the second claim
+  for (let i = 0; i < 20 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 1)); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toContainText("Count 2");
+  await expect(win.locator("#chOpen")).toHaveText("Open in the case (O)");
+  await win.keyboard.press("o");
+  await expect(win.locator(".ch-toast")).toHaveText("Opened in the case.");
+  expect((await win.evaluate(() => channelState())).paused).toBe(true);
+  await expect(page.locator("#countsList .timeline-item.action-highlight")).toContainText("Count II");
+  // a fact in the story opens in the chronology
+  for (let i = 0; i < 20 && !(await win.evaluate(() => channelState().seg === "story" && channelState().card >= 0)); i++) await win.keyboard.press("ArrowRight");
+  await win.locator("#chOpen").click();
+  await expect(page.locator("#timelineList .timeline-item.action-highlight")).toBeVisible();
+  if (process.env.OPEN_SHOT) await win.screenshot({ path: process.env.OPEN_SHOT });
+  await win.close();
+});
