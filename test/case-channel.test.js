@@ -375,3 +375,40 @@ test("Today in the case (#1271): in the evening, what changed since the case was
   assert.equal(es.title, "Hoy en el caso");
   assert.ok(es.cards.some(c => c.heading === "Hecho nuevo: 2026-04-20"));
 });
+
+test("Proof check (#1279): each claim's elements from the case board, marked by what proves them", () => {
+  const B = require("../modules/case-board");
+  const cd = { caseInfo: { plaintiff: "Penelope Porcino", defendant: "Ulric Wolfe" },
+    counts: [{ title: "Trespass by Ulric Wolfe", description: "Entered the land." }],
+    timeline: [{ date: "2026-04-01", event: "Ulric Wolfe walked through the gate", status: "Admitted" }] };
+  B.catalog(cd);
+  const count = cd.counts[0];
+  const e1 = B.addElement(cd, count.id, "Ulric Wolfe entered the land").element;
+  B.addElement(cd, count.id, "Without permission");
+  const elCard = B.addCard(cd, "element", e1.id);  // the card addElement made
+  const fact = B.addCard(cd, "event", cd.timeline[0].uid);
+  B.connect(cd, fact.id, elCard.id, "proves");
+  const p = C.program(cd, { now: NOW, include: ["proof"] });
+  const seg = p.segments[0];
+  assert.equal(seg.id, "proof");
+  const card = seg.cards[0];
+  assert.equal(card.heading, "Count 1: Trespass by Ulric Wolfe");
+  assert.deepStrictEqual(card.lines, ["1 of 2 elements have proof"]);
+  assert.deepStrictEqual(card.meter.map(m => [m.status, m.mark]), [["admitted", "Admitted"], ["none", "No proof yet"]]);
+  assert.match(card.meter[0].by, /walked through the gate/);
+  assert.deepStrictEqual(card.open, { to: "board" });
+  assert.match(card.say, /without permission: no proof yet/i);
+  const priv = C.program(cd, { now: NOW, include: ["proof"], privacy: true });
+  assert.ok(!JSON.stringify(priv).includes("Wolfe"));
+  const es = C.program(cd, { now: NOW, include: ["proof"], lang: "es" }).segments[0];
+  assert.equal(es.title, "Revisión de pruebas");
+  assert.deepStrictEqual(es.cards[0].lines, ["1 de 2 elementos con prueba"]);
+  assert.equal(es.cards[0].meter[1].mark, "Sin prueba aún");
+  assert.equal(C.program({ counts: [{ title: "X" }] }, { now: NOW, include: ["proof"] }).segments.length, 0);
+});
+
+test("Ask about a proof check card names the elements with no proof", () => {
+  const q = C.askQuestion({ heading: "Count 1: Trespass", open: { to: "board" }, meter: [{ text: "Entered", status: "admitted" }, { text: "Without permission", status: "none" }] }, "proof");
+  assert.match(q, /could prove "Without permission"/);
+  assert.ok(!/"Entered"/.test(q));
+});
