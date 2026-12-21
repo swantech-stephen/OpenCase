@@ -15,6 +15,7 @@
     { id: "countdown", label: "Countdown" },
     { id: "coming", label: "Coming up" },
     { id: "week", label: "This week" },
+    { id: "phone", label: "From the phone" },
     { id: "story", label: "The story so far" },
     { id: "spotlight", label: "Exhibit spotlight" },
     { id: "photos", label: "Photo reel" },
@@ -126,6 +127,28 @@
       ].filter(x => str(x.text).trim()).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
       latest.forEach(x => cards.push({ heading: `${x.what}, ${x.at.slice(0, 16).replace("T", " ")}`, lines: [clip(x.text, 240)], source: x.what }));
       return { title: "This week", cards };
+    },
+    // What the phone apps sent today, still waiting in the inbox (#1266): it's on the channel before anyone sits down
+    phone(caseData, o) {
+      const box = o.inbox && Array.isArray(o.inbox.items) ? o.inbox : null;
+      if (!box) return null;
+      const today = isoDay(o.now);
+      const local = v => { const d = new Date(str(v)); return Number.isNaN(d.getTime()) ? "" : isoDay(d); };
+      const items = box.items.filter(i => i && i.id != null && i.kind !== "sweep" && local(i.receivedAt || i.at) === today)
+        .sort((a, b) => str(b.receivedAt || b.at).localeCompare(str(a.receivedAt || a.at))).slice(0, 8);
+      if (!items.length) return null;
+      const Apps = need("CompanionApps", "companion-apps");
+      const files = Array.isArray(box.files) ? box.files : [];
+      return { title: "From the phone", cards: items.map(i => {
+        const app = Apps && Apps.find ? Apps.find(i.app) : null;
+        const name = app ? app.name : str(i.app) || "Phone";
+        const when = new Date(str(i.receivedAt || i.at));
+        const hm = Number.isNaN(when.getTime()) ? "" : `${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
+        const pic = !o.privacy && o.fileUrl ? (i.files || []).map(id => files.find(f => f && f.id === id)).find(f => f && /^image\//.test(str(f.type))) : null;
+        const text = str(i.text).replace(/(^|\s)#[\p{L}_][\p{L}\p{N}_\-/]*/gu, "$1").trim();
+        return { heading: `${name}${hm ? `, ${hm}` : ""}`, lines: [clip(i.title, 160), text && text !== str(i.title) ? clip(text, 240) : ""].filter(Boolean),
+          image: pic ? o.fileUrl(pic.id) : "", source: name, send: { to: "inbox", id: i.id, done: false } };
+      }) };
     },
     coming(caseData, o) {
       const DD = need("DeadlineDigest", "deadline-digest");
@@ -282,7 +305,7 @@
   // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
   // person's records (notes, facts, journal, titles of dates) are never changed.
   const ES = {
-    "Countdown": "Cuenta regresiva", "Coming up": "Próximamente", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
+    "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Coming up": "Próximamente", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
     "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
     "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
     "Farm log": "Registro de la granja", "Records": "Registros", "Next court date": "Próxima fecha en el tribunal",
@@ -368,7 +391,7 @@
    * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
    * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
    */
-  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en" } = {}) {
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null } = {}) {
     if (!LANGS.includes(lang)) lang = "en";
     const day = isoDay(now);
     const useSeed = str(seed) || day;
@@ -379,7 +402,7 @@
     for (const s of SEGMENTS) {
       if (!want(s.id)) continue;
       let seg = null;
-      try { seg = build[s.id](caseData || {}, { now, rand, privacy }); } catch { seg = null; }
+      try { seg = build[s.id](caseData || {}, { now, rand, privacy, inbox, fileUrl }); } catch { seg = null; }
       if (!seg || !seg.cards.length) continue;
       seg.id = s.id;
       seg.cards.forEach(c => { if (c.send) c.key = c.send.to === "fact" ? c.send.key : `${c.send.to}:${c.send.id}`; });
@@ -395,7 +418,7 @@
       segs.push(seg);
     }
     // the countdown and what's coming up open the hour; the rest in the day's order
-    const lead = ["countdown", "coming"];
+    const lead = ["countdown", "phone", "coming"];
     const first = lead.map(id => segs.find(s => s.id === id)).filter(Boolean);
     const rest = shuffle(segs.filter(s => !lead.includes(s.id)), rand);
     const title = privacy ? word("This case", lang) : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
@@ -439,14 +462,16 @@
 
   /** The everyday records the channel rolls, as keys ("testify:N1", "journal:J1", "farm:L1", "pay:P1"): when this list
    *  changes, the window asks for a fresh program, and what's new breaks in as Just in */
-  function recordKeys(caseData) {
+  function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
+    const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];
     const ids = (list, pre) => (Array.isArray(list) ? list : []).filter(x => x && x.id != null).map(x => `${pre}:${x.id}`);
     return [
       ...ids(Array.isArray(cd.testify) ? cd.testify.filter(n => n && !n.archived) : [], "testify"),
       ...ids(cd.journal, "journal"),
       ...ids(cd.farm && cd.farm.fieldLog, "farm"),
-      ...ids(cd.payments && cd.payments.lines, "pay")
+      ...ids(cd.payments && cd.payments.lines, "pay"),
+      ...ids(box, "inbox")
     ];
   }
   /** Cards in a new program whose record wasn't in the keys seen before: what breaks in as Just in */
@@ -472,14 +497,14 @@
     if (lang === "es") {
       const s = k => (k === 1 ? "" : "s");
       const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
-        week: "lo que se añadió en los últimos siete días", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
+        week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
         open: "lo que sigue pendiente", records: "papeles y pagos que vigilar",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo" }[seg.id] || "";
       return `${seg.title}: ${what}.`;
     }
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
-      week: "what was added in the last seven days", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
+      week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
       open: "what's still open", records: "papers and payments to keep an eye on",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields" }[seg.id] || "";

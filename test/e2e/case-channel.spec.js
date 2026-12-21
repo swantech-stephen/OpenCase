@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "countdown", "week"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "countdown", "week", "phone"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -208,4 +208,38 @@ test("Case channel in Spanish (#1261): the channel's words follow the app's lang
   await expect(win.locator(".ch-card p").first()).toHaveText("Fence down again on the north side");
   await expect(win.locator("#chLower")).toContainText("Diario");
   await page.evaluate(() => localStorage.removeItem("opencase-language"));
+});
+
+test("Case channel: what a phone app sends breaks in as Just in, with its picture, and goes into the case with one press (#1266)", async ({ page }) => {
+  await openApp(page);
+  // a blank page-colored picture stands in for the scanned page
+  await page.context().route("**/api/companion/inbox/files/**", r => r.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADwAAABQCAIAAADKqIEEAAAAY0lEQVR4nO3OMQ0AIBAAMfy7ZGdAAjK4T5pUQNc9e5z1fSAdJi0tHSAtLR0gLS0dIC0tHSAtLR0gLS0dIC0tHSAtLR0gLS0dIC0tHSAtLR0gLS0dIC0tHSAtLR0gLS0dMDL9ABlwWr6NxbFWAAAAAElFTkSuQmCC", "base64") }));
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["phone", "notes"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data));
+    caseData.testify = [{ id: "N1", text: "Saw the wolf at the fence again", createdAt: "2026-04-30T10:00:00.000Z", files: [] }];
+    normalizeCaseData(); saveCaseState(); renderAll();
+    window.companionInboxLast = { items: [], files: [] };
+    window.acceptedFromChannel = [];
+    window.acceptCompanionItem = async id => { window.acceptedFromChannel.push(id); window.companionInboxLast = { items: [], files: [] }; return { added: 1 }; };
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator(".ch-card, .ch-title-card").first()).toBeVisible();
+  // the scanner sends a letter
+  await page.evaluate(() => {
+    window.companionInboxLast = { items: [{ id: 42, app: "scanner", kind: "scan", title: "Letter from the county", text: "", receivedAt: new Date().toISOString(), files: [420] }],
+      files: [{ id: 420, type: "image/png", name: "page1.png" }] };
+  });
+  await expect(win.locator(".ch-justin")).toBeVisible({ timeout: 15000 });
+  await expect(win.locator(".ch-card h2")).toContainText("Scanner");
+  await expect(win.locator(".ch-card")).toContainText("Letter from the county");
+  await expect(win.locator(".ch-img")).toHaveAttribute("src", /\/api\/companion\/inbox\/files\/420$/);
+  if (process.env.CC_SHOTPH) await win.waitForTimeout(800), await win.screenshot({ path: process.env.CC_SHOTPH });
+  await win.keyboard.press("a");
+  await expect(win.locator(".ch-in")).toHaveText("In the case ✓");
+  expect(await page.evaluate(() => window.acceptedFromChannel)).toEqual([42]);
+  await win.close();
 });

@@ -143,7 +143,7 @@
   }
   function go(step) {
     if (!list.length) return;
-    if (list[at] && list[at].justIn) { list.splice(at, 1); if (step > 0) step -= 1; if (!list.length) return; }
+    if (list[at] && (list[at].justIn || list[at].kept)) { list.splice(at, 1); if (step > 0) step -= 1; if (!list.length) return; }
     at = (at + step + list.length) % list.length;
     // a full loop: ask for a fresh program (new deadlines, new facts), keep playing this one until it comes
     if (at === 0 && step > 0) { if (tvToken) fetchTv(); else bus.postMessage({ type: "again" }); }
@@ -159,6 +159,7 @@
 
   function load(p) {
     const keepSeg = list[at] ? list[at].seg.id : null, keepCard = list[at] ? list[at].cardIndex : -1;
+    const onScreen = list[at] && list[at].card ? list[at] : null;
     // what's new since the last program breaks in right after the card on screen (not on the first program)
     const fresh = seen ? CaseChannel.justIn(p, seen) : [];
     seen = new Set([...(seen || []), ...p.segments.flatMap(s => s.cards.map(c => c.key)).filter(Boolean)]);
@@ -172,6 +173,12 @@
     let same = keepSeg ? list.findIndex(x => x.seg.id === keepSeg && x.cardIndex === keepCard) : -1;
     if (same < 0 && keepSeg) same = list.findIndex(x => x.seg.id === keepSeg && !x.card);
     at = same >= 0 ? same : 0;
+    // the card on screen left the new program (a phone item just added to the case leaves the inbox): it finishes
+    // playing where it is, then goes, rather than jumping away mid-card
+    if (onScreen && onScreen.card.key && !list.some(x => x.card && x.card.key === onScreen.card.key)) {
+      list.splice(at, 0, { ...onScreen, kept: true });
+      return;
+    }
     if (fresh.length && list.length) {
       // a Just in card is a copy of the card, played now; the card also stays in its own segment
       list.splice(at + 1, 0, ...fresh.slice(0, 4).map(({ seg, card }) => ({ seg, card, segIndex: -1, cardIndex: seg.cards.indexOf(card), justIn: true, say: `Just in. ${card.say}`, seconds: card.seconds })));
