@@ -52,6 +52,16 @@ test("Case channel on a TV: a link another screen opens with no sign-in", async 
   await expect(phone.locator("#chrPlay")).toHaveText("Play", { timeout: 8000 });
   await phone.locator("[data-cmd=next]").click();
   await expect.poll(() => screen.evaluate(() => channelState().at), { timeout: 8000 }).not.toBe(before);
+  // Mark from the phone (#1287): the TV marks the card on screen, the workspace takes the mark in
+  for (let i = 0; i < 10 && (await screen.evaluate(() => channelState().card)) < 0; i++) await screen.keyboard.press("ArrowRight");
+  await expect(phone.locator("#chrMark")).toBeEnabled({ timeout: 8000 });
+  const heading = await screen.locator(".ch-card h2").textContent();
+  await phone.locator("#chrMark").click();
+  await expect(screen.locator(".ch-marked")).toHaveText("Marked ✓", { timeout: 8000 });
+  await expect(phone.locator("#chrMark")).toHaveText("Marked ✓", { timeout: 8000 });
+  expect(await page.evaluate(() => caseChannelTakeTvMarks())).toBe(1);
+  expect(await page.evaluate(() => caseData.channelMarks[0])).toMatchObject({ from: "tv", heading });
+  await expect(dlg.locator(".cc-mark-list li").first()).toContainText("on the TV");
   if (process.env.SHOT3) await phone.waitForTimeout(1500), await phone.screenshot({ path: process.env.SHOT3 });
   await phone.close();
 

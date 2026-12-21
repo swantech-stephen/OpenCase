@@ -255,7 +255,7 @@
     if (b) b.disabled = true;
     const done = (msg, bad) => {
       toast(msg, bad);
-      if (!bad) { item.card.marked = true; const x = $("chMark"); if (x) x.outerHTML = `<p class="ch-in ch-marked">${t("Marked ✓")}</p>`; }
+      if (!bad) { item.card.marked = true; const x = $("chMark"); if (x) x.outerHTML = `<p class="ch-in ch-marked">${t("Marked ✓")}</p>`; tellRemote(); }
       else { const x = $("chMark"); if (x) x.disabled = false; }
     };
     if (!tvToken) { pendingMark = done; bus.postMessage({ type: "mark", mark: CaseChannel.markOf(item.card, item.seg) }); return; }
@@ -309,7 +309,8 @@
     if (!tvToken) return;
     const item = list[at];
     if (!item) return;
-    const body = { seg: item.justIn ? `${t("Just in")} · ${item.seg.title}` : item.seg.title, heading: item.card ? item.card.heading : item.guide ? t("On the channel") : item.seg.title, source: item.card ? item.card.source || "" : "", paused };
+    const body = { seg: item.justIn ? `${t("Just in")} · ${item.seg.title}` : item.seg.title, heading: item.card ? item.card.heading : item.guide ? t("On the channel") : item.seg.title, source: item.card ? item.card.source || "" : "", paused,
+      markable: !!(item.card && prog && !prog.all), marked: !!(item.card && item.card.marked) };
     fetch(`/api/tv/${tvToken}/now`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
   }
   async function pollRemote() {
@@ -323,6 +324,7 @@
         if (cmd === "next") go(1);
         else if (cmd === "prev") go(-1);
         else if (cmd === "toggle") { setPaused(!paused); tellRemote(); }
+        else if (cmd === "mark") markCard();
       }
     } catch { /* the computer is away: the TV keeps playing */ }
   }

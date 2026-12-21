@@ -26,11 +26,13 @@
       const res = await fetch(`/api/tv/${token}/now`, { cache: "no-store" });
       if (res.status === 404) return gone();
       const { now } = await res.json();
-      if (!now || Date.now() - now.at > 3 * 60 * 1000) { $("chrSeg").textContent = "Waiting for the TV… open the channel link on it."; $("chrHeading").textContent = ""; $("chrSource").textContent = ""; return; }
+      if (!now || Date.now() - now.at > 3 * 60 * 1000) { $("chrMark").disabled = true; $("chrSeg").textContent = "Waiting for the TV… open the channel link on it."; $("chrHeading").textContent = ""; $("chrSource").textContent = ""; return; }
       $("chrSeg").textContent = now.seg || "";
       $("chrHeading").textContent = now.heading || "";
       $("chrSource").textContent = now.source ? `Source: ${now.source}` : "";
       $("chrPlay").textContent = now.paused ? "Play" : "Pause";
+      $("chrMark").disabled = !now.markable || !!now.marked;
+      $("chrMark").textContent = now.marked ? "Marked ✓" : "Mark this card";
       document.body.classList.toggle("is-paused", !!now.paused);
     } catch { /* try again on the next look */ }
   }
