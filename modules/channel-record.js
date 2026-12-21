@@ -92,6 +92,13 @@
           write(ctx, String(b.value), x + i * (w + 16) + 18, y + 108, { size: 42, weight: 700, max: w - 30, limit: 1 });
         });
       }
+      // Know your case (#1280): the question, then the answer once its seconds have passed
+      if (card.quiz && y < H - 200) {
+        if (t >= card.quiz.after) {
+          round(ctx, x, y + 24, max, 96, 10, "#16243a");
+          write(ctx, `${tr("Answer")}: ${card.quiz.answer}`, x + 24, y + 84, { size: 36, weight: 700, max: max - 48, limit: 1 });
+        } else write(ctx, tr("Think of the answer…"), x, y + 60, { size: 26, color: C.dim, max, limit: 1 });
+      }
       // Proof check (#1279): one row per element, its mark in a colored box
       if (card.meter) {
         const tint = { admitted: "#1d4d32", supported: "#1c3a5c", disputed: "#5c3a12", none: "#4a1d24" };

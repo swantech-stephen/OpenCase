@@ -24,6 +24,7 @@
     { id: "numbers", label: "By the numbers" },
     { id: "claims", label: "The claims" },
     { id: "proof", label: "Proof check" },
+    { id: "quiz", label: "Know your case (a quiz)", off: true },
     { id: "open", label: "Still open" },
     { id: "notes", label: "Notes (Testify)" },
     { id: "journal", label: "Journal" },
@@ -309,6 +310,41 @@
       if (!counts.length) return null;
       return { title: "The claims", cards: counts.slice(0, 10).map((c, i) => { const s = sourced(c.description); return { open: { to: "claim", index: caseData.counts.indexOf(c) }, heading: `Count ${i + 1}: ${clip(c.title, 120)}`, lines: [clip(s.text, 260)].filter(Boolean), source: s.sources.join("; ") }; }) };
     },
+    // Know your case (#1280): a question from the person's own records, then its answer from the same record. Nothing
+    // here comes from a model: the answer is the record the question was made from.
+    quiz(caseData, o) {
+      const qs = [];
+      const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+      const noDates = (t, date) => {
+        let x = str(t);
+        if (str(date)) x = x.split(str(date)).join("…");
+        return x.replace(/\b\d{4}-\d{2}-\d{2}\b/g, "…").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, "…")
+          .replace(new RegExp(`\\b(?:${MONTHS})\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?\\b`, "gi"), "…").replace(/\s+/g, " ").trim();
+      };
+      (caseData.timeline || []).forEach((f, i) => {
+        if (!f || !str(f.date).trim() || !dayOf(f.date)) return;
+        const s = sourced(f.event);
+        const q = noDates(s.text, f.date);
+        if (q.length < 12) return;
+        qs.push({ heading: "When did this happen?", lines: [clip(q, 240)], quiz: { answer: str(f.date) }, source: [`Fact ${i + 1}`, ...s.sources].join("; "), open: { to: "fact", index: i } });
+      });
+      exhibitsOf(caseData).forEach(e => {
+        const d = str(e && (e.userDescription || e.description)).trim();
+        if (!e || !e.id || d.length < 12 || (o.privacy && isPrivate(e))) return;
+        qs.push({ heading: "Which exhibit shows this?", lines: [clip(d.split(str(e.id)).join("…"), 240)], quiz: { answer: str(e.id) }, source: str(e.id), open: { to: "exhibit", ref: e.id } });
+      });
+      (caseData.counts || []).forEach((c, i) => {
+        if (!c || !str(c.title).trim()) return;
+        qs.push({ heading: `What does Count ${i + 1} claim?`, lines: [], quiz: { answer: clip(c.title, 160) }, source: `Count ${i + 1}`, open: { to: "claim", index: i } });
+      });
+      eventsOf(caseData, o.now).filter(e => e && str(e.date) >= isoDay(o.now) && str(e.title).trim()).slice(0, 6).forEach(e => {
+        qs.push({ heading: "When is this?", lines: [clip(e.title, 200)], quiz: { answer: `${e.date}${e.time ? ` at ${e.time}` : ""}` }, source: "Calendar" });
+      });
+      if (!qs.length) return null;
+      const pick = shuffle(qs, o.rand).slice(0, 8);
+      pick.forEach(c => { c.quiz.after = 7; });
+      return { title: "Know your case", cards: pick };
+    },
     // Proof check (#1279): each claim's elements from the case board, marked by what proves them
     proof(caseData) {
       const b = caseData.board;
@@ -395,7 +431,8 @@
   const ES = {
     "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
-    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Case board": "Tablero del caso", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
+    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "When did this happen?": "¿Cuándo pasó esto?",
+    "Which exhibit shows this?": "¿Qué prueba muestra esto?", "When is this?": "¿Cuándo es esto?", "Case board": "Tablero del caso", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
     "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
     "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
     "Farm log": "Registro de la granja", "Records": "Registros", "Next court date": "Próxima fecha en el tribunal",
@@ -427,7 +464,7 @@
     "Length": "Duración", "The whole loop (up to 15 minutes)": "La vuelta completa (hasta 15 minutos)", "The first 2 minutes": "Los primeros 2 minutos",
     "Recording preview": "Vista previa de la grabación", "Start recording": "Empezar a grabar", "Stop": "Detener", "Save the video": "Guardar el video",
     "Add to the case": "Añadir al caso", "Close": "Cerrar", "Getting the channel ready…": "Preparando el canal…", "Recording": "Grabando",
-    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Ask (Q)": "Preguntar (Q)", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso."
+    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Ask (Q)": "Preguntar (Q)", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso.", "Answer": "Respuesta", "Think of the answer…": "Piense en la respuesta…"
   };
   const ES_LINES = [
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
@@ -441,6 +478,9 @@
   const ES_HEADINGS = [
     [/^In (\d+) days$/, m => `En ${m[1]} días`],
     [/^Count (\d+): (.*)$/, m => `Demanda ${m[1]}: ${m[2]}`],
+    [/^What does Count (\d+) claim\?$/, m => `¿Qué reclama la demanda ${m[1]}?`],
+    [/^Fact (\d+)(.*)$/, m => `Hecho ${m[1]}${m[2]}`],
+    [/^Count (\d+)$/, m => `Demanda ${m[1]}`],
     [/^(New fact|Fact changed|New exhibit|New claim|New note|Journal entry|Farm log|Payment|New date): (.*)$/, m => `${ES[m[1]]}: ${m[2].replace(/^Now /, "Ahora ")}`],
     [/^(.*), page (\d+) of (\d+)$/, m => `${m[1]}, página ${m[2]} de ${m[3]}`],
     [/^(Note|Journal|Farm log|Fact), (.*)$/, m => `${ES[m[1]]}, ${m[2]}`],
@@ -456,6 +496,8 @@
     [/^Damages kept: (.*)$/, m => `Daños anotados: ${m[1]}`],
     [/^(\d+) questions? waiting for you$/, m => `${m[1]} pregunta${m[1] === "1" ? "" : "s"} esperando su respuesta`]
   ];
+  // Segments that play only when chosen (#1280)
+  const OFF = new Set(SEGMENTS.filter(s => s.off).map(s => s.id));
   // How the proof check marks an element (#1279)
   const MARKS = { admitted: "Admitted", supported: "Supported", disputed: "Disputed", none: "No proof yet" };
   const ES_MARKS = { admitted: "Admitido", supported: "Con apoyo", disputed: "En disputa", none: "Sin prueba aún" };
@@ -480,6 +522,7 @@
       c.source = word(c.source, lang, ES_HEADINGS);
       c.lines = (c.lines || []).map(l => byRules(l, ES_LINES) || l);
       if (c.big) c.big = c.big.map(b => ({ ...b, label: word(b.label, lang) }));
+      if (c.quiz) c.quiz = { ...c.quiz, answer: byRules(c.quiz.answer, ES_LINES) || c.quiz.answer };
       if (c.forecast) c.forecast = c.forecast.map(f => ({ ...f, label: f.label === "Today" ? "Hoy" : new Date(`${f.day}T12:00:00`).toLocaleDateString("es-ES", { weekday: "short" }) }));
     });
   }
@@ -493,6 +536,7 @@
       return `${card.heading}: ${(card.lines || [])[0] || ""}. ${p && !p.past ? (n === 0 ? "Today." : `${n} day${n === 1 ? "" : "s"} away.`) : ""}`.trim();
     }
     if (card.big) return `${seg.title}. ${card.big.map(b => `${b.label}: ${b.value}`).join(". ")}.`;
+    if (card.quiz) return [card.heading, ...(card.lines || [])].filter(Boolean).join(" ").replace(/\.\./g, ".");
     if (card.meter) {
       const lab = m => (lang === "es" ? ES_MARKS : MARKS)[m.status] || m.status;
       return `${card.heading}. ${(card.lines || [])[0] || ""}. ${card.meter.map(m => `${m.text}: ${lab(m).toLowerCase()}`).join(". ")}.`.replace(/\.\./g, ".");
@@ -509,7 +553,7 @@
     const day = isoDay(now);
     const useSeed = str(seed) || day;
     const rand = rng(useSeed);
-    const want = id => !include || include.includes(id);
+    const want = id => (include ? include.includes(id) : !OFF.has(id));
     const swaps = privacy ? names(caseData) : [];
     const segs = [];
     for (const s of SEGMENTS) {
@@ -524,13 +568,15 @@
       if (privacy) {
         seg.cards.forEach(c => { c.heading = hide(c.heading, swaps); c.lines = (c.lines || []).map(l => hide(l, swaps)); if (c.text) c.text = hide(c.text, swaps); if (c.send && c.send.event) c.send = { ...c.send, event: undefined, hidden: true }; });
       }
+      if (privacy) seg.cards.forEach(c => { if (c.quiz) c.quiz = { ...c.quiz, answer: hide(c.quiz.answer, swaps) }; });
       if (privacy) seg.cards.forEach(c => { if (c.meter) c.meter = c.meter.map(m => ({ ...m, text: hide(m.text, swaps), by: hide(m.by, swaps) })); });
       if (privacy) seg.cards.forEach(c => { if (c.forecast) c.forecast = c.forecast.map(f => ({ ...f, titles: f.titles.map(t => hide(t, swaps)) })); });
       if (privacy && seg.track) seg.track = seg.track.map(t => ({ ...t, label: hide(t.label, swaps) }));
       const enTitle = seg.title;
       localizeSegment(seg, lang, now);
       seg.cards.forEach(c => { if (c.meter) c.meter.forEach(m => { m.mark = (lang === "es" ? ES_MARKS : MARKS)[m.status] || m.status; }); });
-      seg.cards.forEach(c => { c.say = say(seg, c, now, lang); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
+      seg.cards.forEach(c => { c.say = say(seg, c, now, lang); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + (c.quiz ? c.quiz.after : 0) + c.say.length / 40)));
+        if (c.quiz) c.quiz.after = Math.min(c.quiz.after, Math.max(3, c.seconds - 4));  });
       seg.lead = leadFallback(seg, lang, enTitle);
       segs.push(seg);
     }

@@ -173,3 +173,10 @@ body.channel-remote { margin: 0; min-height: 100vh; background: #0b0e13; color: 
 .channel-screen .ch-meter .is-supported .ch-mark { background: #1c3a5c; color: #c3dcff; }
 .channel-screen .ch-meter .is-disputed .ch-mark { background: #5c3a12; color: #ffd9a8; }
 .channel-screen .ch-meter .is-none .ch-mark { background: #4a1d24; color: #ffc4cc; }
+/* Know your case (#1280): the question, then its answer */
+.channel-screen .ch-quiz { margin-top: 0.6em; }
+.channel-screen .ch-think { color: #aab3c0; font-style: italic; }
+.channel-screen .ch-answer { background: #16243a; border-radius: 10px; padding: 16px 22px; font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: 700; animation: ch-answer-in 0.5s ease-out; }
+.channel-screen .ch-answer span { color: var(--ch-accent); font-weight: 600; margin-right: 0.4em; }
+@keyframes ch-answer-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .channel-screen .ch-answer { animation: none; } }

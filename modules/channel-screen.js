@@ -57,7 +57,18 @@
   }
 
   const timeAt = sec => new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  let tickTimer = 0;
+  let tickTimer = 0, revealTimer = 0;
+  /** Know your case (#1280): the answer shows after the question has had its seconds, and is read aloud */
+  function reveal() {
+    const item = list[at];
+    const stage = $("chStage");
+    const a = stage && stage.querySelector(".ch-answer");
+    if (!item || !item.card || !item.card.quiz || !a || !a.hidden) return;
+    a.hidden = false;
+    const th = stage.querySelector(".ch-think"); if (th) th.hidden = true;
+    speak(`${t("Answer")}: ${item.card.quiz.answer}.`);
+  }
+  window.channelReveal = reveal;
   /** The live countdown on a countdown card, every second */
   function countdownTick() {
     const box = document.querySelector(".ch-count");
@@ -99,7 +110,7 @@
     document.body.dataset.seg = item.seg.id;
     document.body.classList.toggle("is-justin", !!item.justIn);
     if (item.justIn) chime("justin"); else if (item.guide) chime("guide"); else if (!item.card) chime("segment");
-    clearInterval(tickTimer);
+    clearInterval(tickTimer); clearTimeout(revealTimer);
     if (item.guide) {
       const rows = CaseChannel.guide(prog);
       stage.innerHTML = `<section class="ch-guide${rows.length > 6 ? " is-long" : ""}"><p class="ch-kicker">${t("On the channel")}</p><h1>${esc(prog.title || "This case")}</h1>
@@ -113,15 +124,17 @@
       const track = item.seg.track && Number.isInteger(c.trackAt) ? `<ol class="ch-track" aria-hidden="true">${item.seg.track.map((t, k) => `<li class="${k < c.trackAt ? "is-past" : k === c.trackAt ? "is-at" : ""}"><span>${esc(t.label)}</span></li>`).join("")}</ol>` : "";
       const fc = c.forecast ? `<ol class="ch-forecast">${c.forecast.map(f => `<li class="${f.count ? "has-dates" : ""}${f.day === c.forecast[0].day ? " is-today" : ""}"><b>${esc(f.label)}</b><span class="ch-fc-day">${esc(f.day.slice(5).replace("-", "/"))}</span><strong>${f.count || "–"}</strong>${f.titles.map(t => `<small>${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : "";
       const meter = c.meter ? `<ul class="ch-meter">${c.meter.map(m => `<li class="is-${esc(m.status)}"><span class="ch-mark">${esc(m.mark || m.status)}</span><b>${esc(m.text)}</b>${m.by ? `<small>${esc(m.by)}</small>` : ""}</li>`).join("")}</ul>` : "";
+      const quiz = c.quiz ? `<div class="ch-quiz"><p class="ch-think">${t("Think of the answer…")}</p><p class="ch-answer" hidden><span>${t("Answer")}</span> ${esc(c.quiz.answer)}</p></div>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
       stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
-        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}
+        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}
           ${c.send || (c.open && !tvToken) ? `<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}</div>` : ""}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
       if (c.big) countUp(stage);
+      if (c.quiz) revealTimer = setTimeout(reveal, c.quiz.after * 1000);
     }
     const n = item.seg.cards.length;
     const last = item.card && item.cardIndex === n - 1;

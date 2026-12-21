@@ -2,14 +2,14 @@
 // sends it to the channel window (/channel) over a BroadcastChannel; rebuilds it when the window finishes a loop or
 // the choices change. Optional AI lead-ins go through the shared pool and are kept only if they stick to the facts.
 window.caseChannelPrefs = function caseChannelPrefs() {
-  const base = { include: CaseChannel.SEGMENTS.map(s => s.id), privacy: false, leads: false, cardSeconds: CaseChannel.CARD_SECONDS };
+  const base = { include: CaseChannel.SEGMENTS.filter(s => !s.off).map(s => s.id), privacy: false, leads: false, cardSeconds: CaseChannel.CARD_SECONDS };
   try {
     const saved = JSON.parse(localStorage.getItem("case-channel-prefs")) || {};
     const out = { ...base, ...saved };
     // segments added since the choices were saved start on (#1255: Countdown, This week)
     const known = Array.isArray(saved.known) ? saved.known : ["coming", "story", "spotlight", "photos", "numbers", "claims", "open", "notes", "journal", "farm", "records"];
     if (Array.isArray(saved.include)) out.include = [...saved.include, ...base.include.filter(id => !known.includes(id) && !saved.include.includes(id))];
-    out.known = base.include;
+    out.known = CaseChannel.SEGMENTS.map(s => s.id);
     return out;
   } catch { return base; }
 };

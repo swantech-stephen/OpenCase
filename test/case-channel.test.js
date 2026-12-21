@@ -412,3 +412,35 @@ test("Ask about a proof check card names the elements with no proof", () => {
   assert.match(q, /could prove "Without permission"/);
   assert.ok(!/"Entered"/.test(q));
 });
+
+test("Know your case (#1280): every answer is the record its question came from; off unless chosen", () => {
+  const cd = pigs();
+  assert.ok(!C.program(cd, { now: NOW }).segments.some(s => s.id === "quiz"), "off by default");
+  const seg = C.program(cd, { now: NOW, include: ["quiz"] }).segments[0];
+  assert.equal(seg.id, "quiz");
+  assert.ok(seg.cards.length > 0 && seg.cards.length <= 8);
+  const exhibits = require("../modules/case-documents").exhibits(cd);
+  for (const c of seg.cards) {
+    assert.ok(c.quiz.after >= 3 && c.quiz.after < c.seconds, "the answer shows before the card ends");
+    assert.ok(!c.say.includes(c.quiz.answer) || c.heading.includes(c.quiz.answer), "the narration doesn't give the answer away");
+    if (c.heading === "When did this happen?") {
+      const f = cd.timeline[c.open.index];
+      assert.equal(c.quiz.answer, f.date);
+      assert.ok(!c.lines[0].includes(f.date));
+    } else if (c.heading === "Which exhibit shows this?") {
+      assert.ok(exhibits.some(e => e.id === c.quiz.answer && e.id === c.open.ref));
+    } else if (/^What does Count (\d+) claim\?$/.test(c.heading)) {
+      assert.equal(c.quiz.answer, cd.counts[c.open.index].title);
+    }
+  }
+  // a fact's date in its own words is hidden from the question
+  const one = C.program({ timeline: [{ date: "2026-03-02", event: "On March 2, 2026 the buyer kept the deposit #[Ex. 2]" }] }, { now: NOW, include: ["quiz"] }).segments[0].cards[0];
+  assert.equal(one.lines[0], "On … the buyer kept the deposit");
+  assert.equal(one.quiz.answer, "2026-03-02");
+  assert.match(one.source, /^Fact 1; Ex\. 2/);
+  const es = C.program({ timeline: [{ date: "2026-03-02", event: "The buyer kept the deposit all spring" }] }, { now: NOW, include: ["quiz"], lang: "es" }).segments[0];
+  assert.equal(es.title, "Conozca su caso");
+  assert.equal(es.cards[0].heading, "¿Cuándo pasó esto?");
+  const priv = C.program({ caseInfo: { plaintiff: "Penelope Porcino", defendant: "Ulric Wolfe" }, counts: [{ title: "Trespass by Ulric Wolfe" }] }, { now: NOW, include: ["quiz"], privacy: true });
+  assert.ok(!JSON.stringify(priv).includes("Wolfe"));
+});
