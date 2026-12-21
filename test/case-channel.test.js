@@ -256,3 +256,36 @@ test("From the phone (#1266): today's arrivals from the phone apps, with the pic
   assert.ok(!C.program(pigs(), { now: NOW }).segments.some(s => s.id === "phone"));
   assert.equal(C.program(pigs(), { now: NOW, inbox, lang: "es" }).segments.find(s => s.id === "phone").title, "Desde el teléfono");
 });
+
+test("Overnight (#1264): what Night shift found, in the morning, as suggestions to check", () => {
+  const NS = require("../modules/night-shift");
+  const cd = pigs();
+  const night = new Date(2026, 4, 1, 1, 0).getTime();
+  NS.start(cd, ["contradictions", "page-digests", "meaning-index"], { now: night });
+  const [a, b, c] = cd.nightShift.jobs;
+  NS.begin(cd, a.id, { now: night }); NS.finish(cd, a.id, { summary: "3 possible contradictions in the answer.", found: 3, now: night + 40 * 60e3 });
+  NS.begin(cd, b.id, { now: night + 41 * 60e3 }); NS.finish(cd, b.id, { summary: "Digested 12 pages.", now: night + 80 * 60e3 });
+  NS.begin(cd, c.id, { now: night + 81 * 60e3 }); NS.finish(cd, c.id, { status: "failed", error: "No embedding model set", now: night + 82 * 60e3 });
+  const morning = new Date(2026, 4, 1, 7, 30);
+  const p = C.program(cd, { now: morning });
+  const seg = p.segments.find(s => s.id === "overnight");
+  assert.ok(seg, "it plays in the morning");
+  assert.ok(p.segments.findIndex(s => s.id === "overnight") <= 1, "it opens the hour");
+  assert.equal(seg.cards[0].heading, "While you were away");
+  assert.deepStrictEqual(seg.cards[0].big.map(x => `${x.label} ${x.value}`).slice(0, 3), ["Found to check 3", "Jobs done 2", "Failed 1"]);
+  assert.match(seg.cards[0].lines[0], /Nothing was changed/);
+  assert.deepStrictEqual(seg.cards.slice(1).map(x => x.heading), ["Find contradictions", "Index for search by meaning"], "only what found something or failed");
+  assert.match(seg.cards[1].lines[1], /^3 suggestions waiting/);
+  assert.ok(!C.program(cd, { now: new Date(2026, 4, 1, 14, 0) }).segments.some(s => s.id === "overnight"), "not in the afternoon");
+  assert.ok(!C.program(cd, { now: new Date(2026, 4, 3, 8, 0) }).segments.some(s => s.id === "overnight"), "not days later");
+  const es = C.program(cd, { now: morning, lang: "es" }).segments.find(s => s.id === "overnight");
+  assert.equal(es.title, "Durante la noche");
+  assert.equal(es.cards[0].lines[0], "Sugerencias para revisar. No se cambió nada en el caso.");
+  // still running at 3 am: it says so
+  const run = pigs();
+  NS.start(run, ["contradictions"], { now: night });
+  NS.begin(run, run.nightShift.jobs[0].id, { now: night });
+  const live = C.program(run, { now: new Date(2026, 4, 1, 3, 0) }).segments.find(s => s.id === "overnight");
+  assert.equal(live.cards[0].heading, "Night shift is still working");
+  assert.equal(live.cards[1].heading, "Find contradictions");
+});

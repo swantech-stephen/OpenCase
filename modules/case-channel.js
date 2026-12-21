@@ -15,6 +15,7 @@
     { id: "countdown", label: "Countdown" },
     { id: "coming", label: "Coming up" },
     { id: "week", label: "This week" },
+    { id: "overnight", label: "Overnight" },
     { id: "phone", label: "From the phone" },
     { id: "story", label: "The story so far" },
     { id: "spotlight", label: "Exhibit spotlight" },
@@ -127,6 +128,29 @@
       ].filter(x => str(x.text).trim()).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
       latest.forEach(x => cards.push({ heading: `${x.what}, ${x.at.slice(0, 16).replace("T", " ")}`, lines: [clip(x.text, 240)], source: x.what }));
       return { title: "This week", cards };
+    },
+    // What Night shift found (#1264): in the morning (until noon) after a shift that ended in the last 18 hours, or
+    // while one is still running. Everything it found is a suggestion to check; the cards say so.
+    overnight(caseData, o) {
+      const ns = caseData.nightShift;
+      if (!ns || !Array.isArray(ns.jobs) || !ns.jobs.length) return null;
+      const NS = need("NightShift", "night-shift");
+      if (!NS) return null;
+      const now = o.now.getTime();
+      const ended = Number(ns.finishedAt) || 0;
+      const morning = o.now.getHours() < 12 && ended && now - ended >= 0 && now - ended < 18 * 3600e3;
+      if (!ns.active && !morning) return null;
+      let r; try { r = NS.report(JSON.parse(JSON.stringify(caseData))); } catch { return null; }
+      const done = r.lines.filter(l => l.status === "done").length;
+      const big = [["Found to check", r.totals.found], ["Jobs done", done], ["Failed", r.totals.failed]].filter(([k, n]) => n || k === "Found to check").map(([label, n]) => ({ label, value: String(n) }));
+      if (r.totals.time) big.push({ label: "Time", value: r.totals.time });
+      const cards = [{ heading: r.active ? "Night shift is still working" : "While you were away", big, lines: ["Suggestions to check. Nothing was changed in the case."], source: "Night shift" }];
+      r.lines.filter(l => l.found || l.status === "failed" || l.status === "running").slice(0, 7).forEach(l => cards.push({
+        heading: l.label,
+        lines: [clip(l.text, 260), l.found ? `${l.found} suggestion${l.found === 1 ? "" : "s"} waiting for you to accept or dismiss` : ""].filter(Boolean),
+        source: "Night shift"
+      }));
+      return { title: "Overnight", cards };
     },
     // What the phone apps sent today, still waiting in the inbox (#1266): it's on the channel before anyone sits down
     phone(caseData, o) {
@@ -305,7 +329,9 @@
   // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
   // person's records (notes, facts, journal, titles of dates) are never changed.
   const ES = {
-    "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Coming up": "Próximamente", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
+    "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
+    "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
+    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
     "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
     "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
     "Farm log": "Registro de la granja", "Records": "Registros", "Next court date": "Próxima fecha en el tribunal",
@@ -329,6 +355,8 @@
     "Source": "Fuente"
   };
   const ES_LINES = [
+    [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
+    [/^(\d+) suggestions? waiting for you to accept or dismiss$/, m => `${m[1]} sugerencia${m[1] === "1" ? "" : "s"} esperando que las acepte o descarte`],
     [/^Status: (.+)$/, m => `Estado: ${m[1]}`],
     [/^(\d{4}-\d{2}-\d{2}) at (\d{1,2}:\d{2})$/, m => `${m[1]} a las ${m[2]}`],
     [/^(\d+) dates? in the next seven days$/, m => `${m[1]} fecha${m[1] === "1" ? "" : "s"} en los próximos siete días`]
@@ -418,7 +446,7 @@
       segs.push(seg);
     }
     // the countdown and what's coming up open the hour; the rest in the day's order
-    const lead = ["countdown", "phone", "coming"];
+    const lead = ["countdown", "overnight", "phone", "coming"];
     const first = lead.map(id => segs.find(s => s.id === id)).filter(Boolean);
     const rest = shuffle(segs.filter(s => !lead.includes(s.id)), rand);
     const title = privacy ? word("This case", lang) : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
@@ -497,14 +525,14 @@
     if (lang === "es") {
       const s = k => (k === 1 ? "" : "s");
       const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
-        week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
+        week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, overnight: "lo que encontró el turno de noche mientras no estaba", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
         open: "lo que sigue pendiente", records: "papeles y pagos que vigilar",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo" }[seg.id] || "";
       return `${seg.title}: ${what}.`;
     }
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
-      week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
+      week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, overnight: "what Night shift found while you were away", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
       open: "what's still open", records: "papers and payments to keep an eye on",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields" }[seg.id] || "";
