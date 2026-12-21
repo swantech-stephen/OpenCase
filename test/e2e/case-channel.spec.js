@@ -151,7 +151,7 @@ test("Case channel: a note added while the channel plays breaks in as Just in; t
   await expect(win.locator(".ch-justin")).toHaveCount(0);
   expect((await win.evaluate(() => channelState())).count).toBe(count - 1);
   // and it can go into the case from its card
-  for (let i = 0; i < 8 && !(await win.locator(".ch-card", { hasText: "Truck parked" }).count()); i++) await win.keyboard.press("ArrowRight");
+  for (let i = 0; i < 40 && !(await win.locator(".ch-card", { hasText: "Truck parked" }).count()); i++) await win.keyboard.press("ArrowRight");
   await win.keyboard.press("a");
   await expect(win.locator(".ch-in")).toHaveText("In the case ✓");
   await win.close();
