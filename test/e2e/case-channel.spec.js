@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
