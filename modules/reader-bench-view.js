@@ -1,6 +1,6 @@
 // Function Module: AI settings → Reader bench (#1216). Reads the made-up sample papers with the text reader and with
 // the model you run, scores both field by field, and lets the person keep, per reader, which reading wins. The pay
-// stub, estimate, utility bill, loan statement, notice and lease readers then ask readerUseModel(kind) whether to
+// stub, estimate, utility bill, loan statement, notice, lease and bank statement readers then ask readerUseModel(kind) whether to
 // ask the model at all. Logic lives in reader-bench.js; this is the page side.
 const READER_USE_KEY = "supersuit-reader-use";
 const READER_LAST_KEY = "supersuit-reader-bench-last";
@@ -21,7 +21,7 @@ window.readerUseModel = function readerUseModel(kind) {
 };
 
 function readerBenchMods() {
-  return { PayStubs: window.PayStubs, RepairEstimates: window.RepairEstimates, UtilityBills: window.UtilityBills, LoanStatements: window.LoanStatements, NoticeReader: window.NoticeReader, LeaseTerms: window.LeaseTerms, AskAgain: window.AskAgain, ToCheck: window.ToCheck, OrderReader: window.OrderReader };
+  return { PayStubs: window.PayStubs, RepairEstimates: window.RepairEstimates, UtilityBills: window.UtilityBills, LoanStatements: window.LoanStatements, NoticeReader: window.NoticeReader, LeaseTerms: window.LeaseTerms, Payments: window.Payments, AskAgain: window.AskAgain, ToCheck: window.ToCheck, OrderReader: window.OrderReader };
 }
 
 /** Runs the bench in the page with the connected model. onProgress(done, total) */
@@ -55,7 +55,7 @@ window.renderReaderBench = async function renderReaderBench(el) {
   const draw = (result, status = "") => {
     const rows = (result && result.readers) || [];
     el.innerHTML = `
-      <p class="panel-hint">Reads made-up pay stubs, estimates, bills, loan statements, notices and leases with known right answers, once by the text reader alone and once with your model, and counts the fields each got right. A small model can get fields wrong that the text reader gets right; keep the text reader for those papers and they skip the model.</p>
+      <p class="panel-hint">Reads made-up pay stubs, estimates, bills, loan statements, notices, leases and bank statements with known right answers, once by the text reader alone and once with your model, and counts the fields each got right. A small model can get fields wrong that the text reader gets right; keep the text reader for those papers and they skip the model.</p>
       ${rows.length ? `<p class="panel-hint">${result.model ? `With ${esc(result.model)}` : "Text reader only"}${result.at ? `, ${esc(new Date(result.at).toLocaleString())}` : ""}.</p>
       <table class="ai-bench-table reader-bench-table">
         <thead><tr><th scope="col">Papers</th><th scope="col">Text reader</th><th scope="col">With the model</th><th scope="col">Use</th></tr></thead>

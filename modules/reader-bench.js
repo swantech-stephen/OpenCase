@@ -1,5 +1,5 @@
 // Reader bench (#1216): how many fields does the model you run get right on a pay stub, an estimate, a utility bill, a
-// loan statement, a notice or a lease, next to the text reader alone? Each sample paper (made up, with its right
+// loan statement, a notice, a lease or a bank statement, next to the text reader alone? Each sample paper (made up, with its right
 // answers, in bench/readers/) is read both ways and scored field by field: right, wrong, left out, and the
 // time it took. Per reader it recommends the model or the text reader; the person keeps that choice, and the
 // reader then skips the model when the text reader did better. Pure logic: the readers' own modules are passed in.
@@ -34,6 +34,29 @@
       out.push({ kind: "lease", label: "Leases", schema: T.SCHEMA, text: paper => values(T.readText(pagesOf(paper))),
         messages: paper => T.messages(pagesOf(paper)), model: (parsed, paper) => values(T.fromModel(parsed, pagesOf(paper))) });
     }
+    // Bank and card statements (#1226): the rows the reader finds, summed. The balances are printed and read from the
+    // text both ways; the model only reads the rows, so a row missed or read the wrong way round shows in the sums.
+    const B = mods.Payments;
+    if (B) {
+      const sums = (rows, text) => {
+        const list = (rows || []).filter(r => r && (r.kind === "deposit" || r.kind === "payment"));
+        // On a card statement a payment is printed negative: it's money in, toward what's owed
+        const card = /\b(minimum payment|credit limit|available credit)\b/i.test(text);
+        const isIn = r => r.kind === "deposit" || (card && r.shownNegative);
+        const out = { rows: list.length,
+          moneyIn: list.filter(isIn).reduce((t, r) => t + r.amount, 0),
+          moneyOut: list.filter(r => !isIn(r)).reduce((t, r) => t + r.amount, 0) };
+        const { opening, closing } = B.balances(text);
+        if (opening != null) out.opening = opening;
+        if (closing != null) out.closing = closing;
+        return out;
+      };
+      const all = paper => pagesOf(paper).map(p => p.text).join("\n");
+      out.push({ kind: "statement", label: "Bank and card statements", schema: B.STATEMENT_SCHEMA,
+        text: paper => sums(B.statementLines(all(paper)), all(paper)),
+        messages: paper => B.statementMessages(all(paper)),
+        model: (parsed, paper) => { const y = (/\b(20\d{2})\b/.exec(all(paper)) || [])[1] || ""; return sums(B.fromModel(parsed, { year: y }), all(paper)); } });
+    }
     if (O) {
       // An order: the date entered, the judge, and each requirement's due date and each date it sets, in order
       const flat = o => { const out = {}; if (o.fields.entered) out.entered = o.fields.entered; if (o.fields.judge) out.judge = o.fields.judge;
@@ -44,7 +67,7 @@
     return out;
   }
 
-  const norm = v => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().toLowerCase() : v);
+  const norm =v => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().toLowerCase() : v);
   /** One reading against the right answers: fields right, wrong (and which), left out; extra fields aren't counted */
   function score(expect, got) {
     const right = [], wrong = [], missing = [];
