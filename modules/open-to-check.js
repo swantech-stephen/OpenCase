@@ -99,6 +99,7 @@ window.renderToCheck = function renderToCheck(wrap, ui) {
           <h3>${e(cur.label)}</h3>
           <p class="tc-value">${e(cur.shown)}</p>
           <p class="field-hint">Read by ${by(cur)}${cur.cite ? ` from ${e(cur.cite)}` : p.ex ? ` from ${e(p.ex.id)}` : ""}.${cur.quote ? ` It read: “${e(cur.quote)}”` : ""}</p>
+          ${cur.askedAgain === "kept" || cur.askedAgain === "other" ? `<div class="tc-asked" role="note">The two readers disagreed. Asked again about this field alone, the AI model picked <b>${e(cur.shown)}</b>, and the page has it next to “${e(cur.label)}”. Still worth a look.</div>` : ""}
           ${cur.alt != null ? `<div class="tc-disagree" role="note"><b>The two readers disagree.</b> ${cur.altBy === "model" ? "The AI model" : "The page-text reader"} read <b>${e(cur.altShown)}</b> here instead. Look at the page and pick the one it says, or type what it says.</div>` : ""}
           <p>Does the page say this?</p>
           <div class="tc-actions">
@@ -119,7 +120,7 @@ window.renderToCheck = function renderToCheck(wrap, ui) {
     <p class="tc-counts"><b>${n.toCheck}</b> to check${n.disagree ? ` · ${n.disagree} the readers disagree on` : ""}${n.deadlines ? ` · ${n.deadlines} deadline${n.deadlines === 1 ? "" : "s"}` : ""}${n.amounts ? ` · ${n.amounts} amount${n.amounts === 1 ? "" : "s"}` : ""}${n.checked ? ` · ${n.checked} checked` : ""}</p>
     ${items.length ? `<p class="tc-phone"><button type="button" class="btn" data-tc-phone>Send the next ${Math.min(20, items.length)} to my phone</button> <span class="field-hint">Check them in a spare minute with the Check phone app, even with no signal. Answers come back to Phone apps for you to accept.</span>${ui.sent ? ` <span class="tc-sent" role="status">${e(ui.sent)}</span>` : ""}</p>
       <ul class="tc-list">${items.map(x => `<li class="tc-row">
-        <span class="tc-what"><b>${e(x.label)}</b>: ${e(x.shown)}${x.alt != null ? ` <span class="tc-or">or ${e(x.altShown)}?</span>` : ""} ${kindOf(x)}<br><span class="muted">${e(x.area)} · ${e(x.recordId)} · read by ${by(x)}</span></span>
+        <span class="tc-what"><b>${e(x.label)}</b>: ${e(x.shown)}${x.alt != null ? ` <span class="tc-or">or ${e(x.altShown)}?</span>` : ""} ${kindOf(x)}<br><span class="muted">${e(x.area)} · ${e(x.recordId)} · read by ${by(x)}${x.askedAgain === "kept" || x.askedAgain === "other" ? ", asked again" : ""}</span></span>
         <button type="button" class="btn btn-small" data-tc-open="${e(x.id)}" aria-label="Check ${e(x.label)}: ${e(x.shown)}">Check</button></li>`).join("")}</ul>`
       : `<p class="tc-empty">Nothing to check: everything a reader filled in has been looked at.</p>`}`;
 };

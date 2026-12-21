@@ -35,6 +35,7 @@ window.keepNoticeLetter = function keepNoticeLetter({ area = "" } = {}) {
   const p = ntPending;
   const out = NoticeReader.add(caseData, p.reading, { exhibitUid: p.uid, cite: p.cite, readBy: p.readBy, area: area || (p.areas[0] || {}).area || "" });
   if (out && out.notice && window.ToCheck) ToCheck.setAlt(out.notice, p.alt, "model");
+  if (out && out.notice && window.askAgainDisagreements) askAgainDisagreements({ kind: "notice", recordId: out.notice.id }).catch(() => {});
   const ex = (CaseDocs.exhibits(caseData) || []).find(x => journalExhibitUid(x) === p.uid);
   if (ex) CaseDocs.addTag(caseData, ex, "notice");
   ntPending = null;
