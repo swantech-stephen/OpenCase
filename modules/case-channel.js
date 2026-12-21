@@ -569,6 +569,20 @@
   ];
   // Segments that play only when chosen (#1280)
   const OFF = new Set(SEGMENTS.filter(s => s.off).map(s => s.id));
+
+  // A schedule by time of day (#1286): the morning show, the person's own lineup through the day, the evening recap.
+  // Hours are local, from (inclusive) to (exclusive); the evening wraps past midnight. include null = the person's own.
+  const BLOCKS = [
+    { id: "morning", title: "Morning show", es: "Programa de la mañana", from: 5, to: 11, include: ["countdown", "coming", "week", "overnight", "phone", "open", "records"] },
+    { id: "day", title: "Through the day", es: "Durante el día", from: 11, to: 17, include: null },
+    { id: "evening", title: "Evening recap", es: "Resumen de la noche", from: 17, to: 5, include: ["today", "countdown", "overnight", "yearsago", "journal", "notes", "farm", "loose"] }
+  ];
+  /** The block on at `now` */
+  function blockAt(now = new Date()) {
+    const h = now.getHours();
+    return BLOCKS.find(b => (b.from < b.to ? h >= b.from && h < b.to : h >= b.from || h < b.to)) || BLOCKS[1];
+  }
+  const hourLabel = (h, lang) => (lang === "es" ? `${String(h).padStart(2, "0")}:00` : `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
   // How the proof check marks an element (#1279)
   const MARKS = { admitted: "Admitted", supported: "Supported", disputed: "Disputed", none: "No proof yet" };
   const ES_MARKS = { admitted: "Admitido", supported: "Con apoyo", disputed: "En disputa", none: "Sin prueba aún" };
@@ -619,8 +633,15 @@
    * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
    * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
    */
-  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null } = {}) {
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null, schedule = false } = {}) {
     if (!LANGS.includes(lang)) lang = "en";
+    const block = schedule ? blockAt(now) : null;
+    if (block && block.include) {
+      // a block with little to show in this case is filled out with the person's own lineup
+      const own = include;
+      const only = program(caseData, { now, seed, include: block.include, privacy, cardSeconds, lang, inbox, fileUrl, dayStart });
+      include = only.segments.length >= 2 ? block.include : [...block.include, ...(own || SEGMENTS.filter(x => !OFF.has(x.id)).map(x => x.id)).filter(id => !block.include.includes(id))];
+    }
     const day = isoDay(now);
     const useSeed = str(seed) || day;
     const rand = rng(useSeed);
@@ -658,6 +679,7 @@
     const title = privacy ? word("This case", lang) : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
     const out = { seed: useSeed, made: now.toISOString(), title: clip(title, 120), privacy: !!privacy, lang, segments: [...first, ...rest] };
     if (lang !== "en") out.ui = uiWords(lang);
+    if (block) out.block = { id: block.id, title: lang === "es" ? block.es : block.title, hours: `${hourLabel(block.from, lang)}–${hourLabel(block.to, lang)}` };
     out.ticker = ticker(caseData || {}, out, { now, lang }).map(t => (privacy ? hide(t, swaps) : t));
     return out;
   }
@@ -903,5 +925,5 @@
     return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
   }
 
-  return { MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
+  return { BLOCKS, blockAt, MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
 });

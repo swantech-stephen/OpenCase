@@ -505,3 +505,23 @@ test("Case channel: Loose ends shows a fact with no source and opens it in the c
   await expect(page.locator("#timelineList .timeline-item.action-highlight")).toContainText("gate was left open");
   await win.close();
 });
+
+test("Case channel: with the schedule on, the guide shows which block is on (#1286)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.removeItem("case-channel-prefs");
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  await dlg.locator("[data-opt=schedule]").check();
+  expect(await page.evaluate(() => caseChannelPrefs().schedule)).toBe(true);
+  await expect(dlg.locator("[data-opt=schedule]").locator("..")).toContainText("morning show 5 am to 11 am");
+  const want = await page.evaluate(() => CaseChannel.blockAt(new Date()).title);
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await win.keyboard.press(" ");
+  await expect(win.locator(".ch-guide .ch-block")).toContainText(want);
+  if (process.env.SCHED_SHOT) await win.waitForTimeout(700), await win.screenshot({ path: process.env.SCHED_SHOT });
+  await win.close();
+});

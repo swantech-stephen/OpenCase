@@ -32,8 +32,8 @@ async function server() {
 const post = (body, method = "POST") => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 test("options are cleaned: private room on unless turned off, known segments only, seconds kept in range", () => {
-  assert.deepStrictEqual(ChannelFeed.cleanOptions(null), { privacy: true, include: null, cardSeconds: 9, lang: "en" });
-  assert.deepStrictEqual(ChannelFeed.cleanOptions({ privacy: false, include: ["notes", "nope", "notes"], cardSeconds: 500 }), { privacy: false, include: ["notes"], cardSeconds: 60, lang: "en" });
+  assert.deepStrictEqual(ChannelFeed.cleanOptions(null), { privacy: true, include: null, cardSeconds: 9, lang: "en", schedule: false });
+  assert.deepStrictEqual(ChannelFeed.cleanOptions({ privacy: false, include: ["notes", "nope", "notes"], cardSeconds: 500 }), { privacy: false, include: ["notes"], cardSeconds: 60, lang: "en", schedule: false });
   assert.equal(ChannelFeed.cleanOptions({ lang: "es" }).lang, "es");
   assert.equal(ChannelFeed.cleanOptions({ lang: "xx" }).lang, "en");
   assert.strictEqual(ChannelFeed.cleanOptions({ include: [] }).include, null);
@@ -209,4 +209,12 @@ test("The TV link plays Years ago today", () => {
   const p = ChannelFeed.tvProgram({ caseName: "X", journal: [{ id: "j1", at: "2024-12-21", text: "Gate left open" }] }, { privacy: false }, now);
   const seg = p.segments.find(s => s.id === "yearsago");
   assert.ok(seg && seg.cards[0].heading.startsWith("2 years ago"));
+});
+
+test("The TV link follows the time-of-day schedule when it's on (#1286)", () => {
+  assert.strictEqual(ChannelFeed.cleanOptions({ schedule: true }).schedule, true);
+  assert.strictEqual(ChannelFeed.cleanOptions({ schedule: "yes" }).schedule, false);
+  const cd = { caseName: "X", journal: [{ id: "j1", at: "2026-12-20", text: "Gate left open" }] };
+  const p = ChannelFeed.tvProgram(cd, { privacy: false, schedule: true, include: ["journal"] }, new Date(2026, 11, 21, 20, 0, 0));
+  assert.strictEqual(p.block.id, "evening");
 });

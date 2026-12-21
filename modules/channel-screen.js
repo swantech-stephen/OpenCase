@@ -113,7 +113,7 @@
     clearInterval(tickTimer); clearTimeout(revealTimer);
     if (item.guide) {
       const rows = CaseChannel.guide(prog);
-      stage.innerHTML = `<section class="ch-guide${rows.length > 6 ? " is-long" : ""}"><p class="ch-kicker">${t("On the channel")}</p><h1>${esc(prog.title || "This case")}</h1>
+      stage.innerHTML = `<section class="ch-guide${rows.length > 6 ? " is-long" : ""}"><p class="ch-kicker">${t("On the channel")}${prog.block ? ` · <span class="ch-block">${esc(prog.block.title)}, ${esc(prog.block.hours)}</span>` : ""}</p><h1>${esc(prog.title || "This case")}</h1>
         <ol>${rows.map((r, i) => `<li data-seg="${esc(r.id)}"${i === 0 ? ' class="is-next"' : ""}><time>${esc(timeAt(r.starts))}</time><span>${esc(r.title)}</span><em>${Math.max(1, Math.round(r.seconds / 60))} min</em></li>`).join("")}</ol></section>`;
     } else if (!item.card) {
       stage.innerHTML = `<section class="ch-title-card" data-seg="${esc(item.seg.id)}"><p class="ch-kicker">${t("Now")}</p><h1>${esc(item.seg.title)}</h1><p class="ch-lead">${esc(item.seg.lead)}</p></section>`;
