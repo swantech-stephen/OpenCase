@@ -132,7 +132,7 @@
       stage.innerHTML = `${corner}${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}
-          ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${prog.all ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>
+          ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${c.unmark && !tvToken ? `<button type="button" class="ch-add" id="chDone">${t("Done (D)")}</button>` : ""}${prog.all ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
@@ -152,6 +152,7 @@
     if ($("chOpen")) $("chOpen").onclick = () => openCard();
     if ($("chAsk")) $("chAsk").onclick = () => askCard();
     if ($("chMark")) $("chMark").onclick = () => markCard();
+    if ($("chDone")) $("chDone").onclick = () => doneCard();
     speak(item.say);
     tellRemote();
     left = item.seconds * 1000; run();
@@ -269,10 +270,25 @@
       done(res.ok ? t("Marked. It's in the Marked list of the Case channel window.") : out.error || t("Couldn't mark it."), !res.ok);
     } catch { done(t("Couldn't mark it."), true); }
   }
+  /** Done (#1300): on a card in the Marked segment, clears its mark in the workspace */
+  function doneCard() {
+    const item = list[at];
+    if (tvToken || !item || !item.card || !item.card.unmark || item.card.cleared) return;
+    const b = $("chDone");
+    if (b) b.disabled = true;
+    bus.postMessage({ type: "unmark", id: item.card.unmark });
+  }
   let pendingMark = null;
   bus.onmessage = e => {
     const m = e.data || {};
     if (m.type === "marked") { if (pendingMark) { const f = pendingMark; pendingMark = null; f(m.error ? m.error : t(m.message || "Marked."), !!m.error); } return; }
+    if (m.type === "unmarked") {
+      toast(m.error ? t("Couldn't clear the mark.") : t("Done. The mark is cleared."), !!m.error);
+      const item = list[at];
+      if (!m.error && item && item.card && item.card.unmark === m.id) { item.card.cleared = true; const b = $("chDone"); if (b) b.outerHTML = `<p class="ch-in">${t("Done ✓")}</p>`; }
+      else if ($("chDone")) $("chDone").disabled = false;
+      return;
+    }
     if (m.type === "opened") { toast(m.error || m.message || t("Opened in the case."), !!m.error); return; }
     if (m.type === "added") {
       toast(m.error || m.message || t("Added."), !!m.error);
@@ -388,6 +404,7 @@
     else if (ev.key === "o" || ev.key === "O") openCard();
     else if (ev.key === "q" || ev.key === "Q") askCard();
     else if (ev.key === "m" || ev.key === "M") markCard();
+    else if (ev.key === "d" || ev.key === "D") doneCard();
     else if (ev.key === "s" || ev.key === "S") setSound(!sound);
     else if ((ev.key === "r" || ev.key === "R") && !$("chRecDlg")?.open) openRecord();
   });
