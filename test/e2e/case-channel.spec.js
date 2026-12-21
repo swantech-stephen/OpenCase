@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "streak", "loose"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "review", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "streak", "loose"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -641,5 +641,30 @@ test("Case channel: Keeping records shows the days in a row with a record (#1294
   await expect(win.locator(".ch-card h2")).toHaveText("Days in a row with a record");
   await expect(win.locator(".ch-big div").first()).toContainText("3");
   if (process.env.STREAK_SHOT) await win.waitForTimeout(1500), await win.screenshot({ path: process.env.STREAK_SHOT });
+  await win.close();
+});
+
+test("Case channel: Week in review opens the channel on the day chosen for it (#1295)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.removeItem("case-channel-prefs");
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    const d = new Date(); d.setDate(d.getDate() - 2);
+    caseData.journal = [{ id: "j1", at: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, text: "Fence down again" }];
+    saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const today = await page.evaluate(() => new Date().getDay());
+  await dlg.locator("[data-opt=reviewDay]").selectOption(String(today));
+  expect(await page.evaluate(() => caseChannelPrefs().reviewDay)).toBe(today);
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator(".ch-guide li").first()).toContainText("Week in review");
+  await win.keyboard.press("ArrowRight");
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("The week in review");
+  if (process.env.REVIEW_SHOT) await win.waitForTimeout(1500), await win.screenshot({ path: process.env.REVIEW_SHOT });
   await win.close();
 });
