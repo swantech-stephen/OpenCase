@@ -243,3 +243,30 @@ test("Marks from the TV (#1287): a card on the channel is held for the workspace
     assert.deepStrictEqual((await j("/api/channel/marks/take", post({}))).body.marks, [], "taken once");
   } finally { s.close(); }
 });
+
+test("Notes from the remote (#1301): kept with the card the TV shows, capped, then taken once into the workspace", async () => {
+  const at = Date.parse("2026-12-21T10:00:00Z");
+  const card = { seg: "Notes", heading: "Gate open", source: "Testify T1", at: at - 60000 };
+  assert.strictEqual(ChannelFeed.noteOf({ text: "   " }, card, at), null);
+  const n = ChannelFeed.noteOf({ text: "Ask the neighbor\r\nabout the gate" }, card, at);
+  assert.deepStrictEqual(n, { at: "2026-12-21T10:00:00.000Z", text: "Ask the neighbor\nabout the gate", card: { seg: "Notes", heading: "Gate open", source: "Testify T1" } });
+  assert.strictEqual(ChannelFeed.noteOf({ text: "x".repeat(5000) }, card, at).text.length, ChannelFeed.NOTE_MAX);
+  assert.strictEqual(ChannelFeed.noteOf({ text: "late" }, { ...card, at: at - 10 * 60000 }, at).card, null, "an old screen isn't the card");
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const made = (await j("/api/channel/tv", post({ options: { privacy: false, include: ["notes"] } }))).body;
+    const token = made.url.split("/tv/")[1];
+    assert.match(await (await fetch(`${s.base}/tv/${token}/remote`)).text(), /id="chrWrite"/);
+    await j(`/api/tv/${token}/now`, post({ seg: "Notes", heading: "Gate was open", source: "Testify T1" }));
+    assert.strictEqual((await j(`/api/tv/${token}/note`, post({ text: "" }))).status, 400);
+    const ok = await j(`/api/tv/${token}/note`, post({ text: "Ask the neighbor" }));
+    assert.deepStrictEqual(ok, { status: 200, body: { ok: true, about: "Gate was open" } });
+    assert.strictEqual((await j(`/api/tv/${"0".repeat(40)}/note`, post({ text: "x" }))).status, 404);
+    const took = (await j("/api/channel/notes/take", post({}))).body.notes;
+    assert.strictEqual(took.length, 1);
+    assert.strictEqual(took[0].text, "Ask the neighbor");
+    assert.strictEqual(took[0].card.heading, "Gate was open");
+    assert.deepStrictEqual((await j("/api/channel/notes/take", post({}))).body.notes, [], "taken once");
+  } finally { s.close(); }
+});

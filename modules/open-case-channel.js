@@ -221,7 +221,7 @@ window.openCaseChannel = async function openCaseChannel() {
       // while a phone app is set up, look for what it sent every 20 seconds, so it reaches the channel soon
       if (caseData.companionOn && !window.IS_DEMO && typeof fetchCompanionInbox === "function" && Date.now() - asked > 20000) { asked = Date.now(); fetchCompanionInbox().catch(() => {}); }
       // marks made on a TV come into the case within a minute while SuperSuit is open (#1287)
-      if (Date.now() - marksAt > 60000) { marksAt = Date.now(); caseChannelTakeTvMarks(); }
+      if (Date.now() - marksAt > 60000) { marksAt = Date.now(); caseChannelTakeTvMarks(); caseChannelTakeTvNotes(); }
       const now = keys();
       if (now !== sig || Date.now() - last > 5 * 60 * 1000) { sig = now; last = Date.now(); caseChannelSend(); }
     }, 5000);
@@ -253,6 +253,7 @@ window.openCaseChannel = async function openCaseChannel() {
   const drawMarks = () => { marks.innerHTML = caseChannelMarksHtml(); };
   drawMarks();
   caseChannelTakeTvMarks();
+  caseChannelTakeTvNotes();
   window.caseChannelMarksChanged = drawMarks;
   marks.addEventListener("click", ev => {
     const b = ev.target.closest("[data-mark-open], [data-mark-drop]");
@@ -315,6 +316,29 @@ window.caseChannelUnmark = function caseChannelUnmark(id) {
 };
 
 /** Marks made on the TV link wait on the server until the workspace takes them in; returns how many came in */
+/**
+ * Notes typed on the phone remote (#1301) wait on the server; this puts them in Testify, each saying which card it's
+ * about. Returns how many came in.
+ */
+window.caseChannelTakeTvNotes = async function caseChannelTakeTvNotes() {
+  if (window.IS_DEMO) return 0;
+  try {
+    const res = await fetch("/api/channel/notes/take", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (!res.ok) return 0;
+    const out = await res.json();
+    const list = Array.isArray(out.notes) ? out.notes : [];
+    let n = 0;
+    list.forEach(x => {
+      if (!x || !String(x.text || "").trim()) return;
+      const about = x.card && x.card.heading ? `\n\nAbout "${x.card.heading}"${x.card.source ? ` (${x.card.source})` : ""}, on the case channel` : "\n\nWritten while watching the case channel";
+      const r = Testify.add(caseData, { text: `${String(x.text).trim()}${about}`, createdAt: x.at }, { source: "phone", ref: x.card ? `channel:${x.card.seg}` : "channel" });
+      if (!r.error) n++;
+    });
+    if (n) { saveCaseState(); if (typeof notify === "function") notify(`${n} note${n === 1 ? "" : "s"} from the channel remote went into Testify.`, "success"); }
+    return n;
+  } catch { return 0; }
+};
+
 window.caseChannelTakeTvMarks = async function caseChannelTakeTvMarks() {
   if (window.IS_DEMO) return 0;
   try {
