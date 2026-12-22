@@ -5,7 +5,7 @@ test("Channel board: add a post and a price, mark it sold out, set hours", async
   await openApp(page);
   await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); openChannelBoard(); });
   const dlg = page.locator("dialog[open]").last();
-  await expect(dlg.locator(".cb-intro")).toContainText("Public channels play only what's on this board");
+  await expect(dlg.locator(".cb-intro").first()).toContainText("Public channels play only what's on this board");
   await dlg.locator("[data-cb-name]").fill("Three Pigs Farm");
   await dlg.locator("[data-cb-name]").blur();
 

@@ -52,7 +52,9 @@
       if (specials.length) segs.push({ id: "specials", title: "Specials and news", cards: specials.slice(0, 8).map(postCard) });
       const coming = Board.comingPosts(only, { now, channel: "stand" });
       if (coming.length) segs.push({ id: "coming", title: "Coming soon", cards: coming.slice(0, 6).map(p => ({ ...postCard(p), lines: [day(p.from, now), p.title ? p.text : ""].filter(Boolean) })) });
-      const story = [...live("story"), ...live("tip")];
+      // background photos (#1309): the captioned ones also play as About us cards; all of them sit behind other cards
+      const photos = live("background").filter(p => p.image);
+      const story = [...live("story"), ...live("tip"), ...photos.filter(p => p.title)];
       if (story.length) segs.push({ id: "story", title: "About us", cards: story.slice(0, 8).map(postCard) });
       const hours = Board.hoursLines(only);
       if (hours.length) segs.push({ id: "hours", title: "Hours", cards: [{ heading: "Hours", lines: [], hours: hours.map(l => { const [d, ...rest] = l.split("  "); return { day: d, time: rest.join("  ") }; }),
@@ -60,7 +62,7 @@
       const upcoming = b.closures.filter(c => c.date > isoDay(now)).slice(0, 2).map(c => `Closed ${day(c.date, now).replace(/^Tomorrow/, "tomorrow")}${c.note ? `: ${c.note}` : ""}`);
       const soldOut = b.prices.filter(p => p.soldOut).map(p => p.item);
       const ticker = [open.set ? open.text : "", ...specials.slice(0, 4).map(p => p.title || clip(p.text, 80)), soldOut.length ? `Sold out: ${soldOut.slice(0, 6).join(", ")}` : "", ...upcoming].filter(Boolean);
-      return { title: b.name || "Welcome", segments: segs, ticker };
+      return { title: b.name || "Welcome", segments: segs, ticker, backdrops: photos.slice(0, 6).map(p => p.image) };
     }
   };
 
@@ -86,7 +88,8 @@
       seg.lead = LEADS[seg.id] || "";
       seg.cards.forEach(c => { c.say = say(seg, c); c.seconds = Math.max(5, Math.min(40, Math.round(secs + (c.prices ? c.prices.length : 0) + (c.hours ? 4 : 0) + (c.image ? 2 : 0) + c.say.length / 60))); });
     });
-    return { seed: isoDay(now), made: now.toISOString(), title: clip(made.title, 120), public: true, genre, privacy: false, lang: "en", segments: made.segments, ticker: made.ticker };
+    return { seed: isoDay(now), made: now.toISOString(), title: clip(made.title, 120), public: true, genre, privacy: false, lang: "en", segments: made.segments, ticker: made.ticker,
+      ...(made.backdrops && made.backdrops.length ? { backdrops: made.backdrops } : {}) };
   }
 
   return { GENRES, CARD_SECONDS, PRICES_PER_CARD, boardOnly, program };

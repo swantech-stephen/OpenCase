@@ -22,7 +22,7 @@ window.openChannelBoard = function openChannelBoard() {
   const content = document.createElement("div");
   content.className = "channel-board";
   const done = openDialog({ title: "Channel board", content, actions: [{ label: "Close", value: null }] });
-  let error = "", picture = "", editing = "";
+  let error = "", picture = "", editing = "", filling = "", fillNote = "";
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const kindLabel = id => (ChannelBoard.KINDS.find(k => k.id === id) || {}).label || id;
 
@@ -42,12 +42,24 @@ window.openChannelBoard = function openChannelBoard() {
       <h3>Play it</h3>
       <div class="cb-play" data-cb-play>${playHtml()}</div>
 
+      <h3>Let the AI fill it</h3>
+      <div class="cb-ai">
+        <p class="cb-intro">It looks through your pictures for ones that suit a public screen (fields, animals, produce, the stand) and uses them as backgrounds, and it posts today's harvest from the farm log as Fresh today. It skips papers, screens, close-up faces and anything marked private, and it never reads the rest of your records for this.</p>
+        <div class="cb-play-row"><button type="button" class="btn btn-primary" data-cb-fill${filling ? " disabled" : ""}>${filling ? esc(filling) : "Look through my pictures and farm log"}</button>
+          <label class="cb-auto"><input type="checkbox" data-cb-auto${b.auto ? " checked" : ""}> Put the AI's picks straight on the screen</label></div>
+        ${fillNote ? `<p class="cb-fillnote" role="status">${esc(fillNote)}</p>` : ""}
+        ${b.suggestions.length ? `<ul class="cb-posts cb-suggestions">${b.suggestions.map(x => `<li data-cb-sgn="${esc(x.id)}">
+          ${x.image ? `<img alt="" src="${esc(x.image)}">` : `<span class="cb-nopic" aria-hidden="true"></span>`}
+          <div class="cb-post-main"><strong>${esc(x.title || x.text || "Background photo")}</strong>${x.title && x.text ? `<span>${esc(x.text)}</span>` : ""}<small>${esc(kindLabel(x.kind))} · suggested</small></div>
+          <div class="cb-acts"><button type="button" class="btn btn-small btn-primary" data-cb-use>Use</button><button type="button" class="btn btn-small btn-ghost" data-cb-dismiss>Dismiss</button></div></li>`).join("")}</ul>` : ""}
+      </div>
+
       <h3>Posts</h3>
       ${b.posts.length ? `<ul class="cb-posts">${b.posts.slice().reverse().map(p => `<li data-cb-post="${esc(p.id)}" class="${p.until && p.until < now ? "is-ended" : ""}">
         ${p.image ? `<img alt="" src="${esc(p.image)}">` : `<span class="cb-nopic" aria-hidden="true"></span>`}
-        <div class="cb-post-main"><strong>${esc(p.title || p.text)}</strong>${p.title && p.text ? `<span>${esc(p.text)}</span>` : ""}
-          <small>${esc(kindLabel(p.kind))} · ${esc(when(p))} · ${esc(p.channels.map(c => (ChannelBoard.CHANNELS.find(x => x.id === c) || {}).label || c).join(", "))}</small></div>
-        <div class="cb-acts"><button type="button" class="btn btn-small" data-cb-edit>Change</button><button type="button" class="btn btn-small btn-ghost" data-cb-drop aria-label="Remove the post ${esc(p.title || p.text)}">Remove</button></div>
+        <div class="cb-post-main"><strong>${esc(p.title || p.text || "Background photo")}</strong>${p.title && p.text ? `<span>${esc(p.text)}</span>` : ""}
+          <small>${esc(kindLabel(p.kind))}${p.by === "ai" ? " · picked by the AI" : ""} · ${esc(when(p))} · ${esc(p.channels.map(c => (ChannelBoard.CHANNELS.find(x => x.id === c) || {}).label || c).join(", "))}</small></div>
+        <div class="cb-acts"><button type="button" class="btn btn-small" data-cb-edit>Change</button><button type="button" class="btn btn-small btn-ghost" data-cb-drop aria-label="Remove the post ${esc(p.title || p.text || p.id)}">Remove</button></div>
       </li>`).join("")}</ul>` : `<p class="muted">No posts yet. Add the first one below.</p>`}
       <fieldset class="cb-form" data-cb-postform><legend>${ed ? `Change ${esc(ed.id)}` : "Add a post"}</legend>
         <label>Kind <select data-cb-kind>${ChannelBoard.KINDS.map(k => `<option value="${k.id}"${(ed ? ed.kind : "announcement") === k.id ? " selected" : ""}>${esc(k.label)}</option>`).join("")}</select></label>
@@ -127,6 +139,7 @@ window.openChannelBoard = function openChannelBoard() {
       q("[data-cb-kind]").value = typed.kind; q("[data-cb-title]").value = typed.title; q("[data-cb-text]").value = typed.text; q("[data-cb-from]").value = typed.from; q("[data-cb-until]").value = typed.until;
       return;
     }
+    if (t.matches("[data-cb-auto]")) { ChannelBoard.state(caseData).auto = t.checked; saved(); return; }
     if (t.matches("[data-cb-sold]")) { ChannelBoard.editPrice(caseData, t.closest("[data-cb-price]").dataset.cbPrice, { soldOut: t.checked }); saved(); return; }
     const day = t.closest("[data-cb-day]");
     if (day) {
@@ -148,6 +161,20 @@ window.openChannelBoard = function openChannelBoard() {
       if (t.closest("[data-cb-off]")) { api(g, "DELETE"); return; }
       if (t.closest("[data-cb-copy]")) { navigator.clipboard?.writeText(links[g].url).then(() => notify("Link copied.", "success"), () => notify("Couldn't copy. Select the address and copy it.", "error")); return; }
     }
+    if (t.closest("[data-cb-fill]") && !filling) {
+      filling = "Looking…"; fillNote = ""; render();
+      fillChannelBoard({ onProgress: (n, of) => { filling = `Looking at picture ${n} of ${of}…`; const b = content.querySelector("[data-cb-fill]"); if (b) b.textContent = filling; } }).then(r => {
+        filling = "";
+        const made = r.photos + r.drafts;
+        fillNote = !r.looked && !r.drafts ? "Nothing new to look at. Add photos to your records or harvest lines to the farm log, and try again."
+          : `Looked at ${r.looked} picture${r.looked === 1 ? "" : "s"}${r.byModel ? "" : " by file name (no AI model is connected)"}. ${made ? `${r.photos} photo${r.photos === 1 ? "" : "s"} and ${r.drafts} post${r.drafts === 1 ? "" : "s"} ${r.waiting ? "are waiting below for you to use or dismiss" : "went on the board"}.` : "None suited the screen."}`;
+        render();
+      });
+      return;
+    }
+    const sgn = t.closest("[data-cb-sgn]");
+    if (sgn && t.closest("[data-cb-use]")) { const r = ChannelBoard.useSuggestion(caseData, sgn.dataset.cbSgn); if (r.error) notify(r.error, "error"); saved(); return; }
+    if (sgn && t.closest("[data-cb-dismiss]")) { ChannelBoard.dismissSuggestion(caseData, sgn.dataset.cbSgn); saved(); return; }
     const post = t.closest("[data-cb-post]");
     if (post && t.closest("[data-cb-drop]")) { checkpointCase?.("Removed a channel board post"); ChannelBoard.removePost(caseData, post.dataset.cbPost); if (editing === post.dataset.cbPost) editing = ""; saved(); return; }
     if (post && t.closest("[data-cb-edit]")) { editing = post.dataset.cbPost; picture = ""; error = ""; render(); q("[data-cb-title]").focus(); return; }

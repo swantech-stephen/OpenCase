@@ -24,7 +24,8 @@
     { id: "special", label: "Special" },
     { id: "fresh", label: "Fresh today" },
     { id: "story", label: "About us" },
-    { id: "tip", label: "Tip" }
+    { id: "tip", label: "Tip" },
+    { id: "background", label: "Background photo" }
   ];
   /** The public channels a post can play on */
   const CHANNELS = [
@@ -37,7 +38,9 @@
 
   function state(caseData) {
     const b = caseData.channelBoard && typeof caseData.channelBoard === "object" && !Array.isArray(caseData.channelBoard) ? caseData.channelBoard : {};
-    for (const k of ["posts", "prices", "hours", "closures"]) if (!Array.isArray(b[k])) b[k] = [];
+    for (const k of ["posts", "prices", "hours", "closures", "suggestions", "dismissed"]) if (!Array.isArray(b[k])) b[k] = [];
+    // the AI's picks go straight on the screen unless the person turned that off (#1309)
+    b.auto = b.auto !== false;
     b.name = clip(b.name, 80); b.tagline = clip(b.tagline, 120);
     caseData.channelBoard = b;
     return b;
@@ -52,14 +55,15 @@
   function cleanPost(fields) {
     const f = fields && typeof fields === "object" ? fields : {};
     const title = clip(f.title, 80), text = clip(f.text, 400);
-    if (!title && !text) return { error: "Write a title or a line of text." };
+    if (!title && !text && !(f.kind === "background" && cleanImage(f.image))) return { error: "Write a title or a line of text." };
     const from = ISO.test(str(f.from)) ? f.from : "", until = ISO.test(str(f.until)) ? f.until : "";
     if (from && until && until < from) return { error: "The last day is before the first day." };
     const ids = new Set(CHANNELS.map(c => c.id));
     const channels = Array.isArray(f.channels) ? [...new Set(f.channels.map(str).filter(c => ids.has(c)))] : [];
     if (f.image && !cleanImage(f.image)) return { error: "That picture is too big or isn't a picture. Try a smaller one." };
     return { post: { kind: KINDS.some(k => k.id === f.kind) ? f.kind : "announcement", title, text, image: cleanImage(f.image), from, until,
-      channels: channels.length ? channels : CHANNELS.filter(c => c.id !== "home").map(c => c.id) } };
+      channels: channels.length ? channels : CHANNELS.filter(c => c.id !== "home").map(c => c.id),
+      ...(f.by === "ai" ? { by: "ai" } : {}), ...(f.src ? { src: clip(f.src, 120) } : {}) } };
   }
   function addPost(caseData, fields) {
     const b = state(caseData);
@@ -81,9 +85,47 @@
   }
   function removePost(caseData, id) {
     const b = state(caseData);
-    const n = b.posts.length;
-    b.posts = b.posts.filter(x => x && x.id !== id);
-    return b.posts.length < n ? { ok: true } : { error: `No post ${id}.` };
+    const gone = b.posts.find(x => x && x.id === id);
+    if (!gone) return { error: `No post ${id}.` };
+    b.posts = b.posts.filter(x => x !== gone);
+    // an AI pick the person removed isn't picked again
+    if (gone.by === "ai" && gone.src && !b.dismissed.includes(gone.src)) b.dismissed = [...b.dismissed, gone.src].slice(-500);
+    return { ok: true };
+  }
+
+  /**
+   * Suggestions (#1309): what the AI picked or drafted from the person's pictures and farm log. With `auto` on (the
+   * default) a suggestion goes straight on the board as a post marked by: "ai"; with it off it waits for Use or Dismiss.
+   * `src` says what it was made from ("photo:<exhibit>:<page>", "farm:<id>"), so the same thing isn't suggested twice.
+   */
+  const srcTaken = (b, src) => !!src && (b.posts.some(p => p && p.src === src) || b.suggestions.some(x => x && x.src === src) || b.dismissed.includes(src));
+  function suggest(caseData, fields) {
+    const b = state(caseData);
+    const src = clip(fields && fields.src, 120);
+    if (srcTaken(b, src)) return { skipped: true };
+    if (b.auto) { const r = addPost(caseData, { ...fields, by: "ai", src }); return r.error ? r : { post: r.post, played: true }; }
+    if (b.suggestions.length >= 100) return { error: "100 suggestions are waiting. Use or dismiss some first." };
+    const c = cleanPost({ ...fields, by: "ai", src });
+    if (c.error) return c;
+    const row = { id: nextId(b.suggestions, "BS"), ...c.post };
+    b.suggestions.push(row);
+    return { suggestion: row };
+  }
+  function useSuggestion(caseData, id) {
+    const b = state(caseData);
+    const sgn = b.suggestions.find(x => x && x.id === id);
+    if (!sgn) return { error: `No suggestion ${id}.` };
+    b.suggestions = b.suggestions.filter(x => x !== sgn);
+    const { id: _drop, ...fields } = sgn;
+    return addPost(caseData, fields);
+  }
+  function dismissSuggestion(caseData, id) {
+    const b = state(caseData);
+    const sgn = b.suggestions.find(x => x && x.id === id);
+    if (!sgn) return { error: `No suggestion ${id}.` };
+    b.suggestions = b.suggestions.filter(x => x !== sgn);
+    if (sgn.src && !b.dismissed.includes(sgn.src)) b.dismissed = [...b.dismissed, sgn.src].slice(-500);
+    return { ok: true };
   }
 
   /** "$4.50", "4.5", "4", "1,200" -> cents; null for anything that isn't a price */
@@ -208,5 +250,5 @@
   }
 
   return { KINDS, CHANNELS, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
-    setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
+    srcTaken, suggest, useSuggestion, dismissSuggestion, setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
 });

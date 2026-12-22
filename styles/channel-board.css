@@ -29,3 +29,6 @@
 .channel-board .cb-genre p { margin: 0; }
 .channel-board .cb-play-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .channel-board .cb-url { word-break: break-all; }
+.channel-board .cb-ai { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.channel-board .cb-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.channel-board .cb-fillnote { margin: 0; font-weight: 600; }

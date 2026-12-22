@@ -208,3 +208,11 @@ body.channel-remote { margin: 0; min-height: 100vh; background: #0b0e13; color: 
 .channel-screen .ch-status { display: inline-block; margin: 0 0 8px; padding: 6px 18px; border-radius: 999px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: clamp(1rem, 1.8vw, 1.6rem); }
 .channel-screen .ch-status.is-open { background: #1f5f3a; color: #d8ffe6; }
 .channel-screen .ch-status.is-closed { background: #5c2529; color: #ffdede; }
+
+/* Background photos on a public channel (#1309): dimmed behind the card, with a slow drift */
+.channel-screen.has-backdrop .ch-stage::before { content: ""; position: absolute; inset: -3%; z-index: 0; background: var(--ch-backdrop, none) center / cover no-repeat; opacity: 0.34; filter: saturate(1.05); animation: ch-drift 40s ease-in-out infinite alternate; pointer-events: none; }
+.channel-screen.has-backdrop .ch-stage::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, rgba(10, 13, 18, 0.82), rgba(10, 13, 18, 0.35)); pointer-events: none; }
+.channel-screen.has-backdrop .ch-stage > :not(.ch-justin):not(.ch-corner) { position: relative; z-index: 1; }
+.channel-screen.has-backdrop .ch-stage { overflow: hidden; }
+@keyframes ch-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.06) translate(-1.5%, -1%); } }
+@media (prefers-reduced-motion: reduce) { .channel-screen.has-backdrop .ch-stage::before { animation: none; } }
