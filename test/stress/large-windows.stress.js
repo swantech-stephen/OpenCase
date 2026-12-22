@@ -2,6 +2,7 @@
 // The case is made up: 1,500 facts, 320 exhibits (1,900 pages), 25 drafts, 60 people and 560 discovery items, about
 // what a lawsuit holds in the middle of discovery. Each menu item is pressed in turn. One that keeps the tab busy
 // longer than the budget, or throws, fails the run; the slowest ten are listed either way.
+// LARGE_BUDGET_MS sets the budget (3000) and LARGE_SHARD the part to run ("2/4").
 const { test, expect, openApp } = require("../e2e/helpers");
 const fs = require("fs");
 
@@ -49,9 +50,12 @@ test("every menu window opens on a large case within the time budget", async ({ 
 
   const calls = (await page.evaluate(() => [...new Set([...document.querySelectorAll("button.menu-item[onclick]")].map(b => b.getAttribute("onclick")))].filter(c => /^[a-zA-Z]+\(\)$/.test(c)))).filter(c => !SKIP.test(c));
   expect(calls.length).toBeGreaterThan(150);
+  // LARGE_SHARD=2/4 presses every fourth menu item, starting with the second: CI runs the four parts side by side
+  const [part, parts] = (process.env.LARGE_SHARD || "1/1").split("/").map(Number);
+  const mine = calls.filter((_, i) => i % (parts || 1) === (part || 1) - 1);
 
   const rows = [{ call: "(redrawing the whole workspace)", ms: made.redraw, error: "" }];
-  for (const call of calls) {
+  for (const call of mine) {
     const before = thrown.length;
     if (process.env.LARGE_LOG) fs.appendFileSync(process.env.LARGE_LOG, `> ${call}\n`);
     const r = await page.evaluate(async c => {

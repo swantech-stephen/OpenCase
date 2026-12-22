@@ -16,7 +16,12 @@ on:
 jobs:
   sweep:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    # About 13 minutes on a fast machine and several times that here, so the menu is split four ways
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,10 +32,13 @@ jobs:
       - run: npx playwright test -c test/stress large-windows
         env:
           CI: "1"
+          LARGE_SHARD: ${{ matrix.shard }}/4
+          # These machines are a few times slower than a desk computer; the budget is 3 seconds there
+          LARGE_BUDGET_MS: "9000"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: large-case-report
+          name: large-case-report-${{ matrix.shard }}
           path: |
             playwright-report
             test-results
