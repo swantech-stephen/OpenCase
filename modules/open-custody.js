@@ -78,7 +78,7 @@ window.openCustody = function openCustody(startKey) {
       </div>
       <h5>Authenticate it</h5>
       <div class="custody-decl">
-        <select class="custody-kind">${Object.entries(Custody.KINDS).map(([k, v]) => `<option value="${k}"${k === kind ? " selected" : ""}>${esc(v.title)}: ${esc(v.about)}</option>`).join("")}</select>
+        <select class="custody-kind" aria-label="What happened to it">${Object.entries(Custody.KINDS).map(([k, v]) => `<option value="${k}"${k === kind ? " selected" : ""}>${esc(v.title)}: ${esc(v.about)}</option>`).join("")}</select>
         <button type="button" class="btn btn-small btn-primary" data-act="declaration">Draft declaration</button>
       </div>
       <p class="muted custody-note">The draft is filled in from the exhibit's records. Complete the bracketed parts, check the rule cited for your court, and sign it only if every statement is true.</p>`;

@@ -35,7 +35,7 @@ window.renderOverpayment = function renderOverpayment(wrap) {
     <h3 class="ovp-h">Monthly budget</h3>
     <div class="ovp-cols"><div><h4>Income</h4><ul class="ovp-list">${t.budget.filter(x => x.kind === "income").map(line).join("") || '<li class="field-hint">None yet.</li>'}</ul></div>
       <div><h4>Expenses</h4><ul class="ovp-list">${t.budget.filter(x => x.kind === "expense").map(line).join("") || '<li class="field-hint">None yet.</li>'}</ul></div></div>
-    <div class="ovp-add"><select class="field-input" name="kind"><option value="expense">Expense</option><option value="income">Income</option></select><input class="field-input" name="label" placeholder="Rent, food, Social Security…"><input class="field-input" name="amount" placeholder="Per month" inputmode="decimal"><button type="button" class="btn" data-ovp-go="budget">Add</button></div>
+    <div class="ovp-add"><select class="field-input" name="kind" aria-label="Expense or income"><option value="expense">Expense</option><option value="income">Income</option></select><input class="field-input" name="label" placeholder="Rent, food, Social Security…"><input class="field-input" name="amount" placeholder="Per month" inputmode="decimal"><button type="button" class="btn" data-ovp-go="budget">Add</button></div>
     ${b.income || b.expenses ? `<p class="ovp-total">Income ${e(O.money(b.income))} · expenses ${e(O.money(b.expenses))} · <strong>${b.left < 0 ? `short ${e(O.money(-b.left))}` : `left ${e(O.money(b.left))}`}</strong> a month</p>` : ""}
     <div class="ovp-actions">
       <button type="button" class="btn btn-primary" data-ovp-doc="waiver">Draft: waiver request outline</button>
