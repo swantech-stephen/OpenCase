@@ -5,9 +5,9 @@
 //
 // Pure logic with no DOM code, shared by the browser (window.PublicChannels), the server and the tests.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./channel-board"));
-  else root.PublicChannels = factory(root.ChannelBoard);
-})(typeof self !== "undefined" ? self : this, function (Board) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./channel-board"), require("./channel-program"));
+  else root.PublicChannels = factory(root.ChannelBoard, root.ChannelProgram);
+})(typeof self !== "undefined" ? self : this, function (Board, Program) {
   const str = v => (v == null ? "" : String(v));
   const clip = (s, n) => { const t = str(s).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
   const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -154,12 +154,14 @@
     const only = genreOf.household ? homeOnly(caseData) : boardOnly(caseData);
     const made = build[genre](only, now);
     const secs = Math.max(4, Math.min(60, Number(cardSeconds) || CARD_SECONDS));
-    made.segments.forEach(seg => {
-      seg.lead = LEADS[seg.id] || "";
-      seg.cards.forEach(c => { c.say = say(seg, c); c.seconds = Math.max(5, Math.min(40, Math.round(secs + (c.prices ? c.prices.length : 0) + (c.hours ? 4 : 0) + (c.image ? 2 : 0) + c.say.length / 60))); });
+    // The shape, the timing and the stamp are the shared program's (channel-program.js); the cards are the board's
+    return Program.make({
+      title: made.title, segments: made.segments, ticker: made.ticker, public: true, ...(genreOf.household ? { household: true } : {}), genre, privacy: false,
+      ...(made.backdrops && made.backdrops.length ? { backdrops: made.backdrops } : {}), look: Board.lookOf(only)
+    }, {
+      now, lang: "en", cardSeconds: secs, say, lead: seg => LEADS[seg.id] || "",
+      extra: c => (c.prices ? c.prices.length : 0) + (c.hours ? 4 : 0) + (c.image ? 2 : 0), timing: { perSecond: 60, max: 40 }
     });
-    return { seed: isoDay(now), made: now.toISOString(), title: clip(made.title, 120), public: true, ...(genreOf.household ? { household: true } : {}), genre, privacy: false, lang: "en", segments: made.segments, ticker: made.ticker,
-      ...(made.backdrops && made.backdrops.length ? { backdrops: made.backdrops } : {}), look: Board.lookOf(only) };
   }
 
   return { GENRES, CARD_SECONDS, PRICES_PER_CARD, boardOnly, homeOnly, program };
