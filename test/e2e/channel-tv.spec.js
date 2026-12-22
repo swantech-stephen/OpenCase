@@ -62,7 +62,19 @@ test("Case channel on a TV: a link another screen opens with no sign-in", async 
   expect(await page.evaluate(() => caseChannelTakeTvMarks())).toBe(1);
   expect(await page.evaluate(() => caseData.channelMarks[0])).toMatchObject({ from: "tv", heading });
   await expect(dlg.locator(".cc-mark-list li").first()).toContainText("on the TV");
-  if (process.env.SHOT3) await phone.waitForTimeout(1500), await phone.screenshot({ path: process.env.SHOT3 });
+  // A note from the phone (#1301): kept with the card on screen, then into Testify
+  await phone.locator("#chrText").fill("Ask the neighbor what time the gate was opened");
+  await phone.locator("#chrSave").click();
+  await expect(phone.locator("#chrSaid")).toContainText(`Kept, about "${heading}"`, { timeout: 8000 });
+  await expect(phone.locator("#chrText")).toHaveValue("");
+  if (process.env.SHOT3) await phone.waitForTimeout(1500), await phone.screenshot({ path: process.env.SHOT3, fullPage: true });
+  const before2 = await page.evaluate(() => Testify.list(caseData).length);
+  expect(await page.evaluate(() => caseChannelTakeTvNotes())).toBe(1);
+  const note = await page.evaluate(() => Testify.list(caseData).slice(-1)[0]);
+  expect(await page.evaluate(() => Testify.list(caseData).length)).toBe(before2 + 1);
+  expect(note.text).toContain("Ask the neighbor what time the gate was opened");
+  expect(note.text).toContain(`About "${heading}"`);
+  expect(note.source).toBe("phone");
   await phone.close();
 
   // Private room in the workspace window doesn't change the TV's; the TV's own box does

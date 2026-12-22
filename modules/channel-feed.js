@@ -49,6 +49,17 @@ function remoteNow(token, body, now = Date.now()) {
   const b = body && typeof body === 'object' ? body : {};
   remoteOf(token).now = { seg: clipText(b.seg, 80), heading: clipText(b.heading, 160), source: clipText(b.source, 120), paused: !!b.paused, markable: !!b.markable, marked: !!b.marked, at: now };
 }
+/**
+ * A note typed on the remote (#1301) about the card on the TV: { at, text, card: { seg, heading, source } | null },
+ * or null when there's nothing to keep. The card is what the TV said it was showing in the last 3 minutes.
+ */
+const NOTE_MAX = 1000;
+function noteOf(body, nowCard, now = Date.now()) {
+  const text = String((body && body.text) == null ? '' : body.text).replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim().slice(0, NOTE_MAX);
+  if (!text) return null;
+  const fresh = nowCard && nowCard.heading && now - nowCard.at <= 3 * 60 * 1000;
+  return { at: new Date(now).toISOString(), text, card: fresh ? { seg: clipText(nowCard.seg, 80), heading: clipText(nowCard.heading, 160), source: clipText(nowCard.source, 120) } : null };
+}
 /** The remote's page: big buttons, what's on screen, nothing else. Its script and styles come from under the link. */
 function remotePage(token) {
   return `<!DOCTYPE html>
@@ -70,7 +81,13 @@ function remotePage(token) {
     <button type="button" data-cmd="next" aria-label="Next">›</button>
   </div>
   <button type="button" class="chr-mark" data-cmd="mark" id="chrMark" disabled>Mark this card</button>
-  <p class="chr-note">This remote moves the channel on the TV. Nothing here changes the case: a marked card waits for you in SuperSuit's Case channel window.</p>
+  <form class="chr-write" id="chrWrite">
+    <label for="chrText">A note about this card</label>
+    <textarea id="chrText" rows="3" maxlength="${NOTE_MAX}" placeholder="What it makes you think of, what's missing, who to ask…"></textarea>
+    <button type="submit" id="chrSave">Save the note</button>
+    <p class="chr-said" id="chrSaid" role="status"></p>
+  </form>
+  <p class="chr-note">This remote moves the channel on the TV. Nothing here changes the case: a marked card or a note waits for you in SuperSuit's Case channel window, and a note goes to Testify from there.</p>
   <script src="/tv/${token}/f/channel-remote.js"></script>
 </body>
 </html>`;
@@ -309,6 +326,31 @@ function mount(app, d) {
       res.json({ ok: true });
     } catch { res.status(500).json({ error: "Couldn't mark it." }); }
   });
+  // Notes from the remote (#1301): held like marks until the workspace takes them into Testify
+  d.db.run(`CREATE TABLE IF NOT EXISTS channel_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, case_key INTEGER NOT NULL, data TEXT NOT NULL, created_at TEXT)`);
+  app.post('/api/tv/:token/note', json, async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      const row = await live(token);
+      if (!row) return res.status(404).json({ error: 'This TV link was turned off.' });
+      if (row.all) return res.status(400).json({ error: 'Notes work on one case\'s TV link.' });
+      const note = noteOf(req.body, remoteOf(token).now);
+      if (!note) return res.status(400).json({ error: 'Write something first.' });
+      const have = await dbGet(`SELECT COUNT(*) AS n FROM channel_notes WHERE case_key = ?`, [row.case_key]);
+      if (have && have.n >= 200) return res.status(429).json({ error: 'Too many notes are waiting. Open SuperSuit to take them in.' });
+      await dbRun(`INSERT INTO channel_notes (case_key, data, created_at) VALUES (?, ?, ?)`, [row.case_key, JSON.stringify(note), note.at]);
+      res.json({ ok: true, about: note.card ? note.card.heading : '' });
+    } catch { res.status(500).json({ error: "Couldn't keep the note." }); }
+  });
+  app.post('/api/channel/notes/take', requireAuth, caseTarget, json, async (req, res) => {
+    try {
+      const rows = await new Promise((ok, no) => d.db.all(`SELECT id, data FROM channel_notes WHERE case_key = ? ORDER BY id ASC`, [req.caseOwnerId], (e, r) => (e ? no(e) : ok(r || []))));
+      const notes = [];
+      for (const r of rows) { try { notes.push(JSON.parse(r.data)); } catch { /* skip a broken row */ } }
+      if (rows.length) await dbRun(`DELETE FROM channel_notes WHERE case_key = ? AND id <= ?`, [req.caseOwnerId, rows[rows.length - 1].id]);
+      res.json({ notes });
+    } catch { res.status(500).json({ error: "Couldn't read the notes" }); }
+  });
   // The workspace takes in what was marked on the TV for the case it has open
   app.post('/api/channel/marks/take', requireAuth, caseTarget, json, async (req, res) => {
     try {
@@ -359,4 +401,4 @@ function mount(app, d) {
   });
 }
 
-module.exports = { mount, findCard, cleanOptions, cleanMatterOptions, mattersProgram, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage };
+module.exports = { mount, findCard, cleanOptions, cleanMatterOptions, mattersProgram, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage, noteOf, NOTE_MAX };
