@@ -330,3 +330,14 @@ test("Open in the case (#1272): each card says where its record is", () => {
   const sp = seg("spotlight");
   if (sp) { assert.equal(sp.cards[0].open.to, "exhibit"); assert.match(sp.cards[0].open.ref, /^Exhibit/); assert.equal(sp.cards[0].open.page, 0); }
 });
+
+test("Ask about this card (#1274): a question that names the record", () => {
+  const p = C.program(D.DEMO_CASES.pigs.data, { now: new Date(2026, 3, 20), include: ["claims", "story", "spotlight", "numbers"] });
+  const first = id => { const s = p.segments.find(x => x.id === id); return s && C.askQuestion(s.cards[0], id); };
+  assert.match(first("claims"), /^Tell me about Count 1: Trespass.*what's still missing\?$/);
+  assert.match(first("story"), /^About this fact \(.+\): ".+[^.]"\. What in the case supports it/);
+  if (first("spotlight")) assert.match(first("spotlight"), /^What does Exhibit \d+, page 1, show/);
+  assert.match(first("numbers"), /numbers/);
+  assert.equal(C.askQuestion(null), "");
+  assert.match(C.askQuestion({ heading: "Payment", lines: ["Feed, $40"], source: "Receipt 3" }, "records"), /^This record \(Payment, Receipt 3\): "Feed, \$40"\. Does it bear/);
+});

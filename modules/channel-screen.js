@@ -116,7 +116,7 @@
       stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}
-          ${c.send || (c.open && !tvToken) ? `<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button>` : ""}</div>` : ""}</div>
+          ${c.send || (c.open && !tvToken) ? `<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}</div>` : ""}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
@@ -133,6 +133,7 @@
     const add = $("chAdd");
     if (add) add.onclick = () => addCard();
     if ($("chOpen")) $("chOpen").onclick = () => openCard();
+    if ($("chAsk")) $("chAsk").onclick = () => askCard();
     speak(item.say);
     tellRemote();
     left = item.seconds * 1000; run();
@@ -221,6 +222,14 @@
     setPaused(true);
     try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch { /* another origin */ }
     bus.postMessage({ type: "open", open: item.card.open });
+  }
+  /** Ask about this card (#1274): the workspace's chat box gets a question naming the record; nothing is sent */
+  function askCard() {
+    const item = list[at];
+    if (tvToken || !item || !item.card || !item.card.open) return;
+    setPaused(true);
+    try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch { /* another origin */ }
+    bus.postMessage({ type: "ask", question: CaseChannel.askQuestion(item.card, item.seg.id) });
   }
   bus.onmessage = e => {
     const m = e.data || {};
@@ -335,6 +344,7 @@
     else if (ev.key === "v" || ev.key === "V") setVoice(!voice);
     else if (ev.key === "a" || ev.key === "A") addCard();
     else if (ev.key === "o" || ev.key === "O") openCard();
+    else if (ev.key === "q" || ev.key === "Q") askCard();
     else if (ev.key === "s" || ev.key === "S") setSound(!sound);
     else if ((ev.key === "r" || ev.key === "R") && !$("chRecDlg")?.open) openRecord();
   });

@@ -106,6 +106,21 @@ window.caseChannelOpen = function caseChannelOpen(open) {
   return { error: "This card has no record to open." };
 };
 
+/** Ask about this card (#1274): the case chat opens with the question in its box, in Chat mode; the person presses Send */
+window.caseChannelAsk = function caseChannelAsk(question) {
+  const text = String(question || "").trim();
+  if (!text) return { error: "Nothing to ask about on this card." };
+  if (!window.aiAvailable || typeof openChatWidget !== "function") return { error: "Turn on AI in AI settings to ask about a card." };
+  openChatWidget();
+  if (typeof setChatMode === "function") setChatMode("chat");
+  const box = document.getElementById("chatInput");
+  if (!box) return { error: "The chat isn't open." };
+  box.value = text;
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.focus();
+  return { message: "The question is in the chat. Press Send to ask." };
+};
+
 /** A recorded loop (#1265) goes into the case as a video file, like any recording added by hand */
 window.caseChannelSaveRecording = async function caseChannelSaveRecording(blob, name) {
   if (!blob || !blob.size) return { error: "The recording is empty." };
@@ -141,6 +156,12 @@ window.openCaseChannel = async function openCaseChannel() {
         return;
       }
       // Record a loop (#1265): the program for the video, private room as the window asks (on by default)
+      if (t === "ask") {
+        const out = caseChannelAsk(e.data.question);
+        if (!out.error) window.focus();
+        caseChannelBus.postMessage({ type: "opened", ...out });
+        return;
+      }
       if (t === "open") {
         const out = caseChannelOpen(e.data.open);
         if (!out.error) window.focus();

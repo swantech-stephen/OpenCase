@@ -358,3 +358,31 @@ test("Case channel: Open in the case brings up a card's record in the workspace 
   if (process.env.OPEN_SHOT) await win.screenshot({ path: process.env.OPEN_SHOT });
   await win.close();
 });
+
+test("Case channel: Ask puts a question about the card in the chat, without sending it (#1274)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll();
+    window.aiAvailable = true;
+  });
+  let sent = 0;
+  await page.route(/\/v1\/chat\/completions/, route => { sent++; return route.abort(); });
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await expect(win.locator("#chCase")).toContainText("Wolfe");
+  await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  for (let i = 0; i < 10 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 0)); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator("#chAsk")).toHaveText("Ask (Q)");
+  await win.keyboard.press("q");
+  await expect(win.locator(".ch-toast")).toHaveText("The question is in the chat. Press Send to ask.");
+  await expect(page.locator("#chatInput")).toHaveValue(/^Tell me about Count 1: Trespass/);
+  await page.waitForTimeout(500);
+  expect(sent).toBe(0);
+  // with AI off it says so instead
+  await page.evaluate(() => { window.aiAvailable = false; });
+  await win.locator("#chAsk").click();
+  await expect(win.locator(".ch-toast")).toHaveText("Turn on AI in AI settings to ask about a card.");
+  await win.close();
+});
