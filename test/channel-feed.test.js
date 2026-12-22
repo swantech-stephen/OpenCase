@@ -146,3 +146,60 @@ test("Today in the case on a TV (#1271): the day's first look is kept per link, 
   assert.ok(today.cards.every(c => !c.open && !c.send));
   assert.notDeepEqual(F.dayStartFor("t1", cd, new Date(2026, 3, 21, 8)), a);
 });
+
+const SECOND = {
+  caseInfo: { plaintiff: "Harriet Hollis", defendant: "Acme Grain Co.", caseNumber: "26-CV-44" },
+  timeline: [{ date: "2026-03-02", event: "Acme Grain Co. kept the deposit", status: "Admitted" }],
+  clerkCalendarEvents: [{ id: "D1", date: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), title: "Answer due", type: "Deadline" }]
+};
+
+test("All my matters (#1273): the combined program has each case's title card, private by default, with each next date in the crawl", () => {
+  const F = require("../modules/channel-feed");
+  const cases = [{ id: 7, name: "Porcino v. Wolfe", caseData: CASE }, { id: 9, name: "Hollis v. Acme", caseData: SECOND }, { id: 11, name: "Old one", archived: true, caseData: CASE }];
+  const prog = F.mattersProgram(cases, {});
+  assert.strictEqual(prog.all, true);
+  assert.strictEqual(prog.matters, 2);
+  const titles = prog.segments.filter(s => s.id === "matter");
+  assert.deepStrictEqual(titles.map(s => s.cards[0].heading), ["Matter 1 (1 of 2)", "Matter 2 (2 of 2)"]);
+  const text = JSON.stringify(prog);
+  for (const n of ["Porcino", "Wolfe", "Hollis", "Acme"]) assert.ok(!text.includes(n), `${n} shows in private room`);
+  assert.ok(prog.ticker.some(t => /^Matter 1: Motion hearing/.test(t)));
+  assert.ok(prog.ticker.some(t => /^Matter 2: Answer due/.test(t)));
+  assert.ok(prog.segments.every(s => s.cards.every(c => !c.send && !c.open)));
+  assert.strictEqual(new Set(prog.segments.map(s => s.key)).size, prog.segments.length);
+  const named = F.mattersProgram(cases, { privacy: false, skip: [7] });
+  assert.deepStrictEqual(named.segments.filter(s => s.id === "matter").map(s => s.cards[0].heading), ["Hollis v. Acme"]);
+  assert.deepStrictEqual(F.cleanMatterOptions({ skip: [9, "9", -1, "x"] }).skip, [9]);
+});
+
+test("All my matters routes: one link per person rotates every case they own, and ends when turned off", async () => {
+  const db = new sqlite3.Database(":memory:");
+  const dbRun = (sql, p) => new Promise((res, rej) => db.run(sql, p, e => (e ? rej(e) : res())));
+  const dbGet = (sql, p) => new Promise((res, rej) => db.get(sql, p, (e, r) => (e ? rej(e) : res(r))));
+  const app = express();
+  const store = { 7: CASE, 9: SECOND };
+  ChannelFeed.mount(app, { db, dbRun, dbGet, json: express.json(), root: path.join(__dirname, ".."),
+    requireAuth: (req, res, next) => { req.user = { id: 7 }; next(); }, caseTarget: (req, res, next) => { req.caseOwnerId = 7; next(); },
+    loadCase: async k => store[k], canRead: async () => true, feedBase: () => ({ base: "http://192.168.1.5:3000", reachable: true }),
+    ownCases: async () => [{ id: 7, name: "Porcino v. Wolfe", archived: false }, { id: 9, name: "Hollis v. Acme", archived: false }] });
+  await new Promise(r => db.run("SELECT 1", r));
+  const srv = await new Promise(r => { const s = app.listen(0, () => r(s)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const j = async (u, init) => { const r = await fetch(base + u, init); return { status: r.status, body: await r.json().catch(() => ({})) }; };
+  try {
+    const off = (await j("/api/channel/matters")).body;
+    assert.strictEqual(off.on, false);
+    assert.strictEqual(off.cases.length, 2);
+    const made = (await j("/api/channel/matters", post({ options: { privacy: false } }))).body;
+    assert.ok(made.on && /\/tv\/[0-9a-f]{40}$/.test(made.url));
+    const token = made.url.split("/tv/")[1];
+    assert.strictEqual((await fetch(`${base}/tv/${token}`)).status, 200);
+    let prog = (await j(`/api/tv/${token}`)).body;
+    assert.deepStrictEqual(prog.segments.filter(s => s.id === "matter").map(s => s.title), ["Porcino v. Wolfe", "Hollis v. Acme"]);
+    await j("/api/channel/matters", post({ options: { privacy: false, skip: [7] } }, "PUT"));
+    prog = (await j(`/api/tv/${token}`)).body;
+    assert.deepStrictEqual(prog.segments.filter(s => s.id === "matter").map(s => s.title), ["Hollis v. Acme"]);
+    await j("/api/channel/matters", { method: "DELETE" });
+    assert.strictEqual((await j(`/api/tv/${token}`)).status, 404);
+  } finally { srv.close(); db.close(); }
+});

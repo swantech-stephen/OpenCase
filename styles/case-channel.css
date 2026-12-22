@@ -18,3 +18,5 @@
 .case-channel .ctv-qr { width: 160px; }
 .case-channel .ctv-url { word-break: break-all; }
 .case-channel .ctv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.case-channel .ctm-cases { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; }
+.case-channel .ctm-url { word-break: break-all; }

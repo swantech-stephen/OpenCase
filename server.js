@@ -2050,6 +2050,7 @@ require('./modules/channel-feed').mount(app, {
   dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a),
   loadCase: key => loadCaseFor(key),
   canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
+  ownCases: userId => ownCases(userId),   // All my matters (#1273)
   feedBase: req => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp })
 });
 

@@ -84,3 +84,63 @@ window.mountChannelTv = function mountChannelTv(box) {
     }
   };
 };
+
+/** All my matters (#1273): the link that rotates every case you own. method as channelTv; options { privacy, skip } */
+window.channelMatters = async function channelMatters(method = "GET", options = null) {
+  if (window.IS_DEMO) return { error: "Sign in to play your matters on a TV." };
+  try {
+    const init = { method };
+    if (method === "POST" || method === "PUT") { init.headers = { "Content-Type": "application/json" }; init.body = JSON.stringify({ options: { ...channelTvOptions(options ? options.privacy : true), skip: (options && options.skip) || [] } }); }
+    const res = await fetch("/api/channel/matters", init);
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? body : { error: body.error || "Couldn't reach the TV link." };
+  } catch { return { error: "Couldn't reach SuperSuit." }; }
+};
+
+/** The inside of the All my matters section */
+window.channelMattersHtml = function channelMattersHtml(link, svg = "") {
+  if (link.error) return `<p class="field-hint">${ctvEsc(link.error)}</p>`;
+  const cases = (link.cases || []).filter(c => !c.archived);
+  if (!link.on) {
+    return `<p>One link that rotates every case you have (${cases.length}), each opening with its own title card and next date. For a wall screen that keeps all of it in view.</p>
+      <button type="button" class="btn" data-ctm="make"${cases.length ? "" : " disabled"}>Play all my matters on a TV</button>`;
+  }
+  const o = link.options || {};
+  const skip = new Set((o.skip || []).map(Number));
+  return `${svg ? `<div class="phone-qr-code ctv-qr" aria-label="QR code for the all matters link">${svg}</div>` : ""}
+    <div class="phone-qr-url ctm-url">${ctvEsc(link.url)}</div>
+    <fieldset class="ctm-cases"><legend>Matters on this link</legend>
+      ${cases.map(c => `<label><input type="checkbox" data-ctm-case="${Number(c.id)}"${skip.has(Number(c.id)) ? "" : " checked"}> ${ctvEsc(c.name)}</label>`).join("")}
+    </fieldset>
+    <label class="cc-opt"><input type="checkbox" data-ctm-opt="privacy"${o.privacy ? " checked" : ""}> Private room on the TV</label>
+    <p class="field-hint">${o.privacy ? 'Private room is on: matters show as "Matter 1", "Matter 2", with no names, pictures or private exhibits.' : "Private room is off: each matter's name and its pictures show."} Archived cases are left out. Anyone with this link can watch, so keep it to the screens you mean.</p>
+    <div class="ctv-actions"><button type="button" class="btn" data-ctm="copy">Copy the link</button><button type="button" class="btn" data-ctm="make">Make a new link</button><button type="button" class="btn btn-danger" data-ctm="off">Turn the link off</button></div>`;
+};
+
+window.mountChannelMatters = function mountChannelMatters(box) {
+  let link = { on: false };
+  const choices = () => ({ privacy: !!(box.querySelector("[data-ctm-opt=privacy]") || {}).checked,
+    skip: [...box.querySelectorAll("[data-ctm-case]")].filter(x => !x.checked).map(x => Number(x.dataset.ctmCase)) });
+  const draw = async next => {
+    link = next;
+    let svg = "";
+    if (link.on && window.loadQrLibrary) { try { await loadQrLibrary(); const qr = qrcode(0, "M"); qr.addData(link.url); qr.make(); svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { /* the address still shows */ } }
+    box.innerHTML = channelMattersHtml(link, svg);
+    box.querySelectorAll("[data-ctm]").forEach(b => b.onclick = async () => {
+      const act = b.dataset.ctm;
+      if (act === "copy") { try { await navigator.clipboard.writeText(link.url); notify("TV link copied.", "success"); } catch { notify("Select the link and copy it.", "info"); } return; }
+      if (act === "off" && !(await confirmDialog({ title: "Turn the TV link off", message: "Turn the all matters link off? Screens playing it stop.", confirmLabel: "Turn off", danger: true }))) return;
+      b.disabled = true;
+      const out = await channelMatters(act === "off" ? "DELETE" : "POST", link.on ? choices() : { privacy: true, skip: [] });
+      if (out.error) { notify(out.error, "error"); b.disabled = false; return; }
+      draw(out);
+    });
+    box.querySelectorAll("[data-ctm-case], [data-ctm-opt]").forEach(x => x.onchange = async () => {
+      const out = await channelMatters("PUT", choices());
+      if (out.error) { notify(out.error, "error"); x.checked = !x.checked; return; }
+      draw(out);
+    });
+  };
+  if (window.IS_DEMO) draw({ error: "Sign in to play your matters on a TV." });
+  else channelMatters().then(draw);
+};

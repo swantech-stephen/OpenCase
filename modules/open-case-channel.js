@@ -227,8 +227,10 @@ window.openCaseChannel = async function openCaseChannel() {
     <label class="cc-opt">Seconds per card <input type="number" min="5" max="30" data-opt="cardSeconds" value="${Number(p.cardSeconds) || CaseChannel.CARD_SECONDS}"></label>
     <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, V turns the voice on or off, F is full screen.</p>
     <div class="cc-preview" aria-label="What's playing"></div>
-    <section class="cc-tv" aria-label="Play on a TV"><h3>On a TV</h3><div class="cc-tv-body"></div></section>`;
+    <section class="cc-tv" aria-label="Play on a TV"><h3>On a TV</h3><div class="cc-tv-body"></div></section>
+    <section class="cc-matters" aria-label="All my matters on one TV"><h3>All my matters on one TV</h3><div class="cc-matters-body"></div></section>`;
   const tv = mountChannelTv(box.querySelector(".cc-tv-body"));
+  mountChannelMatters(box.querySelector(".cc-matters-body"));
   const save = () => {
     const next = {
       include: [...box.querySelectorAll("[data-seg]:checked")].map(x => x.dataset.seg),
@@ -246,7 +248,7 @@ window.openCaseChannel = async function openCaseChannel() {
       ? `<p><strong>Today's lineup</strong></p><ol>${prog.segments.map(s => `<li>${esc(s.title)} <span>(${s.cards.length} card${s.cards.length === 1 ? "" : "s"})</span></li>`).join("")}</ol>`
       : `<p>Nothing to play yet: add facts, exhibits or dates to the case.</p>`;
   };
-  box.addEventListener("change", ev => { if (!ev.target.closest(".cc-tv")) save(); });
+  box.addEventListener("change", ev => { if (!ev.target.closest(".cc-tv, .cc-matters")) save(); });
   box.addEventListener("click", ev => { if (ev.target.closest("[data-act=open]")) { openCaseChannelWindow(); caseChannelBus.postMessage({ type: "ping" }); } });
   preview();
   caseChannelBus.postMessage({ type: "ping" });

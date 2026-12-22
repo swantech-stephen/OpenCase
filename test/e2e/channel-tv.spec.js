@@ -72,3 +72,43 @@ test("Case channel on a TV: a link another screen opens with no sign-in", async 
   expect((await screen.request.get(path)).status()).toBe(404);
   await ctx.close();
 });
+
+// All my matters (#1273): one link that rotates every case the person owns, each with its own title card
+test("All my matters on one TV: the link plays each case's title card", async ({ page, browser }) => {
+  await openApp(page);
+  await page.evaluate(async () => {
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    saveCaseState(); renderAll(); await saveCaseToCloud();
+    const made = await (await fetch("/api/cases", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Grain contract" }) })).json();
+    const open = owner => fetch("/api/case/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(owner ? { owner } : {}) });
+    await open(made.id);
+    const r = await fetch("/api/case/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseOwner: made.id, force: true,
+      caseData: JSON.stringify({ caseInfo: { plaintiff: "Harriet Hollis", defendant: "Acme Grain Co." }, timeline: [{ date: "2026-03-02", event: "Acme Grain Co. kept the deposit" }] }) }) });
+    if (!r.ok) throw new Error(`save ${r.status} ${await r.text()}`);
+    await open(null);
+  });
+  await page.evaluate(() => { openCaseChannel(); });
+  const box = page.locator("dialog[open]").last().locator(".cc-matters");
+  await box.getByRole("button", { name: "Play all my matters on a TV" }).click();
+  const url = (await box.locator(".ctm-url").textContent()).trim();
+  expect(url).toMatch(/\/tv\/[0-9a-f]{40}$/);
+  await expect(box.locator("[data-ctm-case]")).toHaveCount(2);
+  if (process.env.SHOT) await box.screenshot({ path: process.env.SHOT });
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const screen = await ctx.newPage();
+  await screen.goto(`${new URL(page.url()).origin}${new URL(url).pathname}`);
+  await expect(screen.locator("#chCase")).toHaveText("All my matters");
+  const titles = await screen.evaluate(async () => {
+    const p = await (await fetch(location.pathname.replace("/tv/", "/api/tv/"))).json();
+    return p.segments.filter(s => s.id === "matter").map(s => s.cards[0].heading);
+  });
+  expect(titles).toEqual(["Matter 1 (1 of 2)", "Matter 2 (2 of 2)"]);
+  expect(await screen.locator("body").innerText()).not.toMatch(/Hollis|Acme|Wolfe|Porcino/);
+  await expect.poll(async () => {
+    await screen.keyboard.press("ArrowRight");
+    return screen.evaluate(() => (document.querySelector(".ch-title-card h1") || {}).textContent || "");
+  }, { timeout: 40000, intervals: [20] }).toBe("Matter 2");
+  if (process.env.SHOT2) await screen.waitForTimeout(900), await screen.screenshot({ path: process.env.SHOT2 });
+  await ctx.close();
+});
