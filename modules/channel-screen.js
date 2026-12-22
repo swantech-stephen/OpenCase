@@ -8,10 +8,42 @@
   const bus = new BroadcastChannel("supersuit-channel");
   let prog = null, list = [], at = 0, timer = 0, started = 0, left = 0, paused = false;
   let voice = localStorage.getItem("channel-voice") === "on";
+  let sound = localStorage.getItem("channel-sound") === "on";
+  let night = localStorage.getItem("channel-night") !== "off";
   let seen = null; // record keys already on the channel: a new one breaks in as Just in
 
   function clock() { $("chClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   setInterval(clock, 15000); clock();
+
+  /** A short station chime between segments, made in the browser (no sound files); higher and quicker for Just in */
+  let audio = null;
+  function chime(kind) {
+    if (!sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const notes = kind === "justin" ? [880, 1175, 880, 1175] : kind === "guide" ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 783.99, 987.77];
+      const step = kind === "justin" ? 0.11 : 0.16, t0 = audio.currentTime + 0.02;
+      notes.forEach((f, i) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + i * step);
+        g.gain.exponentialRampToValueAtTime(0.18, t0 + i * step + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * step + 0.6);
+        o.connect(g).connect(audio.destination);
+        o.start(t0 + i * step); o.stop(t0 + i * step + 0.65);
+      });
+      window.channelChimes = (window.channelChimes || 0) + 1;
+    } catch { /* no sound on this screen */ }
+  }
+  /** Late at night (10 pm to 6 am) the channel dims and slows, for a TV left on */
+  function nightCheck() {
+    const h = new Date().getHours();
+    document.body.classList.toggle("is-night", night && (h >= 22 || h < 6));
+  }
+  setInterval(nightCheck, 60000); nightCheck();
+  // a slow drift of a few pixels, so a screen left on for days doesn't keep one picture burned in
+  let drift = 0;
+  setInterval(() => { drift = (drift + 1) % 8; const a = (drift * Math.PI) / 4; document.body.style.setProperty("--ch-dx", `${Math.round(Math.cos(a) * 4)}px`); document.body.style.setProperty("--ch-dy", `${Math.round(Math.sin(a) * 3)}px`); }, 90000);
 
   function speak(text) {
     if (!voice || !window.speechSynthesis || !text) return;
@@ -63,6 +95,7 @@
     stage.classList.remove("is-in"); void stage.offsetWidth; stage.classList.add("is-in");
     document.body.dataset.seg = item.seg.id;
     document.body.classList.toggle("is-justin", !!item.justIn);
+    if (item.justIn) chime("justin"); else if (item.guide) chime("guide"); else if (!item.card) chime("segment");
     clearInterval(tickTimer);
     if (item.guide) {
       const rows = CaseChannel.guide(prog);
@@ -208,6 +241,22 @@
     $("chPlay").setAttribute("aria-label", paused ? "Play (space)" : "Pause (space)");
     document.body.classList.toggle("is-paused", paused);
   }
+  function setSound(v) {
+    sound = v; localStorage.setItem("channel-sound", v ? "on" : "off");
+    $("chSound").textContent = v ? "Sound on" : "Sound off"; $("chSound").setAttribute("aria-pressed", String(v));
+    if (v) chime("segment");
+  }
+  function setNight(v) {
+    night = v; localStorage.setItem("channel-night", v ? "on" : "off");
+    $("chNight").textContent = v ? "Dim at night" : "Bright all night"; $("chNight").setAttribute("aria-pressed", String(v));
+    nightCheck();
+  }
+  // a browser holds sound back until the first press on the page; it plays from then on
+  ["keydown", "pointerdown"].forEach(t => document.addEventListener(t, () => { if (audio && audio.state === "suspended") audio.resume().catch(() => {}); }));
+  $("chSound").textContent = sound ? "Sound on" : "Sound off"; $("chSound").setAttribute("aria-pressed", String(sound));
+  $("chSound").onclick = () => setSound(!sound);
+  $("chNight").onclick = () => setNight(!night);
+  setNight(night);
   function setVoice(v) {
     voice = v; localStorage.setItem("channel-voice", v ? "on" : "off");
     $("chVoice").textContent = v ? "Voice on" : "Voice off"; $("chVoice").setAttribute("aria-pressed", String(v));
@@ -227,6 +276,7 @@
     else if (ev.key === "f" || ev.key === "F") $("chFull").click();
     else if (ev.key === "v" || ev.key === "V") setVoice(!voice);
     else if (ev.key === "a" || ev.key === "A") addCard();
+    else if (ev.key === "s" || ev.key === "S") setSound(!sound);
   });
-  window.channelState = () => ({ at, paused, voice, count: list.length, seg: list[at] && list[at].seg.id, card: list[at] && list[at].cardIndex });
+  window.channelState = () => ({ at, paused, voice, sound, night, count: list.length, seg: list[at] && list[at].seg.id, card: list[at] && list[at].cardIndex });
 })();
