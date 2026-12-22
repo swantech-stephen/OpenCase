@@ -238,3 +238,7 @@ body.channel-screen[data-look] { background: var(--pl-bg); color: var(--pl-text)
 .channel-screen[data-look="chalkboard"] .ch-words h2, .channel-screen[data-look="chalkboard"] .ch-title-card h1 { font-family: Georgia, "Times New Roman", serif; }
 .channel-screen[data-look="chalkboard"].has-backdrop .ch-stage::after { background: linear-gradient(90deg, rgba(29, 43, 37, 0.86), rgba(29, 43, 37, 0.4)); }
 .channel-screen[data-look="market"].has-backdrop .ch-stage::after { background: linear-gradient(90deg, rgba(42, 29, 20, 0.86), rgba(42, 29, 20, 0.4)); }
+
+/* A Scan card (#1323): the code, dark on white whatever the look */
+.channel-screen .ch-card .ch-qr { margin: 1.2vh auto 0; width: min(38vh, 34vw); aspect-ratio: 1; background: #fff; border-radius: 1.2vh; padding: 1vh; box-sizing: border-box; }
+.channel-screen .ch-card .ch-qr svg { display: block; width: 100%; height: 100%; }

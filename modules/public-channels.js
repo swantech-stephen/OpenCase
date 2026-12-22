@@ -39,6 +39,8 @@
     const name = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
     return days === 1 ? `Tomorrow, ${name}` : name;
   };
+  /** The Scan card (#1323): the link's label, where it goes, and the code's squares */
+  const scanSeg = b => (b.link ? { id: "scan", title: "Scan", cards: [{ heading: b.link.label, lines: [b.link.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/[/?#].*$/, "")], qr: b.link.qr, key: "scan" }] } : null);
   const postCard = p => ({ heading: p.title || clip(p.text, 80), lines: p.title && p.text ? [p.text] : [], ...(p.image ? { image: p.image } : {}), key: `post:${p.id}` });
 
   const build = {
@@ -66,6 +68,7 @@
       const photos = live("background").filter(p => p.image);
       const story = [...live("story"), ...live("tip"), ...photos.filter(p => p.title)];
       if (story.length) segs.push({ id: "story", title: "About us", cards: story.slice(0, 8).map(postCard) });
+      if (scanSeg(b)) segs.push(scanSeg(b));
       const hours = Board.hoursLines(only);
       if (hours.length) segs.push({ id: "hours", title: "Hours", cards: [{ heading: "Hours", lines: [], hours: hours.map(l => { const [d, ...rest] = l.split("  "); return { day: d, time: rest.join("  ") }; }),
         today: Board.DAYS[now.getDay()], key: "hours" }] });
@@ -99,6 +102,7 @@
     if (work.length) segs.push({ id: "story", title: "About us", cards: work.slice(0, 8).map(postCard) });
     const coming = Board.comingPosts(only, { now, channel: "waiting" });
     if (coming.length) segs.push({ id: "coming", title: "Coming soon", cards: coming.slice(0, 6).map(p => ({ ...postCard(p), lines: [day(p.from, now), p.title ? p.text : ""].filter(Boolean) })) });
+    if (scanSeg(b)) segs.push(scanSeg(b));
     const hours = Board.hoursLines(only);
     if (hours.length) segs.push({ id: "hours", title: "Hours", cards: [{ heading: "Hours", lines: [], hours: hours.map(l => { const [d, ...rest] = l.split("  "); return { day: d, time: rest.join("  ") }; }),
       today: Board.DAYS[now.getDay()], key: "hours" }] });
