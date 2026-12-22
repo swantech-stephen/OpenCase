@@ -243,3 +243,89 @@ test("Case channel: what a phone app sends breaks in as Just in, with its pictur
   expect(await page.evaluate(() => window.acceptedFromChannel)).toEqual([42]);
   await win.close();
 });
+
+test("Case channel: Record a loop makes a private video and adds it to the case (#1265)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims", "story"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll();
+  });
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator("#chCase")).toContainText("Wolfe");
+  await win.keyboard.press("r");
+  const rec = win.locator("#chRecDlg");
+  await expect(rec).toBeVisible();
+  await expect(rec.locator("#chRecPrivate")).toBeChecked();
+  expect((await win.evaluate(() => channelState())).paused).toBe(true);
+  await rec.locator("#chRecLen").selectOption("120");
+  await rec.getByRole("button", { name: "Start recording" }).click();
+  await expect(rec.locator("#chRecStatus")).toContainText("Recording");
+  await win.waitForTimeout(4000);
+  if (process.env.REC_SHOT) await rec.screenshot({ path: process.env.REC_SHOT });
+  await rec.getByRole("button", { name: "Stop" }).click();
+  await expect(rec.getByRole("link", { name: "Save the video" })).toBeVisible();
+  const r = await win.evaluate(() => channelRecording());
+  expect(r.size).toBeGreaterThan(1000);
+  expect(r.name).toMatch(/^Case channel \(private\) \d{4}-\d{2}-\d{2}\.webm$/);
+  // a real video: 1280x720, about as long as it ran (a recorder's WebM learns its length by seeking to the end)
+  const meta = await win.evaluate(url => new Promise(res => {
+    const v = document.createElement("video");
+    v.muted = true; v.src = url;
+    v.onloadedmetadata = () => {
+      const size = [v.videoWidth, v.videoHeight];
+      if (Number.isFinite(v.duration)) return res({ size, duration: v.duration });
+      v.ontimeupdate = () => { v.ontimeupdate = null; res({ size, duration: v.duration }); };
+      v.currentTime = 1e6;
+    };
+    v.onerror = () => res({ error: true });
+  }), r.url);
+  expect(meta.size).toEqual([1280, 720]);
+  expect(meta.duration).toBeGreaterThan(2.5);
+  expect(meta.duration).toBeLessThan(8);
+  // private room: the program it recorded hid the names
+  const canvasHasNames = await win.evaluate(() => /Wolfe|Porcino/.test(document.getElementById("chRecStatus").textContent));
+  expect(canvasHasNames).toBe(false);
+  // into the case as a video file
+  const before = await page.evaluate(() => CaseDocs.exhibits ? CaseDocs.exhibits(caseData).length : caseData.exhibits.length);
+  await rec.getByRole("button", { name: "Add to the case" }).click();
+  await expect(rec.locator("#chRecStatus")).toContainText("added to the case");
+  await expect.poll(() => page.evaluate(() => (CaseDocs.exhibits ? CaseDocs.exhibits(caseData) : caseData.exhibits).length)).toBe(before + 1);
+  const name = await page.evaluate(() => { const list = CaseDocs.exhibits ? CaseDocs.exhibits(caseData) : caseData.exhibits; const x = list[list.length - 1]; return x.fileName || x.name || x.title || ""; });
+  expect(name).toMatch(/Case channel \(private\)/);
+  await rec.getByRole("button", { name: "Close" }).click();
+  await expect.poll(() => win.evaluate(() => channelState().paused)).toBe(false);
+  await win.close();
+});
+
+test("Case channel: the recorder paints a private program without names (#1265)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); });
+  const prog = await page.evaluate(() => CaseChannel.program(caseData, { include: ["claims"], privacy: true }));
+  const [win] = await Promise.all([page.waitForEvent("popup"), page.evaluate(() => { window.open("/channel", "_blank"); })]);
+  await win.waitForFunction(() => window.ChannelRecord);
+  const painted = await win.evaluate(p => {
+    const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
+    const ctx = c.getContext("2d");
+    const texts = [];
+    const fill = ctx.fillText.bind(ctx);
+    ctx.fillText = (t, ...a) => { texts.push(String(t)); return fill(t, ...a); };
+    const list = CaseChannel.playlist(p);
+    list.forEach((item, i) => ChannelRecord.paint(ctx, { prog: p, item, index: i, count: list.length, t: 1, seconds: 6, images: new Map(), ui: p.ui }));
+    return texts.join("\n");
+  }, prog);
+  expect(painted).toContain("Count 1");
+  expect(painted).not.toMatch(/Wolfe|Porcino/);
+  if (process.env.PAINT_SHOT) {
+    const url = await win.evaluate(p => {
+      const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
+      const list = CaseChannel.playlist(p), i = list.findIndex(x => x.card);
+      ChannelRecord.paint(c.getContext("2d"), { prog: p, item: list[i], index: i, count: list.length, t: 3, seconds: 6, images: new Map(), ui: p.ui });
+      return c.toDataURL("image/png");
+    }, prog);
+    require("fs").writeFileSync(process.env.PAINT_SHOT, Buffer.from(url.split(",")[1], "base64"));
+  }
+  await win.close();
+});

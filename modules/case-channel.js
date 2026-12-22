@@ -352,7 +352,14 @@
     "Full screen (F)": "Pantalla completa (F)", "Add to the case (A)": "Añadir al caso (A)", "Adding…": "Añadiendo…", "Added.": "Añadido.",
     "In the case": "En el caso", "Nothing to play yet": "Todavía no hay nada que mostrar",
     "Add facts, exhibits or dates to the case and the channel fills itself.": "Añada hechos, pruebas o fechas al caso y el canal se llena solo.",
-    "Source": "Fuente"
+    "Source": "Fuente", "Record": "Grabar", "Record a loop": "Grabar una vuelta",
+    "Plays one pass of the channel into a video you can show someone. It records in real time, so the window has to stay open.": "Reproduce una vuelta del canal en un video que puede mostrar a alguien. Graba en tiempo real, así que la ventana debe quedar abierta.",
+    "Uses the TV link's choices.": "Usa las opciones del enlace de TV.",
+    "Private room: \"Plaintiff\" and \"Defendant\" instead of names, and no pictures or private exhibits": "Sala privada: \"Demandante\" y \"Demandado\" en lugar de nombres, sin fotos ni pruebas privadas",
+    "Length": "Duración", "The whole loop (up to 15 minutes)": "La vuelta completa (hasta 15 minutos)", "The first 2 minutes": "Los primeros 2 minutos",
+    "Recording preview": "Vista previa de la grabación", "Start recording": "Empezar a grabar", "Stop": "Detener", "Save the video": "Guardar el video",
+    "Add to the case": "Añadir al caso", "Close": "Cerrar", "Getting the channel ready…": "Preparando el canal…", "Recording": "Grabando",
+    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez"
   };
   const ES_LINES = [
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
@@ -578,5 +585,47 @@
     return out;
   }
 
-  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback };
+  /**
+   * Record a loop (#1265): what goes into the video and for how long. One pass of the playlist with no Just in copies;
+   * cards play a little faster than on the TV, title cards are short, and the whole thing stops at maxSeconds.
+   */
+  function recordPlan(list, { cardSeconds = 6, titleSeconds = 3, guideSeconds = 5, maxSeconds = 900 } = {}) {
+    const out = [];
+    let total = 0;
+    for (const item of list || []) {
+      if (!item || item.justIn || item.kept) continue;
+      const seconds = item.guide ? guideSeconds : item.card ? Math.min(cardSeconds, Math.max(3, item.seconds || cardSeconds)) : titleSeconds;
+      if (total + seconds > maxSeconds) break;
+      out.push({ item, seconds, at: total });
+      total += seconds;
+    }
+    return { frames: out, seconds: total };
+  }
+
+  /** Breaks text into lines no wider than max, measured by measure(text) (a canvas's measureText in the window) */
+  function wrapLines(text, max, measure, limit = 6) {
+    const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const next = line ? `${line} ${w}` : w;
+      if (line && measure(next) > max) { lines.push(line); line = w; } else line = next;
+      if (lines.length >= limit) break;
+    }
+    if (line && lines.length < limit) lines.push(line);
+    if (lines.length === limit && words.join(" ").length > lines.join(" ").length) {
+      let last = lines[limit - 1];
+      while (last && measure(`${last}…`) > max) last = last.slice(0, -1);
+      lines[limit - 1] = `${last.trimEnd()}…`;
+    }
+    return lines;
+  }
+
+  /** "Case channel 2026-12-21.webm" (private: "Case channel (private) …") */
+  function recordName(prog, { now = new Date(), privacy = false } = {}) {
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
+  }
+
+  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName };
 });

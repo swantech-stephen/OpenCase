@@ -289,3 +289,31 @@ test("Overnight (#1264): what Night shift found, in the morning, as suggestions 
   assert.equal(live.cards[0].heading, "Night shift is still working");
   assert.equal(live.cards[1].heading, "Find contradictions");
 });
+
+test("Record a loop (#1265): one pass, no Just in copies, capped length", () => {
+  const seg = { id: "story", title: "The story", lead: "x", cards: [{ heading: "A", seconds: 12 }, { heading: "B", seconds: 2 }] };
+  const list = [
+    { guide: true, seg: { id: "guide", cards: [] }, card: null, seconds: 7 },
+    { seg, card: null, seconds: 4 },
+    { seg, card: seg.cards[0], seconds: 12 },
+    { seg, card: seg.cards[0], seconds: 12, justIn: true },
+    { seg, card: seg.cards[1], seconds: 2 },
+  ];
+  const plan = C.recordPlan(list);
+  assert.deepEqual(plan.frames.map(f => f.seconds), [5, 3, 6, 3]);
+  assert.equal(plan.seconds, 17);
+  assert.deepEqual(plan.frames.map(f => f.at), [0, 5, 8, 14]);
+  assert.equal(C.recordPlan(list, { maxSeconds: 9 }).frames.length, 2);
+  assert.deepEqual(C.recordPlan([]).frames, []);
+});
+
+test("Record a loop: lines wrap to the width and end with … when cut", () => {
+  const m = t => t.length * 10;
+  assert.deepEqual(C.wrapLines("one two three four", 100, m), ["one two", "three four"]);
+  const cut = C.wrapLines("aa bb cc dd ee ff gg", 50, m, 2);
+  assert.equal(cut.length, 2);
+  assert.ok(cut[1].endsWith("…") && m(cut[1]) <= 50);
+  assert.deepEqual(C.wrapLines("", 90, m), []);
+  assert.equal(C.recordName({}, { now: new Date(2026, 11, 3) }), "Case channel 2026-12-03.webm");
+  assert.equal(C.recordName({}, { now: new Date(2026, 11, 3), privacy: true }), "Case channel (private) 2026-12-03.webm");
+});

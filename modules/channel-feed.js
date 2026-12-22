@@ -14,7 +14,7 @@ const CaseChannel = require('./case-channel');
 
 const validToken = t => /^[0-9a-f]{40}$/.test(String(t || ''));
 // What the TV page loads, served under its own link (it isn't signed in)
-const TV_FILES = { 'variables.css': 'styles/variables.css', 'channel.css': 'styles/channel.css', 'case-channel.js': 'modules/case-channel.js', 'channel-screen.js': 'modules/channel-screen.js', 'channel-remote.js': 'modules/channel-remote.js' };
+const TV_FILES = { 'variables.css': 'styles/variables.css', 'channel.css': 'styles/channel.css', 'case-channel.js': 'modules/case-channel.js', 'channel-screen.js': 'modules/channel-screen.js', 'channel-remote.js': 'modules/channel-remote.js', 'channel-record.js': 'modules/channel-record.js' };
 
 // The phone as a remote (#1263): a page under the same secret link with Pause, Previous and Next. Commands wait here
 // (in memory, the last few per link) until the TV asks for them; the TV says what it's playing, so the remote shows it.
