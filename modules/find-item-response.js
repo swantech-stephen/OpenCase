@@ -9,9 +9,15 @@ const RF_KIND_OF = { timeline: "admissions", interrogatories: "interrogatories",
 const rfKind = (category) => RF_KIND_OF[category] || category;
 const rfList = (kind) => caseData[ResponseFinder.kindInfo(kind).listKey] || [];
 
+// Starting a search on every request at once (the night shift, the agent's find_responses, "all" buttons) changes
+// hundreds of rows in one go. The list is drawn at once for the first change and once more for the rest, not once
+// per row: on a case with 1,500 facts that was minutes with the tab frozen.
+const rfDraw = {};
 function rfRerender(kind) {
-  if (kind === "admissions") renderTimeline();
-  else renderDiscoverySet(kind);
+  if (!rfDraw[kind]) {
+    rfDraw[kind] = RenderScheduler.createCoalescer(() => { if (kind === "admissions") renderTimeline(); else renderDiscoverySet(kind); }, fn => setTimeout(fn, 60));
+  }
+  rfDraw[kind].request();
 }
 
 /**

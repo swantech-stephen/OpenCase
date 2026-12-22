@@ -7,6 +7,7 @@ var claudeCodeLink = {
   on: false, allowEdits: false, connected: false, error: "", calls: [], token: null, savedTo: null, url: "", loop: 0
 };
 const CLAUDE_LINK_KEY = "opencase:claudeCodeLink";
+const CLAUDE_MAX_RESULT = 60000;   // characters of one result sent to Claude Code
 const CLAUDE_SKIP = new Set(["run_subagents", "find_tools"]);
 
 /** The tools Claude Code is offered: the chat agent's read tools, plus the actions when edits are allowed */
@@ -83,6 +84,8 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
       }
     }
   }
+  // Claude Code reads far more than a small local model, but a whole large case in one answer still fills it up
+  result = ToolRouter.fitResult(result, CLAUDE_MAX_RESULT);
   if (step && result && typeof result === "object" && !Array.isArray(result) && !result.step) result = { ...result, step };
   return result === undefined ? { ok: true } : result;
 };

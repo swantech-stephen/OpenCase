@@ -111,3 +111,35 @@ test("where a person is mentioned follows the text as it changes", () => {
   const other = People.add(data, { name: "Someone Else", role: "Witness" }).person;
   assert.deepEqual(People.mentions(data, other).exhibits, [{ label: "Exhibit 1", pages: [1] }]);
 });
+
+test("the agent's people list is cut to the first few mentions with a count, and whole for one person by name", () => {
+  const data = { caseInfo: {}, people: [], exhibits: Array.from({ length: 30 }, (_, e) => ({ id: `Exhibit ${e + 1}`, pages: [{ rawText: "Signed by Carol Diaz." }] })),
+    timeline: Array.from({ length: 40 }, () => ({ date: "2026-01-02", event: "Carol Diaz inspected the roof." })) };
+  People.add(data, { name: "Carol Diaz", role: "Witness", aliases: ["the adjuster"] });
+  People.add(data, { name: "Dan Ortiz", role: "Witness" });
+  const all = People.forAgent(data);
+  assert.equal(all.length, 2);
+  assert.equal(all[0].mentionedIn.exhibits.length, 9);
+  assert.match(all[0].mentionedIn.exhibits[8], /^and 22 more \(ask for this person by name/);
+  assert.deepEqual(all[0].mentionedIn.counts, { exhibits: 30, facts: 40, discovery: 0 });
+  assert.deepEqual(all[1].mentionedIn, { exhibits: [], facts: [], discovery: [], counts: { exhibits: 0, facts: 0, discovery: 0 } });
+  // by name, or by part of a name or an alias: everything
+  for (const q of ["Carol Diaz", "diaz", "Adjuster"]) {
+    const one = People.forAgent(data, q);
+    assert.equal(one.length, 1, q);
+    assert.equal(one[0].mentionedIn.exhibits.length, 30);
+    assert.equal(one[0].mentionedIn.facts.length, 40);
+  }
+  assert.deepEqual(People.forAgent(data, "nobody"), []);
+});
+
+test("asking the agent's list for 'Person 1' gives that person, not Person 10 to 19, and a long list is counts only", () => {
+  const data = { caseInfo: {}, people: [], exhibits: [{ id: "Exhibit 1", pages: [{ rawText: Array.from({ length: 40 }, (_, i) => `Person ${i} signed.`).join(" ") }] }], timeline: [] };
+  for (let i = 0; i < 40; i++) People.add(data, { name: `Person ${i}`, role: "Witness" });
+  assert.deepEqual(People.forAgent(data, "Person 1").map(p => p.name), ["Person 1"]);
+  assert.equal(People.forAgent(data, "Person 1")[0].mentionedIn.exhibits[0], "Exhibit 1, Pg 1");
+  const all = People.forAgent(data);
+  assert.equal(all.length, 40);
+  assert.match(all[5].mentionedIn.exhibits[0], /^and 1 more/);
+  assert.equal(all[5].mentionedIn.counts.exhibits, 1);
+});

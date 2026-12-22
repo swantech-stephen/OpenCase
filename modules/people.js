@@ -97,6 +97,34 @@
     return out;
   }
 
+  /**
+   * The people as the agent reads them. Without a name, each list of mentions is cut to the first `max` with a count
+   * (a party is named on most pages of a large case: the full lists ran to half a megabyte). With a name, that
+   * person (or the people whose name or alias contains it) with every mention.
+   */
+  function forAgent(caseData, name = "", { max = 8 } = {}) {
+    const q = norm(name);
+    const names = p => [p.name, ...(p.aliases || [])].map(norm);
+    const exact = q ? list(caseData).filter(p => names(p).includes(q)) : [];
+    const people = exact.length ? exact : list(caseData).filter(p => !q || names(p).some(n => n.includes(q)));
+    // A long list of people: counts only, so the whole list still fits in what a small model can read
+    const keep = people.length > 30 ? 0 : people.length > 12 ? Math.min(max, 3) : max;
+    const some = items => (q || items.length <= keep ? items : [...items.slice(0, keep), `and ${items.length - keep} more (ask for this person by name for all of them)`]);
+    return people.map(p => {
+      const m = mentions(caseData, p);
+      return {
+        name: p.name, role: p.role, organization: p.organization, contact: p.contact, alsoCalled: p.aliases, whatTheyKnow: p.notes,
+        ...(p.proposed ? { proposed: true } : {}),
+        mentionedIn: {
+          exhibits: some(m.exhibits.map(e => `${e.label}${e.pages.length ? `, Pg ${e.pages.join(", ")}` : ""}`)),
+          facts: some(m.events.map(e => `Fact ${e.number}`)),
+          discovery: some(m.discovery.map(d => d.label)),
+          ...(q ? {} : { counts: { exhibits: m.exhibits.length, facts: m.events.length, discovery: m.discovery.length } })
+        }
+      };
+    });
+  }
+
   /** Proposals for the parties and counsel the case details name, that aren't listed yet */
   function fromCaseInfo(caseData) {
     const info = caseData.caseInfo || {};
@@ -152,5 +180,5 @@
       <tbody>${rows}</tbody></table>`;
   }
 
-  return { ROLES, list, kept, add, needles, mentions, fromCaseInfo, possiblyPrivileged, personsWithKnowledge, witnessListHtml };
+  return { ROLES, list, kept, add, needles, mentions, forAgent, fromCaseInfo, possiblyPrivileged, personsWithKnowledge, witnessListHtml };
 });

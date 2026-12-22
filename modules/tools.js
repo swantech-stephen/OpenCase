@@ -94,8 +94,13 @@ window.CHAT_TOOLS = [
     type: "function",
     function: {
       name: "get_timeline",
-      description: "Retrieve all chronological facts, dates, linked exhibits, and admission statuses from the case timeline.",
-      parameters: { type: "object", properties: {} }
+      description: "Retrieve the chronological facts, dates, linked exhibits, and admission statuses from the case timeline (the chronology). A long chronology comes a page at a time: give from and limit, or a query (words that must all appear) or a status to find facts.",
+      parameters: { type: "object", properties: {
+        from: { type: "integer", description: "Fact number to start at (default 1); with a query or status, the position among the matches" },
+        limit: { type: "integer", description: "Most facts to return (default: all of them up to 60)" },
+        query: { type: "string", description: "Words that must all appear in the fact, its date or its response" },
+        status: { type: "string", description: "Only facts with this status, such as Admitted, Denied or Pending" }
+      } }
     }
   },
   {
@@ -144,7 +149,7 @@ window.CHAT_TOOLS = [
     function: {
       name: "get_people",
       description: "Read the people in the case (parties, witnesses, counsel, experts), with contact details and where each is mentioned (exhibit pages, chronology facts, discovery); proposed: true marks ones the user hasn't kept. Also the 'persons with knowledge' lines for an interrogatory answer, and the exhibits that mention counsel (possibly privileged).",
-      parameters: { type: "object", properties: {} }
+      parameters: { type: "object", properties: { name: { type: "string", description: "One person's name, for every place they are mentioned. Without it, each person's list is cut to the first few with a count." } } }
     }
   },
   {
@@ -267,6 +272,35 @@ window.describeToolActivity = function describeToolActivity(toolName, rawArgs = 
   }
 
   statusEl.textContent = `${stepPrefix}${message}`;
+};
+
+/** get_timeline: every fact of a short chronology, or a page of a long one (by position, words or status) */
+window.timelineForAgent = function timelineForAgent(data, { from, limit, query, status } = {}) {
+  const all = (data.timeline || []).map((ev, i) => (ev && typeof ev === "object" ? { number: i + 1, ...ev } : { number: i + 1, event: String(ev ?? "") }));
+  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const want = String(status || "").trim().toLowerCase();
+  const matches = all.filter(ev => {
+    if (want && !String(ev.status || "").toLowerCase().includes(want)) return false;
+    if (!words.length) return true;
+    const text = `${ev.date || ""} ${ev.event || ""} ${ev.response || ""} ${ev.status || ""}`.toLowerCase();
+    return words.every(w => text.includes(w));
+  });
+  const filtered = Boolean(words.length || want);
+  const start = Math.max(1, Math.floor(Number(from)) || 1);
+  const size = Math.min(200, Math.max(1, Math.floor(Number(limit)) || 60));
+  const events = matches.slice(start - 1, start - 1 + size);
+  const out = { total: all.length, events };
+  if (filtered) out.matched = matches.length;
+  if (events.length < matches.length) {
+    out.from = start;
+    out.shown = events.length;
+    const next = start + events.length;
+    out.more = next <= matches.length
+      ? `${matches.length - next + 1} more${filtered ? " matches" : " facts"}: call get_timeline again with from: ${next}${filtered ? " and the same query or status" : ""}, or narrow it with a query or a status.`
+      : "";
+    if (!out.more) delete out.more;
+  }
+  return out;
 };
 
 window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
@@ -405,10 +439,7 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
     }
 
     case "get_timeline":
-      return {
-        total: (caseData.timeline || []).length,
-        events: (caseData.timeline || []).map((ev, i) => ({ number: i + 1, ...ev }))
-      };
+      return timelineForAgent(caseData, args);
 
     case "search_depositions": {
       const out = { transcripts: Depositions.transcripts(caseData).map(ex => { const ls = Depositions.lines(ex); return { exhibit: ex.id, witness: ex.deposition.witness, date: ex.deposition.date || "", lines: ls.length, pages: ls.length ? `${ls[0].page}–${ls[ls.length - 1].page}` : "" }; }) };
@@ -440,15 +471,9 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
     }
 
     case "get_people": {
+      if (args && String(args.name || "").trim() && !People.forAgent(caseData, args.name).length) return { error: `No one called "${args.name}" in People. Names: ${People.list(caseData).map(p => p.name).join("; ") || "(none yet)"}` };
       return {
-        people: People.list(caseData).map(p => {
-          const m = People.mentions(caseData, p);
-          return {
-            name: p.name, role: p.role, organization: p.organization, contact: p.contact, alsoCalled: p.aliases, whatTheyKnow: p.notes,
-            ...(p.proposed ? { proposed: true } : {}),
-            mentionedIn: { exhibits: m.exhibits.map(e => `${e.label}${e.pages.length ? `, Pg ${e.pages.join(", ")}` : ""}`), facts: m.events.map(e => `Fact ${e.number}`), discovery: m.discovery.map(d => d.label) }
-          };
-        }),
+        people: People.forAgent(caseData, args && args.name),
         personsWithKnowledge: People.personsWithKnowledge(caseData),
         possiblyPrivileged: People.possiblyPrivileged(caseData),
         privilegeCheck: PrivilegeScreen.unreviewed(caseData).map(f => ({ exhibit: f.label, why: PrivilegeScreen.describe(f) })),
