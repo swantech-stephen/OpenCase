@@ -37,7 +37,11 @@
     { id: "loose", label: "Loose ends" },
     { id: "marked", label: "Marked (cards you marked)" }
   ];
-  const CARD_SECONDS = 9;
+  // The program's shape and how a player walks it (#1304) are channel-program.js; this module makes the case's
+  // program on top of it, and passes the player's functions on under the names it always had.
+  const Program = need("ChannelProgram", "channel-program");
+  const { playlist, guide, recordPlan, wrapLines } = Program;
+  const CARD_SECONDS = Program.CARD_SECONDS;
   /** A short, stable fingerprint of a text (not for security): two of the same text match */
   const hash = t => { let h = 5381; const s = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const str = v => (v == null ? "" : String(v));
@@ -898,17 +902,6 @@
     return out;
   }
 
-  /** The guide: each segment with when it starts (seconds from the top of the loop) and how long it runs */
-  function guide(prog) {
-    let t = 0;
-    return playlist(prog).reduce((rows, item) => {
-      if (item.cardIndex === -1 && item.seg && item.seg.id !== "guide") rows.push({ id: item.seg.id, title: item.seg.title, starts: t, seconds: 0 });
-      if (rows.length && item.seg && item.seg.id !== "guide") rows[rows.length - 1].seconds += item.seconds;
-      t += item.seconds;
-      return rows;
-    }, []);
-  }
-
   function leadFallback(seg, lang = "en", enTitle = seg.title) {
     const n = seg.cards.length;
     if (lang === "es") {
@@ -954,59 +947,6 @@
     const caps = t.match(/(?<=[a-z,;:] )[A-Z][a-z]{2,}/g) || [];
     if (caps.some(w => !facts.includes(w.toLowerCase()))) return "";
     return t;
-  }
-
-  /** The playlist flattened: [{ seg, card, segIndex, cardIndex }], with a title card per segment */
-  function playlist(prog) {
-    const out = [];
-    const segs = (prog && prog.segments) || [];
-    // the top of each loop: the lineup, like a channel guide
-    if (segs.length > 1) {
-      const es = prog.lang === "es";
-      const on = es ? "En el canal" : "On the channel";
-      out.push({ segIndex: -1, cardIndex: -1, seg: { id: "guide", title: on, lead: es ? "Próximamente en el canal." : "Coming up on the channel.", cards: [] }, card: null, guide: true, say: `${on}: ${segs.map(s => s.title).join(", ")}.`, seconds: 7 });
-    }
-    (prog && prog.segments || []).forEach((seg, si) => {
-      out.push({ segIndex: si, cardIndex: -1, seg, card: null, say: seg.lead, seconds: 4 });
-      seg.cards.forEach((card, ci) => out.push({ segIndex: si, cardIndex: ci, seg, card, say: card.say, seconds: card.seconds }));
-    });
-    return out;
-  }
-
-  /**
-   * Record a loop (#1265): what goes into the video and for how long. One pass of the playlist with no Just in copies;
-   * cards play a little faster than on the TV, title cards are short, and the whole thing stops at maxSeconds.
-   */
-  function recordPlan(list, { cardSeconds = 6, titleSeconds = 3, guideSeconds = 5, maxSeconds = 900 } = {}) {
-    const out = [];
-    let total = 0;
-    for (const item of list || []) {
-      if (!item || item.justIn || item.kept) continue;
-      const seconds = item.guide ? guideSeconds : item.card ? Math.min(cardSeconds, Math.max(3, item.seconds || cardSeconds)) : titleSeconds;
-      if (total + seconds > maxSeconds) break;
-      out.push({ item, seconds, at: total });
-      total += seconds;
-    }
-    return { frames: out, seconds: total };
-  }
-
-  /** Breaks text into lines no wider than max, measured by measure(text) (a canvas's measureText in the window) */
-  function wrapLines(text, max, measure, limit = 6) {
-    const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-    const lines = [];
-    let line = "";
-    for (const w of words) {
-      const next = line ? `${line} ${w}` : w;
-      if (line && measure(next) > max) { lines.push(line); line = w; } else line = next;
-      if (lines.length >= limit) break;
-    }
-    if (line && lines.length < limit) lines.push(line);
-    if (lines.length === limit && words.join(" ").length > lines.join(" ").length) {
-      let last = lines[limit - 1];
-      while (last && measure(`${last}…`) > max) last = last.slice(0, -1);
-      lines[limit - 1] = `${last.trimEnd()}…`;
-    }
-    return lines;
   }
 
   /**

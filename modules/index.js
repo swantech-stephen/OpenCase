@@ -50,6 +50,7 @@ import "./presentation.js";
 import "./live-trial.js";
 import "./present-render.js";
 import "./open-presenter.js";
+import "./channel-program.js";
 import "./case-channel.js";
 import "./open-case-channel.js";
 import "./channel-board.js";
