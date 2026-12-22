@@ -1,16 +1,8 @@
 // Function Module: saveCaseToCloud
 window.saveCaseToCloud = async function saveCaseToCloud() {
-  const rawData = exportCaseJSON(true);
-
-  // Convert the data URL string into plain text through a FileReader, exactly as a file download does
-  const blob = await (await fetch(rawData)).blob();
-  const cleanJsonText = await blob.text();
-
-  console.log(`Original Size: ${(cleanJsonText.length / 1024 / 1024).toFixed(2)} MB`);
-
-  // Compress the identical text that reader.readAsText produces
+  const cleanJsonText = caseJsonText();
   const compressedData = await compressString(cleanJsonText);
-  console.log(`Compressed Size: ${(compressedData.length / 1024 / 1024).toFixed(2)} MB`);
+  const mb = n => (n / 1024 / 1024).toFixed(n > 10 * 1024 * 1024 ? 0 : 1);
 
   const send = (force) => fetch('/api/case/save', {
     method: 'POST',
@@ -39,6 +31,13 @@ window.saveCaseToCloud = async function saveCaseToCloud() {
     }
     res = await send(true);
     result = await res.json().catch(() => ({}));
+  }
+  // Too large for the server to take: say how large, what it is made of and what still holds the case
+  if (res.status === 413) {
+    const images = CaseDocs.all(caseData).reduce((n, d) => n + (d.pages || []).reduce((m, p) => m + (p && typeof p.imageBase64 === "string" ? p.imageBase64.length : 0), 0), 0);
+    throw new Error(`this case is ${mb(compressedData.length)} MB to send${result.limitMb ? `, and the server takes up to ${result.limitMb} MB` : ", more than the server takes"}. ` +
+      `${images > cleanJsonText.length / 2 ? `Most of it (${mb(images)} MB) is page images. ` : ""}It is still saved in this browser, and Download full backup keeps a full copy in a file.` +
+      `${result.limitMb ? " Whoever runs the server can raise the limit (OPENCASE_MAX_CASE_MB)." : ""}`);
   }
   if (!res.ok) throw new Error(result.error || `Save failed (HTTP ${res.status})`);
   cloudVersion = Number(result.version) || null;
