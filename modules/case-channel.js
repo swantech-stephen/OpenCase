@@ -12,6 +12,7 @@
   const need = (name, file) => g[name] || (typeof require === "function" ? (() => { try { return require(`./${file}`); } catch { return null; } })() : null);
 
   const SEGMENTS = [
+    { id: "review", label: "Week in review (on one day a week)" },
     { id: "today", label: "Today in the case" },
     { id: "countdown", label: "Countdown" },
     { id: "coming", label: "Coming up" },
@@ -182,6 +183,28 @@
         lines: [base ? "Added or changed since the case was first opened today." : "Records dated today."], source: "This case", open: { to: "overview" } }];
       shown.slice(0, 12).forEach(x => cards.push({ heading: `${x.kind}: ${clip(x.heading, 90)}`, lines: [clip(x.text, 260)].filter(Boolean), source: x.source, open: x.open }));
       return { title: "Today in the case", cards };
+    },
+    // Week in review (#1295): on the day the person picks (Sunday by default), the week's records, money, the dates
+    // that just passed and the dates coming next week. Other days it's left out.
+    review(caseData, o) {
+      const day = Number.isInteger(o.reviewDay) ? o.reviewDay : 0;
+      if (day < 0 || o.now.getDay() !== day) return null;
+      const today = isoDay(o.now);
+      const shift = n => isoDay(new Date(o.now.getFullYear(), o.now.getMonth(), o.now.getDate() + n, 12));
+      const from = shift(-6), next = shift(7);
+      const cards = [];
+      const wk = build.week(caseData, o);
+      const pay = (caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : []).filter(l => l && Number.isFinite(l.amount) && str(l.date) >= from && str(l.date) <= today);
+      const out = pay.filter(l => (MONEY_KIND[l.kind] || "out") === "out").reduce((n, l) => n + l.amount, 0);
+      const inn = pay.filter(l => MONEY_KIND[l.kind] === "in").reduce((n, l) => n + l.amount, 0);
+      const money = [out ? `Paid out this week: ${dollars(out)}` : "", inn ? `Money in this week: ${dollars(inn)}` : ""].filter(Boolean);
+      if ((wk && wk.cards[0].big.length) || money.length) cards.push({ heading: "The week in review", big: wk ? wk.cards[0].big : [], lines: [`${from} to ${today}`, ...money], source: "This case", open: { to: "overview" } });
+      const ev = eventsOf(caseData, o.now).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(str(e.date)));
+      const past = ev.filter(e => e.date >= from && e.date < today);
+      if (past.length) cards.push({ heading: "Dates this past week", lines: past.slice(-5).map(e => `${e.date}  ${clip(e.title, 120)}`), source: "Calendar", open: { to: "deadlines" } });
+      const ahead = ev.filter(e => e.date >= today && e.date <= next);
+      if (ahead.length) cards.push({ heading: "Coming next week", lines: ahead.slice(0, 5).map(e => `${e.date}${e.time ? ` ${e.time}` : ""}  ${clip(e.title, 120)}`), source: "Calendar", open: { to: "deadlines" } });
+      return cards.length ? { title: "Week in review", cards } : null;
     },
     week(caseData, o) {
       const today = isoDay(o.now);
@@ -560,7 +583,8 @@
   // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
   // person's records (notes, facts, journal, titles of dates) are never changed.
   const ES = {
-    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "Keeping records": "Llevar los registros", "Days in a row with a record": "Días seguidos con un registro",
+    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "Week in review": "Resumen de la semana", "The week in review": "La semana en resumen",
+    "Dates this past week": "Fechas de esta semana que pasó", "Coming next week": "Lo que viene la próxima semana", "Week in review (on one day a week)": "Resumen de la semana (un día por semana)", "Keeping records": "Llevar los registros", "Days in a row with a record": "Días seguidos con un registro",
     "Days in a row": "Días seguidos", "Longest run": "La racha más larga", "Journal, Testify and the farm log": "Diario, Testify y el registro de la granja", "This month so far": "Este mes hasta ahora", "The biggest this month": "Lo más grande este mes",
     "Last month in all": "Todo el mes pasado", "Paid out": "Pagado", "Money in": "Dinero recibido", "Billed": "Facturado", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
@@ -632,6 +656,8 @@
   const MONEY_KIND = { payment: "out", receipt: "out", deposit: "in", invoice: "billed" };
   const dollars = cents => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const ES_LINES = [
+    [/^(Paid out|Money in) this week: (.+)$/, m => `${ES[m[1]]} esta semana: ${m[2]}`],
+    [/^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, m => `Del ${m[1]} al ${m[2]}`],
     [/^(\d+) records? in the last 7 days, (\d+) the 7 days before$/, m => `${m[1]} registro${m[1] === "1" ? "" : "s"} en los últimos 7 días, ${m[2]} en los 7 días anteriores`],
     [/^Last record: (.+)$/, m => `Último registro: ${m[1]}`],
     [/^(\d+) lines? recorded, (\d{4}-\d{2})$/, m => `${m[1]} línea${m[1] === "1" ? "" : "s"} registrada${m[1] === "1" ? "" : "s"}, ${m[2]}`],
@@ -733,13 +759,13 @@
    * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
    * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
    */
-  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null, schedule = false, corner = true } = {}) {
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null, schedule = false, corner = true, reviewDay = 0 } = {}) {
     if (!LANGS.includes(lang)) lang = "en";
     const block = schedule ? blockAt(now) : null;
     if (block && block.include) {
       // a block with little to show in this case is filled out with the person's own lineup
       const own = include;
-      const only = program(caseData, { now, seed, include: block.include, privacy, cardSeconds, lang, inbox, fileUrl, dayStart, corner: false });
+      const only = program(caseData, { now, seed, include: block.include, privacy, cardSeconds, lang, inbox, fileUrl, dayStart, corner: false, reviewDay });
       include = only.segments.length >= 2 ? block.include : [...block.include, ...(own || SEGMENTS.filter(x => !OFF.has(x.id)).map(x => x.id)).filter(id => !block.include.includes(id))];
     }
     const day = isoDay(now);
@@ -751,7 +777,7 @@
     for (const s of SEGMENTS) {
       if (!want(s.id)) continue;
       let seg = null;
-      try { seg = build[s.id](caseData || {}, { now, rand, privacy, inbox, fileUrl, dayStart }); } catch { seg = null; }
+      try { seg = build[s.id](caseData || {}, { now, rand, privacy, inbox, fileUrl, dayStart, reviewDay }); } catch { seg = null; }
       if (!seg || !seg.cards.length) continue;
       seg.id = s.id;
       seg.cards.forEach(c => { if (c.send) c.key = c.send.to === "fact" ? c.send.key : `${c.send.to}:${c.send.id}`; });
@@ -773,7 +799,9 @@
       segs.push(seg);
     }
     // the countdown and what's coming up open the hour; the rest in the day's order
-    const lead = ["today", "countdown", "overnight", "phone", "coming"];
+    const lead = ["review", "today", "countdown", "overnight", "phone", "coming"];
+    // on the review day the review stands in for This week
+    if (segs.some(x => x.id === "review")) segs.splice(0, segs.length, ...segs.filter(x => x.id !== "week"));
     const first = lead.map(id => segs.find(s => s.id === id)).filter(Boolean);
     const rest = shuffle(segs.filter(s => !lead.includes(s.id)), rand);
     const title = privacy ? word("This case", lang) : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
@@ -838,7 +866,7 @@
   }
   /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
   const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
-    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" }, streak: { to: "journal" } };
+    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" }, streak: { to: "journal" }, review: { to: "overview" } };
   function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
     const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];
@@ -876,7 +904,7 @@
       const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
         week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, overnight: "lo que encontró el turno de noche mientras no estaba", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
-        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes", streak: "cuántos días seguidos lleva registros",
+        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes", streak: "cuántos días seguidos lleva registros", review: "la semana que pasó y la que viene",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo",
         loose: "registros que aún no están conectados",
         today: "lo que se añadió y cambió hoy", proof: `${n} demanda${s(n)}, elemento por elemento`, quiz: `${n} pregunta${s(n)} sacadas de sus propios registros`,
@@ -886,7 +914,7 @@
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
       week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, overnight: "what Night shift found while you were away", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
-      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month", streak: "how many days in a row the records have been kept",
+      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month", streak: "how many days in a row the records have been kept", review: "the week that was, and the week ahead",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields",
       loose: "records that aren't tied in yet",
       today: "what was added and changed today", proof: `${n} claim${n === 1 ? "" : "s"}, element by element`, quiz: `${n} question${n === 1 ? "" : "s"} from your own records`,

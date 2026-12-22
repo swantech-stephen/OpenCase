@@ -623,3 +623,26 @@ test("Keeping records (#1294): a streak across a month boundary, stopped by a mi
   assert.ok(later.cards[0].lines.includes("Last record: 2026-12-01"));
   assert.strictEqual(C.program(cd, { now, include: ["streak"], lang: "es" }).segments[0].cards[0].lines[0], "6 registros en los últimos 7 días, 1 en los 7 días anteriores");
 });
+
+test("Week in review (#1295): plays only on the chosen day, from the last 7 days, and stands in for This week", () => {
+  const sunday = new Date(2026, 11, 20, 10, 0, 0);
+  const cd = {
+    journal: [{ id: "j1", at: "2026-12-16", text: "Fence down" }, { id: "j0", at: "2026-12-10", text: "Old" }],
+    payments: { lines: [{ id: "p1", date: "2026-12-15", description: "Feed", amount: 5000, kind: "payment" }, { id: "p2", date: "2026-12-12", description: "Old", amount: 7, kind: "payment" }] },
+    clerkCalendarEvents: [{ date: "2026-12-17", title: "Status conference" }, { date: "2026-12-24", title: "Hearing" }, { date: "2026-12-29", title: "Later" }]
+  };
+  const p = C.program(cd, { now: sunday });
+  assert.strictEqual(p.segments[0].id, "review");
+  assert.ok(!p.segments.some(s => s.id === "week"));
+  const [sum, past, ahead] = p.segments[0].cards;
+  assert.deepStrictEqual(sum.lines, ["2026-12-14 to 2026-12-20", "Paid out this week: $50.00"]);
+  assert.ok(sum.big.some(b => b.label === "Journal entries" && b.value === "1"));
+  assert.deepStrictEqual(past.lines, ["2026-12-17  Status conference"]);
+  assert.deepStrictEqual(ahead.lines, ["2026-12-24  Hearing"]);
+  // another day: no review, This week plays
+  const mon = C.program(cd, { now: new Date(2026, 11, 21, 10) });
+  assert.ok(!mon.segments.some(s => s.id === "review") && mon.segments.some(s => s.id === "week"));
+  // a chosen day
+  assert.strictEqual(C.program(cd, { now: new Date(2026, 11, 21, 10), reviewDay: 1 }).segments[0].id, "review");
+  assert.strictEqual(C.program(cd, { now: sunday, lang: "es" }).segments[0].cards[0].lines[1], "Pagado esta semana: $50.00");
+});
