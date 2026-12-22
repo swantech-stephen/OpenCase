@@ -121,3 +121,36 @@ test("Channel board: the AI's picks go on the screen as backgrounds; with the sw
   await expect(dlg.locator(".cb-fillnote")).toContainText("went on the board");
   await expect(dlg.locator(".cb-posts li", { hasText: "Sweet corn" })).toContainText("Fresh today · picked by the AI");
 });
+
+test("Waiting room and Home channels (#1307) play from the Channel board window", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    ChannelBoard.state(caseData).name = "Three Pigs Farm";
+    ChannelBoard.addPrice(caseData, { item: "Hoof trim", price: "25", unit: "each" });
+    ChannelBoard.addPost(caseData, { kind: "tip", title: "Take out the bins", channels: ["home"] });
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    Renewals.add(caseData, { title: "Truck insurance", kind: "insurance", due: day, number: "POLICY-77" });
+    saveCaseState(); renderAll(); openChannelBoard();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator("[data-cb-genre]")).toHaveCount(3);
+
+  const [room] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the Waiting room channel window" }).click()]);
+  await room.waitForFunction(() => typeof channelState === "function");
+  for (let i = 0; i < 4 && !(await room.locator(".ch-card h2").count()); i++) await room.keyboard.press("ArrowRight");
+  await expect(room.locator(".ch-card h2")).toHaveText("Welcome to Three Pigs Farm");
+  await expect(room.locator(".ch-card")).toContainText("We'll be right with you.");
+  await room.close();
+
+  const [home] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the Home channel window" }).click()]);
+  await home.waitForFunction(() => typeof channelState === "function");
+  await home.setViewportSize({ width: 1280, height: 720 });
+  for (let i = 0; i < 4 && !(await home.locator(".ch-card h2").count()); i++) await home.keyboard.press("ArrowRight");
+  await expect(home.locator("#chClockBig")).toBeVisible();
+  if (process.env.HOME_SHOT) await home.waitForTimeout(700), await home.screenshot({ path: process.env.HOME_SHOT });
+  for (let i = 0; i < 8 && !(await home.locator(".ch-card", { hasText: "Truck insurance" }).count()); i++) await home.keyboard.press("ArrowRight");
+  await expect(home.locator(".ch-card")).toContainText("Due today");
+  expect(await home.evaluate(() => document.body.textContent)).not.toContain("POLICY-77");
+  await home.close();
+});

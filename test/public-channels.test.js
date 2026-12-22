@@ -74,3 +74,47 @@ test("closed: the welcome card says when it opens; a long price list is split ov
   const prices = P.program("stand", cd, { now: NOW }).segments.find(s => s.id === "prices");
   assert.deepStrictEqual(prices.cards.map(c => c.prices.length), [8, 6]);
 });
+
+test("Waiting room (#1307): the board arranged for people sitting a while, from the board alone", () => {
+  const cd = stand();
+  B.addPost(cd, { kind: "announcement", title: "Closed Friday", channels: ["waiting"] });
+  const p = P.program("waiting", cd, { now: NOW });
+  assert.strictEqual(p.public, true);
+  assert.ok(!p.household);
+  assert.deepStrictEqual(p.segments.map(s => s.id), ["welcome", "specials", "prices", "tips", "story", "coming", "hours"]);
+  assert.deepStrictEqual(p.segments[0].cards[0].lines, ["Brick-built since 1998", "We'll be right with you.", "Open until 5 pm"]);
+  assert.strictEqual(p.segments[0].cards[0].heading, "Welcome to Three Pigs Farm");
+  assert.strictEqual(p.segments[2].cards[0].heading, "Services and prices");
+  assert.deepStrictEqual(p.segments[3].cards.map(c => c.heading), ["For the waiting room only"]);
+  assert.ok(!JSON.stringify(P.program("stand", cd, { now: NOW })).includes("Closed Friday"), "a post for the waiting room alone stays off the stand");
+  for (const word of ["SECRET", "Wolfe", "Porcino", "12345"]) assert.ok(!JSON.stringify(p).includes(word), word);
+});
+
+test("Home (#1307): the household's screen reads the board and each open renewal's name and date, nothing else", () => {
+  const cd = stand();
+  cd.renewals = [
+    { id: "R1", title: "Truck insurance", due: "2026-07-09", number: "POLICY-SECRET-77", notes: "SECRET note", who: "SECRET Mutual" },
+    { id: "R2", title: "Food handler permit", due: "2026-07-07" },
+    { id: "R3", title: "Barn lease", due: "2026-12-01" },
+    { id: "R4", title: "Old thing", due: "2026-07-01", done: true },
+    { id: "R5", title: "Dog license", due: "2026-07-02" }
+  ];
+  B.addPost(cd, { kind: "tip", title: "Take out the bins", channels: ["home"] });
+  const p = P.program("home", cd, { now: NOW });
+  assert.strictEqual(p.household, true);
+  assert.deepStrictEqual(p.segments.map(s => s.id), ["welcome", "specials", "due"]);
+  assert.strictEqual(p.segments[0].cards[0].heading, "Tuesday, July 7");
+  assert.strictEqual(p.segments[0].cards[0].clock, true);
+  assert.deepStrictEqual(p.segments[1].cards.map(c => c.heading), ["Take out the bins"]);
+  assert.deepStrictEqual(p.segments[2].cards.map(c => [c.heading, ...c.lines]), [
+    ["Dog license", "Was due Thursday, July 2"],
+    ["Food handler permit", "Due today"],
+    ["Truck insurance", "Due Thursday, July 9", "In 2 days"]
+  ]);
+  assert.deepStrictEqual(p.ticker, ["Dog license: Thursday, July 2", "Food handler permit: today", "Truck insurance: Thursday, July 9"]);
+  for (const word of ["SECRET", "POLICY", "Wolfe", "Porcino", "Barn lease", "Old thing"]) assert.ok(!JSON.stringify(p).includes(word), word);
+  assert.deepStrictEqual(Object.keys(P.homeOnly(cd)), ["channelBoard", "due"]);
+  // a public genre never gets the renewals, whatever it's handed
+  assert.ok(!JSON.stringify(P.program("stand", cd, { now: NOW })).includes("Truck insurance"));
+  assert.ok(!JSON.stringify(P.program("waiting", cd, { now: NOW })).includes("Truck insurance"));
+});
