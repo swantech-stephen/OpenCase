@@ -102,6 +102,7 @@ test("the phone remote (#1263): commands wait for the TV in order, a TV that jus
   const T = "a".repeat(40);
   assert.deepStrictEqual(ChannelFeed.remoteSince(T, -1), { seq: 0, cmds: [] });
   assert.strictEqual(ChannelFeed.remotePush(T, "rm -rf"), 0, "only the remote's buttons");
+  assert.ok(ChannelFeed.remotePush(`${T}m`, "mark") > 0, "Mark is one of them (#1287)");
   ChannelFeed.remotePush(T, "next"); ChannelFeed.remotePush(T, "toggle");
   assert.deepStrictEqual(ChannelFeed.remoteSince(T, 0), { seq: 2, cmds: ["next", "toggle"] });
   assert.deepStrictEqual(ChannelFeed.remoteSince(T, 1).cmds, ["toggle"]);

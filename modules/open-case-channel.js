@@ -211,10 +211,12 @@ window.openCaseChannel = async function openCaseChannel() {
   // (checked every few seconds, so it breaks in on the channel as Just in), and every five minutes anyway
   if (!window.caseChannelTimer) {
     const keys = () => CaseChannel.recordKeys(caseData, window.companionInboxLast).join("|");
-    let sig = keys(), last = Date.now(), asked = 0;
+    let sig = keys(), last = Date.now(), asked = 0, marksAt = Date.now();
     window.caseChannelTimer = setInterval(() => {
       // while a phone app is set up, look for what it sent every 20 seconds, so it reaches the channel soon
       if (caseData.companionOn && !window.IS_DEMO && typeof fetchCompanionInbox === "function" && Date.now() - asked > 20000) { asked = Date.now(); fetchCompanionInbox().catch(() => {}); }
+      // marks made on a TV come into the case within a minute while SuperSuit is open (#1287)
+      if (Date.now() - marksAt > 60000) { marksAt = Date.now(); caseChannelTakeTvMarks(); }
       const now = keys();
       if (now !== sig || Date.now() - last > 5 * 60 * 1000) { sig = now; last = Date.now(); caseChannelSend(); }
     }, 5000);
@@ -243,7 +245,7 @@ window.openCaseChannel = async function openCaseChannel() {
   const marks = box.querySelector(".cc-marks-body");
   const drawMarks = () => { marks.innerHTML = caseChannelMarksHtml(); };
   drawMarks();
-  caseChannelTakeTvMarks().then(n => { if (n) drawMarks(); });
+  caseChannelTakeTvMarks();
   window.caseChannelMarksChanged = drawMarks;
   marks.addEventListener("click", ev => {
     const b = ev.target.closest("[data-mark-open], [data-mark-drop]");
@@ -302,7 +304,7 @@ window.caseChannelTakeTvMarks = async function caseChannelTakeTvMarks() {
     const out = await res.json();
     const list = Array.isArray(out.marks) ? out.marks : [];
     list.slice().reverse().forEach(m => { caseData.channelMarks = CaseChannel.addMark(caseData.channelMarks, { ...m, from: "tv" }); });
-    if (list.length) saveCaseState();
+    if (list.length) { saveCaseState(); if (typeof window.caseChannelMarksChanged === "function") window.caseChannelMarksChanged(); }
     return list.length;
   } catch { return 0; }
 };

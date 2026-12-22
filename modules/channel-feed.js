@@ -18,7 +18,7 @@ const TV_FILES = { 'variables.css': 'styles/variables.css', 'channel.css': 'styl
 
 // The phone as a remote (#1263): a page under the same secret link with Pause, Previous and Next. Commands wait here
 // (in memory, the last few per link) until the TV asks for them; the TV says what it's playing, so the remote shows it.
-const REMOTE_CMDS = ['toggle', 'next', 'prev'];
+const REMOTE_CMDS = ['toggle', 'next', 'prev', 'mark'];
 const remotes = new Map();   // token -> { seq, cmds: [{ seq, cmd, at }], now: { seg, heading, source, paused, at } }
 const remoteOf = token => {
   let r = remotes.get(token);
@@ -47,7 +47,7 @@ function remoteSince(token, after, now = Date.now()) {
 const clipText = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 function remoteNow(token, body, now = Date.now()) {
   const b = body && typeof body === 'object' ? body : {};
-  remoteOf(token).now = { seg: clipText(b.seg, 80), heading: clipText(b.heading, 160), source: clipText(b.source, 120), paused: !!b.paused, at: now };
+  remoteOf(token).now = { seg: clipText(b.seg, 80), heading: clipText(b.heading, 160), source: clipText(b.source, 120), paused: !!b.paused, markable: !!b.markable, marked: !!b.marked, at: now };
 }
 /** The remote's page: big buttons, what's on screen, nothing else. Its script and styles come from under the link. */
 function remotePage(token) {
@@ -69,7 +69,8 @@ function remotePage(token) {
     <button type="button" data-cmd="toggle" id="chrPlay">Pause</button>
     <button type="button" data-cmd="next" aria-label="Next">›</button>
   </div>
-  <p class="chr-note">This remote moves the channel on the TV. Nothing here changes the case.</p>
+  <button type="button" class="chr-mark" data-cmd="mark" id="chrMark" disabled>Mark this card</button>
+  <p class="chr-note">This remote moves the channel on the TV. Nothing here changes the case: a marked card waits for you in SuperSuit's Case channel window.</p>
   <script src="/tv/${token}/f/channel-remote.js"></script>
 </body>
 </html>`;
