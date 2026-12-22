@@ -133,6 +133,11 @@
       // the corner countdown (#1292): the next date within 2 weeks, on every card but the countdown's own
       const left = prog.corner && item.seg.id !== "countdown" ? CaseChannel.cornerText(prog.corner, new Date(), prog.lang) : "";
       const corner = left ? `<p class="ch-corner" title="${esc(prog.corner.date)}"><span>${esc(prog.corner.title)}</span><b>${esc(left)}</b></p>` : "";
+      // a public channel's background photos (#1309) sit dimmed behind cards that have no picture of their own
+      const drops = prog.backdrops || [];
+      const drop = drops.length && !c.image ? drops[at % drops.length] : "";
+      document.body.classList.toggle("has-backdrop", !!drop);
+      $("chStage").style.setProperty("--ch-backdrop", drop ? `url("${drop}")` : "none");
       stage.innerHTML = `${corner}${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter || c.prices || c.hours ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${status}${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}${prices}${hours}
@@ -192,6 +197,7 @@
     prog = p; list = CaseChannel.playlist(p);
     $("chCase").textContent = p.title || "This case";
     document.body.classList.toggle("is-public", !!p.public);
+    if (!(p.backdrops || []).length) { document.body.classList.remove("has-backdrop"); $("chStage").style.setProperty("--ch-backdrop", "none"); }
     document.documentElement.lang = p.lang || "en";
     relabel();
     setTicker(p.ticker || []);

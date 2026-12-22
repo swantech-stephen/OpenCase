@@ -2,7 +2,7 @@
 // opening hours that public channels (a farm stand counter, a waiting room) play.
 AgentTools.register({
   name: "channel_board",
-  description: "The channel board: what's shown on a public screen such as a farm stand counter or a waiting room TV. Reads the board, adds or removes a post (announcement, special, fresh today, about us, tip), sets a price or marks an item sold out, and sets opening hours.",
+  description: "The channel board: what's shown on a public screen such as a farm stand counter or a waiting room TV. Reads the board, adds or removes a post (announcement, special, fresh today, about us, tip), sets a price or marks an item sold out, and sets opening hours. suggest: true has the AI pick the person's own photos for backgrounds and draft Fresh today posts from the farm log.",
   parameters: {
     type: "object",
     properties: {
@@ -20,6 +20,7 @@ AgentTools.register({
       }, required: ["item", "price"] },
       sold_out: { type: "object", description: "Mark an item sold out or back", properties: { item: { type: "string" }, sold_out: { type: "boolean" } }, required: ["item"] },
       remove_price: { type: "string", description: "The id of a price list item to remove, e.g. BR2" },
+      suggest: { type: "boolean", description: "Look through the person's pictures and today's farm log and put what suits a public screen on the board (background photos, Fresh today posts)" },
       set_hours: { type: "object", description: "A weekday's hours; leave open and close out to close that day", properties: {
         day: { type: "string", enum: ChannelBoard.DAYS }, open: { type: "string", description: "HH:MM, 24-hour" }, close: { type: "string", description: "HH:MM, 24-hour" }
       }, required: ["day"] }
@@ -29,12 +30,16 @@ AgentTools.register({
   subagents: true,
   guide: "channel_board reads the public screen's board; add_post: {kind, title, text, from, until}, set_price: {item, price, unit}, sold_out: {item, sold_out}, set_hours: {day, open, close}, remove_post / remove_price: id.",
   run: async (args = {}, ctx) => {
-    const changing = args.add_post || args.remove_post || args.set_price || args.sold_out || args.remove_price || args.set_hours;
+    const changing = args.suggest || args.add_post || args.remove_post || args.set_price || args.sold_out || args.remove_price || args.set_hours;
     if (changing) {
       const blocked = ctx.claimEdit();
       if (blocked) return ctx.fail(blocked);
     }
     const done = step => { saveCaseState(); return step; };
+    if (args.suggest) {
+      const r = await fillChannelBoard({ outside: ctx.inPool });
+      return { result: r, step: `Channel board: looked at ${r.looked} picture${r.looked === 1 ? "" : "s"}, ${r.photos} photo${r.photos === 1 ? "" : "s"} and ${r.drafts} post${r.drafts === 1 ? "" : "s"} ${r.waiting ? "suggested" : "added"}` };
+    }
     if (args.add_post) {
       const r = ChannelBoard.addPost(caseData, args.add_post);
       if (r.error) return ctx.fail(r.error);

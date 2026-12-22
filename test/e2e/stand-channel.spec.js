@@ -67,3 +67,57 @@ test("Farm stand channel: plays the board in a window and on another screen; not
   expect((await screen.request.get(`/api/tv/${path.split("/").pop()}`)).status()).toBe(404);
   await ctx.close();
 });
+
+test("Channel board: the AI's picks go on the screen as backgrounds; with the switch off they wait for Use (#1309)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    const shot = color => { const c = document.createElement("canvas"); c.width = 320; c.height = 200; const x = c.getContext("2d"); x.fillStyle = color; x.fillRect(0, 0, 320, 200); return c.toDataURL("image/jpeg", 0.8); };
+    CaseDocs.add(caseData, { uid: "ph1", userDescription: "The lower pasture at dawn", pages: [{ sourceFile: "IMG_2001.jpg", imageBase64: shot("#4a7") }] });
+    CaseDocs.add(caseData, { uid: "ph2", pages: [{ sourceFile: "receipt scan.jpg", imageBase64: shot("#eee") }] });
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    caseData.farm = { fields: [], fieldLog: [{ id: "FL1", date: day, what: "Harvested", crop: "strawberries" }] };
+    ChannelBoard.state(caseData).name = "Three Pigs Farm";
+    saveCaseState(); renderAll(); openChannelBoard();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator("[data-cb-auto]")).toBeChecked();
+
+  // switch off: the picks wait
+  await dlg.locator("[data-cb-auto]").uncheck();
+  await dlg.locator("[data-cb-fill]").click();
+  await expect(dlg.locator(".cb-fillnote")).toContainText("are waiting below");
+  await expect(dlg.locator(".cb-suggestions li")).toHaveCount(2);
+  await expect(dlg.locator(".cb-suggestions")).toContainText("Strawberries");
+  await expect(dlg.locator(".cb-suggestions")).toContainText("The lower pasture at dawn");
+  await expect(dlg.locator(".cb-suggestions")).not.toContainText("receipt");
+  expect(await page.evaluate(() => PublicChannels.program("stand", caseData).segments.map(s => s.id))).toEqual(["welcome"]);
+  if (process.env.FILL_SHOT) await dlg.locator(".cb-ai").screenshot({ path: process.env.FILL_SHOT });
+  await dlg.locator(".cb-suggestions li", { hasText: "The lower pasture" }).locator("[data-cb-use]").click();
+  await dlg.locator(".cb-suggestions li", { hasText: "Strawberries" }).locator("[data-cb-dismiss]").click();
+  await expect(dlg.locator(".cb-suggestions li")).toHaveCount(0);
+  await expect(dlg.locator(".cb-posts li")).toContainText("picked by the AI");
+  // looked at once: a second look finds nothing new
+  await dlg.locator("[data-cb-fill]").click();
+  await expect(dlg.locator(".cb-fillnote")).toContainText("Nothing new to look at");
+
+  // the photo sits behind the stand's cards, and plays as an About us card
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the Farm stand channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  for (let i = 0; i < 4 && !(await win.locator(".ch-card h2").count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("Three Pigs Farm");
+  await expect(win.locator("body")).toHaveClass(/has-backdrop/);
+  expect(await win.evaluate(() => getComputedStyle(document.getElementById("chStage"), "::before").backgroundImage)).toMatch(/^url\("data:image\/jpeg/);
+  if (process.env.FILL_SHOT2) await win.waitForTimeout(700), await win.screenshot({ path: process.env.FILL_SHOT2 });
+  for (let i = 0; i < 6 && !(await win.locator(".ch-card", { hasText: "The lower pasture at dawn" }).count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card .ch-img")).toBeVisible();
+  await win.close();
+
+  // switch on (the default): a new harvest line goes straight on the board
+  await dlg.locator("[data-cb-auto]").check();
+  await page.evaluate(() => { caseData.farm.fieldLog.push({ id: "FL2", date: caseData.farm.fieldLog[0].date, what: "Picked", crop: "sweet corn" }); });
+  await dlg.locator("[data-cb-fill]").click();
+  await expect(dlg.locator(".cb-fillnote")).toContainText("went on the board");
+  await expect(dlg.locator(".cb-posts li", { hasText: "Sweet corn" })).toContainText("Fresh today · picked by the AI");
+});
