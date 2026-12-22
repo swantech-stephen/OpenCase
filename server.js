@@ -2852,7 +2852,12 @@ app.post('/api/bridge/token', requireAuth, async (req, res) => {
 app.post('/api/bridge/hello', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.hello(req.user.id, req.body || {})));
 app.post('/api/bridge/bye', requireAuth, (req, res) => res.json(claudeBridge.bye(req.user.id)));
 app.get('/api/bridge/next', requireAuth, async (req, res) => {
-  const call = await claudeBridge.next(req.user.id);
+  // A tab that reloads or closes leaves its poll behind: without this the next call went to it and was lost
+  const waiting = claudeBridge.next(req.user.id);
+  let gone = false;
+  res.on('close', () => { if (!res.writableEnded) { gone = true; claudeBridge.drop(req.user.id, waiting); } });
+  const call = await waiting;
+  if (gone) { if (call) claudeBridge.giveBack(req.user.id, call.id); return; }
   res.json({ call, known: claudeBridge.status(req.user.id).tools > 0 });
 });
 app.post('/api/bridge/result', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.result(req.user.id, req.body && req.body.id, req.body && req.body.result)));

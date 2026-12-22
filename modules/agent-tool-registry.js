@@ -68,6 +68,26 @@
      * Runs a registered tool. Edit tools refuse outside Agent mode; a tool's own error comes back as { error } for
      * the model rather than ending the run. Returns { result, step? }.
      */
+    /** "No notice undefined." means an argument was left out: say so, and which ones the tool takes */
+    function missingArg(text, tool) {
+      if (!/(^|[\s"'“(])undefined($|[\s"'”).,:;])/.test(text)) return text;
+      const names = tool && tool.parameters && tool.parameters.properties ? Object.keys(tool.parameters.properties) : [];
+      return `${text.replace(/(^|[\s"'“(])undefined(?=$|[\s"'”).,:;])/g, "$1(not given)")}${tool ? ` An argument was left out.${names.length ? ` This tool takes: ${names.slice(0, 12).join(", ")}.` : ""}` : ""}`;
+    }
+
+    /** An argument the tool doesn't have ("words" for "query") is dropped without a word: say so in the result */
+    function noteArgs(result, args, parameters) {
+      const known = parameters && parameters.properties ? Object.keys(parameters.properties) : null;
+      // A tool that lists no arguments may simply not have written them down
+      if (!known || !known.length || !result || typeof result !== "object" || Array.isArray(result) || !args || typeof args !== "object") return result;
+      const extra = Object.keys(args).filter(k => !known.includes(k));
+      if (!extra.length) return result;
+      const takes = `This tool takes: ${known.slice(0, 12).join(", ")}.`;
+      if (typeof result.error === "string") { if (!result.error.includes("This tool takes")) result.error = `${result.error} ${takes} (Not one of them: ${extra.slice(0, 6).join(", ")}.)`; }
+      else result.ignoredArguments = `${extra.slice(0, 6).join(", ")} ${extra.length === 1 ? "isn't an argument" : "aren't arguments"} of this tool, so ${extra.length === 1 ? "it was" : "they were"} left out. ${takes}`;
+      return result;
+    }
+
     async function call(name, rawArgs, ctx = {}) {
       const tool = get(name);
       if (!tool) return { result: { error: `Unknown tool ${name}.` } };
@@ -88,15 +108,21 @@
           const n = RS && cd ? RS.note(cd, tool.rules) : "";
           if (n) out.result.rulesNote = n;
         }
-        return "result" in out || "step" in out ? out : { result: out };
+        const shaped = "result" in out || "step" in out ? out : { result: out };
+        if (shaped.result && typeof shaped.result === "object" && typeof shaped.result.error === "string") {
+          shaped.result.error = missingArg(shaped.result.error, tool);
+          if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = missingArg(shaped.step.text);
+        }
+        noteArgs(shaped.result, args, tool.parameters);
+        return shaped;
       } catch (err) {
         return { result: { error: err && err.message ? err.message : String(err) } };
       }
     }
 
-    return { register, get, has, all, schemas, guideLines, call };
+    return { register, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
   }
 
   const shared = create();
-  return { create, register: shared.register, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call };
+  return { create, register: shared.register, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
 });
