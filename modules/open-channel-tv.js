@@ -9,7 +9,7 @@ const ctvEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": 
  *  turned off for the TV: a TV is usually in a room others walk through) */
 window.channelTvOptions = function channelTvOptions(privacy = true) {
   const p = window.caseChannelPrefs ? caseChannelPrefs() : {};
-  return { privacy: privacy !== false, include: Array.isArray(p.include) ? p.include : null, cardSeconds: Number(p.cardSeconds) || 9,
+  return { privacy: privacy !== false, include: Array.isArray(p.include) ? p.include : null, cardSeconds: Number(p.cardSeconds) || 9, schedule: !!p.schedule,
     lang: window.currentLanguage ? currentLanguage() : "en" };
 };
 

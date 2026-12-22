@@ -2,7 +2,7 @@
 // sends it to the channel window (/channel) over a BroadcastChannel; rebuilds it when the window finishes a loop or
 // the choices change. Optional AI lead-ins go through the shared pool and are kept only if they stick to the facts.
 window.caseChannelPrefs = function caseChannelPrefs() {
-  const base = { include: CaseChannel.SEGMENTS.filter(s => !s.off).map(s => s.id), privacy: false, leads: false, cardSeconds: CaseChannel.CARD_SECONDS };
+  const base = { include: CaseChannel.SEGMENTS.filter(s => !s.off).map(s => s.id), privacy: false, leads: false, schedule: false, cardSeconds: CaseChannel.CARD_SECONDS };
   try {
     const saved = JSON.parse(localStorage.getItem("case-channel-prefs")) || {};
     const out = { ...base, ...saved };
@@ -33,7 +33,7 @@ window.caseChannelMarkDay = function caseChannelMarkDay(now = new Date()) {
 window.caseChannelProgram = async function caseChannelProgram({ now = new Date(), privacy = null } = {}) {
   const p = caseChannelPrefs();
   const dayStart = caseChannelMarkDay(now);
-  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: privacy === null ? p.privacy : !!privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en",
+  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: privacy === null ? p.privacy : !!privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en", schedule: !!p.schedule,
     inbox: window.companionInboxLast || null, fileUrl: id => `/api/companion/inbox/files/${encodeURIComponent(id)}`, dayStart });
   if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
     const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
@@ -225,6 +225,7 @@ window.openCaseChannel = async function openCaseChannel() {
     </fieldset>
     <label class="cc-opt"><input type="checkbox" data-opt="privacy"${p.privacy ? " checked" : ""}> Private room: show "Plaintiff" and "Defendant" instead of names, and no pictures or private exhibits (for a screen others can see)</label>
     <label class="cc-opt"><input type="checkbox" data-opt="leads"${p.leads ? " checked" : ""}> AI lead-ins: the AI model writes a sentence to open each segment, kept only if it uses the segment's own facts</label>
+    <label class="cc-opt"><input type="checkbox" data-opt="schedule"${p.schedule ? " checked" : ""}> Change with the time of day: ${CaseChannel.BLOCKS.map(b => `${esc(b.title.toLowerCase())} ${b.from % 12 || 12} ${b.from < 12 ? "am" : "pm"} to ${b.to % 12 || 12} ${b.to < 12 ? "am" : "pm"}${b.include ? "" : " (your choices above)"}`).join(", ")}</label>
     <label class="cc-opt">Seconds per card <input type="number" min="5" max="30" data-opt="cardSeconds" value="${Number(p.cardSeconds) || CaseChannel.CARD_SECONDS}"></label>
     <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, V turns the voice on or off, F is full screen.</p>
     <div class="cc-preview" aria-label="What's playing"></div>
@@ -237,6 +238,7 @@ window.openCaseChannel = async function openCaseChannel() {
       include: [...box.querySelectorAll("[data-seg]:checked")].map(x => x.dataset.seg),
       privacy: box.querySelector("[data-opt=privacy]").checked,
       leads: box.querySelector("[data-opt=leads]").checked,
+      schedule: box.querySelector("[data-opt=schedule]").checked,
       cardSeconds: Math.max(5, Math.min(30, Number(box.querySelector("[data-opt=cardSeconds]").value) || CaseChannel.CARD_SECONDS)),
       known: CaseChannel.SEGMENTS.map(s => s.id)
     };

@@ -506,3 +506,28 @@ test("Loose ends (#1285): records not tied in yet, each with what ties it in; ti
   const tied = { exhibits: [{ id: "Exhibit 1", pages: [{}] }], timeline: [{ date: "2026-01-02", event: "Signed. #[Exhibit 1]" }] };
   assert.strictEqual(C.program(tied, { include: ["loose"] }).segments.length, 0);
 });
+
+test("A schedule by time of day (#1286): morning show, your own lineup through the day, evening recap", () => {
+  const at = h => new Date(2026, 11, 21, h, 0, 0);
+  assert.strictEqual(C.blockAt(at(8)).id, "morning");
+  assert.strictEqual(C.blockAt(at(13)).id, "day");
+  assert.strictEqual(C.blockAt(at(20)).id, "evening");
+  assert.strictEqual(C.blockAt(at(2)).id, "evening");
+  assert.strictEqual(C.blockAt(at(5)).id, "morning");
+  assert.strictEqual(C.blockAt(at(17)).id, "evening");
+  const cd = { caseInfo: { caseTitle: "A v. B" }, journal: [{ id: "j1", at: "2026-12-20", text: "Fence down" }],
+    timeline: [{ date: "2026-01-01", event: "Something happened." }], clerkCalendarEvents: [{ date: "2026-12-28", title: "Hearing", type: "hearing" }] };
+  const ids = h => C.program(cd, { now: at(h), schedule: true, include: ["journal"] }).segments.map(s => s.id);
+  // through the day: the person's own choices
+  assert.deepStrictEqual(ids(13), ["journal"]);
+  // the morning show has no journal; the evening recap does
+  assert.ok(!ids(8).includes("journal") && ids(8).includes("countdown"));
+  assert.ok(ids(20).includes("journal"));
+  const p = C.program(cd, { now: at(8), schedule: true });
+  assert.deepStrictEqual(p.block, { id: "morning", title: "Morning show", hours: "5 am–11 am" });
+  assert.deepStrictEqual(C.program(cd, { now: at(20), schedule: true, lang: "es" }).block, { id: "evening", title: "Resumen de la noche", hours: "17:00–05:00" });
+  assert.strictEqual(C.program(cd, { now: at(8) }).block, undefined);
+  // a block with little to show is filled out with the person's own lineup
+  const thin = { journal: [{ id: "j1", at: "2026-12-20", text: "Fence down" }] };
+  assert.ok(C.program(thin, { now: at(8), schedule: true, include: ["journal"] }).segments.some(s => s.id === "journal"));
+});

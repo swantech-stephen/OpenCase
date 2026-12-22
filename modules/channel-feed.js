@@ -82,7 +82,7 @@ function cleanOptions(o) {
   const include = Array.isArray(src.include) ? [...new Set(src.include.map(String).filter(id => ids.has(id)))] : null;
   const secs = Number(src.cardSeconds);
   return { privacy: src.privacy !== false, include: include && include.length ? include : null, cardSeconds: Number.isFinite(secs) ? Math.min(60, Math.max(4, Math.round(secs))) : 9,
-    lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en' };
+    lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en', schedule: src.schedule === true };
 }
 
 /** All my matters (#1273): the same choices, and the cases left out (their ids) */
@@ -101,7 +101,10 @@ function mattersProgram(cases, options, now = new Date(), dayStart = () => null)
   const skip = new Set(o.skip);
   const list = (cases || []).filter(c => c && !c.archived && !skip.has(Number(c.id)) && c.caseData)
     .map(c => ({ name: c.name, program: tvProgram(c.caseData, o, now, dayStart(c)) }));
-  return { ...CaseChannel.combine(list, { privacy: o.privacy, lang: o.lang, now }), tv: true };
+  const out = { ...CaseChannel.combine(list, { privacy: o.privacy, lang: o.lang, now }), tv: true };
+  const block = list.map(m => m.program.block).find(Boolean);
+  if (block) out.block = block;
+  return out;
 }
 
 /**
@@ -122,7 +125,7 @@ function dayStartFor(token, caseData, now = new Date()) {
 /** The program a TV plays: the channel built from the saved case, with nothing on it that adds to the case */
 function tvProgram(caseData, options, now = new Date(), dayStart = null) {
   const o = cleanOptions(options);
-  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart });
+  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart, schedule: !!o.schedule });
   for (const seg of prog.segments) for (const c of seg.cards) { delete c.send; delete c.open; }
   return { ...prog, tv: true };
 }
