@@ -66,6 +66,7 @@
     if (b.look != null && !LOOKS.some(l => l.id === b.look)) delete b.look;
     if (b.accent != null && !/^#[0-9a-f]{6}$/i.test(str(b.accent))) delete b.accent;
     if (b.logo != null && !(cleanImage(b.logo) && b.logo.length <= 200000)) delete b.logo;
+    if (b.link != null && !cleanLink(b.link)) delete b.link;
     caseData.channelBoard = b;
     return b;
   }
@@ -75,6 +76,37 @@
 
   /** A picture a post may keep: a small data: image, or "" */
   const cleanImage = v => { const s = str(v); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= MAX_IMAGE ? s : ""; };
+
+  /**
+   * The Scan card (#1323): a web link people scan from the screen, { url, label, qr }. qr is the code's squares as
+   * "<size>:<rows of 0 and 1>", made once in the Channel board window, so the screen needs no library to draw it.
+   */
+  const webUrl = url => { if (!/^https?:\/\/[^\s<>"']{3,300}$/i.test(url)) return false; try { return /^https?:$/.test(new URL(url).protocol); } catch { return false; } };
+  function cleanLink(v) {
+    const l = v && typeof v === "object" ? v : {};
+    const url = str(l.url).trim();
+    if (!webUrl(url)) return null;
+    const m = /^(\d{2,3}):([01]+)$/.exec(str(l.qr));
+    const n = m ? Number(m[1]) : 0;
+    if (!m || n < 21 || n > 177 || m[2].length !== n * n) return null;
+    return { url, label: clip(l.label, 60) || "Scan me", qr: l.qr };
+  }
+  /** Sets the Scan card: { url, label, qr }; an empty url takes it off */
+  function setLink(caseData, fields) {
+    const b = state(caseData);
+    const f = fields && typeof fields === "object" ? fields : {};
+    if (!str(f.url).trim()) { if (b.link) { note(b, "link", "Scan card", "Taken off"); delete b.link; } return { ok: true, removed: true }; }
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(str(f.url).trim()) ? str(f.url).trim() : `https://${str(f.url).trim()}`;
+    if (!/^https?:\/\//i.test(url)) return { error: "The link has to be a web address (https://…)." };
+    if (!webUrl(url)) return { error: "That doesn't look like a web address." };
+    const link = cleanLink({ ...f, url });
+    if (!link) return { error: "The code couldn't be made. Check the address and try again." };
+    b.link = link;
+    note(b, "link", link.label, link.url);
+    return { link };
+  }
+  /** The address a link would be kept under (https:// added when left off), for making its code */
+  const linkUrl = v => { const s = str(v).trim(); return !s ? "" : /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`; };
 
   function cleanPost(fields) {
     const f = fields && typeof fields === "object" ? fields : {};
@@ -105,7 +137,7 @@
     b.log.push({ at: (clockNow || new Date()).toISOString(), what, item: clip(item, 80), detail: clip(detail, 160), by: actor });
     if (b.log.length > MAX_LOG) b.log = b.log.slice(-MAX_LOG);
   }
-  const WHAT = { post: "Posted", "post-removed": "Post removed", price: "Price", "sold-out": "Sold out", "back-in": "Back in", "price-removed": "Taken off the list", hours: "Hours", "closed-day": "Closed day" };
+  const WHAT = { post: "Posted", "post-removed": "Post removed", price: "Price", "sold-out": "Sold out", "back-in": "Back in", "price-removed": "Taken off the list", hours: "Hours", "closed-day": "Closed day", link: "Scan card" };
   const BY = { you: "On the computer", phone: "From the phone", agent: "By the assistant", ai: "Picked by the AI" };
   /** The history, newest first; item narrows it to one item or post title */
   function history(caseData, { item = "" } = {}) {
@@ -343,9 +375,10 @@
     const b = read(caseData);
     return { name: b.name, tagline: b.tagline, open: openNow(caseData, now).text, hours: hoursLines(caseData),
       posts: b.posts.map(p => ({ id: p.id, kind: p.kind, title: p.title, text: p.text, from: p.from, until: p.until, channels: p.channels, picture: !!p.image })),
-      prices: b.prices.map(p => ({ id: p.id, item: p.item, price: priceText(p), note: p.note })), closures: b.closures };
+      prices: b.prices.map(p => ({ id: p.id, item: p.item, price: priceText(p), note: p.note })), closures: b.closures,
+      ...(b.link ? { scan_card: { url: b.link.url, label: b.link.label } } : {}) };
   }
 
-  return { applyPhone, MAX_LOG, as, setClock, history, historyCsv, KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
+  return { cleanLink, setLink, linkUrl, applyPhone, MAX_LOG, as, setClock, history, historyCsv, KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
     srcTaken, suggest, useSuggestion, dismissSuggestion, setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
 });

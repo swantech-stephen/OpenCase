@@ -21,6 +21,7 @@ AgentTools.register({
       sold_out: { type: "object", description: "Mark an item sold out or back", properties: { item: { type: "string" }, sold_out: { type: "boolean" } }, required: ["item"] },
       remove_price: { type: "string", description: "The id of a price list item to remove, e.g. BR2" },
       suggest: { type: "boolean", description: "Look through the person's pictures and today's farm log and put what suits a public screen on the board (background photos, Fresh today posts)" },
+      set_link: { type: "object", description: "The Scan card: a web address shown as a QR code people scan from the screen (a way to pay, a website). Leave url empty to take it off", properties: { url: { type: "string" }, label: { type: "string", description: "What it says, e.g. \"Scan to pay\"" } }, required: ["url"] },
       set_hours: { type: "object", description: "A weekday's hours; leave open and close out to close that day", properties: {
         day: { type: "string", enum: ChannelBoard.DAYS }, open: { type: "string", description: "HH:MM, 24-hour" }, close: { type: "string", description: "HH:MM, 24-hour" }
       }, required: ["day"] }
@@ -28,9 +29,9 @@ AgentTools.register({
   },
   edits: true,
   subagents: true,
-  guide: "channel_board reads the public screen's board; add_post: {kind, title, text, from, until}, set_price: {item, price, unit}, sold_out: {item, sold_out}, set_hours: {day, open, close}, remove_post / remove_price: id.",
+  guide: "channel_board reads the public screen's board; add_post: {kind, title, text, from, until}, set_price: {item, price, unit}, sold_out: {item, sold_out}, set_hours: {day, open, close}, set_link: {url, label} (a QR code to scan), remove_post / remove_price: id.",
   run: async (args = {}, ctx) => {
-    const changing = args.suggest || args.add_post || args.remove_post || args.set_price || args.sold_out || args.remove_price || args.set_hours;
+    const changing = args.suggest || args.add_post || args.remove_post || args.set_price || args.sold_out || args.remove_price || args.set_hours || args.set_link;
     if (changing) {
       const blocked = ctx.claimEdit();
       if (blocked) return ctx.fail(blocked);
@@ -64,6 +65,11 @@ AgentTools.register({
       const r = ChannelBoard.as("agent", () => ChannelBoard.removePrice(caseData, args.remove_price));
       if (r.error) return ctx.fail(r.error);
       return { result: { removed: args.remove_price }, step: done("Removed an item from the price list") };
+    }
+    if (args.set_link) {
+      const r = await setChannelBoardLink(args.set_link.url, args.set_link.label, { by: "agent" });
+      if (r.error) return ctx.fail(r.error);
+      return { result: r.removed ? { removed: "scan card" } : { scan_card: { url: r.link.url, label: r.link.label } }, step: done(r.removed ? "Took the Scan card off the channel board" : `Scan card: ${r.link.label} → ${r.link.url}`) };
     }
     if (args.set_hours) {
       const day = ChannelBoard.DAYS.findIndex(d => d.toLowerCase() === String(args.set_hours.day || "").toLowerCase());
