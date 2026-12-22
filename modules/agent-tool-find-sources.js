@@ -12,6 +12,7 @@ AgentTools.register({
     }
   },
   edits: true,
+  reads: false,   // it keeps what it finds with the case as suggestions, so it is Agent-only (#1336)
   subagents: true,
   guide: "find_sources: how many chronology facts cite a document, and subagents that find the page backing facts with none (suggestions to accept).",
   run: async (args, ctx) => {

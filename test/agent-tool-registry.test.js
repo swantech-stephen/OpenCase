@@ -32,3 +32,35 @@ test("call parses arguments, refuses edits outside Agent mode and turns a thrown
   assert.match((await r.call("echo", "{not json", { run: { mode: "agent" } })).result.error, /JSON/);
   assert.match((await r.call("nope", {}, {})).result.error, /Unknown tool/);
 });
+
+test("a tool that can change the case but asks first also reads in Ask mode; its changes are refused there", async () => {
+  const r = create();
+  const data = { notes: [] };
+  const ctxFor = mode => ({ run: { mode }, claimEdit: () => (mode === "agent" ? null : "Actions are only available in Agent mode. Ask the user to switch the chat to Agent."), fail: error => ({ result: { error } }) });
+  r.register({ name: "notes", description: "The notes; with text, adds one.", guide: "notes lists or adds notes.", parameters: { type: "object", properties: { text: { type: "string" } } },
+    run: async (args, ctx) => { if (args.text) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); data.notes.push(args.text); } return { result: { notes: data.notes.slice() } }; } });
+  r.register({ name: "wipe", description: "Removes every note.", guide: "wipe removes notes.", run: async () => { data.notes.length = 0; return { result: { ok: true } }; } });
+  r.register({ name: "ask_first", description: "Opens a dialog.", subagents: false, run: async (a, ctx) => { ctx.claimEdit(); return { result: {} }; } });
+  r.register({ name: "kept_out", description: "Keeps suggestions.", reads: false, run: async (a, ctx) => { ctx.claimEdit(); return { result: {} }; } });
+  assert.deepEqual(r.all().map(t => [t.name, t.reads]), [["notes", true], ["wipe", false], ["ask_first", false], ["kept_out", false]]);
+
+  // Ask mode: reading works, a change is refused and nothing changes
+  assert.deepEqual((await r.call("notes", {}, ctxFor("chat"))).result, { notes: [] });
+  assert.match((await r.call("notes", { text: "x" }, ctxFor("chat"))).result.error, /Agent mode/);
+  assert.deepEqual(data.notes, []);
+  // The ones that don't ask first, open a dialog or are kept out stay Agent-only
+  for (const name of ["wipe", "ask_first", "kept_out"]) assert.match((await r.call(name, {}, ctxFor("chat"))).result.error, /Agent mode/, name);
+  // Agent mode is as before
+  assert.deepEqual((await r.call("notes", { text: "x" }, ctxFor("agent"))).result, { notes: ["x"] });
+
+  // What each mode is offered
+  const ask = r.schemas("chat"), agent = r.schemas("agent");
+  assert.deepEqual(ask.read.map(t => t.function.name), ["notes"]);
+  assert.match(ask.read[0].function.description, /Ask mode: it can look, not change anything/);
+  assert.deepEqual(ask.actions, []);
+  assert.deepEqual(agent.read, []);
+  assert.deepEqual(agent.actions.map(t => t.function.name), ["notes", "wipe", "ask_first", "kept_out"]);
+  assert.doesNotMatch(agent.actions[0].function.description, /Ask mode/);
+  assert.deepEqual(r.guideLines("chat"), ["- notes: notes lists or adds notes."]);
+  assert.equal(r.guideLines("agent").length, 2);
+});
