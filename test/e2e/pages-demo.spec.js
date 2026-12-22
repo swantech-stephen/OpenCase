@@ -34,7 +34,14 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   const page = await context.newPage();
   const errors = [];
   collectErrors(page, errors);
+  // The landing page first: no sign-in or hosted plans (there is no server), its pictures and demo cases load
   await page.goto(`${base}/OpenCase/`);
+  await expect(page.locator("h1")).toHaveText("Your whole lawsuit in one place.");
+  await expect(page.locator('a[href*="login"], #plans')).toHaveCount(0);
+  await expect(page.locator(".demo-case")).toHaveCount(await page.evaluate(() => DEMO_CASE_LIST.length));
+  await expect(page.locator(".demo-case").first()).toHaveAttribute("href", /^demo\/\?case=\w+/);
+  expect(await page.evaluate(async () => { for (const i of document.images) { i.loading = "eager"; await i.decode().catch(() => {}); } return [...document.images].filter(i => !i.naturalWidth).length; })).toBe(0);
+  await page.getByRole("link", { name: "Try the demo, no account needed" }).click();
   await expect(page).toHaveURL(/\/OpenCase\/demo\/$/);
   await expect(page.locator("#demoBanner")).toBeVisible();
   await expect(page.locator("#demoBanner a")).toHaveAttribute("href", /github\.com\/swantech-stephen\/OpenCase/);

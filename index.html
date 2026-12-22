@@ -291,7 +291,7 @@
         <a href="#faq">FAQ</a>
       </nav>
       <div class="actions">
-        <a class="btn" href="/login.html">Sign in</a>
+        <!-- server-only --><a class="btn" href="/login.html">Sign in</a><!-- /server-only -->
         <a class="btn btn-primary" href="/demo">Try the demo</a>
       </div>
     </div>
@@ -533,6 +533,7 @@
       </div>
     </section>
 
+    <!-- server-only -->
     <section id="plans" class="section">
       <div class="wrap">
         <div class="section-head">
@@ -563,6 +564,7 @@
       </div>
     </section>
 
+    <!-- /server-only -->
     <section id="faq" class="section alt">
       <div class="wrap">
         <div class="section-head">
@@ -626,14 +628,15 @@
     (function () {
       var list = document.getElementById("demoList");
       if (!list || !window.fetch) return;
-      fetch("/api/demo-cases")
-        .then(function (res) { return res.ok ? res.json() : null; })
+      // The GitHub Pages copy has no server: its build puts the list and the demo's address on the page
+      var demo = window.DEMO_BASE || "/demo";
+      (window.DEMO_CASE_LIST ? Promise.resolve({ demoCases: window.DEMO_CASE_LIST }) : fetch("/api/demo-cases").then(function (res) { return res.ok ? res.json() : null; }))
         .then(function (data) {
           var cases = data && Array.isArray(data.demoCases) ? data.demoCases : [];
           cases.forEach(function (c) {
             var card = document.createElement("a");
             card.className = "card demo-case";
-            card.href = "/demo?case=" + encodeURIComponent(c.key);
+            card.href = demo + "?case=" + encodeURIComponent(c.key);
             var meta = document.createElement("div");
             meta.className = "meta";
             [c.courtType, c.filingParty === "SELF" ? "Self-represented" : "Represented",
