@@ -93,9 +93,9 @@
     return `This browser is nearly out of room for the case (about ${size(s.left)} left of ${size(s.room)}). Download a full backup or save to the cloud, so nothing is lost if it fills up.`;
   }
 
-  /** The chip's hover text when all is well */
-  function chipTitle(s) {
-    return ["Where this case is saved. Press for details.", s && s.known ? roomLine(s) : ""].filter(Boolean).join(" ");
+  /** The chip's hover text when all is well (the room itself is in its window) */
+  function chipTitle() {
+    return "Where this case is saved. Press for details.";
   }
 
   return { MB, size, isFull, state, roomLine, keptLine, ways, failure, lowWarning, chipTitle };

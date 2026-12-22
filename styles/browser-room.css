@@ -1,5 +1,6 @@
 /* The save chip's window: where the case is saved and how much room this browser has (#1342) */
 button#saveStatus.status-chip { border: 0; color: inherit; font-family: inherit; cursor: pointer; }
+@media (max-width: 640px) { button#saveStatus.status-chip { min-height: 32px; } }
 button#saveStatus.status-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .browser-room { max-width: 34rem; }
 .browser-room p { margin: 0 0 0.6rem; line-height: 1.45; }

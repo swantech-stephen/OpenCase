@@ -20,7 +20,7 @@ test("a save that fails for lack of room is explained, with a backup one press a
   await expect.poll(() => page.evaluate(() => window.zzAsked)).toBe(1);
   const chip = page.locator("#saveStatus");
   await expect(chip).toHaveText(/Saved in this browser/);
-  await expect(chip).toHaveAttribute("title", /Where this case is saved\. Press for details\. This browser is holding 300 MB for SuperSuit and allows about 2 GB/);
+  await expect(chip).toHaveAttribute("title", "Where this case is saved. Press for details.");
   await addFact(page, "Harriet Hollis asked for it back.");
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.zzAsked)).toBe(1);   // asked once, not on every save

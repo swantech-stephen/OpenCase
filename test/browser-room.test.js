@@ -42,8 +42,7 @@ test("the room and whether it is kept are said in plain sentences", () => {
   assert.match(B.keptLine(s), /hasn't agreed to keep this: if the computer runs low on disk space it may clear it/);
   assert.equal(B.keptLine(B.state({ usage: 1, quota: 2 }, true)), "The browser has agreed not to clear this on its own.");
   assert.equal(B.keptLine(B.state({ usage: 1, quota: 2 }, undefined)), "");
-  assert.match(B.chipTitle(s), /^Where this case is saved\. Press for details\. This browser is holding 310 MB/);
-  assert.equal(B.chipTitle(B.state(null)), "Where this case is saved. Press for details.");
+  assert.equal(B.chipTitle(s), "Where this case is saved. Press for details.");
 });
 
 test("a save that failed for lack of room: why, what is safe, what is at risk, what to do", () => {
