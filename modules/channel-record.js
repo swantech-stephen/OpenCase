@@ -92,6 +92,19 @@
           write(ctx, String(b.value), x + i * (w + 16) + 18, y + 108, { size: 42, weight: 700, max: w - 30, limit: 1 });
         });
       }
+      // Proof check (#1279): one row per element, its mark in a colored box
+      if (card.meter) {
+        const tint = { admitted: "#1d4d32", supported: "#1c3a5c", disputed: "#5c3a12", none: "#4a1d24" };
+        let my = Math.max(y + 16, 300);
+        for (const m of card.meter) {
+          if (my > H - 150) break;
+          round(ctx, x, my, 190, 44, 8, tint[m.status] || C.box);
+          write(ctx, m.mark || m.status, x + 95, my + 29, { size: 18, weight: 600, align: "center", max: 180, limit: 1 });
+          write(ctx, m.text, x + 210, my + 22, { size: 22, weight: 600, max: max - 210, limit: 1 });
+          if (m.by) write(ctx, m.by, x + 210, my + 44, { size: 15, color: C.dim, max: max - 210, limit: 1 });
+          my += 56;
+        }
+      }
       if (card.forecast) {
         const n = card.forecast.length, w = (W - 200 - (n - 1) * 12) / n;
         card.forecast.forEach((f, i) => {

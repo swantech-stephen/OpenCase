@@ -112,10 +112,11 @@
       const media2 = c.countdown ? `<div class="ch-count" data-to="${esc(c.countdown.to)}" data-timed="${c.countdown.timed ? 1 : 0}" aria-hidden="true"></div>` : "";
       const track = item.seg.track && Number.isInteger(c.trackAt) ? `<ol class="ch-track" aria-hidden="true">${item.seg.track.map((t, k) => `<li class="${k < c.trackAt ? "is-past" : k === c.trackAt ? "is-at" : ""}"><span>${esc(t.label)}</span></li>`).join("")}</ol>` : "";
       const fc = c.forecast ? `<ol class="ch-forecast">${c.forecast.map(f => `<li class="${f.count ? "has-dates" : ""}${f.day === c.forecast[0].day ? " is-today" : ""}"><b>${esc(f.label)}</b><span class="ch-fc-day">${esc(f.day.slice(5).replace("-", "/"))}</span><strong>${f.count || "–"}</strong>${f.titles.map(t => `<small>${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : "";
+      const meter = c.meter ? `<ul class="ch-meter">${c.meter.map(m => `<li class="is-${esc(m.status)}"><span class="ch-mark">${esc(m.mark || m.status)}</span><b>${esc(m.text)}</b>${m.by ? `<small>${esc(m.by)}</small>` : ""}</li>`).join("")}</ul>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
-      stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
+      stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
-        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}
+        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}
           ${c.send || (c.open && !tvToken) ? `<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}</div>` : ""}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }

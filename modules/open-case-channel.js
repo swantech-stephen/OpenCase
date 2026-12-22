@@ -114,6 +114,7 @@ window.caseChannelOpen = function caseChannelOpen(open) {
       return { message: "Opened in the case." };
     }
     if (to === "overview") { setWorkspaceTab("overview"); return { message: "Opened in the case." }; }
+    if (to === "board") { if (typeof openCaseBoard !== "function") return { error: "The case board isn't loaded." }; openCaseBoard("chart"); return { message: "Opened the proof chart." }; }
     const openers = { deadlines: "openDeadlines", questions: "openUserQuestions", nightshift: "openNightShift", inbox: "openPhoneApps", testify: "openTestify",
       journal: "openIncidentJournal", farm: "openFarmLogs", payments: "openPayments", renewals: "openRenewals" };
     if (openers[to]) return call(openers[to]);

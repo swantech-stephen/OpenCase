@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -417,5 +417,36 @@ test("Case channel: Today in the case opens the channel in the evening, not the 
   await expect(win.locator(".ch-card h2")).toHaveText("New fact: 2026-04-20");
   await expect(win.locator(".ch-card")).toContainText("ladder");
   if (process.env.TODAY_SHOT) await win.waitForTimeout(800), await win.screenshot({ path: process.env.TODAY_SHOT });
+  await win.close();
+});
+
+test("Case channel: Proof check shows each claim's elements and what proves them (#1279)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["proof"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    CaseBoard.catalog(caseData);
+    const count = caseData.counts[0];
+    const el = CaseBoard.addElement(caseData, count.id, "The defendant entered the land").element;
+    CaseBoard.addElement(caseData, count.id, "Without permission");
+    const fact = CaseBoard.addCard(caseData, "event", caseData.timeline[0].uid);
+    caseData.timeline[0].status = "Admitted";
+    CaseBoard.connect(caseData, fact.id, CaseBoard.addCard(caseData, "element", el.id).id, "proves");
+    saveCaseState(); renderAll();
+  });
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  for (let i = 0; i < 10 && !(await win.evaluate(() => channelState().seg === "proof" && channelState().card === 0)); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toContainText("Count 1");
+  await expect(win.locator(".ch-card")).toContainText("1 of 2 elements have proof");
+  await expect(win.locator(".ch-meter li")).toHaveCount(2);
+  await expect(win.locator(".ch-meter li.is-admitted .ch-mark")).toHaveText("Admitted");
+  await expect(win.locator(".ch-meter li.is-none")).toContainText("Without permission");
+  if (process.env.PROOF_SHOT) await win.waitForTimeout(600), await win.screenshot({ path: process.env.PROOF_SHOT });
+  await win.keyboard.press("o");
+  await expect(page.locator("#caseBoard")).toBeVisible();
   await win.close();
 });

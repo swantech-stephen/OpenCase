@@ -23,6 +23,7 @@
     { id: "photos", label: "Photo reel" },
     { id: "numbers", label: "By the numbers" },
     { id: "claims", label: "The claims" },
+    { id: "proof", label: "Proof check" },
     { id: "open", label: "Still open" },
     { id: "notes", label: "Notes (Testify)" },
     { id: "journal", label: "Journal" },
@@ -308,6 +309,24 @@
       if (!counts.length) return null;
       return { title: "The claims", cards: counts.slice(0, 10).map((c, i) => { const s = sourced(c.description); return { open: { to: "claim", index: caseData.counts.indexOf(c) }, heading: `Count ${i + 1}: ${clip(c.title, 120)}`, lines: [clip(s.text, 260)].filter(Boolean), source: s.sources.join("; ") }; }) };
     },
+    // Proof check (#1279): each claim's elements from the case board, marked by what proves them
+    proof(caseData) {
+      const b = caseData.board;
+      if (!b || !Array.isArray(b.elements) || !b.elements.length) return null;
+      const B = need("CaseBoard", "case-board");
+      if (!B || !B.proofChart) return null;
+      let chart = [];
+      try { chart = B.proofChart(caseData); } catch { return null; }
+      const rows = chart.filter(c => c && c.elements && c.elements.length);
+      if (!rows.length) return null;
+      return { title: "Proof check", cards: rows.slice(0, 10).map(c => {
+        const have = c.elements.filter(e => e.status === "admitted" || e.status === "supported").length;
+        const meter = c.elements.slice(0, 8).map(e => ({ text: clip(e.text, 140), status: e.status,
+          by: clip(e.admissions[0] || e.exhibits[0] || e.facts[0] || e.discovery[0] || (e.against[0] ? `Against it: ${e.against[0]}` : ""), 120) }));
+        const n = c.elements.length;
+        return { heading: `${c.label}: ${clip(c.title, 110)}`, lines: [`${have} of ${n} element${n === 1 ? "" : "s"} ha${n === 1 ? "s" : "ve"} proof`], meter, source: "Case board" };
+      }) };
+    },
     open(caseData) {
       const cards = [];
       const UQ = need("UserQuestions", "user-questions");
@@ -376,7 +395,7 @@
   const ES = {
     "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
-    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
+    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Case board": "Tablero del caso", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
     "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
     "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
     "Farm log": "Registro de la granja", "Records": "Registros", "Next court date": "Próxima fecha en el tribunal",
@@ -416,6 +435,7 @@
     [/^(\d+) suggestions? waiting for you to accept or dismiss$/, m => `${m[1]} sugerencia${m[1] === "1" ? "" : "s"} esperando que las acepte o descarte`],
     [/^Status: (.+)$/, m => `Estado: ${m[1]}`],
     [/^(\d{4}-\d{2}-\d{2}) at (\d{1,2}:\d{2})$/, m => `${m[1]} a las ${m[2]}`],
+    [/^(\d+) of (\d+) elements? ha(?:s|ve) proof$/, m => `${m[1]} de ${m[2]} elemento${m[2] === "1" ? "" : "s"} con prueba`],
     [/^(\d+) dates? in the next seven days$/, m => `${m[1]} fecha${m[1] === "1" ? "" : "s"} en los próximos siete días`]
   ];
   const ES_HEADINGS = [
@@ -436,6 +456,9 @@
     [/^Damages kept: (.*)$/, m => `Daños anotados: ${m[1]}`],
     [/^(\d+) questions? waiting for you$/, m => `${m[1]} pregunta${m[1] === "1" ? "" : "s"} esperando su respuesta`]
   ];
+  // How the proof check marks an element (#1279)
+  const MARKS = { admitted: "Admitted", supported: "Supported", disputed: "Disputed", none: "No proof yet" };
+  const ES_MARKS = { admitted: "Admitido", supported: "Con apoyo", disputed: "En disputa", none: "Sin prueba aún" };
   const LANGS = ["en", "es"];
   function byRules(text, rules) {
     for (const [re, fn] of rules) { const m = str(text).match(re); if (m) return fn(m); }
@@ -470,6 +493,10 @@
       return `${card.heading}: ${(card.lines || [])[0] || ""}. ${p && !p.past ? (n === 0 ? "Today." : `${n} day${n === 1 ? "" : "s"} away.`) : ""}`.trim();
     }
     if (card.big) return `${seg.title}. ${card.big.map(b => `${b.label}: ${b.value}`).join(". ")}.`;
+    if (card.meter) {
+      const lab = m => (lang === "es" ? ES_MARKS : MARKS)[m.status] || m.status;
+      return `${card.heading}. ${(card.lines || [])[0] || ""}. ${card.meter.map(m => `${m.text}: ${lab(m).toLowerCase()}`).join(". ")}.`.replace(/\.\./g, ".");
+    }
     return [card.heading, ...(card.lines || [])].filter(Boolean).join(". ").replace(/\.\./g, ".");
   }
 
@@ -497,10 +524,12 @@
       if (privacy) {
         seg.cards.forEach(c => { c.heading = hide(c.heading, swaps); c.lines = (c.lines || []).map(l => hide(l, swaps)); if (c.text) c.text = hide(c.text, swaps); if (c.send && c.send.event) c.send = { ...c.send, event: undefined, hidden: true }; });
       }
+      if (privacy) seg.cards.forEach(c => { if (c.meter) c.meter = c.meter.map(m => ({ ...m, text: hide(m.text, swaps), by: hide(m.by, swaps) })); });
       if (privacy) seg.cards.forEach(c => { if (c.forecast) c.forecast = c.forecast.map(f => ({ ...f, titles: f.titles.map(t => hide(t, swaps)) })); });
       if (privacy && seg.track) seg.track = seg.track.map(t => ({ ...t, label: hide(t.label, swaps) }));
       const enTitle = seg.title;
       localizeSegment(seg, lang, now);
+      seg.cards.forEach(c => { if (c.meter) c.meter.forEach(m => { m.mark = (lang === "es" ? ES_MARKS : MARKS)[m.status] || m.status; }); });
       seg.cards.forEach(c => { c.say = say(seg, c, now, lang); c.seconds = Math.max(5, Math.min(30, Math.round(cardSeconds + (c.text ? 4 : 0) + c.say.length / 40))); });
       seg.lead = leadFallback(seg, lang, enTitle);
       segs.push(seg);
@@ -566,7 +595,7 @@
   }
   /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
   const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
-    numbers: { to: "overview" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" } };
+    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" } };
   function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
     const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];
@@ -700,6 +729,10 @@
     const c = card, o = c.open || {};
     const line = clip(str((c.lines || [])[0]).replace(/\s+/g, " "), 220);
     const q = t => `"${str(t).replace(/[.!?]+$/, "")}"`;
+    if (o.to === "board" && c.meter) {
+      const gaps = c.meter.filter(m => m.status === "none" || m.status === "disputed").map(m => q(m.text));
+      return gaps.length ? `For ${c.heading}: what in the case could prove ${gaps.join(" and ")}, and what discovery would fill the gap?` : `For ${c.heading}: is the proof for each element as strong as it looks, and what would the other side say against it?`;
+    }
     if (o.to === "claim") return `Tell me about ${c.heading}. What in the case supports it, and what's still missing?`;
     if (o.to === "fact") return `About this fact${/^Still in dispute$/.test(c.heading) ? ", still in dispute" : c.heading ? ` (${c.heading})` : ""}: ${q(line)}. What in the case supports it, and does anything say otherwise?`;
     if (o.to === "exhibit") return `What does ${o.ref}${Number.isInteger(o.page) ? `, page ${o.page + 1},` : ""} show, and which facts or counts does it bear on?`;
@@ -747,5 +780,5 @@
     return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
   }
 
-  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
+  return { MARKS, ES_MARKS, SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys, combine };
 });
