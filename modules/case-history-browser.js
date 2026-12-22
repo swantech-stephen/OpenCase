@@ -10,19 +10,68 @@ window.caseHistoryKey = () => `${caseStorageKey}:opencase-history`;
 // The chat and Case memory notes still waiting for Keep (#451) are conversation, not changes to the case
 window.caseHistoryHash = data => CaseHash.compute({ ...data, chatMessages: [], ...(Array.isArray(data.caseMemory) ? { caseMemory: data.caseMemory.filter(n => n && n.status !== "pending") } : {}) });
 
+// Each version is stored under its own key, and the list (caseHistoryKey) holds only what the History window shows.
+// All versions in one item passed what a browser stores in one piece (about 130 MB) after a few edits to a large
+// case, and saving then failed; it also kept every version in memory and rewrote all of them on each save.
+const CASE_HISTORY_BUDGET = 200e6;   // characters of stored versions per case; the newest three are always kept
+window.caseHistoryEntryKey = entry => `${caseHistoryKey()}:${entry.key}`;
+var caseHistoryWarned = false;
+
+/** Gives a new entry its key, its image references and its size, stores its record, and lets go of it in memory */
+async function storeCaseHistoryEntry(entry) {
+  entry.key = `${entry.at}-${String(entry.hash).slice(0, 8)}`;
+  entry.refs = CaseImageStore.refsIn(entry.record);
+  entry.bytes = JSON.stringify(entry.record).length;
+  await idbKeyval.set(caseHistoryEntryKey(entry), entry.record);
+  delete entry.record;
+}
+const writeCaseHistoryIndex = () => idbKeyval.set(caseHistoryKey(), { v: 2, entries: CaseHistory.toIndex(caseHistory) });
+
 window.loadCaseHistory = async function loadCaseHistory() {
-  let stored = [];
-  try { stored = (await idbKeyval.get(caseHistoryKey())) || []; } catch (err) { console.warn("Could not read case history:", err); }
-  caseHistory = CaseHistory.create(stored);
+  let stored = null;
+  try { stored = await idbKeyval.get(caseHistoryKey()); } catch (err) { console.warn("Could not read case history:", err); }
+  if (Array.isArray(stored)) {
+    // Saved the old way, every version in one list: each moves to its own key
+    caseHistory = CaseHistory.create(stored);
+    try {
+      for (const entry of caseHistory.entries) await storeCaseHistoryEntry(entry);
+      CaseHistory.trim(caseHistory, CASE_HISTORY_BUDGET);
+      await writeCaseHistoryIndex();
+    } catch (err) { console.warn("Could not move case history:", err); caseHistory = CaseHistory.create(); }
+  } else {
+    caseHistory = CaseHistory.create(stored && Array.isArray(stored.entries) ? stored.entries : []);
+  }
   renderUndoButton();
 };
 
-/** Called by every save with the record just written */
+/** Called by every save with the record just written. A History that can't be stored never fails the save. */
 window.recordCaseHistory = async function recordCaseHistory(record, hash) {
   if (!caseHistory) caseHistory = CaseHistory.create();
+  const before = caseHistory.entries.slice();
   const entry = CaseHistory.observe(caseHistory, record, hash);
-  if (entry) await idbKeyval.set(caseHistoryKey(), CaseHistory.toStored(caseHistory));
+  if (entry) {
+    try {
+      await storeCaseHistoryEntry(entry);
+      CaseHistory.trim(caseHistory, CASE_HISTORY_BUDGET);
+      await writeCaseHistoryIndex();
+    } catch (err) {
+      // No room (or the version is too large to store): the case itself is saved; this version just can't be undone to
+      console.warn("Could not store a History version:", err);
+      caseHistory.entries = caseHistory.entries.filter(e => e !== entry);
+      if (entry.key) { try { await idbKeyval.del(caseHistoryEntryKey(entry)); } catch {} }
+      if (!caseHistoryWarned) { caseHistoryWarned = true; logAI("Warning", `History couldn't keep the version before this change (${err && err.message ? err.message : err}). The case itself is saved.`); }
+    }
+    const gone = before.filter(e => e.key && !caseHistory.entries.includes(e));
+    if (gone.length) { try { await idbKeyval.delMany(gone.map(caseHistoryEntryKey)); } catch {} }
+  }
   renderUndoButton();
+};
+
+/** Forgets every stored version of this case (signing out, clearing the case) */
+window.deleteCaseHistoryFromBrowser = async function deleteCaseHistoryFromBrowser() {
+  const prefix = `${caseHistoryKey()}:`;
+  const keys = (await idbKeyval.keys()).filter(key => typeof key === "string" && key.startsWith(prefix));
+  await idbKeyval.delMany([caseHistoryKey(), ...keys]);
 };
 
 /** Names the next change for History, for example checkpointCase("deleting Exhibit 2") */
@@ -52,7 +101,10 @@ window.releaseCaseHistory = async function releaseCaseHistory() {
 window.restoreCaseVersion = async function restoreCaseVersion(index, how = "restore") {
   const entry = caseHistory?.entries[index];
   if (!entry) return false;
-  const { caseData: restored, missing } = await joinStoredCaseImages(entry.record);
+  let record = entry.record;
+  if (!record && entry.key) { try { record = await idbKeyval.get(caseHistoryEntryKey(entry)); } catch { record = null; } }
+  if (!record) { notify("That version is no longer stored in this browser.", "error"); return false; }
+  const { caseData: restored, missing } = await joinStoredCaseImages(record);
   CaseHistory.beginRestore(caseHistory, index, how === "undo" ? "an undo" : `restoring the ${historyTime(entry.at)} version`);
   restored.chatMessages = caseData.chatMessages; // the chat thread stays as it is
   caseData = restored;

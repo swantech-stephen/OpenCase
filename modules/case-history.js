@@ -17,7 +17,7 @@
 
   function create(entries = []) {
     return {
-      entries: Array.isArray(entries) ? entries.filter(e => e && e.record && e.hash) : [],
+      entries: Array.isArray(entries) ? entries.filter(e => e && e.hash && (e.record || e.key)) : [],   // a record, or the key it is stored under
       current: null,      // { record, hash } as last saved
       pending: null,      // { label, kind } for the next change
       hold: 0,            // > 0 while an agent run is going
@@ -92,7 +92,8 @@
   /** Every image reference the entries use, so stored images they need are kept */
   function refs(history, refsIn) {
     const out = new Set();
-    history.entries.forEach(e => refsIn(e.record).forEach(r => out.add(r)));
+    // An entry whose record is kept in storage, not in memory, carries its image references with it
+    history.entries.forEach(e => (Array.isArray(e.refs) ? e.refs : e.record ? refsIn(e.record) : []).forEach(r => out.add(r)));
     if (history.current) refsIn(history.current.record).forEach(r => out.add(r));
     return out;
   }
@@ -100,5 +101,28 @@
   /** What is saved: the entries, without the working state */
   const toStored = history => history.entries.map(({ at, lastChangeAt, label, kind, hash, record }) => ({ at, lastChangeAt, label, kind, hash, record }));
 
-  return { LIMIT, MERGE_MS, create, baseline, label, startHold, endHold, observe, undoTarget, beginRestore, refs, toStored };
+  /**
+   * What is saved as the list: each entry without its record, which is stored under its own key (entry.key).
+   * One item holding every version grew past what a browser stores in one piece on a large case, and each save
+   * rewrote all of it.
+   */
+  const toIndex = history => history.entries.map(({ at, lastChangeAt, label, kind, hash, key, refs: imageRefs, bytes }) => ({ at, lastChangeAt, label, kind, hash, key, refs: imageRefs || [], bytes: bytes || 0 }));
+
+  /**
+   * Keeps the stored versions within a size: drops the oldest while their sizes (entry.bytes) add up to more than
+   * `budget`, always keeping the newest `min`. Returns the entries dropped.
+   */
+  function trim(history, budget, min = 3) {
+    const dropped = [];
+    let total = history.entries.reduce((sum, e) => sum + (Number(e.bytes) || 0), 0);
+    while (history.entries.length > min && total > budget) {
+      const gone = history.entries.shift();
+      total -= Number(gone.bytes) || 0;
+      dropped.push(gone);
+      if (history.cursor !== null) history.cursor = Math.max(0, history.cursor - 1);
+    }
+    return dropped;
+  }
+
+  return { LIMIT, MERGE_MS, create, baseline, label, startHold, endHold, observe, undoTarget, beginRestore, refs, toStored, toIndex, trim };
 });

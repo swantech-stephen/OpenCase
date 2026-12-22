@@ -6,7 +6,7 @@ window.clearLocalCaseState = async function clearLocalCaseState() {
     if (window.idbKeyval && caseStorageKey) {
       await idbKeyval.del(caseStorageKey);
       await deleteCaseImagesFromBrowser();
-      await idbKeyval.del(caseHistoryKey());
+      await deleteCaseHistoryFromBrowser();
       caseHistory = null;
     }
   } catch (err) {

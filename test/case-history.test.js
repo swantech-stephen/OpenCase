@@ -72,3 +72,29 @@ test("keeps the newest 20 entries, and lists the image references they use", () 
   assert.deepEqual([...refs].sort(), ["img-0", "img-1", "img-2"]);
   assert.deepEqual(Object.keys(H.toStored(h)[0]).sort(), ["at", "hash", "kind", "label", "lastChangeAt", "record"]);
 });
+
+test("the list is stored without the records, which keep their own keys, sizes and image references", () => {
+  const h = H.create();
+  save(h, 0, 0);
+  for (let n = 1; n <= 6; n++) { H.label(h, `step ${n}`); save(h, n, n * 10000); }
+  // What the browser does when it stores an entry: a key, its image references and its size, and the record let go
+  h.entries.forEach((e, i) => { e.key = `k${i}`; e.refs = [`img-${i}`]; e.bytes = 100; delete e.record; });
+  assert.deepEqual(Object.keys(H.toIndex(h)[0]).sort(), ["at", "bytes", "hash", "key", "kind", "label", "lastChangeAt", "refs"]);
+  assert.ok(!JSON.stringify(H.toIndex(h)).includes("record"));
+  // The references come from the entry, with the record gone; the version as last saved is still read
+  assert.deepEqual([...H.refs(h, r => [`now-${r.n}`])].sort(), ["img-0", "img-1", "img-2", "img-3", "img-4", "img-5", "now-6"]);
+
+  // Loaded back: entries with a key and no record are kept; ones with neither are not
+  const again = H.create([...H.toIndex(h), { at: 1, hash: "x" }, null]);
+  assert.equal(again.entries.length, 6);
+  assert.equal(H.undoTarget(again), 5);
+
+  // Within a size: the oldest go first, the newest three always stay, and Undo's place moves with them
+  again.cursor = 4;
+  const dropped = H.trim(again, 350);
+  assert.deepEqual(dropped.map(e => e.key), ["k0", "k1", "k2"]);
+  assert.deepEqual(again.entries.map(e => e.key), ["k3", "k4", "k5"]);
+  assert.equal(again.cursor, 1);
+  assert.deepEqual(H.trim(again, 0), []);
+  assert.deepEqual(H.trim(H.create(), 0), []);
+});
