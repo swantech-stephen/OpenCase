@@ -112,8 +112,8 @@
       // Stand board (#1314): at the stand, post a photo with a line on the channel board, mark an item sold out or
       // back, change a price. It touches only the channel board, so SuperSuit takes what it sends without asking.
       id: "stand", name: "Stand board", icon: "▦", config: true, configBytes: 60000, textMax: 400,
-      blurb: "At the stand: post a photo and a line on your public screen, mark an item sold out or back, change a price. It changes only the channel board.",
-      kinds: ["boardpost", "boardprice"], maxFiles: 1, meta: ["postKind", "until", "item", "price", "unit", "soldOut"],
+      blurb: "At the stand: post a photo and a line on your public screen, mark an item sold out or back, change a price, and tap what sold for your sales log.",
+      kinds: ["boardpost", "boardprice", "sale"], maxFiles: 1, meta: ["postKind", "until", "item", "price", "unit", "soldOut", "qty", "paid", "on"],
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {

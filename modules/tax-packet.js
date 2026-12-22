@@ -30,6 +30,7 @@
     arr(c.equipment).forEach(e => { add(e.bought); add(e.gone); arr(e.log).forEach(l => add(l.date)); });
     arr(obj(c.farmPrograms).programs).forEach(p => arr(p.payments).forEach(x => add(x.on)));
     arr(obj(c.farmMarketing).settlements).forEach(s => add(s.on));
+    arr(obj(c.sales).entries).forEach(e => add(e && e.on));
     arr(c.taxForms).forEach(f => { if (/^\d{4}$/.test(str(f.year))) ys.add(str(f.year)); });
     return [...ys].sort().reverse();
   }
@@ -77,6 +78,12 @@
     const rows = arr(m.settlements).filter(s => inYear(s.on, y)).map(s => { const k = cs.find(x => x.id === s.contractId) || {}; return { on: s.on, buyer: k.buyer || "", commodity: k.commodity || "", gross: Number(s.gross) || 0, discounts: Number(s.discounts) || 0, paidOn: s.paidOn || "" }; });
     return { rows, gross: rows.reduce((s, r) => s + r.gross, 0), discounts: rows.reduce((s, r) => s + r.discounts, 0), csv: rows.length ? csvOf([["Settled on", "Buyer", "Commodity", "Gross", "Discounts", "Net", "Paid on"], ...rows.map(r => [r.on, r.buyer, r.commodity, dollars(r.gross), dollars(r.discounts), dollars(r.gross - r.discounts), r.paidOn])]) : "" };
   }
+  /** Counter sales (#1320): the sales log's year by month */
+  function counter(c, y) {
+    const S = mod("sales", "Sales"); if (!S) return null;
+    const o = { from: `${y}-01-01`, to: `${y}-12-31` }, t = S.totals(c, o);
+    return { sales: t.sales, total: t.total, cash: t.cash, card: t.card, other: t.other, months: S.byMonth(c, o).reverse(), csv: t.sales ? S.csv(c, { year: y }) : "" };
+  }
   function insurance(c) {
     const I = mod("insurance-policies", "InsurancePolicies"); if (!I) return { rows: [], csv: "" };
     const rows = I.list(c).filter(p => p.premium).map(p => ({ policy: `${I.KINDS[p.kind] || p.kind}: ${p.carrier}`, premium: p.premium, every: p.every || 12, cancelledOn: p.cancelledOn }));
@@ -93,7 +100,7 @@
     const c = obj(caseData), y = String(year || "");
     if (!/^\d{4}$/.test(y)) return { error: "Choose a year, like 2026." };
     const safe = f => { try { return f(); } catch { return null; } };
-    const out = { year: y, money: safe(() => money_(c, y)), mileage: safe(() => mileage(c, y)), payroll: safe(() => payroll(c, y)), equipment: safe(() => equipment(c, y)), insurance: safe(() => insurance(c)), forms: safe(() => forms(c, y)) };
+    const out = { year: y, money: safe(() => money_(c, y)), mileage: safe(() => mileage(c, y)), payroll: safe(() => payroll(c, y)), equipment: safe(() => equipment(c, y)), insurance: safe(() => insurance(c)), forms: safe(() => forms(c, y)), counter: safe(() => counter(c, y)) };
     if (farm) { out.programs = safe(() => programs(c, y)); out.sales = safe(() => sales(c, y)); }
     const missing = [];
     if (out.money && out.money.unsorted.count) missing.push(`${out.money.unsorted.count} money line${out.money.unsorted.count === 1 ? " has" : "s have"} no category yet (${money(out.money.unsorted.total)}).`);
@@ -104,7 +111,7 @@
     if (out.sales && out.sales.rows.some(r => !r.paidOn)) missing.push("A sales settlement has no paid date.");
     if (out.forms && out.forms.unconfirmed) missing.push(`${out.forms.unconfirmed} tax form${out.forms.unconfirmed === 1 ? " was" : "s were"} read but not checked and confirmed yet.`);
     if (out.forms && out.forms.duplicates.length) missing.push(`Possibly the same form twice: ${out.forms.duplicates.join("; ")}.`);
-    const files = [["expenses", out.money], ["mileage", out.mileage], ["payroll", out.payroll], ["equipment", out.equipment], ["program-payments", out.programs], ["sales", out.sales], ["insurance", out.insurance], ["tax-forms", out.forms]]
+    const files = [["expenses", out.money], ["mileage", out.mileage], ["payroll", out.payroll], ["equipment", out.equipment], ["program-payments", out.programs], ["sales", out.sales], ["counter-sales", out.counter], ["insurance", out.insurance], ["tax-forms", out.forms]]
       .filter(([, s]) => s && s.csv).map(([n, s]) => ({ name: `${n}-${y}.csv`, text: s.csv }));
     return { ...out, missing, files };
   }
@@ -121,6 +128,7 @@
     if (p.equipment) h += sec("Equipment", ul([...p.equipment.bought.map(b => `Bought ${esc(b.on)}: ${esc(b.name)}${b.price ? `, ${money(b.price)}` : ""}${b.from ? ` from ${esc(b.from)}` : ""}`), ...p.equipment.gone.map(g => `Sold or gone ${esc(g.on)}: ${esc(g.name)}`), ...(p.equipment.upkeep.length ? [`Repairs and service: ${money(p.equipment.upkeepTotal)} in ${p.equipment.upkeep.length} entr${p.equipment.upkeep.length === 1 ? "y" : "ies"}`] : [])]));
     if (p.programs) h += sec("Program payments", p.programs.rows.length ? `<p>Total received: <strong>${money(p.programs.total)}</strong></p>${ul(p.programs.rows.map(r => `${esc(r.on)} ${esc(r.program)}${r.agency ? ` (${esc(r.agency)})` : ""}: ${money(r.amount)}`))}` : ul([]));
     if (p.sales) h += sec("Sales settlements", p.sales.rows.length ? `<p>Gross ${money(p.sales.gross)} · discounts ${money(p.sales.discounts)} · net ${money(p.sales.gross - p.sales.discounts)}</p>` : ul([]));
+    if (p.counter && p.counter.sales) h += sec("Counter sales", `<p>${p.counter.sales} sale${p.counter.sales === 1 ? "" : "s"} recorded in the sales log: <strong>${money(p.counter.total)}</strong> (cash ${money(p.counter.cash)}, card ${money(p.counter.card)}${p.counter.other ? `, other ${money(p.counter.other)}` : ""})</p>` + ul(p.counter.months.map(m => `${esc(m.month)}: ${money(m.total)} in ${m.sales} sale${m.sales === 1 ? "" : "s"}`)));
     if (p.insurance) h += sec("Insurance premiums", ul(p.insurance.rows.map(r => `${esc(r.policy)}: ${money(r.premium)} every ${r.every} month${r.every === 1 ? "" : "s"}${r.cancelledOn ? `, cancelled ${esc(r.cancelledOn)}` : ""}`)));
     if (p.forms && p.forms.byForm.length) h += sec("Tax forms received", ul(p.forms.byForm.map(o => `${esc(o.form)} × ${o.count}: ${o.boxes.map(b => `box ${esc(b.box)} (${esc(b.label)}) ${money(b.total)}`).join("; ")}`)));
     if (p.missing.length) h += sec("Still to fill in", ul(p.missing.map(esc)));

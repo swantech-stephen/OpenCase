@@ -1065,6 +1065,8 @@
     "Exhibits on a second screen, with zoom and highlights": "Pruebas en una segunda pantalla, con zoom y resaltado",
     "Records channel": "Canal de registros",
     "Channel board": "Tablero del canal",
+    "Sales log": "Registro de ventas",
+    "What sold at the counter, day by day, with totals": "Lo que se vendió en el mostrador, día por día, con totales",
     "Posts, prices and hours for a public screen: a counter, a waiting room": "Avisos, precios y horarios para una pantalla pública: un mostrador, una sala de espera",
     "Your records playing on a spare screen: dates coming, papers, numbers": "Sus registros en una pantalla aparte: fechas próximas, papeles, cifras",
     "Case channel": "Canal del caso",

@@ -1,0 +1,22 @@
+/* Sales log (#1320): what sold at the counter, day by day */
+.app-dialog:has(.sales-log) { width: min(820px, calc(100vw - 32px)); }
+.sales-log { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sales-log h3 { margin: 8px 0 0; font-size: 1rem; }
+.sales-log .sl-intro { margin: 0; color: var(--text-muted); }
+.sales-log .sl-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sales-log .sl-tiles > div { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.sales-log .sl-tiles span, .sales-log .sl-tiles small { color: var(--text-muted); font-size: 0.85rem; }
+.sales-log .sl-tiles strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.sales-log .sl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
+.sales-log .sl-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; min-width: 0; }
+.sales-log .sl-form .sl-wide { grid-column: 1 / -1; }
+.sales-log .sl-error { margin: 0; color: var(--danger, #b3261e); }
+.sales-log .sl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sales-log .sl-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.sales-log .sl-table th, .sales-log .sl-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.sales-log .sl-table thead th { font-weight: 600; font-size: 0.85rem; }
+.sales-log .sl-table .sl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sales-log .sl-table small { color: var(--text-muted); }
+.sales-log .sl-acts { white-space: nowrap; }
+.sales-log .sl-acts .btn { padding: 2px 10px; font-size: 0.8rem; }
+@media (max-width: 640px) { .sales-log .sl-table { display: block; overflow-x: auto; } }
