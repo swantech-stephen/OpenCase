@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const CaseChannel = require('./case-channel');
 const PublicChannels = require('./public-channels');
+const ChannelBoard = require('./channel-board');
 
 const validToken = t => /^[0-9a-f]{40}$/.test(String(t || ''));
 // What the TV page loads, served under its own link (it isn't signed in)
@@ -421,7 +422,24 @@ function mount(app, d) {
         // Home, the household's own screen, also gets each open renewal's name and date (homeOnly)
         const loaded = await d.loadCase(row.case_key);
         const household = (PublicChannels.GENRES.find(g => g.id === row.public) || {}).household;
-        const prog = PublicChannels.program(row.public, household ? { ...PublicChannels.boardOnly(loaded), renewals: loaded && loaded.renewals } : PublicChannels.boardOnly(loaded));
+        const only = PublicChannels.boardOnly(loaded);
+        // What the Stand board phone app sent and the computer hasn't taken yet (#1314) shows on the screen already,
+        // on this copy only: the saved board changes when SuperSuit next takes it. A photo that's small enough comes too.
+        if (typeof d.dbAll === 'function') {
+          try {
+            const waiting = await d.dbAll(`SELECT kind, title, text, meta, files FROM companion_items WHERE user_id = ? AND case_key = ? AND app = 'stand' ORDER BY id LIMIT 100`, [row.user_id, row.case_key]);
+            for (const w of waiting) {
+              let meta = {}, files = [], image = '';
+              try { meta = JSON.parse(w.meta || '{}'); files = JSON.parse(w.files || '[]'); } catch { meta = {}; files = []; }
+              if (w.kind === 'boardpost' && files[0]) {
+                const f = await dbGet(`SELECT type, bytes FROM companion_files WHERE id = ? AND user_id = ? AND case_key = ? AND app = 'stand'`, [Number(files[0]), row.user_id, row.case_key]).catch(() => null);
+                if (f && /^image\/(jpeg|png|webp)$/.test(f.type || '') && f.bytes && f.bytes.length <= 400000) image = `data:${f.type};base64,${Buffer.from(f.bytes).toString('base64')}`;
+              }
+              ChannelBoard.applyPhone(only, { kind: w.kind, title: w.title, text: w.text, meta }, image);
+            }
+          } catch { /* the companion tables aren't there: play the saved board */ }
+        }
+        const prog = PublicChannels.program(row.public, household ? { ...only, renewals: loaded && loaded.renewals } : only);
         return res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json({ ...prog, tv: true });
       }
       let options = {};

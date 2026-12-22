@@ -185,6 +185,32 @@
     return { ok: true };
   }
 
+  /**
+   * Puts one thing the Stand board phone app sent on the board (#1314): a post (image: a small data: picture or ""),
+   * a price, or sold out / back in. { done: "what changed" } or { error }. Shared, so the server can show it on the
+   * counter screen before the computer has taken it.
+   */
+  function applyPhone(caseData, item, image = "") {
+    const it = item && typeof item === "object" ? item : {};
+    const m = it.meta && typeof it.meta === "object" ? it.meta : {};
+    return as("phone", () => {
+      if (it.kind === "boardprice") {
+        if (m.price != null && m.price !== "") {
+          const r = addPrice(caseData, { item: m.item, price: m.price, unit: m.unit });
+          return r.error ? { error: r.error } : { done: `${r.price.item}: ${priceText(r.price)}` };
+        }
+        const r = editPrice(caseData, str(m.item), { soldOut: m.soldOut === "1" || m.soldOut === 1 });
+        return r.error ? { error: r.error } : { done: `${r.price.item}: ${r.price.soldOut ? "sold out" : "back in"}` };
+      }
+      if (it.kind === "boardpost") {
+        const kind = ["fresh", "special", "announcement"].includes(m.postKind) ? m.postKind : "announcement";
+        const r = addPost(caseData, { kind, title: it.title, text: it.text, until: m.until, ...(cleanImage(image) ? { image } : {}) });
+        return r.error ? { error: r.error } : { done: `Posted "${r.post.title || r.post.text}"` };
+      }
+      return { error: "Stand board can't send that." };
+    });
+  }
+
   /** "$4.50", "4.5", "4", "1,200" -> cents; null for anything that isn't a price */
   function parsePrice(v) {
     if (typeof v === "number") return Number.isFinite(v) && v >= 0 && v <= 1e8 ? Math.round(v) : null;
@@ -320,6 +346,6 @@
       prices: b.prices.map(p => ({ id: p.id, item: p.item, price: priceText(p), note: p.note })), closures: b.closures };
   }
 
-  return { MAX_LOG, as, setClock, history, historyCsv, KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
+  return { applyPhone, MAX_LOG, as, setClock, history, historyCsv, KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
     srcTaken, suggest, useSuggestion, dismissSuggestion, setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
 });

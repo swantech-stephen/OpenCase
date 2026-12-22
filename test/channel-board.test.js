@@ -168,3 +168,15 @@ test("history (#1317): each change is kept with its date and where it came from,
   for (let i = 0; i < B.MAX_LOG + 50; i++) B.editPrice(cd, "x", {}), B.setHours(cd, 1, "08:00", "17:00");
   assert.strictEqual(cd.channelBoard.log.length, B.MAX_LOG);
 });
+
+test("applyPhone: what the Stand board app sends lands on the board, marked as from the phone", () => {
+  const cd = {};
+  assert.deepStrictEqual(B.applyPhone(cd, { kind: "boardprice", meta: { item: "Eggs", price: "5", unit: "dozen" } }), { done: "Eggs: $5.00 / dozen" });
+  assert.deepStrictEqual(B.applyPhone(cd, { kind: "boardprice", meta: { item: "eggs", soldOut: "1" } }), { done: "Eggs: sold out" });
+  assert.match(B.applyPhone(cd, { kind: "boardprice", meta: { item: "Milk", soldOut: "1" } }).error, /No item Milk/);
+  assert.deepStrictEqual(B.applyPhone(cd, { kind: "boardpost", title: "Strawberries", text: "Picked today", meta: { postKind: "fresh" } }, "javascript:alert(1)"), { done: 'Posted "Strawberries"' });
+  assert.strictEqual(cd.channelBoard.posts[0].image || "", "");
+  assert.strictEqual(cd.channelBoard.posts[0].kind, "fresh");
+  assert.match(B.applyPhone(cd, { kind: "note" }).error, /can't send that/);
+  assert.ok(B.history(cd).every(e => e.by === "phone"));
+});

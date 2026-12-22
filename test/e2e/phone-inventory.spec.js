@@ -46,7 +46,11 @@ test("Home inventory: items photographed on the phone land in Home inventory", a
   await phone.locator("#hvPrice").fill("30");
   await phone.locator("#hvSave").click();
   await expect(phone.locator("#hvTotal")).toContainText("Attic: 2 items, $60.00 · All rooms: 3, $409.99");
-  await expect(phone.locator("#cpSent li")).toHaveCount(2);
+  // the phone's own list of what was sent keeps both items, each with its name (the app's room totals once shared
+  // its storage key and wiped it)
+  await expect(phone.locator("#cpSent li").first()).toContainText("Attic: 2 × Box fan");
+  await expect(phone.locator("#cpSent li").nth(1)).toContainText("Kitchen: Stand mixer");
+  await expect.poll(() => phone.locator("#cpSent li").allTextContents(), { message: "what the phone lists as sent" }).toHaveLength(2);
   await expect(phone.locator("#cpSent li.is-waiting")).toHaveCount(0, { timeout: 15_000 });
   if (process.env.HV_SHOT2) await phone.screenshot({ path: process.env.HV_SHOT2, fullPage: true });
   await phoneCtx.close();
