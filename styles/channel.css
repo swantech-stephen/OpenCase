@@ -217,3 +217,24 @@ body.channel-remote { margin: 0; min-height: 100vh; background: #0b0e13; color: 
 @keyframes ch-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.06) translate(-1.5%, -1%); } }
 @media (prefers-reduced-motion: reduce) { .channel-screen.has-backdrop .ch-stage::before { animation: none; } }
 .channel-screen .ch-card .ch-words p.ch-clockbig { margin: 0 0 6px; font-size: clamp(4rem, 12vw, 10rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* Looks for a public channel (#1313): the colours come from ChannelBoard.LOOKS as --pl-* variables */
+.channel-screen .ch-logo { height: 34px; width: auto; border-radius: 6px; }
+body.channel-screen[data-look] { background: var(--pl-bg); color: var(--pl-text); }
+.channel-screen[data-look] .ch-bar, .channel-screen[data-look] .ch-up, .channel-screen[data-look] .ch-wait, .channel-screen[data-look] .ch-guide time, .channel-screen[data-look] .ch-guide em { color: var(--pl-muted); }
+.channel-screen[data-look] .ch-case, .channel-screen[data-look] .ch-wait h1, .channel-screen[data-look] .ch-words p, .channel-screen[data-look] .ch-lead { color: var(--pl-text); }
+.channel-screen[data-look] .ch-kicker { color: var(--ch-accent); }
+.channel-screen[data-look] .ch-lower span, .channel-screen[data-look] .ch-prices small { color: var(--pl-muted); }
+.channel-screen[data-look] .ch-ticker { background: var(--pl-panel); color: var(--pl-text); border-color: var(--pl-line); }
+.channel-screen[data-look] .ch-keys button { background: var(--pl-panel); color: var(--pl-text); border-color: var(--pl-line); }
+.channel-screen[data-look] .ch-guide li, .channel-screen[data-look] .ch-big div { background: var(--pl-panel); }
+.channel-screen[data-look] .ch-prices th, .channel-screen[data-look] .ch-prices td, .channel-screen[data-look] .ch-hours th, .channel-screen[data-look] .ch-hours td { border-bottom-color: var(--pl-line); }
+.channel-screen[data-look] .ch-prices tr.is-out th { color: var(--pl-muted); }
+.channel-screen[data-look] .ch-hours tr.is-today th, .channel-screen[data-look] .ch-hours tr.is-today td { color: var(--ch-accent); }
+.channel-screen[data-look="daylight"] .ch-prices tr.is-out td { color: #a32d33; }
+.channel-screen[data-look="daylight"] .ch-img { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+.channel-screen[data-look="daylight"].has-backdrop .ch-stage::before { opacity: 0.3; }
+.channel-screen[data-look="daylight"].has-backdrop .ch-stage::after { background: linear-gradient(90deg, rgba(247, 243, 232, 0.9), rgba(247, 243, 232, 0.45)); }
+.channel-screen[data-look="chalkboard"] .ch-words h2, .channel-screen[data-look="chalkboard"] .ch-title-card h1 { font-family: Georgia, "Times New Roman", serif; }
+.channel-screen[data-look="chalkboard"].has-backdrop .ch-stage::after { background: linear-gradient(90deg, rgba(29, 43, 37, 0.86), rgba(29, 43, 37, 0.4)); }
+.channel-screen[data-look="market"].has-backdrop .ch-stage::after { background: linear-gradient(90deg, rgba(42, 29, 20, 0.86), rgba(42, 29, 20, 0.4)); }

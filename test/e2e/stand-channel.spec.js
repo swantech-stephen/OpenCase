@@ -154,3 +154,41 @@ test("Waiting room and Home channels (#1307) play from the Channel board window"
   expect(await home.evaluate(() => document.body.textContent)).not.toContain("POLICY-77");
   await home.close();
 });
+
+test("Public channel looks (#1313): the look, colour and logo chosen on the board dress the screen", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    ChannelBoard.state(caseData).name = "Three Pigs Farm";
+    ChannelBoard.addPrice(caseData, { item: "Eggs", price: "5", unit: "dozen" });
+    ChannelBoard.addPrice(caseData, { item: "Honey", price: "9.50", unit: "jar", soldOut: true });
+    ChannelBoard.addPrice(caseData, { item: "Sweet corn", price: "0.75", unit: "each", note: "Picked this morning" });
+    saveCaseState(); renderAll(); openChannelBoard();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const png = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 60; c.height = 60; const x = c.getContext("2d"); x.fillStyle = "#c33"; x.beginPath(); x.arc(30, 30, 28, 0, 7); x.fill(); return c.toDataURL("image/png").split(",")[1]; });
+  await dlg.locator("[data-cb-logo]").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await expect(dlg.getByAltText("Your logo")).toBeVisible();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the Farm stand channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await win.evaluate(() => document.body.classList.remove("is-night"));
+  for (let i = 0; i < 6 && !(await win.locator(".ch-prices").count()); i++) await win.keyboard.press("ArrowRight");
+  await win.keyboard.press(" ");
+  await expect(win.locator("#chLogo")).toBeVisible();
+  expect(await win.evaluate(() => document.body.dataset.look)).toBeUndefined();
+  for (const look of ["chalkboard", "daylight", "market"]) {
+    await dlg.locator("[data-cb-look]").selectOption(look);
+    await expect(win.locator("body")).toHaveAttribute("data-look", look);
+    const want = await page.evaluate(id => ChannelBoard.LOOKS.find(l => l.id === id).bg, look);
+    const bg = await win.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const rgb = `rgb(${parseInt(want.slice(1, 3), 16)}, ${parseInt(want.slice(3, 5), 16)}, ${parseInt(want.slice(5, 7), 16)})`;
+    await expect.poll(() => win.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(rgb);
+    if (process.env.LOOK_SHOT) { await win.evaluate(() => document.body.classList.remove("is-night")); await win.waitForTimeout(1000); await win.screenshot({ path: `${process.env.LOOK_SHOT}-${look}.png` }); }
+  }
+  // the owner's colour
+  await dlg.locator("[data-cb-look]").selectOption("daylight");
+  await dlg.locator("[data-cb-accent]").fill("#b5121b");
+  await expect.poll(() => win.evaluate(() => document.body.style.getPropertyValue("--ch-accent"))).toBe("#b5121b");
+  await win.close();
+});
