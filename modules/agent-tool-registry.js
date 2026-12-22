@@ -33,6 +33,11 @@
         parameters: def.parameters && typeof def.parameters === "object" ? def.parameters : { type: "object", properties: {} },
         edits: def.edits !== false,
         subagents: def.subagents !== false,   // false: not offered to subagents (for work that should be done once)
+        // Most tools that can change the case also read: with no fields they say where things stand. Such a tool is
+        // offered in Ask mode too (#1336). There ctx.claimEdit() refuses, so everything it would change is refused
+        // where it already asks before changing. That holds for a tool that asks with claimEdit; one that opens a
+        // dialog for the user (subagents: false) or never asks stays Agent-only. reads: false keeps a tool out.
+        reads: def.edits !== false && def.reads !== false && def.subagents !== false && (def.reads === true || /\bclaimEdit\b/.test(String(def.run))),
         guide: String(def.guide || "").trim(),
         rules: Array.isArray(def.rules) ? def.rules.map(String) : null,   // court systems whose rules it knows (#772)
         run: def.run
@@ -48,20 +53,23 @@
     const schema = t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } });
 
     /**
-     * The registered tools' schemas for a run: { read, actions }. Chat mode gets only the read-only ones; a
-     * subagent doesn't get tools marked subagents: false.
+     * The registered tools' schemas for a run: { read, actions }. Ask mode gets the read-only ones and the ones
+     * that read too, with a line saying changes need Agent mode; a subagent doesn't get tools marked subagents: false.
      */
+    const ASK_NOTE = " (Ask mode: it can look, not change anything; changes need Agent mode.)";
     function schemas(mode, { subagent = false } = {}) {
       const offered = all().filter(t => !(subagent && !t.subagents));
+      const asking = mode !== "agent";
       return {
-        read: offered.filter(t => !t.edits).map(schema),
-        actions: mode === "agent" ? offered.filter(t => t.edits).map(schema) : []
+        read: [...offered.filter(t => !t.edits).map(schema),
+          ...(asking ? offered.filter(t => t.edits && t.reads).map(t => schema({ ...t, description: t.description + ASK_NOTE })) : [])],
+        actions: asking ? [] : offered.filter(t => t.edits).map(schema)
       };
     }
 
     /** The registered tools' lines for the agent's instructions. */
     function guideLines(mode = "agent") {
-      return all().filter(t => t.guide && (mode === "agent" || !t.edits)).map(t => `- ${t.name}: ${t.guide}`);
+      return all().filter(t => t.guide && (mode === "agent" || !t.edits || t.reads)).map(t => `- ${t.name}: ${t.guide}`);
     }
 
     /**
@@ -91,7 +99,7 @@
     async function call(name, rawArgs, ctx = {}) {
       const tool = get(name);
       if (!tool) return { result: { error: `Unknown tool ${name}.` } };
-      if (tool.edits && ctx.run && ctx.run.mode !== "agent") {
+      if (tool.edits && !tool.reads && ctx.run && ctx.run.mode !== "agent") {
         return { result: { error: "Actions are only available in Agent mode. Ask the user to switch the chat to Agent." } };
       }
       let args = rawArgs;

@@ -12,6 +12,7 @@ AgentTools.register({
     required: ["story"]
   },
   edits: true,
+  reads: false,   // it keeps what it finds with the case as suggestions, so it is Agent-only (#1336)
   subagents: true,
   guide: "story_to_facts turns the person's spoken or typed story into dated chronology facts (suggestions unless accept: true).",
   run: async (args, ctx) => {
