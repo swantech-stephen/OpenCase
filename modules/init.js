@@ -33,13 +33,17 @@ document.addEventListener("DOMContentLoaded", () => setupRecentTools());
 
 document.getElementById('cloudSaveBtn')?.addEventListener('click', async (e) => {
   const button = e.currentTarget;
+  const label = button.textContent;
   button.disabled = true;
   try {
-    if (await saveCaseToCloud()) notify("Saved to the cloud.", "success");
+    // A first save of a case with many scans sends every page image once; say how far along it is
+    const onProgress = (sent, total) => { if (total > 20) button.textContent = `Sending page images: ${sent} of ${total}`; };
+    if (await saveCaseToCloud({ onProgress })) notify("Saved to the cloud.", "success");
   } catch (err) {
     notify(`Couldn't save to the cloud: ${err.message}`, "error");
   } finally {
     button.disabled = false;
+    button.textContent = label;
   }
 });
 

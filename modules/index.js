@@ -22,6 +22,7 @@ import "./ai-retry.js";
 import "./cloud-chat.js";
 import "./compress-string.js";
 import "./export-case-json.js";
+import "./cloud-case-images.js";
 import "./count-heading.js";
 import "./count-paragraphs.js";
 import "./create-empty-case.js";

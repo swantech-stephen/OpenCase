@@ -92,6 +92,8 @@ window.checkSharedLinkOnLoad = async function checkSharedLinkOnLoad() {
     if (typeof loaded === "string") {
       loaded = JSON.parse(loaded);
     }
+    // Its page images are kept apart from it (#1340)
+    await joinCloudImages(loaded, { token: shareToken });
 
     window.caseData = loaded;
     normalizeCaseData(); // a case shared before tagged documents existed is in the older shape
