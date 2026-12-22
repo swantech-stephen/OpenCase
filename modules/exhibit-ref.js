@@ -23,8 +23,30 @@
     return doc && doc.id && !String(doc.id).startsWith("Exhibit") ? doc.id : `Discovery ${index + 1}`;
   }
 
+  // The label list is rebuilt only when a document's name, page count or a page label changes. It used to be built
+  // for every citation looked up: on a case with 1,900 pages that made the map and other lists take seconds.
+  let kept = { sig: null, value: null };
+  function signature(data) {
+    const store = caseDocs();
+    const one = d => (d ? `${d.id || ""}:${(d.pages || []).map(pg => (pg && pg.pageLabel) || "").join("\u0001")}` : "-");
+    const answer = store.answer(data), complaint = store.complaint ? store.complaint(data) : null;
+    return [store.exhibits(data).map(one).join("\u0002"), answer && Array.isArray(answer.pages) ? one(answer) : "-", complaint && Array.isArray(complaint.pages) ? one(complaint) : "-", store.discovery(data).map(one).join("\u0002")].join("\u0003");
+  }
+
   /** Every label a tag may use, each with the place it points to. Documents first, then pages. */
   function targets(caseData) {
+    const sig = signature(caseData || {});
+    if (kept.sig === sig) return kept.value;
+    const value = buildTargets(caseData);
+    // The first label wins, as a search down the list would find it
+    value.pageByKey = new Map(); value.docByKey = new Map();
+    value.pages.forEach(t => { if (!value.pageByKey.has(t.key)) value.pageByKey.set(t.key, t); });
+    value.docs.forEach(t => { if (!value.docByKey.has(t.key)) value.docByKey.set(t.key, t); });
+    kept = { sig, value };
+    return value;
+  }
+
+  function buildTargets(caseData) {
     const docs = [];
     const pages = [];
     const addDoc = (labels, target) => labels.filter(Boolean).forEach(l => docs.push({ key: normalize(l), target }));
@@ -90,9 +112,9 @@
     }
     const key = normalize(tag);
     if (!key) return null;
-    const { docs, pages } = targets(caseData);
+    const { docs, pages, pageByKey, docByKey } = targets(caseData);
 
-    const exact = pages.find(t => t.key === key) || docs.find(t => t.key === key);
+    const exact = pageByKey.get(key) || docByKey.get(key);
     if (exact) return { ...exact.target };
 
     // "<document> msg 12": an imported conversation's numbered message (issue #212), on the page that holds it

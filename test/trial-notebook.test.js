@@ -53,3 +53,20 @@ test("the trial date comes from the court calendar: the next trial, or the last 
   assert.match(T.build(c, { only: ["glance"], today: "2026-01-01" }).sections[0].html, /2026-03-02 at 9:00 AM/);
   assert.equal(T.trialDate(c, "2026-06-01").date, "2026-03-02");
 });
+
+test("a notebook for a large case is built without looking through the whole case once per exhibit", () => {
+  const c = demo();
+  c.exhibits = Array.from({ length: 150 }, (_, e) => ({ id: `Exhibit ${e + 1}`, userDescription: `Letter ${e + 1}`, pages: Array.from({ length: 4 }, (_, p) => ({ rawText: `Page ${p + 1}. ` + "The contractor sent the estimate to Person " + (e % 40) + " about the repair. ".repeat(30) })) }));
+  c.timeline = Array.from({ length: 800 }, (_, i) => ({ date: "2025-03-01", event: `Person ${i % 40} sent the invoice. #[Exhibit ${1 + i % 150}, Pg 1]`, status: i % 2 ? "Admitted" : "Denied" }));
+  for (let i = 0; i < 40; i++) People.add(c, { name: `Person ${i}`, role: "Witness" });
+  const t = Date.now();
+  const nb = T.build(c, { today: "2026-01-01" });
+  const html = T.html(c, { today: "2026-01-01", built: nb });
+  const ms = Date.now() - t;
+  assert.equal(nb.sections.length, T.SECTIONS.length);
+  assert.ok(html.includes("Exhibit 150"));
+  // The same list of gaps as asking for it alone
+  assert.deepEqual(nb.gaps, T.gaps(c));
+  // Minutes before (every person looked for on every page, for each exhibit); a wide margin for a slow machine
+  assert.ok(ms < 8000, `${ms} ms`);
+});

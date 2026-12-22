@@ -61,18 +61,28 @@
     return [...new Set(names)];
   }
   const mentionsText = (text, words) => { const t = ` ${norm(text)} `; return words.some(w => t.includes(` ${w} `)); };
+  // The People window looks for every person on every page: the page's text is made plain once and kept with the
+  // page object (rebuilt when its text changes), not once per person. 60 people on 1,900 pages took about 6 seconds.
+  const plainOf = new WeakMap();
+  function mentionsIn(holder, text, words) {
+    let c = plainOf.get(holder);
+    if (!c || c.text !== text) { c = { text, plain: ` ${norm(text)} ` }; plainOf.set(holder, c); }
+    return words.some(w => c.plain.includes(` ${w} `));
+  }
 
-  function mentions(caseData, person) {
+  /** Where a person is named. With { exhibits }, only those exhibits are looked at (not the facts or discovery). */
+  function mentions(caseData, person, { exhibits = null } = {}) {
     const words = needles(person, caseData);
     const out = { exhibits: [], events: [], discovery: [] };
     if (!words.length) return out;
-    docs().exhibits(caseData).forEach(ex => {
+    (exhibits || docs().exhibits(caseData)).forEach(ex => {
       const pages = [];
-      (ex.pages || []).forEach((p, i) => { if (mentionsText(`${p.rawText || ""} ${p.textExtract || ""} ${p.extractedText || ""}`, words)) pages.push(i + 1); });
+      (ex.pages || []).forEach((p, i) => { if (p && typeof p === "object" && mentionsIn(p, `${p.rawText || ""} ${p.textExtract || ""} ${p.extractedText || ""}`, words)) pages.push(i + 1); });
       if (pages.length || mentionsText(`${ex.userDescription || ""} ${ex.description || ""}`, words)) out.exhibits.push({ label: ex.id, pages });
     });
+    if (exhibits) return out;
     (caseData.timeline || []).forEach((e, i) => {
-      if (mentionsText(`${e.event || e.description || ""} ${e.response || ""}`, words)) out.events.push({ number: i + 1, date: str(e.date), text: clip(e.event || e.description, 120) });
+      if (e && typeof e === "object" && mentionsIn(e, `${e.event || e.description || ""} ${e.response || ""}`, words)) out.events.push({ number: i + 1, date: str(e.date), text: clip(e.event || e.description, 120) });
     });
     const role = caseData.partyRole;
     [["interrogatories", "Interrogatory"], ["documentRequests", "Request for production"]].forEach(([key, word]) => {
@@ -81,10 +91,38 @@
         const ours = side().isOurs(item, role);
         const n = Number(item.number) > 0 ? Number(item.number) : seen[ours ? "ours" : "theirs"] + 1;
         seen[ours ? "ours" : "theirs"] = n;
-        if (mentionsText(`${item.text || ""} ${item.response || ""}`, words)) out.discovery.push({ label: `${ours ? "Our" : "Their"} ${word} ${n}`, text: clip(item.response || item.text, 120) });
+        if (mentionsIn(item, `${item.text || ""} ${item.response || ""}`, words)) out.discovery.push({ label: `${ours ? "Our" : "Their"} ${word} ${n}`, text: clip(item.response || item.text, 120) });
       });
     });
     return out;
+  }
+
+  /**
+   * The people as the agent reads them. Without a name, each list of mentions is cut to the first `max` with a count
+   * (a party is named on most pages of a large case: the full lists ran to half a megabyte). With a name, that
+   * person (or the people whose name or alias contains it) with every mention.
+   */
+  function forAgent(caseData, name = "", { max = 8 } = {}) {
+    const q = norm(name);
+    const names = p => [p.name, ...(p.aliases || [])].map(norm);
+    const exact = q ? list(caseData).filter(p => names(p).includes(q)) : [];
+    const people = exact.length ? exact : list(caseData).filter(p => !q || names(p).some(n => n.includes(q)));
+    // A long list of people: counts only, so the whole list still fits in what a small model can read
+    const keep = people.length > 30 ? 0 : people.length > 12 ? Math.min(max, 3) : max;
+    const some = items => (q || items.length <= keep ? items : [...items.slice(0, keep), `and ${items.length - keep} more (ask for this person by name for all of them)`]);
+    return people.map(p => {
+      const m = mentions(caseData, p);
+      return {
+        name: p.name, role: p.role, organization: p.organization, contact: p.contact, alsoCalled: p.aliases, whatTheyKnow: p.notes,
+        ...(p.proposed ? { proposed: true } : {}),
+        mentionedIn: {
+          exhibits: some(m.exhibits.map(e => `${e.label}${e.pages.length ? `, Pg ${e.pages.join(", ")}` : ""}`)),
+          facts: some(m.events.map(e => `Fact ${e.number}`)),
+          discovery: some(m.discovery.map(d => d.label)),
+          ...(q ? {} : { counts: { exhibits: m.exhibits.length, facts: m.events.length, discovery: m.discovery.length } })
+        }
+      };
+    });
   }
 
   /** Proposals for the parties and counsel the case details name, that aren't listed yet */
@@ -142,5 +180,5 @@
       <tbody>${rows}</tbody></table>`;
   }
 
-  return { ROLES, list, kept, add, needles, mentions, fromCaseInfo, possiblyPrivileged, personsWithKnowledge, witnessListHtml };
+  return { ROLES, list, kept, add, needles, mentions, forAgent, fromCaseInfo, possiblyPrivileged, personsWithKnowledge, witnessListHtml };
 });

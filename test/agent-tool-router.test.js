@@ -126,3 +126,40 @@ test("a message that fits a skill brings that skill's tools even when many tools
   assert.deepEqual(R.skillMatches("find the witnesses", sk).map(m => m.skill.label), ["Find people"]);
   assert.deepEqual(R.skillMatches("nothing like it zzz", sk), []);
 });
+
+test("a result too long to send keeps its shape: long lists are cut to their first items, and it says which", () => {
+  const big = {
+    total: 1500,
+    events: Array.from({ length: 1500 }, (_, i) => ({ number: i + 1, date: "2026-01-02", event: `Fact ${i + 1}: the adjuster inspected the roof and wrote a report.` })),
+    people: Array.from({ length: 40 }, (_, i) => ({ name: `Person ${i}` })),
+    note: "short"
+  };
+  const fit = R.fitResult(big, 14000);
+  assert.ok(JSON.stringify(fit).length <= 14000 + 400, String(JSON.stringify(fit).length));
+  assert.ok(JSON.stringify({ ...fit, cut: undefined }).length <= 14000);
+  assert.equal(fit.total, 1500);
+  assert.equal(fit.note, "short");
+  assert.equal(fit.people.length, 40);                       // the small list is whole
+  assert.ok(fit.events.length > 50 && fit.events.length < 1500);
+  assert.equal(fit.events[0].number, 1);
+  assert.match(fit.cut[0], new RegExp(`^events: the first ${fit.events.length} of 1500 are shown\\.$`));
+  assert.match(fit.cut[fit.cut.length - 1], /too long to send whole/);
+  assert.equal(big.events.length, 1500);                     // the tool's own result is left alone
+  // What the model is sent is whole JSON
+  assert.deepEqual(JSON.parse(R.clipResult(big, 14000)), fit);
+
+  // Two long lists, a list inside an object, a long text and a bare list
+  const two = R.fitResult({ a: Array.from({ length: 300 }, (_, i) => `item number ${i} `.repeat(4)), b: { rows: Array.from({ length: 300 }, (_, i) => ({ i, text: "word ".repeat(12) })) }, text: "x".repeat(30000) }, 8000);
+  assert.ok(JSON.stringify({ ...two, cut: undefined }).length <= 8000, String(JSON.stringify(two).length));
+  assert.ok(two.a.length >= 1 && two.b.rows.length >= 1 && /cut: \d+ more characters/.test(two.text));
+  assert.equal(two.cut.length, 4);
+  assert.ok(two.cut.some(n => /^b\.rows: the first \d+ of 300 are shown/.test(n)));
+  const list = R.fitResult(Array.from({ length: 2000 }, (_, i) => ({ i, text: "word ".repeat(10) })), 5000);
+  assert.ok(list.items.length > 10 && /^items: the first \d+ of 2000/.test(list.cut[0]));
+
+  // Fits already, or isn't a list or object: unchanged
+  const small = { ok: true, items: [1, 2, 3] };
+  assert.equal(R.fitResult(small, 14000), small);
+  assert.equal(R.fitResult("x".repeat(99999), 100), "x".repeat(99999));
+  assert.equal(R.fitResult(null), null);
+});

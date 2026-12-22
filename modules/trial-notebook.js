@@ -42,18 +42,29 @@
     return events.find(e => str(e.date).slice(0, 10) >= today) || events[events.length - 1];
   }
 
+  // One notebook asks for the proof chart, the witness outlines and the exhibit foundations several times over (each
+  // tab, then the list of gaps). They are worked out once per notebook: on a large case each takes a second or more.
+  let memo = null;
+  function oneNotebook(fn) {
+    if (memo) return fn();
+    memo = new Map();
+    try { return fn(); } finally { memo = null; }
+  }
+  const once = (key, fn) => { if (!memo) return fn(); if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
+
   function proof(caseData) {
     const B = optional("CaseBoard", "./case-board");
-    try { return B ? B.proofChart(caseData) : []; } catch { return []; }
+    return once("proof", () => { try { return B ? B.proofChart(caseData) : []; } catch { return []; } });
   }
 
   function witnessList(caseData) {
     const L = optional("LiveTrial", "./live-trial");
     if (!L) return [];
-    try { return L.witnesses(caseData).map(p => ({ person: p, items: L.checklist(caseData, p.id) })); } catch { return []; }
+    return once("witnesses", () => { try { return L.witnesses(caseData).map(p => ({ person: p, items: L.checklist(caseData, p.id) })); } catch { return []; } });
   }
 
-  function exhibitList(caseData) {
+  function exhibitList(caseData) { return once("exhibits", () => exhibitListNow(caseData)); }
+  function exhibitListNow(caseData) {
     const L = optional("LiveTrial", "./live-trial");
     const F = optional("ExhibitFoundation", "./exhibit-foundation");
     let rows = [];
@@ -74,7 +85,8 @@
   }
 
   /** What still needs work before trial, by section */
-  function gaps(caseData) {
+  function gaps(caseData) { return oneNotebook(() => once("gaps", () => gapsNow(caseData))); }
+  function gapsNow(caseData) {
     const out = [];
     proof(caseData).forEach(c => { if (!(c.elements || []).length) out.push({ section: "proof", text: `${c.label}: no elements listed, so the notebook can't show what it needs` }); });
     proof(caseData).forEach(c => (c.elements || []).forEach(e => {
@@ -173,7 +185,8 @@
 
   const notesHtml = () => `${"<div class=\"tn-lines\"></div>".repeat(3)}`;
 
-  function build(caseData, { only = null, today = new Date().toISOString().slice(0, 10), fmt = d => d } = {}) {
+  function build(caseData, opts = {}) { return oneNotebook(() => buildNow(caseData, opts)); }
+  function buildNow(caseData, { only = null, today = new Date().toISOString().slice(0, 10), fmt = d => d } = {}) {
     const c = caseData || {};
     const opts = { today, fmt };
     const makers = {
@@ -186,8 +199,9 @@
     return { title: `Trial notebook: ${info.plaintiff || "Plaintiff"} v. ${info.defendant || "Defendant"}`, sections, gaps: gaps(c) };
   }
 
+  /** opts.built: a notebook build() already made with the same options, so it isn't made twice */
   function html(caseData, opts = {}) {
-    const nb = build(caseData, opts);
+    const nb = opts.built || build(caseData, opts);
     const toc = `<ol class="tn-toc">${nb.sections.map(s => `<li>${esc(s.title)}</li>`).join("")}</ol>`;
     const gapBlock = nb.gaps.length ? `<div class="tn-gaps"><h3>Still to do before trial (${nb.gaps.length})</h3>${list(nb.gaps.map(g => esc(g.text)))}</div>` : `<p class="tn-note">No gaps found in the proof, the witness outlines or the exhibit foundations.</p>`;
     return `<div class="tn-book"><section class="tn-tab tn-cover"><h1>${esc(nb.title)}</h1>${toc}${gapBlock}</section>${nb.sections.map((s, i) => `<section class="tn-tab" data-tab="${esc(s.id)}"><h2><span class="tn-num">${i + 1}</span> ${esc(s.title)}</h2>${s.html}</section>`).join("")}</div>`;

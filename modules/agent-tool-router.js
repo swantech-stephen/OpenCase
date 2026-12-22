@@ -296,12 +296,80 @@
     return { args: out, fixed, missing };
   }
 
+  const sizeOf = v => { try { const t = JSON.stringify(v); return t == null ? 0 : t.length; } catch { return 0; } };
+
+  /**
+   * A result too big to send back, made to fit while staying a whole object: its longest lists are cut to their
+   * first items and its longest texts to their start, and `cut` says what was left out of each and how to ask for
+   * the rest. Cutting the JSON text anywhere left a model the first tenth of one list and none of the others.
+   * Returns the result itself when it already fits, or when it isn't an object or list.
+   */
+  function fitResult(result, max = MAX_RESULT) {
+    if (!result || typeof result !== "object" || sizeOf(result) <= max) return result;
+    let out;
+    try { out = JSON.parse(JSON.stringify(result)); } catch { return result; }
+    const root = Array.isArray(out) ? { items: out } : out;
+    const wasList = Array.isArray(out);
+    const notes = new Map();
+    // Every list and long text within three levels, largest first
+    const parts = () => {
+      const found = [];
+      const walk = (holder, depth, path) => {
+        Object.keys(holder).forEach(k => {
+          const v = holder[k];
+          const at = path ? `${path}.${k}` : k;
+          if (k === "cut" && holder === root) return;
+          if (Array.isArray(v)) { if (v.length > 3) found.push({ holder, k, at, size: sizeOf(v), list: true }); }
+          else if (typeof v === "string") { if (v.length > 400) found.push({ holder, k, at, size: v.length, list: false }); }
+          else if (v && typeof v === "object" && depth < 3) walk(v, depth + 1, at);
+        });
+      };
+      walk(root, 0, "");
+      return found.sort((x, y) => y.size - x.size);
+    };
+    const HOW = "This result was too long to send whole. Ask for less at a time: from and limit or a query where the tool takes them, one item by its name or number, or read_case_items / find_in_documents for the case's own lists and pages.";
+    // The notes on what was cut ride on top of the budget, as the old cut's note did
+    const total = () => sizeOf(root);
+    const done = new Set();
+    let cutList = false;
+    for (let guard = 0; guard < 60 && total() > max; guard++) {
+      const next = parts().find(x => !done.has(x.at));
+      if (!next) break;
+      done.add(next.at);
+      const over = total() - max;
+      const allowed = Math.max(next.size - over, Math.min(next.size, Math.floor(max / 8)));
+      if (next.list) {
+        const list = next.holder[next.k];
+        let used = 2, keep = 0;
+        while (keep < list.length && used + sizeOf(list[keep]) + 1 <= allowed) { used += sizeOf(list[keep]) + 1; keep++; }
+        keep = Math.max(keep, Math.min(list.length, 1));
+        if (keep < list.length) {
+          next.holder[next.k] = list.slice(0, keep);
+          notes.set(next.at, `${next.at}: the first ${keep} of ${list.length} are shown.`);
+          cutList = true;
+        }
+      } else {
+        const text = next.holder[next.k];
+        const keep = Math.max(200, allowed - 40);
+        if (keep < text.length) {
+          next.holder[next.k] = `${text.slice(0, keep)}… [cut: ${text.length - keep} more characters]`;
+          notes.set(next.at, `${next.at}: the first ${keep} of ${text.length} characters are shown.`);
+        }
+      }
+    }
+    if (!notes.size) return result;
+    // Only texts were cut: the short hint the old cut gave
+    root.cut = [...notes.values(), cutList ? HOW : "Ask for less at a time (fewer pages, a narrower query, or from/limit)."];
+    return wasList ? { items: root.items, cut: root.cut } : root;
+  }
+
   /** A tool result as the text sent back, cut to a size a small model can take, saying so when cut */
-  function clipResult(result, max = MAX_RESULT) {
+  function clipResult(resultIn, max = MAX_RESULT) {
+    const result = fitResult(resultIn, max);
     let text;
     try { text = JSON.stringify(result); } catch { text = str(result); }
     if (text == null) text = "null";
-    if (text.length <= max) return text;
+    if (text.length <= max + 1200) return text;
     return `${text.slice(0, max)}… [cut: ${text.length - max} more characters. Ask for less at a time (fewer pages, a narrower query, or from/limit).]`;
   }
 
@@ -314,5 +382,5 @@
     return n > times;
   }
 
-  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, skillMatches, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, clipResult, sameCall };
+  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, skillMatches, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, fitResult, clipResult, sameCall };
 });

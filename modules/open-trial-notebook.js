@@ -16,7 +16,7 @@ window.printTrialNotebook = function printTrialNotebook(only) {
 
 window.saveTrialNotebookDraft = function saveTrialNotebookDraft(only) {
   const nb = TrialNotebook.build(caseData, trialNotebookOpts(only));
-  createDraft("trial-notebook", nb.title, TrialNotebook.html(caseData, trialNotebookOpts(only)));
+  createDraft("trial-notebook", nb.title, TrialNotebook.html(caseData, { ...trialNotebookOpts(only), built: nb }));
   saveCaseState();
   return nb;
 };
@@ -29,7 +29,7 @@ window.openTrialNotebook = function openTrialNotebook() {
 
   const render = () => {
     const nb = TrialNotebook.build(caseData, trialNotebookOpts([...chosen]));
-    const gaps = TrialNotebook.gaps(caseData);
+    const gaps = nb.gaps;
     content.innerHTML = `
       <p class="tn-intro">Everything for trial day in one binder, from what's already in the case: the proof for each claim, each witness's outline, the exhibits and their foundation, objections, damages and key dates. Print it, or keep it as a draft to edit.</p>
       <fieldset class="tn-pick"><legend>Tabs</legend>${TrialNotebook.SECTIONS.map(s => `<label><input type="checkbox" data-tn-section="${esc(s.id)}"${chosen.has(s.id) ? " checked" : ""}> ${esc(s.title)}</label>`).join("")}</fieldset>
@@ -38,7 +38,7 @@ window.openTrialNotebook = function openTrialNotebook() {
         <button type="button" class="btn btn-primary" data-tn-print${chosen.size ? "" : " disabled"}>Print the notebook</button>
         <button type="button" class="btn" data-tn-draft${chosen.size ? "" : " disabled"}>Save as a draft</button>
       </div>
-      <details class="tn-preview"><summary>Preview (${nb.sections.length} tab${nb.sections.length === 1 ? "" : "s"})</summary>${TrialNotebook.html(caseData, trialNotebookOpts([...chosen]))}</details>`;
+      <details class="tn-preview"><summary>Preview (${nb.sections.length} tab${nb.sections.length === 1 ? "" : "s"})</summary>${TrialNotebook.html(caseData, { ...trialNotebookOpts([...chosen]), built: nb })}</details>`;
   };
   render();
 
