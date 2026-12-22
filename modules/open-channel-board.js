@@ -25,7 +25,7 @@ window.openChannelBoard = function openChannelBoard() {
   const content = document.createElement("div");
   content.className = "channel-board";
   const done = openDialog({ title: "Channel board", content, actions: [{ label: "Close", value: null }] });
-  let error = "", picture = "", editing = "", filling = "", fillNote = "";
+  let error = "", picture = "", editing = "", filling = "", fillNote = "", histItem = "";
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const kindLabel = id => (ChannelBoard.KINDS.find(k => k.id === id) || {}).label || id;
 
@@ -107,7 +107,16 @@ window.openChannelBoard = function openChannelBoard() {
         <label>Why (shown on the screen) <input type="text" data-cb-closenote maxlength="80" placeholder="e.g. County fair"></label>
         <button type="button" class="btn" data-cb-addclose>Add</button>
       </fieldset>
-      ${b.closures.length ? `<ul class="cb-closures">${b.closures.map(c => `<li data-cb-closure="${esc(c.date)}">${esc(c.date)}${c.note ? ` · ${esc(c.note)}` : ""} <button type="button" class="btn btn-small btn-ghost" data-cb-dropclose aria-label="Remove the closed day ${esc(c.date)}">Remove</button></li>`).join("")}</ul>` : ""}`;
+      ${b.closures.length ? `<ul class="cb-closures">${b.closures.map(c => `<li data-cb-closure="${esc(c.date)}">${esc(c.date)}${c.note ? ` · ${esc(c.note)}` : ""} <button type="button" class="btn btn-small btn-ghost" data-cb-dropclose aria-label="Remove the closed day ${esc(c.date)}">Remove</button></li>`).join("")}</ul>` : ""}
+
+      <h3>History</h3>
+      ${(() => { const rows = ChannelBoard.history(caseData, { item: histItem }); const all = ChannelBoard.history(caseData); const items = [...new Set(all.map(e => e.item).filter(Boolean))].slice(0, 200);
+        return all.length ? `<p class="cb-intro">What the board offered, at what price, and when. It stays in your records and never shows on a screen.</p>
+        <div class="cb-play-row"><label>Show <select data-cb-histitem><option value="">Everything</option>${items.map(x => `<option value="${esc(x)}"${x === histItem ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+          <button type="button" class="btn" data-cb-histcsv>Download as a spreadsheet (CSV)</button></div>
+        <table class="cb-history"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Item</th><th scope="col">Detail</th><th scope="col">How</th></tr></thead>
+          <tbody>${rows.slice(0, 60).map(e => `<tr><td>${esc(new Date(e.at).toLocaleString())}</td><td>${esc(e.label)}</td><td>${esc(e.item)}</td><td>${esc(e.detail)}</td><td>${esc(e.byLabel)}</td></tr>`).join("")}</tbody></table>
+        ${rows.length > 60 ? `<p class="field-hint">Showing the newest 60 of ${rows.length}. The download has them all.</p>` : ""}` : `<p class="muted">Nothing yet. Each post, price change and sold out is kept here with its date.</p>`; })()}`;
   };
   // Play it (#1306): the Farm stand channel in a window on this computer, or on another screen with its own link
   const playHtml = () => PublicChannels.GENRES.map(g => {
@@ -138,6 +147,7 @@ window.openChannelBoard = function openChannelBoard() {
     const t = e.target;
     if (t.matches("[data-cb-name]")) { ChannelBoard.state(caseData).name = t.value; saveCaseState(); return; }
     if (t.matches("[data-cb-tagline]")) { ChannelBoard.state(caseData).tagline = t.value; saveCaseState(); return; }
+    if (t.matches("[data-cb-histitem]")) { histItem = t.value; render(); return; }
     if (t.matches("[data-cb-look]")) { ChannelBoard.state(caseData).look = t.value; saved(); return; }
     if (t.matches("[data-cb-accent]")) { ChannelBoard.state(caseData).accent = t.value; saved(); return; }
     if (t.matches("[data-cb-logo]")) {
@@ -193,6 +203,12 @@ window.openChannelBoard = function openChannelBoard() {
     const post = t.closest("[data-cb-post]");
     if (post && t.closest("[data-cb-drop]")) { checkpointCase?.("Removed a channel board post"); ChannelBoard.removePost(caseData, post.dataset.cbPost); if (editing === post.dataset.cbPost) editing = ""; saved(); return; }
     if (post && t.closest("[data-cb-edit]")) { editing = post.dataset.cbPost; picture = ""; error = ""; render(); q("[data-cb-title]").focus(); return; }
+    if (t.closest("[data-cb-histcsv]")) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ChannelBoard.historyCsv(caseData)], { type: "text/csv" }));
+      a.download = "channel-board-history.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      return;
+    }
     if (t.closest("[data-cb-nologo]")) { delete ChannelBoard.state(caseData).logo; saved(); return; }
     if (t.closest("[data-cb-cancel]")) { editing = ""; picture = ""; error = ""; render(); return; }
     if (t.closest("[data-cb-nopic]")) { picture = ""; if (editing) ChannelBoard.editPost(caseData, editing, { image: "" }); saved(); return; }

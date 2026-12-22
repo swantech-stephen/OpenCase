@@ -41,33 +41,33 @@ AgentTools.register({
       return { result: r, step: `Channel board: looked at ${r.looked} picture${r.looked === 1 ? "" : "s"}, ${r.photos} photo${r.photos === 1 ? "" : "s"} and ${r.drafts} post${r.drafts === 1 ? "" : "s"} ${r.waiting ? "suggested" : "added"}` };
     }
     if (args.add_post) {
-      const r = ChannelBoard.addPost(caseData, args.add_post);
+      const r = ChannelBoard.as("agent", () => ChannelBoard.addPost(caseData, args.add_post));
       if (r.error) return ctx.fail(r.error);
       return { result: { added: { ...r.post, image: undefined } }, step: done(`Posted "${r.post.title || r.post.text}" on the channel board`) };
     }
     if (args.remove_post) {
-      const r = ChannelBoard.removePost(caseData, args.remove_post);
+      const r = ChannelBoard.as("agent", () => ChannelBoard.removePost(caseData, args.remove_post));
       if (r.error) return ctx.fail(r.error);
       return { result: { removed: args.remove_post }, step: done("Removed a post from the channel board") };
     }
     if (args.set_price) {
-      const r = ChannelBoard.addPrice(caseData, args.set_price);
+      const r = ChannelBoard.as("agent", () => ChannelBoard.addPrice(caseData, args.set_price));
       if (r.error) return ctx.fail(r.error);
       return { result: { price: r.price }, step: done(`${r.price.item}: ${ChannelBoard.priceText(r.price)}`) };
     }
     if (args.sold_out) {
-      const r = ChannelBoard.editPrice(caseData, args.sold_out.item, { soldOut: args.sold_out.sold_out !== false });
+      const r = ChannelBoard.as("agent", () => ChannelBoard.editPrice(caseData, args.sold_out.item, { soldOut: args.sold_out.sold_out !== false }));
       if (r.error) return ctx.fail(r.error);
       return { result: { price: r.price }, step: done(`${r.price.item}: ${r.price.soldOut ? "sold out" : "back on the list"}`) };
     }
     if (args.remove_price) {
-      const r = ChannelBoard.removePrice(caseData, args.remove_price);
+      const r = ChannelBoard.as("agent", () => ChannelBoard.removePrice(caseData, args.remove_price));
       if (r.error) return ctx.fail(r.error);
       return { result: { removed: args.remove_price }, step: done("Removed an item from the price list") };
     }
     if (args.set_hours) {
       const day = ChannelBoard.DAYS.findIndex(d => d.toLowerCase() === String(args.set_hours.day || "").toLowerCase());
-      const r = ChannelBoard.setHours(caseData, day, args.set_hours.open || "", args.set_hours.close || "");
+      const r = ChannelBoard.as("agent", () => ChannelBoard.setHours(caseData, day, args.set_hours.open || "", args.set_hours.close || ""));
       if (r.error) return ctx.fail(r.error);
       return { result: { hours: ChannelBoard.hoursLines(caseData) }, step: done(`${ChannelBoard.DAYS[day]}: ${r.closed ? "closed" : `${args.set_hours.open} to ${args.set_hours.close}`}`) };
     }
