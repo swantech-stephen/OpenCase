@@ -89,6 +89,37 @@
       channels: channels.length ? channels : CHANNELS.filter(c => c.id !== "home").map(c => c.id),
       ...(f.by === "ai" ? { by: "ai" } : {}), ...(f.src ? { src: clip(f.src, 120) } : {}) } };
   }
+  /**
+   * History (#1317): a dated line for each change to what the board offers, newest last, MAX_LOG at most:
+   * { at (ISO time), what: "post" | "post-removed" | "price" | "sold-out" | "back-in" | "price-removed" | "hours" | "closed-day",
+   *   item, detail, by: "you" | "phone" | "agent" | "ai" }. It never leaves the matter (boardOnly drops it).
+   */
+  const MAX_LOG = 2000;
+  let actor = "you", clockNow = null;
+  /** Runs fn with history lines marked as made by `by` ("phone", "agent", "ai") */
+  function as(by, fn) { const was = actor; actor = by; try { return fn(); } finally { actor = was; } }
+  /** For tests: a fixed time for history lines (null goes back to the clock) */
+  function setClock(d) { clockNow = d || null; }
+  function note(b, what, item, detail) {
+    if (!Array.isArray(b.log)) b.log = [];
+    b.log.push({ at: (clockNow || new Date()).toISOString(), what, item: clip(item, 80), detail: clip(detail, 160), by: actor });
+    if (b.log.length > MAX_LOG) b.log = b.log.slice(-MAX_LOG);
+  }
+  const WHAT = { post: "Posted", "post-removed": "Post removed", price: "Price", "sold-out": "Sold out", "back-in": "Back in", "price-removed": "Taken off the list", hours: "Hours", "closed-day": "Closed day" };
+  const BY = { you: "On the computer", phone: "From the phone", agent: "By the assistant", ai: "Picked by the AI" };
+  /** The history, newest first; item narrows it to one item or post title */
+  function history(caseData, { item = "" } = {}) {
+    const log = caseData && caseData.channelBoard && Array.isArray(caseData.channelBoard.log) ? caseData.channelBoard.log : [];
+    const want = str(item).trim().toLowerCase();
+    return log.filter(e => e && e.at && WHAT[e.what] && (!want || str(e.item).toLowerCase() === want)).slice().reverse()
+      .map(e => ({ at: e.at, what: e.what, label: WHAT[e.what], item: str(e.item), detail: str(e.detail), by: BY[e.by] ? e.by : "you", byLabel: BY[e.by] || BY.you }));
+  }
+  /** The history as a CSV file's text, oldest first */
+  function historyCsv(caseData) {
+    const q = v => `"${str(v).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
+    return [["When", "What", "Item", "Detail", "How"].join(","), ...history(caseData).reverse().map(e => [e.at, e.label, e.item, e.detail, e.byLabel].map(q).join(","))].join("\r\n");
+  }
+
   function addPost(caseData, fields) {
     const b = state(caseData);
     if (b.posts.length >= MAX_POSTS) return { error: `The board holds ${MAX_POSTS} posts. Remove an old one first.` };
@@ -96,6 +127,7 @@
     if (c.error) return c;
     const post = { id: nextId(b.posts, "BP"), ...c.post };
     b.posts.push(post);
+    as(post.by === "ai" ? "ai" : actor, () => note(b, "post", post.title || post.text || "Background photo", [(KINDS.find(k => k.id === post.kind) || {}).label, post.from && `from ${post.from}`, post.until && `until ${post.until}`].filter(Boolean).join(", ")));
     return { post };
   }
   function editPost(caseData, id, fields) {
@@ -112,6 +144,7 @@
     const gone = b.posts.find(x => x && x.id === id);
     if (!gone) return { error: `No post ${id}.` };
     b.posts = b.posts.filter(x => x !== gone);
+    note(b, "post-removed", gone.title || gone.text || "Background photo", "");
     // an AI pick the person removed isn't picked again
     if (gone.by === "ai" && gone.src && !b.dismissed.includes(gone.src)) b.dismissed = [...b.dismissed, gone.src].slice(-500);
     return { ok: true };
@@ -176,15 +209,23 @@
     if (price == null) return { error: "Write the price as a number, like 4.50." };
     return { price: { item, price, unit: clip(f.unit, 20), soldOut: !!f.soldOut, note: clip(f.note, 80) } };
   }
+  /** History lines for what changed between an item as it was and as it is */
+  function notePrice(b, was, now) {
+    const t = p => priceText({ ...p, soldOut: false });
+    if (t(was) !== t(now)) note(b, "price", now.item, `${t(now)} (was ${t(was)})`);
+    if (!!was.soldOut !== !!now.soldOut) note(b, now.soldOut ? "sold-out" : "back-in", now.item, "");
+  }
   function addPrice(caseData, fields) {
     const b = state(caseData);
     if (b.prices.length >= MAX_PRICES) return { error: `The price list holds ${MAX_PRICES} items.` };
     const c = cleanPrice(fields);
     if (c.error) return c;
     const same = b.prices.find(x => x && x.item.toLowerCase() === c.price.item.toLowerCase());
-    if (same) { Object.assign(same, c.price); return { price: same, changed: true }; }
+    if (same) { const was = { ...same }; Object.assign(same, c.price, { item: same.item }); notePrice(b, was, same); return { price: same, changed: true }; }
     const row = { id: nextId(b.prices, "BR"), ...c.price };
     b.prices.push(row);
+    note(b, "price", row.item, priceText({ ...row, soldOut: false }));
+    if (row.soldOut) note(b, "sold-out", row.item, "");
     return { price: row };
   }
   function editPrice(caseData, id, fields) {
@@ -193,14 +234,18 @@
     if (!p) return { error: `No item ${id} on the price list.` };
     const c = cleanPrice({ ...p, ...fields });
     if (c.error) return c;
+    const was = { ...p };
     Object.assign(p, c.price);
+    notePrice(b, was, p);
     return { price: p };
   }
   function removePrice(caseData, id) {
     const b = state(caseData);
-    const n = b.prices.length;
-    b.prices = b.prices.filter(x => x && x.id !== id);
-    return b.prices.length < n ? { ok: true } : { error: `No item ${id}.` };
+    const gone = b.prices.find(x => x && x.id === id);
+    if (!gone) return { error: `No item ${id}.` };
+    b.prices = b.prices.filter(x => x !== gone);
+    note(b, "price-removed", gone.item, priceText({ ...gone, soldOut: false }));
+    return { ok: true };
   }
 
   /** Sets a weekday's hours ("" and "" closes it). day: 0-6 */
@@ -209,19 +254,21 @@
     const d = Number(day);
     if (!Number.isInteger(d) || d < 0 || d > 6) return { error: "Pick a day of the week." };
     b.hours = b.hours.filter(h => h && h.day !== d);
-    if (!open && !close) return { ok: true, closed: true };
+    if (!open && !close) { note(b, "hours", DAYS[d], "Closed"); return { ok: true, closed: true }; }
     if (!HM.test(str(open)) || !HM.test(str(close))) return { error: "Write the times like 08:00 and 17:00." };
     if (close <= open) return { error: "Closing time is before opening time." };
     b.hours.push({ day: d, open, close });
     b.hours.sort((x, y) => x.day - y.day);
+    note(b, "hours", DAYS[d], `${clock(open)} to ${clock(close)}`);
     return { ok: true };
   }
-  function setClosure(caseData, date, note) {
+  function setClosure(caseData, date, note_) {
     const b = state(caseData);
     if (!ISO.test(str(date))) return { error: "Pick the day." };
     b.closures = b.closures.filter(c => c && c.date !== date);
-    b.closures.push({ date, note: clip(note, 80) });
+    b.closures.push({ date, note: clip(note_, 80) });
     b.closures.sort((x, y) => x.date.localeCompare(y.date));
+    note(b, "closed-day", date, clip(note_, 80));
     return { ok: true };
   }
   function removeClosure(caseData, date) { const b = state(caseData); b.closures = b.closures.filter(c => c && c.date !== date); return { ok: true }; }
@@ -273,6 +320,6 @@
       prices: b.prices.map(p => ({ id: p.id, item: p.item, price: priceText(p), note: p.note })), closures: b.closures };
   }
 
-  return { KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
+  return { MAX_LOG, as, setClock, history, historyCsv, KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
     srcTaken, suggest, useSuggestion, dismissSuggestion, setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
 });

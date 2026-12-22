@@ -121,3 +121,50 @@ test("Stand board phone app (#1314): what it may send and the settings it keeps"
   assert.match(CA.cleanItem("stand", { kind: "boardpost", title: "x", files: [1, 2] }).error, /At most 1/);
   assert.strictEqual(CA.cleanItem("stand", { kind: "boardpost", title: "Strawberries", text: "y".repeat(900) }).item.text.length, 400);
 });
+
+test("history (#1317): each change is kept with its date and where it came from, and never reaches a screen", () => {
+  const P = require("../modules/public-channels");
+  const cd = {};
+  B.setClock(new Date("2026-07-07T14:00:00Z"));
+  try {
+    B.addPrice(cd, { item: "Eggs", price: "5", unit: "dozen" });
+    B.setClock(new Date("2026-07-08T14:00:00Z"));
+    B.addPrice(cd, { item: "eggs", price: "5.50", unit: "dozen" });
+    B.editPrice(cd, "Eggs", { soldOut: true });
+    B.editPrice(cd, "Eggs", { soldOut: true });              // nothing changed: no line
+    B.as("phone", () => B.editPrice(cd, "Eggs", { soldOut: false }));
+    const post = B.as("agent", () => B.addPost(cd, { kind: "special", title: "Two dozen for $9", until: "2026-07-10" })).post;
+    B.suggest(cd, { kind: "fresh", title: "Strawberries", src: "farm:FL1" });
+    B.removePost(cd, post.id);
+    B.setHours(cd, 2, "08:00", "17:00");
+    B.setHours(cd, 2, "", "");
+    B.setClosure(cd, "2026-07-09", "County fair");
+    B.removePrice(cd, "BR1");
+  } finally { B.setClock(null); }
+  const h = B.history(cd).reverse().map(e => [e.label, e.item, e.detail, e.by]);
+  assert.deepStrictEqual(h, [
+    ["Price", "Eggs", "$5.00 / dozen", "you"],
+    ["Price", "Eggs", "$5.50 / dozen (was $5.00 / dozen)", "you"],
+    ["Sold out", "Eggs", "", "you"],
+    ["Back in", "Eggs", "", "phone"],
+    ["Posted", "Two dozen for $9", "Special, until 2026-07-10", "agent"],
+    ["Posted", "Strawberries", "Fresh today", "ai"],
+    ["Post removed", "Two dozen for $9", "", "you"],
+    ["Hours", "Tuesday", "8 am to 5 pm", "you"],
+    ["Hours", "Tuesday", "Closed", "you"],
+    ["Closed day", "2026-07-09", "County fair", "you"],
+    ["Taken off the list", "Eggs", "$5.50 / dozen", "you"]
+  ]);
+  assert.strictEqual(B.history(cd)[10].at, "2026-07-07T14:00:00.000Z");
+  assert.strictEqual(B.history(cd, { item: "eggs" }).length, 5);
+  const csv = B.historyCsv(cd).split("\r\n");
+  assert.strictEqual(csv[0], "When,What,Item,Detail,How");
+  assert.strictEqual(csv[2], '"2026-07-08T14:00:00.000Z","Price","Eggs","$5.50 / dozen (was $5.00 / dozen)","On the computer"');
+  assert.strictEqual(csv.length, 12);
+  // never on a screen
+  assert.deepStrictEqual(Object.keys(P.boardOnly(cd).channelBoard).filter(k => ["log", "suggestions", "dismissed"].includes(k)), []);
+  assert.ok(!JSON.stringify(P.program("stand", cd)).includes("was $5.00"));
+  // capped
+  for (let i = 0; i < B.MAX_LOG + 50; i++) B.editPrice(cd, "x", {}), B.setHours(cd, 1, "08:00", "17:00");
+  assert.strictEqual(cd.channelBoard.log.length, B.MAX_LOG);
+});

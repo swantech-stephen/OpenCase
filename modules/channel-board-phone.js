@@ -22,10 +22,10 @@ window.applyStandItem = async function applyStandItem(item, fileRows = []) {
   const m = item.meta || {};
   if (item.kind === "boardprice") {
     if (m.price != null && m.price !== "") {
-      const r = ChannelBoard.addPrice(caseData, { item: m.item, price: m.price, unit: m.unit });
+      const r = ChannelBoard.as("phone", () => ChannelBoard.addPrice(caseData, { item: m.item, price: m.price, unit: m.unit }));
       return r.error ? { error: r.error } : { done: `${r.price.item}: ${ChannelBoard.priceText(r.price)}` };
     }
-    const r = ChannelBoard.editPrice(caseData, String(m.item || ""), { soldOut: m.soldOut === "1" || m.soldOut === 1 });
+    const r = ChannelBoard.as("phone", () => ChannelBoard.editPrice(caseData, String(m.item || ""), { soldOut: m.soldOut === "1" || m.soldOut === 1 }));
     return r.error ? { error: r.error } : { done: `${r.price.item}: ${r.price.soldOut ? "sold out" : "back in"}` };
   }
   if (item.kind === "boardpost") {
@@ -34,7 +34,7 @@ window.applyStandItem = async function applyStandItem(item, fileRows = []) {
       try { image = await channelBoardPicture(await (await fetch(`/api/companion/inbox/files/${fileRows[0].id}`)).blob()); } catch { image = ""; }
     }
     const kind = ["fresh", "special", "announcement"].includes(m.postKind) ? m.postKind : "announcement";
-    const r = ChannelBoard.addPost(caseData, { kind, title: item.title, text: item.text, until: m.until, ...(image ? { image } : {}) });
+    const r = ChannelBoard.as("phone", () => ChannelBoard.addPost(caseData, { kind, title: item.title, text: item.text, until: m.until, ...(image ? { image } : {}) }));
     return r.error ? { error: r.error } : { done: `Posted "${r.post.title || r.post.text}"` };
   }
   return { error: "Stand board can't send that." };

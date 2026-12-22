@@ -23,7 +23,9 @@
   /** The only part of a matter a public channel may read: a copy of its channel board, and nothing else */
   function boardOnly(caseData) {
     const b = caseData && caseData.channelBoard && typeof caseData.channelBoard === "object" ? caseData.channelBoard : {};
-    return { channelBoard: JSON.parse(JSON.stringify(b)) };
+    // the board's history, waiting suggestions and passed-over pictures are the owner's, not the screen's
+    const { log, suggestions, dismissed, ...shown } = b;
+    return { channelBoard: JSON.parse(JSON.stringify(shown)) };
   }
   /** What the Home channel may read: the board, and each open renewal's name and date (no numbers, notes or papers) */
   function homeOnly(caseData) {

@@ -50,6 +50,19 @@ test("Channel board: add a post and a price, mark it sold out, set hours", async
   await expect(dlg.locator(".cb-open")).toHaveText("Open until 11:59 pm");
   if (process.env.BOARD_SHOT) await dlg.screenshot({ path: process.env.BOARD_SHOT });
 
+  // the history keeps the old price and the new one
+  await dlg.locator("[data-cb-item]").fill("Eggs");
+  await dlg.locator("[data-cb-priceval]").fill("5.50");
+  await dlg.locator("[data-cb-unit]").fill("dozen");
+  await dlg.locator("[data-cb-addprice]").click();
+  await expect(dlg.locator(".cb-history tbody tr", { hasText: "$5.50 / dozen (was $5.00 / dozen)" })).toHaveCount(1);
+  await expect(dlg.locator(".cb-history tbody tr", { hasText: "Sold out" })).toHaveCount(1);
+  await dlg.locator("[data-cb-histitem]").selectOption("Eggs");
+  await expect(dlg.locator(".cb-history tbody tr")).toHaveCount(4);
+  const [file] = await Promise.all([page.waitForEvent("download"), dlg.locator("[data-cb-histcsv]").click()]);
+  expect(file.suggestedFilename()).toBe("channel-board-history.csv");
+  if (process.env.HIST_SHOT) await dlg.locator(".cb-history").screenshot({ path: process.env.HIST_SHOT });
+
   // the agent tool reads the same board and changes a price
   const out = await page.evaluate(async () => {
     const ctx = { claimEdit: () => "", fail: error => ({ error }) };
@@ -58,5 +71,6 @@ test("Channel board: add a post and a price, mark it sold out, set hours", async
     return (await tool.run({}, ctx)).result;
   });
   expect(out.name).toBe("Three Pigs Farm");
-  expect(out.prices.map(p => p.price)).toEqual(["Sold out", "$9.50 / jar"]);
+  expect(out.prices.map(p => p.price)).toEqual(["$5.50 / dozen", "$9.50 / jar"]);
+  expect(await page.evaluate(() => ChannelBoard.history(caseData)[0].byLabel)).toBe("By the assistant");
 });
