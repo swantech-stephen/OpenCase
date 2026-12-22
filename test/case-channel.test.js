@@ -189,3 +189,40 @@ test("Just in: record keys, and the cards a new program has that weren't seen", 
   assert.equal(fresh[0].seg.id, "notes");
   assert.deepStrictEqual(C.justIn(b, new Set([...seen, "testify:N2"])), []);
 });
+
+test("in Spanish (#1261): the channel's own words translate, the person's records stay as written", () => {
+  const cd = pigs();
+  cd.clerkCalendarEvents = [
+    { date: "2026-05-03", title: "Response due on the motion", type: "deadline" },
+    { date: "2026-05-11", time: "13:30", title: "Hearing on the motion to compel", type: "hearing" }
+  ];
+  cd.journal = [{ id: "j1", at: "2026-04-29T08:00", text: "Fence down again on the north side" }];
+  const en = C.program(cd, { now: NOW });
+  const p = C.program(cd, { now: NOW, lang: "es" });
+  assert.equal(p.lang, "es");
+  assert.deepStrictEqual(p.segments.map(s => s.id), en.segments.map(s => s.id), "same order in either language");
+  const seg = id => p.segments.find(s => s.id === id);
+  assert.equal(seg("countdown").title, "Cuenta regresiva");
+  assert.equal(seg("countdown").cards[0].heading, "Próxima fecha en el tribunal");
+  assert.deepStrictEqual(seg("countdown").cards[0].lines, ["Hearing on the motion to compel", "2026-05-11 a las 13:30"], "the date's own title stays");
+  assert.match(seg("countdown").cards[0].say, /Faltan 10 días/);
+  const fc = seg("coming").cards[0];
+  assert.equal(fc.heading, "La semana que viene");
+  assert.equal(fc.forecast[0].label, "Hoy");
+  assert.match(fc.forecast[2].label, /^dom/);
+  assert.equal(seg("journal").cards[0].lines[0], "Fence down again on the north side");
+  assert.ok(seg("numbers").cards[0].big.some(b => b.label === "Pruebas"));
+  assert.ok(seg("claims").cards.every(c => /^Demanda \d+: /.test(c.heading)));
+  assert.match(seg("story").lead, /^La historia hasta ahora: los hechos, en orden\.$|^Un día como hoy/);
+  assert.match(p.ticker[0], /^Siguiente: Response due on the motion, en 2 días/);
+  assert.ok(p.ticker.some(t => /hechos en la cronología/.test(t)));
+  assert.ok(p.ticker.some(t => /^Esta semana: 1 entradas del diario$/.test(t)), p.ticker.join(" | "));
+  assert.equal(p.ui["Pause"], "Pausa");
+  const list = C.playlist(p);
+  assert.match(list[0].say, /^En el canal: Cuenta regresiva/);
+  // English stays English, and no ui table
+  assert.equal(en.ui, undefined);
+  assert.equal(C.program(cd, { now: NOW, lang: "zz" }).lang, "en");
+  // private room still hides names in Spanish
+  assert.doesNotMatch(JSON.stringify(C.program(cd, { now: NOW, lang: "es", privacy: true })), /Porcino|Wolfe/);
+});

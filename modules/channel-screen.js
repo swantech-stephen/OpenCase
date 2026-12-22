@@ -45,11 +45,14 @@
   let drift = 0;
   setInterval(() => { drift = (drift + 1) % 8; const a = (drift * Math.PI) / 4; document.body.style.setProperty("--ch-dx", `${Math.round(Math.cos(a) * 4)}px`); document.body.style.setProperty("--ch-dy", `${Math.round(Math.sin(a) * 3)}px`); }, 90000);
 
+  /** The screen's own words in the program's language (#1261); the person's records stay as written */
+  const t = w => (prog && prog.ui && prog.ui[w]) || w;
   function speak(text) {
     if (!voice || !window.speechSynthesis || !text) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1;
+    if (prog && prog.lang === "es") u.lang = "es-ES";
     speechSynthesis.speak(u);
   }
 
@@ -62,8 +65,8 @@
     const p = CaseChannel.countdownParts(box.dataset.to, new Date());
     if (!p) return;
     const parts = box.dataset.timed === "1" || p.days < 2 ? [["days", p.days], ["hours", p.hours], ["minutes", p.minutes], ["seconds", p.seconds]] : [["days", p.days], ["hours", p.hours]];
-    box.innerHTML = p.past ? `<p class="ch-count-past">${box.dataset.timed === "1" || p.days >= 1 ? "Passed" : "Today"}</p>`
-      : parts.map(([label, n]) => `<div><b>${String(n).padStart(label === "days" ? 1 : 2, "0")}</b><span>${label}</span></div>`).join("");
+    box.innerHTML = p.past ? `<p class="ch-count-past">${box.dataset.timed === "1" || p.days >= 1 ? t("Passed") : t("Today")}</p>`
+      : parts.map(([label, n]) => `<div><b>${String(n).padStart(label === "days" ? 1 : 2, "0")}</b><span>${t(n === 1 ? label.replace(/s$/, "") : label)}</span></div>`).join("");
   }
   /** Big numbers count up from zero; "$1,234.50" keeps its dollar sign and cents */
   function countUp(root) {
@@ -99,21 +102,21 @@
     clearInterval(tickTimer);
     if (item.guide) {
       const rows = CaseChannel.guide(prog);
-      stage.innerHTML = `<section class="ch-guide"><p class="ch-kicker">On the channel</p><h1>${esc(prog.title || "This case")}</h1>
+      stage.innerHTML = `<section class="ch-guide${rows.length > 6 ? " is-long" : ""}"><p class="ch-kicker">${t("On the channel")}</p><h1>${esc(prog.title || "This case")}</h1>
         <ol>${rows.map((r, i) => `<li data-seg="${esc(r.id)}"${i === 0 ? ' class="is-next"' : ""}><time>${esc(timeAt(r.starts))}</time><span>${esc(r.title)}</span><em>${Math.max(1, Math.round(r.seconds / 60))} min</em></li>`).join("")}</ol></section>`;
     } else if (!item.card) {
-      stage.innerHTML = `<section class="ch-title-card" data-seg="${esc(item.seg.id)}"><p class="ch-kicker">Now</p><h1>${esc(item.seg.title)}</h1><p class="ch-lead">${esc(item.seg.lead)}</p></section>`;
+      stage.innerHTML = `<section class="ch-title-card" data-seg="${esc(item.seg.id)}"><p class="ch-kicker">${t("Now")}</p><h1>${esc(item.seg.title)}</h1><p class="ch-lead">${esc(item.seg.lead)}</p></section>`;
     } else {
       const c = item.card;
       const media = c.image ? `<img class="ch-img" alt="${esc(c.heading)}" src="${esc(c.image)}">` : c.text ? `<pre class="ch-page">${esc(c.text)}</pre>` : "";
       const media2 = c.countdown ? `<div class="ch-count" data-to="${esc(c.countdown.to)}" data-timed="${c.countdown.timed ? 1 : 0}" aria-hidden="true"></div>` : "";
       const track = item.seg.track && Number.isInteger(c.trackAt) ? `<ol class="ch-track" aria-hidden="true">${item.seg.track.map((t, k) => `<li class="${k < c.trackAt ? "is-past" : k === c.trackAt ? "is-at" : ""}"><span>${esc(t.label)}</span></li>`).join("")}</ol>` : "";
-      const fc = c.forecast ? `<ol class="ch-forecast">${c.forecast.map(f => `<li class="${f.count ? "has-dates" : ""}${f.label === "Today" ? " is-today" : ""}"><b>${esc(f.label)}</b><span class="ch-fc-day">${esc(f.day.slice(5).replace("-", "/"))}</span><strong>${f.count || "–"}</strong>${f.titles.map(t => `<small>${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : "";
+      const fc = c.forecast ? `<ol class="ch-forecast">${c.forecast.map(f => `<li class="${f.count ? "has-dates" : ""}${f.day === c.forecast[0].day ? " is-today" : ""}"><b>${esc(f.label)}</b><span class="ch-fc-day">${esc(f.day.slice(5).replace("-", "/"))}</span><strong>${f.count || "–"}</strong>${f.titles.map(t => `<small>${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
-      stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">Just in</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
+      stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}
-          ${c.send ? (c.send.done ? `<p class="ch-in">In the case ✓</p>` : `<button type="button" class="ch-add" id="chAdd">Add to the case (A)</button>`) : ""}</div>
+          ${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
@@ -122,11 +125,11 @@
     const n = item.seg.cards.length;
     const last = item.card && item.cardIndex === n - 1;
     const up = nextTitle();
-    $("chLower").innerHTML = item.guide ? `<strong>On the channel</strong> <span>${list.length - 1} cards, about ${Math.max(1, Math.round(list.reduce((t, x) => t + x.seconds, 0) / 60))} minutes a loop</span>`
-      : item.justIn ? `<strong>Just in</strong> <span>${esc(item.seg.title)}</span>${item.card.source ? ` <span class="ch-src">Source: ${esc(item.card.source)}</span>` : ""}`
-      : `<strong>${esc(item.seg.title)}</strong>${item.card ? ` <span>${item.cardIndex + 1} of ${n}</span>` : ""}${item.card && item.card.source ? ` <span class="ch-src">Source: ${esc(item.card.source)}</span>` : ""}${last && up ? ` <span class="ch-upnext">Up next: ${esc(up)}</span>` : ""}`;
-    $("chNext").title = up ? `Up next: ${up}` : "";
-    $("chUp").textContent = up ? `Next: ${up}` : "";
+    $("chLower").innerHTML = item.guide ? `<strong>${t("On the channel")}</strong> <span>${prog.lang === "es" ? `${list.length - 1} tarjetas, unos ${Math.max(1, Math.round(list.reduce((s, x) => s + x.seconds, 0) / 60))} minutos por vuelta` : `${list.length - 1} cards, about ${Math.max(1, Math.round(list.reduce((s, x) => s + x.seconds, 0) / 60))} minutes a loop`}</span>`
+      : item.justIn ? `<strong>${t("Just in")}</strong> <span>${esc(item.seg.title)}</span>${item.card.source ? ` <span class="ch-src">${t("Source")}: ${esc(item.card.source)}</span>` : ""}`
+      : `<strong>${esc(item.seg.title)}</strong>${item.card ? ` <span>${item.cardIndex + 1} ${prog.lang === "es" ? "de" : "of"} ${n}</span>` : ""}${item.card && item.card.source ? ` <span class="ch-src">${t("Source")}: ${esc(item.card.source)}</span>` : ""}${last && up ? ` <span class="ch-upnext">${t("Up next")}: ${esc(up)}</span>` : ""}`;
+    $("chNext").title = up ? `${t("Up next")}: ${up}` : "";
+    $("chUp").textContent = up ? `${t("Next")}: ${up}` : "";
     const add = $("chAdd");
     if (add) add.onclick = () => addCard();
     speak(item.say);
@@ -161,8 +164,10 @@
     seen = new Set([...(seen || []), ...p.segments.flatMap(s => s.cards.map(c => c.key)).filter(Boolean)]);
     prog = p; list = CaseChannel.playlist(p);
     $("chCase").textContent = p.title || "This case";
+    document.documentElement.lang = p.lang || "en";
+    relabel();
     setTicker(p.ticker || []);
-    if (!list.length) { $("chStage").innerHTML = `<div class="ch-wait"><h1>Nothing to play yet</h1><p>Add facts, exhibits or dates to the case and the channel fills in.</p></div>`; return; }
+    if (!list.length) { $("chStage").innerHTML = `<div class="ch-wait"><h1>${t("Nothing to play yet")}</h1><p>${t("Add facts, exhibits or dates to the case and the channel fills itself.")}</p></div>`; return; }
     // a new program while playing: stay on the same card if it's still there, else the start of its segment
     let same = keepSeg ? list.findIndex(x => x.seg.id === keepSeg && x.cardIndex === keepCard) : -1;
     if (same < 0 && keepSeg) same = list.findIndex(x => x.seg.id === keepSeg && !x.card);
@@ -196,17 +201,17 @@
     const item = list[at];
     if (!item || !item.card || !item.card.send || item.card.send.done) return;
     const key = `${item.seg.id}:${item.cardIndex}`;
-    if ($("chAdd")) { $("chAdd").disabled = true; $("chAdd").textContent = "Adding…"; }
+    if ($("chAdd")) { $("chAdd").disabled = true; $("chAdd").textContent = t("Adding…"); }
     setPaused(true);
     bus.postMessage({ type: "add", key, send: item.card.send });
   }
   bus.onmessage = e => {
     const m = e.data || {};
     if (m.type === "added") {
-      toast(m.error || m.message || "Added.", !!m.error);
+      toast(m.error || m.message || t("Added."), !!m.error);
       const item = list[at];
-      if (!m.error && item && item.card && item.card.send) { item.card.send.done = true; const b = $("chAdd"); if (b) b.outerHTML = `<p class="ch-in">In the case ✓</p>`; }
-      else if ($("chAdd")) { $("chAdd").disabled = false; $("chAdd").textContent = "Add to the case (A)"; }
+      if (!m.error && item && item.card && item.card.send) { item.card.send.done = true; const b = $("chAdd"); if (b) b.outerHTML = `<p class="ch-in">${t("In the case")} ✓</p>`; }
+      else if ($("chAdd")) { $("chAdd").disabled = false; $("chAdd").textContent = t("Add to the case (A)"); }
       setPaused(false);
       return;
     }
@@ -233,22 +238,30 @@
   }
   window.channelTv = () => tvToken;
 
+  /** The buttons in the program's language */
+  function relabel() {
+    $("chPlay").textContent = paused ? t("Play") : t("Pause");
+    $("chSound").textContent = sound ? t("Sound on") : t("Sound off");
+    $("chNight").textContent = night ? t("Dim at night") : t("Bright all night");
+    $("chVoice").textContent = voice ? t("Voice on") : t("Voice off");
+    $("chFull").textContent = t("Full screen (F)");
+  }
   function setPaused(v) {
     if (v && !paused) { left = Math.max(0, left - (performance.now() - started)); clearTimeout(timer); if (window.speechSynthesis) speechSynthesis.pause(); }
     paused = v;
     if (!v) { if (window.speechSynthesis) speechSynthesis.resume(); run(); }
-    $("chPlay").textContent = paused ? "Play" : "Pause";
+    $("chPlay").textContent = paused ? t("Play") : t("Pause");
     $("chPlay").setAttribute("aria-label", paused ? "Play (space)" : "Pause (space)");
     document.body.classList.toggle("is-paused", paused);
   }
-  function setSound(v) {
+  function setSound(v, quiet) {
     sound = v; localStorage.setItem("channel-sound", v ? "on" : "off");
-    $("chSound").textContent = v ? "Sound on" : "Sound off"; $("chSound").setAttribute("aria-pressed", String(v));
-    if (v) chime("segment");
+    $("chSound").textContent = v ? t("Sound on") : t("Sound off"); $("chSound").setAttribute("aria-pressed", String(v));
+    if (v && !quiet) chime("segment");
   }
   function setNight(v) {
     night = v; localStorage.setItem("channel-night", v ? "on" : "off");
-    $("chNight").textContent = v ? "Dim at night" : "Bright all night"; $("chNight").setAttribute("aria-pressed", String(v));
+    $("chNight").textContent = v ? t("Dim at night") : t("Bright all night"); $("chNight").setAttribute("aria-pressed", String(v));
     nightCheck();
   }
   // a browser holds sound back until the first press on the page; it plays from then on
@@ -259,7 +272,7 @@
   setNight(night);
   function setVoice(v) {
     voice = v; localStorage.setItem("channel-voice", v ? "on" : "off");
-    $("chVoice").textContent = v ? "Voice on" : "Voice off"; $("chVoice").setAttribute("aria-pressed", String(v));
+    $("chVoice").textContent = v ? t("Voice on") : t("Voice off"); $("chVoice").setAttribute("aria-pressed", String(v));
     if (!v && window.speechSynthesis) speechSynthesis.cancel();
   }
   setVoice(voice);

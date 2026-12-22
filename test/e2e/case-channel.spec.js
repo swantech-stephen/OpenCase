@@ -184,3 +184,28 @@ test("Case channel: sound chimes between segments when turned on; dims at night 
   await expect(win.locator("body")).not.toHaveClass(/is-night/);
   await win.close();
 });
+
+test("Case channel in Spanish (#1261): the channel's words follow the app's language, the records don't change", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.removeItem("case-channel-prefs"); localStorage.setItem("opencase-language", "es");
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data));
+    caseData.journal = [{ id: "j1", at: new Date().toISOString().slice(0, 16), text: "Fence down again on the north side" }];
+    normalizeCaseData(); saveCaseState(); renderAll();
+  });
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.locator("[data-cc=open], button").filter({ hasText: /channel window|ventana del canal/i }).first().click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator(".ch-guide .ch-kicker")).toHaveText("En el canal");
+  await expect(win.locator("#chTicker")).toContainText("hechos en la cronología");
+  await expect(win.locator("#chPlay")).toHaveText("Pausa");
+  expect(await win.evaluate(() => document.documentElement.lang)).toBe("es");
+  if (process.env.CC_SHOTES) await win.waitForTimeout(900), await win.screenshot({ path: process.env.CC_SHOTES });
+  // the journal entry plays as written
+  await expect.poll(async () => { await win.keyboard.press("ArrowRight"); return win.evaluate(() => channelState().seg); }, { timeout: 20000 }).toBe("journal");
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card p").first()).toHaveText("Fence down again on the north side");
+  await expect(win.locator("#chLower")).toContainText("Diario");
+  await page.evaluate(() => localStorage.removeItem("opencase-language"));
+});

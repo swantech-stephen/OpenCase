@@ -16,7 +16,7 @@ window.caseChannelPrefs = function caseChannelPrefs() {
 
 window.caseChannelProgram = async function caseChannelProgram({ now = new Date() } = {}) {
   const p = caseChannelPrefs();
-  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: p.privacy, cardSeconds: p.cardSeconds });
+  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: p.privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en" });
   if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
     const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
     await Promise.all(prog.segments.map(async seg => {

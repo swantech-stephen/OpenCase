@@ -122,3 +122,10 @@ body.channel-screen.is-justin { --ch-accent: #ff6b70; }
 body.channel-screen.is-night { filter: brightness(0.55); }
 body.channel-screen.is-night .ch-crawl { animation-duration: 140s !important; }
 @media (prefers-reduced-motion: reduce) { .channel-screen .ch-stage, .channel-screen .ch-bar { transform: none; transition: none; } }
+
+/* A long lineup fits the screen: two columns past six segments, a smaller title */
+.channel-screen .ch-guide.is-long h1 { font-size: clamp(1.6rem, 3.2vw, 2.8rem); margin-bottom: 0.4em; }
+.channel-screen .ch-guide.is-long ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.channel-screen .ch-guide.is-long li { font-size: clamp(1rem, 1.5vw, 1.4rem); padding: 10px 14px; grid-template-columns: 5.5em minmax(0, 1fr) auto; }
+.channel-screen .ch-guide.is-long li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .channel-screen .ch-guide.is-long ol { grid-template-columns: minmax(0, 1fr); } }
