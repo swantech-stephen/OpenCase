@@ -1064,6 +1064,8 @@
     "Present": "Presentar",
     "Exhibits on a second screen, with zoom and highlights": "Pruebas en una segunda pantalla, con zoom y resaltado",
     "Records channel": "Canal de registros",
+    "Channel board": "Tablero del canal",
+    "Posts, prices and hours for a public screen: a counter, a waiting room": "Avisos, precios y horarios para una pantalla pública: un mostrador, una sala de espera",
     "Your records playing on a spare screen: dates coming, papers, numbers": "Sus registros en una pantalla aparte: fechas próximas, papeles, cifras",
     "Case channel": "Canal del caso",
     "A TV-style channel of this case's own records for a spare screen": "Un canal tipo TV con los propios registros de este caso para una pantalla aparte",
