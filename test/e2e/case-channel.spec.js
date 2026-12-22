@@ -450,3 +450,30 @@ test("Case channel: Proof check shows each claim's elements and what proves them
   await expect(page.locator("#caseBoard")).toBeVisible();
   await win.close();
 });
+
+test("Case channel: Know your case asks a question, then shows its answer (#1280)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.removeItem("case-channel-prefs");
+    caseData = { ...createEmptyCase(), timeline: [{ date: "2026-03-02", event: "The buyer kept the deposit after the deal fell through" }] };
+    normalizeCaseData(); saveCaseState(); renderAll();
+  });
+  expect(await page.evaluate(() => caseChannelPrefs().include.includes("quiz"))).toBe(false);
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator("[data-seg=quiz]")).not.toBeChecked();
+  await dlg.locator("[data-seg]").evaluateAll(els => els.forEach(e => { e.checked = e.dataset.seg === "quiz"; }));
+  await dlg.locator("[data-seg=quiz]").dispatchEvent("change");
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator(".ch-title-card h1, .ch-card h2").first()).toBeVisible();
+  for (let i = 0; i < 6 && !(await win.evaluate(() => channelState().seg === "quiz" && channelState().card === 0)); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("When did this happen?");
+  await expect(win.locator(".ch-card")).toContainText("The buyer kept the deposit");
+  await expect(win.locator(".ch-answer")).toBeHidden();
+  await expect(win.locator(".ch-think")).toBeVisible();
+  await expect(win.locator(".ch-answer")).toBeVisible({ timeout: 12000 });
+  await expect(win.locator(".ch-answer")).toHaveText("Answer 2026-03-02");
+  if (process.env.QUIZ_SHOT) await win.waitForTimeout(600), await win.screenshot({ path: process.env.QUIZ_SHOT });
+  await win.close();
+});
