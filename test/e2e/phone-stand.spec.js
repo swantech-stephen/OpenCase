@@ -20,6 +20,7 @@ test("Stand board: the phone posts, marks sold out and sets a price; the board t
   await phone.goto(url);
   await expect(phone.locator("#sbPrices li")).toHaveCount(1);
   await expect(phone.locator("#sbPrices li")).toContainText("$5.00 / dozen");
+  await expect(phone.locator(".cp-owner-only", { hasText: "Posts and prices go on your channel board" })).toBeVisible();
 
   // a post with a photo
   await phone.locator("#sbPost").click();

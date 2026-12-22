@@ -15,7 +15,7 @@ window.fetchCompanionInbox = async function fetchCompanionInbox() {
   window.companionInboxLast = box;
   updateCompanionBadge(box.items.length);
   // the Stand board app changes only the channel board, so what it sent is taken at once (#1314)
-  if (window.takeStandItems && box.items.some(i => i.app === "stand")) takeStandItems(box).catch(() => {});
+  if (window.takeStandItems && box.items.some(i => i.app === "stand" && i.kind !== "sale")) takeStandItems(box).catch(() => {});
   return box;
 };
 
@@ -68,6 +68,14 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
   let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null, farmOut = null, inventoryOut = null;
+  // A sale tapped at the stand (#1320) goes in the sales log
+  if (item.kind === "sale") {
+    const r = Sales.add(caseData, Sales.fromPhone(item));
+    if (r.error) return { error: r.error };
+    await dismissCompanionItems([item.id]);
+    saveCaseState();
+    return { added: 1, names: [`a sale: ${r.entry.qty} × ${r.entry.item}, ${Sales.money(Math.round(r.entry.qty * r.entry.cents))}`] };
+  }
   if (item.app === "stand") { const t = await takeStandItems({ items: [item], files: box.files }); return t.taken ? { added: 1, names: t.done } : { error: "That couldn't go on the channel board." }; }
   // A phone sweep is looked through with the AI (Phone apps → Look through it), never added as it is
   if (item.kind === "sweep") return { error: "Look through a phone sweep with the AI: Phone apps → Look through it with the AI." };

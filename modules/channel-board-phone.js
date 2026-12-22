@@ -30,7 +30,7 @@ window.applyStandItem = async function applyStandItem(item, fileRows = []) {
 window.takeStandItems = async function takeStandItems(box) {
   const out = { taken: 0, done: [] };
   if (window.IS_DEMO || window.standTaking || !box || !Array.isArray(box.items)) return out;
-  const mine = box.items.filter(i => i && i.app === "stand").sort((a, b) => a.id - b.id);
+  const mine = box.items.filter(i => i && i.app === "stand" && i.kind !== "sale").sort((a, b) => a.id - b.id);
   if (!mine.length) return out;
   window.standTaking = true;
   try {

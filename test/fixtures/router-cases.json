@@ -499,5 +499,7 @@
   {"text": "how many hours did I work each week in march, any weeks over 40?", "tools": ["work_hours"]},
   {"text": "what did the adjuster promise on the phone and did they do it by the date?", "tools": ["call_notes"]},
   {"text": "put eggs at 5 dollars a dozen on the price list for the stand screen", "tools": ["channel_board"]},
-  {"text": "post on the waiting room tv that we're closed friday", "tools": ["channel_board"]}
+  {"text": "post on the waiting room tv that we're closed friday", "tools": ["channel_board"]},
+  {"text": "how much did we sell at the stand today", "tools": ["sales_log"]},
+  {"text": "record a sale of two dozen eggs paid in cash", "tools": ["sales_log"]}
 ]

@@ -32,6 +32,7 @@
     { id: "contracts", label: "Contracts", group: "Money and work", open: "openContracts", count: c => arr(c.contracts).length, flags: (c, t) => warn(mod("contracts", "Contracts"), c, t) },
     { id: "payroll", label: "Hours and pay records", group: "Business", open: "openPayrollRecords", count: c => arr(obj(c.payrollRecords).workers).length, flags: (c, t) => warn(mod("payroll-records", "PayrollRecords"), c, t) },
     { id: "business", label: "Business records", group: "Business", open: "openBusinessRecords", count: c => arr(obj(c.businessRecords).entities).length, flags: (c, t) => warn(mod("business-records", "BusinessRecords"), c, t) },
+    { id: "counter-sales", label: "Sales log", group: "Business", open: "openSalesLog", count: c => arr(obj(c.sales).entries).length, flags: () => [] },
     { id: "farm", label: "Fields and animals", group: "Farm", farm: true, open: "openFarmLogs", count: c => arr(obj(c.farm).fields).length + arr(obj(c.farm).animals).length, flags: () => [] },
     { id: "crop", label: "Crop and livestock insurance", group: "Farm", farm: true, open: "openCropInsurance", count: c => arr(obj(c.cropInsurance).losses).length, flags: (c, t) => warn(mod("crop-insurance", "CropInsurance"), c, t) },
     { id: "programs", label: "Farm programs", group: "Farm", farm: true, open: "openFarmPrograms", count: c => arr(obj(c.farmPrograms).programs).length, flags: (c, t) => warn(mod("farm-programs", "FarmPrograms"), c, t) },
