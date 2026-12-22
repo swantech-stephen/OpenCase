@@ -12,7 +12,10 @@ window.fetchCompanionInbox = async function fetchCompanionInbox() {
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
   const box = await res.json();
   companionInboxCache = { ...box, at: Date.now() };
+  window.companionInboxLast = box;
   updateCompanionBadge(box.items.length);
+  // the Stand board app changes only the channel board, so what it sent is taken at once (#1314)
+  if (window.takeStandItems && box.items.some(i => i.app === "stand" && i.kind !== "sale")) takeStandItems(box).catch(() => {});
   return box;
 };
 
@@ -22,6 +25,7 @@ window.updateCompanionBadge = function updateCompanionBadge(n) {
   if (!badge) return;
   badge.textContent = String(n || 0);
   badge.hidden = !n;
+  if (window.renderWaitingBadge) renderWaitingBadge();
 };
 
 const ciFile = async (f) => new File([await (await fetch(`/api/companion/inbox/files/${f.id}`)).blob()], f.name, { type: f.type });
@@ -64,6 +68,84 @@ window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null
   const appName = app ? app.name : item.app;
   const before = new Set(CaseDocs.exhibits(caseData));
   let journalOut = null, serviceOut = null, statementOut = null, noteOut = null, paymentOut = null, tripOut = null, diaryOut = null, exchangeOut = null, roomOut = null, punchOut = null, callOut = null, repairOut = null, farmOut = null, inventoryOut = null;
+  // A sale tapped at the stand (#1320) goes in the sales log
+  if (item.kind === "sale") {
+    const r = Sales.add(caseData, Sales.fromPhone(item));
+    if (r.error) return { error: r.error };
+    await dismissCompanionItems([item.id]);
+    saveCaseState();
+    return { added: 1, names: [`a sale: ${r.entry.qty} × ${r.entry.item}, ${Sales.money(Math.round(r.entry.qty * r.entry.cents))}`] };
+  }
+  if (item.app === "stand") { const t = await takeStandItems({ items: [item], files: box.files }); return t.taken ? { added: 1, names: t.done } : { error: "That couldn't go on the channel board." }; }
+  // A phone sweep is looked through with the AI (Phone apps → Look through it), never added as it is
+  if (item.kind === "sweep") return { error: "Look through a phone sweep with the AI: Phone apps → Look through it with the AI." };
+  // Care visits (#1236): the visit goes to the record of care; its photos become evidence, the payment goes to
+  // Payments, the miles to the vehicle log (when there's one vehicle) and the next appointment to the calendar
+  if (item.kind === "visit") {
+    const m = item.meta || {};
+    const check = CareVisits.clean({ on: m.on || String(item.at || item.receivedAt || "").slice(0, 10), provider: m.provider, nextOn: m.nextOn });
+    if (check.error) return { error: check.error };
+    const files = [];
+    for (const f of fileRows) files.push(await ciFile(f));
+    if (files.length) await handleFiles(files, "exhibits");
+    const shots = CaseDocs.exhibits(caseData).filter(x => !before.has(x));
+    shots.forEach(ex => {
+      ex.userDescription = [ex.userDescription, `Photo from a care visit: ${CompanionApps.visitLine(item)}.`, item.text].filter(Boolean).join("\n");
+      ex.companionSource = { app: item.app, appName, at: item.receivedAt, savedAt: item.at, files: fileRows.map(f => ({ name: f.name, sha256: f.sha256 })) };
+    });
+    const out = CareVisits.add(caseData, { on: check.fields.on, provider: m.provider, kind: m.careKind, what: m.what, nextOn: m.nextOn, nextTime: m.nextTime, nextWhat: m.nextWhat,
+      paid: m.paid, miles: m.miles, note: item.text, photos: shots.map(journalExhibitUid) }, { source: "phone", now: item.at || item.receivedAt || new Date() });
+    if (out.error && !shots.length) return { error: out.error };
+    const visit = out.visit, names = [CompanionApps.visitLine(item)], also = [];
+    if (visit && !out.error) {
+      if (visit.paid) {
+        const [line] = Payments.add(caseData, [{ date: visit.on, description: `${visit.provider}: ${CareVisits.KINDS[visit.kind].toLowerCase()} visit`, amount: visit.paid, kind: "receipt", cite: shots[0] ? `${shots[0].id}, Pg 1` : "", source: "phone" }]);
+        if (line) { line.category = Expenses.guess(line, MatterType.of(caseData)) || line.category; also.push("payment"); }
+      }
+      if (visit.miles) {
+        const cars = VehicleLog.vehicles(caseData);
+        if (cars.length === 1) {
+          const t = VehicleLog.addTrip(caseData, { vehicleId: cars[0].id, on: visit.on, miles: visit.miles, to: visit.provider, purpose: `Medical care: ${visit.provider} (${visit.id}), there and back` });
+          if (!t.error) also.push("trip");
+        }
+      }
+      const ev = CareVisits.calendarEvent(visit);
+      if (ev && ExplainText.addToCalendar(caseData, ev)) also.push("appointment");
+    }
+    await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
+    companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
+    updateCompanionBadge(companionInboxCache.items.length);
+    saveCaseState();
+    renderAll?.();
+    return { added: (visit && !out.error ? 1 : 0) + shots.length, names, visit: out.error ? null : visit, also, ...(out.error ? { note: out.error } : {}) };
+  }
+  // A Check answer (#1229): the field is marked checked (or fixed) as the phone said, if it hasn't changed since
+  if (item.kind === "checked") {
+    const m = item.meta || {}, now = (ToCheck.all(caseData) || []).find(x => x.id === m.fieldId);
+    if (!now) return { error: "That field is no longer in the case." };
+    if (now.shown !== m.shown) return { error: `${now.label} has changed since it went to the phone (it's ${now.shown} now). Check it again in To check.` };
+    const r = m.how === "fixed" ? ToCheck.fix(caseData, m.fieldId, m.value, { by: "phone" }) : ToCheck.right(caseData, m.fieldId, { by: "phone" });
+    if (r.error) return { error: r.error };
+    await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
+    companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
+    updateCompanionBadge(companionInboxCache.items.length);
+    saveCaseState();
+    renderAll?.();
+    return { added: 1, names: [CompanionApps.checkLine(item)], checked: r };
+  }
+  // An answer from the Answers app (#1234): saved as the answer to that question, if it's still waiting
+  if (item.kind === "answer") {
+    const m = item.meta || {}, q = UserQuestions.get(caseData, m.questionId);
+    if (!q) return { error: "That question is no longer in the case." };
+    if (q.status !== "open") return { error: `That question was already ${q.status === "answered" ? "answered" : "skipped"} on the computer. Dismiss this one, or reopen the question first.` };
+    const r = answerUserQuestion(q.id, item.text, { resume: false, via: "phone" });
+    if (r.error) return { error: r.error };
+    await fetch("/api/companion/inbox/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [item.id] }) });
+    companionInboxCache = { items: box.items.filter(i => i.id !== item.id), files: box.files, at: companionInboxCache.at };
+    updateCompanionBadge(companionInboxCache.items.length);
+    renderAll?.();
+    return { added: 1, names: [CompanionApps.answerLine(item)], answered: r.question };
+  }
   if (item.kind === "scan") {
     if (!fileRows.length) return { error: "The scan's pages never arrived. Send it again from the phone." };
     const pages = [];

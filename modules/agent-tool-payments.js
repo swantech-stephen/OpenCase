@@ -19,15 +19,18 @@
 
   AgentTools.register({
     name: "find_payments",
-    description: "Reads every exhibit's text for bank and card statement lines (transactions), invoice totals and receipts and adds them to the payment trail (Case -> Payments). Lines already there are skipped, and so are lines with the same date and amount from another page (possible duplicates). use_ai reads statement pages with the AI model, for scanned or messy statements.",
+    description: "Reads every exhibit's text for bank and card statement lines (transactions), invoice totals and receipts and adds them to the payment trail (Case -> Payments). Lines already there are skipped, and so are lines with the same date and amount from another page (possible duplicates). use_ai reads statement pages with the AI model, for scanned or messy statements; left out, the Reader bench's kept choice decides.",
     parameters: { type: "object", properties: { use_ai: { type: "boolean", description: "Read statement pages with the AI model instead of the text reader" } } },
     edits: true,
     guide: "find_payments fills the payment trail from the exhibits' text; then list_payments.",
     run: async (args, ctx) => {
       const claim = ctx.claimEdit();
       if (claim) return ctx.fail(claim);
-      const { added, maybe } = await findPaymentsInExhibits({ useModel: !!args.use_ai, outside: ctx.inPool });
-      return { result: { added: added.length, skippedPossibleDuplicates: maybe, note: maybe ? "Lines with the same date and amount as one already in the trail were skipped; the person can add them from Payments → Find in exhibits." : undefined }, step: { text: `Found ${added.length} payment line${added.length === 1 ? "" : "s"} in the exhibits` } };
+      const { added, maybe, checks = [] } = await findPaymentsInExhibits({ ...(args.use_ai == null ? {} : { useModel: !!args.use_ai }), outside: ctx.inPool });
+      const off = checks.filter(c => !c.ok);
+      return { result: { added: added.length, skippedPossibleDuplicates: maybe, note: maybe ? "Lines with the same date and amount as one already in the trail were skipped; the person can add them from Payments → Find in exhibits." : undefined,
+        balances: checks.length ? checks.map(c => c.text) : undefined,
+        checkThese: off.length ? `${off.length} statement${off.length === 1 ? "" : "s"} didn't add up to the closing balance; tell the person which, so they check those pages (a row is missing or misread).` : undefined }, step: { text: `Found ${added.length} payment line${added.length === 1 ? "" : "s"} in the exhibits` } };
     }
   });
 

@@ -96,6 +96,8 @@ window.openAiSettings = async function openAiSettings() {
         <summary>Second reading</summary>
         <p class="panel-hint">Small models misread documents. With this on, what Find response, Read the answer and Check against filings read is read again, with a fresh prompt, before it's suggested: when both readings agree it shows "Confirmed by 2 models"; when they don't, you see both, with their pages, and pick one. Each suggestion costs one more AI request.</p>
         <label class="ai-auto-run"><input id="aiSecondOn" type="checkbox"> <span>Check what was read with a second reading</span></label>
+        <label class="ai-auto-run"><input id="aiAskAgainOn" type="checkbox"> <span>Ask again when the readers disagree</span></label>
+        <p class="panel-hint">When a bill, pay stub or form's text and the AI model read a field differently, the model is asked once more about that field alone. The answer is kept only if the page says it next to the field's name; it still goes to To check.</p>
         <label class="field">
           <span class="field-label">Model that checks (LM Studio; blank uses the same model)</span>
           <input id="aiCheckModel" class="field-input" type="text" list="aiCheckList" autocomplete="off" spellcheck="false" placeholder="a different model, loaded on any of your LM Studio computers">
@@ -134,6 +136,10 @@ window.openAiSettings = async function openAiSettings() {
         <summary>Tested models</summary>
         <div id="aiBenchBody" class="ai-bench-body"><p class="panel-hint">Loading…</p></div>
       </details>
+      <details id="aiReaderBench" class="ai-bench">
+        <summary>Reader bench</summary>
+        <div id="aiReaderBenchBody" class="ai-bench-body"></div>
+      </details>
       <div id="aiJsonStats" class="ai-json-stats" role="status">${aiJsonStatsHtml()}</div>
       <div class="app-dialog-actions" style="justify-content: flex-start; align-items: center;">
         <button type="button" id="aiTest" class="btn">Test connection</button>
@@ -154,6 +160,7 @@ window.openAiSettings = async function openAiSettings() {
   const embedEl = $("aiEmbedModel");
   embedEl.value = (draft.config.lmstudio && draft.config.lmstudio.embedModel) || "";
   $("aiSecondOn").checked = !!(draft.config.lmstudio && draft.config.lmstudio.secondCheck === "on");
+  $("aiAskAgainOn").checked = !(draft.config.lmstudio && draft.config.lmstudio.askAgain === "off");
   $("aiLearnOn").checked = learnFromChoicesOn();
   $("aiLearnBody").addEventListener("click", e => {
     if (!e.target.closest("#aiLearnForget")) return;
@@ -210,6 +217,7 @@ window.openAiSettings = async function openAiSettings() {
   const stopMeaningListen = onMeaningProgress(() => { if (dialog.isConnected) showMeaningStatus(); });
   dialog.addEventListener("close", stopMeaningListen);
 
+  $("aiReaderBench").addEventListener("toggle", () => { if ($("aiReaderBench").open && !$("aiReaderBenchBody").childElementCount) renderReaderBench($("aiReaderBenchBody")); });
   renderAiBenchSuggestions($("aiBenchBody"), ({ provider, model }) => {
     if (providerEl.querySelector(`option[value="${provider}"]`)) { providerEl.value = provider; providerEl.dispatchEvent(new Event("change")); }
     modelEl.value = model;
@@ -436,7 +444,7 @@ window.openAiSettings = async function openAiSettings() {
       done = true;
       if (value === "save") {
         readFields();
-        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim(), secondCheck: $("aiSecondOn").checked ? "on" : "off", checkModel: $("aiCheckModel").value.trim(),
+        draft.config.lmstudio = { ...(draft.config.lmstudio || {}), embedModel: embedEl.value.trim(), secondCheck: $("aiSecondOn").checked ? "on" : "off", askAgain: $("aiAskAgainOn").checked ? "on" : "off", checkModel: $("aiCheckModel").value.trim(),
           jobModels: JobModels.clean(Object.fromEntries(JobModels.JOBS.map(j => [j.id, $(`aiJob-${j.id}`).value]))) };
         setAiAutoRun($("aiAutoRun").checked);
         setLearnFromChoices($("aiLearnOn").checked);

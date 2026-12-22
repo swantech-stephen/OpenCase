@@ -8,6 +8,7 @@
     "screenshots": "node \"dev tools/readme-screenshots.js\"",
     "test:e2e": "playwright test -c test/e2e",
     "eval": "node \"dev tools/ai-eval.js\"",
+    "bench:readers": "node \"dev tools/reader-bench.js\"",
     "stress": "playwright test -c test/stress",
     "rules-coverage": "node \"dev tools/rules-coverage.js\""
   },

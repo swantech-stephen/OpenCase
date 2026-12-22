@@ -67,7 +67,9 @@
       if (!description || /^(beginning|ending|opening|closing) balance/i.test(description)) return;
       // Money in only when the line says so and the amount isn't shown as negative; everything else is paid out
       const deposit = /\b(deposit|credit|transfer from|refund|zelle from|payroll)\b/i.test(description) && !/\(|-/.test(raw);
-      out.push({ date, description: description.slice(0, 200), amount: Math.abs(cents), kind: deposit ? "deposit" : "payment" });
+      const row = { date, description: description.slice(0, 200), amount: Math.abs(cents), kind: deposit ? "deposit" : "payment" };
+      if (/\(|-/.test(raw) || /\sCR\s*$/.test(rest)) row.shownNegative = true;   // a card statement's payment or credit
+      out.push(row);
     });
     return out;
   }
@@ -140,6 +142,7 @@
     (lines || []).forEach(l => {
       const line = { id: newId(), date: str(l.date), description: str(l.description).slice(0, 200), amount: Math.abs(Math.round(Number(l.amount))) || 0,
         kind: KINDS[l.kind] ? l.kind : "payment", cite: str(l.cite).replace(/^#\[|\]$/g, "").trim(), source: str(l.source || "you") };
+      if (l.shownNegative) line.shownNegative = true;
       if (!line.amount || p.lines.some(x => sameLine(x, line))) return;
       p.lines.push(line); added.push(line);
     });
@@ -190,6 +193,7 @@
       const raw = str(x.date).trim();
       let date = isoDate(raw);
       if (!date && /^\d{1,2}[/.-]\d{1,2}$/.test(raw) && year) date = isoDate(`${raw}/${year}`);
+      if (!date && /^[A-Za-z]{3,9}\.?\s+\d{1,2}$/.test(raw) && year) date = isoDate(`${raw} ${year}`);   // "Jun 3"
       const cents = typeof x.amount === "number" ? Math.round(Math.abs(x.amount) * 100) : damages().parseAmount(str(x.amount).replace(/[()$-]/g, ""));
       const description = str(x.description).replace(/\s+/g, " ").trim().slice(0, 200);
       if (!date || !cents || !description || /^(beginning|ending|opening|closing) balance/i.test(description)) continue;
@@ -265,5 +269,58 @@
     return added;
   }
 
-  return { KINDS, state, isoDate, documentKind, statementLines, documentTotal, scanExhibits, parseCsv, add, review, filter, STATEMENT_SCHEMA, statementMessages, fromModel, statementPages, trail, flags, toDamages };
+  /** The opening and closing balances printed on a statement's text, in cents (negative when shown with - or ( )), or null */
+  const BAL_AMT = "(\\(?-?\\$?\\s?\\d[\\d,]*\\.\\d{2}\\)?)";
+  const OPEN_RE = new RegExp(`\\b(?:beginning|opening|previous|starting|prior)\\s+balance\\b[^\\n$\\d(-]{0,40}${BAL_AMT}`, "i");
+  const CLOSE_RE = new RegExp(`\\b(?:ending|closing|new)\\s+balance\\b[^\\n$\\d(-]{0,40}${BAL_AMT}`, "i");
+  const signed = raw => { const c = damages().parseAmount(str(raw).replace(/[()$\s-]/g, "")); return c == null ? null : (/^\s*\(|-/.test(raw) ? -c : c); };
+  function balances(text) {
+    const t = str(text), o = OPEN_RE.exec(t), c = CLOSE_RE.exec(t);
+    return { opening: o ? signed(o[1]) : null, closing: c ? signed(c[1]) : null };
+  }
+
+  /**
+   * Does a statement add up? The opening balance, plus money in, less money out, should be the closing balance on a
+   * bank statement; on a card statement purchases add to what's owed and payments take it down. When it is off by
+   * twice one row's amount, that row was probably read the wrong way round (in for out). lines: the rows read from
+   * this exhibit's pages (text reader or model). Returns null when the balances aren't printed, else
+   * { exhibit, opening, closing, moneyIn, moneyOut, rows, ok, way: "bank"|"card", diff, flip: [row] }
+   */
+  function balanceCheck(exhibit, lines) {
+    const ex = exhibit || {}, text = (ex.pages || []).map(p => str(p && (p.rawText || p.textExtract || p.extractedText))).join("\n");
+    const { opening, closing } = balances(text);
+    if (opening == null || closing == null) return null;
+    const mine = (lines || []).filter(l => str(l.cite).replace(/^#\[|\]$/g, "").startsWith(`${ex.id}, Pg`) && (l.kind === "payment" || l.kind === "deposit"));
+    const sum = f => mine.filter(f).reduce((t, l) => t + l.amount, 0);
+    const bankIn = sum(l => l.kind === "deposit"), bankOut = sum(l => l.kind === "payment");
+    // On a card statement a payment or credit is shown negative; charges are the rest
+    const cardPaid = sum(l => l.kind === "deposit" || l.shownNegative), cardCharged = sum(l => l.kind === "payment" && !l.shownNegative);
+    const bank = opening + bankIn - bankOut - closing, card = opening + cardCharged - cardPaid - closing;
+    // A card statement says so (a minimum payment, a credit limit, a "new balance" in place of an ending one); anything
+    // else is checked as a bank account, so a misread row can't be hidden by adding it up the other way
+    const way = /\b(minimum payment|credit limit|available credit)\b/i.test(text) || (/\bnew balance\b/i.test(text) && !/\b(ending|closing) balance\b/i.test(text)) ? "card" : "bank";
+    const moneyIn = way === "card" ? cardPaid : bankIn, moneyOut = way === "card" ? cardCharged : bankOut;
+    const diff = way === "card" ? card : bank;
+    const isIn = l => (way === "card" ? l.kind === "deposit" || !!l.shownNegative : l.kind === "deposit");
+    const flip = diff ? mine.filter(l => 2 * l.amount === Math.abs(diff) && ((way === "bank") === ((diff > 0) === isIn(l)))) : [];
+    return { exhibit: ex.id, opening, closing, moneyIn, moneyOut, rows: mine.length, ok: diff === 0, way, diff, flip };
+  }
+  /** balanceCheck for every exhibit that has rows in lines, counting the rows already kept in the trail as well
+   *  (a row added by hand closes the gap). caseData is optional. */
+  function balanceChecks(exhibits, lines, caseData = null) {
+    const kept = caseData && caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : [];
+    lines = [...(lines || []), ...kept.filter(k => !(lines || []).some(l => sameLine(l, k)))];
+    const cites = new Set((lines || []).map(l => str(l.cite).replace(/^#\[|\]$/g, "").split(", Pg")[0]));
+    return (exhibits || []).filter(ex => ex && cites.has(ex.id)).map(ex => balanceCheck(ex, lines)).filter(Boolean);
+  }
+  /** What a balance check says, in a sentence */
+  function balanceText(c) {
+    const m = v => damages().money(v);
+    const sum = c.way === "card" ? `${m(c.opening)} owed, plus ${m(c.moneyOut)} charged, less ${m(c.moneyIn)} paid` : `${m(c.opening)}, plus ${m(c.moneyIn)} in, less ${m(c.moneyOut)} out`;
+    if (c.ok) return `${c.exhibit} adds up: ${sum} is the ${m(c.closing)} the statement ends with.`;
+    const got = c.way === "card" ? c.opening + c.moneyOut - c.moneyIn : c.opening + c.moneyIn - c.moneyOut;
+    return `${c.exhibit} doesn't add up: ${sum} is ${m(got)}, but the statement ends with ${m(c.closing)} (off by ${m(Math.abs(c.diff))}). ${c.flip.length ? `"${c.flip[0].description}" (${m(c.flip[0].amount)}) was probably read the wrong way round.` : "A row may be missing or read wrong; check the pages."}`;
+  }
+
+  return { KINDS, state, isoDate, documentKind, statementLines, balances, balanceCheck, balanceChecks, balanceText, documentTotal, scanExhibits, parseCsv, add, review, filter, STATEMENT_SCHEMA, statementMessages, fromModel, statementPages, trail, flags, toDamages };
 });

@@ -1,4 +1,5 @@
 [
+  {"text": "what numbers and dates did the readers fill in that i still need to check", "tools": ["to_check"]},
   {"text": "when is my next loan payment due and how much do i owe the bank", "tools": ["loans"]},
   {"text": "add my farm operating loan from farm credit to my records", "tools": ["loans"]},
   {"text": "gather all my records about the dispute with valley grain", "tools": ["proof_packet"]},
@@ -10,7 +11,10 @@
   {"text": "year end taxes: total my mileage, payroll and expenses for the accountant", "tools": ["tax_packet"]},
   {"text": "make an emergency binder for my wife in case something happens to me", "tools": ["emergency_binder"]},
   {"text": "print an if something happens to me packet with my insurance and papers", "tools": ["emergency_binder"]},
+  {"text": "what is waiting on me, what do i need to do today", "tools": ["waiting_on_you"]},
+  {"text": "what needs my attention right now", "tools": ["waiting_on_you"]},
   {"text": "give me an overview of all my records and what needs attention", "tools": ["records_overview"]},
+  {"text": "put my case on the tv like a channel that plays my records", "tools": ["case_channel"]},
   {"text": "show me a records overview, what do i have on file", "tools": ["records_overview"]},
   {"text": "which of my insurance policies covers the barn and when does it renew", "tools": ["insurance_policies"]},
   {"text": "add my auto insurance policy number and the declarations page limits", "tools": ["insurance_policies"]},
@@ -43,6 +47,7 @@
   {"text": "I'm on probation with 100 hours of community service, can I get off early", "tools": ["probation"]},
   {"text": "my probation officer says I'm behind on restitution and classes", "tools": ["probation"]},
   {"text": "compare the body shop estimate with the insurance adjuster estimate line by line", "tools": ["repair_estimates"]},
+  {"text": "which pay stubs am I missing? I think a couple of weeks of stubs and the March electric bill are gone", "tools": ["missing_papers"]},
   {"text": "the concert got cancelled and ticketmaster only offers a credit", "tools": ["event_refund"]},
   {"text": "my game tickets on stubhub were postponed, how do I get a refund", "tools": ["event_refund"]},
   {"text": "paypal froze my account and is holding $3000 for 180 days", "tools": ["frozen_account"]},
@@ -92,6 +97,8 @@
   {"text": "add an entry to my incident journal", "tools": ["add_journal_entry"]},
   {"text": "log today in my pain diary: pain was a 7 and I could not lift anything", "tools": ["add_recovery_diary_day"]},
   {"text": "how has my pain changed since the accident according to my recovery diary", "tools": ["recovery_diary"]},
+  {"text": "which of my doctor visits after the accident still have no bill", "tools": ["care_visits"]},
+  {"text": "log my physical therapy appointment today and the next one on friday", "tools": ["care_visits"]},
   {"text": "turn my pain diary into a declaration I can sign", "tools": ["recovery_declaration"]},
   {"text": "add the events from this exhibit to the timeline", "tools": ["add_timeline_event"]},
   {"text": "tag these documents", "tools": ["tag_document"]},
@@ -410,6 +417,7 @@
   {"text": "a debt collector keeps calling me at 7am and calling my mom", "tools": ["debt_collectors"]},
   {"text": "read the collection letter from the debt collector and check the amount", "tools": ["debt_collectors"]},
   {"text": "I got a letter saying my benefits were denied, when is the deadline to appeal", "tools": ["notices"]},
+  {"text": "the judge signed an order on my motion to compel, what do I have to do and by when", "tools": ["read_order"]},
   {"text": "my mortgage servicer did not apply my payment, check my statements", "tools": ["loan_statements"]},
   {"text": "my electric bill doubled this month and they say they will shut off my power", "tools": ["utility_bills"]},
   {"text": "I lost my job and need to lower my child support payments", "tools": ["child_support"]},
@@ -489,5 +497,9 @@
   {"text": "turn my Testify notes T3 and T4 into chronology facts", "tools": ["send_note"]},
   {"text": "put my court dates and deadlines in my phone calendar so they update by themselves", "tools": ["calendar_on_phone"]},
   {"text": "how many hours did I work each week in march, any weeks over 40?", "tools": ["work_hours"]},
-  {"text": "what did the adjuster promise on the phone and did they do it by the date?", "tools": ["call_notes"]}
+  {"text": "what did the adjuster promise on the phone and did they do it by the date?", "tools": ["call_notes"]},
+  {"text": "put eggs at 5 dollars a dozen on the price list for the stand screen", "tools": ["channel_board"]},
+  {"text": "post on the waiting room tv that we're closed friday", "tools": ["channel_board"]},
+  {"text": "how much did we sell at the stand today", "tools": ["sales_log"]},
+  {"text": "record a sale of two dozen eggs paid in cash", "tools": ["sales_log"]}
 ]

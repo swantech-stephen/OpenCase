@@ -12,11 +12,12 @@ window.repairEstimateCandidates = function repairEstimateCandidates() {
 };
 
 /** Reads one exhibit; returns { estimate, readBy } or { error } */
-window.readRepairEstimate = async function readRepairEstimate(exhibit, { useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readRepairEstimate = async function readRepairEstimate(exhibit, { useModel = window.readerUseModel ? readerUseModel("estimate") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = repairEstimatePages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };
   let got = RepairEstimates.readText(pages), readBy = "text";
+  const fromText = got;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: RepairEstimates.messages(pages), temperature: 0, response_format: RepairEstimates.SCHEMA }, `Reading the estimate ${exhibit.id}`);
@@ -33,6 +34,8 @@ window.readRepairEstimate = async function readRepairEstimate(exhibit, { useMode
   }
   const r = RepairEstimates.add(caseData, got, { exhibitUid: journalExhibitUid(exhibit), exhibitId: exhibit.id, cite: exhibit.id, readBy });
   if (r.error) return r;
+  if (window.ToCheck) ToCheck.setAlt(r.estimate, readBy === "model" ? ToCheck.disagree("estimate", fromText, got) : null);
+  if (window.askAgainDisagreements) await askAgainDisagreements({ kind: "estimate", recordId: r.estimate.id, outside });
   CaseDocs.addTag(caseData, exhibit, "estimate");
   saveCaseState();
   return { estimate: r.estimate, readBy };

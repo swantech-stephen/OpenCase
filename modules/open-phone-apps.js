@@ -47,6 +47,13 @@ window.paStatementLine = function paStatementLine(it) {
   return `${n} answer${n === 1 ? "" : "s"}${m.signed === "yes" ? `, signed by ${m.signer || "the witness"} on ${m.signedOn || "?"} at ${m.place || "?"}` : ", not signed"}.`;
 };
 
+/** A Phone sweep batch in a line: how many files, and which batch of how many */
+window.paSweepLine = function paSweepLine(it) {
+  const m = it.meta || {};
+  const n = (it.files || []).length;
+  return `${n} file${n === 1 ? "" : "s"}${Number(m.batches) > 1 ? `, batch ${m.batch} of ${m.batches} (${m.picked} in all)` : ""}. The AI looks through every batch of this sweep together, and you tick what to add.`;
+};
+
 /** Offers to put the deadline a served paper starts on the calendar, with how it was counted */
 window.paOfferDeadline = async function paOfferDeadline(d) {
   if (!d) return;
@@ -72,7 +79,7 @@ window.openPhoneApps = async function openPhoneApps() {
     return { fields: f.fields.map(x => ({ id: x.id, name: x.name, acres: x.acres })), animals: FarmLogs.animals(caseData).map(a => ({ id: a.id, tag: a.tag, species: a.species })), products: [...seen.values()].slice(0, 60) };
   };
   const inventoryRooms = () => ({ rooms: HomeInventory.rooms(caseData), address: HomeInventory.read(caseData).address });
-  const configFor = id => (id === "inventory" ? inventoryRooms() : id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : id === "repairs" ? repairProblems() : id === "farmlog" ? farmConfig() : undefined);
+  const configFor = id => (id === "inventory" ? inventoryRooms() : id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : id === "repairs" ? repairProblems() : id === "farmlog" ? farmConfig() : id === "sweep" ? phoneSweepConfig() : id === "care" ? { providers: CareVisits.providers(caseData) } : id === "answers" ? questionsForPhone() : id === "stand" ? standConfig() : undefined);
   const configsFor = ids => Object.fromEntries(ids.map(id => [id, configFor(id)]).filter(([, c]) => c));
 
   const load = async () => {
@@ -107,6 +114,18 @@ window.openPhoneApps = async function openPhoneApps() {
     if (state.links.some(l => l.app === "farmlog" && JSON.stringify(l.config || {}) !== JSON.stringify(farm))) {
       fetch("/api/companion/config/farmlog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(farm) }).catch(() => {});
     }
+    // Phone sweep keeps only what's in the case's dates; keep phones' copies current
+    const sweep = CompanionApps.cleanConfig("sweep", phoneSweepConfig());
+    if (state.links.some(l => l.app === "sweep" && JSON.stringify(l.config || {}) !== JSON.stringify(sweep))) {
+      fetch("/api/companion/config/sweep", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sweep) }).catch(() => {});
+    }
+    // Care visits offers the providers already in the case; keep phones' lists current
+    const care = CompanionApps.cleanConfig("care", { providers: CareVisits.providers(caseData) });
+    if (state.links.some(l => l.app === "care" && JSON.stringify(l.config || {}) !== JSON.stringify(care))) {
+      fetch("/api/companion/config/care", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(care) }).catch(() => {});
+    }
+    // Answers lists the open questions; keep phones' copies current
+    syncQuestionsToPhone(state);
     try { inbox = await fetchCompanionInbox(); } catch { inbox = { items: [], files: [] }; }
   };
   const fileOf = id => inbox.files.find(f => f.id === id);
@@ -115,7 +134,7 @@ window.openPhoneApps = async function openPhoneApps() {
     const pics = it.files.map(fileOf).filter(f => f && /^image\//.test(f.type)).slice(0, 4);
     return `<li class="pa-item" data-id="${it.id}">
       <div class="pa-item-head"><span class="pa-app">${esc(app ? `${app.icon} ${app.name}` : it.app)}</span> <strong>${esc(it.title || "(untitled)")}</strong>${it.meta && it.meta.helper ? ` <span class="pa-helper-tag">from ${esc(it.meta.helper)}</span>` : ""}</div>
-      ${it.text && it.kind !== "statement" && it.kind !== "room" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
+      ${it.text && it.kind !== "statement" && it.kind !== "room" && it.kind !== "sweep" ? `<p class="pa-item-text">${esc(it.text.length > 600 ? `${it.text.slice(0, 600)}…` : it.text)}</p>` : ""}
       ${it.kind === "mail" ? `<p class="pa-item-text">${esc(CompanionApps.mailLine(it))}</p>` : ""}
       ${it.kind === "diary" ? `<p class="pa-item-text">${esc(CompanionApps.diaryLine(it))}</p>` : ""}
       ${it.kind === "room" ? `<p class="pa-item-text">${esc(CompanionApps.roomLine(it))}</p>` : ""}
@@ -126,13 +145,14 @@ window.openPhoneApps = async function openPhoneApps() {
       ${it.kind === "punch" ? `<p class="pa-item-text">${esc(CompanionApps.punchLine(it))}</p>` : ""}
       ${it.kind === "exchange" ? `<p class="pa-item-text">${esc(CompanionApps.exchangeLine(it, parentingNames()))}</p>` : ""}
       ${it.kind === "trip" ? `<p class="pa-item-text">${esc(CompanionApps.tripLine(it))}</p>` : ""}
+      ${it.kind === "sweep" ? `<p class="pa-item-text">${esc(paSweepLine(it))}</p>` : ""}
       ${it.kind === "receipt" ? `<p class="pa-item-text">${esc(CompanionApps.receiptLine(it))}</p>` : ""}
       ${it.kind === "statement" ? `<p class="pa-item-text">${esc(paStatementLine(it))}</p>` : ""}
       ${it.kind === "note" && it.meta ? `<p class="pa-item-text">${esc([it.meta.hearingTitle ? `At ${it.meta.hearingTitle}` : "", it.meta.nextDate ? `next date ${it.meta.nextDate}${it.meta.nextWhat ? ` (${it.meta.nextWhat})` : ""}` : ""].filter(Boolean).join("; "))}</p>` : ""}
       ${it.meta && it.meta.url ? `<p class="pa-item-link">Link: <span>${esc(it.meta.url)}</span></p>` : ""}
       ${pics.length ? `<div class="pa-thumbs">${pics.map(f => `<img src="/api/companion/inbox/files/${f.id}" alt="${esc(f.name)}" loading="lazy">`).join("")}${it.files.length > pics.length ? `<span>+${it.files.length - pics.length}</span>` : ""}</div>` : ""}
       <p class="field-hint">${esc([it.at ? `Saved on the phone ${it.at.replace("T", " ")}` : "", `arrived ${paWhen(it.receivedAt)}`, it.files.length ? `${it.files.length} file${it.files.length === 1 ? "" : "s"}` : "", it.meta && it.meta.lat != null ? "with where it was saved" : "", it.meta && it.meta.sha256 ? (it.files.length === 1 && (fileOf(it.files[0]) || {}).sha256 === it.meta.sha256 ? "fingerprint matches what the phone took ✓" : "fingerprint doesn't match what the phone took") : ""].filter(Boolean).join(" · "))}</p>
-      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? (paScanReader(it) ? `Add and read in ${esc(paScanReader(it).area)}` : "Add as evidence (one PDF)") : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "punch" ? "Add to the time log" : it.kind === "repair" ? "Add to Tenant repairs" : it.kind === "inventory" ? "Add to Home inventory" : it.kind === "farm" ? "Add to Fields and animals" : it.kind === "call" ? "Add to Correspondence" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
+      <div class="pa-item-actions"><button type="button" class="btn btn-primary pa-accept">${it.kind === "scan" ? (paScanReader(it) ? `Add and read in ${esc(paScanReader(it).area)}` : "Add as evidence (one PDF)") : it.kind === "recording" ? "Add the recording as evidence" : it.kind === "log" ? "Add to the incident journal" : it.kind === "mail" ? "Add to the service log" : it.kind === "receipt" ? "Add to Payments" : it.kind === "sale" ? "Add to the sales log" : it.kind === "trip" ? "Add to the vehicle log" : it.kind === "diary" ? "Add to the recovery diary" : it.kind === "visit" ? "Add to the record of care" : it.kind === "exchange" ? "Add to the parenting time log" : it.kind === "room" ? "Add to the walkthrough" : it.kind === "punch" ? "Add to the time log" : it.kind === "repair" ? "Add to Tenant repairs" : it.kind === "inventory" ? "Add to Home inventory" : it.kind === "farm" ? "Add to Fields and animals" : it.kind === "call" ? "Add to Correspondence" : it.kind === "statement" ? "Add to their statement" : it.kind === "note" ? "Keep with the hearing" : it.kind === "checked" ? (it.meta && it.meta.how === "fixed" ? "Use the fix" : "Mark it checked") : it.kind === "answer" ? "Save the answer" : it.kind === "sweep" ? "Look through it with the AI" : it.meta && it.meta.url && !it.files.length ? "Capture the page as evidence" : "Add as evidence"}</button><button type="button" class="btn pa-dismiss">Dismiss</button></div>
     </li>`;
   };
   const appHtml = a => {
@@ -197,6 +217,8 @@ window.openPhoneApps = async function openPhoneApps() {
     if (!b) return;
     const itemEl = b.closest(".pa-item"), card = b.closest(".pa-app-card"), phone = b.closest("li[data-token]");
     if (b.classList.contains("pa-accept")) return act(async () => {
+      const sweep = inbox.items.find(i => i.id === Number(itemEl.dataset.id) && i.kind === "sweep");
+      if (sweep) { const d = box.closest("dialog"); if (d) d.close("close"); return siftPhoneSweep(sweep.meta && sweep.meta.sweepKey, { box: inbox }); }
       const out = await acceptCompanionItem(Number(itemEl.dataset.id), { box: inbox });
       if (out.error) return notify(out.error, "error");
       notify(`Added to the case: ${(out.names || []).join(", ") || "done"}.${out.reader && out.reader.waiting ? ` Its text isn't recognized yet, so it waits on its card to be read in ${out.reader.waiting}.` : ""}${out.dated ? ` ${out.dated} deadline${out.dated === 1 ? " now counts" : "s now count"} from that date.` : ""}`, "success");
@@ -206,7 +228,8 @@ window.openPhoneApps = async function openPhoneApps() {
     if (b.classList.contains("pa-accept-all")) return act(async () => {
       let added = 0;
       const deadlines = [];
-      for (const it of [...inbox.items]) { const out = await acceptCompanionItem(it.id, { box: inbox }); if (!out.error) { added++; inbox.items = inbox.items.filter(i => i.id !== it.id); if (out.deadline) deadlines.push(out.deadline); } }
+      // A phone sweep is looked through with the AI, not added as it is
+      for (const it of inbox.items.filter(i => i.kind !== "sweep")) { const out = await acceptCompanionItem(it.id, { box: inbox }); if (!out.error) { added++; inbox.items = inbox.items.filter(i => i.id !== it.id); if (out.deadline) deadlines.push(out.deadline); } }
       notify(`Added ${added} from your phones.`, "success"); draw();
       for (const d of deadlines) await paOfferDeadline(d);
     }, b);

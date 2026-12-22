@@ -5,17 +5,19 @@
 const lsPages = ex => (ex.pages || []).map((p, i) => ({ text: String(p.rawText || p.textExtract || p.extractedText || p.text || ""), cite: `${ex.id}, Pg ${i + 1}` }));
 
 /** Reads one statement exhibit and keeps it for the loan: { statement } or { error } */
-window.readLoanStatement = async function readLoanStatement(exhibit, { loanId = "", useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readLoanStatement = async function readLoanStatement(exhibit, { loanId = "", useModel = window.readerUseModel ? readerUseModel("loanstatement") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = lsPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };
   let reading = LoanStatements.readText(pages), readBy = "text";
+  let fromModel = null;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: LoanStatements.messages(pages), temperature: 0, response_format: LoanStatements.SCHEMA }, `Reading the statement ${exhibit.id}`);
       const reply = await (window.agentPool ? agentPool.run(work, { label: `Loan statement · ${exhibit.id}`, group: "loan-statements", outside }) : work());
       const parsed = typeof reply === "string" ? (window.ModelJSON ? ModelJSON.parse(reply) : JSON.parse(reply)) : reply;
-      const merged = LoanStatements.merge(reading, LoanStatements.fromModel(parsed, pages));
+      fromModel = LoanStatements.fromModel(parsed, pages);
+      const merged = LoanStatements.merge(reading, fromModel);
       if (Object.keys(merged.fields).length > Object.keys(reading.fields).length) { reading = merged; readBy = "model"; }
     } catch { /* the text reader's reading stands */ }
   }
@@ -23,6 +25,8 @@ window.readLoanStatement = async function readLoanStatement(exhibit, { loanId = 
   if (!money) return { error: `No payment, balance or amount due was found in ${exhibit.id}.` };
   if (!loanId) { const ls = (window.Loans ? Loans.list(caseData) : []).filter(l => !l.paidOff); if (ls.length === 1) loanId = ls[0].id; }
   const out = LoanStatements.add(caseData, reading, { loanId, exhibitUid: journalExhibitUid(exhibit), cite: exhibit.id, readBy });
+  if (out && out.statement && window.ToCheck) ToCheck.setAlt(out.statement, fromModel ? ToCheck.disagree("loanstatement", fromModel, reading) : null, "model");
+  if (out && out.statement && window.askAgainDisagreements) await askAgainDisagreements({ kind: "loanstatement", recordId: out.statement.id, outside });
   CaseDocs.addTag(caseData, exhibit, "loan-statement");
   saveCaseState();
   return out;

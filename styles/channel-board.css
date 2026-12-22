@@ -1,0 +1,36 @@
+/* Channel board (#1305): public posts, the price list and hours */
+.app-dialog:has(.channel-board) { width: min(780px, calc(100vw - 32px)); }
+.channel-board { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.channel-board h3 { margin: 8px 0 0; font-size: 1rem; }
+.channel-board .cb-intro { margin: 0; color: var(--text-muted); }
+.channel-board fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 0; }
+.channel-board fieldset label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.channel-board fieldset .field-hint, .channel-board fieldset .notice-error, .channel-board .cb-channels, .channel-board .cb-pic { grid-column: 1 / -1; margin: 0; }
+.channel-board .cb-channels { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 0.9rem; }
+.channel-board .cb-channels label { flex-direction: row; align-items: center; gap: 6px; }
+.channel-board .cb-pic img { max-height: 90px; border-radius: 6px; vertical-align: middle; }
+.channel-board .cb-posts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.channel-board .cb-posts li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; background: var(--surface); }
+.channel-board .cb-posts li.is-ended { opacity: 0.6; }
+.channel-board .cb-posts img, .channel-board .cb-nopic { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; background: var(--surface-2, var(--border)); display: block; }
+.channel-board .cb-post-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.channel-board .cb-post-main span { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-board .cb-post-main small, .channel-board .cb-prices small { color: var(--text-muted); font-size: 0.8rem; }
+.channel-board .cb-acts { display: flex; gap: 6px; }
+.channel-board table { border-collapse: collapse; width: 100%; }
+.channel-board table th, .channel-board table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); font-weight: 400; }
+.channel-board .cb-prices thead th { font-weight: 600; font-size: 0.85rem; }
+.channel-board .cb-prices tbody th { font-weight: 600; }
+.channel-board .cb-prices small { display: block; font-weight: 400; }
+.channel-board .cb-open { margin: 0; font-weight: 600; }
+.channel-board .cb-open.is-open { color: var(--success, #2e7d32); }
+.channel-board .cb-closures { margin: 0; padding-left: 18px; }
+.channel-board .cb-genre { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.channel-board .cb-genre p { margin: 0; }
+.channel-board .cb-play-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.channel-board .cb-url { word-break: break-all; }
+.channel-board .cb-ai { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.channel-board .cb-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.channel-board .cb-fillnote { margin: 0; font-weight: 600; }
+.channel-board .cb-history { font-size: 0.88rem; }
+.channel-board .cb-history thead th { font-weight: 600; }

@@ -6,23 +6,26 @@ const ntPages = ex => (ex.pages || []).map((p, i) => ({ text: String(p.rawText |
 window.ntPending = null;   // { uid, cite, idx, reading, readBy, areas } until it's kept or discarded
 
 /** Reads one exhibit for review; returns { reading, readBy, deadline, areas } or { error } */
-window.readNoticeLetter = async function readNoticeLetter(exhibit, { useModel = !!window.aiAvailable, outside = false } = {}) {
+window.readNoticeLetter = async function readNoticeLetter(exhibit, { useModel = window.readerUseModel ? readerUseModel("notice") : !!window.aiAvailable, outside = false } = {}) {
   if (!exhibit) return { error: "No such exhibit." };
   const pages = ntPages(exhibit);
   if (!pages.some(p => p.text.trim())) return { error: `${exhibit.id} has no text to read. Run text recognition on it first.` };
   let reading = NoticeReader.readText(pages), readBy = "text";
+  let fromModel = null;
   if (useModel) {
     try {
       const work = () => streamFetchJSON({ model: MODEL_NAME, messages: NoticeReader.messages(pages), temperature: 0, response_format: NoticeReader.SCHEMA }, `Reading the notice ${exhibit.id}`);
       const reply = await (window.agentPool ? agentPool.run(work, { label: `Notice · ${exhibit.id}`, group: "notice-reader", outside }) : work());
       const parsed = typeof reply === "string" ? (window.ModelJSON ? ModelJSON.parse(reply) : JSON.parse(reply)) : reply;
-      const merged = NoticeReader.merge(reading, NoticeReader.fromModel(parsed, pages));
+      fromModel = NoticeReader.fromModel(parsed, pages);
+      const merged = NoticeReader.merge(reading, fromModel);
       if (Object.keys(merged.fields).length > Object.keys(reading.fields).length) { reading = merged; readBy = "model"; }
     } catch { /* the text reader's reading stands */ }
   }
   if (!Object.keys(reading.fields).length) return { error: `Nothing from a notice was found in ${exhibit.id}.` };
   const areas = NoticeReader.areas(pages).filter(a => typeof window[a.open] === "function");
-  ntPending = { uid: journalExhibitUid(exhibit), cite: exhibit.id, idx: (CaseDocs.exhibits(caseData) || []).indexOf(exhibit), reading, readBy, areas };
+  ntPending = { uid: journalExhibitUid(exhibit), cite: exhibit.id, idx: (CaseDocs.exhibits(caseData) || []).indexOf(exhibit), reading, readBy, areas,
+    alt: fromModel && window.ToCheck ? ToCheck.disagree("notice", fromModel, reading) : null };
   return { reading, readBy, deadline: NoticeReader.deadline(reading), areas };
 };
 
@@ -31,6 +34,8 @@ window.keepNoticeLetter = function keepNoticeLetter({ area = "" } = {}) {
   if (!ntPending) return { error: "Read a notice first." };
   const p = ntPending;
   const out = NoticeReader.add(caseData, p.reading, { exhibitUid: p.uid, cite: p.cite, readBy: p.readBy, area: area || (p.areas[0] || {}).area || "" });
+  if (out && out.notice && window.ToCheck) ToCheck.setAlt(out.notice, p.alt, "model");
+  if (out && out.notice && window.askAgainDisagreements) askAgainDisagreements({ kind: "notice", recordId: out.notice.id }).catch(() => {});
   const ex = (CaseDocs.exhibits(caseData) || []).find(x => journalExhibitUid(x) === p.uid);
   if (ex) CaseDocs.addTag(caseData, ex, "notice");
   ntPending = null;

@@ -372,3 +372,56 @@ test("Phone apps home (#1162): one link opens a menu; apps added and turned off 
     assert.strictEqual((await fetch(`${s.base}/a/hub/${hub.token}/`)).status, 404);
   } finally { s.close(); }
 });
+
+test("Check (#1229): the batch is cleaned, its pages are the packet's, an answer reads as a line", () => {
+  const C = require("../modules/companion-apps");
+  const p = C.cleanConfig("check", { key: "b1", caseTitle: "Lee v. Acme", sentAt: "2026-12-20T10:00:00.000Z", items: [
+    { id: "paystub:S1:gross", area: "Hours and pay", label: "Gross pay", type: "money", shown: "$1,250.00", cite: "Exhibit 1, Pg 1", text: "Gross pay 1,250.00", needles: ["1,250.00"], page: 7 },
+    { id: "paystub:S1:net", label: "Net pay", type: "weird", shown: "$980.00", page: "x" },
+    { id: "no colons", label: "Bad" }, { id: "a:b:c" }, null] });
+  assert.equal(p.items.length, 2);
+  assert.equal(p.items[1].type, "text");
+  assert.equal(p.items[1].page, 0);
+  assert.deepEqual(C.packetPages(p), [7]);
+  assert.deepEqual(C.cleanConfig("check", { items: [] }), {});
+  assert.equal(C.checkLine({ meta: { how: "fixed", label: "Gross pay", value: "1,265.00", shown: "$1,250.00", cite: "Exhibit 1, Pg 1" } }), "Gross pay: fixed to 1,265.00 (was $1,250.00), Exhibit 1, Pg 1");
+  assert.equal(C.checkLine({ meta: { how: "right", label: "Net pay", shown: "$980.00" } }), "Net pay: $980.00 is right");
+  const ok = C.cleanItem("check", { kind: "checked", title: "Net pay: $980.00 is right", meta: { fieldId: "paystub:S1:net", how: "right", shown: "$980.00" } });
+  assert.equal(ok.item.meta.fieldId, "paystub:S1:net");
+  assert.ok(C.cleanItem("check", { kind: "checked", title: "x", files: [1] }).error, "Check sends no files");
+});
+
+test("Check packet keeps the other reader's reading when the readers disagree (#1243)", () => {
+  const A = require("../modules/companion-apps");
+  const base = { id: "paystub:S1:gross", area: "Hours and pay", label: "Gross pay", type: "money", shown: "$1,250.00" };
+  const p = A.cleanConfig("check", { key: "b1", items: [{ ...base, alt: "$1,265.00", altBy: "text", altNeedles: ["1,265.00", 5] }, { ...base, id: "paystub:S1:net", alt: "$1,250.00", altBy: "evil" }] });
+  assert.deepStrictEqual([p.items[0].alt, p.items[0].altBy, p.items[0].altNeedles], ["$1,265.00", "text", ["1,265.00", "5"]]);
+  assert.strictEqual(p.items[1].alt, undefined);   // the same as what was kept: nothing to show
+  assert.match(A.checkLine({ meta: { label: "Gross pay", how: "fixed", value: "$1,265.00", shown: "$1,250.00", other: "true" } }), /fixed to \$1,265\.00 \(the other reader's reading\) \(was \$1,250\.00\)/);
+});
+
+test("Answers (#1234): open questions are cleaned for the phone, an answer reads as a line", () => {
+  const C = require("../modules/companion-apps");
+  const c = C.cleanConfig("answers", { caseTitle: "Lee v. Acme", questions: [
+    { id: "Q1", text: "Did you sign the lease renewal?", about: "Lease", choices: ["Yes", "No", "", "Yes"] },
+    { id: "bad", text: "Not a question id" }, { id: "Q2", text: "" }, null] });
+  assert.equal(c.questions.length, 1);
+  assert.deepEqual(c.questions[0].choices, ["Yes", "No", "Yes"]);
+  assert.deepEqual(C.cleanConfig("answers", {}), { caseTitle: "", questions: [] });
+  const ok = C.cleanItem("answers", { kind: "answer", title: "Did you sign the lease renewal?", text: "No, I never got it.", meta: { questionId: "Q1", question: "Did you sign the lease renewal?" } });
+  assert.equal(ok.item.meta.questionId, "Q1");
+  assert.equal(C.answerLine(ok.item), "Did you sign the lease renewal? No, I never got it.");
+  assert.ok(C.cleanItem("answers", { kind: "checked", title: "x" }).error);
+  assert.ok(C.cleanItem("answers", { kind: "answer", title: "x", files: [1] }).error, "Answers sends no files");
+});
+
+test("Scanner's quick scan (#1248): the edge finder is served, kept offline and loaded on its page only", () => {
+  const C = require("../modules/companion-apps");
+  assert.ok(C.scripts().includes("doc-edges.js"));
+  assert.ok(C.offlineFiles("scanner").includes("/companion/doc-edges.js"));
+  assert.ok(!C.offlineFiles("receipts").includes("/companion/doc-edges.js"));
+  assert.strictEqual(C.page("{{EXTRA}}|{{APP}}", "scanner"), '<script src="/companion/doc-edges.js"></script>|scanner');
+  assert.strictEqual(C.page("{{EXTRA}}|{{APP}}", "receipts"), "|receipts");
+  assert.ok(C.SCAN_KINDS.some(k => k[0] === "receipt") && C.SCAN_KINDS.some(k => k[0] === "mail"));
+  assert.ok(C.APPS.find(a => a.id === "scanner").meta.includes("quick"));
+});

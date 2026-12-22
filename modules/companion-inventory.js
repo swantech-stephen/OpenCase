@@ -15,7 +15,9 @@
   const money = c => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   let caseRooms = read("case-rooms", []);   // from SuperSuit
   let myRooms = read("rooms", []);          // added on this phone
-  let sent = read("sent", []);              // [{ room, what, cents, qty }] sent from this phone
+  // Kept under "items": "sent" is the key the phone page keeps its own list of what was sent under, and sharing it
+  // wiped that list on every save. Items an older copy kept there are picked up once.
+  let sent = read("items", null) || read("sent", []).filter(x => x && typeof x.what === "string" && typeof x.room === "string");              // [{ room, what, cents, qty }] sent from this phone
   let room = read("room", "");
   let files = [];                           // [{ kind, file }]
 
@@ -93,7 +95,7 @@
     for (const id of ["hvWhat", "hvBrand", "hvModel", "hvSerial", "hvBought", "hvPrice", "hvNote"]) $(id).value = "";
     $("hvQty").value = "1";
     sent = [...sent, { room, what, cents, qty }].slice(-500);
-    write("sent", sent);
+    write("items", sent);
     drawRooms();
     $("hvSave").disabled = true;
     await Companion.save(item, sending);

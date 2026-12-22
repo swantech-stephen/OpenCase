@@ -1854,6 +1854,7 @@ app.get('/phone/:token', (req, res) => {
   res.set('Cache-Control', 'no-store').sendFile(path.join(__dirname, 'phone-upload.html'));
 });
 app.get('/present', (req, res) => res.sendFile(path.join(__dirname, 'present.html')));
+app.get('/channel', (req, res) => res.sendFile(path.join(__dirname, 'channel.html')));
 app.get('/phone-upload-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'phone-upload-page.js')));
 app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit: PHONE_MAX_FILE }), (req, res) => {
   const s = phoneSession(req.params.token);
@@ -2043,6 +2044,16 @@ require('./modules/calendar-feed').mount(app, {
   feedBase: req => ({ ...PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp }), public: !!process.env.PUBLIC_URL })
 });
 
+// The case channel on a TV (#1253): a secret link that plays the saved case, no sign-in on the TV
+require('./modules/channel-feed').mount(app, {
+  db, requireAuth, caseTarget, json: smallJson, root: __dirname,
+  dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a), dbAll: (...a) => dbAllP(...a),
+  loadCase: key => loadCaseFor(key),
+  canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
+  ownCases: userId => ownCases(userId),   // All my matters (#1273)
+  feedBase: req => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp })
+});
+
 app.get('/shared/:token', (req, res) => {
   const token = req.params.token;
   if (token && /^[0-9a-f]{32}$/.test(token)) {
@@ -2223,6 +2234,8 @@ function cleanAiConfig(input) {
       if (typeof src.embedModel === 'string' && src.embedModel.trim()) entry.embedModel = src.embedModel.trim().slice(0, 200);
       // A second reading confirms what the AI read before it's suggested (#453): on/off, and the model that checks
       if (src.secondCheck === 'on') entry.secondCheck = 'on';
+      // Ask the model again about one field when the two readers disagree (#1244): on unless turned off
+      if (src.askAgain === 'off') entry.askAgain = 'off';
       if (typeof src.checkModel === 'string' && src.checkModel.trim()) entry.checkModel = src.checkModel.trim().slice(0, 200);
       // Model for each job: which loaded model does which kind of AI work
       const jobs = JobModels.clean(src.jobModels);
@@ -2258,6 +2271,20 @@ app.get('/api/ai/bench', requireAuth, (req, res) => {
   let results = [];
   try { results = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval-results', 'results.json'), 'utf8')); } catch {}
   res.json(AIBench.suggest(results));
+});
+
+// Reader bench (#1216): the made-up sample papers with their right answers, and the last result of
+// npm run bench:readers on this computer, for AI settings → Reader bench
+app.get('/api/ai/reader-papers', requireAuth, (req, res) => {
+  const dir = path.join(__dirname, 'bench', 'readers');
+  let papers = [];
+  try { papers = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))); } catch {}
+  res.json({ papers });
+});
+app.get('/api/ai/reader-bench', requireAuth, (req, res) => {
+  let result = null;
+  try { result = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval-results', 'reader-bench.json'), 'utf8')); } catch {}
+  res.json({ result });
 });
 
 app.get('/api/ai/settings', requireAuth, async (req, res) => {

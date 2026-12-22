@@ -9,7 +9,10 @@
   else root.MedBillRead = factory(root.MedicalBills, root.Damages);
 })(typeof self !== "undefined" ? self : this, function (MedicalBills, Damages) {
   const KINDS = { bill: "Bill", eob: "Explanation of benefits" };
-  const FIELDS = ["date", "code", "description", "billed", "allowed", "insPaid", "owes"];
+  const FIELDS = ["date", "code", "description", "billed", "allowed", "insPaid", "owes", "remark"];
+  // Claim adjustment group codes (CO, PR, OA, PI, CR) with a reason number, and remittance remark codes (N130, MA01, M15)
+  const REMARK = /\b(?:(CO|PR|OA|PI|CR)[- ]?(\d{1,3}[A-Z]?)|(MA\d{2,3}|[MN]\d{1,3}))\b/g;
+  const DENIED = /\b(denied|denial|not covered|non-?covered|not medically necessary|medical necessity|not authori[sz]ed|prior (authori[sz]ation|approval)|no authori[sz]ation|experimental|investigational|out of network|exclu(ded|sion)|not a covered|timely filing)\b/i;
   const MONEY = ["billed", "allowed", "insPaid", "owes"];
   const str = v => (v == null ? "" : String(v)).trim();
   const cents = v => MedicalBills.cents(v);
@@ -45,14 +48,23 @@
     const rows = t.split(/\r?\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
     const prov = /(?:provider|from|billing provider|rendering provider)\s*(?:name)?\s*:\s*(.+)/i.exec(t);
     const provider = prov ? prov[1].trim().slice(0, 120) : (rows.find(r => !/\d{2}[/.-]\d{2}|statement|explanation|benefits|page \d|this is not|bill to|patient|account|^(to|re):/i.test(r) && /[a-z]{3}/i.test(r)) || "").slice(0, 120);
-    const acct = /account\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9][A-Z0-9-]{3,})/i.exec(t);
+    const acct = (kind === "eob" && /claim\s*(?:#|no\.?|number|id)\s*:?\s*([A-Z0-9][A-Z0-9-]{3,})/i.exec(t)) || /account\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9][A-Z0-9-]{3,})/i.exec(t);
     const lines = [];
+    // the legend of remark codes, printed below the lines on most EOBs: "CO-50: These are non-covered services…"
+    const legend = new Map();
+    if (kind === "eob") for (const r of rows) {
+      const m = /^(?:remark(?: code)?s?:?\s*)?((?:CO|PR|OA|PI|CR)[- ]?\d{1,3}[A-Z]?|MA\d{2,3}|[MN]\d{1,3})\s*[:\-–—]\s*(.{4,})$/i.exec(r);
+      if (m && !DATE_AT_START.test(r)) legend.set(remarkKey(m[1]), m[2].trim().slice(0, 200));
+    }
     for (const r of rows) {
       const d = DATE_AT_START.exec(r);
       if (!d) continue;
       const date = isoDate(d[1]);
       if (!date) continue;
       let rest = r.slice(d[0].length).trim();
+      const codes = kind === "eob" ? [...rest.matchAll(REMARK)].map(m => remarkKey(m[0])) : [];
+      if (codes.length) rest = rest.replace(REMARK, " ");
+      const deniedWord = kind === "eob" ? (DENIED.exec(rest) || [""])[0] : "";
       const amounts = (rest.match(AMOUNT) || []).map(a => cents(a.replace(/[()]/g, ""))).filter(a => a != null).map(Math.abs);
       if (!amounts.length) continue;
       rest = rest.replace(AMOUNT, " ").replace(/\s+/g, " ").trim();
@@ -63,7 +75,8 @@
       while (words.length > 2 && /^\d{1,3}$/.test(words[words.length - 1]) && !/^(level|lvl|type|stage|grade|views?|hours?|hrs?|min(utes)?|units?)$/i.test(words[words.length - 2])) words.pop();
       const description = words.join(" ").slice(0, 200);
       if (/^(total|balance|previous|payment received|amount due)/i.test(description)) continue;
-      const line = { date, code, description, billed: null, allowed: null, insPaid: null, owes: null };
+      const line = { date, code, description, billed: null, allowed: null, insPaid: null, owes: null, remark: "" };
+      if (codes.length || deniedWord) line.remark = codes.map(c => legend.has(c) ? `${c} ${legend.get(c)}` : c).join("; ") || deniedWord;
       if (kind === "eob") {
         line.billed = amounts[0];
         if (amounts.length >= 4) { line.allowed = amounts[1]; line.insPaid = amounts[amounts.length - 2]; line.owes = amounts[amounts.length - 1]; }
@@ -86,12 +99,13 @@
       billed: { type: "number", description: "Amount charged, in dollars" },
       allowed: { type: "number", description: "Allowed amount (EOB), in dollars" },
       insPaid: { type: "number", description: "What the plan paid (EOB), in dollars" },
-      owes: { type: "number", description: "Patient responsibility (EOB), in dollars" } }, required: ["date", "description"] } } },
+      owes: { type: "number", description: "Patient responsibility (EOB), in dollars" },
+      remark: { type: "string", description: "EOB only: the remark or denial code on the line with its meaning from the page's legend, like 'CO-50 Not medically necessary'" } }, required: ["date", "description"] } } },
     required: ["kind", "lines"] } } };
 
   function messages(text) {
     return [
-      { role: "system", content: "You read medical bills and insurance Explanation of Benefits pages. List each service line exactly as printed: date of service, billing code if shown, description, and the amounts shown (billed; and on an EOB the allowed amount, what the plan paid and what the patient may owe). Leave out totals, balances forward and payments. Leave a field out if the page doesn't show it. Never make up a line or an amount. Reply with JSON only." },
+      { role: "system", content: "You read medical bills and insurance Explanation of Benefits pages. List each service line exactly as printed: date of service, billing code if shown, description, and the amounts shown (billed; and on an EOB the allowed amount, what the plan paid and what the patient may owe). On an EOB, give each line's remark or denial codes with their meaning as printed in the page's legend. Leave out totals, balances forward and payments. Leave a field out if the page doesn't show it. Never make up a line or an amount. Reply with JSON only." },
       { role: "user", content: `Page text:\n\n${str(text).slice(0, 12000)}` }
     ];
   }
@@ -104,6 +118,7 @@
       const v = x[k];
       line[k] = v == null || v === "" ? null : typeof v === "number" ? Math.round(Math.abs(v) * (dollars ? 100 : 1)) : (c => c == null ? null : Math.abs(c))(cents(v));
     }
+    line.remark = str(x.remark).replace(/\s+/g, " ").slice(0, 300);
     if (!line.description && !line.code) return null;
     if (line.billed == null && line.owes == null && line.insPaid == null) return null;
     return line;
@@ -149,7 +164,7 @@
       const i = fields.line.index;
       if (fields.line.remove) r.lines.splice(i, 1);
       else {
-        const base = i >= r.lines.length ? { date: "", code: "", description: "", billed: null, allowed: null, insPaid: null, owes: null } : r.lines[i];
+        const base = i >= r.lines.length ? { date: "", code: "", description: "", billed: null, allowed: null, insPaid: null, owes: null, remark: "" } : r.lines[i];
         const k = fields.line.field, v = fields.line.value;
         if (!FIELDS.includes(k)) return { error: `field is one of ${FIELDS.join(", ")}.` };
         if (k === "date") { const d = isoDate(v); if (str(v) && !d) return { error: "Date should be a date, like 2026-03-01." }; base.date = d; }
@@ -258,6 +273,39 @@
     return out;
   }
 
+  function remarkKey(code) {
+    const c = str(code).toUpperCase().replace(/\s+/g, "");
+    const m = /^(CO|PR|OA|PI|CR)-?(\d.*)$/.exec(c);
+    return m ? `${m[1]}-${m[2]}` : c;
+  }
+
+  /** An EOB line the plan didn't pay because of a denial: nothing paid and a denial reason on it */
+  function isDenied(x) {
+    if (!x || (x.insPaid || 0) > 0) return false;
+    const r = str(x.remark);
+    if (!r) return false;
+    // PR-1, PR-2 and PR-3 are deductible, coinsurance and copay: the plan allowed the line, the patient pays their share
+    if (/^PR-[123]\b/.test(r) && !DENIED.test(r)) return false;
+    return DENIED.test(r) || /\b(CO|PI|OA)-\d/.test(r) || /^[MN]|^MA/.test(r);
+  }
+
+  /** Every denied EOB line across the bills: [{ billId, eobId, provider, claim, date, code, description, billed, remark, cite }] */
+  function denials(caseData) {
+    const out = [];
+    MedicalBills.bills(caseData).forEach(b => (Array.isArray(b.eob) ? b.eob : []).forEach(x => {
+      if (isDenied(x)) out.push({ billId: b.id, eobId: x.id, provider: b.provider, claim: str(x.claim), date: x.date, code: x.code, description: x.description, billed: x.billed, remark: x.remark, cite: x.cite });
+    }));
+    return out;
+  }
+
+  /** The fields a health appeal starts with for a denied line (HealthAppeal.set) */
+  function appealFields(d) {
+    if (!d) return {};
+    const what = `${d.description || "the service"}${d.code ? ` (${d.code})` : ""} on ${d.date}`;
+    return { request: "claim", provider: str(d.provider), item: what, reason: str(d.remark),
+      notes: [d.claim ? `Claim number: ${d.claim}.` : "", d.billed != null ? `Billed ${money(d.billed)}.` : "", d.cite ? `Explanation of benefits: ${d.cite}.` : ""].filter(Boolean).join(" ") };
+  }
+
   /** Adds a bill's lines to Damages with their pages; amount: the EOB's patient share where matched ("owes"), else billed */
   function toDamages(caseData, billId, { use = "owes", category = "Medical expenses" } = {}) {
     const bill = MedicalBills.find(caseData, billId);
@@ -275,5 +323,5 @@
     return { added };
   }
 
-  return { KINDS, FIELDS, isoDate, docKind, readText, SCHEMA, messages, fromModel, readings, findReading, addReading, updateReading, removeReading, billFor, confirm, unconfirm, match, checks, toDamages };
+  return { KINDS, FIELDS, isDenied, denials, appealFields, remarkKey, isoDate, docKind, readText, SCHEMA, messages, fromModel, readings, findReading, addReading, updateReading, removeReading, billFor, confirm, unconfirm, match, checks, toDamages };
 });

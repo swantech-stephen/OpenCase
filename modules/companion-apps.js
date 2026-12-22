@@ -8,11 +8,14 @@
   else root.CompanionApps = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   // Each app: what it's for, the item kinds it sends, the file types it may send, and the extra fields it keeps.
+  const SWEEP_BATCH = 20;
   const APPS = [
     {
       id: "scanner", name: "Scanner", icon: "▤",
       blurb: "Photograph papers (letters, notices, bills) into one clean PDF per document.",
-      kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages", "readAs"]
+      kinds: ["scan"], types: /^image\/(jpeg|png|webp|heic|heif)$/, maxFiles: 60, meta: ["pages", "readAs", "quick"],
+      // quick scan (#1248) finds the paper's edges in the live camera view
+      extra: ["doc-edges.js"]
     },
     {
       id: "share", name: "Share to SuperSuit", icon: "⇪", share: true,
@@ -58,6 +61,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Care visits (#1236): each visit as it happens, for the record of care (care-visits.js); offers the providers
+      // already in the case
+      id: "care", name: "Care visits", icon: "✚", config: true,
+      blurb: "After each appointment: who you saw, what was done, the next appointment, what you paid and miles driven, with a photo of the visit summary or receipt. It goes to the record of care.",
+      kinds: ["visit"], maxFiles: 4, meta: ["on", "provider", "careKind", "what", "nextOn", "nextTime", "nextWhat", "paid", "miles"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Exchange log (#1173): what happened at each parenting-time exchange, logged on the spot. Its settings are the
       // two parents' names, so the phone can say whose time it was; accepting it adds to the parenting time log
       id: "exchange", name: "Exchange log", icon: "⇄", config: true,
@@ -98,6 +109,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Stand board (#1314): at the stand, post a photo with a line on the channel board, mark an item sold out or
+      // back, change a price. It touches only the channel board, so SuperSuit takes what it sends without asking.
+      id: "stand", name: "Stand board", icon: "▦", config: true, configBytes: 60000, textMax: 400,
+      blurb: "At the stand: post a photo and a line on your public screen, mark an item sold out or back, change a price, and tap what sold for your sales log.",
+      kinds: ["boardpost", "boardprice", "sale"], maxFiles: 1, meta: ["postKind", "until", "item", "price", "unit", "soldOut", "qty", "paid", "on"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Home inventory (#1191): walk the home room by room; each item with photos of it, its serial label or the
       // receipt. Its settings are the rooms already used in Home inventory
       id: "inventory", name: "Home inventory", icon: "▣", config: true, textMax: 2000,
@@ -120,6 +139,15 @@
       types: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|audio\/(mpeg|mp4|aac|x-m4a|m4a|wav|x-wav|ogg|webm|amr|3gpp)|video\/(mp4|quicktime|webm|3gpp))$/
     },
     {
+      // Phone sweep: picks photos, screenshots, videos and texts exports on the phone itself, keeps the ones in the
+      // case's dates (its settings) and sends them in batches; on the computer the same subagents as Search a phone
+      // sift them, and the person ticks what to add. Each batch's file dates are its text (JSON), since meta is short
+      id: "sweep", name: "Phone sweep", icon: "⌕", config: true, textMax: 8000,
+      blurb: "Pick photos, screenshots and videos, or a texts export, on this phone. The ones in the case's dates go to SuperSuit, where the AI looks through them for anything about the case and you tick what to keep.",
+      kinds: ["sweep"], maxFiles: SWEEP_BATCH, meta: ["sweepKey", "part", "batch", "batches", "picked"],
+      types: /^(image\/(jpeg|png|webp|gif|heic|heif)|video\/(mp4|quicktime|webm|3gpp)|text\/(xml|plain|csv)|application\/(xml|json))$/
+    },
+    {
       // Read-only (#1168): the case's who, where and when, sent from SuperSuit as its settings. Sends nothing; never a
       // helper's link, since a helper can't see the case
       id: "card", name: "Case card", icon: "☰", config: true, noHelper: true, configBytes: 120000,
@@ -132,12 +160,28 @@
       blurb: "One hearing on your phone, ready with no signal: where and when, what to bring, your outline with a timer, the exhibits, common objections, and quick notes.",
       kinds: ["note"], maxFiles: 4, meta: ["hearingKey", "hearingTitle", "nextDate", "nextWhat"],
       types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
+      // To check on the phone (#1229): a batch of fields the readers filled in, with their pages, sent from To check.
+      // One answer (right or fixed) at a time comes back; accepting it marks the field checked in the case
+      id: "check", name: "Check", icon: "✓", config: true, packet: true, configBytes: 400000,
+      blurb: "In a spare minute: one field the readers filled in at a time, next to its page. Tap Right, type the right value, or skip. Nothing changes in the case until you accept the answers.",
+      kinds: ["checked"], maxFiles: 0, meta: ["fieldId", "how", "value", "shown", "label", "cite", "other"],
+      types: /^$/
+    },
+    {
+      // Answers (#1234): the questions only you can answer (Questions for you) on the phone, answered in a spare
+      // minute with no signal. Accepting an answer saves it on My statements, as if typed on the computer
+      id: "answers", name: "Answers", icon: "?", config: true, configBytes: 120000,
+      blurb: "The questions the AI asked you instead of guessing, one at a time. Tap a choice or type your answer, or skip. Answers are saved in the case once you accept them.",
+      kinds: ["answer"], maxFiles: 0, meta: ["questionId", "question", "about"],
+      types: /^$/
     }
   ];
   // The Mail app's choices; the ids are the service log's (ServiceLog.KINDS and METHODS)
   // Scanner's "What is it?": the reader on the computer that reads it when it's accepted (DocKinds' kinds)
   const SCAN_KINDS = [["paystub", "Pay stub"], ["bank", "Bank or card statement"], ["eob", "Medical bill or EOB"], ["lease", "Lease"], ["insurance", "Insurance declarations"],
-    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["collection", "Debt collector letter"], ["notice", "Notice or decision letter"], ["loanstatement", "Loan or mortgage statement"], ["utility", "Utility, phone or internet bill"], ["letter", "Letter or notice"], ["other", "Something else"]];
+    ["taxform", "Tax form (W-2, 1099, 1098)"], ["creditreport", "Credit report"], ["propertytax", "Property tax notice"], ["estimate", "Repair estimate"], ["collection", "Debt collector letter"], ["notice", "Notice or decision letter"], ["loanstatement", "Loan or mortgage statement"], ["utility", "Utility, phone or internet bill"], ["receipt", "Receipt"], ["mail", "Mail"], ["letter", "Letter or notice"], ["other", "Something else"]];
   const MAIL_KINDS = [
     ["complaint", "Complaint and summons"], ["interrogatories", "Interrogatories"], ["documentRequests", "Requests for production"],
     ["timeline", "Requests for admission"], ["motion", "Motion or brief"], ["subpoena", "Subpoena"], ["other", "Other paper"]
@@ -431,6 +475,10 @@
         animals: list(c.animals, 400).filter(x => id(x.id) && clip(x.tag, 40)).map(x => ({ id: id(x.id), tag: clip(x.tag, 40), species: clip(x.species, 40) })),
         products: list(c.products, 60).filter(p => clip(p.name, 120)).map(p => ({ name: clip(p.name, 120), epaReg: clip(p.epaReg, 40), use: p.use === "animal" ? "animal" : "field" })) };
     }
+    if (appId === "stand") {
+      return { name: clip(c.name, 80), prices: (Array.isArray(c.prices) ? c.prices : []).filter(p => p && clip(p.item, 60)).slice(0, 300)
+        .map(p => ({ item: clip(p.item, 60), price: clip(p.price, 40), unit: clip(p.unit, 20), soldOut: !!p.soldOut })) };
+    }
     if (appId === "inventory") {
       const rooms = [...new Set((Array.isArray(c.rooms) ? c.rooms : []).map(r => clip(r, 60)).filter(Boolean))].slice(0, 40);
       return { rooms, address: clip(c.address, 240) };
@@ -446,7 +494,14 @@
       };
     }
     if (appId === "court") return cleanPacket(c);
+    if (appId === "check") return cleanCheckPacket(c);
+    if (appId === "care") return { providers: [...new Set((Array.isArray(c.providers) ? c.providers : []).map(n => clip(n, 160)).filter(Boolean))].slice(0, 80) };
+    if (appId === "answers") return cleanQuestions(c);
     if (appId === "card") return cleanCard(c);
+    if (appId === "sweep") {
+      const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+      return { from: day(c.from), to: day(c.to), people: [...new Set((Array.isArray(c.people) ? c.people : []).map(n => clip(n, 80)).filter(Boolean))].slice(0, 40) };
+    }
     if (appId === "exchange") return { us: clip(c.us, 120), them: clip(c.them, 120) };
     if (appId === "mileage") {
       return { vehicles: (Array.isArray(c.vehicles) ? c.vehicles : []).map(v => ({ id: clip(v && v.id, 40), name: clip(v && v.name, 80) })).filter(v => v.id && v.name).slice(0, 20) };
@@ -481,6 +536,46 @@
       sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : ""
     };
   }
+  /** To check's batch for the phone (#1229): each field with its page (a packet id) or the page's text near it */
+  function cleanCheckPacket(c) {
+    const TYPES = ["money", "date", "number", "text"];
+    const items = (Array.isArray(c.items) ? c.items : []).filter(x => x && typeof x === "object").map(x => ({
+      id: clip(x.id, 200), area: clip(x.area, 80), label: clip(x.label, 120), type: TYPES.includes(x.type) ? x.type : "text",
+      shown: clip(x.shown, 300), quote: clip(x.quote, 300), cite: clip(x.cite, 80), text: clip(x.text, 1500),
+      needles: (Array.isArray(x.needles) ? x.needles : []).map(n => clip(n, 120)).filter(Boolean).slice(0, 6),
+      // the reading the other reader made, when the two disagree (#1243)
+      ...(clip(x.alt, 300) && clip(x.alt, 300) !== clip(x.shown, 300) ? { alt: clip(x.alt, 300), altBy: x.altBy === "model" ? "model" : "text",
+        altNeedles: (Array.isArray(x.altNeedles) ? x.altNeedles : []).map(n => clip(n, 120)).filter(Boolean).slice(0, 6) } : {}),
+      page: Number.isInteger(Number(x.page)) && Number(x.page) > 0 ? Number(x.page) : 0
+    })).filter(x => /^[a-z]+:[^:]+:.+$/.test(x.id) && x.label).slice(0, 60);
+    if (!items.length) return {};
+    return { key: clip(c.key, 60) || "batch", caseTitle: clip(c.caseTitle, 200), items,
+      sentAt: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(c.sentAt || "")) ? String(c.sentAt) : "" };
+  }
+  /** A Care visits item as a line for the inbox: "2026-03-02, Valley PT (physical therapy): evaluation; next 2026-03-09" */
+  function visitLine(item) {
+    const m = (item && item.meta) || {};
+    return `${m.on || "?"}, ${m.provider || "a provider"}${m.careKind && m.careKind !== "other" ? ` (${m.careKind})` : ""}${m.what ? `: ${m.what}` : ""}${m.nextOn ? `; next ${m.nextOn}${m.nextTime ? ` ${m.nextTime}` : ""}` : ""}${m.paid ? `; paid $${m.paid}` : ""}`.slice(0, 600);
+  }
+  /** Questions for you, as the Answers app gets them (#1234): open questions only, plain text */
+  function cleanQuestions(c) {
+    const questions = (Array.isArray(c && c.questions) ? c.questions : []).filter(q => q && /^Q\d{1,6}$/.test(String(q.id || ""))).map(q => ({
+      id: String(q.id), text: clip(q.text, 500), about: clip(q.about, 160),
+      choices: (Array.isArray(q.choices) ? q.choices : []).map(x => clip(x, 160)).filter(Boolean).slice(0, 8)
+    })).filter(q => q.text).slice(0, 60);
+    return { caseTitle: clip(c && c.caseTitle, 200), questions };
+  }
+  /** One answer from the Answers app as a line for the inbox */
+  function answerLine(item) {
+    const m = (item && item.meta) || {};
+    return `${m.question || "A question"} ${clip(item && item.text, 300)}`.slice(0, 600);
+  }
+  /** One answer from the Check app as a line for the inbox */
+  function checkLine(item) {
+    const m = (item && item.meta) || {};
+    return m.how === "fixed" ? `${m.label || "A field"}: fixed to ${m.value}${m.other ? " (the other reader's reading)" : ""}${m.shown ? ` (was ${m.shown})` : ""}${m.cite ? `, ${m.cite}` : ""}`
+      : `${m.label || "A field"}: ${m.shown || ""} is right${m.cite ? `, ${m.cite}` : ""}`;
+  }
   /** The Case card's settings (#1168), as the phone gets them: plain text, phone numbers and emails checked */
   function cleanCard(c) {
     const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
@@ -498,7 +593,7 @@
   }
 
   /** Every page image a packet names, for the phone to keep */
-  const packetPages = p => [...new Set(((p && p.exhibits) || []).flatMap(e => e.pages || []))];
+  const packetPages = p => [...new Set([...((p && p.exhibits) || []).flatMap(e => e.pages || []), ...((p && p.items) || []).map(x => x.page).filter(Boolean)])];
 
   // Recording other people: the states whose laws are generally read to need everyone's consent for some private
   // recordings, with the main limits; the rest generally allow a participant to record (one-party consent).
@@ -603,10 +698,11 @@
   }
 
   /** The files the app's service worker keeps so it opens with no signal (besides the page itself) */
-  const offlineFiles = appId => ["/companion/companion-apps.js", "/companion/companion-phone.js", `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
+  const extras = appId => { const a = APPS.find(x => x.id === appId); return (a && a.extra) || []; };
+  const offlineFiles = appId => ["/companion/companion-apps.js", "/companion/companion-phone.js", ...extras(appId).map(f => `/companion/${f}`), `/companion/companion-${appId}.js`, "/styles/variables.css", "/styles/phone-upload.css", "/styles/companion-phone.css", "/icons/icon-192.png"];
 
   /** The scripts the server may hand out under /companion/ */
-  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", "companion-hub.js", ...APPS.map(a => `companion-${a.id}.js`)];
+  const scripts = () => ["companion-apps.js", "companion-phone.js", "companion-sw.js", "companion-hub.js", ...APPS.map(a => `companion-${a.id}.js`), ...[...new Set(APPS.flatMap(a => a.extra || []))]];
 
   // ---- One link for all the apps (#1162) ----
   // A phone's "Phone apps" home: one QR code, one icon, a menu of the apps the person turned on. Each app on it is an
@@ -638,7 +734,8 @@
   /** companion.html with the app filled in */
   function page(template, appId) {
     const app = find(appId);
-    return String(template).replace(/\{\{APP\}\}/g, app.id).replace(/\{\{NAME\}\}/g, escHtml(app.name)).replace(/\{\{BLURB\}\}/g, escHtml(app.blurb));
+    return String(template).replace(/\{\{APP\}\}/g, app.id).replace(/\{\{NAME\}\}/g, escHtml(app.name)).replace(/\{\{BLURB\}\}/g, escHtml(app.blurb))
+      .replace(/\{\{EXTRA\}\}/g, (app.extra || []).map(f => `<script src="/companion/${f}"></script>`).join("\n  "));
   }
 
   /** How many items wait, by app: { total, byApp: { scanner: 2 } } */
@@ -657,5 +754,56 @@
     return `${bits.join(", ")}.`;
   }
 
-  return { APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  /**
+   * When a JPEG was taken, from its EXIF DateTimeOriginal (or DateTime): "YYYY-MM-DDTHH:MM:SS" (the camera's local
+   * time) or "". Reads only the start of the file, so the phone can date hundreds of photos quickly.
+   */
+  function exifDate(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+    if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return "";
+    let i = 2;
+    while (i + 4 <= b.length) {
+      if (b[i] !== 0xff) return "";
+      const marker = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+      if (marker === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) return tiffDate(b, i + 10, Math.min(b.length, i + 2 + len));
+      if (marker === 0xda || len < 2) return "";
+      i += 2 + len;
+    }
+    return "";
+  }
+  function tiffDate(b, start, end) {
+    if (start + 8 > end) return "";
+    const le = b[start] === 0x49;
+    const u16 = o => (o + 2 <= end ? (le ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]) : -1);
+    const u32 = o => (o + 4 <= end ? (le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 16777216 : b[o] * 16777216 + ((b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3])) : -1);
+    const text = (o, n) => { let t = ""; for (let k = 0; k < n && o + k < end && b[o + k]; k++) t += String.fromCharCode(b[o + k]); return t; };
+    const found = {};
+    const walk = (ifd, depth) => {
+      const at = start + ifd, n = u16(at);
+      if (n < 0 || n > 500 || depth > 2) return;
+      for (let k = 0; k < n; k++) {
+        const e = at + 2 + k * 12, tag = u16(e), type = u16(e + 2), count = u32(e + 4), val = u32(e + 8);
+        if (tag === 0x8769 && val > 0) walk(val, depth + 1);
+        else if ((tag === 0x9003 || tag === 0x0132) && type === 2 && count >= 19) found[tag] = text(start + val, 19);
+      }
+    };
+    walk(u32(start + 4), 0);
+    const raw = found[0x9003] || found[0x0132] || "";
+    const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(raw);
+    return m && m[1] !== "0000" ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : "";
+  }
+
+  /** Phone sweep: the files whose day falls in the case's dates (both empty: all). files: [{ at }] */
+  function sweepPick(files, { from = "", to = "", all = false } = {}) {
+    return (files || []).filter(f => { const d = String((f && f.at) || "").slice(0, 10); return all || !d || ((!from || d >= from) && (!to || d <= to)); });
+  }
+  /** A texts export's type as the server accepts it, from its name when the phone gives none */
+  function sweepType(name, type) {
+    const t = String(type || "").toLowerCase();
+    if (t && t !== "application/octet-stream") return t;
+    const ext = (/\.([a-z0-9]+)$/i.exec(String(name || "")) || [])[1] || "";
+    return { xml: "text/xml", txt: "text/plain", csv: "text/csv", json: "application/json", heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mov: "video/quicktime", mp4: "video/mp4" }[ext.toLowerCase()] || t;
+  }
+
+  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });

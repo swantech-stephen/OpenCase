@@ -106,6 +106,7 @@
                 <div class="menu-heading">Collect</div>
                 <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Incident journal</span><span class="menu-item-desc">Dated, fingerprinted log of what happens; write it from your phone</span></button>
                 <button type="button" class="menu-item" onclick="openRecoveryDiary()"><span class="menu-item-title">Recovery diary</span><span class="menu-item-desc">Pain, sleep and what you couldn't do, day by day after an injury</span></button>
+                <button type="button" class="menu-item" onclick="openCareVisits()"><span class="menu-item-title">Care visits</span><span class="menu-item-desc">Every medical visit and the next appointment, next to the bills</span></button>
                 <button type="button" class="menu-item account-only" onclick="openPhoneSearch()"><span class="menu-item-title">Search a phone</span><span class="menu-item-desc">Plug in an iPhone or Android phone; subagents find texts and photos about the case for you to add</span></button>
                 <button type="button" class="menu-item" onclick="openMessageImportPicker()"><span class="menu-item-title">Import messages</span><span class="menu-item-desc">WhatsApp, text messages, Facebook, Instagram or CSV exports</span></button>
                 <button type="button" class="menu-item" onclick="openTextShots()"><span class="menu-item-title">Text message screenshots</span><span class="menu-item-desc">Read screenshots of a text thread into numbered messages you can cite</span></button>
@@ -209,6 +210,9 @@
             <summary class="btn">Records</summary>
             <div class="menu-list align-left">
               <button type="button" class="menu-item" onclick="openRecordsOverview()"><span class="menu-item-title">Records overview</span><span class="menu-item-desc">Every area at a glance, with what needs a look</span></button>
+              <button type="button" class="menu-item" onclick="openCaseChannel()"><span class="menu-item-title">Records channel</span><span class="menu-item-desc">Your records playing on a spare screen: dates coming, papers, numbers</span></button>
+              <button type="button" class="menu-item" onclick="openChannelBoard()"><span class="menu-item-title">Channel board</span><span class="menu-item-desc">Posts, prices and hours for a public screen: a counter, a waiting room</span></button>
+              <button type="button" class="menu-item" onclick="openSalesLog()"><span class="menu-item-title">Sales log</span><span class="menu-item-desc">What sold at the counter, day by day, with totals</span></button>
               <div class="menu-heading">Everyday</div>
               <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Quick notes with tags, photos and files</span></button>
               <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Journal</span><span class="menu-item-desc">What happened each day, in your words</span></button>
@@ -227,6 +231,7 @@
               <button type="button" class="menu-item" onclick="openTaxPacket()"><span class="menu-item-title">Tax-time packet</span><span class="menu-item-desc">The year's records a tax preparer asks for, in one zip</span></button>
               <button type="button" class="menu-item" onclick="openTaxForms()"><span class="menu-item-title">Tax forms received</span><span class="menu-item-desc">Read W-2s, 1099s and 1098s into their boxes, checked against the page</span></button>
               <button type="button" class="menu-item" onclick="openLoans()"><span class="menu-item-title">Loans and debts</span><span class="menu-item-desc">Balances, payments, maturity and reports for the lender</span></button>
+              <button type="button" class="menu-item" onclick="openMissingPapers()"><span class="menu-item-title">Missing papers</span><span class="menu-item-desc">The pay stubs, bills and statements missing from a run, and a letter asking for them</span></button>
               <button type="button" class="menu-item" onclick="openLoanStatements()"><span class="menu-item-title">Loan statements</span><span class="menu-item-desc">Read monthly statements and see what doesn't add up</span></button>
               <button type="button" class="menu-item" onclick="openKeepOrShred()"><span class="menu-item-title">Keep or shred</span><span class="menu-item-desc">How long you keep each kind of record, with a hold during a dispute</span></button>
               <button type="button" class="menu-item" onclick="openProofPacket()"><span class="menu-item-title">Proof packet</span><span class="menu-item-desc">Every record about one problem, in date order</span></button>
@@ -386,6 +391,7 @@
                 <div class="menu-heading">At trial</div>
                 <button type="button" class="menu-item" onclick="openLiveTrial()"><span class="menu-item-title">Live trial</span><span class="menu-item-desc">Witness outlines, exhibits and objections on one screen</span></button>
                 <button type="button" class="menu-item" onclick="openPresenter()"><span class="menu-item-title">Present</span><span class="menu-item-desc">Exhibits on a second screen, with zoom and highlights</span></button>
+                <button type="button" class="menu-item" onclick="openCaseChannel()"><span class="menu-item-title">Case channel</span><span class="menu-item-desc">A TV-style channel of this case's own records for a spare screen</span></button>
                 <button type="button" class="menu-item" onclick="openOffersOfProof()"><span class="menu-item-title">Preserve the record</span><span class="menu-item-desc">Objection rulings, and offers of proof when the judge keeps your evidence out</span></button>
                 <button type="button" class="menu-item" onclick="openMatterOfLaw()"><span class="menu-item-title">Judgment as a matter of law</span><span class="menu-item-desc">Directed verdict when they rest; renew it after the verdict</span></button>
                 <button type="button" class="menu-item" onclick="openInstructionObjections()"><span class="menu-item-title">Objections to the jury charge</span><span class="menu-item-desc">Refused requests and objections, on the record</span></button>
@@ -395,6 +401,7 @@
               </div>
               <div class="menu-section">
                 <div class="menu-heading">After a ruling or verdict</div>
+                <button type="button" class="menu-item" onclick="openOrderReader()"><span class="menu-item-title">Court orders</span><span class="menu-item-desc">Read an order: what it requires, by when, and the dates it sets</span></button>
                 <button type="button" class="menu-item" onclick="openAfterRuling()"><span class="menu-item-title">After a ruling</span><span class="menu-item-desc">Lost a motion? What you can ask for next, by when, and the motion to reconsider</span></button>
                 <button type="button" class="menu-item" onclick="openReconsideration()"><span class="menu-item-title">Ask the judge to reconsider</span><span class="menu-item-desc">Reconsideration, new trial or relief: the short deadline and the grounds</span></button>
                 <button type="button" class="menu-item" onclick="openClericalCorrection()"><span class="menu-item-title">Fix a typo in an order or judgment</span><span class="menu-item-desc">A wrong name, amount, date or case number: the motion and a corrected order</span></button>
@@ -418,6 +425,7 @@
           <button type="button" class="btn btn-featured account-only" id="phoneAppsBtn" onclick="openPhoneApps()" title="Apps for your phone: Scanner and more. Install from a QR code; what they send waits here for you to add"><span class="btn-featured-icon" aria-hidden="true">▤</span>Phone apps <span class="phone-apps-count" hidden>0</span></button>
           </div>
           <div class="toolbar-group" role="group" aria-label="Help">
+          <button type="button" class="btn" id="waitingBtn" onclick="openWaitingOnYou()" title="Everything that needs you">Waiting on you <span class="wy-count" hidden>0</span></button>
           <button type="button" class="btn uq-btn" id="userQuestionsBtn" onclick="openUserQuestions()" hidden title="Questions the AI asked you">Questions for you <span class="uq-count" hidden>0</span></button>
           <button type="button" class="btn" id="tourBtn" onclick="startGuidedTour()" title="A short tour of where everything is"><span aria-hidden="true">?</span> Tour</button>
           </div>
@@ -901,6 +909,7 @@ function importCaseJSON(event) {
             <button type="button" class="menu-item slib-item" onclick="openUtilityShutoff()"><span class="menu-item-title">Utility shutoff</span><span class="menu-item-desc">Power, gas or water shutoff notice: payment plan, medical certificate, help</span></button>
             <button type="button" class="menu-item slib-item" onclick="openHomeLien()"><span class="menu-item-title">Lien on my home</span><span class="menu-item-desc">A contractor or supplier recorded a mechanic's lien</span></button>
             <button type="button" class="menu-item slib-item" onclick="openContractorDispute()"><span class="menu-item-title">Contractor dispute</span><span class="menu-item-desc">A contractor who took money and didn't finish, or bad work to redo</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openToCheck()"><span class="menu-item-title">To check</span><span class="menu-item-desc">Look over each number and date a reader filled in, next to its page, and mark it right or fix it</span></button>
             <button type="button" class="menu-item slib-item" onclick="openRepairEstimates()"><span class="menu-item-title">Repair estimates</span><span class="menu-item-desc">Read a body shop or contractor estimate, check it adds up, compare two</span></button>
             <button type="button" class="menu-item slib-item" onclick="openSolarContract()"><span class="menu-item-title">Solar or home energy contract</span><span class="menu-item-desc">Cancel, or fix a solar deal that didn't deliver what was promised</span></button>
             <button type="button" class="menu-item slib-item" onclick="openHomeWarranty()"><span class="menu-item-title">Home warranty claim denied</span><span class="menu-item-desc">Appeal a denied or underpaid home warranty claim and get reimbursed</span></button>
@@ -957,6 +966,7 @@ function importCaseJSON(event) {
             <button type="button" class="menu-item slib-item" onclick="openStudentLoans()"><span class="menu-item-title">Student loans</span><span class="menu-item-desc">Default, wage garnishment, tax offsets, options and private loan collection</span></button>
             <button type="button" class="menu-item slib-item" onclick="openScamLoss()"><span class="menu-item-title">Scam or fraud loss</span><span class="menu-item-desc">Lost money to a scam: what to do first for each payment, and the reports</span></button>
             <button type="button" class="menu-item slib-item" onclick="openIdentityTheft()"><span class="menu-item-title">Identity theft</span><span class="menu-item-desc">Reports, freezes, bureau blocks and disputes for accounts opened in your name</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openOrderReader()"><span class="menu-item-title">Court orders</span><span class="menu-item-desc">Read an order: what it requires, by when, and the dates it sets</span></button>
             <button type="button" class="menu-item slib-item" onclick="openNoticeReader()"><span class="menu-item-title">Notices and decision letters</span><span class="menu-item-desc">Read a notice for its deadline and where it belongs</span></button>
             <button type="button" class="menu-item slib-item" onclick="openIrsNotice()"><span class="menu-item-title">IRS notice</span><span class="menu-item-desc">A letter from the IRS: what it means, the deadlines and a response</span></button>
             <button type="button" class="menu-item slib-item" onclick="openTaxPreparer()"><span class="menu-item-title">Tax preparer problems</span><span class="menu-item-desc">Wrong returns, diverted refunds, fees and notices</span></button>

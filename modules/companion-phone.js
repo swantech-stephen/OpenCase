@@ -35,7 +35,8 @@
   const waiting = async () => ((await tx("readonly", s => s.getAll())) || []).sort((a, b) => a.createdAt - b.createdAt);
   const put = rec => tx("readwrite", s => s.put(rec));
   const drop = cid => tx("readwrite", s => s.delete(cid));
-  const sentList = () => { try { return JSON.parse(localStorage.getItem(SENT_KEY)) || []; } catch { return []; } };
+  // only its own rows: an older Home inventory kept its items under this key too
+  const sentList = () => { try { return (JSON.parse(localStorage.getItem(SENT_KEY)) || []).filter(e => e && typeof e.title === "string" && e.at); } catch { return []; } };
   const addSent = e => { try { localStorage.setItem(SENT_KEY, JSON.stringify([e, ...sentList()].slice(0, 40))); } catch { /* private mode */ } };
 
   const status = t => { $("cpStatus").textContent = t || ""; };

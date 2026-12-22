@@ -1,0 +1,20 @@
+[
+  {
+    "id": "utility-1",
+    "text": "Prairie Electric Cooperative\nBill Date: 02/05/2026\nService Period: 01/01/2026 - 01/31/2026\nPrevious Reading: 45,210\nCurrent Reading: 46,090\nUsage: 880 kWh\nPast Due Amount $64.12\nTotal Amount Due $171.55\nDue Date: 02/25/2026\nService will be disconnected on 03/10/2026 if the past due amount is not paid.",
+    "expect": {
+      "statementDate": "2026-02-05",
+      "periodFrom": "2026-01-01",
+      "periodTo": "2026-01-31",
+      "readingPrev": 45210,
+      "readingCur": 46090,
+      "usage": 880,
+      "pastDue": 6412,
+      "amountDue": 17155,
+      "dueDate": "2026-02-25",
+      "disconnectOn": "2026-03-10",
+      "provider": "Prairie Electric Cooperative"
+    },
+    "kind": "utility"
+  }
+]
