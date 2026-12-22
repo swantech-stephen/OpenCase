@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SuperSuit - Prepare your Georgia civil case in one place</title>
-  <meta name="description" content="SuperSuit organizes evidence, deadlines, discovery and filings for Georgia civil cases. Self-hosted, with optional AI that can run on your own computer.">
+  <title>SuperSuit - Your whole lawsuit in one place</title>
+  <meta name="description" content="SuperSuit keeps the evidence, chronology, discovery, deadlines, motions and trial prep for a civil case in one place, with an AI agent that can run on your own computer. Free, open source and self-hosted.">
   <script>try{var t=localStorage.getItem('opencase-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <style>
     /* Colors, type and radius are the dashboard's design tokens (style.css), so the sales page and the
@@ -257,6 +257,23 @@
     footer { padding: 28px 0 40px; font-size: 0.85rem; color: var(--text-muted); }
     footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
     footer p { max-width: 720px; }
+    /* --- Screenshots and feature rows --- */
+    .shot { display: block; width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow-lg); background: var(--surface); }
+    .shot-tall { max-height: 460px; object-fit: cover; object-position: top; }
+    .feature { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; margin-bottom: 64px; }
+    .feature.flip > div { order: 2; }
+    .feature h3 { font-size: 1.35rem; margin-bottom: 10px; }
+    .feature p { color: var(--text-muted); }
+    .feature ul { margin-top: 14px; padding-left: 20px; }
+    .feature li { margin: 6px 0; }
+    .section.alt .feature { margin-bottom: 0; }
+    .ticks { list-style: none; padding-left: 0 !important; }
+    .ticks li { padding-left: 28px; position: relative; margin: 14px 0; color: var(--text-muted); }
+    .ticks li strong { color: var(--text); }
+    .ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+    @media (max-width: 900px) { .feature { grid-template-columns: 1fr; gap: 24px; margin-bottom: 48px; } .feature.flip > div { order: 0; } }
+    .pills { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+    .pills li { padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -266,14 +283,15 @@
       <a class="brand" href="/">SuperSuit</a>
       <nav aria-label="Sections">
         <a href="#who">Who it's for</a>
-        <a href="#features">Features</a>
-        <a href="#demo">Demo</a>
+        <a href="#case">The case</a>
+        <a href="#agent">AI agent</a>
+        <a href="#phone">Phone apps</a>
+        <a href="#records">Records</a>
         <a href="#privacy">Your data</a>
-        <a href="#plans">Plans</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="actions">
-        <a class="btn" href="/login.html">Sign in</a>
+        <!-- server-only --><a class="btn" href="/login.html">Sign in</a><!-- /server-only -->
         <a class="btn btn-primary" href="/demo">Try the demo</a>
       </div>
     </div>
@@ -283,49 +301,20 @@
     <section class="hero">
       <div class="wrap">
         <div>
-          <span class="chip">For Georgia civil cases · Magistrate, State and Superior Court</span>
-          <h1>Prepare your Georgia civil case in one place.</h1>
-          <p class="lead">SuperSuit keeps your evidence, chronology, discovery, deadlines and filings together, and puts them into a court-ready binder. Built for people representing themselves and for small firms, and you can host it yourself.</p>
+          <span class="chip">Civil cases in all 50 states, D.C. and federal court</span>
+          <h1>Your whole lawsuit in one place.</h1>
+          <p class="lead">Evidence, chronology, discovery, deadlines, motions and trial prep, wired together so every fact points to the page that proves it. For people representing themselves and for small firms. Free, open source, and it runs on your own computer.</p>
           <div class="cta">
             <a class="btn btn-primary btn-lg" href="/demo">Try the demo, no account needed</a>
-            <a class="btn btn-lg" href="#who">Representing yourself?</a>
+            <a class="btn btn-lg" href="https://github.com/swantech-stephen/SuperSuit/releases/latest">Download the desktop app</a>
           </div>
           <ul class="facts">
-            <li>Self-hosted</li>
-            <li>Optional AI that can run on your computer</li>
-            <li>Bates numbering and binder export</li>
+            <li>Runs offline with a local AI model</li>
+            <li>Every fact cited to its page</li>
+            <li>English and Spanish</li>
           </ul>
         </div>
-
-        <div class="preview" aria-hidden="true">
-          <div class="preview-bar">
-            <b>SuperSuit</b>
-            <span>Bruin v. Locke · Magistrate Court</span>
-            <span class="preview-chip">Saved to cloud</span>
-          </div>
-          <div class="preview-body">
-            <div>
-              <div class="pane">
-                <h4>Evidence</h4>
-                <div class="ex"><span class="thumb"></span><div>Exhibit 1<small>Lease agreement</small></div><span class="bates">DEF-0001</span></div>
-                <div class="ex"><span class="thumb"></span><div>Exhibit 2<small>Repair invoice</small></div><span class="bates">DEF-0004</span></div>
-                <div class="ex"><span class="thumb media"></span><div>Exhibit 3<small>Doorbell video · 0:42</small></div><span class="bates">DEF-0005</span></div>
-              </div>
-            </div>
-            <div>
-              <div class="pane">
-                <h4>Chronology</h4>
-                <div class="event"><b>Mar 3</b> Porridge left cooling on the table. <span class="cite">#[Exhibit 3, Pg 1]</span></div>
-                <div class="event"><b>Mar 4</b> Chair repaired for $86. <span class="cite">#[Exhibit 2, Pg 1]</span></div>
-              </div>
-              <div class="pane">
-                <h4>Actions required</h4>
-                <div class="action">Answer the claim · due in 6 days</div>
-                <div class="action ok">Requests for admission answered</div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <img class="shot hero-shot" src="/docs/screenshots/workspace.png" width="2880" height="1800" alt="The SuperSuit workspace: documents on the left, deadlines and next steps in the middle, AI activity on the right">
       </div>
     </section>
 
@@ -334,27 +323,27 @@
         <div class="section-head">
           <span class="eyebrow">Who it's for</span>
           <h2>One workspace for everyone working on the case</h2>
-          <p>SuperSuit writes the right caption and signature block for whoever is filing, and keeps track of what is due next.</p>
+          <p>SuperSuit writes the right caption and signature block for whoever is filing, explains each step in plain language, and keeps track of what is due next.</p>
         </div>
         <div class="grid grid-3">
           <div class="card">
             <span class="tag">Self-represented</span>
             <h3>Filing without a lawyer</h3>
-            <p>Know what is due and when, in plain language, and keep every document in order.</p>
+            <p>Start by telling your story. SuperSuit asks follow-up questions, builds the case as you answer, and shows where you are and what comes next.</p>
             <ul>
-              <li>Self-represented captions and signature blocks</li>
-              <li>Deadlines worked out from what you were served</li>
-              <li>A four-step start: details, evidence, chronology, documents</li>
+              <li>Guided start, a tour, and a case interview</li>
+              <li>Explain button on any legal term or page</li>
+              <li>Walk-throughs for everyday disputes: deposits, debt collectors, small claims and more</li>
             </ul>
           </div>
           <div class="card">
             <span class="tag">Solo and small firms</span>
             <h3>Litigation support without the price</h3>
-            <p>Exhibits, Bates numbers, discovery and the trial binder, without per-matter e-discovery fees.</p>
+            <p>Exhibits, Bates numbers, productions, privilege logs and the trial binder, without per-matter e-discovery fees.</p>
             <ul>
-              <li>Represented-party pleadings on pleading paper</li>
-              <li>Interrogatories, requests for production and admissions</li>
-              <li>Read-only share links for co-counsel or clients</li>
+              <li>Pleadings on pleading paper, with a motion builder</li>
+              <li>Productions as a served-ready zip with an index</li>
+              <li>Share links, comments and members on a case</li>
             </ul>
           </div>
           <div class="card">
@@ -371,57 +360,137 @@
       </div>
     </section>
 
-    <section class="section">
+    <section id="case" class="section">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">How it works</span>
-          <h2>From the first filing to the trial binder</h2>
+          <span class="eyebrow">The case</span>
+          <h2>From the first exhibit to the verdict</h2>
         </div>
-        <ol class="steps">
-          <li><h3>Enter the case details</h3><p>Court, county, parties, case number, and who is filing.</p></li>
-          <li><h3>Add your evidence</h3><p>Drop in PDFs, photos, Word files and recordings. Each one becomes a numbered exhibit.</p></li>
-          <li><h3>Build the chronology</h3><p>Type <strong>#</strong> in an event to cite the exact exhibit page that proves it.</p></li>
-          <li><h3>Draft and export</h3><p>Create pleadings and discovery, then export one binder for court.</p></li>
-        </ol>
+
+        <div class="feature">
+          <div>
+            <h3>Every fact, pinned to its proof</h3>
+            <p>Drop in PDFs, photos, Word files, emails, texts and recordings. Each becomes a Bates-numbered exhibit that keeps its untouched original, its hash and a chain of custody, with searchable text even for scans.</p>
+            <ul>
+              <li>A chronology where each event cites the exact page</li>
+              <li>What the other side admitted, denied or left unanswered</li>
+              <li>Your own testimony kept on one sheet and split into single facts</li>
+            </ul>
+          </div>
+          <img class="shot" loading="lazy" src="/docs/screenshots/chronology.png" width="1464" height="1120" alt="Chronology events citing exhibit pages, each marked admitted or denied">
+        </div>
+
+        <div class="feature flip">
+          <div>
+            <h3>See the whole case on one board</h3>
+            <p>The case board lays out people, claims, facts and documents and how they connect, in two or three dimensions and in its own window. The proof chart shows, element by element, what you can prove and what is still missing.</p>
+            <ul>
+              <li>Contradictions between statements and the record</li>
+              <li>Damages, people, witnesses and depositions</li>
+              <li>Search by words or by meaning across everything</li>
+            </ul>
+          </div>
+          <img class="shot" loading="lazy" src="/docs/screenshots/case-board.png" width="2880" height="1800" alt="The case board: people, claims, facts and documents joined by lines">
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3>Discovery and deadlines that don't slip</h3>
+            <p>Interrogatories, requests for production and requests for admission in both directions. Read their PDFs to pull the requests in, link your evidence to each one, and get a warning before anything is deemed admitted.</p>
+            <ul>
+              <li>Deadlines from your court's rules, with the rule shown</li>
+              <li>Deficiency letters, motions to compel and privilege logs</li>
+              <li>A calendar link your phone can subscribe to</li>
+            </ul>
+          </div>
+          <img class="shot shot-tall" loading="lazy" src="/docs/screenshots/deadlines.png" width="960" height="1732" alt="The deadlines window: each date with the rule it comes from">
+        </div>
+
+        <div class="feature flip">
+          <div>
+            <h3>Rehearse the trial before the trial</h3>
+            <p>The mock trial plays the whole thing, from jury selection to deliberation, with AI jurors who can look things up in the record and vote count by count. Argue your own side or watch it played out, in a window you can put on another monitor.</p>
+            <ul>
+              <li>Hearing prep, deposition practice and exam outlines</li>
+              <li>Exhibit lists, foundations and a trial notebook</li>
+              <li>Live trial mode for the day itself</li>
+            </ul>
+          </div>
+          <img class="shot" loading="lazy" src="/docs/screenshots/mock-trial.png" width="2880" height="940" alt="The mock trial: a jury pool beside the stages of a full trial">
+        </div>
+
+        <div class="grid grid-3 more">
+          <div class="card">
+            <h3>Motions and filings</h3>
+            <p>A motion builder, proposed orders, a check before you file, and one PDF package or binder for the court.</p>
+          </div>
+          <div class="card">
+            <h3>Investigation</h3>
+            <p>Search a phone for what matters, capture web pages with a record of when, watch a docket, and look over a photo's metadata.</p>
+          </div>
+          <div class="card">
+            <h3>Before and after the lawsuit</h3>
+            <p>Demand letters, settlement and mediation, then appeals, costs and collecting a judgment.</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="features" class="section alt">
+    <section id="agent" class="section alt">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Features</span>
-          <h2>Built for the work a case actually takes</h2>
+          <span class="eyebrow">AI agent</span>
+          <h2>An agent that does the grunt work, and shows its work</h2>
+          <p>Anything you can do with a button, the agent can do when you ask. It reads the case, proposes changes, and every change can be undone. AI answers are drafts for you to check.</p>
+        </div>
+        <div class="feature">
+          <div>
+            <ul class="ticks">
+              <li><strong>Over 400 tools.</strong> The same functions the buttons call, from finding a response in the record to drafting a motion.</li>
+              <li><strong>Built for small local models.</strong> Only the tools a request needs are offered, long cases are condensed to fit, and replies that aren't quite valid are repaired.</li>
+              <li><strong>Subagents and a night shift.</strong> Long jobs run side by side with a limit you set, and a panel lists and stops them.</li>
+              <li><strong>Your choice of model.</strong> LM Studio on your own computer, or your own OpenAI, Anthropic or Gemini key.</li>
+              <li><strong>Open to other tools.</strong> Plugins add tools and court rules, and Claude Code can connect to a running case.</li>
+            </ul>
+          </div>
+          <img class="shot shot-tall" loading="lazy" src="/docs/screenshots/chat-agent.png" width="824" height="1184" alt="The chat agent answering a question about the case and listing the steps it took">
+        </div>
+      </div>
+    </section>
+
+    <section id="phone" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Phone apps</span>
+          <h2>Scan a code, get the app</h2>
+          <p>SuperSuit hands out its own small phone apps from a QR code: no app store and no extra account. They keep working without a signal and send what you captured when you're back in range. You approve what goes into the case.</p>
+        </div>
+        <ul class="pills" id="appList">
+          <li>Scanner</li><li>Testify</li><li>Quick log</li><li>Recorder</li><li>Mail and service</li><li>Receipts</li><li>Mileage</li><li>Recovery diary</li><li>Care visits</li><li>Exchange log</li><li>Walkthrough</li><li>Work hours</li><li>Repairs</li><li>Farm log</li><li>Stand board</li><li>Home inventory</li><li>Call notes</li><li>Witness statement</li><li>Phone sweep</li><li>Case card</li><li>Court day</li>
+        </ul>
+        <p class="demo-note">One link opens them all, with reminders for the dates coming up.</p>
+      </div>
+    </section>
+
+    <section id="records" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Records</span>
+          <h2>The records the rest of life runs on</h2>
+          <p>Most cases are won on records kept before anyone thought of a lawsuit. SuperSuit keeps them for a home, a farm or a small business, and any of them can become evidence when you need it.</p>
         </div>
         <div class="grid grid-3">
           <div class="card">
-            <div class="icon"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
-            <h3>Exhibits with their originals</h3>
-            <p>Every upload keeps its untouched original, SHA-256 hash and embedded metadata, such as when and where a photo was taken.</p>
+            <h3>Home</h3>
+            <p>A home inventory, important papers, insurance policies, loans, renewals, and a packet for tax time.</p>
           </div>
           <div class="card">
-            <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></div>
-            <h3>Audio and video exhibits</h3>
-            <p>Add recordings as exhibits, play them in the viewer, and type a transcript. The binder prints a slip sheet for each one.</p>
+            <h3>Farm and business</h3>
+            <p>Sales, expenses, equipment, payroll, contracts and farm logs.</p>
           </div>
           <div class="card">
-            <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m16 15 2 2 4-4"/></svg></div>
-            <h3>Bates numbering</h3>
-            <p>Set a prefix and starting number, and every exhibit page is stamped in order, ready to produce.</p>
-          </div>
-          <div class="card">
-            <div class="icon"><svg viewBox="0 0 24 24"><path d="M8 3v4M16 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 15h3"/></svg></div>
-            <h3>Deadlines from court filings</h3>
-            <p>Upload scheduling orders and hearing notices. SuperSuit reads the dates and lists what is due.</p>
-          </div>
-          <div class="card">
-            <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></div>
-            <h3>Discovery, both directions</h3>
-            <p>Draft interrogatories, requests for production and requests for admission, and answer the ones served on you before the 30 days run out.</p>
-          </div>
-          <div class="card">
-            <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
-            <h3>Ask about your case</h3>
-            <p>Chat about the claims, the evidence and the rules, with your case details included automatically. Every AI answer is a draft for you to check.</p>
+            <h3>A channel for your screen</h3>
+            <p>Prices, hours and news from your own records on a TV at the stand or in a waiting room, opened from a link.</p>
           </div>
         </div>
       </div>
@@ -450,20 +519,21 @@
         <div class="grid grid-3">
           <div class="card">
             <h3>Host it yourself</h3>
-            <p>Run SuperSuit on your own computer or server. Accounts, cases and original files stay in its data folder.</p>
+            <p>Run the desktop app, or SuperSuit on your own server. Accounts, cases and original files stay in its data folder.</p>
           </div>
           <div class="card">
-            <h3>AI on your own computer</h3>
-            <p>Connect a local model through LM Studio and nothing leaves your machine. If you add your own OpenAI, Anthropic or Gemini key instead, only what you ask about is sent to that provider.</p>
+            <h3>See what leaves</h3>
+            <p>With a local model, nothing leaves your machine. The network log lists every outside request, and one switch takes the app offline.</p>
           </div>
           <div class="card">
             <h3>Take it with you</h3>
-            <p>Export the whole case as one file at any time, and download any original exactly as you uploaded it.</p>
+            <p>Export the whole case as one file at any time, keep dated backups, and download any original exactly as you uploaded it.</p>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- server-only -->
     <section id="plans" class="section">
       <div class="wrap">
         <div class="section-head">
@@ -494,6 +564,7 @@
       </div>
     </section>
 
+    <!-- /server-only -->
     <section id="faq" class="section alt">
       <div class="wrap">
         <div class="section-head">
@@ -507,11 +578,11 @@
           </details>
           <details>
             <summary>Which courts does it support?</summary>
-            <p>Georgia civil cases in Magistrate Court, State Court and Superior Court. Captions match each court, and discovery and its deadlines follow Georgia's Civil Practice Act (O.C.G.A. Title 9, Chapter 11).</p>
+            <p>Civil cases in all 50 states, the District of Columbia and federal court. Georgia is the most complete. For other courts, many rule values have not yet been checked against the rule text; SuperSuit says so wherever it uses one, and shows the rule so you can check it yourself.</p>
           </details>
           <details>
             <summary>Do I need AI to use it?</summary>
-            <p>No. Everything except the chat, exhibit summaries and AI drafts works without a model. You can connect one later in AI settings.</p>
+            <p>No. Exhibits, the chronology, discovery, deadlines, documents and the binder all work without a model. You can connect one later in AI settings.</p>
           </details>
           <details>
             <summary>Can I try it before creating an account?</summary>
@@ -519,11 +590,15 @@
           </details>
           <details id="faq-host">
             <summary>How do I host it myself?</summary>
-            <p>Install Node.js, then run <code>npm install</code> and <code>npm run start</code>, or use the included Docker Compose file. The first account you create becomes the administrator, and you approve everyone after that. The README and docs/DEVELOPMENT.md have the details.</p>
+            <p>The easiest way is the <a href="https://github.com/swantech-stephen/SuperSuit/releases/latest">desktop app</a> for Windows, macOS or Linux. To run the server yourself, install Node.js, then run <code>npm install</code> and <code>npm run start</code>, or use the included Docker Compose file. The first account you create becomes the administrator, and you approve everyone after that.</p>
           </details>
           <details>
             <summary>What happens to my files?</summary>
             <p>Each upload is kept unchanged, with its hash, in your SuperSuit data folder. The case itself is stored in your browser and, when you choose Save to cloud, on your SuperSuit server. You can export the whole case as one file at any time.</p>
+          </details>
+          <details>
+            <summary>It used to be called OpenCase. What changed?</summary>
+            <p>Only the name. Cases, backups and links made under the old name keep working.</p>
           </details>
         </div>
       </div>
@@ -532,10 +607,10 @@
     <section class="closing">
       <div class="wrap">
         <h2>See your case in order</h2>
-        <p>Open the demo in your browser, or request a hosted account.</p>
+        <p>Open the demo in your browser, or download the desktop app.</p>
         <div class="cta">
           <a class="btn btn-primary btn-lg" href="/demo">Try the demo</a>
-          <a class="btn btn-lg" href="/login.html#register">Request access</a>
+          <a class="btn btn-lg" href="https://github.com/swantech-stephen/SuperSuit/releases/latest">Download</a>
         </div>
       </div>
     </section>
@@ -544,7 +619,7 @@
   <footer>
     <div class="wrap">
       <p>SuperSuit is not a law firm and does not provide legal advice. Using SuperSuit does not create an attorney-client relationship.</p>
-      <p>&copy; 2026 SuperSuit</p>
+      <p>&copy; 2026 SuperSuit · <a href="https://github.com/swantech-stephen/SuperSuit">Source on GitHub</a></p>
     </div>
   </footer>
 
@@ -553,14 +628,15 @@
     (function () {
       var list = document.getElementById("demoList");
       if (!list || !window.fetch) return;
-      fetch("/api/demo-cases")
-        .then(function (res) { return res.ok ? res.json() : null; })
+      // The GitHub Pages copy has no server: its build puts the list and the demo's address on the page
+      var demo = window.DEMO_BASE || "/demo";
+      (window.DEMO_CASE_LIST ? Promise.resolve({ demoCases: window.DEMO_CASE_LIST }) : fetch("/api/demo-cases").then(function (res) { return res.ok ? res.json() : null; }))
         .then(function (data) {
           var cases = data && Array.isArray(data.demoCases) ? data.demoCases : [];
           cases.forEach(function (c) {
             var card = document.createElement("a");
             card.className = "card demo-case";
-            card.href = "/demo?case=" + encodeURIComponent(c.key);
+            card.href = demo + "?case=" + encodeURIComponent(c.key);
             var meta = document.createElement("div");
             meta.className = "meta";
             [c.courtType, c.filingParty === "SELF" ? "Self-represented" : "Represented",

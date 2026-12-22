@@ -1,5 +1,5 @@
 // Builds the no-account demo as static files for GitHub Pages (.github/workflows/pages.yml).
-// _site/index.html sends visitors to _site/demo/, which is the workspace with a fictional case; it runs with no
+// _site/index.html is the landing page; its buttons open _site/demo/, the workspace with a fictional case. It runs with no
 // server (STATIC_DEMO in modules/globals.js): nothing is saved or uploaded, and only a local model (LM Studio)
 // can be used for AI. Run: node "dev tools/build-pages.js" [outDir]
 const fs = require("fs");
@@ -31,10 +31,17 @@ if (!html.includes("<head>")) throw new Error("opencase.html has no <head>");
 html = html.replace("<head>", `<head>\n  ${flag}`);
 fs.writeFileSync(path.join(demo, "index.html"), html);
 
-fs.writeFileSync(path.join(out, "index.html"), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>SuperSuit demo</title>
-<meta http-equiv="refresh" content="0; url=demo/"><link rel="canonical" href="demo/"></head>
-<body><p><a href="demo/">Open the SuperSuit demo</a></p></body></html>
-`);
+// The landing page (index.html), without what needs a server: signing in and hosted accounts
+const DemoCases = require(path.join(root, "modules", "demo-cases.js"));
+let home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+home = home.replace(/[ \t]*<!-- server-only -->[\s\S]*?<!-- \/server-only -->\n?/g, "");
+if (/login\.html/.test(home)) throw new Error("index.html links to the sign-in page outside a server-only block");
+home = home.replace(/href="\/demo"/g, 'href="demo/"').replace(/href="\/"/g, 'href="./"').replace(/src="\/docs\/screenshots\//g, 'src="docs/screenshots/');
+home = home.replace("<head>", `<head>\n  <script>window.DEMO_BASE = "demo/"; window.DEMO_CASE_LIST = ${JSON.stringify(DemoCases.list()).replace(/</g, "\\u003c")};</script>`);
+const left = home.match(/(?:href|src)="\/(?!\/)[^"]*"/);
+if (left) throw new Error(`index.html has a link only the server answers: ${left[0]}`);
+fs.mkdirSync(path.join(out, "docs", "screenshots"), { recursive: true });
+for (const [, shot] of home.matchAll(/src="docs\/screenshots\/([\w.-]+)"/g)) fs.copyFileSync(path.join(root, "docs", "screenshots", shot), path.join(out, "docs", "screenshots", shot));
+fs.writeFileSync(path.join(out, "index.html"), home);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 console.log(`Built the static demo in ${out}`);
