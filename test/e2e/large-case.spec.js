@@ -140,7 +140,7 @@ test("a case in the middle of discovery: the chronology, People, the map and the
   expect(r.points[0]).toBeGreaterThan(100);
   expect(r.gaps).toBeGreaterThan(0);
   expect(r.timeline).toBeLessThan(2500);
-  expect(r.people).toBeLessThan(3000);
+  expect(r.people).toBeLessThan(2000);
   expect(r.map).toBeLessThan(2000);
-  expect(r.notebook).toBeLessThan(8000);
+  expect(r.notebook).toBeLessThan(5000);
 });
