@@ -1,0 +1,212 @@
+// Channel board (#1305): what's fine for anyone to see on a screen. Posts (an announcement, a special, what's fresh,
+// a bit of the story, a tip), a price list and opening hours, kept apart from everything else in the matter. Public
+// channels (the farm stand's counter screen, a waiting room) read only this; nothing else can reach them.
+//
+//   caseData.channelBoard = { name, tagline,
+//     posts:  [{ id: BP1, kind, title, text, image (a small data: picture), from, until (YYYY-MM-DD or ""), channels: [...] }],
+//     prices: [{ id: BR1, item, price (cents), unit, soldOut, note }],
+//     hours:  [{ day: 0-6 (Sunday is 0), open: "08:00", close: "17:00" }],   // a day not listed is closed
+//     closures: [{ date: YYYY-MM-DD, note }] }
+//
+// Pure logic with no DOM code, shared by the browser (window.ChannelBoard), the server and the tests.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ChannelBoard = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  const str = v => (v == null ? "" : String(v));
+  const clip = (s, n) => { const t = str(s).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  const KINDS = [
+    { id: "announcement", label: "Announcement" },
+    { id: "special", label: "Special" },
+    { id: "fresh", label: "Fresh today" },
+    { id: "story", label: "About us" },
+    { id: "tip", label: "Tip" }
+  ];
+  /** The public channels a post can play on */
+  const CHANNELS = [
+    { id: "stand", label: "Farm stand" },
+    { id: "waiting", label: "Waiting room" },
+    { id: "home", label: "Home" }
+  ];
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MAX_POSTS = 200, MAX_PRICES = 300, MAX_IMAGE = 600000;
+
+  function state(caseData) {
+    const b = caseData.channelBoard && typeof caseData.channelBoard === "object" && !Array.isArray(caseData.channelBoard) ? caseData.channelBoard : {};
+    for (const k of ["posts", "prices", "hours", "closures"]) if (!Array.isArray(b[k])) b[k] = [];
+    b.name = clip(b.name, 80); b.tagline = clip(b.tagline, 120);
+    caseData.channelBoard = b;
+    return b;
+  }
+  /** The board without changing the matter (for reading on the server) */
+  const read = caseData => state({ channelBoard: caseData && caseData.channelBoard ? JSON.parse(JSON.stringify(caseData.channelBoard)) : {} });
+  const nextId = (list, prefix) => `${prefix}${list.reduce((n, x) => Math.max(n, Number(str(x && x.id).slice(prefix.length)) || 0), 0) + 1}`;
+
+  /** A picture a post may keep: a small data: image, or "" */
+  const cleanImage = v => { const s = str(v); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= MAX_IMAGE ? s : ""; };
+
+  function cleanPost(fields) {
+    const f = fields && typeof fields === "object" ? fields : {};
+    const title = clip(f.title, 80), text = clip(f.text, 400);
+    if (!title && !text) return { error: "Write a title or a line of text." };
+    const from = ISO.test(str(f.from)) ? f.from : "", until = ISO.test(str(f.until)) ? f.until : "";
+    if (from && until && until < from) return { error: "The last day is before the first day." };
+    const ids = new Set(CHANNELS.map(c => c.id));
+    const channels = Array.isArray(f.channels) ? [...new Set(f.channels.map(str).filter(c => ids.has(c)))] : [];
+    if (f.image && !cleanImage(f.image)) return { error: "That picture is too big or isn't a picture. Try a smaller one." };
+    return { post: { kind: KINDS.some(k => k.id === f.kind) ? f.kind : "announcement", title, text, image: cleanImage(f.image), from, until,
+      channels: channels.length ? channels : CHANNELS.filter(c => c.id !== "home").map(c => c.id) } };
+  }
+  function addPost(caseData, fields) {
+    const b = state(caseData);
+    if (b.posts.length >= MAX_POSTS) return { error: `The board holds ${MAX_POSTS} posts. Remove an old one first.` };
+    const c = cleanPost(fields);
+    if (c.error) return c;
+    const post = { id: nextId(b.posts, "BP"), ...c.post };
+    b.posts.push(post);
+    return { post };
+  }
+  function editPost(caseData, id, fields) {
+    const b = state(caseData);
+    const p = b.posts.find(x => x && x.id === id);
+    if (!p) return { error: `No post ${id}.` };
+    const c = cleanPost({ ...p, ...fields });
+    if (c.error) return c;
+    Object.assign(p, c.post);
+    return { post: p };
+  }
+  function removePost(caseData, id) {
+    const b = state(caseData);
+    const n = b.posts.length;
+    b.posts = b.posts.filter(x => x && x.id !== id);
+    return b.posts.length < n ? { ok: true } : { error: `No post ${id}.` };
+  }
+
+  /** "$4.50", "4.5", "4", "1,200" -> cents; null for anything that isn't a price */
+  function parsePrice(v) {
+    if (typeof v === "number") return Number.isFinite(v) && v >= 0 && v <= 1e8 ? Math.round(v) : null;
+    const t = str(v).replace(/[$,\s]/g, "");
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+    const cents = Math.round(Number(t) * 100);
+    return cents <= 1e8 ? cents : null;
+  }
+  const money = cents => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  /** "$4.50 / lb", "$3.00 each", "Sold out" */
+  function priceText(p) {
+    if (!p) return "";
+    if (p.soldOut) return "Sold out";
+    const unit = str(p.unit).trim();
+    return `${money(p.price)}${unit ? (/^each$/i.test(unit) ? " each" : ` / ${unit}`) : ""}`;
+  }
+  function cleanPrice(fields) {
+    const f = fields && typeof fields === "object" ? fields : {};
+    const item = clip(f.item, 60);
+    if (!item) return { error: "Name the item." };
+    const price = parsePrice(f.price);
+    if (price == null) return { error: "Write the price as a number, like 4.50." };
+    return { price: { item, price, unit: clip(f.unit, 20), soldOut: !!f.soldOut, note: clip(f.note, 80) } };
+  }
+  function addPrice(caseData, fields) {
+    const b = state(caseData);
+    if (b.prices.length >= MAX_PRICES) return { error: `The price list holds ${MAX_PRICES} items.` };
+    const c = cleanPrice(fields);
+    if (c.error) return c;
+    const same = b.prices.find(x => x && x.item.toLowerCase() === c.price.item.toLowerCase());
+    if (same) { Object.assign(same, c.price); return { price: same, changed: true }; }
+    const row = { id: nextId(b.prices, "BR"), ...c.price };
+    b.prices.push(row);
+    return { price: row };
+  }
+  function editPrice(caseData, id, fields) {
+    const b = state(caseData);
+    const p = b.prices.find(x => x && (x.id === id || x.item.toLowerCase() === str(id).toLowerCase()));
+    if (!p) return { error: `No item ${id} on the price list.` };
+    const c = cleanPrice({ ...p, ...fields });
+    if (c.error) return c;
+    Object.assign(p, c.price);
+    return { price: p };
+  }
+  function removePrice(caseData, id) {
+    const b = state(caseData);
+    const n = b.prices.length;
+    b.prices = b.prices.filter(x => x && x.id !== id);
+    return b.prices.length < n ? { ok: true } : { error: `No item ${id}.` };
+  }
+
+  /** Sets a weekday's hours ("" and "" closes it). day: 0-6 */
+  function setHours(caseData, day, open, close) {
+    const b = state(caseData);
+    const d = Number(day);
+    if (!Number.isInteger(d) || d < 0 || d > 6) return { error: "Pick a day of the week." };
+    b.hours = b.hours.filter(h => h && h.day !== d);
+    if (!open && !close) return { ok: true, closed: true };
+    if (!HM.test(str(open)) || !HM.test(str(close))) return { error: "Write the times like 08:00 and 17:00." };
+    if (close <= open) return { error: "Closing time is before opening time." };
+    b.hours.push({ day: d, open, close });
+    b.hours.sort((x, y) => x.day - y.day);
+    return { ok: true };
+  }
+  function setClosure(caseData, date, note) {
+    const b = state(caseData);
+    if (!ISO.test(str(date))) return { error: "Pick the day." };
+    b.closures = b.closures.filter(c => c && c.date !== date);
+    b.closures.push({ date, note: clip(note, 80) });
+    b.closures.sort((x, y) => x.date.localeCompare(y.date));
+    return { ok: true };
+  }
+  function removeClosure(caseData, date) { const b = state(caseData); b.closures = b.closures.filter(c => c && c.date !== date); return { ok: true }; }
+
+  /** "8:00 am" from "08:00" */
+  const clock = hm => { const [h, m] = str(hm).split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`; };
+  /** { set, open, text }: open now or not, and until when or when next. set is false with no hours kept. */
+  function openNow(caseData, now = new Date()) {
+    const b = read(caseData);
+    if (!b.hours.length) return { set: false, open: false, text: "" };
+    const today = isoDay(now), hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const closedOn = day => b.closures.find(c => c.date === day);
+    const hoursOn = d => b.hours.find(h => h.day === d);
+    const h = !closedOn(today) && hoursOn(now.getDay());
+    if (h && hm >= h.open && hm < h.close) return { set: true, open: true, text: `Open until ${clock(h.close)}` };
+    if (h && hm < h.open) return { set: true, open: false, text: `Closed. Opens today at ${clock(h.open)}` };
+    for (let i = 1; i <= 14; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+      const next = !closedOn(isoDay(d)) && hoursOn(d.getDay());
+      if (next) return { set: true, open: false, text: `Closed. Opens ${i === 1 ? "tomorrow" : DAYS[d.getDay()]} at ${clock(next.open)}` };
+    }
+    return { set: true, open: false, text: "Closed" };
+  }
+  /** The week's hours as lines: ["Monday  8 am to 5 pm", "Sunday  Closed", ...], Monday first */
+  function hoursLines(caseData) {
+    const b = read(caseData);
+    if (!b.hours.length) return [];
+    return [1, 2, 3, 4, 5, 6, 0].map(d => { const h = b.hours.find(x => x.day === d); return `${DAYS[d]}  ${h ? `${clock(h.open)} to ${clock(h.close)}` : "Closed"}`; });
+  }
+
+  /** Posts playing today on a channel (in their dates), newest first; kind narrows it */
+  function livePosts(caseData, { now = new Date(), channel = "", kind = "" } = {}) {
+    const today = isoDay(now);
+    return read(caseData).posts.filter(p => p && (!p.from || p.from <= today) && (!p.until || p.until >= today) && (!channel || (p.channels || []).includes(channel)) && (!kind || p.kind === kind)).reverse();
+  }
+  /** Posts whose first day is still ahead (within `days`), soonest first */
+  function comingPosts(caseData, { now = new Date(), channel = "", days = 60 } = {}) {
+    const today = isoDay(now), limit = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12));
+    return read(caseData).posts.filter(p => p && p.from && p.from > today && p.from <= limit && (!channel || (p.channels || []).includes(channel))).sort((a, b) => a.from.localeCompare(b.from));
+  }
+  /** Posts whose last day has passed (to tidy up) */
+  const expiredPosts = (caseData, now = new Date()) => read(caseData).posts.filter(p => p && p.until && p.until < isoDay(now));
+
+  /** A short text of the board for the agent */
+  function forAgent(caseData, now = new Date()) {
+    const b = read(caseData);
+    return { name: b.name, tagline: b.tagline, open: openNow(caseData, now).text, hours: hoursLines(caseData),
+      posts: b.posts.map(p => ({ id: p.id, kind: p.kind, title: p.title, text: p.text, from: p.from, until: p.until, channels: p.channels, picture: !!p.image })),
+      prices: b.prices.map(p => ({ id: p.id, item: p.item, price: priceText(p), note: p.note })), closures: b.closures };
+  }
+
+  return { KINDS, CHANNELS, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
+    setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
+});

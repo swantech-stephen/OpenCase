@@ -1,0 +1,152 @@
+// Function Module: openChannelBoard (#1305). The channel board: what's fine for anyone to see on a screen. Posts, a
+// price list and opening hours, kept apart from the rest of the matter (ChannelBoard). Public channels play only this.
+
+/** A picture file made small enough for a post: a JPEG data: URL at most 1280 px wide, or "" if it can't be read */
+window.channelBoardPicture = async function channelBoardPicture(file) {
+  if (!file || !/^image\//.test(file.type || "")) return "";
+  try {
+    const bmp = await createImageBitmap(file);
+    for (const [max, q] of [[1280, 0.82], [1024, 0.72], [800, 0.6], [640, 0.5]]) {
+      const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", q);
+      if (ChannelBoard.cleanImage(url)) return url;
+    }
+  } catch { /* not a picture the browser can read */ }
+  return "";
+};
+
+window.openChannelBoard = function openChannelBoard() {
+  const content = document.createElement("div");
+  content.className = "channel-board";
+  const done = openDialog({ title: "Channel board", content, actions: [{ label: "Close", value: null }] });
+  let error = "", picture = "", editing = "";
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const kindLabel = id => (ChannelBoard.KINDS.find(k => k.id === id) || {}).label || id;
+
+  const render = () => {
+    const b = ChannelBoard.state(caseData);
+    const now = today();
+    const open = ChannelBoard.openNow(caseData);
+    const ed = editing ? b.posts.find(p => p.id === editing) : null;
+    const when = p => (p.until && p.until < now ? "Ended" : p.from && p.from > now ? `Starts ${p.from}` : p.until ? `Until ${p.until}` : "Playing");
+    content.innerHTML = `
+      <p class="cb-intro">What's fine for anyone to see on a screen: a counter, a waiting room, the kitchen. Public channels play only what's on this board. Nothing else in your records can show there.</p>
+      <fieldset class="cb-name"><legend>Name on the screen</legend>
+        <label>Name <input type="text" data-cb-name maxlength="80" value="${esc(b.name)}" placeholder="e.g. Three Pigs Farm"></label>
+        <label>A line under it <input type="text" data-cb-tagline maxlength="120" value="${esc(b.tagline)}" placeholder="e.g. Pasture-raised since 1998"></label>
+      </fieldset>
+
+      <h3>Posts</h3>
+      ${b.posts.length ? `<ul class="cb-posts">${b.posts.slice().reverse().map(p => `<li data-cb-post="${esc(p.id)}" class="${p.until && p.until < now ? "is-ended" : ""}">
+        ${p.image ? `<img alt="" src="${esc(p.image)}">` : `<span class="cb-nopic" aria-hidden="true"></span>`}
+        <div class="cb-post-main"><strong>${esc(p.title || p.text)}</strong>${p.title && p.text ? `<span>${esc(p.text)}</span>` : ""}
+          <small>${esc(kindLabel(p.kind))} · ${esc(when(p))} · ${esc(p.channels.map(c => (ChannelBoard.CHANNELS.find(x => x.id === c) || {}).label || c).join(", "))}</small></div>
+        <div class="cb-acts"><button type="button" class="btn btn-small" data-cb-edit>Change</button><button type="button" class="btn btn-small btn-ghost" data-cb-drop aria-label="Remove the post ${esc(p.title || p.text)}">Remove</button></div>
+      </li>`).join("")}</ul>` : `<p class="muted">No posts yet. Add the first one below.</p>`}
+      <fieldset class="cb-form" data-cb-postform><legend>${ed ? `Change ${esc(ed.id)}` : "Add a post"}</legend>
+        <label>Kind <select data-cb-kind>${ChannelBoard.KINDS.map(k => `<option value="${k.id}"${(ed ? ed.kind : "announcement") === k.id ? " selected" : ""}>${esc(k.label)}</option>`).join("")}</select></label>
+        <label>Title <input type="text" data-cb-title maxlength="80" value="${esc(ed ? ed.title : "")}" placeholder="e.g. Eggs are back Saturday"></label>
+        <label>Text <input type="text" data-cb-text maxlength="400" value="${esc(ed ? ed.text : "")}" placeholder="One or two short lines"></label>
+        <label>Picture <input type="file" accept="image/*" data-cb-file></label>
+        ${picture || (ed && ed.image) ? `<p class="cb-pic"><img alt="The post's picture" src="${esc(picture || ed.image)}"> <button type="button" class="btn btn-small btn-ghost" data-cb-nopic>No picture</button></p>` : ""}
+        <label>First day <input type="date" data-cb-from value="${esc(ed ? ed.from : "")}"></label>
+        <label>Last day <input type="date" data-cb-until value="${esc(ed ? ed.until : "")}"></label>
+        <p class="field-hint">Leave the days empty to play it until you remove it. A post stops playing by itself after its last day.</p>
+        <div class="cb-channels" role="group" aria-label="Plays on">Plays on ${ChannelBoard.CHANNELS.map(c => `<label><input type="checkbox" data-cb-channel="${c.id}"${(ed ? ed.channels.includes(c.id) : c.id !== "home") ? " checked" : ""}> ${esc(c.label)}</label>`).join("")}</div>
+        ${error ? `<p class="notice-error" role="alert">${esc(error)}</p>` : ""}
+        <button type="button" class="btn btn-primary" data-cb-addpost>${ed ? "Save the post" : "Add the post"}</button>${ed ? ` <button type="button" class="btn" data-cb-cancel>Cancel</button>` : ""}
+      </fieldset>
+
+      <h3>Price list</h3>
+      ${b.prices.length ? `<table class="cb-prices"><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Sold out</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>${b.prices.map(p => `<tr data-cb-price="${esc(p.id)}">
+        <th scope="row">${esc(p.item)}${p.note ? `<small>${esc(p.note)}</small>` : ""}</th><td>${esc(ChannelBoard.priceText({ ...p, soldOut: false }))}</td>
+        <td><input type="checkbox" data-cb-sold aria-label="${esc(p.item)} is sold out"${p.soldOut ? " checked" : ""}></td>
+        <td><button type="button" class="btn btn-small btn-ghost" data-cb-dropprice aria-label="Remove ${esc(p.item)}">Remove</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted">No prices yet.</p>`}
+      <fieldset class="cb-form cb-priceform"><legend>Add or change a price</legend>
+        <label>Item <input type="text" data-cb-item maxlength="60" placeholder="e.g. Eggs"></label>
+        <label>Price <input type="text" inputmode="decimal" data-cb-priceval placeholder="5.00"></label>
+        <label>For each <input type="text" data-cb-unit maxlength="20" placeholder="dozen, lb, each"></label>
+        <label>Note <input type="text" data-cb-note maxlength="80" placeholder="e.g. Brown and white"></label>
+        <button type="button" class="btn btn-primary" data-cb-addprice>Save the price</button>
+        <p class="field-hint">Saving an item that's already listed changes its price.</p>
+      </fieldset>
+
+      <h3>Hours</h3>
+      <p class="cb-open${open.open ? " is-open" : ""}" role="status">${open.set ? esc(open.text) : "No hours kept. Channels won't say open or closed."}</p>
+      <table class="cb-hours"><tbody>${[1, 2, 3, 4, 5, 6, 0].map(d => { const h = b.hours.find(x => x.day === d); return `<tr data-cb-day="${d}"><th scope="row">${ChannelBoard.DAYS[d]}</th>
+        <td><input type="time" data-cb-open aria-label="${ChannelBoard.DAYS[d]} opens" value="${h ? h.open : ""}"></td><td>to</td>
+        <td><input type="time" data-cb-close aria-label="${ChannelBoard.DAYS[d]} closes" value="${h ? h.close : ""}"></td><td class="muted">${h ? "" : "Closed"}</td></tr>`; }).join("")}</tbody></table>
+      <fieldset class="cb-form cb-closeform"><legend>A day closed</legend>
+        <label>Day <input type="date" data-cb-closeday></label>
+        <label>Why (shown on the screen) <input type="text" data-cb-closenote maxlength="80" placeholder="e.g. County fair"></label>
+        <button type="button" class="btn" data-cb-addclose>Add</button>
+      </fieldset>
+      ${b.closures.length ? `<ul class="cb-closures">${b.closures.map(c => `<li data-cb-closure="${esc(c.date)}">${esc(c.date)}${c.note ? ` · ${esc(c.note)}` : ""} <button type="button" class="btn btn-small btn-ghost" data-cb-dropclose aria-label="Remove the closed day ${esc(c.date)}">Remove</button></li>`).join("")}</ul>` : ""}`;
+  };
+  render();
+
+  const saved = () => { saveCaseState(); render(); };
+  const q = sel => content.querySelector(sel);
+  content.addEventListener("change", async e => {
+    const t = e.target;
+    if (t.matches("[data-cb-name]")) { ChannelBoard.state(caseData).name = t.value; saveCaseState(); return; }
+    if (t.matches("[data-cb-tagline]")) { ChannelBoard.state(caseData).tagline = t.value; saveCaseState(); return; }
+    if (t.matches("[data-cb-file]")) {
+      // keep what's typed so far while the picture is read
+      const typed = { kind: q("[data-cb-kind]").value, title: q("[data-cb-title]").value, text: q("[data-cb-text]").value, from: q("[data-cb-from]").value, until: q("[data-cb-until]").value };
+      picture = await channelBoardPicture(t.files && t.files[0]);
+      error = picture ? "" : "That picture couldn't be read. Try a JPEG or PNG.";
+      render();
+      q("[data-cb-kind]").value = typed.kind; q("[data-cb-title]").value = typed.title; q("[data-cb-text]").value = typed.text; q("[data-cb-from]").value = typed.from; q("[data-cb-until]").value = typed.until;
+      return;
+    }
+    if (t.matches("[data-cb-sold]")) { ChannelBoard.editPrice(caseData, t.closest("[data-cb-price]").dataset.cbPrice, { soldOut: t.checked }); saved(); return; }
+    const day = t.closest("[data-cb-day]");
+    if (day) {
+      const o = day.querySelector("[data-cb-open]").value, c = day.querySelector("[data-cb-close]").value;
+      if ((o && c) || (!o && !c)) {
+        const r = ChannelBoard.setHours(caseData, Number(day.dataset.cbDay), o, c);
+        if (r.error) { notify(r.error, "error"); return; }
+        saved();
+      }
+    }
+  });
+  content.addEventListener("click", e => {
+    const t = e.target;
+    const post = t.closest("[data-cb-post]");
+    if (post && t.closest("[data-cb-drop]")) { checkpointCase?.("Removed a channel board post"); ChannelBoard.removePost(caseData, post.dataset.cbPost); if (editing === post.dataset.cbPost) editing = ""; saved(); return; }
+    if (post && t.closest("[data-cb-edit]")) { editing = post.dataset.cbPost; picture = ""; error = ""; render(); q("[data-cb-title]").focus(); return; }
+    if (t.closest("[data-cb-cancel]")) { editing = ""; picture = ""; error = ""; render(); return; }
+    if (t.closest("[data-cb-nopic]")) { picture = ""; if (editing) ChannelBoard.editPost(caseData, editing, { image: "" }); saved(); return; }
+    if (t.closest("[data-cb-addpost]")) {
+      const fields = { kind: q("[data-cb-kind]").value, title: q("[data-cb-title]").value, text: q("[data-cb-text]").value, from: q("[data-cb-from]").value, until: q("[data-cb-until]").value,
+        channels: [...content.querySelectorAll("[data-cb-channel]:checked")].map(x => x.dataset.cbChannel) };
+      if (picture) fields.image = picture;
+      if (!fields.channels.length) { error = "Pick at least one channel for it to play on."; render(); return; }
+      const r = editing ? ChannelBoard.editPost(caseData, editing, fields) : ChannelBoard.addPost(caseData, fields);
+      if (r.error) { error = r.error; render(); return; }
+      error = ""; picture = ""; editing = ""; saved();
+      return;
+    }
+    if (t.closest("[data-cb-addprice]")) {
+      const r = ChannelBoard.addPrice(caseData, { item: q("[data-cb-item]").value, price: q("[data-cb-priceval]").value, unit: q("[data-cb-unit]").value, note: q("[data-cb-note]").value });
+      if (r.error) { notify(r.error, "error"); return; }
+      saved();
+      return;
+    }
+    const price = t.closest("[data-cb-price]");
+    if (price && t.closest("[data-cb-dropprice]")) { ChannelBoard.removePrice(caseData, price.dataset.cbPrice); saved(); return; }
+    if (t.closest("[data-cb-addclose]")) {
+      const r = ChannelBoard.setClosure(caseData, q("[data-cb-closeday]").value, q("[data-cb-closenote]").value);
+      if (r.error) { notify(r.error, "error"); return; }
+      saved();
+      return;
+    }
+    const closure = t.closest("[data-cb-closure]");
+    if (closure && t.closest("[data-cb-dropclose]")) { ChannelBoard.removeClosure(caseData, closure.dataset.cbClosure); saved(); }
+  });
+  return done;
+};
