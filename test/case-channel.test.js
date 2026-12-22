@@ -226,3 +226,33 @@ test("in Spanish (#1261): the channel's own words translate, the person's record
   // private room still hides names in Spanish
   assert.doesNotMatch(JSON.stringify(C.program(cd, { now: NOW, lang: "es", privacy: true })), /Porcino|Wolfe/);
 });
+
+test("From the phone (#1266): today's arrivals from the phone apps, with the picture, and one press to add", () => {
+  const at = h => new Date(2026, 4, 1, h, 5).toISOString();
+  const inbox = {
+    items: [
+      { id: 7, app: "scanner", kind: "scan", title: "Letter from the county", text: "", receivedAt: at(9), files: [70, 71] },
+      { id: 8, app: "quicklog", kind: "log", title: "Truck at the gate", text: "Truck at the gate #wolf", receivedAt: at(10), files: [] },
+      { id: 9, app: "care", kind: "visit", title: "Physical therapy", text: "Knee still swollen", receivedAt: at(11), files: [] },
+      { id: 5, app: "quicklog", kind: "log", title: "Yesterday's", text: "", receivedAt: new Date(2026, 3, 30, 9).toISOString(), files: [] },
+      { id: 6, app: "sweep", kind: "sweep", title: "Sweep", text: "", receivedAt: at(8), files: [] }
+    ],
+    files: [{ id: 70, type: "image/jpeg", name: "p1.jpg" }, { id: 71, type: "image/jpeg", name: "p2.jpg" }]
+  };
+  const p = C.program(pigs(), { now: NOW, inbox, fileUrl: id => `/f/${id}` });
+  const seg = p.segments.find(s => s.id === "phone");
+  assert.ok(seg, "the segment is there");
+  assert.equal(p.segments.findIndex(s => s.id === "phone") <= 1, true, "it opens the hour, after the countdown");
+  assert.deepStrictEqual(seg.cards.map(c => c.send.id), [9, 8, 7], "today's only, newest first, never a sweep");
+  assert.match(seg.cards[2].heading, /^Scanner, 09:05$/);
+  assert.equal(seg.cards[2].image, "/f/70");
+  assert.deepStrictEqual(seg.cards[1].lines, ["Truck at the gate"], "tags out, and the text isn't repeated");
+  assert.equal(seg.cards[0].key, "inbox:9");
+  assert.deepStrictEqual(C.recordKeys({}, inbox), ["inbox:7", "inbox:8", "inbox:9", "inbox:5"]);
+  // private room: no pictures
+  const priv = C.program(pigs(), { now: NOW, inbox, fileUrl: id => `/f/${id}`, privacy: true });
+  assert.ok(priv.segments.find(s => s.id === "phone").cards.every(c => !c.image));
+  // no inbox, no segment
+  assert.ok(!C.program(pigs(), { now: NOW }).segments.some(s => s.id === "phone"));
+  assert.equal(C.program(pigs(), { now: NOW, inbox, lang: "es" }).segments.find(s => s.id === "phone").title, "Desde el teléfono");
+});

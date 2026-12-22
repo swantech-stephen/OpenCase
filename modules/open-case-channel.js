@@ -16,7 +16,8 @@ window.caseChannelPrefs = function caseChannelPrefs() {
 
 window.caseChannelProgram = async function caseChannelProgram({ now = new Date() } = {}) {
   const p = caseChannelPrefs();
-  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: p.privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en" });
+  const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: p.privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en",
+    inbox: window.companionInboxLast || null, fileUrl: id => `/api/companion/inbox/files/${encodeURIComponent(id)}` });
   if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
     const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
     await Promise.all(prog.segments.map(async seg => {
@@ -44,6 +45,12 @@ window.caseChannelAdd = async function caseChannelAdd(send) {
   if (send.to === "journal") {
     const out = journalToChronology(send.id);
     return out.error ? out : { message: `Journal ${send.id} added to the chronology as Pending.` };
+  }
+  // something a phone app sent today (#1266): accepted the same way as in Phone apps
+  if (send.to === "inbox") {
+    if (typeof acceptCompanionItem !== "function") return { error: "Phone apps aren't loaded." };
+    const out = await acceptCompanionItem(send.id);
+    return out && out.error ? { error: out.error } : { message: "Added to the case from the phone." };
   }
   if (send.to === "fact") {
     caseData.timeline = caseData.timeline || [];
@@ -95,9 +102,12 @@ window.openCaseChannel = async function openCaseChannel() {
   // keeps rolling with what's new: a fresh program as soon as a note, journal entry, farm log line or payment comes in
   // (checked every few seconds, so it breaks in on the channel as Just in), and every five minutes anyway
   if (!window.caseChannelTimer) {
-    let sig = CaseChannel.recordKeys(caseData).join("|"), last = Date.now();
+    const keys = () => CaseChannel.recordKeys(caseData, window.companionInboxLast).join("|");
+    let sig = keys(), last = Date.now(), asked = 0;
     window.caseChannelTimer = setInterval(() => {
-      const now = CaseChannel.recordKeys(caseData).join("|");
+      // while a phone app is set up, look for what it sent every 20 seconds, so it reaches the channel soon
+      if (caseData.companionOn && !window.IS_DEMO && typeof fetchCompanionInbox === "function" && Date.now() - asked > 20000) { asked = Date.now(); fetchCompanionInbox().catch(() => {}); }
+      const now = keys();
       if (now !== sig || Date.now() - last > 5 * 60 * 1000) { sig = now; last = Date.now(); caseChannelSend(); }
     }, 5000);
   }
@@ -106,7 +116,7 @@ window.openCaseChannel = async function openCaseChannel() {
   const box = document.createElement("div");
   box.className = "case-channel";
   box.innerHTML = `
-    <p class="cc-intro">A channel made from this case, for a spare monitor or a TV: what's coming up, the story in order, an exhibit in the spotlight, the numbers and what's still open. It keeps rolling with your notes, journal, farm log and payments as you add them, and a card from them can be added to the case from the channel. It only shows what's already in your records. The order changes each day.</p>
+    <p class="cc-intro">A channel made from this case, for a spare monitor or a TV: what's coming up, the story in order, an exhibit in the spotlight, the numbers and what's still open. It keeps rolling with your notes, journal, farm log, payments and what the phone apps send as they come in, and a card from them can be added to the case from the channel. It only shows what's already in your records. The order changes each day.</p>
     <div class="cc-row"><button type="button" class="btn btn-primary" data-act="open">Open the channel window</button> <span class="cc-status" role="status">Window not open</span></div>
     <fieldset class="cc-segs"><legend>What to play</legend>
       ${CaseChannel.SEGMENTS.map(s => `<label><input type="checkbox" data-seg="${s.id}"${p.include.includes(s.id) ? " checked" : ""}> ${esc(s.label)}</label>`).join("")}
