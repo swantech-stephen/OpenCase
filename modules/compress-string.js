@@ -1,18 +1,13 @@
 // Function Module: compressString
+// gzip, then base64. The browser does both: the text is streamed through the compressor, and FileReader writes the
+// base64 (building it a character at a time took seconds on a large case).
 window.compressString = async function compressString(str) {
-  const byteArray = new TextEncoder().encode(str);
-  const cs = new CompressionStream('gzip');
-  const writer = cs.writable.getWriter();
-  writer.write(byteArray);
-  writer.close();
-
-  const compressedArrayBuffer = await new Response(cs.readable).arrayBuffer();
-  const bytes = new Uint8Array(compressedArrayBuffer);
-  
-  // Convert Uint8Array to base64 string
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
+  const gz = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+  const url = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error || new Error("Couldn't read the compressed case."));
+    reader.readAsDataURL(gz);
+  });
+  return url.slice(url.indexOf(",") + 1);
 }

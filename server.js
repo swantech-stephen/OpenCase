@@ -203,7 +203,14 @@ const CASE_VERSION_DAYS = Math.max(0, parseInt(process.env.CASE_VERSION_DAYS, 10
 // is parsed after requireAuth so anonymous requests can't make the server buffer 200mb.
 const CASE_SAVE_PATH = '/api/case/save';
 const smallJson = express.json({ limit: '100kb' });
-const caseJson = express.json({ limit: '200mb' });
+// The most a saved case may be, in MB (the compressed text, page images and all). Raise it for cases with many scans.
+const MAX_CASE_MB = Math.max(1, Number(process.env.OPENCASE_MAX_CASE_MB) || 200);
+const caseJsonBody = express.json({ limit: `${MAX_CASE_MB}mb` });
+// A case over the limit gets an answer the page can explain, not the body parser's bare error page
+const caseJson = (req, res, next) => caseJsonBody(req, res, (err) => {
+  if (err && (err.type === 'entity.too.large' || err.status === 413)) return res.status(413).json({ error: `The case is larger than the ${MAX_CASE_MB} MB this server takes.`, limitMb: MAX_CASE_MB });
+  next(err);
+});
 // AI calls carry exhibit page images, so they get a larger limit too (also parsed after requireAuth)
 const AI_CHAT_PATH = '/api/ai/chat';
 const aiChatJson = express.json({ limit: '30mb' });
