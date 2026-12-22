@@ -56,6 +56,7 @@ import "./channel-board.js";
 import "./public-channels.js";
 import "./channel-board-ai.js";
 import "./channel-board-fill.js";
+import "./channel-board-phone.js";
 import "./open-channel-board.js";
 import "./open-channel-tv.js";
 import "./open-live-trial.js";

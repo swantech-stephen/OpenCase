@@ -109,3 +109,15 @@ test("looks (#1313): every look's text reads on its background; the owner's colo
   assert.strictEqual(B.lookOf(cd).logo, "data:image/png;base64,AAAA");
   assert.strictEqual(require("../modules/public-channels").program("stand", cd).look.id, "newsroom");
 });
+
+test("Stand board phone app (#1314): what it may send and the settings it keeps", () => {
+  const CA = require("../modules/companion-apps");
+  assert.ok(CA.find("stand") && CA.scripts().includes("companion-stand.js"));
+  assert.deepStrictEqual(CA.cleanConfig("stand", { name: "Three Pigs Farm", secret: "x", prices: [{ item: "Eggs", price: "$5.00 / dozen", unit: "dozen", soldOut: 1, cents: 500 }, { price: "1" }] }),
+    { name: "Three Pigs Farm", prices: [{ item: "Eggs", price: "$5.00 / dozen", unit: "dozen", soldOut: true }] });
+  const sold = CA.cleanItem("stand", { kind: "boardprice", title: "Eggs: sold out", meta: { item: "Eggs", soldOut: "1", extra: "no" } }).item;
+  assert.deepStrictEqual(sold.meta, { item: "Eggs", soldOut: "1" });
+  assert.strictEqual(CA.cleanItem("stand", { kind: "farm", title: "x" }).error, "Stand board can't send that.");
+  assert.match(CA.cleanItem("stand", { kind: "boardpost", title: "x", files: [1, 2] }).error, /At most 1/);
+  assert.strictEqual(CA.cleanItem("stand", { kind: "boardpost", title: "Strawberries", text: "y".repeat(900) }).item.text.length, 400);
+});

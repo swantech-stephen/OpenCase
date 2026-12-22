@@ -132,7 +132,7 @@ window.openChannelBoard = function openChannelBoard() {
   render();
   if (!window.IS_DEMO) PublicChannels.GENRES.forEach(g => api(g.id, "GET"));
 
-  const saved = () => { saveCaseState(); render(); if (window.caseChannelBus && window.caseChannelGenre) caseChannelSend(); };
+  const saved = () => { saveCaseState(); render(); if (window.caseChannelBus && window.caseChannelGenre) caseChannelSend(); pushStandConfig(); };
   const q = sel => content.querySelector(sel);
   content.addEventListener("change", async e => {
     const t = e.target;
