@@ -129,7 +129,7 @@
       stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}
-          ${c.send || (c.open && !tvToken) ? `<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}</div>` : ""}</div>
+          ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${prog.all ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
@@ -148,6 +148,7 @@
     if (add) add.onclick = () => addCard();
     if ($("chOpen")) $("chOpen").onclick = () => openCard();
     if ($("chAsk")) $("chAsk").onclick = () => askCard();
+    if ($("chMark")) $("chMark").onclick = () => markCard();
     speak(item.say);
     tellRemote();
     left = item.seconds * 1000; run();
@@ -245,8 +246,30 @@
     try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch { /* another origin */ }
     bus.postMessage({ type: "ask", question: CaseChannel.askQuestion(item.card, item.seg.id) });
   }
+  /** Mark this card (#1287): kept with the case to come back to. In the window the workspace keeps it; on a TV the
+   *  server checks the card is on the channel and holds it until the workspace takes it in. */
+  async function markCard() {
+    const item = list[at];
+    if (prog.all || !item || !item.card || item.card.marked) return;
+    const b = $("chMark");
+    if (b) b.disabled = true;
+    const done = (msg, bad) => {
+      toast(msg, bad);
+      if (!bad) { item.card.marked = true; const x = $("chMark"); if (x) x.outerHTML = `<p class="ch-in ch-marked">${t("Marked ✓")}</p>`; }
+      else { const x = $("chMark"); if (x) x.disabled = false; }
+    };
+    if (!tvToken) { pendingMark = done; bus.postMessage({ type: "mark", mark: CaseChannel.markOf(item.card, item.seg) }); return; }
+    try {
+      const res = await fetch(`/api/tv/${tvToken}/mark`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seg: item.seg.id, heading: item.card.heading, source: item.card.source || "", line: (item.card.lines || [])[0] || item.card.text || "" }) });
+      const out = await res.json().catch(() => ({}));
+      done(res.ok ? t("Marked. It's in the Marked list of the Case channel window.") : out.error || t("Couldn't mark it."), !res.ok);
+    } catch { done(t("Couldn't mark it."), true); }
+  }
+  let pendingMark = null;
   bus.onmessage = e => {
     const m = e.data || {};
+    if (m.type === "marked") { if (pendingMark) { const f = pendingMark; pendingMark = null; f(m.error ? m.error : t(m.message || "Marked."), !!m.error); } return; }
     if (m.type === "opened") { toast(m.error || m.message || t("Opened in the case."), !!m.error); return; }
     if (m.type === "added") {
       toast(m.error || m.message || t("Added."), !!m.error);
@@ -359,6 +382,7 @@
     else if (ev.key === "a" || ev.key === "A") addCard();
     else if (ev.key === "o" || ev.key === "O") openCard();
     else if (ev.key === "q" || ev.key === "Q") askCard();
+    else if (ev.key === "m" || ev.key === "M") markCard();
     else if (ev.key === "s" || ev.key === "S") setSound(!sound);
     else if ((ev.key === "r" || ev.key === "R") && !$("chRecDlg")?.open) openRecord();
   });

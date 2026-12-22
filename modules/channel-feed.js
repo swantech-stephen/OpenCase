@@ -131,6 +131,23 @@ function tvProgram(caseData, options, now = new Date(), dayStart = null) {
 }
 
 /**
+ * The card a TV marked, found again in the program the link plays now (with what opens it, which the TV doesn't get):
+ * the same segment, heading and source, and the same first line when one was sent. Returns { seg, card } or null.
+ */
+function findCard(caseData, options, now, dayStart, want) {
+  const o = cleanOptions(options);
+  const w = want || {};
+  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart, schedule: !!o.schedule });
+  for (const seg of prog.segments) {
+    if (seg.id !== String(w.seg || '')) continue;
+    const card = seg.cards.find(c => c.heading === String(w.heading || '') && (c.source || '') === String(w.source || '')
+      && (!w.line || ((c.lines || [])[0] || c.text || '') === String(w.line)));
+    if (card) return { seg, card };
+  }
+  return null;
+}
+
+/**
  * d: { db, dbRun, dbGet, requireAuth, caseTarget, json (a body parser), loadCase(caseKey), canRead(userId, caseKey), feedBase(req),
  *      root (the folder channel.html is in) }
  */
@@ -269,6 +286,38 @@ function mount(app, d) {
       res.json({ ok: true });
     } catch { res.status(500).json({ error: "Couldn't keep what's on screen" }); }
   });
+  // Marks (#1287): a card marked on the TV is checked against the channel the link plays now, then held for the
+  // workspace, which takes it into the case (the TV never writes the case itself)
+  d.db.run(`CREATE TABLE IF NOT EXISTS channel_marks (id INTEGER PRIMARY KEY AUTOINCREMENT, case_key INTEGER NOT NULL, data TEXT NOT NULL, created_at TEXT)`);
+  app.post('/api/tv/:token/mark', json, async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      const row = await live(token);
+      if (!row) return res.status(404).json({ error: 'This TV link was turned off.' });
+      if (row.all) return res.status(400).json({ error: 'Marks work on one case\'s TV link.' });
+      const b = req.body || {};
+      let options = {};
+      try { options = JSON.parse(row.options || '{}'); } catch { options = {}; }
+      const caseData = await d.loadCase(row.case_key);
+      const card = findCard(caseData, options, new Date(), dayStartFor(token, caseData), b);
+      if (!card) return res.status(404).json({ error: "That card isn't on the channel now." });
+      const have = await dbGet(`SELECT COUNT(*) AS n FROM channel_marks WHERE case_key = ?`, [row.case_key]);
+      if (have && have.n >= CaseChannel.MARK_LIMIT) return res.status(429).json({ error: 'Too many marks are waiting. Open the Case channel window in SuperSuit to take them in.' });
+      const mark = CaseChannel.markOf(card.card, card.seg, { from: 'tv' });
+      await dbRun(`INSERT INTO channel_marks (case_key, data, created_at) VALUES (?, ?, ?)`, [row.case_key, JSON.stringify(mark), mark.at]);
+      res.json({ ok: true });
+    } catch { res.status(500).json({ error: "Couldn't mark it." }); }
+  });
+  // The workspace takes in what was marked on the TV for the case it has open
+  app.post('/api/channel/marks/take', requireAuth, caseTarget, json, async (req, res) => {
+    try {
+      const rows = await new Promise((ok, no) => d.db.all(`SELECT id, data FROM channel_marks WHERE case_key = ? ORDER BY id DESC`, [req.caseOwnerId], (e, r) => (e ? no(e) : ok(r || []))));
+      const marks = [];
+      for (const r of rows) { try { marks.push(JSON.parse(r.data)); } catch { /* skip a broken row */ } }
+      if (rows.length) await dbRun(`DELETE FROM channel_marks WHERE case_key = ? AND id <= ?`, [req.caseOwnerId, rows[0].id]);
+      res.json({ marks });
+    } catch { res.status(500).json({ error: "Couldn't read the marks" }); }
+  });
   app.get('/api/tv/:token/now', async (req, res) => {
     try {
       const token = String(req.params.token || '');
@@ -309,4 +358,4 @@ function mount(app, d) {
   });
 }
 
-module.exports = { mount, cleanOptions, cleanMatterOptions, mattersProgram, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage };
+module.exports = { mount, findCard, cleanOptions, cleanMatterOptions, mattersProgram, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage };

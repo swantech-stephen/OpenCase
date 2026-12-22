@@ -439,6 +439,7 @@ test("Case channel: Proof check shows each claim's elements and what proves them
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
   await win.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => document.querySelector("dialog[open]")?.close());
   for (let i = 0; i < 10 && !(await win.evaluate(() => channelState().seg === "proof" && channelState().card === 0)); i++) await win.keyboard.press("ArrowRight");
@@ -467,6 +468,7 @@ test("Case channel: Know your case asks a question, then shows its answer (#1280
   await dlg.locator("[data-seg]").evaluateAll(els => els.forEach(e => { e.checked = e.dataset.seg === "quiz"; }));
   await dlg.locator("[data-seg=quiz]").dispatchEvent("change");
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
   await win.setViewportSize({ width: 1280, height: 720 });
   await expect(win.locator(".ch-title-card h1, .ch-card h2").first()).toBeVisible();
   for (let i = 0; i < 6 && !(await win.evaluate(() => channelState().seg === "quiz" && channelState().card === 0)); i++) await win.keyboard.press("ArrowRight");
@@ -491,6 +493,7 @@ test("Case channel: Loose ends shows a fact with no source and opens it in the c
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
   await win.setViewportSize({ width: 1280, height: 720 });
   await expect(win.locator("#chCase")).toContainText("Wolfe");
   await page.evaluate(() => document.querySelector("dialog[open]")?.close());
@@ -519,9 +522,45 @@ test("Case channel: with the schedule on, the guide shows which block is on (#12
   await expect(dlg.locator("[data-opt=schedule]").locator("..")).toContainText("morning show 5 am to 11 am");
   const want = await page.evaluate(() => CaseChannel.blockAt(new Date()).title);
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
   await win.setViewportSize({ width: 1280, height: 720 });
   await win.keyboard.press(" ");
   await expect(win.locator(".ch-guide .ch-block")).toContainText(want);
   if (process.env.SCHED_SHOT) await win.waitForTimeout(700), await win.screenshot({ path: process.env.SCHED_SHOT });
   await win.close();
+});
+
+test("Case channel: M marks the card on screen; it's kept in the Marked list and opens from there (#1287)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator(".cc-marks")).toContainText("Nothing marked yet");
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  for (let i = 0; i < 10 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 1)); i++) await win.keyboard.press("ArrowRight");
+  await win.keyboard.press(" ");
+  await expect(win.locator("#chMark")).toHaveText("Mark (M)");
+  await win.keyboard.press("m");
+  await expect(win.locator(".ch-toast")).toHaveText("Marked. It's in the Marked list of the Case channel window.");
+  await expect(win.locator(".ch-marked")).toHaveText("Marked ✓");
+  expect(await page.evaluate(() => caseData.channelMarks.map(m => [m.seg, m.from, m.open && m.open.to]))).toEqual([["claims", "window", "claim"]]);
+  await expect(dlg.locator(".cc-mark-list li")).toHaveCount(1);
+  await expect(dlg.locator(".cc-mark-list li")).toContainText("Count 2");
+  if (process.env.MARK_SHOT) await dlg.screenshot({ path: process.env.MARK_SHOT });
+  // marked stays marked when the program is sent again
+  await page.evaluate(() => caseChannelSend());
+  await expect(win.locator(".ch-marked")).toHaveText("Marked ✓");
+  await win.close();
+  await dlg.getByRole("button", { name: "Open in the case" }).click();
+  await expect(page.locator("#countsList .timeline-item.action-highlight")).toContainText("Count II");
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg2 = page.locator("dialog[open]").last();
+  await dlg2.getByRole("button", { name: /Remove the mark/ }).click();
+  await expect(dlg2.locator(".cc-marks")).toContainText("Nothing marked yet");
+  expect(await page.evaluate(() => caseData.channelMarks.length)).toBe(0);
 });

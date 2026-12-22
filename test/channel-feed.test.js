@@ -218,3 +218,27 @@ test("The TV link follows the time-of-day schedule when it's on (#1286)", () => 
   const p = ChannelFeed.tvProgram(cd, { privacy: false, schedule: true, include: ["journal"] }, new Date(2026, 11, 21, 20, 0, 0));
   assert.strictEqual(p.block.id, "evening");
 });
+
+test("Marks from the TV (#1287): a card on the channel is held for the workspace; one that isn't is refused", async () => {
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const made = (await j("/api/channel/tv", post({ options: { privacy: false, include: ["notes"] } }))).body;
+    const token = made.url.split("/tv/")[1];
+    const prog = (await j(`/api/tv/${token}`)).body;
+    const seg = prog.segments.find(x => x.id === "notes");
+    const card = seg.cards[0];
+    assert.strictEqual(card.open, undefined, "the TV doesn't get what opens a card");
+    const ok = await j(`/api/tv/${token}/mark`, post({ seg: "notes", heading: card.heading, source: card.source, line: card.lines[0] }));
+    assert.deepStrictEqual(ok, { status: 200, body: { ok: true } });
+    const nope = await j(`/api/tv/${token}/mark`, post({ seg: "notes", heading: "Not a card", source: "" }));
+    assert.strictEqual(nope.status, 404);
+    assert.strictEqual((await j(`/api/tv/${"0".repeat(40)}/mark`, post({ seg: "notes" }))).status, 404);
+    const took = (await j("/api/channel/marks/take", post({}))).body;
+    assert.strictEqual(took.marks.length, 1);
+    assert.strictEqual(took.marks[0].from, "tv");
+    assert.strictEqual(took.marks[0].heading, card.heading);
+    assert.deepStrictEqual(took.marks[0].open, { to: "testify" }, "the mark knows where its record is");
+    assert.deepStrictEqual((await j("/api/channel/marks/take", post({}))).body.marks, [], "taken once");
+  } finally { s.close(); }
+});

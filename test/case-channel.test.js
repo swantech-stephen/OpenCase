@@ -531,3 +531,22 @@ test("A schedule by time of day (#1286): morning show, your own lineup through t
   const thin = { journal: [{ id: "j1", at: "2026-12-20", text: "Fence down" }] };
   assert.ok(C.program(thin, { now: at(8), schedule: true, include: ["journal"] }).segments.some(s => s.id === "journal"));
 });
+
+test("Marks (#1287): a card marked is kept newest first; marking the same card again moves it up", () => {
+  const seg = { id: "story", title: "The story so far" };
+  const card = { heading: "2026-01-02", lines: ["Signed the lease."], source: "Exhibit 1", open: { to: "fact", index: 0 } };
+  const other = { heading: "2026-02-03", lines: ["Gate left open."], source: "" };
+  const a = C.markOf(card, seg, { now: new Date("2026-03-01T10:00:00Z") });
+  assert.deepStrictEqual({ ...a, id: "x" }, { id: "x", at: "2026-03-01T10:00:00.000Z", from: "window", seg: "story", segTitle: "The story so far", heading: "2026-01-02", line: "Signed the lease.", source: "Exhibit 1", open: { to: "fact", index: 0 } });
+  let list = C.addMark([], a);
+  list = C.addMark(list, C.markOf(other, seg));
+  assert.deepStrictEqual(list.map(m => m.line), ["Gate left open.", "Signed the lease."]);
+  list = C.addMark(list, C.markOf(card, seg));
+  assert.deepStrictEqual(list.map(m => m.line), ["Signed the lease.", "Gate left open."]);
+  assert.ok(C.isMarked(list, card, seg) && !C.isMarked(list, { heading: "nope" }, seg));
+  assert.strictEqual(C.markOf(card, seg, { from: "evil" }).from, "window");
+  let many = [];
+  for (let i = 0; i < C.MARK_LIMIT + 5; i++) many = C.addMark(many, C.markOf({ heading: `h${i}`, lines: [] }, seg));
+  assert.strictEqual(many.length, C.MARK_LIMIT);
+  assert.strictEqual(many[0].heading, `h${C.MARK_LIMIT + 4}`);
+});

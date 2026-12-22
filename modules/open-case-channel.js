@@ -35,6 +35,7 @@ window.caseChannelProgram = async function caseChannelProgram({ now = new Date()
   const dayStart = caseChannelMarkDay(now);
   const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: privacy === null ? p.privacy : !!privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en", schedule: !!p.schedule,
     inbox: window.companionInboxLast || null, fileUrl: id => `/api/companion/inbox/files/${encodeURIComponent(id)}`, dayStart });
+  if (Array.isArray(caseData.channelMarks) && caseData.channelMarks.length) prog.segments.forEach(seg => seg.cards.forEach(c => { if (CaseChannel.isMarked(caseData.channelMarks, c, seg)) c.marked = true; }));
   if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
     const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
     await Promise.all(prog.segments.map(async seg => {
@@ -180,6 +181,11 @@ window.openCaseChannel = async function openCaseChannel() {
         caseChannelBus.postMessage({ type: "opened", ...out });
         return;
       }
+      if (t === "mark") {
+        const out = caseChannelMark(e.data.mark);
+        caseChannelBus.postMessage({ type: "marked", ...out });
+        return;
+      }
       if (t === "open") {
         const out = caseChannelOpen(e.data.open);
         if (!out.error) window.focus();
@@ -227,12 +233,26 @@ window.openCaseChannel = async function openCaseChannel() {
     <label class="cc-opt"><input type="checkbox" data-opt="leads"${p.leads ? " checked" : ""}> AI lead-ins: the AI model writes a sentence to open each segment, kept only if it uses the segment's own facts</label>
     <label class="cc-opt"><input type="checkbox" data-opt="schedule"${p.schedule ? " checked" : ""}> Change with the time of day: ${CaseChannel.BLOCKS.map(b => `${esc(b.title.toLowerCase())} ${b.from % 12 || 12} ${b.from < 12 ? "am" : "pm"} to ${b.to % 12 || 12} ${b.to < 12 ? "am" : "pm"}${b.include ? "" : " (your choices above)"}`).join(", ")}</label>
     <label class="cc-opt">Seconds per card <input type="number" min="5" max="30" data-opt="cardSeconds" value="${Number(p.cardSeconds) || CaseChannel.CARD_SECONDS}"></label>
-    <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, V turns the voice on or off, F is full screen.</p>
+    <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, M marks it to come back to, O opens it in the case, Q asks about it, V turns the voice on or off, F is full screen.</p>
     <div class="cc-preview" aria-label="What's playing"></div>
+    <section class="cc-marks" aria-label="Marked cards"><h3>Marked</h3><div class="cc-marks-body"></div></section>
     <section class="cc-tv" aria-label="Play on a TV"><h3>On a TV</h3><div class="cc-tv-body"></div></section>
     <section class="cc-matters" aria-label="All my matters on one TV"><h3>All my matters on one TV</h3><div class="cc-matters-body"></div></section>`;
   const tv = mountChannelTv(box.querySelector(".cc-tv-body"));
   mountChannelMatters(box.querySelector(".cc-matters-body"));
+  const marks = box.querySelector(".cc-marks-body");
+  const drawMarks = () => { marks.innerHTML = caseChannelMarksHtml(); };
+  drawMarks();
+  caseChannelTakeTvMarks().then(n => { if (n) drawMarks(); });
+  window.caseChannelMarksChanged = drawMarks;
+  marks.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-mark-open], [data-mark-drop]");
+    if (!b) return;
+    const m = (caseData.channelMarks || []).find(x => x && x.id === (b.dataset.markOpen || b.dataset.markDrop));
+    if (!m) return;
+    if (b.dataset.markOpen) { const out = caseChannelOpen(m.open); if (out.error) notify(out.error, "error"); else document.querySelector("dialog[open]")?.close(); return; }
+    caseData.channelMarks = caseData.channelMarks.filter(x => x !== m); saveCaseState(); drawMarks();
+  });
   const save = () => {
     const next = {
       include: [...box.querySelectorAll("[data-seg]:checked")].map(x => x.dataset.seg),
@@ -251,9 +271,48 @@ window.openCaseChannel = async function openCaseChannel() {
       ? `<p><strong>Today's lineup</strong></p><ol>${prog.segments.map(s => `<li>${esc(s.title)} <span>(${s.cards.length} card${s.cards.length === 1 ? "" : "s"})</span></li>`).join("")}</ol>`
       : `<p>Nothing to play yet: add facts, exhibits or dates to the case.</p>`;
   };
-  box.addEventListener("change", ev => { if (!ev.target.closest(".cc-tv, .cc-matters")) save(); });
+  box.addEventListener("change", ev => { if (!ev.target.closest(".cc-tv, .cc-matters, .cc-marks")) save(); });
   box.addEventListener("click", ev => { if (ev.target.closest("[data-act=open]")) { openCaseChannelWindow(); caseChannelBus.postMessage({ type: "ping" }); } });
   preview();
   caseChannelBus.postMessage({ type: "ping" });
   await openDialog({ title: "Case channel", content: box, actions: [{ label: "Close", value: "close" }] });
+};
+
+/**
+ * Marks (#1287): a card marked on the channel is kept with the case, newest first, to come back to. Returns
+ * { message } or { error } for the channel's toast.
+ */
+window.caseChannelMark = function caseChannelMark(mark) {
+  if (!mark || typeof mark !== "object" || !mark.heading) return { error: "Couldn't mark it." };
+  const clean = { id: String(mark.id || `m${Date.now().toString(36)}`), at: String(mark.at || new Date().toISOString()), from: mark.from === "tv" ? "tv" : "window",
+    seg: String(mark.seg || ""), segTitle: String(mark.segTitle || ""), heading: String(mark.heading), line: String(mark.line || ""), source: String(mark.source || ""),
+    open: mark.open && typeof mark.open === "object" && typeof mark.open.to === "string" ? mark.open : null };
+  caseData.channelMarks = CaseChannel.addMark(caseData.channelMarks, clean);
+  saveCaseState();
+  if (typeof window.caseChannelMarksChanged === "function") window.caseChannelMarksChanged();
+  return { message: "Marked. It's in the Marked list of the Case channel window." };
+};
+
+/** Marks made on the TV link wait on the server until the workspace takes them in; returns how many came in */
+window.caseChannelTakeTvMarks = async function caseChannelTakeTvMarks() {
+  if (window.IS_DEMO) return 0;
+  try {
+    const res = await fetch("/api/channel/marks/take", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (!res.ok) return 0;
+    const out = await res.json();
+    const list = Array.isArray(out.marks) ? out.marks : [];
+    list.slice().reverse().forEach(m => { caseData.channelMarks = CaseChannel.addMark(caseData.channelMarks, { ...m, from: "tv" }); });
+    if (list.length) saveCaseState();
+    return list.length;
+  } catch { return 0; }
+};
+
+window.caseChannelMarksHtml = function caseChannelMarksHtml() {
+  const list = (caseData.channelMarks || []).filter(Boolean);
+  if (!list.length) return `<p class="field-hint">Nothing marked yet. Press <kbd>M</kbd> (or Mark) on a card in the channel window or on the TV, and it's kept here to come back to.</p>`;
+  const when = at => { const d = new Date(at); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  return `<ul class="cc-mark-list">${list.slice(0, 50).map(m => `<li>
+    <div><strong>${esc(m.heading)}</strong>${m.line ? `<span>${esc(m.line)}</span>` : ""}<small>${esc(m.segTitle || m.seg)}${m.source ? ` · ${esc(m.source)}` : ""} · marked ${esc(when(m.at))}${m.from === "tv" ? " on the TV" : ""}</small></div>
+    <div class="cc-mark-acts">${m.open ? `<button type="button" class="btn btn-sm" data-mark-open="${esc(m.id)}">Open in the case</button>` : ""}<button type="button" class="btn btn-sm" data-mark-drop="${esc(m.id)}" aria-label="Remove the mark on ${esc(m.heading)}">Remove</button></div>
+  </li>`).join("")}</ul>${list.length > 50 ? `<p class="field-hint">And ${list.length - 50} more.</p>` : ""}`;
 };
