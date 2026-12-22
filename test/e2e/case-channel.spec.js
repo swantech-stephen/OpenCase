@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "loose"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "loose"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -595,5 +595,30 @@ test("Case channel: a date 5 days away stays in the corner over other cards; it 
   await win.keyboard.press("ArrowRight");
   await win.keyboard.press("ArrowLeft");
   await expect(win.locator(".ch-corner")).toHaveCount(0);
+  await win.close();
+});
+
+test("Case channel: Money this month adds up the payments list and opens Payments (#1293)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["money"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    const d = new Date(), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    caseData.payments = { lines: [{ id: "p1", date: `${m}-01`, description: "Feed bill", amount: 125000, kind: "payment" }, { id: "p2", date: `${m}-01`, description: "Hog sale", amount: 300000, kind: "deposit" }] };
+    saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  for (let i = 0; i < 6 && !(await win.locator(".ch-card h2").count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("This month so far");
+  await expect(win.locator(".ch-big")).toContainText("$1,250.00");
+  await expect(win.locator(".ch-big")).toContainText("$3,000.00");
+  if (process.env.MONEY_SHOT) await win.waitForTimeout(1500), await win.screenshot({ path: process.env.MONEY_SHOT });
+  await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("The biggest this month");
+  await expect(win.locator(".ch-card")).toContainText("Hog sale");
   await win.close();
 });

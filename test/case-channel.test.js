@@ -568,3 +568,34 @@ test("The corner countdown (#1292): the nearest date within 14 days, none past 1
   assert.ok(p.corner && !/Bob Ray/.test(p.corner.title), p.corner && p.corner.title);
   assert.strictEqual(C.program(cd([{ date: "2026-12-24", title: "Hearing" }]), { now, corner: false }).corner, undefined);
 });
+
+test("Money this month (#1293): adds up this month so far and all of last month; a month with nothing is left out", () => {
+  const now = new Date(2026, 11, 21, 10, 0, 0);
+  const cd = { payments: { lines: [
+    { id: "p1", date: "2026-12-03", description: "Feed", amount: 125000, kind: "payment", cite: "Exhibit 3" },
+    { id: "p2", date: "2026-12-10", description: "Vet", amount: 4050, kind: "receipt" },
+    { id: "p3", date: "2026-12-12", description: "Hog sale", amount: 300000, kind: "deposit" },
+    { id: "p4", date: "2026-11-20", description: "Feed", amount: 90000, kind: "payment" },
+    { id: "p5", date: "2026-10-01", description: "Old", amount: 5, kind: "payment" },
+    { id: "p6", date: "2026-12-11", description: "Invoice to buyer", amount: 7000, kind: "invoice" }
+  ] } };
+  const seg = C.program(cd, { now, include: ["money"] }).segments[0];
+  assert.strictEqual(seg.id, "money");
+  const [m, top, last] = seg.cards;
+  assert.deepStrictEqual(m.big, [{ label: "Paid out", value: "$1,290.50" }, { label: "Money in", value: "$3,000.00" }, { label: "Billed", value: "$70.00" }]);
+  assert.ok(m.lines.includes("Paid out is $390.50 more than all of last month"), m.lines.join(" | "));
+  assert.match(top.lines[0], /^\$3,000\.00 {2}Hog sale, 2026-12-12$/);
+  assert.strictEqual(top.lines.length, 3);
+  assert.strictEqual(last.heading, "Last month in all");
+  assert.deepStrictEqual(last.big, [{ label: "Paid out", value: "$900.00" }]);
+  // only last month: just that card; nothing in either month: no segment
+  const onlyLast = { payments: { lines: [cd.payments.lines[3]] } };
+  assert.deepStrictEqual(C.program(onlyLast, { now, include: ["money"] }).segments[0].cards.map(c => c.heading), ["Last month in all"]);
+  assert.strictEqual(C.program({ payments: { lines: [cd.payments.lines[4]] } }, { now, include: ["money"] }).segments.length, 0);
+  // Spanish
+  const es = C.program(cd, { now, include: ["money"], lang: "es" }).segments[0];
+  assert.strictEqual(es.title, "El dinero este mes");
+  assert.ok(es.cards[0].lines.some(l => /^Pagado: \$390\.50 más que todo el mes pasado$/.test(l)), es.cards[0].lines.join(" | "));
+  // January compares with December of the year before
+  assert.strictEqual(C.program({ payments: { lines: [{ id: "x", date: "2026-12-05", description: "Feed", amount: 100, kind: "payment" }] } }, { now: new Date(2027, 0, 4), include: ["money"] }).segments[0].cards[0].heading, "Last month in all");
+});
