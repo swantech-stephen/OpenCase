@@ -418,7 +418,10 @@ function mount(app, d) {
       if (row.public) {
         // only the channel board leaves the matter
         dbRun(`UPDATE channel_public SET last_used = ? WHERE token = ?`, [new Date().toISOString(), token]).catch(() => {});
-        const prog = PublicChannels.program(row.public, PublicChannels.boardOnly(await d.loadCase(row.case_key)));
+        // Home, the household's own screen, also gets each open renewal's name and date (homeOnly)
+        const loaded = await d.loadCase(row.case_key);
+        const household = (PublicChannels.GENRES.find(g => g.id === row.public) || {}).household;
+        const prog = PublicChannels.program(row.public, household ? { ...PublicChannels.boardOnly(loaded), renewals: loaded && loaded.renewals } : PublicChannels.boardOnly(loaded));
         return res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json({ ...prog, tv: true });
       }
       let options = {};

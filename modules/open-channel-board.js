@@ -108,7 +108,7 @@ window.openChannelBoard = function openChannelBoard() {
       <div class="cb-play-row"><button type="button" class="btn btn-primary" data-cb-window>Open the ${esc(g.label)} channel window</button>
       ${window.IS_DEMO ? "" : l && l.on ? `<button type="button" class="btn" data-cb-copy>Copy the link</button><button type="button" class="btn btn-ghost" data-cb-off>Turn the link off</button>` : `<button type="button" class="btn" data-cb-link>Play on another screen</button>`}</div>
       ${l && l.on ? `<p class="cb-link"><a href="${esc(l.url)}" target="_blank" rel="noopener" class="cb-url">${esc(l.url)}</a></p>
-        <p class="field-hint">Open this address on the counter screen's browser. No sign-in is needed there. It shows only what's on this board, and anyone with the address can see it.${l.loopbackOnly ? " Right now it only works on this computer: turn on the phone and network link first." : ""}</p>` : ""}
+        <p class="field-hint">Open this address on that screen's browser. No sign-in is needed there. ${g.household ? "It shows this board and the names and dates in Dates and renewals, so keep the address in the household." : "It shows only what's on this board, and anyone with the address can see it."}${l.loopbackOnly ? " Right now it only works on this computer: turn on the phone and network link first." : ""}</p>` : ""}
       ${l && l.error ? `<p class="notice-error" role="alert">${esc(l.error)}</p>` : ""}</div>`;
   }).join("");
   const links = {};
