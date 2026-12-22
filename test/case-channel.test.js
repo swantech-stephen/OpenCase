@@ -550,3 +550,21 @@ test("Marks (#1287): a card marked is kept newest first; marking the same card a
   assert.strictEqual(many.length, C.MARK_LIMIT);
   assert.strictEqual(many[0].heading, `h${C.MARK_LIMIT + 4}`);
 });
+
+test("The corner countdown (#1292): the nearest date within 14 days, none past 14, counted in days then hours", () => {
+  const now = new Date(2026, 11, 21, 10, 0, 0);
+  const cd = d => ({ caseInfo: { plaintiff: "Ann Lee", defendant: "Bob Ray" }, clerkCalendarEvents: d });
+  assert.strictEqual(C.cornerOf(cd([{ date: "2027-01-05", title: "Hearing" }]), now), null, "15 days away is left out");
+  const c = C.cornerOf(cd([{ date: "2027-01-04", title: "Pretrial conference" }, { date: "2026-12-30", title: "Hearing on motion" }]), now);
+  assert.deepStrictEqual(c, { title: "Hearing on motion", to: "2026-12-30", date: "2026-12-30" });
+  assert.strictEqual(C.cornerText(c, now), "9 days");
+  assert.strictEqual(C.cornerText(c, now, "es"), "9 días");
+  const soon = C.cornerOf(cd([{ date: "2026-12-21", time: "15:30", title: "Call with Bob Ray" }]), now);
+  assert.strictEqual(C.cornerText(soon, now), "5 hours");
+  assert.strictEqual(C.cornerText(soon, new Date(2026, 11, 21, 15, 10)), "Today");
+  assert.strictEqual(C.cornerText(soon, new Date(2026, 11, 21, 16, 0)), "", "past: nothing");
+  // on the program, hidden names in private room, and off when asked
+  const p = C.program(cd([{ date: "2026-12-21", time: "15:30", title: "Call with Bob Ray" }]), { now, privacy: true });
+  assert.ok(p.corner && !/Bob Ray/.test(p.corner.title), p.corner && p.corner.title);
+  assert.strictEqual(C.program(cd([{ date: "2026-12-24", title: "Hearing" }]), { now, corner: false }).corner, undefined);
+});

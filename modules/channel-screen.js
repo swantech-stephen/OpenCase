@@ -126,7 +126,10 @@
       const meter = c.meter ? `<ul class="ch-meter">${c.meter.map(m => `<li class="is-${esc(m.status)}"><span class="ch-mark">${esc(m.mark || m.status)}</span><b>${esc(m.text)}</b>${m.by ? `<small>${esc(m.by)}</small>` : ""}</li>`).join("")}</ul>` : "";
       const quiz = c.quiz ? `<div class="ch-quiz"><p class="ch-think">${t("Think of the answer…")}</p><p class="ch-answer" hidden><span>${t("Answer")}</span> ${esc(c.quiz.answer)}</p></div>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
-      stage.innerHTML = `${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
+      // the corner countdown (#1292): the next date within 2 weeks, on every card but the countdown's own
+      const left = prog.corner && item.seg.id !== "countdown" ? CaseChannel.cornerText(prog.corner, new Date(), prog.lang) : "";
+      const corner = left ? `<p class="ch-corner" title="${esc(prog.corner.date)}"><span>${esc(prog.corner.title)}</span><b>${esc(left)}</b></p>` : "";
+      stage.innerHTML = `${corner}${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
         <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}
           ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${prog.all ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>

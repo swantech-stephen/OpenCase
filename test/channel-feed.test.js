@@ -32,8 +32,8 @@ async function server() {
 const post = (body, method = "POST") => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 test("options are cleaned: private room on unless turned off, known segments only, seconds kept in range", () => {
-  assert.deepStrictEqual(ChannelFeed.cleanOptions(null), { privacy: true, include: null, cardSeconds: 9, lang: "en", schedule: false });
-  assert.deepStrictEqual(ChannelFeed.cleanOptions({ privacy: false, include: ["notes", "nope", "notes"], cardSeconds: 500 }), { privacy: false, include: ["notes"], cardSeconds: 60, lang: "en", schedule: false });
+  assert.deepStrictEqual(ChannelFeed.cleanOptions(null), { privacy: true, include: null, cardSeconds: 9, lang: "en", schedule: false, corner: true });
+  assert.deepStrictEqual(ChannelFeed.cleanOptions({ privacy: false, include: ["notes", "nope", "notes"], cardSeconds: 500 }), { privacy: false, include: ["notes"], cardSeconds: 60, lang: "en", schedule: false, corner: true });
   assert.equal(ChannelFeed.cleanOptions({ lang: "es" }).lang, "es");
   assert.equal(ChannelFeed.cleanOptions({ lang: "xx" }).lang, "en");
   assert.strictEqual(ChannelFeed.cleanOptions({ include: [] }).include, null);

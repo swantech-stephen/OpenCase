@@ -83,7 +83,7 @@ function cleanOptions(o) {
   const include = Array.isArray(src.include) ? [...new Set(src.include.map(String).filter(id => ids.has(id)))] : null;
   const secs = Number(src.cardSeconds);
   return { privacy: src.privacy !== false, include: include && include.length ? include : null, cardSeconds: Number.isFinite(secs) ? Math.min(60, Math.max(4, Math.round(secs))) : 9,
-    lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en', schedule: src.schedule === true };
+    lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en', schedule: src.schedule === true, corner: src.corner !== false };
 }
 
 /** All my matters (#1273): the same choices, and the cases left out (their ids) */
@@ -126,7 +126,7 @@ function dayStartFor(token, caseData, now = new Date()) {
 /** The program a TV plays: the channel built from the saved case, with nothing on it that adds to the case */
 function tvProgram(caseData, options, now = new Date(), dayStart = null) {
   const o = cleanOptions(options);
-  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart, schedule: !!o.schedule });
+  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart, schedule: !!o.schedule, corner: o.corner !== false });
   for (const seg of prog.segments) for (const c of seg.cards) { delete c.send; delete c.open; }
   return { ...prog, tv: true };
 }
@@ -138,7 +138,7 @@ function tvProgram(caseData, options, now = new Date(), dayStart = null) {
 function findCard(caseData, options, now, dayStart, want) {
   const o = cleanOptions(options);
   const w = want || {};
-  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart, schedule: !!o.schedule });
+  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart, schedule: !!o.schedule, corner: o.corner !== false });
   for (const seg of prog.segments) {
     if (seg.id !== String(w.seg || '')) continue;
     const card = seg.cards.find(c => c.heading === String(w.heading || '') && (c.source || '') === String(w.source || '')
