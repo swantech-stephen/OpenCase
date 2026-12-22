@@ -89,3 +89,73 @@ test("page images of a deleted exhibit stay stored while History needs them", as
   await settle(page);
   expect(await page.evaluate(() => CaseDocs.exhibits(caseData)[0]?.pages[0].imageBase64.length)).toBeGreaterThan(2048);
 });
+
+test("each version is stored on its own, History saved the old way moves over, and a large case keeps saving", async ({ page }) => {
+  test.setTimeout(240_000);
+  await openApp(page);
+  // History as it used to be saved: every version, records and all, in one list
+  await page.evaluate(async legacy => {
+    const older = JSON.parse(JSON.stringify(legacy));
+    older.caseInfo = { ...(older.caseInfo || {}), caseTitle: "The older version" };
+    await idbKeyval.set(caseStorageKey, { caseData: legacy });
+    await idbKeyval.set(caseHistoryKey(), [{ at: 1700000000000, lastChangeAt: 1700000000000, label: "renaming the case", kind: "change", hash: "abcdef1234567890", record: older }]);
+  }, readFixture("legacy-case.json"));
+  await openApp(page);
+  await settle(page);
+  const stored = () => page.evaluate(async () => {
+    const index = await idbKeyval.get(caseHistoryKey());
+    const keys = (await idbKeyval.keys()).filter(k => String(k).startsWith(`${caseHistoryKey()}:`));
+    return { v: index && index.v, entries: (index && index.entries) || index, keys: keys.length, inMemory: caseHistory.entries.filter(e => e.record).length };
+  });
+  let s = await stored();
+  expect(s.v).toBe(2);
+  expect(s.entries.map(e => [e.label, e.key, "record" in e])).toEqual([["renaming the case", "1700000000000-abcdef12", false]]);
+  expect(s.keys).toBe(1);
+  expect(s.inMemory).toBe(0);
+  // It still restores
+  await expect(page.locator("#undoBtn")).toHaveAttribute("title", "Undo renaming the case (Ctrl+Z)");
+  await page.click("#undoBtn");
+  await settle(page);
+  expect(await page.evaluate(() => caseData.caseInfo.caseTitle)).toBe("The older version");
+
+  // A large case (about 10 MB of page text): 16 changes. In one list that passed what the browser stores in one
+  // piece and the save failed; now each save writes one version, and old ones go once they pass the size kept.
+  const r = await page.evaluate(async () => {
+    const text = Array.from({ length: 900 }, (_, k) => `On ${1 + k % 28} March 2025 the invoice for $${k * 11}.00 was sent to the contractor about the repair.`).join(" ");
+    caseData.documents = Array.from({ length: 150 }, (_, e) => ({ id: `Exhibit ${e + 1}`, userDescription: `Letter ${e + 1}`, tags: ["Evidence"], pages: [{ rawText: `Exhibit ${e + 1}. ${text}` }] }));
+    caseData.timeline = Array.from({ length: 30 }, (_, i) => ({ date: "2026-01-01", event: `Fact ${i + 1}`, status: "Pending", response: "", servedBy: "PLAINTIFF" }));
+    normalizeCaseData();
+    await writeCaseToBrowser();
+    const errors = [];
+    const times = [];
+    for (let i = 0; i < 16; i++) {
+      checkpointCase(`edit ${i + 1}`);
+      caseData.timeline[i].event += " (changed)";
+      const t = performance.now();
+      try { await writeCaseToBrowser(); } catch (err) { errors.push(String(err && err.message || err)); }
+      times.push(Math.round(performance.now() - t));
+    }
+    const index = await idbKeyval.get(caseHistoryKey());
+    const keys = (await idbKeyval.keys()).filter(k => String(k).startsWith(`${caseHistoryKey()}:`));
+    return { size: JSON.stringify(caseData).length, errors, slowest: Math.max(...times), entries: index.entries.length, keys: keys.length,
+      total: index.entries.reduce((n, e) => n + e.bytes, 0), newest: index.entries[index.entries.length - 1].label, inMemory: caseHistory.entries.filter(e => e.record).length };
+  });
+  expect(r.size).toBeGreaterThan(9_000_000);
+  expect(r.errors).toEqual([]);
+  expect(r.keys).toBe(r.entries);
+  expect(r.entries).toBeGreaterThanOrEqual(3);
+  expect(r.total).toBeLessThanOrEqual(200e6);
+  expect(r.newest).toBe("edit 16");
+  expect(r.inMemory).toBe(0);
+  expect(r.slowest).toBeLessThan(8000);
+
+  // Undo takes the last change back, from this browser's storage after a reload
+  await openApp(page);
+  await settle(page);
+  await page.click("#undoBtn");
+  await settle(page);
+  expect(await page.evaluate(() => [caseData.timeline[15].event, caseData.timeline[14].event])).toEqual(["Fact 16", "Fact 15 (changed)"]);
+
+  // Clearing the case from this browser takes its versions with it
+  expect(await page.evaluate(async () => { const key = caseHistoryKey(); await clearLocalCaseState(); return (await idbKeyval.keys()).filter(k => String(k).startsWith(key)).length; })).toBe(0);
+});
