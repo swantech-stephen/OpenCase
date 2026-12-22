@@ -3,16 +3,28 @@
   AgentTools.register({
     name: "check_exhibit_list",
     description: "Checks the exhibits we'll use at a hearing or trial against discovery: for each, where it was disclosed (initial disclosures, responses to their requests for production) and produced (production and Bates range), flagging ones never disclosed or produced, withheld or changed since; and their listed exhibits we never received. Read-only.",
-    parameters: { type: "object", properties: {} },
+    parameters: { type: "object", properties: { list: { type: "string", enum: ["gaps", "ours", "theirs"], description: "gaps (default when there are many): only our exhibits that need attention. ours: every exhibit we'd use. theirs: their listed exhibits." }, ...ToolRouter.PAGE_ARGS } },
     edits: false,
     guide: "check_exhibit_list says which exhibits we'd use weren't disclosed or produced, and which of theirs we never got.",
-    run: async () => {
+    run: async (args = {}) => {
       const c = checkExhibitList();
+      const count = (rows) => { const n = {}; rows.forEach(x => { n[x.status] = (n[x.status] || 0) + 1; }); return n; };
+      const gapKeys = new Set(c.gaps.map(x => x.key));
+      // A short list comes whole, as before. A long one starts with what needs attention; the counts say what else there is.
+      const small = c.ours.length + c.theirs.length <= 40;
+      const list = ["gaps", "ours", "theirs"].includes(args.list) ? args.list : (small ? "ours" : "gaps");
+      const ours = (list === "gaps" ? c.ours.filter(x => gapKeys.has(x.key)) : c.ours).map(x => ({ key: x.key, exhibit: x.trialLabel || x.label, label: x.label, title: x.title.slice(0, 120), status: x.status, disclosed: x.disclosed.map(d => d.text), produced: x.produced, flags: x.flags }));
+      const theirs = c.theirs.map(x => ({ exhibit: x.label, description: x.description.slice(0, 120), status: x.status }));
+      const opts = { limit: 25, tool: `check_exhibit_list with list: "${list}"` };
+      const mine = ToolRouter.page(ours, list === "theirs" ? {} : args, { ...opts, noun: "exhibits" });
+      const them = ToolRouter.page(theirs, list === "theirs" ? args : {}, { ...opts, noun: "of their exhibits", tool: 'check_exhibit_list with list: "theirs"' });
       return {
         result: {
           checked: c.source === "trial" ? "trial exhibit list" : "exhibits cited in the chronology and counts",
-          ours: c.ours.map(x => ({ key: x.key, exhibit: x.trialLabel || x.label, label: x.label, title: x.title.slice(0, 120), status: x.status, disclosed: x.disclosed.map(d => d.text), produced: x.produced, flags: x.flags })),
-          theirs: c.theirs.map(x => ({ exhibit: x.label, description: x.description.slice(0, 120), status: x.status }))
+          counts: { ours: c.ours.length, needAttention: c.gaps.length, byStatus: count(c.ours), theirs: c.theirs.length, theirsNeverReceived: c.missing.length },
+          ...(small && !args.list ? {} : { showing: list }),
+          ...(list === "theirs" ? {} : { ours: mine.rows, ...(mine.info.more || mine.info.matched != null ? { oursPage: mine.info } : {}) }),
+          ...(list === "theirs" || small ? { theirs: them.rows, ...(them.info.more || them.info.matched != null ? { theirsPage: them.info } : {}) } : {})
         },
         step: { text: `Checked ${c.ours.length} exhibits: ${c.gaps.length} need attention; ${c.missing.length} of theirs never received` }
       };

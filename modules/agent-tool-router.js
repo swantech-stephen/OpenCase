@@ -304,6 +304,35 @@
    * the rest. Cutting the JSON text anywhere left a model the first tenth of one list and none of the others.
    * Returns the result itself when it already fits, or when it isn't an object or list.
    */
+  // A long list, a page at a time (#1331). A read tool that lists things takes these three arguments and hands its
+  // rows to page(): the model gets the first page with how many there are and how to ask for the next one, and
+  // can narrow the list by words instead of reading all of it.
+  const PAGE_ARGS = {
+    from: { type: "integer", description: "Start at this one (1 is the first). For the next page of a long list." },
+    limit: { type: "integer", description: "How many to send at once" },
+    query: { type: "string", description: "Only the ones with all of these words" }
+  };
+  function page(rows, args, { limit = 30, max = 100, text, tool = "", noun = "rows" } = {}) {
+    const all = Array.isArray(rows) ? rows : [];
+    const a = args || {};
+    const raw = String(a.query || "").toLowerCase().split(/\s+/).filter(Boolean);
+    const say = text || (r => (typeof r === "string" ? r : JSON.stringify(r)));
+    const matches = raw.length ? all.filter(r => { const t = String(say(r) || "").toLowerCase(); return raw.every(w => t.includes(w)); }) : all;
+    const start = Math.max(1, Math.floor(Number(a.from)) || 1);
+    const asked = Math.floor(Number(a.limit));
+    const size = Math.min(max, asked > 0 ? asked : limit);
+    const shown = matches.slice(start - 1, start - 1 + size);
+    const info = { total: all.length };
+    if (raw.length) info.matched = matches.length;
+    if (shown.length < matches.length) {
+      info.from = start;
+      info.shown = shown.length;
+      const next = start + shown.length;
+      if (next <= matches.length) info.more = `${matches.length - next + 1} more ${noun}: call ${tool || "this tool"} again with from: ${next}${raw.length ? " and the same query" : ""}${raw.length ? "" : ", or narrow the list with a query"}.`;
+    }
+    return { rows: shown, info };
+  }
+
   function fitResult(result, max = MAX_RESULT) {
     if (!result || typeof result !== "object" || sizeOf(result) <= max) return result;
     let out;
@@ -382,5 +411,5 @@
     return n > times;
   }
 
-  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, skillMatches, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, fitResult, clipResult, sameCall };
+  return { FIND, FIND_TOOL, CORE, DEFAULT_MAX, MAX_RESULT, words, search, skillMatches, pick, guideFor, repairName, nearest, textToolCalls, repairArgs, PAGE_ARGS, page, fitResult, clipResult, sameCall };
 });

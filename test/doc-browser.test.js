@@ -224,3 +224,21 @@ test("a reply with two JSON objects, or prose after one, gives the first object"
   assert.deepEqual(DB.jsonIn('Sure. {"tool": "outline", "args": {"ref": "a {b}"}} Then I will {read} it.'), { tool: "outline", args: { ref: "a {b}" } });
   assert.equal(DB.jsonIn("no json here"), null);
 });
+
+test("list_documents sends a long list fifty at a time and narrows by words", () => {
+  const data = { caseInfo: {}, exhibits: Array.from({ length: 130 }, (_, i) => ({ id: `Exhibit ${i + 1}`, userDesc: i === 76 ? "Roof estimate from the contractor" : "A letter", pages: [{ rawText: `Page one of exhibit ${i + 1}.` }] })) };
+  const first = DB.runTool(data, "list_documents", {});
+  assert.equal(first.total, 130);
+  assert.equal(first.documents.length, 50);
+  assert.match(first.more, /^80 more documents: call list_documents again with from: 51/);
+  const last = DB.runTool(data, "list_documents", { from: 101 });
+  assert.equal(last.documents.length, 30);
+  assert.equal(last.more, undefined);
+  const q = DB.runTool(data, "list_documents", { query: "roof ESTIMATE" });
+  assert.equal(q.matched, 1);
+  assert.equal(q.documents[0].ref, "Exhibit 77");
+  // A short list is as it was: every document, no paging notes
+  const few = DB.runTool({ caseInfo: {}, exhibits: data.exhibits.slice(0, 4) }, "list_documents", {});
+  assert.deepEqual(Object.keys(few), ["total", "documents"]);
+  assert.equal(few.documents.length, 4);
+});

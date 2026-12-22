@@ -163,3 +163,37 @@ test("a result too long to send keeps its shape: long lists are cut to their fir
   assert.equal(R.fitResult("x".repeat(99999), 100), "x".repeat(99999));
   assert.equal(R.fitResult(null), null);
 });
+
+test("a long list comes a page at a time, says how to get the next, and narrows by words", () => {
+  const rows = Array.from({ length: 95 }, (_, i) => ({ label: `Request ${i + 1}`, text: i % 10 === 3 ? "the roof estimate" : "the lease" }));
+  const first = R.page(rows, {}, { limit: 30, tool: "list_things", noun: "requests" });
+  assert.equal(first.rows.length, 30);
+  assert.deepEqual(first.info, { total: 95, from: 1, shown: 30, more: "65 more requests: call list_things again with from: 31, or narrow the list with a query." });
+  // Following "from" reaches every row once, and the last page says nothing more
+  let from = 1, seen = [], info;
+  for (let guard = 0; guard < 10; guard++) {
+    const p = R.page(rows, { from }, { limit: 30, tool: "list_things" });
+    seen = seen.concat(p.rows.map(r => r.label));
+    info = p.info;
+    const m = /from: (\d+)/.exec(p.info.more || "");
+    if (!m) break;
+    from = Number(m[1]);
+  }
+  assert.equal(seen.length, 95);
+  assert.equal(new Set(seen).size, 95);
+  assert.equal(info.more, undefined);
+  assert.equal(info.shown, 5);
+  // Words: all of them, in any case; the count of matches comes with it
+  const q = R.page(rows, { query: "ROOF estimate", limit: 4 }, { tool: "list_things", noun: "requests", text: r => `${r.label} ${r.text}` });
+  assert.equal(q.info.matched, 10);
+  assert.equal(q.rows.length, 4);
+  assert.ok(q.rows.every(r => r.text === "the roof estimate"));
+  assert.match(q.info.more, /^6 more requests: call list_things again with from: 5 and the same query\.$/);
+  // A short list is just the list
+  assert.deepEqual(R.page(rows.slice(0, 3), {}, {}).info, { total: 3 });
+  // Odd arguments don't break it
+  assert.equal(R.page(rows, { from: "abc", limit: -4 }, { limit: 30 }).rows.length, 30);
+  assert.equal(R.page(rows, { limit: 5000 }, { max: 40 }).rows.length, 40);
+  assert.deepEqual(R.page(null, {}, {}), { rows: [], info: { total: 0 } });
+  assert.equal(R.page(rows, { from: 500 }, {}).rows.length, 0);
+});

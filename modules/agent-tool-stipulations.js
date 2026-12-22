@@ -3,10 +3,16 @@
   AgentTools.register({
     name: "list_stipulations",
     description: "Reads the stipulations (facts both sides agree on, with where each agreement came from and whether it's signed) and suggests more from facts they admitted and correspondence that says they agreed.",
-    parameters: { type: "object", properties: {} },
+    parameters: { type: "object", properties: { ...ToolRouter.PAGE_ARGS } },
     edits: false,
     guide: "list_stipulations shows the agreed facts and what else could be stipulated.",
-    run: async () => ({ result: { ok: true, stipulations: Stipulations.list(caseData), suggestions: Stipulations.candidates(caseData).map(({ text, source, sourceLabel, needsRewording }) => ({ text, source, sourceLabel, needsRewording: !!needsRewording })), ...Stipulations.summary(caseData) } })
+    run: async (args = {}) => {
+      // The stipulations themselves come whole unless there are many; the suggestions (one per admitted fact) come a page at a time
+      const say = s => `${s.text || ""} ${s.sourceLabel || ""} ${s.status || ""}`;
+      const own = ToolRouter.page(Stipulations.list(caseData), { query: args.query }, { limit: 60, max: 60, tool: "list_stipulations", noun: "stipulations", text: say });
+      const sug = ToolRouter.page(Stipulations.candidates(caseData).map(({ text, source, sourceLabel, needsRewording }) => ({ text, source, sourceLabel, needsRewording: !!needsRewording })), args, { limit: 25, tool: "list_stipulations", noun: "suggestions", text: say });
+      return { result: { ok: true, stipulations: own.rows, ...(own.info.shown != null ? { stipulationsShown: `${own.info.shown} of ${own.info.matched ?? own.info.total}; narrow with a query` } : {}), suggestions: sug.rows, suggestionsPage: sug.info, ...Stipulations.summary(caseData) } };
+    }
   });
 
   AgentTools.register({

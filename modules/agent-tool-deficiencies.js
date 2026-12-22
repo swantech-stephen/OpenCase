@@ -9,16 +9,21 @@
   AgentTools.register({
     name: "list_deficiencies",
     description: "Their response to each of our discovery requests, with its rating (complete, incomplete, evasive, objection = objections only, none = no response), " +
-      "whether the user decided it or it was read from the wording, and any AI suggestion waiting.",
-    parameters: { type: "object", properties: { deficientOnly: { type: "boolean" } } },
+      "whether the user decided it or it was read from the wording, and any AI suggestion waiting. A long list comes a page at a time, with a count of each rating first.",
+    parameters: { type: "object", properties: { deficientOnly: { type: "boolean" }, rating: { type: "string", description: "Only this rating, e.g. evasive" }, ...ToolRouter.PAGE_ARGS } },
     edits: false,
     guide: "For which of their discovery responses are deficient, call list_deficiencies.",
     run: async (args) => {
-      const rows = (args.deficientOnly ? Deficiencies.deficient(caseData) : Deficiencies.rows(caseData)).map(r => ({
+      const want = String(args.rating || "").trim().toLowerCase();
+      const all = (args.deficientOnly ? Deficiencies.deficient(caseData) : Deficiencies.rows(caseData)).map(r => ({
         request: r.label, text: r.text, response: r.response || "(none)", rating: r.status || "not rated", decided: r.decided,
         why: r.note || r.auto.reason, suggestion: r.suggestion ? `${r.suggestion.status}: ${r.suggestion.reason}` : ""
       }));
-      return { result: { rows }, step: { text: `Read ${rows.length} of their responses` } };
+      const ratings = {};
+      all.forEach(r => { ratings[r.rating] = (ratings[r.rating] || 0) + 1; });
+      const { rows, info } = ToolRouter.page(want ? all.filter(r => r.rating.toLowerCase() === want) : all, args,
+        { limit: 20, tool: "list_deficiencies", noun: "responses", text: r => `${r.request} ${r.text} ${r.response} ${r.rating} ${r.why}` });
+      return { result: { ratings, ...info, rows }, step: { text: `Read ${rows.length} of their ${all.length} responses` } };
     }
   });
 

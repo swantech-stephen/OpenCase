@@ -3,10 +3,29 @@
   AgentTools.register({
     name: "small_claims_status",
     description: "Small claims court: whether the case is in small claims mode, the court's dollar limit and whether the claim is within it, what small claims usually allows, the statement of claim text and the hearing kit (two-minute story, exhibits in order, witnesses, what to do if the other side doesn't show).",
-    parameters: { type: "object", properties: {} },
+    parameters: { type: "object", properties: { part: { type: "string", enum: ["statement", "exhibits"], description: "Leave out for the overview. statement: the whole statement of claim. exhibits: the hearing kit's exhibit list, a page at a time." }, ...ToolRouter.PAGE_ARGS } },
     edits: false,
     guide: "small_claims_status checks the small claims limit and gives the statement of claim and hearing kit.",
-    run: async () => ({ result: { ...smallClaimsStatus(), statement: SmallClaims.statementOfClaim(caseData).text, hearingKit: smallClaimsHearingKit() } })
+    run: async (args = {}) => {
+      const text = SmallClaims.statementOfClaim(caseData).text;
+      if (args.part === "statement") {
+        const { rows, info } = ToolRouter.page(text.split("\n"), args, { limit: 60, max: 200, tool: "small_claims_status with part: \"statement\"", noun: "lines" });
+        return { result: { ...info, statement: rows.join("\n") } };
+      }
+      const kit = smallClaimsHearingKit();
+      if (args.part === "exhibits") {
+        const { rows, info } = ToolRouter.page(kit.exhibits, args, { limit: 40, tool: "small_claims_status with part: \"exhibits\"", noun: "exhibits" });
+        return { result: { ...info, exhibits: rows } };
+      }
+      // The overview: the start of the statement and of the exhibit list, with how to read the rest
+      const lines = text.split("\n");
+      const head = [];
+      for (const l of lines) { if (head.join("\n").length + l.length > 2500) break; head.push(l); }
+      const out = { ...smallClaimsStatus(), statement: head.join("\n"), hearingKit: { ...kit, exhibits: kit.exhibits.slice(0, 20) } };
+      if (head.length < lines.length) out.statementMore = `The statement has ${lines.length - head.length} more lines: call small_claims_status with part: "statement" and from: ${head.length + 1}.`;
+      if (kit.exhibits.length > 20) out.exhibitsMore = `${kit.exhibits.length - 20} more exhibits: call small_claims_status with part: "exhibits" and from: 21.`;
+      return { result: out };
+    }
   });
   AgentTools.register({
     name: "set_small_claims",
