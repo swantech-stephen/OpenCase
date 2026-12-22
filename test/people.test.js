@@ -143,3 +143,42 @@ test("asking the agent's list for 'Person 1' gives that person, not Person 10 to
   assert.match(all[5].mentionedIn.exhibits[0], /^and 1 more/);
   assert.equal(all[5].mentionedIn.counts.exhibits, 1);
 });
+
+test("the kept answers follow a renamed person, a new alias, a new person with the same last name, and changed text", () => {
+  const data = { caseInfo: {}, people: [], exhibits: [{ id: "Exhibit 1", pages: [{ rawText: "Ms. Diaz signed the report." }, { rawText: "The adjuster called on Monday." }] }],
+    timeline: [{ date: "2026-01-02", event: "Carol Diaz inspected the roof.", response: "" }], documentRequests: [{ text: "All letters from Ortiz.", response: "" }] };
+  const { person } = People.add(data, { name: "Carol Diaz", role: "Witness" });
+  const pages = () => (People.mentions(data, person).exhibits[0] || { pages: [] }).pages;
+  assert.deepEqual(pages(), [1]);
+  assert.deepEqual(pages(), [1]);                                  // asked again: the same answer
+  person.aliases = ["the adjuster"];                               // a new alias
+  assert.deepEqual(pages(), [1, 2]);
+  person.name = "Carol Ortiz";                                     // renamed: Diaz no longer finds her, Ortiz does
+  assert.deepEqual(pages(), [2]);
+  assert.equal(People.mentions(data, person).events.length, 0);
+  assert.equal(People.mentions(data, person).discovery.length, 1);
+  People.add(data, { name: "Dan Ortiz", role: "Witness" });         // two Ortizes: the last name alone isn't hers any more
+  assert.equal(People.mentions(data, person).discovery.length, 0);
+  data.timeline[0].response = "Admitted that Carol Ortiz was there.";   // the same fact, a new response
+  assert.equal(People.mentions(data, person).events.length, 1);
+  data.exhibits[0].pages[1].textExtract = "Carol Ortiz";            // another text field of the same page
+  person.aliases = [];
+  assert.deepEqual(pages(), [2]);
+});
+
+test("asking where everyone is mentioned a second time reads the kept answers", () => {
+  const data = { caseInfo: {}, people: [], timeline: [],
+    exhibits: Array.from({ length: 120 }, (_, e) => ({ id: `Exhibit ${e + 1}`, pages: Array.from({ length: 5 }, (_, p) => ({ rawText: `Page ${p + 1}. ` + Array.from({ length: 40 }, (_, k) => `Person ${(e + k) % 50} sent the estimate to Person ${(e + k + 7) % 50}.`).join(" ") })) })) };
+  for (let i = 0; i < 50; i++) People.add(data, { name: `Person ${i}`, role: "Witness" });
+  const all = () => People.list(data).map(p => People.mentions(data, p).exhibits.length);
+  let t = Date.now();
+  const first = all();
+  const cold = Date.now() - t;
+  t = Date.now();
+  const again = all();
+  const warm = Date.now() - t;
+  assert.deepEqual(again, first);
+  assert.ok(first.every(n => n > 0));
+  // The second pass does no searching: well under the first, with room for a busy machine
+  assert.ok(warm < Math.max(60, cold * 0.6), `first ${cold} ms, again ${warm} ms`);
+});

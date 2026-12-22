@@ -48,7 +48,18 @@
 
   /** The names to look for: the name, its aliases, and the last name when it is distinctive enough */
   const SURNAME_STOP = new Set("jr sr ii iii iv esq md phd the and llc inc corp company group bank city county state office department".split(" "));
+  // Worked out once per person, until their name, aliases or organization change, or the list of people does
+  const needlesOf = new WeakMap();
   function needles(person, caseData) {
+    if (!person || typeof person !== "object") return [];
+    const sig = `${person.name}\u0001${(person.aliases || []).join("\u0002")}\u0001${person.organization || ""}\u0001${caseData ? kept(caseData).map(p => `${p.id}:${p.name}`).join("\u0002") : ""}`;
+    const had = needlesOf.get(person);
+    if (had && had.sig === sig) return had.value;
+    const value = needlesNow(person, caseData);
+    needlesOf.set(person, { sig, value });
+    return value;
+  }
+  function needlesNow(person, caseData) {
     const names = [person.name, ...(person.aliases || [])].map(norm).filter(n => n.length >= 3);
     // "Carol Diaz" is also "Diaz" (Ms. Diaz, DIAZ:) and "Diaz Carol" (Diaz, Carol), unless the case has another Diaz
     const words = norm(person.name).split(" ").filter(w => !SURNAME_STOP.has(w));
@@ -64,10 +75,21 @@
   // The People window looks for every person on every page: the page's text is made plain once and kept with the
   // page object (rebuilt when its text changes), not once per person. 60 people on 1,900 pages took about 6 seconds.
   const plainOf = new WeakMap();
-  function mentionsIn(holder, text, words) {
-    let c = plainOf.get(holder);
-    if (!c || c.text !== text) { c = { text, plain: ` ${norm(text)} ` }; plainOf.set(holder, c); }
-    return words.some(w => c.plain.includes(` ${w} `));
+  // Kept with each page, fact and discovery item: its text made plain, and for each name already looked for whether
+  // it is there (#1332). The witness list, the trial notebook, disclosures and the rest all ask the same question;
+  // the first one pays for the search and the others read the answer. A text that changes starts over.
+  function mentionsIn(holder, a, b, c, words) {
+    let m = plainOf.get(holder);
+    if (!m || m.a !== a || m.b !== b || m.c !== c) {
+      m = { a, b, c, plain: ` ${norm(`${a || ""} ${b || ""} ${c || ""}`)} `, hits: new Map() };
+      plainOf.set(holder, m);
+    }
+    for (const w of words) {
+      let hit = m.hits.get(w);
+      if (hit === undefined) { hit = m.plain.includes(` ${w} `); m.hits.set(w, hit); }
+      if (hit) return true;
+    }
+    return false;
   }
 
   /** Where a person is named. With { exhibits }, only those exhibits are looked at (not the facts or discovery). */
@@ -77,12 +99,12 @@
     if (!words.length) return out;
     (exhibits || docs().exhibits(caseData)).forEach(ex => {
       const pages = [];
-      (ex.pages || []).forEach((p, i) => { if (p && typeof p === "object" && mentionsIn(p, `${p.rawText || ""} ${p.textExtract || ""} ${p.extractedText || ""}`, words)) pages.push(i + 1); });
+      (ex.pages || []).forEach((p, i) => { if (p && typeof p === "object" && mentionsIn(p, p.rawText, p.textExtract, p.extractedText, words)) pages.push(i + 1); });
       if (pages.length || mentionsText(`${ex.userDescription || ""} ${ex.description || ""}`, words)) out.exhibits.push({ label: ex.id, pages });
     });
     if (exhibits) return out;
     (caseData.timeline || []).forEach((e, i) => {
-      if (e && typeof e === "object" && mentionsIn(e, `${e.event || e.description || ""} ${e.response || ""}`, words)) out.events.push({ number: i + 1, date: str(e.date), text: clip(e.event || e.description, 120) });
+      if (e && typeof e === "object" && mentionsIn(e, e.event || e.description, e.response, undefined, words)) out.events.push({ number: i + 1, date: str(e.date), text: clip(e.event || e.description, 120) });
     });
     const role = caseData.partyRole;
     [["interrogatories", "Interrogatory"], ["documentRequests", "Request for production"]].forEach(([key, word]) => {
@@ -91,7 +113,7 @@
         const ours = side().isOurs(item, role);
         const n = Number(item.number) > 0 ? Number(item.number) : seen[ours ? "ours" : "theirs"] + 1;
         seen[ours ? "ours" : "theirs"] = n;
-        if (mentionsIn(item, `${item.text || ""} ${item.response || ""}`, words)) out.discovery.push({ label: `${ours ? "Our" : "Their"} ${word} ${n}`, text: clip(item.response || item.text, 120) });
+        if (mentionsIn(item, item.text, item.response, undefined, words)) out.discovery.push({ label: `${ours ? "Our" : "Their"} ${word} ${n}`, text: clip(item.response || item.text, 120) });
       });
     });
     return out;
