@@ -472,3 +472,37 @@ test("A segment with no lead phrase reads its title alone, not 'Title: .'", () =
   const p = C.program({ timeline: [{ date: "2026-12-21", event: "Something", added: "2026-12-21" }] }, { now: new Date("2026-12-21T15:00:00"), privacy: false });
   for (const s of p.segments) assert.ok(!/: \.$/.test(s.lead || ""), s.id + " " + s.lead);
 });
+
+test("Loose ends (#1285): records not tied in yet, each with what ties it in; tied-in records left out", () => {
+  const cd = {
+    exhibits: [{ id: "Exhibit 1", description: "Lease", pages: [{ rawText: "x" }] }, { id: "Exhibit 2", description: "Photo of the gate", pages: [{ rawText: "y" }] }],
+    timeline: [
+      { date: "2026-01-02", event: "Signed the lease. #[Ex. 1, Pg 1]" },
+      { date: "2026-02-03", event: "The gate was left open." },
+      { date: "2026-02-04", event: "Journal: hay delivered", journal: "j1" },
+      { date: "2026-02-05", event: "Farm log: fed hay", channelRef: "farm:l1" }
+    ],
+    testify: [{ id: "t1", at: "2026-02-06T10:00:00", text: "Neighbor saw the cows out" }, { id: "t2", at: "2026-02-06T10:00:00", text: "Already in", sent: { fact: 3 } }],
+    journal: [{ id: "j1", at: "2026-02-04", text: "Hay delivered" }, { id: "j2", at: "2026-02-07", text: "Fence repaired" }]
+  };
+  const seg = C.program(cd, { now: new Date("2026-03-01T12:00:00"), include: ["loose"], privacy: false, inbox: { items: [{ id: "i1", kind: "note" }] } }).segments[0];
+  assert.strictEqual(seg.id, "loose");
+  const heads = seg.cards.map(c => `${c.heading} | ${c.lines[0]}`);
+  assert.deepStrictEqual(heads, [
+    "A fact with no source | The gate was left open.",
+    "An exhibit no fact cites | Exhibit 2",
+    "A note not in the case yet | Neighbor saw the cows out",
+    "A journal entry not in the case yet | Fence repaired",
+    "1 from the phone waiting | Waiting in the phone apps' inbox to be accepted"
+  ]);
+  assert.deepStrictEqual(seg.cards[0].open, { to: "fact", index: 1 });
+  assert.deepStrictEqual(seg.cards[1].open, { to: "exhibit", ref: "Exhibit 2", page: 0 });
+  assert.deepStrictEqual(seg.cards[2].send, { to: "testify", id: "t1", done: false });
+  assert.deepStrictEqual(seg.cards[3].send, { to: "journal", id: "j2", done: false });
+  const es = C.program(cd, { now: new Date("2026-03-01T12:00:00"), include: ["loose"], privacy: false, lang: "es" }).segments[0];
+  assert.strictEqual(es.title, "Cabos sueltos");
+  assert.strictEqual(es.cards[0].heading, "Un hecho sin fuente");
+  // all tied in: no segment
+  const tied = { exhibits: [{ id: "Exhibit 1", pages: [{}] }], timeline: [{ date: "2026-01-02", event: "Signed. #[Exhibit 1]" }] };
+  assert.strictEqual(C.program(tied, { include: ["loose"] }).segments.length, 0);
+});

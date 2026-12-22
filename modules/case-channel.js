@@ -30,7 +30,8 @@
     { id: "notes", label: "Notes (Testify)" },
     { id: "journal", label: "Journal" },
     { id: "farm", label: "Farm log" },
-    { id: "records", label: "Records" }
+    { id: "records", label: "Records" },
+    { id: "loose", label: "Loose ends" }
   ];
   const CARD_SECONDS = 9;
   /** A short, stable fingerprint of a text (not for security): two of the same text match */
@@ -342,6 +343,40 @@
         return card;
       }) };
     },
+    // Loose ends (#1285): records that aren't tied in yet, each with the one press that ties it in
+    loose(caseData, o) {
+      const cards = [];
+      const facts = Array.isArray(caseData.timeline) ? caseData.timeline : [];
+      const Ref = need("ExhibitRef", "exhibit-ref");
+      const ex = exhibitsOf(caseData).filter(e => e && e.id && !(o.privacy && isPrivate(e)));
+      const cited = new Set();
+      facts.forEach((f, index) => {
+        if (!f) return;
+        const sx = sourced(f.event);
+        if (!sx.text) return;
+        sx.sources.forEach(t => { const hit = Ref ? Ref.resolve(caseData, t) : null; if (hit && hit.kind === "exhibit") cited.add(hit.index); });
+        if (!sx.sources.length && !f.journal && !f.testify && !f.channelRef) // a fact made from a note or log has that record behind it
+          cards.push({ heading: "A fact with no source", lines: [clip(sx.text, 240), str(f.date) || "Undated"], source: `Fact ${index + 1}`, open: { to: "fact", index } });
+      });
+      cards.reverse(); // the newest facts first: what was just added is what most needs its source
+      const all = exhibitsOf(caseData);
+      ex.forEach(e => { const i = all.indexOf(e); if (!cited.has(i)) cards.push({ heading: "An exhibit no fact cites", lines: [e.id, clip(e.userDescription || e.description || "", 200)].filter(Boolean), source: e.id, open: { to: "exhibit", ref: e.id, page: 0 } }); });
+      const T = need("Testify", "testify");
+      let notes = []; try { notes = T ? T.list(caseData) : (caseData.testify || []); } catch { notes = []; }
+      (notes || []).forEach(n => { if (n && n.id && !n.archived && str(n.text).trim() && !(n.sent && n.sent.fact))
+        cards.push({ heading: "A note not in the case yet", lines: [clip(n.text, 240), dayOf(n.at || n.createdAt)].filter(Boolean), source: `Testify ${n.id}`, open: { to: "testify" }, send: { to: "testify", id: n.id, done: false } }); });
+      (Array.isArray(caseData.journal) ? caseData.journal : []).forEach(e => { if (e && e.id && str(e.text).trim() && !facts.some(f => f && f.journal === e.id))
+        cards.push({ heading: "A journal entry not in the case yet", lines: [clip(e.text, 240), dayOf(e.at)].filter(Boolean), source: `Journal ${e.id}`, open: { to: "journal" }, send: { to: "journal", id: e.id, done: false } }); });
+      const box = o.inbox && Array.isArray(o.inbox.items) ? o.inbox.items.filter(i => i && i.kind !== "sweep") : [];
+      if (box.length) cards.push({ heading: `${box.length} from the phone waiting`, lines: ["Waiting in the phone apps' inbox to be accepted"], source: "Phone apps", open: { to: "inbox" } });
+      if (!cards.length) return null;
+      // A fair mix: no more than 3 of a kind, 10 in all
+      const per = {}, pick = [];
+      for (const c of cards) { per[c.heading] = (per[c.heading] || 0) + 1; if (per[c.heading] <= 3 && pick.length < 10) pick.push(c); }
+      const n = { facts: cards.filter(c => c.heading === "A fact with no source").length, ex: cards.filter(c => c.heading === "An exhibit no fact cites").length,
+        notes: cards.filter(c => /not in the case yet/.test(c.heading)).length };
+      return { title: "Loose ends", counts: n, cards: pick };
+    },
     // Know your case (#1280): a question from the person's own records, then its answer from the same record. Nothing
     // here comes from a model: the answer is the record the question was made from.
     quiz(caseData, o) {
@@ -463,7 +498,9 @@
   const ES = {
     "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
-    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "Years ago today": "Un día como hoy, años atrás", "Note": "Nota", "Payment": "Pago", "When did this happen?": "¿Cuándo pasó esto?",
+    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "Loose ends": "Cabos sueltos", "A fact with no source": "Un hecho sin fuente",
+    "An exhibit no fact cites": "Una prueba que ningún hecho cita", "A note not in the case yet": "Una nota que aún no está en el caso",
+    "A journal entry not in the case yet": "Una entrada del diario que aún no está en el caso", "Waiting in the phone apps' inbox to be accepted": "Esperando en la bandeja de las aplicaciones del teléfono", "Phone apps": "Aplicaciones del teléfono", "Years ago today": "Un día como hoy, años atrás", "Note": "Nota", "Payment": "Pago", "When did this happen?": "¿Cuándo pasó esto?",
     "Which exhibit shows this?": "¿Qué prueba muestra esto?", "When is this?": "¿Cuándo es esto?", "Case board": "Tablero del caso", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
     "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
     "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
@@ -510,6 +547,7 @@
   const ES_HEADINGS = [
     [/^In (\d+) days$/, m => `En ${m[1]} días`],
     [/^Count (\d+): (.*)$/, m => `Demanda ${m[1]}: ${m[2]}`],
+    [/^(\d+) from the phone waiting$/, m => `${m[1]} del teléfono esperando`],
     [/^(\d+) years? ago, (.*)$/, m => `Hace ${m[1]} año${m[1] === "1" ? "" : "s"}, ${m[2]}`],
     [/^What does Count (\d+) claim\?$/, m => `¿Qué reclama la demanda ${m[1]}?`],
     [/^Fact (\d+)(.*)$/, m => `Hecho ${m[1]}${m[2]}`],
@@ -714,6 +752,7 @@
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
         open: "lo que sigue pendiente", records: "papeles y pagos que vigilar",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo",
+        loose: "registros que aún no están conectados",
         today: "lo que se añadió y cambió hoy", proof: `${n} demanda${s(n)}, elemento por elemento`, quiz: `${n} pregunta${s(n)} sacadas de sus propios registros`,
         yearsago: "lo que guardan sus registros de esta fecha en años anteriores" }[seg.id] || "";
       return what ? `${seg.title}: ${what}.` : `${seg.title}.`;
@@ -723,6 +762,7 @@
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
       open: "what's still open", records: "papers and payments to keep an eye on",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields",
+      loose: "records that aren't tied in yet",
       today: "what was added and changed today", proof: `${n} claim${n === 1 ? "" : "s"}, element by element`, quiz: `${n} question${n === 1 ? "" : "s"} from your own records`,
       yearsago: "what your records hold for this date in earlier years" }[seg.id] || "";
     return what ? `${seg.title}: ${what}.` : `${seg.title}.`;

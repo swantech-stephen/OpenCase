@@ -457,5 +457,5 @@
   $("chRec").onclick = openRecord;
   window.channelRecording = () => ({ on: !!recording, url: recUrl, name: recName, size: recBlob ? recBlob.size : 0 });
 
-  window.channelState = () => ({ at, paused, voice, sound, night, count: list.length, seg: list[at] && list[at].seg.id, card: list[at] && list[at].cardIndex });
+  window.channelState = () => ({ at, paused, voice, sound, night, count: list.length, seg: list[at] && list[at].seg.id, card: list[at] && list[at].cardIndex, source: list[at] && list[at].card ? list[at].card.source || "" : "" });
 })();

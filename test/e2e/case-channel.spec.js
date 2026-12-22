@@ -93,14 +93,15 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "loose"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
   await win.setViewportSize({ width: 1280, height: 720 });
   // pause on the guide so the checks have time
   await win.keyboard.press(" ");
-  await expect(win.locator(".ch-guide li")).toHaveCount(3);
+  await expect(win.locator(".ch-guide li")).toHaveCount(4);
+  await expect(win.locator(".ch-guide li").last()).toContainText("Loose ends");
   await expect(win.locator(".ch-guide li").first()).toContainText("Countdown");
   await expect(win.locator("#chTicker")).toContainText("Next: Hearing on the motion to compel, in 9 days");
   if (process.env.CC_SHOT5) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT5 });
@@ -203,7 +204,8 @@ test("Case channel in Spanish (#1261): the channel's words follow the app's lang
   expect(await win.evaluate(() => document.documentElement.lang)).toBe("es");
   if (process.env.CC_SHOTES) await win.waitForTimeout(900), await win.screenshot({ path: process.env.CC_SHOTES });
   // the journal entry plays as written
-  await expect.poll(async () => { await win.keyboard.press("ArrowRight"); return win.evaluate(() => channelState().seg); }, { timeout: 20000 }).toBe("journal");
+  for (let i = 0; i < 80 && (await win.evaluate(() => channelState().seg)) !== "journal"; i++) await win.keyboard.press("ArrowRight");
+  expect(await win.evaluate(() => channelState().seg)).toBe("journal");
   await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card p").first()).toHaveText("Fence down again on the north side");
   await expect(win.locator("#chLower")).toContainText("Diario");
@@ -475,5 +477,31 @@ test("Case channel: Know your case asks a question, then shows its answer (#1280
   await expect(win.locator(".ch-answer")).toBeVisible({ timeout: 12000 });
   await expect(win.locator(".ch-answer")).toHaveText("Answer 2026-03-02");
   if (process.env.QUIZ_SHOT) await win.waitForTimeout(600), await win.screenshot({ path: process.env.QUIZ_SHOT });
+  await win.close();
+});
+
+test("Case channel: Loose ends shows a fact with no source and opens it in the chronology (#1285)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["loose"], privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data));
+    caseData.timeline.push({ date: "2026-02-03", event: "The gate was left open overnight.", status: "Pending", response: "" });
+    normalizeCaseData(); saveCaseState(); renderAll();
+  });
+  await page.evaluate(() => { openCaseChannel(); });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await expect(win.locator("#chCase")).toContainText("Wolfe");
+  await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  const n = await page.evaluate(() => caseData.timeline.findIndex(f => /gate was left open/.test(f.event)) + 1);
+  const want = async () => win.evaluate(src => channelState().seg === "loose" && channelState().source === src, `Fact ${n}`);
+  for (let i = 0; i < 30 && !(await want()); i++) await win.keyboard.press("ArrowRight");
+  await win.keyboard.press(" "); // pause on it
+  await expect(win.locator(".ch-card h2")).toHaveText("A fact with no source");
+  await expect(win.locator(".ch-card")).toContainText("gate was left open");
+  if (process.env.LOOSE_SHOT) await win.waitForTimeout(700), await win.screenshot({ path: process.env.LOOSE_SHOT });
+  await win.locator("#chOpen").click();
+  await expect(page.locator("#timelineList .timeline-item.action-highlight")).toContainText("gate was left open");
   await win.close();
 });
