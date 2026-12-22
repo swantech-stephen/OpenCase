@@ -2047,7 +2047,7 @@ require('./modules/calendar-feed').mount(app, {
 // The case channel on a TV (#1253): a secret link that plays the saved case, no sign-in on the TV
 require('./modules/channel-feed').mount(app, {
   db, requireAuth, caseTarget, json: smallJson, root: __dirname,
-  dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a),
+  dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a), dbAll: (...a) => dbAllP(...a),
   loadCase: key => loadCaseFor(key),
   canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
   ownCases: userId => ownCases(userId),   // All my matters (#1273)

@@ -44,6 +44,19 @@ test("Stand board: the phone posts, marks sold out and sets a price; the board t
   await expect(phone.locator("#sbPrices li")).toHaveCount(2);
   await expect(phone.locator("#cpSent li")).toHaveCount(3);
 
+  // the counter screen shows them already, before the computer has taken them (the saved board hasn't changed yet)
+  const tv = await page.evaluate(async () => {
+    await saveCaseToCloud();
+    const link = await (await fetch("/api/channel/public/stand", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json();
+    const prog = await (await fetch(`/api/tv/${link.url.split("/tv/")[1]}`)).json();
+    return { segs: prog.segments.map(x => x.id), fresh: prog.segments.find(x => x.id === "fresh").cards[0], prices: prog.segments.find(x => x.id === "prices").cards[0].prices.map(p => [p.item, p.price]), saved: ChannelBoard.read(caseData).posts.length };
+  });
+  expect(tv.segs).toEqual(["welcome", "fresh", "prices"]);
+  expect(tv.fresh.heading).toBe("Strawberries");
+  expect(tv.fresh.image).toMatch(/^data:image\/png;base64,/);
+  expect(tv.prices).toEqual([["Eggs", "Sold out"], ["Honey", "$9.50 / jar"]]);
+  expect(tv.saved).toBe(0);
+
   // SuperSuit takes them when it next looks, with no Accept step
   await page.evaluate(() => fetchCompanionInbox());
   await expect.poll(() => page.evaluate(() => ChannelBoard.read(caseData).posts.length)).toBe(1);
