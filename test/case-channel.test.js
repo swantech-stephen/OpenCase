@@ -444,3 +444,31 @@ test("Know your case (#1280): every answer is the record its question came from;
   const priv = C.program({ caseInfo: { plaintiff: "Penelope Porcino", defendant: "Ulric Wolfe" }, counts: [{ title: "Trespass by Ulric Wolfe" }] }, { now: NOW, include: ["quiz"], privacy: true });
   assert.ok(!JSON.stringify(priv).includes("Wolfe"));
 });
+
+test("Years ago today (#1281): records from this month and day in earlier years, newest first", () => {
+  const now = new Date("2026-12-21T15:00:00");
+  const cd = {
+    journal: [{ id: "j1", at: "2024-12-21", text: "Fence down again" }, { id: "j2", at: "2026-12-21", text: "This year" }, { id: "j3", at: "2023-12-20", text: "Other day" }],
+    farm: { fields: [{ id: "f1", name: "North pasture" }], fieldLog: [{ id: "l1", date: "2022-12-21", what: "Fed hay", fieldId: "f1" }, { id: "l2", date: "2022-11-21", what: "Wrong month" }] },
+    testify: [{ id: "t1", at: "2021-12-21T14:00:00", text: "Called the landlord" }, { id: "t2", at: "2021-12-21T14:00:00", text: "Archived", archived: true }],
+    payments: { lines: [{ id: "p1", date: "2025-12-21", description: "Rent", amount: 120000 }] }
+  };
+  const seg = C.program(cd, { now, include: ["yearsago"], privacy: false }).segments[0];
+  assert.strictEqual(seg.id, "yearsago");
+  assert.deepStrictEqual(seg.cards.map(c => c.heading), ["1 year ago, 2025-12-21", "2 years ago, 2024-12-21", "4 years ago, 2022-12-21", "5 years ago, 2021-12-21"]);
+  const text = JSON.stringify(seg.cards);
+  for (const not of ["This year", "Other day", "Wrong month", "Archived"]) assert.ok(!text.includes(not), not);
+  assert.ok(seg.cards[2].lines[0].includes("Fed hay on North pasture"));
+  assert.strictEqual(seg.cards[1].send.id, "j1");
+  assert.strictEqual(seg.cards[0].send.key, "pay:p1");
+  assert.strictEqual(seg.lead, "Years ago today: what your records hold for this date in earlier years.");
+  const es = C.program(cd, { now, include: ["yearsago"], privacy: false, lang: "es" }).segments[0];
+  assert.strictEqual(es.cards[1].heading, "Hace 2 años, 2024-12-21");
+  assert.strictEqual(es.cards[0].heading, "Hace 1 año, 2025-12-21");
+  assert.strictEqual(C.program({ journal: [{ id: "x", at: "2026-12-21", text: "today" }] }, { now, include: ["yearsago"] }).segments.length, 0);
+});
+
+test("A segment with no lead phrase reads its title alone, not 'Title: .'", () => {
+  const p = C.program({ timeline: [{ date: "2026-12-21", event: "Something", added: "2026-12-21" }] }, { now: new Date("2026-12-21T15:00:00"), privacy: false });
+  for (const s of p.segments) assert.ok(!/: \.$/.test(s.lead || ""), s.id + " " + s.lead);
+});

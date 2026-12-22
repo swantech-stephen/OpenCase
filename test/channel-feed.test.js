@@ -203,3 +203,10 @@ test("All my matters routes: one link per person rotates every case they own, an
     assert.strictEqual((await j(`/api/tv/${token}`)).status, 404);
   } finally { srv.close(); db.close(); }
 });
+
+test("The TV link plays Years ago today", () => {
+  const now = new Date("2026-12-21T12:00:00Z");
+  const p = ChannelFeed.tvProgram({ caseName: "X", journal: [{ id: "j1", at: "2024-12-21", text: "Gate left open" }] }, { privacy: false }, now);
+  const seg = p.segments.find(s => s.id === "yearsago");
+  assert.ok(seg && seg.cards[0].heading.startsWith("2 years ago"));
+});

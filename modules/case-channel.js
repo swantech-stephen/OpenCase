@@ -26,6 +26,7 @@
     { id: "proof", label: "Proof check" },
     { id: "quiz", label: "Know your case (a quiz)", off: true },
     { id: "open", label: "Still open" },
+    { id: "yearsago", label: "Years ago today" },
     { id: "notes", label: "Notes (Testify)" },
     { id: "journal", label: "Journal" },
     { id: "farm", label: "Farm log" },
@@ -310,6 +311,37 @@
       if (!counts.length) return null;
       return { title: "The claims", cards: counts.slice(0, 10).map((c, i) => { const s = sourced(c.description); return { open: { to: "claim", index: caseData.counts.indexOf(c) }, heading: `Count ${i + 1}: ${clip(c.title, 120)}`, lines: [clip(s.text, 260)].filter(Boolean), source: s.sources.join("; ") }; }) };
     },
+    // Years ago today (#1281): what the everyday records hold for this month and day in earlier years
+    yearsago(caseData, o) {
+      const today = isoDay(o.now), md = today.slice(5), year = Number(today.slice(0, 4));
+      const local = v => { const x = str(v).trim(); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : dayOf(x); };
+      const items = [];
+      const add = (d, rec) => { if (d && d.slice(5) === md && Number(d.slice(0, 4)) < year) items.push({ d, ...rec }); };
+      (Array.isArray(caseData.journal) ? caseData.journal : []).forEach(e => { if (e && str(e.text).trim()) add(local(e.at), { kind: "Journal", text: e.text, source: `Journal ${e.id}`, open: { to: "journal" },
+        send: e.id ? { to: "journal", id: e.id, done: (caseData.timeline || []).some(f => f && f.journal === e.id) } : null }); });
+      const f = caseData.farm && Array.isArray(caseData.farm.fieldLog) ? caseData.farm : null;
+      if (f) f.fieldLog.forEach(e => {
+        if (!e) return;
+        const field = ((f.fields || []).find(y => y && y.id === e.fieldId) || {}).name || "";
+        const what = [str(e.what), e.crop, e.product].filter(Boolean).join(", ");
+        if (!what) return;
+        add(local(e.date), { kind: "Farm log", text: `${what}${field ? ` on ${field}` : ""}${e.notes ? `. ${str(e.notes)}` : ""}`, source: `Farm log ${e.id || ""}`.trim(), open: { to: "farm" },
+          send: e.id ? { to: "fact", key: `farm:${e.id}`, date: str(e.date), event: `Farm log: ${clip(`${what}${field ? ` on ${field}` : ""}`, 400)}`, done: (caseData.timeline || []).some(t => t && t.channelRef === `farm:${e.id}`) } : null });
+      });
+      (Array.isArray(caseData.testify) ? caseData.testify : []).forEach(n => { if (n && !n.archived && str(n.text).trim()) add(local(n.at || n.createdAt), { kind: "Note", text: n.text, source: `Testify ${n.id}`, open: { to: "testify" },
+        send: n.id ? { to: "testify", id: n.id, done: !!(n.sent && n.sent.fact) } : null }); });
+      (caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : []).forEach(l => { if (l && str(l.description).trim()) add(local(l.date), { kind: "Payment",
+        text: `${str(l.description)}${Number.isFinite(l.amount) ? `, $${(l.amount / 100).toFixed(2)}` : ""}`, source: l.cite || "Payments", open: { to: "payments" },
+        send: l.id ? { to: "fact", key: `pay:${l.id}`, date: str(l.date), event: `Payment: ${clip(l.description, 200)}${Number.isFinite(l.amount) ? `, $${(l.amount / 100).toFixed(2)}` : ""}${l.cite ? ` #[${l.cite}]` : ""}`, done: (caseData.timeline || []).some(t => t && t.channelRef === `pay:${l.id}`) } : null }); });
+      if (!items.length) return null;
+      items.sort((a, b) => b.d.localeCompare(a.d));
+      return { title: "Years ago today", cards: items.slice(0, 8).map(x => {
+        const n = year - Number(x.d.slice(0, 4));
+        const card = { heading: `${n} year${n === 1 ? "" : "s"} ago, ${x.d}`, lines: [clip(x.text, 280), x.kind], source: x.source, open: x.open };
+        if (x.send) card.send = x.send;
+        return card;
+      }) };
+    },
     // Know your case (#1280): a question from the person's own records, then its answer from the same record. Nothing
     // here comes from a model: the answer is the record the question was made from.
     quiz(caseData, o) {
@@ -431,7 +463,7 @@
   const ES = {
     "Countdown": "Cuenta regresiva", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
     "Night shift is still working": "El turno de noche sigue trabajando", "While you were away": "Mientras no estaba",
-    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "When did this happen?": "¿Cuándo pasó esto?",
+    "Found to check": "Para revisar", "Jobs done": "Trabajos hechos", "Failed": "Fallaron", "Time": "Tiempo", "Coming up": "Próximamente", "Proof check": "Revisión de pruebas", "Know your case": "Conozca su caso", "Years ago today": "Un día como hoy, años atrás", "Note": "Nota", "Payment": "Pago", "When did this happen?": "¿Cuándo pasó esto?",
     "Which exhibit shows this?": "¿Qué prueba muestra esto?", "When is this?": "¿Cuándo es esto?", "Case board": "Tablero del caso", "This week": "Esta semana", "The story so far": "La historia hasta ahora",
     "On this day": "Un día como hoy", "Exhibit spotlight": "Prueba destacada", "Photo reel": "Fotos", "By the numbers": "En números",
     "The claims": "Las demandas", "Still open": "Pendiente", "Notes": "Notas", "Notes (Testify)": "Notas (Testify)", "Journal": "Diario",
@@ -478,6 +510,7 @@
   const ES_HEADINGS = [
     [/^In (\d+) days$/, m => `En ${m[1]} días`],
     [/^Count (\d+): (.*)$/, m => `Demanda ${m[1]}: ${m[2]}`],
+    [/^(\d+) years? ago, (.*)$/, m => `Hace ${m[1]} año${m[1] === "1" ? "" : "s"}, ${m[2]}`],
     [/^What does Count (\d+) claim\?$/, m => `¿Qué reclama la demanda ${m[1]}?`],
     [/^Fact (\d+)(.*)$/, m => `Hecho ${m[1]}${m[2]}`],
     [/^Count (\d+)$/, m => `Demanda ${m[1]}`],
@@ -680,15 +713,19 @@
         week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, overnight: "lo que encontró el turno de noche mientras no estaba", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
         open: "lo que sigue pendiente", records: "papeles y pagos que vigilar",
-        notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo" }[seg.id] || "";
-      return `${seg.title}: ${what}.`;
+        notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo",
+        today: "lo que se añadió y cambió hoy", proof: `${n} demanda${s(n)}, elemento por elemento`, quiz: `${n} pregunta${s(n)} sacadas de sus propios registros`,
+        yearsago: "lo que guardan sus registros de esta fecha en años anteriores" }[seg.id] || "";
+      return what ? `${seg.title}: ${what}.` : `${seg.title}.`;
     }
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
       week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, overnight: "what Night shift found while you were away", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
       open: "what's still open", records: "papers and payments to keep an eye on",
-      notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields" }[seg.id] || "";
-    return `${seg.title}: ${what}.`;
+      notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields",
+      today: "what was added and changed today", proof: `${n} claim${n === 1 ? "" : "s"}, element by element`, quiz: `${n} question${n === 1 ? "" : "s"} from your own records`,
+      yearsago: "what your records hold for this date in earlier years" }[seg.id] || "";
+    return what ? `${seg.title}: ${what}.` : `${seg.title}.`;
   }
 
   // ---- Optional AI lead-ins ----
