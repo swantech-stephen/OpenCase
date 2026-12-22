@@ -10,7 +10,9 @@ AgentTools.register({
       witness: { type: "string", description: "Name of the person in People who can lay the foundation" },
       hearsay: { type: "string", enum: ExhibitFoundation.HEARSAY.map(h => h.id) },
       date: { type: "string", description: "When the photo, recording or messages were made" },
-      notes: { type: "string" }
+      notes: { type: "string" },
+      gapsOnly: { type: "boolean", description: "For the list: only exhibits with something missing" },
+      ...ToolRouter.PAGE_ARGS
     }
   },
   edits: true,
@@ -19,7 +21,8 @@ AgentTools.register({
   run: async (args, ctx) => {
     if (!args.exhibit) {
       const r = ExhibitFoundation.report(caseData);
-      return { result: { exhibits: r }, step: `Checked the foundations of ${r.length} exhibit${r.length === 1 ? "" : "s"}: ${r.filter(x => x.gaps.length).length} with something missing` };
+      const p = ToolRouter.page(args.gapsOnly ? r.filter(x => x.gaps.length) : r, args, { limit: 30, tool: "exhibit_foundation", noun: "exhibits", text: x => `${x.label} ${x.typeLabel} ${x.witness} ${x.gaps.join(" ")}` });
+      return { result: { ...p.info, total: r.length, withGaps: r.filter(x => x.gaps.length).length, exhibits: p.rows }, step: `Checked the foundations of ${r.length} exhibit${r.length === 1 ? "" : "s"}: ${r.filter(x => x.gaps.length).length} with something missing` };
     }
     const found = DiscoveryAudit.findDocument(caseData, args.exhibit);
     if (!found || found.kind !== "exhibit") return ctx.fail(`No exhibit called "${args.exhibit}".`);

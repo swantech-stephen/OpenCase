@@ -65,6 +65,29 @@
   // What kind of paper it looks like (#1199) and the tool that reads it, unless it was read or marked "not this"
   const looksLike = doc => { const K = kinds(), s = K && K.suggest(doc); return s ? { looksLike: `${s.label}; the ${s.tool} tool reads it into ${s.area}` } : {}; };
   /** The documents, like `ls`: [{ ref, kind, title, file, from, pages, opening }]. `kind` narrows the list. */
+  // The list a page at a time (#1331): a case in the middle of discovery has hundreds of documents, more than one
+  // answer holds. Fifty come at once, with how many there are and how to ask for the rest or narrow them.
+  const LIST_PAGE = 50;
+  function listPage(caseData, a = {}) {
+    const all = list(caseData, { kind: a.kind });
+    const want = String(a.query || "").toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = want.length ? all.filter(d => { const t = `${d.ref} ${d.title} ${d.file} ${d.description || ""} ${d.from || ""} ${d.looksLike || ""} ${d.firstPage || d.opening || ""}`.toLowerCase(); return want.every(w => t.includes(w)); }) : all;
+    const start = Math.max(1, Math.floor(Number(a.from)) || 1);
+    const asked = Math.floor(Number(a.limit));
+    const size = Math.min(200, asked > 0 ? asked : LIST_PAGE);
+    const documents = matches.slice(start - 1, start - 1 + size);
+    const out = { total: all.length };
+    if (want.length) out.matched = matches.length;
+    if (documents.length < matches.length) {
+      out.from = start;
+      out.shown = documents.length;
+      const next = start + documents.length;
+      if (next <= matches.length) out.more = `${matches.length - next + 1} more documents: call list_documents again with from: ${next}${want.length ? " and the same query" : ", or narrow the list with a query or a kind"}. find_in_documents searches the words of all of them at once.`;
+    }
+    out.documents = documents;
+    return out;
+  }
+
   function list(caseData, { kind } = {}) {
     const F = finder();
     return documents(caseData).filter(d => !kind || d.kind === kind).map(d => {
@@ -255,7 +278,9 @@
   const fn = (name, description, properties, required = []) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
   const TOOLS = [
     fn("list_documents", "Lists the case's documents, like `ls`: each one's ref, title from its first page, who it is from when its title says so, page count and opening words, and what kind of paper it looks like when a reader tool fits it (looksLike). Start here.",
-      { kind: { type: "string", enum: ["complaint", "answer", "discovery", "exhibit"], description: "Only this kind of document." } }),
+      { kind: { type: "string", enum: ["complaint", "answer", "discovery", "exhibit"], description: "Only this kind of document." },
+        query: { type: "string", description: "Only documents whose title, file name, description or opening words have all of these words." },
+        from: { type: "integer", description: "A long list comes 50 at a time: start at this one for the next page." }, limit: { type: "integer" } }),
     fn("outline_document", "Skims one document: for each page, its headings and numbered items (\"REQUEST NO. 3\", \"12. Denied.\") and how it starts. Use it to find the pages worth reading.",
       { document: { type: "string", description: "The document's ref from list_documents, e.g. \"Discovery 2\" or \"Answer\"." }, fromPage: { type: "integer" }, toPage: { type: "integer" } }, ["document"]),
     fn("read_pages", "Reads the full text of pages of one document, each headed with its citation label (\"Discovery 2, Pg 3\").",
@@ -278,7 +303,7 @@
   /** Runs one browse tool. `seen` collects every page read, keyed by label. */
   function runTool(caseData, name, args, seen) {
     const a = args || {};
-    if (name === "list_documents") return { documents: list(caseData, { kind: a.kind }) };
+    if (name === "list_documents") return listPage(caseData, a);
     if (name === "outline_document") return outline(caseData, a.document, { from: a.fromPage, to: a.toPage });
     if (name === "find_in_documents") return search(caseData, a.query, { ref: a.document });
     if (name === "read_pages") {

@@ -144,3 +144,90 @@ test("a case in the middle of discovery: the chronology, People, the map and the
   expect(r.map).toBeLessThan(2000);
   expect(r.notebook).toBeLessThan(5000);
 });
+
+// #1331: the read tools that list things send a page a model can take in, and the model can ask for the rest
+test("a case in the middle of discovery: the agent's long lists come a page at a time, to the end", async ({ page }) => {
+  test.setTimeout(240_000);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const word = "lease notice payment repair invoice letter email inspection damage deposit contractor estimate photograph meeting delivery signature".split(" ");
+    const pick = (i, n) => Array.from({ length: n }, (_, k) => word[(i * 7 + k * 13) % word.length]).join(" ");
+    startEmptyCase();
+    caseData.documents = Array.from({ length: 220 }, (_, e) => ({
+      id: `Exhibit ${e + 1}`, userDescription: `${pick(e, 3)}`, tags: ["Evidence"],
+      pages: Array.from({ length: 3 }, (_, p) => ({ rawText: `Exhibit ${e + 1} page ${p + 1}. ` + Array.from({ length: 12 }, (_, k) => `Person ${(e + k) % 40} sent the ${pick(e + k, 3)} to Person ${(e + k + 7) % 40}.`).join(" ") }))
+    }));
+    caseData.timeline = Array.from({ length: 900 }, (_, i) => ({ date: "2026-01-01", servedBy: "PLAINTIFF", status: i % 2 ? "Admitted" : "Denied", response: "",
+      event: `Person ${i % 40} sent the ${pick(i, 4)} to Person ${(i + 7) % 40} about the ${pick(i + 3, 3)}. #[Exhibit ${1 + i % 220}, Pg ${1 + i % 3}]` }));
+    const requests = (kind, n) => Array.from({ length: n }, (_, i) => ({ id: `${kind}-${i}`, servedBy: "PLAINTIFF", status: i % 3 ? "Answered" : "Pending",
+      text: `${kind === "rfa" ? "Admit that" : "State"} the ${pick(i, 4)} of Person ${i % 40} concerning the ${pick(i + 5, 3)}.`, response: i % 3 ? `Objection, vague. Subject to that, ${pick(i + 2, 6)}.` : "" }));
+    caseData.interrogatories = requests("int", 150);
+    caseData.documentRequests = requests("rfp", 150);
+    for (let i = 0; i < 40; i++) People.add(caseData, { name: `Person ${i}`, role: "Witness" });
+    normalizeCaseData();
+    renderAllNow();
+
+    const out = {};
+    // As the chat runs a registered tool: reading only, so nothing may claim an edit
+    const tool = async (name, args) => (await AgentTools.call(name, args, { run: { mode: "agent" }, caseData, subagent: null, inPool: false, claimEdit: () => "Reading only", fail: error => ({ result: { error } }) })).result;
+    const walk = async (name, args, rowsOf) => {
+      let from = 1, pages = 0, biggest = 0, rows = 0, first = null, cut = false;
+      for (;;) {
+        const res = await tool(name, { ...args, from });
+        const text = JSON.stringify(res);
+        if (!first) first = res;
+        biggest = Math.max(biggest, text.length);
+        cut = cut || text.length > 14000 || /"cut":/.test(text);
+        try { rows += rowsOf(res); } catch (e) { throw new Error(`${name} from ${from}: ${e.message}: ${text.slice(0, 300)}`); }
+        pages++;
+        const more = text.match(/from: (\d+)/);
+        if (!more || Number(more[1]) <= from || pages > 120) break;
+        from = Number(more[1]);
+      }
+      out[name] = { pages, biggest, rows, cut, error: first && first.error || "" };
+      return first;
+    };
+    const d = await walk("list_deficiencies", {}, x => x.rows.length);
+    out.list_deficiencies.total = d.total;
+    out.list_deficiencies.ratings = Object.values(d.ratings).reduce((a, b) => a + b, 0);
+    const evasive = await tool("list_deficiencies", { query: "person 12", limit: 5 });
+    out.defQuery = [evasive.matched > 0, evasive.rows.length <= 5, evasive.rows.every(x => ["person", "12"].every(w => JSON.stringify(x).toLowerCase().includes(w)))];
+    const docs = await walk("list_documents", {}, x => x.documents.length);
+    out.list_documents.total = docs.total;
+    const dq = await tool("list_documents", { query: "exhibit 117" });
+    out.docQuery = [dq.matched, dq.documents.map(x => x.ref)];
+    const ef = await walk("exhibit_foundation", {}, x => x.exhibits.length);
+    out.exhibit_foundation.total = ef.total;
+    const st = await walk("list_stipulations", {}, x => x.suggestions.length);
+    out.list_stipulations.total = st.suggestionsPage.total;
+    const sj = await walk("need_more_discovery", {}, x => x.ourRequests.length);
+    out.need_more_discovery.total = sj.ourRequestsPage.total;
+    const tn = await walk("trial_notebook", {}, x => x.gaps.length);
+    out.trial_notebook.total = tn.gapCount;
+    const sof = await walk("draft_statement_of_facts", { preview: true }, x => String(x.text || x).split(/\n\n/).length);
+    out.draft_statement_of_facts.total = sof.total;
+    await walk("check_exhibit_list", { list: "ours" }, x => x.ours.length);
+    out.check_exhibit_list.total = (await tool("check_exhibit_list", {})).counts.ours;
+    out.gapsFirst = (await tool("check_exhibit_list", {})).showing;
+    await walk("small_claims_status", { part: "statement" }, x => x.statement.split("\n").length);
+    const sc = await tool("small_claims_status", {});
+    out.smallOverview = [JSON.stringify(sc).length, !!sc.statementMore];
+    return out;
+  });
+  for (const name of ["list_deficiencies", "list_documents", "exhibit_foundation", "list_stipulations", "need_more_discovery", "trial_notebook", "draft_statement_of_facts", "check_exhibit_list", "small_claims_status"]) {
+    expect(r[name].error, name).toBe("");
+    expect(r[name].cut, `${name}: a page is over 14,000 characters or was cut (${r[name].biggest})`).toBe(false);
+    expect(r[name].pages, name).toBeGreaterThan(1);
+  }
+  // Paging to the end reaches every one, once
+  for (const name of ["list_deficiencies", "list_documents", "exhibit_foundation", "list_stipulations", "need_more_discovery", "trial_notebook", "draft_statement_of_facts", "check_exhibit_list"]) expect(r[name].rows, name).toBe(r[name].total);
+  // 150 interrogatories, 150 requests for production, and each of the 900 facts is a request for admission
+  expect(r.list_deficiencies.total).toBe(1200);
+  expect(r.list_deficiencies.ratings).toBe(1200);
+  expect(r.list_documents.total).toBe(220);
+  expect(r.defQuery).toEqual([true, true, true]);
+  expect(r.docQuery).toEqual([1, ["Exhibit 117"]]);
+  expect(r.gapsFirst).toBe("gaps");
+  expect(r.smallOverview[0]).toBeLessThan(14000);
+  expect(r.smallOverview[1]).toBe(true);
+});
