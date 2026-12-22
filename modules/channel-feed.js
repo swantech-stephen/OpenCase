@@ -85,11 +85,26 @@ function cleanOptions(o) {
     lang: CaseChannel.LANGS.includes(src.lang) ? src.lang : 'en' };
 }
 
+/**
+ * Today in the case on a TV (#1271): the case as it was the first time a TV link asked for it today, kept in memory
+ * per link (a restart starts the day over; the recap then shows records dated today).
+ */
+const dayStarts = new Map();
+function dayStartFor(token, caseData, now = new Date()) {
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const had = dayStarts.get(token);
+  if (had && had.day === day) return had.keys;
+  if (dayStarts.size >= 200) dayStarts.delete(dayStarts.keys().next().value);
+  const keys = CaseChannel.dayKeys(caseData || {}, now);
+  dayStarts.set(token, { day, keys });
+  return keys;
+}
+
 /** The program a TV plays: the channel built from the saved case, with nothing on it that adds to the case */
-function tvProgram(caseData, options, now = new Date()) {
+function tvProgram(caseData, options, now = new Date(), dayStart = null) {
   const o = cleanOptions(options);
-  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang });
-  for (const seg of prog.segments) for (const c of seg.cards) delete c.send;
+  const prog = CaseChannel.program(caseData || {}, { now, privacy: o.privacy, include: o.include || undefined, cardSeconds: o.cardSeconds, lang: o.lang, dayStart });
+  for (const seg of prog.segments) for (const c of seg.cards) { delete c.send; delete c.open; }
   return { ...prog, tv: true };
 }
 
@@ -214,9 +229,9 @@ function mount(app, d) {
       try { options = JSON.parse(row.options || '{}'); } catch { options = {}; }
       const caseData = await d.loadCase(row.case_key);
       dbRun(`UPDATE channel_feeds SET last_used = ? WHERE token = ?`, [new Date().toISOString(), token]).catch(() => {});
-      res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json(tvProgram(caseData, options));
+      res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json(tvProgram(caseData, options, new Date(), dayStartFor(token, caseData)));
     } catch { res.status(500).json({ error: "Couldn't build the channel" }); }
   });
 }
 
-module.exports = { mount, cleanOptions, tvProgram, validToken, remotePush, remoteSince, remoteNow, remotePage };
+module.exports = { mount, cleanOptions, tvProgram, dayStartFor, validToken, remotePush, remoteSince, remoteNow, remotePage };

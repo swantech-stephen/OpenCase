@@ -133,3 +133,16 @@ test("remote routes: the page and the queue live under the link, and end with it
     assert.strictEqual((await j(`/api/tv/${token}/remote`, post({ cmd: "next" }))).status, 404);
   } finally { s.close(); }
 });
+
+test("Today in the case on a TV (#1271): the day's first look is kept per link, and a new day starts over", () => {
+  const F = require("../modules/channel-feed");
+  const cd = { timeline: [{ date: "2026-04-20", event: "First fact." }] };
+  const a = F.dayStartFor("t1", cd, new Date(2026, 3, 20, 8));
+  cd.timeline.push({ date: "2026-04-20", event: "Second fact." });
+  assert.deepEqual(F.dayStartFor("t1", cd, new Date(2026, 3, 20, 19)), a);
+  const prog = F.tvProgram(cd, {}, new Date(2026, 3, 20, 19), a);
+  const today = prog.segments.find(s => s.id === "today");
+  assert.ok(today && today.cards.some(c => c.heading === "New fact: 2026-04-20"));
+  assert.ok(today.cards.every(c => !c.open && !c.send));
+  assert.notDeepEqual(F.dayStartFor("t1", cd, new Date(2026, 3, 21, 8)), a);
+});

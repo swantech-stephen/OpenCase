@@ -12,6 +12,7 @@
   const need = (name, file) => g[name] || (typeof require === "function" ? (() => { try { return require(`./${file}`); } catch { return null; } })() : null);
 
   const SEGMENTS = [
+    { id: "today", label: "Today in the case" },
     { id: "countdown", label: "Countdown" },
     { id: "coming", label: "Coming up" },
     { id: "week", label: "This week" },
@@ -29,6 +30,8 @@
     { id: "records", label: "Records" }
   ];
   const CARD_SECONDS = 9;
+  /** A short, stable fingerprint of a text (not for security): two of the same text match */
+  const hash = t => { let h = 5381; const s = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const str = v => (v == null ? "" : String(v));
   const clip = (s, n) => { const t = str(s).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
   const TAG = /#\[([^\]]+)\]/g;
@@ -105,6 +108,47 @@
         lines: [clip(e.title, 160), `${e.date}${e.time ? ` at ${e.time}` : ""}`],
         countdown: { to: `${e.date}${e.time ? `T${e.time}` : ""}`, timed: !!e.time }, source: "Calendar", stamp: e.date
       })) };
+    },
+    // Today in the case (#1271): from 5 pm, what was added or changed today. "Today" is against the case as it was
+    // the first time it was opened today (o.dayStart, kept by the workspace), plus records stamped with today's date.
+    today(caseData, o) {
+      if (o.now.getHours() < 17) return null;
+      const day = isoDay(o.now);
+      const base = Array.isArray(o.dayStart) ? new Set(o.dayStart) : null;
+      const isNew = k => base && !base.has(k);
+      const items = [];
+      (caseData.timeline || []).forEach((f, index) => {
+        if (!f || !str(f.event).trim()) return;
+        const h = hash(f.event), s = sourced(f.event);
+        if (isNew(`fact:${h}`)) items.push({ kind: "New fact", heading: str(f.date) || "Undated", text: s.text, source: s.sources.join("; ") || "Chronology", open: { to: "fact", index } });
+        else if (base && f.status && isNew(`factStatus:${h}:${str(f.status).toLowerCase()}`)) items.push({ kind: "Fact changed", heading: `Now ${f.status}`, text: s.text, source: s.sources.join("; ") || "Chronology", open: { to: "fact", index } });
+      });
+      exhibitsOf(caseData).forEach(e => {
+        if (!e || !e.id) return;
+        const stamped = (e.pages || []).some(p => p && p.original && dayOf(p.original.uploadedAt) === day);
+        if (isNew(`exhibit:${e.id}`) || stamped) items.push({ kind: "New exhibit", heading: e.id, text: e.userDescription || e.description || ((e.pages || [])[0] || {}).sourceFile || "", source: e.id, open: { to: "exhibit", ref: e.id }, private: isPrivate(e) });
+      });
+      (caseData.counts || []).forEach((c, index) => { if (c && c.title && isNew(`count:${hash(c.title)}`)) items.push({ kind: "New claim", heading: c.title, text: sourced(c.description).text, source: "Claims", open: { to: "claim", index } }); });
+      const T = need("Testify", "testify");
+      let notes = []; try { notes = T ? T.list(caseData) : (caseData.testify || []); } catch { notes = []; }
+      notes.filter(n => n && !n.archived && (dayOf(n.createdAt || n.at) === day || isNew(`testify:${n.id}`)))
+        .forEach(n => items.push({ kind: "New note", heading: `Testify ${n.id}`, text: str(n.text).replace(/(^|\s)#[\p{L}_][\p{L}\p{N}_\-/]*/gu, "$1"), source: `Testify ${n.id}`, open: { to: "testify" } }));
+      (Array.isArray(caseData.journal) ? caseData.journal : []).filter(e => e && (dayOf(e.at) === day || isNew(`journal:${e.id}`)))
+        .forEach(e => items.push({ kind: "Journal entry", heading: `Journal ${e.id}`, text: e.text, source: `Journal ${e.id}`, open: { to: "journal" } }));
+      (caseData.farm && Array.isArray(caseData.farm.fieldLog) ? caseData.farm.fieldLog : []).filter(e => e && e.id && isNew(`farm:${e.id}`))
+        .forEach(e => items.push({ kind: "Farm log", heading: str(e.date) || "Farm log", text: [e.what, e.crop, e.product].filter(Boolean).join(", "), source: `Farm log ${e.id}`, open: { to: "farm" } }));
+      (caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : []).filter(l => l && l.id && isNew(`pay:${l.id}`))
+        .forEach(l => items.push({ kind: "Payment", heading: str(l.date) || "Payment", text: `${str(l.description)}${Number.isFinite(l.amount) ? `, $${(l.amount / 100).toFixed(2)}` : ""}`, source: l.cite || "Payments", open: { to: "payments" } }));
+      eventsOf(caseData, o.now).filter(e => e && e.date && isNew(`date:${e.date}:${hash(e.title)}`))
+        .forEach(e => items.push({ kind: "New date", heading: `${e.date}${e.time ? ` at ${e.time}` : ""}`, text: e.title, source: "Calendar", open: { to: "deadlines" } }));
+      const shown = items.filter(x => !(o.privacy && x.private));
+      if (!shown.length) return null;
+      const counts = {};
+      shown.forEach(x => { counts[x.kind] = (counts[x.kind] || 0) + 1; });
+      const cards = [{ heading: "Today in the case", big: Object.entries(counts).map(([label, n]) => ({ label, value: String(n) })),
+        lines: [base ? "Added or changed since the case was first opened today." : "Records dated today."], source: "This case", open: { to: "overview" } }];
+      shown.slice(0, 12).forEach(x => cards.push({ heading: `${x.kind}: ${clip(x.heading, 90)}`, lines: [clip(x.text, 260)].filter(Boolean), source: x.source, open: x.open }));
+      return { title: "Today in the case", cards };
     },
     week(caseData, o) {
       const today = isoDay(o.now);
@@ -342,7 +386,11 @@
     "Exhibit": "Prueba", "Photo": "Foto", "Damages kept": "Daños anotados", "Facts in the timeline": "Hechos en la cronología",
     "Admitted": "Admitidos", "Denied": "Negados", "Exhibits": "Pruebas", "Pages": "Páginas", "Payments kept": "Pagos anotados",
     "A question for you": "Una pregunta para usted", "Still in dispute": "Todavía en disputa", "Renewal past due": "Renovación vencida",
-    "Renewal coming": "Renovación próxima", "Renewals": "Renovaciones", "Payment": "Pago", "On the channel": "En el canal"
+    "Renewal coming": "Renovación próxima", "Renewals": "Renovaciones", "Payment": "Pago", "On the channel": "En el canal", "Today in the case": "Hoy en el caso",
+    "New fact": "Hecho nuevo", "Fact changed": "Hecho cambiado", "New exhibit": "Prueba nueva", "New claim": "Demanda nueva", "New note": "Nota nueva",
+    "Journal entry": "Entrada del diario", "New date": "Fecha nueva",
+    "Added or changed since the case was first opened today.": "Añadido o cambiado desde que se abrió el caso hoy por primera vez.",
+    "Records dated today.": "Registros con fecha de hoy."
   };
   const ES_UI = {
     "On the channel": "En el canal", "Now": "Ahora", "Next": "Siguiente", "Up next": "A continuación", "Just in": "Recién llegado",
@@ -364,6 +412,7 @@
   };
   const ES_LINES = [
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
+    [/^Now (.+)$/, m => `Ahora ${m[1]}`],
     [/^(\d+) suggestions? waiting for you to accept or dismiss$/, m => `${m[1]} sugerencia${m[1] === "1" ? "" : "s"} esperando que las acepte o descarte`],
     [/^Status: (.+)$/, m => `Estado: ${m[1]}`],
     [/^(\d{4}-\d{2}-\d{2}) at (\d{1,2}:\d{2})$/, m => `${m[1]} a las ${m[2]}`],
@@ -372,6 +421,7 @@
   const ES_HEADINGS = [
     [/^In (\d+) days$/, m => `En ${m[1]} días`],
     [/^Count (\d+): (.*)$/, m => `Demanda ${m[1]}: ${m[2]}`],
+    [/^(New fact|Fact changed|New exhibit|New claim|New note|Journal entry|Farm log|Payment|New date): (.*)$/, m => `${ES[m[1]]}: ${m[2].replace(/^Now /, "Ahora ")}`],
     [/^(.*), page (\d+) of (\d+)$/, m => `${m[1]}, página ${m[2]} de ${m[3]}`],
     [/^(Note|Journal|Farm log|Fact), (.*)$/, m => `${ES[m[1]]}, ${m[2]}`],
     [/^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, m => `Del ${m[1]} al ${m[2]}`],
@@ -427,7 +477,7 @@
    * The program: { seed, made, segments: [{ id, title, lead, cards: [{ ..., say, seconds }] }] }.
    * include: segment ids to play (default all); privacy: hide names, pictures and private exhibits.
    */
-  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null } = {}) {
+  function program(caseData, { now = new Date(), seed = "", include = null, privacy = false, cardSeconds = CARD_SECONDS, lang = "en", inbox = null, fileUrl = null, dayStart = null } = {}) {
     if (!LANGS.includes(lang)) lang = "en";
     const day = isoDay(now);
     const useSeed = str(seed) || day;
@@ -438,7 +488,7 @@
     for (const s of SEGMENTS) {
       if (!want(s.id)) continue;
       let seg = null;
-      try { seg = build[s.id](caseData || {}, { now, rand, privacy, inbox, fileUrl }); } catch { seg = null; }
+      try { seg = build[s.id](caseData || {}, { now, rand, privacy, inbox, fileUrl, dayStart }); } catch { seg = null; }
       if (!seg || !seg.cards.length) continue;
       seg.id = s.id;
       seg.cards.forEach(c => { if (c.send) c.key = c.send.to === "fact" ? c.send.key : `${c.send.to}:${c.send.id}`; });
@@ -456,7 +506,7 @@
       segs.push(seg);
     }
     // the countdown and what's coming up open the hour; the rest in the day's order
-    const lead = ["countdown", "overnight", "phone", "coming"];
+    const lead = ["today", "countdown", "overnight", "phone", "coming"];
     const first = lead.map(id => segs.find(s => s.id === id)).filter(Boolean);
     const rest = shuffle(segs.filter(s => !lead.includes(s.id)), rand);
     const title = privacy ? word("This case", lang) : str((caseData && caseData.caseInfo && (caseData.caseInfo.caseTitle || [caseData.caseInfo.plaintiff, caseData.caseInfo.defendant].filter(Boolean).join(" v. "))) || "This case");
@@ -500,6 +550,20 @@
 
   /** The everyday records the channel rolls, as keys ("testify:N1", "journal:J1", "farm:L1", "pay:P1"): when this list
    *  changes, the window asks for a fresh program, and what's new breaks in as Just in */
+  /**
+   * What the case holds now, as short keys (#1271): kept by the workspace the first time the case is opened each day,
+   * so the evening's Today in the case can tell what was added or changed since.
+   */
+  function dayKeys(caseData, now = new Date()) {
+    const cd = caseData || {};
+    const out = new Set();
+    (cd.timeline || []).forEach(f => { if (f && str(f.event).trim()) { const h = hash(f.event); out.add(`fact:${h}`); out.add(`factStatus:${h}:${str(f.status).toLowerCase()}`); } });
+    exhibitsOf(cd).forEach(e => { if (e && e.id) out.add(`exhibit:${e.id}`); });
+    (cd.counts || []).forEach(c => { if (c && c.title) out.add(`count:${hash(c.title)}`); });
+    recordKeys(cd).forEach(k => out.add(k));
+    eventsOf(cd, now).forEach(e => { if (e && e.date) out.add(`date:${e.date}:${hash(e.title)}`); });
+    return [...out];
+  }
   /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
   const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
     numbers: { to: "overview" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" } };
@@ -653,5 +717,5 @@
     return `Case channel${privacy ? " (private)" : ""} ${day}.webm`;
   }
 
-  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion };
+  return { SEGMENTS, CARD_SECONDS, LANGS, uiWords, word, countdownParts, ticker, guide, recordKeys, justIn, sourced, rng, names, hide, isPrivate, program, playlist, leadPrompt, checkLead, leadFallback, recordPlan, wrapLines, recordName, askQuestion, dayKeys };
 });

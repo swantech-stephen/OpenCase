@@ -14,10 +14,27 @@ window.caseChannelPrefs = function caseChannelPrefs() {
   } catch { return base; }
 };
 
+/**
+ * Today in the case (#1271): the case as it was the first time it was opened today, as short keys, kept in this
+ * browser per case. The evening's recap is what changed since. Returns the day's keys (made now if there are none).
+ */
+window.caseChannelMarkDay = function caseChannelMarkDay(now = new Date()) {
+  const key = `channel-day:${typeof caseStorageKey === "string" && caseStorageKey ? caseStorageKey : "local"}`;
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (saved && saved.day === day && Array.isArray(saved.keys)) return saved.keys;
+    const keys = CaseChannel.dayKeys(caseData, now);
+    localStorage.setItem(key, JSON.stringify({ day, keys }));
+    return keys;
+  } catch { return null; }
+};
+
 window.caseChannelProgram = async function caseChannelProgram({ now = new Date(), privacy = null } = {}) {
   const p = caseChannelPrefs();
+  const dayStart = caseChannelMarkDay(now);
   const prog = CaseChannel.program(caseData, { now, include: p.include, privacy: privacy === null ? p.privacy : !!privacy, cardSeconds: p.cardSeconds, lang: window.currentLanguage ? currentLanguage() : "en",
-    inbox: window.companionInboxLast || null, fileUrl: id => `/api/companion/inbox/files/${encodeURIComponent(id)}` });
+    inbox: window.companionInboxLast || null, fileUrl: id => `/api/companion/inbox/files/${encodeURIComponent(id)}`, dayStart });
   if (p.leads && window.aiAvailable && typeof streamFetchJSON === "function") {
     const schema = { type: "json_schema", json_schema: { name: "lead_in", strict: true, schema: { type: "object", additionalProperties: false, required: ["lead"], properties: { lead: { type: "string" } } } } };
     await Promise.all(prog.segments.map(async seg => {
