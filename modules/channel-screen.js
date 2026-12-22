@@ -125,14 +125,18 @@
       const fc = c.forecast ? `<ol class="ch-forecast">${c.forecast.map(f => `<li class="${f.count ? "has-dates" : ""}${f.day === c.forecast[0].day ? " is-today" : ""}"><b>${esc(f.label)}</b><span class="ch-fc-day">${esc(f.day.slice(5).replace("-", "/"))}</span><strong>${f.count || "–"}</strong>${f.titles.map(t => `<small>${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : "";
       const meter = c.meter ? `<ul class="ch-meter">${c.meter.map(m => `<li class="is-${esc(m.status)}"><span class="ch-mark">${esc(m.mark || m.status)}</span><b>${esc(m.text)}</b>${m.by ? `<small>${esc(m.by)}</small>` : ""}</li>`).join("")}</ul>` : "";
       const quiz = c.quiz ? `<div class="ch-quiz"><p class="ch-think">${t("Think of the answer…")}</p><p class="ch-answer" hidden><span>${t("Answer")}</span> ${esc(c.quiz.answer)}</p></div>` : "";
+      // a public channel's cards (#1306): the price board, the week's hours, open or closed
+      const prices = c.prices ? `<table class="ch-prices"><tbody>${c.prices.map(r => `<tr class="${r.soldOut ? "is-out" : ""}"><th scope="row">${esc(r.item)}${r.note ? `<small>${esc(r.note)}</small>` : ""}</th><td>${esc(r.price)}</td></tr>`).join("")}</tbody></table>` : "";
+      const hours = c.hours ? `<table class="ch-hours"><tbody>${c.hours.map(h => `<tr class="${h.day === c.today ? "is-today" : ""}"><th scope="row">${esc(h.day)}</th><td>${esc(h.time)}</td></tr>`).join("")}</tbody></table>` : "";
+      const status = c.status ? `<p class="ch-status is-${esc(c.status)}">${c.status === "open" ? "Open" : "Closed"}</p>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
       // the corner countdown (#1292): the next date within 2 weeks, on every card but the countdown's own
       const left = prog.corner && item.seg.id !== "countdown" ? CaseChannel.cornerText(prog.corner, new Date(), prog.lang) : "";
       const corner = left ? `<p class="ch-corner" title="${esc(prog.corner.date)}"><span>${esc(prog.corner.title)}</span><b>${esc(left)}</b></p>` : "";
-      stage.innerHTML = `${corner}${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
+      stage.innerHTML = `${corner}${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter || c.prices || c.hours ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
-        <div class="ch-words"><h2>${esc(c.heading)}</h2>${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}
-          ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${c.unmark && !tvToken ? `<button type="button" class="ch-add" id="chDone">${t("Done (D)")}</button>` : ""}${prog.all ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>
+        <div class="ch-words"><h2>${esc(c.heading)}</h2>${status}${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}${prices}${hours}
+          ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${c.unmark && !tvToken ? `<button type="button" class="ch-add" id="chDone">${t("Done (D)")}</button>` : ""}${prog.all || prog.public ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }
       if (c.countdown) { countdownTick(); tickTimer = setInterval(countdownTick, 1000); }
@@ -187,10 +191,11 @@
     seen = new Set([...(seen || []), ...p.segments.flatMap(s => s.cards.map(c => c.key)).filter(Boolean)]);
     prog = p; list = CaseChannel.playlist(p);
     $("chCase").textContent = p.title || "This case";
+    document.body.classList.toggle("is-public", !!p.public);
     document.documentElement.lang = p.lang || "en";
     relabel();
     setTicker(p.ticker || []);
-    if (!list.length) { $("chStage").innerHTML = `<div class="ch-wait"><h1>${t("Nothing to play yet")}</h1><p>${t("Add facts, exhibits or dates to the case and the channel fills itself.")}</p></div>`; return; }
+    if (!list.length) { $("chStage").innerHTML = `<div class="ch-wait"><h1>${t("Nothing to play yet")}</h1><p>${p.public ? "Add posts, prices or hours on the Channel board and they play here." : t("Add facts, exhibits or dates to the case and the channel fills itself.")}</p></div>`; return; }
     // a new program while playing: stay on the same card if it's still there, else the start of its segment
     let same = keepSeg ? list.findIndex(x => (x.seg.key || x.seg.id) === keepSeg && x.cardIndex === keepCard) : -1;
     if (same < 0 && keepSeg) same = list.findIndex(x => (x.seg.key || x.seg.id) === keepSeg && !x.card);
@@ -254,7 +259,7 @@
    *  server checks the card is on the channel and holds it until the workspace takes it in. */
   async function markCard() {
     const item = list[at];
-    if (prog.all || !item || !item.card || item.card.marked) return;
+    if (prog.all || prog.public || !item || !item.card || item.card.marked) return;
     const b = $("chMark");
     if (b) b.disabled = true;
     const done = (msg, bad) => {
@@ -329,7 +334,7 @@
     const item = list[at];
     if (!item) return;
     const body = { seg: item.justIn ? `${t("Just in")} · ${item.seg.title}` : item.seg.title, heading: item.card ? item.card.heading : item.guide ? t("On the channel") : item.seg.title, source: item.card ? item.card.source || "" : "", paused,
-      markable: !!(item.card && prog && !prog.all), marked: !!(item.card && item.card.marked) };
+      markable: !!(item.card && prog && !prog.all && !prog.public), marked: !!(item.card && item.card.marked) };
     fetch(`/api/tv/${tvToken}/now`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
   }
   async function pollRemote() {

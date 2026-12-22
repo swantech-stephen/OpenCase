@@ -154,7 +154,8 @@ window.caseChannelSaveRecording = async function caseChannelSaveRecording(blob, 
 
 window.caseChannelSend = async function caseChannelSend() {
   if (!window.caseChannelBus) return;
-  const program = await caseChannelProgram();
+  // a public channel (#1306) is built from the channel board alone
+  const program = window.caseChannelGenre ? PublicChannels.program(window.caseChannelGenre, caseData) : await caseChannelProgram();
   window.caseChannelLast = program;
   caseChannelBus.postMessage({ type: "program", program });
 };
@@ -165,7 +166,8 @@ window.openCaseChannelWindow = function openCaseChannelWindow() {
   return w;
 };
 
-window.openCaseChannel = async function openCaseChannel() {
+/** Starts what the channel window talks to: the bus it asks for programs on, and the timer that keeps it fresh */
+window.caseChannelStart = function caseChannelStart() {
   if (!window.caseChannelBus) {
     window.caseChannelBus = new BroadcastChannel("supersuit-channel");
     caseChannelBus.onmessage = e => {
@@ -226,6 +228,12 @@ window.openCaseChannel = async function openCaseChannel() {
       if (now !== sig || Date.now() - last > 5 * 60 * 1000) { sig = now; last = Date.now(); caseChannelSend(); }
     }, 5000);
   }
+};
+
+window.openCaseChannel = async function openCaseChannel() {
+  caseChannelStart();
+  // the window plays the case again if it was on a public channel (#1306)
+  if (window.caseChannelGenre) { window.caseChannelGenre = ""; caseChannelSend(); }
   const p = caseChannelPrefs();
   const esc = s => String(s ?? "").replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));
   const box = document.createElement("div");

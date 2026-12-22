@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const CaseChannel = require('./case-channel');
+const PublicChannels = require('./public-channels');
 
 const validToken = t => /^[0-9a-f]{40}$/.test(String(t || ''));
 // What the TV page loads, served under its own link (it isn't signed in)
@@ -61,7 +62,7 @@ function noteOf(body, nowCard, now = Date.now()) {
   return { at: new Date(now).toISOString(), text, card: fresh ? { seg: clipText(nowCard.seg, 80), heading: clipText(nowCard.heading, 160), source: clipText(nowCard.source, 120) } : null };
 }
 /** The remote's page: big buttons, what's on screen, nothing else. Its script and styles come from under the link. */
-function remotePage(token) {
+function remotePage(token, plain = false) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,7 +81,8 @@ function remotePage(token) {
     <button type="button" data-cmd="toggle" id="chrPlay">Pause</button>
     <button type="button" data-cmd="next" aria-label="Next">›</button>
   </div>
-  <button type="button" class="chr-mark" data-cmd="mark" id="chrMark" disabled>Mark this card</button>
+${plain ? `  <p class="chr-note">This remote moves the channel on the screen.</p>
+` : `  <button type="button" class="chr-mark" data-cmd="mark" id="chrMark" disabled>Mark this card</button>
   <form class="chr-write" id="chrWrite">
     <label for="chrText">A note about this card</label>
     <textarea id="chrText" rows="3" maxlength="${NOTE_MAX}" placeholder="What it makes you think of, what's missing, who to ask…"></textarea>
@@ -88,7 +90,7 @@ function remotePage(token) {
     <p class="chr-said" id="chrSaid" role="status"></p>
   </form>
   <p class="chr-note">This remote moves the channel on the TV. Nothing here changes the case: a marked card or a note waits for you in SuperSuit's Case channel window, and a note goes to Testify from there.</p>
-  <script src="/tv/${token}/f/channel-remote.js"></script>
+`}  <script src="/tv/${token}/f/channel-remote.js"></script>
 </body>
 </html>`;
 }
@@ -250,8 +252,40 @@ function mount(app, d) {
     });
   }
 
+  // Public channels (#1306): a link per matter per genre (the farm stand's counter screen). Its program is built
+  // from the matter's channel board alone (PublicChannels.program), never from the rest of the records.
+  d.db.run(`CREATE TABLE IF NOT EXISTS channel_public (user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, genre TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT, last_used TEXT, PRIMARY KEY (user_id, case_key, genre))`);
+  const genreOf = req => { const g = String(req.params.genre || ''); return PublicChannels.GENRES.some(x => x.id === g) ? g : ''; };
+  const myPublic = (req, genre) => dbGet(`SELECT * FROM channel_public WHERE user_id = ? AND case_key = ? AND genre = ?`, [req.user.id, req.caseOwnerId, genre]);
+  const describePublic = (req, row) => {
+    if (!row) return { on: false };
+    const b = d.feedBase(req);
+    return { on: true, url: `${b.base}/tv/${row.token}`, remoteUrl: `${b.base}/tv/${row.token}/remote`, createdAt: row.created_at, lastUsed: row.last_used || null,
+      reachable: b.reachable !== false, loopbackOnly: !!b.loopbackOnly, noNetwork: !!b.noNetwork };
+  };
+  app.get('/api/channel/public/:genre', requireAuth, caseTarget, async (req, res) => {
+    try { const g = genreOf(req); if (!g) return res.status(404).json({ error: 'No such channel.' }); res.json(describePublic(req, await myPublic(req, g))); }
+    catch { res.status(500).json({ error: "Couldn't read the link" }); }
+  });
+  app.post('/api/channel/public/:genre', requireAuth, caseTarget, json, async (req, res) => {
+    try {
+      const g = genreOf(req);
+      if (!g) return res.status(404).json({ error: 'No such channel.' });
+      const token = crypto.randomBytes(20).toString('hex');
+      await dbRun(`DELETE FROM channel_public WHERE user_id = ? AND case_key = ? AND genre = ?`, [req.user.id, req.caseOwnerId, g]);
+      await dbRun(`INSERT INTO channel_public (user_id, case_key, genre, token, created_at) VALUES (?, ?, ?, ?, ?)`, [req.user.id, req.caseOwnerId, g, token, new Date().toISOString()]);
+      res.json(describePublic(req, await myPublic(req, g)));
+    } catch { res.status(500).json({ error: "Couldn't make the link" }); }
+  });
+  app.delete('/api/channel/public/:genre', requireAuth, caseTarget, async (req, res) => {
+    try { const g = genreOf(req); if (!g) return res.status(404).json({ error: 'No such channel.' }); await dbRun(`DELETE FROM channel_public WHERE user_id = ? AND case_key = ? AND genre = ?`, [req.user.id, req.caseOwnerId, g]); res.json({ on: false }); }
+    catch { res.status(500).json({ error: "Couldn't turn the link off" }); }
+  });
+
   const live = async token => {
     if (!validToken(token)) return null;
+    const pub = await dbGet(`SELECT * FROM channel_public WHERE token = ?`, [token]);
+    if (pub) return (await d.canRead(pub.user_id, pub.case_key)) ? { ...pub, public: pub.genre } : null;
     const row = await dbGet(`SELECT * FROM channel_feeds WHERE token = ?`, [token]);
     if (row) return (await d.canRead(row.user_id, row.case_key)) ? row : null;
     if (!hasMatters) return null;
@@ -274,8 +308,9 @@ function mount(app, d) {
   app.get('/tv/:token/remote', async (req, res) => {
     try {
       const token = String(req.params.token || '');
-      if (!(await live(token))) return gone(res);
-      res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }).type('html').send(remotePage(token));
+      const row = await live(token);
+      if (!row) return gone(res);
+      res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }).type('html').send(remotePage(token, !!row.public));
     } catch { res.status(500).type('text').send("Couldn't open the remote"); }
   });
   // The remote sends a command; the TV picks it up
@@ -312,7 +347,7 @@ function mount(app, d) {
       const token = String(req.params.token || '');
       const row = await live(token);
       if (!row) return res.status(404).json({ error: 'This TV link was turned off.' });
-      if (row.all) return res.status(400).json({ error: 'Marks work on one case\'s TV link.' });
+      if (row.all || row.public) return res.status(400).json({ error: 'Marks work on one case\'s TV link.' });
       const b = req.body || {};
       let options = {};
       try { options = JSON.parse(row.options || '{}'); } catch { options = {}; }
@@ -333,7 +368,7 @@ function mount(app, d) {
       const token = String(req.params.token || '');
       const row = await live(token);
       if (!row) return res.status(404).json({ error: 'This TV link was turned off.' });
-      if (row.all) return res.status(400).json({ error: 'Notes work on one case\'s TV link.' });
+      if (row.all || row.public) return res.status(400).json({ error: 'Notes work on one case\'s TV link.' });
       const note = noteOf(req.body, remoteOf(token).now);
       if (!note) return res.status(400).json({ error: 'Write something first.' });
       const have = await dbGet(`SELECT COUNT(*) AS n FROM channel_notes WHERE case_key = ?`, [row.case_key]);
@@ -380,6 +415,12 @@ function mount(app, d) {
       const token = String(req.params.token || '');
       const row = await live(token);
       if (!row) return res.status(404).json({ error: 'This TV link was turned off.' });
+      if (row.public) {
+        // only the channel board leaves the matter
+        dbRun(`UPDATE channel_public SET last_used = ? WHERE token = ?`, [new Date().toISOString(), token]).catch(() => {});
+        const prog = PublicChannels.program(row.public, PublicChannels.boardOnly(await d.loadCase(row.case_key)));
+        return res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).json({ ...prog, tv: true });
+      }
       let options = {};
       try { options = JSON.parse(row.options || '{}'); } catch { options = {}; }
       if (row.all) {
