@@ -217,7 +217,9 @@ const aiChatJson = express.json({ limit: '30mb' });
 // The citation finder (#77) reads the text of every document in a case
 const CITATIONS_PATH = '/api/freelaw/citations';
 const citationsJson = express.json({ limit: '20mb' });
-app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call'].includes(req.path) ? next() : smallJson(req, res, next)));
+// Page images kept apart from the cloud copy (#1340) come many MB at a time; case-images-server.js reads those bodies
+const CASE_IMAGES_PATH = /^\/api\/(case\/images(\/missing|\/get)?|shared\/[0-9a-f]{32}\/images)$/;
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -610,6 +612,24 @@ function caseObjectOf(ownerId, stored, compressed) {
   }
 }
 
+// The cloud copy's page images, kept apart from the case (#1340). OPENCASE_MAX_IMAGES_MB is the most one case's
+// images may come to; OPENCASE_IMAGE_GRACE_HOURS is how long an image no saved copy refers to is kept.
+const MAX_IMAGES_MB = Math.max(1, Number(process.env.OPENCASE_MAX_IMAGES_MB) || 4000);
+const CaseImages = require('./modules/case-images-server');
+const caseImages = CaseImages.create({
+  db, dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a), dbAll: (...a) => dbAllP(...a),   // declared further down
+  seal: (ownerId, text) => sealCase(ownerId, text), open: (ownerId, text) => openCase(ownerId, text),
+  maxMb: MAX_IMAGES_MB, graceHours: process.env.OPENCASE_IMAGE_GRACE_HOURS == null ? 24 : Number(process.env.OPENCASE_IMAGE_GRACE_HOURS)
+});
+CaseImages.mount(app, {
+  store: caseImages, requireAuth, caseTarget, canSave: role => CaseMembers.canSave(role), maxMb: MAX_IMAGES_MB,
+  sharedOwner: async (token) => {
+    if (!/^[0-9a-f]{32}$/.test(String(token || ''))) return null;
+    const row = await dbGet(`SELECT user_id FROM case_shares WHERE token = ?`, [token]);
+    return row ? row.user_id : null;
+  }
+});
+
 function logCaseActivity(ownerId, user, summary) {
   db.run(`INSERT INTO case_activity (owner_id, user_id, email, summary) VALUES (?, ?, ?, ?)`, [ownerId, user.id, user.email, summary], () => {
     db.run(`DELETE FROM case_activity WHERE owner_id = ? AND id NOT IN (SELECT id FROM case_activity WHERE owner_id = ? ORDER BY id DESC LIMIT 200)`, [ownerId, ownerId]);
@@ -633,7 +653,7 @@ app.post(CASE_SAVE_PATH, requireAuth, caseTarget, caseJson, (req, res) => {
   const compressedFlag = isCompressed ? 1 : 0;
   const userId = req.caseOwnerId;
 
-  db.get(`SELECT case_data, is_compressed, updated_at, version FROM cases WHERE user_id = ?`, [userId], (err, row) => {
+  db.get(`SELECT case_data, is_compressed, updated_at, version, image_refs FROM cases WHERE user_id = ?`, [userId], async (err, row) => {
     if (err) return res.status(500).json({ error: 'Failed to save case to database' });
     const current = row ? Number(row.version) || 0 : 0;
     if (row && !force && Number(baseVersion) !== current) {
@@ -652,12 +672,20 @@ app.post(CASE_SAVE_PATH, requireAuth, caseTarget, caseJson, (req, res) => {
       }
     }
     const summary = before && after ? CaseMembers.summarize(before, after) : 'saved the case';
+    // Page images are kept apart (#1340): every one this copy refers to must have arrived first
+    const imageRefs = after ? caseImages.refsOf(after) : [];
+    if (imageRefs.length) {
+      let lacking;
+      try { lacking = await caseImages.missing(userId, imageRefs); } catch { return res.status(500).json({ error: 'Failed to save case to database' }); }
+      if (lacking.length) return res.status(409).json({ error: `${lacking.length} page image${lacking.length === 1 ? " hasn't" : "s haven't"} reached the server yet.`, missingImages: lacking.slice(0, 5000) });
+    }
+    const refsText = imageRefs.length ? JSON.stringify(imageRefs) : null;
     const next = current + 1;
     const keepOld = (done) => {
       if (!row) return done();
       db.run(
-        `INSERT INTO case_versions (user_id, case_data, is_compressed, version, saved_at, size) VALUES (?, ?, ?, ?, ?, ?)`,
-        [userId, row.case_data, row.is_compressed, current, row.updated_at, String(row.case_data || '').length],
+        `INSERT INTO case_versions (user_id, case_data, is_compressed, version, saved_at, size, image_refs) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [userId, row.case_data, row.is_compressed, current, row.updated_at, String(row.case_data || '').length, row.image_refs || null],
         done
       );
     };
@@ -667,14 +695,15 @@ app.post(CASE_SAVE_PATH, requireAuth, caseTarget, caseJson, (req, res) => {
         return res.status(500).json({ error: 'Failed to keep the previous cloud copy, so nothing was saved' });
       }
       db.run(
-        `INSERT INTO cases (user_id, case_data, is_compressed, updated_at, version)
-         VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?)
+        `INSERT INTO cases (user_id, case_data, is_compressed, updated_at, version, image_refs)
+         VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, ?)
          ON CONFLICT(user_id) DO UPDATE SET
            case_data = excluded.case_data,
            is_compressed = excluded.is_compressed,
            updated_at = CURRENT_TIMESTAMP,
-           version = excluded.version`,
-        [userId, sealCase(userId, jsonString), compressedFlag, next],
+           version = excluded.version,
+           image_refs = excluded.image_refs`,
+        [userId, sealCase(userId, jsonString), compressedFlag, next, refsText],
         function (serr) {
           if (serr) {
             console.error('Case save error:', serr);
@@ -690,11 +719,14 @@ app.post(CASE_SAVE_PATH, requireAuth, caseTarget, caseJson, (req, res) => {
 });
 
 function pruneCaseVersions(userId) {
+  // Once the copies no longer kept are gone, so are the page images only they used
+  const collect = () => caseImages.collect(userId).catch(err => console.error('Case images (collect):', err && err.message));
   db.all(`SELECT id, saved_at AS savedAt FROM case_versions WHERE user_id = ?`, [userId], (err, rows) => {
     if (err || !rows) return;
     const keep = CloudVersions.toKeep(rows, { keep: CASE_VERSIONS_KEEP, days: CASE_VERSION_DAYS });
     const drop = rows.filter(r => !keep.has(r.id)).map(r => r.id);
-    if (drop.length) db.run(`DELETE FROM case_versions WHERE user_id = ? AND id IN (${drop.map(() => '?').join(',')})`, [userId, ...drop]);
+    if (drop.length) db.run(`DELETE FROM case_versions WHERE user_id = ? AND id IN (${drop.map(() => '?').join(',')})`, [userId, ...drop], collect);
+    else collect();
   });
 }
 
@@ -852,7 +884,7 @@ app.delete('/api/cases/:id', requireAuth, async (req, res) => {
     if (id === req.user.id || await caseOwnerOf(id) !== req.user.id) return res.status(404).json({ error: 'No such case.' });
     const k = await dbGet(`SELECT archived FROM case_keys WHERE id = ?`, [id]);
     if (!k || k.archived !== 1) return res.status(400).json({ error: 'Archive the case before deleting it.' });
-    for (const [table, col] of [['cases', 'user_id'], ['case_versions', 'user_id'], ['case_shares', 'user_id'], ['case_members', 'owner_id'], ['case_activity', 'owner_id'], ['case_keys', 'id']]) {
+    for (const [table, col] of [['cases', 'user_id'], ['case_versions', 'user_id'], ['case_shares', 'user_id'], ['case_members', 'owner_id'], ['case_activity', 'owner_id'], ['case_images', 'owner_id'], ['case_keys', 'id']]) {
       await dbRun(`DELETE FROM ${table} WHERE ${col} = ?`, [id]);
     }
     await fs.promises.rm(userOriginalsDir(id), { recursive: true, force: true });
@@ -2057,7 +2089,7 @@ require('./modules/calendar-feed').mount(app, {
 require('./modules/channel-feed').mount(app, {
   db, requireAuth, caseTarget, json: smallJson, root: __dirname,
   dbRun: (...a) => dbRun(...a), dbGet: (...a) => dbGet(...a), dbAll: (...a) => dbAllP(...a),
-  loadCase: key => loadCaseFor(key),
+  loadCase: key => loadCaseFor(key, { images: true }),   // the channel shows pages and photos
   canRead: async (userId, key) => !!(await caseAccessFor(userId, key)),
   ownCases: userId => ownCases(userId),   // All my matters (#1273)
   feedBase: req => PhoneLink.phoneBase({ publicUrl: process.env.PUBLIC_URL, protocol: req.protocol, host: req.get('host'), listenHost: lanHost || HOST, preferred: preferredIp })
@@ -2194,6 +2226,12 @@ if (CASE_ENCRYPTION) {
       if (rows.length) console.log(`Encrypted ${rows.length} saved ${table === 'cases' ? 'cases' : 'case versions'}.`);
     });
   }
+  // And the page images kept apart from them (#1340)
+  db.all(`SELECT owner_id, ref, data FROM case_images WHERE data NOT LIKE 'enc1:%'`, [], (err, rows) => {
+    if (err || !rows) return;
+    for (const r of rows) db.run(`UPDATE case_images SET data = ? WHERE owner_id = ? AND ref = ?`, [sealCase(r.owner_id, r.data), r.owner_id, r.ref]);
+    if (rows.length) console.log(`Encrypted ${rows.length} saved page images.`);
+  });
 }
 
 db.run(`
@@ -2733,12 +2771,15 @@ async function reminderPrefs(userId) {
   return { prefs: DeadlineDigest.prefs(p), lastSent: row?.last_sent || null };
 }
 
-async function loadCaseFor(userId) {
+// The saved case. Its page images are kept apart (#1340): `images: true` puts them back, for what shows pages;
+// without it the case comes with no page images, which is all the reminders and the calendar need.
+async function loadCaseFor(userId, { images = false } = {}) {
   const row = await dbGet(`SELECT case_data, is_compressed FROM cases WHERE user_id = ?`, [userId]);
   if (!row || !row.case_data) return null;
   const data = openCase(userId, row.case_data);
   const json = row.is_compressed === 1 ? zlib.gunzipSync(Buffer.from(data, 'base64')).toString('utf8') : data;
-  return JSON.parse(json);
+  const saved = JSON.parse(json);
+  return images ? caseImages.join(userId, saved) : caseImages.drop(saved);
 }
 
 // Builds and sends one account's digest. Returns 'sent', 'nothing' (nothing due) or 'nocase'

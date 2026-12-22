@@ -49,7 +49,7 @@ window.openCloudVersions = async function openCloudVersions() {
     const res = await fetch(`/api/case/versions/${picked.id}`, { credentials: "same-origin" });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
-    const payload = result.isCompressed ? await decompressString(result.caseData) : result.caseData;
+    const payload = await cloudCaseWithImages(result.isCompressed ? await decompressString(result.caseData) : result.caseData);
     // Not marked as synced: the cloud copy is still the newer one until this is saved over it
     if (processCaseData(payload, `the cloud version from ${when(picked)}`)) {
       notify(`Loaded the cloud version from ${when(picked)}. Choose Save to cloud to make it the cloud copy.`, "success");

@@ -44,13 +44,19 @@ test("a case with scanned pages saves to the cloud and comes back the same", asy
 test("a case larger than the server takes says how large it is, what it is made of and what still holds it", async ({ page, errors }) => {
   test.setTimeout(120_000);
   await openApp(page);
-  // The test server takes 30 MB (start-server.js)
-  await withScans(page, 34);
+  // The test server takes 30 MB (start-server.js). Page images are kept apart and don't count (#1340); this case
+  // has 34 MB of page text
+  await withScans(page, 1);
+  await page.evaluate(() => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .";
+    const rand = n => { const a = new Uint8Array(n); for (let i = 0; i < n; i += 65536) crypto.getRandomValues(a.subarray(i, Math.min(n, i + 65536))); let s = ""; for (let i = 0; i < n; i += 8192) s += String.fromCharCode.apply(null, Array.from(a.subarray(i, i + 8192), b => chars.charCodeAt(b & 63))); return s; };
+    CaseDocs.exhibits(caseData)[0].pages = Array.from({ length: 340 }, () => ({ rawText: rand(100 * 1024) }));
+    saveCaseState();
+  });
   await page.click("#cloudSaveBtn");
   const said = page.locator(".toast, .notification, [role=alert], [role=status]").filter({ hasText: "Couldn't save to the cloud" }).first();
   await expect(said).toBeVisible({ timeout: 60_000 });
-  await expect(said).toContainText(/this case is 3\d MB to send, and the server takes up to 30 MB\./);
-  await expect(said).toContainText(/Most of it \(3\d MB\) is page images\./);
+  await expect(said).toContainText(/this case is \d\d MB to send without its page images, and the server takes up to 30 MB\./);
   await expect(said).toContainText("It is still saved in this browser, and Download full backup keeps a full copy in a file.");
   await expect(said).toContainText("OPENCASE_MAX_CASE_MB");
   // Nothing was saved, and the button works again

@@ -1,0 +1,45 @@
+name: Large case
+# Opens every menu window on a made-up case the size of one in the middle of discovery (#1333) and fails when a
+# window keeps the tab busy longer than the budget, or throws. It takes several minutes, so it runs after a change
+# reaches main, each night, by hand, and on pull requests that change the sweep itself.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "test/stress/large-windows.stress.js"
+      - "test/stress/playwright.config.js"
+      - ".github/workflows/large-case.yml"
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # About 13 minutes on a fast machine and several times that here, so the menu is split four ways
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c test/stress large-windows
+        env:
+          CI: "1"
+          LARGE_SHARD: ${{ matrix.shard }}/4
+          # These machines are a few times slower than a desk computer; the budget is 3 seconds there
+          LARGE_BUDGET_MS: "9000"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: large-case-report-${{ matrix.shard }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

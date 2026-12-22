@@ -70,7 +70,7 @@ async function caseSyncBase(version) {
   const one = await fetch(`/api/case/versions/${Number(hit.id)}`);
   if (!one.ok) return null;
   const out = await one.json();
-  return caseSyncParse(out.isCompressed ? await decompressString(out.caseData) : out.caseData);
+  return caseSyncParse(await cloudCaseWithImages(out.isCompressed ? await decompressString(out.caseData) : out.caseData));
 }
 
 /** Merges the newer cloud copy into this one: returns true once merged (and not yet saved) */
