@@ -21,7 +21,8 @@
         name: t.name,
         description: str(t.description).slice(0, 2000),
         inputSchema: t.inputSchema && typeof t.inputSchema === "object" && t.inputSchema.type === "object" ? t.inputSchema : { type: "object", properties: {} },
-        edits: !!t.edits
+        edits: !!t.edits,
+        ...(t.core ? { core: true } : {})
       }));
   }
 
@@ -68,11 +69,35 @@
       u.seen = now();
       const c = u.queue.shift();
       if (c) { u.pending.set(c.id, c); return Promise.resolve({ id: c.id, name: c.name, arguments: c.arguments }); }
-      return new Promise(resolve => {
-        const p = { resolve: v => { timers.clearTimeout(p.timer); resolve(v); } };
+      const p = {};
+      p.promise = new Promise(resolve => {
+        p.resolve = v => { timers.clearTimeout(p.timer); resolve(v); };
         p.timer = timers.setTimeout(() => { u.pollers = u.pollers.filter(x => x !== p); u.seen = now(); resolve(null); }, wait);
         u.pollers.push(p);
       });
+      return p.promise;
+    }
+
+    /** The tab's poll ended before it got an answer (the tab reloaded or closed): don't hand it a call */
+    function drop(userId, promise) {
+      const u = user(userId);
+      const p = u.pollers.find(x => x.promise === promise);
+      if (!p) return false;
+      u.pollers = u.pollers.filter(x => x !== p);
+      p.resolve(null);
+      return true;
+    }
+
+    /** A call was handed to a poll whose connection had gone: put it back at the front of the line */
+    function giveBack(userId, id) {
+      const u = user(userId);
+      const c = u.pending.get(str(id));
+      if (!c) return false;
+      u.pending.delete(c.id);
+      const p = u.pollers.shift();
+      if (p) { u.pending.set(c.id, c); p.resolve({ id: c.id, name: c.name, arguments: c.arguments }); }
+      else u.queue.unshift(c);
+      return true;
     }
 
     /** The tab's answer to a call */
@@ -106,7 +131,7 @@
       });
     }
 
-    return { hello, bye, status, tools, next, result, call };
+    return { hello, bye, status, tools, next, result, call, drop, giveBack };
   }
 
   return { create, cleanTools, TAB_GONE_MS, POLL_MS, CALL_MS };

@@ -47,7 +47,7 @@ window.renderWageClaim = function renderWageClaim(wrap) {
     </div>
     <details class="wc-paste"><summary>Paste many weeks</summary>
       <p class="field-hint">One week per line: date, hours, paid (and a rate if it changed), e.g. <code>2026-03-02, 52, 600</code>. Works from a spreadsheet.</p>
-      <textarea class="field-input" rows="4" data-wc-paste></textarea><button type="button" class="btn" data-wc-import>Add these weeks</button>
+      <textarea class="field-input" rows="4" data-wc-paste aria-label="Weeks to add, one per line: date, hours, paid"></textarea><button type="button" class="btn" data-wc-import>Add these weeks</button>
     </details>
     <div class="wc-total"><div><span>Unpaid within the time limit</span><strong>${e(m(t.unpaid))}</strong></div><div><span>With equal liquidated damages (possible)</span><strong>${e(m(t.withLiquidated))}</strong></div><div><span>Overtime hours</span><strong>${t.overtimeHours}</strong></div></div>
     <div class="wc-warn">${W.warnings(caseData).map(x => `<p>${e(x)}</p>`).join("")}</div>

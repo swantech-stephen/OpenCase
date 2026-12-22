@@ -12,12 +12,12 @@ let server, base, apiCalls = [];
 
 test.beforeAll(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pages-"));
-  const site = path.join(dir, "OpenCase");
+  const site = path.join(dir, "SuperSuit");
   execFileSync(process.execPath, [path.join(__dirname, "..", "..", "dev tools", "build-pages.js"), site]);
   server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
-    if (url.startsWith("/api/") || url.startsWith("/OpenCase/demo/api/")) apiCalls.push(url);
-    let file = url.startsWith("/OpenCase/") ? path.join(dir, url) : null;
+    if (url.startsWith("/api/") || url.startsWith("/SuperSuit/demo/api/")) apiCalls.push(url);
+    let file = url.startsWith("/SuperSuit/") ? path.join(dir, url) : null;
     if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
     if (!file || !file.startsWith(dir) || !fs.existsSync(file)) { res.writeHead(404); return res.end("not found"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
@@ -35,16 +35,16 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   const errors = [];
   collectErrors(page, errors);
   // The landing page first: no sign-in or hosted plans (there is no server), its pictures and demo cases load
-  await page.goto(`${base}/OpenCase/`);
+  await page.goto(`${base}/SuperSuit/`);
   await expect(page.locator("h1")).toHaveText("Your whole lawsuit in one place.");
   await expect(page.locator('a[href*="login"], #plans')).toHaveCount(0);
   await expect(page.locator(".demo-case")).toHaveCount(await page.evaluate(() => DEMO_CASE_LIST.length));
   await expect(page.locator(".demo-case").first()).toHaveAttribute("href", /^demo\/\?case=\w+/);
   expect(await page.evaluate(async () => { for (const i of document.images) { i.loading = "eager"; await i.decode().catch(() => {}); } return [...document.images].filter(i => !i.naturalWidth).length; })).toBe(0);
   await page.getByRole("link", { name: "Try the demo, no account needed" }).click();
-  await expect(page).toHaveURL(/\/OpenCase\/demo\/$/);
+  await expect(page).toHaveURL(/\/SuperSuit\/demo\/$/);
   await expect(page.locator("#demoBanner")).toBeVisible();
-  await expect(page.locator("#demoBanner a")).toHaveAttribute("href", /github\.com\/swantech-stephen\/OpenCase/);
+  await expect(page.locator("#demoBanner a")).toHaveAttribute("href", /github\.com\/swantech-stephen\/SuperSuit/);
   expect(await page.evaluate(() => [window.IS_DEMO, window.STATIC_DEMO, typeof caseData.caseInfo])).toEqual([true, true, "object"]);
   // The first fictional case's chronology is on the page
   const first = await page.evaluate(() => (Object.values(DEMO_CASES)[0].data.timeline[0].event || "").slice(0, 40));

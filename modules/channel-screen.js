@@ -128,6 +128,11 @@
       // a public channel's cards (#1306): the price board, the week's hours, open or closed
       const prices = c.prices ? `<table class="ch-prices"><tbody>${c.prices.map(r => `<tr class="${r.soldOut ? "is-out" : ""}"><th scope="row">${esc(r.item)}${r.note ? `<small>${esc(r.note)}</small>` : ""}</th><td>${esc(r.price)}</td></tr>`).join("")}</tbody></table>` : "";
       const hours = c.hours ? `<table class="ch-hours"><tbody>${c.hours.map(h => `<tr class="${h.day === c.today ? "is-today" : ""}"><th scope="row">${esc(h.day)}</th><td>${esc(h.time)}</td></tr>`).join("")}</tbody></table>` : "";
+      // a Scan card (#1323): the code is drawn here from its squares, dark on white whatever the look
+      const qrM = /^(\d{2,3}):([01]+)$/.exec(c.qr || ""), qrN = qrM ? Number(qrM[1]) : 0;
+      let qrPath = "";
+      if (qrM && qrM[2].length === qrN * qrN) for (let i = 0; i < qrM[2].length; i++) if (qrM[2][i] === "1") qrPath += `M${i % qrN} ${Math.floor(i / qrN)}h1v1h-1z`;
+      const qr = qrPath ? `<div class="ch-qr"><svg viewBox="-2 -2 ${qrN + 4} ${qrN + 4}" role="img" aria-label="QR code: ${esc((c.lines || [])[0] || c.heading)}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${qrN + 4}" height="${qrN + 4}" fill="#fff"/><path d="${qrPath}" fill="#000"/></svg></div>` : "";
       const clockEl = c.clock ? `<p class="ch-clockbig" id="chClockBig">${esc(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</p>` : "";
       const status = c.status ? `<p class="ch-status is-${esc(c.status)}">${c.status === "open" ? "Open" : "Closed"}</p>` : "";
       const big = c.big ? `<dl class="ch-big">${c.big.map(b => `<div><dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd></div>`).join("")}</dl>` : "";
@@ -141,7 +146,7 @@
       $("chStage").style.setProperty("--ch-backdrop", drop ? `url("${drop}")` : "none");
       stage.innerHTML = `${corner}${item.justIn ? `<p class="ch-justin" role="status">${t("Just in")}</p>` : ""}<section class="ch-card${media ? " has-media" : ""}${c.forecast || c.meter || c.prices || c.hours ? " is-wide" : ""}" data-seg="${esc(item.seg.id)}">
         ${media ? `<div class="ch-media">${media}</div>` : ""}
-        <div class="ch-words">${clockEl}<h2>${esc(c.heading)}</h2>${status}${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}${prices}${hours}
+        <div class="ch-words">${clockEl}<h2>${esc(c.heading)}</h2>${status}${media2}${(c.lines || []).map(l => `<p>${esc(l)}</p>`).join("")}${big}${fc}${meter}${quiz}${prices}${hours}${qr}
           ${`<div class="ch-acts">${c.send ? (c.send.done ? `<p class="ch-in">${t("In the case")} ✓</p>` : `<button type="button" class="ch-add" id="chAdd">${t("Add to the case (A)")}</button>`) : ""}${c.open && !tvToken ? `<button type="button" class="ch-add ch-open" id="chOpen">${t("Open in the case (O)")}</button><button type="button" class="ch-add ch-open" id="chAsk">${t("Ask (Q)")}</button>` : ""}${c.unmark && !tvToken ? `<button type="button" class="ch-add" id="chDone">${t("Done (D)")}</button>` : ""}${prog.all || prog.public ? "" : c.marked ? `<p class="ch-in ch-marked">${t("Marked ✓")}</p>` : `<button type="button" class="ch-add ch-open" id="chMark">${t("Mark (M)")}</button>`}</div>`}</div>
       </section>${track}`;
       if (c.image) { const img = stage.querySelector(".ch-img"); if (img) img.style.animationDuration = `${item.seconds + 2}s`; }

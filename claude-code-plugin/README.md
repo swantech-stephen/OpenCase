@@ -8,7 +8,7 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
 2. Add the plugin in Claude Code:
 
    ```
-   /plugin marketplace add swantech-stephen/OpenCase
+   /plugin marketplace add swantech-stephen/SuperSuit
    /plugin install opencase@opencase
    ```
 
@@ -19,6 +19,10 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
 4. Restart Claude Code (or run `/mcp`) and ask about your case.
 
 If SuperSuit runs on another computer, or on a port other than 13641, set `OPENCASE_URL` and `OPENCASE_TOKEN` before starting Claude Code.
+
+## Other MCP hosts
+
+The script works with any MCP host. With changes allowed SuperSuit offers several hundred tools, which is more than a host that loads every tool into the conversation can hold. Claude Code loads tools as it needs them, so it gets them all. Other hosts get SuperSuit's main tools plus `find_tools` (describe what you want to do) and `call_tool` (run what it found). Set `OPENCASE_TOOLS=all` or `OPENCASE_TOOLS=short` to choose yourself.
 
 ## Commands
 

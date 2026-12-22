@@ -21,11 +21,28 @@ window.channelBoardPicture = async function channelBoardPicture(file, sizes = [[
   return "";
 };
 
+/** Sets the board's Scan card (#1323), making the code's squares with the QR library: { link } or { error } */
+window.setChannelBoardLink = async function setChannelBoardLink(url, label, { by = "you" } = {}) {
+  const full = ChannelBoard.linkUrl(url);
+  if (!full) return ChannelBoard.as(by, () => ChannelBoard.setLink(caseData, { url: "" }));
+  if (!/^https?:\/\//i.test(full)) return { error: "The link has to be a web address (https://…)." };
+  let qr = "";
+  try {
+    await loadQrLibrary();
+    const code = qrcode(0, "M"); code.addData(full); code.make();
+    const n = code.getModuleCount();
+    let bits = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) bits += code.isDark(r, c) ? "1" : "0";
+    qr = `${n}:${bits}`;
+  } catch { return { error: "The code couldn't be made (the QR library didn't load). Check your connection and try again." }; }
+  return ChannelBoard.as(by, () => ChannelBoard.setLink(caseData, { url: full, label, qr }));
+};
+
 window.openChannelBoard = function openChannelBoard() {
   const content = document.createElement("div");
   content.className = "channel-board";
   const done = openDialog({ title: "Channel board", content, actions: [{ label: "Close", value: null }] });
-  let error = "", picture = "", editing = "", filling = "", fillNote = "", histItem = "";
+  let error = "", picture = "", editing = "", filling = "", fillNote = "", histItem = "", linkError = "";
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const kindLabel = id => (ChannelBoard.KINDS.find(k => k.id === id) || {}).label || id;
 
@@ -108,6 +125,15 @@ window.openChannelBoard = function openChannelBoard() {
         <button type="button" class="btn" data-cb-addclose>Add</button>
       </fieldset>
       ${b.closures.length ? `<ul class="cb-closures">${b.closures.map(c => `<li data-cb-closure="${esc(c.date)}">${esc(c.date)}${c.note ? ` · ${esc(c.note)}` : ""} <button type="button" class="btn btn-small btn-ghost" data-cb-dropclose aria-label="Remove the closed day ${esc(c.date)}">Remove</button></li>`).join("")}</ul>` : ""}
+
+      <h3>Scan card</h3>
+      <p class="cb-intro">A web address people can scan from the screen with their phone: a way to pay, your website, a sign-up form. It plays on the Farm stand and Waiting room channels.</p>
+      <fieldset><legend class="sr-only">Scan card</legend>
+        <label>What it says <input type="text" data-cb-linklabel maxlength="60" value="${esc(b.link ? b.link.label : "")}" placeholder="Scan to pay"></label>
+        <label>Web address <input type="text" data-cb-linkurl maxlength="300" inputmode="url" autocomplete="off" value="${esc(b.link ? b.link.url : "")}" placeholder="https://…"></label>
+        ${linkError ? `<p class="notice-error" role="alert">${esc(linkError)}</p>` : ""}
+        <div class="cb-play-row cb-pic"><button type="button" class="btn" data-cb-linksave>${b.link ? "Save the Scan card" : "Add the Scan card"}</button>${b.link ? `<button type="button" class="btn" data-cb-linkoff>Take it off</button>` : ""}</div>
+      </fieldset>
 
       <h3>History</h3>
       ${(() => { const rows = ChannelBoard.history(caseData, { item: histItem }); const all = ChannelBoard.history(caseData); const items = [...new Set(all.map(e => e.item).filter(Boolean))].slice(0, 200);
@@ -203,6 +229,14 @@ window.openChannelBoard = function openChannelBoard() {
     const post = t.closest("[data-cb-post]");
     if (post && t.closest("[data-cb-drop]")) { checkpointCase?.("Removed a channel board post"); ChannelBoard.removePost(caseData, post.dataset.cbPost); if (editing === post.dataset.cbPost) editing = ""; saved(); return; }
     if (post && t.closest("[data-cb-edit]")) { editing = post.dataset.cbPost; picture = ""; error = ""; render(); q("[data-cb-title]").focus(); return; }
+    if (t.closest("[data-cb-linkoff]")) { ChannelBoard.setLink(caseData, { url: "" }); linkError = ""; saved(); return; }
+    if (t.closest("[data-cb-linksave]")) {
+      setChannelBoardLink(content.querySelector("[data-cb-linkurl]").value, content.querySelector("[data-cb-linklabel]").value).then(r => {
+        linkError = r.error || "";
+        if (r.error) render(); else saved();
+      });
+      return;
+    }
     if (t.closest("[data-cb-histcsv]")) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ChannelBoard.historyCsv(caseData)], { type: "text/csv" }));

@@ -8,7 +8,7 @@ Evidence, chronology, discovery, deadlines, motions, investigation and trial pre
 
 ![The SuperSuit workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
-**[Download the desktop app](https://github.com/swantech-stephen/OpenCase/releases/latest)** for Windows, macOS or Linux: one install with a local AI model, and it updates itself.
+**[Download the desktop app](https://github.com/swantech-stephen/SuperSuit/releases/latest)** for Windows, macOS or Linux: one install with a local AI model, and it updates itself.
 
 [Try the demo](#try-it) · [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md)
 
@@ -115,7 +115,7 @@ Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events
 <img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
 </p>
 
-**Work the case from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/OpenCase`, then `/plugin install opencase@opencase`), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
+**Work the case from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/SuperSuit`, then `/plugin install opencase@opencase`), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
 ## Court-ready output
 
@@ -145,7 +145,7 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 
 ## Try it
 
-**[Open the live demo](https://swantech-stephen.github.io/OpenCase/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
+**[Open the live demo](https://swantech-stephen.github.io/SuperSuit/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
 
 ## Get started
 

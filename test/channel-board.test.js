@@ -180,3 +180,32 @@ test("applyPhone: what the Stand board app sends lands on the board, marked as f
   assert.match(B.applyPhone(cd, { kind: "note" }).error, /can't send that/);
   assert.ok(B.history(cd).every(e => e.by === "phone"));
 });
+
+test("the Scan card (#1323): only a web address with its code is kept, and it plays on the stand and the waiting room", () => {
+  const P = require("../modules/public-channels");
+  const n = 21, qr = `${n}:${"10".repeat(220)}1`;
+  const cd = {};
+  B.addPrice(cd, { item: "Eggs", price: "5" });
+  assert.match(B.setLink(cd, { url: "javascript:alert(1)", qr }).error, /web address/);
+  assert.match(B.setLink(cd, { url: "ftp://example.com/x", qr }).error, /web address/);
+  assert.match(B.setLink(cd, { url: "example.com/pay", qr: "21:0101" }).error, /couldn't be made/);
+  assert.match(B.setLink(cd, { url: "example.com/pay", qr: `21:${"2".repeat(441)}` }).error, /couldn't be made/);
+  assert.strictEqual(cd.channelBoard.link, undefined);
+  assert.strictEqual(B.linkUrl(" example.com/pay "), "https://example.com/pay");
+  assert.deepStrictEqual(B.setLink(cd, { url: "example.com/pay?to=farm", label: "  Scan to pay ", qr }).link, { url: "https://example.com/pay?to=farm", label: "Scan to pay", qr });
+  assert.strictEqual(B.setLink(cd, { url: "http://example.com", qr }).link.label, "Scan me");
+  assert.deepStrictEqual(B.forAgent(cd).scan_card, { url: "http://example.com", label: "Scan me" });
+  B.setLink(cd, { url: "https://www.example.com/pay?to=farm", label: "Scan to pay", qr });
+  for (const g of ["stand", "waiting"]) {
+    const seg = P.program(g, cd).segments.find(s => s.id === "scan");
+    const { heading, lines, qr: code } = seg.cards[0];
+    assert.deepStrictEqual({ heading, lines, code }, { heading: "Scan to pay", lines: ["example.com"], code: qr }, g);
+  }
+  assert.ok(!P.program("home", cd).segments.some(s => s.id === "scan"));
+  // a link that was tampered with in the saved case is dropped when the board is read
+  assert.strictEqual(B.read({ channelBoard: { link: { url: "javascript:alert(1)", label: "x", qr } } }).link, undefined);
+  assert.strictEqual(B.read({ channelBoard: { link: { url: "https://example.com", qr: "<svg>" } } }).link, undefined);
+  assert.deepStrictEqual(B.setLink(cd, { url: " " }), { ok: true, removed: true });
+  assert.ok(!P.program("stand", cd).segments.some(s => s.id === "scan"));
+  assert.deepStrictEqual(B.history(cd).slice(0, 2).map(e => [e.label, e.detail]), [["Scan card", "Taken off"], ["Scan card", "https://www.example.com/pay?to=farm"]]);
+});

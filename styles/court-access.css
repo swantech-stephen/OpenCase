@@ -8,3 +8,6 @@
 .court-access .ca-form { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
 .court-access .ca-form label { display: grid; gap: 4px; }
 .court-access .ca-form .field-hint { margin: 0; }
+/* A long name in the list must not push the window sideways on a phone */
+.court-access .ca-form, .court-access .ca-form label { grid-template-columns: minmax(0, 1fr); }
+.court-access .ca-form select { min-width: 0; width: 100%; }

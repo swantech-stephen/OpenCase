@@ -49,17 +49,76 @@ const statusTool = {
   inputSchema: { type: "object", properties: {} }
 };
 
+// --- A short tool list for hosts that load every tool into the conversation (#1326) ----------------------------
+// With changes allowed SuperSuit offers several hundred tools; their descriptions alone are longer than many models'
+// whole context. Claude Code loads tools as it needs them, so it gets them all. Other hosts get SuperSuit's core
+// tools plus find_tools and call_tool, which reach the rest. OPENCASE_TOOLS=all or =short overrides the choice.
+const FIND_TOOL = "find_tools";
+const CALL_TOOL = "call_tool";
+const SHORT_OVER = 80;
+let client = "";
+
+function wantShort(count) {
+  const mode = String(process.env.OPENCASE_TOOLS || "").toLowerCase();
+  if (mode === "all") return false;
+  if (mode === "short") return true;
+  return count > SHORT_OVER && !/claude[\s-]?code/i.test(client);
+}
+
+const asMcpTool = t => ({
+  name: t.name,
+  description: `${t.edits ? "[Changes the case] " : ""}${t.description}`.slice(0, 2000),
+  inputSchema: t.inputSchema && t.inputSchema.type === "object" ? t.inputSchema : { type: "object", properties: {} },
+  annotations: { readOnlyHint: !t.edits }
+});
+
+const words = text => String(text || "").toLowerCase().replace(/_/g, " ").match(/[a-z0-9]{2,}/g) || [];
+const STOP = new Set(["the", "and", "for", "with", "that", "this", "from", "what", "how", "can", "you", "are", "all", "any", "one", "use", "tool", "tools", "case", "to", "of", "in", "on", "is", "it", "my", "me", "do", "an", "or", "be"]);
+
+/** The tools that best fit some words: a word in the name counts most, a rare word more than a common one */
+function findTools(tools, query, limit = 8) {
+  const q = [...new Set(words(query).filter(w => !STOP.has(w)))];
+  if (!q.length) return [];
+  const docs = tools.map(t => ({ t, name: new Set(words(t.name)), body: new Set(words(t.description)) }));
+  const stem = w => (w.length > 4 ? w.replace(/(ing|ions?|es|s)$/, "") : w);
+  const has = (set, w) => set.has(w) || [...set].some(x => stem(x) === stem(w));
+  const rare = w => Math.log(1 + docs.length / (1 + docs.filter(d => has(d.name, w) || has(d.body, w)).length));
+  const exact = query.trim().toLowerCase().replace(/\s+/g, "_");
+  return docs.map(d => ({ t: d.t, score: (d.t.name === exact ? 100 : 0) + q.reduce((n, w) => n + (has(d.name, w) ? 3 : has(d.body, w) ? 1 : 0) * rare(w), 0) }))
+    .filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.t.name.localeCompare(b.t.name)).slice(0, Math.max(1, Math.min(20, Number(limit) || 8))).map(x => x.t);
+}
+
+function shortList(tools) {
+  const canEdit = tools.some(t => t.edits);
+  return [
+    ...tools.filter(t => t.core).map(asMcpTool),
+    {
+      name: FIND_TOOL,
+      description: `SuperSuit has ${tools.length} tools; only the main ones are listed. Describe what you want to do (for example "draft a motion to compel", "deadlines", "add a fact to the chronology") and this returns the tools that fit, each with its arguments. Then run one with ${CALL_TOOL}.`,
+      inputSchema: { type: "object", properties: { query: { type: "string", description: "What you want to do, in a few words." }, limit: { type: "integer", description: "How many to return (default 8, at most 20)." } }, required: ["query"] },
+      annotations: { readOnlyHint: true }
+    },
+    {
+      name: CALL_TOOL,
+      description: `Runs a SuperSuit tool by name, with the arguments ${FIND_TOOL} showed for it.${canEdit ? " Some tools change the case; each change is saved in SuperSuit's History." : " SuperSuit lets you read the case only, so tools that change it aren't offered."}`,
+      inputSchema: { type: "object", properties: { name: { type: "string", description: `The tool's name, from ${FIND_TOOL}.` }, arguments: { type: "object", description: "The tool's arguments." } }, required: ["name"] },
+      annotations: { readOnlyHint: !canEdit }
+    }
+  ];
+}
+
 let lastNames = "";
-async function listTools() {
+let lastTools = [];
+async function allTools() {
   const data = await api("GET", "/api/bridge/tools");
-  const tools = Array.isArray(data.tools) ? data.tools : [];
-  lastNames = tools.map(t => t.name).join(",");
-  return [statusTool, ...tools.map(t => ({
-    name: t.name,
-    description: `${t.edits ? "[Changes the case] " : ""}${t.description}`.slice(0, 2000),
-    inputSchema: t.inputSchema && t.inputSchema.type === "object" ? t.inputSchema : { type: "object", properties: {} },
-    annotations: { readOnlyHint: !t.edits }
-  }))];
+  lastTools = Array.isArray(data.tools) ? data.tools : [];
+  lastNames = lastTools.map(t => t.name).join(",");
+  return lastTools;
+}
+
+async function listTools() {
+  const tools = await allTools();
+  return [statusTool, ...(wantShort(tools.length) ? shortList(tools) : tools.map(asMcpTool))];
 }
 
 function asText(value) {
@@ -77,6 +136,19 @@ async function callTool(name, args) {
       ? `Connected to SuperSuit. Open case: ${s.caseTitle || "(untitled)"}. ${s.tools} tools. Claude Code can ${s.allowEdits ? "read and change the case (each change is saved in SuperSuit's History, so the person can undo it)" : "only read the case (the person can allow changes in SuperSuit)"}.`
       : `SuperSuit is running but no tab is connected. ${HOW}`;
     return { content: [{ type: "text", text }] };
+  }
+  if (name === FIND_TOOL && !lastTools.some(t => t.name === FIND_TOOL)) {
+    const tools = lastTools.length ? lastTools : await allTools();
+    const found = findTools(tools, args && args.query, args && args.limit);
+    if (!found.length) return { content: [{ type: "text", text: tools.length ? `No SuperSuit tool fits "${String(args && args.query || "").slice(0, 80)}". Try other words, such as the name of the document or step.` : `SuperSuit isn't connected. ${HOW}` }], isError: true };
+    return { content: [{ type: "text", text: asText(found.map(t => ({ name: t.name, changes_the_case: !!t.edits, description: t.description, arguments: t.inputSchema && t.inputSchema.properties || {}, ...(t.inputSchema && t.inputSchema.required ? { required: t.inputSchema.required } : {}) }))) }] };
+  }
+  if (name === CALL_TOOL && !lastTools.some(t => t.name === CALL_TOOL)) {
+    const inner = args && typeof args.name === "string" ? args.name.trim() : "";
+    if (!inner || inner === CALL_TOOL) return { content: [{ type: "text", text: `Give the tool's name (from ${FIND_TOOL}) in "name" and its arguments in "arguments".` }], isError: true };
+    let innerArgs = args.arguments;
+    if (typeof innerArgs === "string") { try { innerArgs = JSON.parse(innerArgs); } catch { return { content: [{ type: "text", text: "\"arguments\" wasn't valid JSON. Send it as an object." }], isError: true }; } }
+    return callTool(inner, innerArgs && typeof innerArgs === "object" ? innerArgs : {});
   }
   const data = await api("POST", "/api/bridge/call", { name, arguments: args || {} });
   const result = data.error ? { error: data.error } : data.result;
@@ -157,11 +229,12 @@ async function handle(msg) {
   const isRequest = id !== undefined && id !== null;
   try {
     if (method === "initialize") {
+      client = String(params && params.clientInfo && params.clientInfo.name || "");
       return reply(id, {
         protocolVersion: (params && params.protocolVersion) || "2025-06-18",
         capabilities: { tools: { listChanged: true }, resources: { listChanged: true } },
         serverInfo: { name: "opencase", version: VERSION },
-        instructions: INSTRUCTIONS
+        instructions: wantShort(SHORT_OVER + 1) ? `${INSTRUCTIONS} Only the main tools are listed: use ${FIND_TOOL} to find the others (drafting, discovery, deadlines, trial) and ${CALL_TOOL} to run one.` : INSTRUCTIONS
       });
     }
     if (method === "ping") return reply(id, {});
@@ -213,4 +286,4 @@ if (require.main === module) {
   process.stdin.on("end", () => process.exit(0));
 }
 
-module.exports = { handle, listTools, callTool, settings, asText, parseDocUri, docUri, listResources, readResource };
+module.exports = { handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };

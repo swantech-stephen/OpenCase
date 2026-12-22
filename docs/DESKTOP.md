@@ -17,7 +17,7 @@ You can change this later under **File → AI model…**. **File → Open data f
 
 ## Download
 
-Get the installer for your system from the [latest release](https://github.com/swantech-stephen/OpenCase/releases/latest):
+Get the installer for your system from the [latest release](https://github.com/swantech-stephen/SuperSuit/releases/latest):
 `.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux.
 
 ## Updates

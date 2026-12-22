@@ -192,3 +192,53 @@ test("Public channel looks (#1313): the look, colour and logo chosen on the boar
   await expect.poll(() => win.evaluate(() => document.body.style.getPropertyValue("--ch-accent"))).toBe("#b5121b");
   await win.close();
 });
+
+test("Scan card (#1323): a web address set on the board plays as a QR code on the stand", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    ChannelBoard.state(caseData).name = "Three Pigs Farm";
+    ChannelBoard.addPrice(caseData, { item: "Eggs", price: "5", unit: "dozen" });
+    saveCaseState();
+    openChannelBoard();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  await dlg.locator("[data-cb-linkurl]").fill("mailto:someone@example.com");
+  await dlg.locator("[data-cb-linksave]").click();
+  await expect(dlg.locator(".notice-error")).toHaveText("The link has to be a web address (https://…).");
+  await dlg.locator("[data-cb-linklabel]").fill("Scan to pay");
+  await dlg.locator("[data-cb-linkurl]").fill("example.com/pay/three-pigs");
+  await dlg.locator("[data-cb-linksave]").click();
+  await expect(dlg.locator("[data-cb-linkoff]")).toBeVisible();
+  await expect(dlg.locator("[data-cb-linkurl]")).toHaveValue("https://example.com/pay/three-pigs");
+  await expect(dlg.locator(".cb-history tbody tr").first()).toContainText("Scan to pay");
+
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.locator('[data-cb-genre="stand"]').getByRole("button", { name: "Open the Farm stand channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  await win.evaluate(() => document.body.classList.remove("is-night"));
+  for (let i = 0; i < 12 && !(await win.locator('.ch-card[data-seg="scan"]').count()); i++) await win.keyboard.press("ArrowRight");
+  const card = win.locator('.ch-card[data-seg="scan"]');
+  await expect(card.locator("h2")).toHaveText("Scan to pay");
+  await expect(card).toContainText("example.com");
+  // a real code: square, with the three corner finders, drawn dark on white
+  const qr = await card.locator(".ch-qr svg").evaluate(svg => ({ label: svg.getAttribute("aria-label"), box: svg.getAttribute("viewBox"), cells: (svg.querySelector("path").getAttribute("d").match(/M/g) || []).length, w: Math.round(svg.getBoundingClientRect().width), h: Math.round(svg.getBoundingClientRect().height) }));
+  expect(qr.label).toBe("QR code: example.com");
+  expect(qr.cells).toBeGreaterThan(150);
+  expect(qr.w).toBe(qr.h);
+  expect(qr.w).toBeGreaterThan(180);
+  const bits = await page.evaluate(() => ChannelBoard.read(caseData).link.qr);
+  const [n, grid] = [Number(bits.split(":")[0]), bits.split(":")[1]];
+  const finder = (r, c) => [0, 1, 2, 3, 4, 5, 6].every(i => grid[r * n + c + i] === "1" && grid[(r + 6) * n + c + i] === "1" && grid[(r + i) * n + c] === "1");
+  expect(finder(0, 0) && finder(0, n - 7) && finder(n - 7, 0)).toBe(true);
+  if (process.env.QR_SHOT) await win.waitForTimeout(1500);
+  if (process.env.QR_SHOT) await win.screenshot({ path: process.env.QR_SHOT });
+
+  // the agent tool takes it off
+  const off = await page.evaluate(async () => {
+    const t = AgentTools.get ? AgentTools.get("channel_board") : AgentTools.list().find(x => x.name === "channel_board");
+    const r = await t.run({ set_link: { url: "" } }, { claimEdit: () => "", fail: error => ({ error }), inPool: false });
+    return { step: r.step, link: ChannelBoard.read(caseData).link || null };
+  });
+  expect(off).toEqual({ step: "Took the Scan card off the channel board", link: null });
+});

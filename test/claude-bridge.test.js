@@ -149,3 +149,109 @@ test("document resource addresses round-trip", () => {
   assert.strictEqual(MCP.parseDocUri("file:///etc/passwd"), null);
   assert.strictEqual(MCP.parseDocUri("opencase://document/%E0%A4%A"), null);
 });
+
+const Plugin = require("../claude-code-plugin/opencase-mcp.js");
+const { create: makeTools } = require("../modules/agent-tool-registry");
+
+test("a short tool list for hosts that load every tool (#1326): core tools, find_tools and call_tool", () => {
+  const tools = [
+    { name: "get_case_overview", description: "The parties, court and counts.", inputSchema: { type: "object", properties: {} }, core: true },
+    { name: "draft_motion_to_compel", description: "Drafts a motion to compel discovery responses.", inputSchema: { type: "object", properties: { requests: { type: "array", items: { type: "string" } } } }, edits: true },
+    { name: "list_deadlines", description: "Every deadline with the rule it comes from.", inputSchema: { type: "object", properties: {} } },
+    { name: "add_timeline_event", description: "Adds a fact to the chronology.", inputSchema: { type: "object", properties: { date: { type: "string" }, event: { type: "string" } }, required: ["event"] }, edits: true },
+    { name: "mediation_prep", description: "A checklist before mediation.", inputSchema: { type: "object", properties: {} }, edits: true }
+  ];
+  const short = Plugin.shortList(tools);
+  assert.deepStrictEqual(short.map(t => t.name), ["get_case_overview", "find_tools", "call_tool"]);
+  assert.match(short[1].description, /has 5 tools/);
+  assert.match(short[2].description, /change the case/);
+  assert.match(Plugin.shortList(tools.filter(t => !t.edits))[2].description, /read the case only/);
+
+  assert.strictEqual(Plugin.findTools(tools, "motion to compel")[0].name, "draft_motion_to_compel");
+  assert.strictEqual(Plugin.findTools(tools, "what deadlines are coming")[0].name, "list_deadlines");
+  assert.strictEqual(Plugin.findTools(tools, "add a fact to the chronology")[0].name, "add_timeline_event");
+  assert.strictEqual(Plugin.findTools(tools, "mediation_prep")[0].name, "mediation_prep");
+  assert.deepStrictEqual(Plugin.findTools(tools, "the and of"), []);
+  assert.deepStrictEqual(Plugin.findTools(tools, "zebra"), []);
+  assert.strictEqual(Plugin.findTools(tools, "deadline motion fact mediation", 2).length, 2);
+});
+
+test("which hosts get the short list (#1326)", async () => {
+  const env = process.env.OPENCASE_TOOLS;
+  try {
+    delete process.env.OPENCASE_TOOLS;
+    await Plugin.handle({ id: 1, method: "initialize", params: { clientInfo: { name: "claude-code" } } });
+    assert.strictEqual(Plugin.wantShort(500), false);
+    const other = await Plugin.handle({ id: 2, method: "initialize", params: { clientInfo: { name: "some-desktop-app" } } });
+    assert.strictEqual(Plugin.wantShort(500), true);
+    assert.strictEqual(Plugin.wantShort(40), false);
+    assert.match(other.result.instructions, /find_tools/);
+    process.env.OPENCASE_TOOLS = "all";
+    assert.strictEqual(Plugin.wantShort(500), false);
+    process.env.OPENCASE_TOOLS = "short";
+    assert.strictEqual(Plugin.wantShort(3), true);
+  } finally {
+    if (env === undefined) delete process.env.OPENCASE_TOOLS; else process.env.OPENCASE_TOOLS = env;
+  }
+});
+
+test("the tab's core mark survives the server's cleaning", () => {
+  const out = ClaudeBridge.cleanTools([{ name: "read_pages", description: "x", core: true }, { name: "other_tool", description: "y", core: 0 }]);
+  assert.strictEqual(out[0].core, true);
+  assert.strictEqual("core" in out[1], false);
+});
+
+test("an error that says \"undefined\" says an argument was left out instead (#1326)", async () => {
+  const T = makeTools();
+  T.register({ name: "mark_notice", description: "Marks a notice done.", parameters: { type: "object", properties: { id: { type: "string" }, done: { type: "boolean" } } }, edits: true, run: async args => ({ result: { error: `No notice ${args.id}.` }, step: `No notice ${args.id}.` }) });
+  T.register({ name: "plain_error", description: "x", parameters: { type: "object", properties: {} }, run: async () => ({ error: "Write the note first." }) });
+  T.register({ name: "quoted", description: "x", parameters: { type: "object", properties: { card: { type: "string" } } }, run: async args => ({ error: `No card "${args.card}" on the board.` }) });
+  const a = await T.call("mark_notice", {}, { run: { mode: "agent" } });
+  assert.strictEqual(a.result.error, "No notice (not given). An argument was left out. This tool takes: id, done.");
+  assert.strictEqual(a.step.text, "No notice (not given).");
+  assert.strictEqual((await T.call("plain_error", {})).result.error, "Write the note first.");
+  assert.strictEqual((await T.call("quoted", {})).result.error, 'No card "(not given)" on the board. An argument was left out. This tool takes: card.');
+  assert.strictEqual(T.missingArg("Rent was undefinedly late."), "Rent was undefinedly late.");
+});
+
+test("a poll whose tab went away doesn't swallow the next call (#1326)", async () => {
+  const B = ClaudeBridge.create();
+  B.hello(7, { tools: [{ name: "get_timeline", description: "x" }] });
+  // The old tab's poll, then the tab reloads: the server drops the poll
+  const old = B.next(7, { wait: 5000 });
+  assert.strictEqual(B.drop(7, old), true);
+  assert.strictEqual(await old, null);
+  assert.strictEqual(B.drop(7, old), false);
+  // The call waits for the new tab's poll instead of going to the dead one
+  const answer = B.call(7, "get_timeline", {}, { wait: 5000 });
+  assert.strictEqual(B.status(7).waiting, 1);
+  const got = await B.next(7, { wait: 5000 });
+  assert.strictEqual(got.name, "get_timeline");
+  // Handed over just as the connection closed: it goes back to the front, and the next poll gets it
+  assert.strictEqual(B.giveBack(7, got.id), true);
+  assert.strictEqual(B.status(7).waiting, 1);
+  const again = await B.next(7, { wait: 5000 });
+  assert.strictEqual(again.id, got.id);
+  B.result(7, again.id, { total: 3 });
+  assert.deepStrictEqual(await answer, { total: 3 });
+  assert.strictEqual(B.giveBack(7, got.id), false);
+  // Given back while another poll is already waiting: that poll gets it at once
+  const second = B.call(7, "get_timeline", {}, { wait: 5000 });
+  const first = await B.next(7, { wait: 5000 });
+  const live = B.next(7, { wait: 5000 });
+  B.giveBack(7, first.id);
+  assert.strictEqual((await live).id, first.id);
+  B.result(7, first.id, { ok: 1 });
+  assert.deepStrictEqual(await second, { ok: 1 });
+});
+
+test("an argument the tool doesn't have is named in the result (#1326)", async () => {
+  const T = makeTools();
+  T.register({ name: "find_words", description: "x", parameters: { type: "object", properties: { query: { type: "string" } } }, run: async args => (args.query ? { hits: 2 } : { error: "Give the words to look for." }) });
+  T.register({ name: "no_args", description: "x", parameters: { type: "object", properties: {} }, run: async () => ({ ok: true }) });
+  assert.strictEqual((await T.call("find_words", { words: "goose" })).result.error, "Give the words to look for. This tool takes: query. (Not one of them: words.)");
+  assert.deepStrictEqual((await T.call("find_words", { query: "goose", page: 2, exhibit: "1" })).result, { hits: 2, ignoredArguments: "page, exhibit aren't arguments of this tool, so they were left out. This tool takes: query." });
+  assert.deepStrictEqual((await T.call("find_words", { query: "goose" })).result, { hits: 2 });
+  assert.deepStrictEqual((await T.call("no_args", { x: 1 })).result, { ok: true });
+  assert.deepStrictEqual(T.noteArgs([1, 2], { x: 1 }, { properties: {} }), [1, 2]);
+});
