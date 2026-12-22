@@ -47,3 +47,11 @@
   .editor-header { flex-wrap: wrap; height: auto; gap: 6px; }
   .editor-header-actions { flex-wrap: wrap; flex-shrink: 1; }
 }
+
+/* Windows on a phone: a long button wraps, a field never runs past the window, and a wide table scrolls sideways
+   inside it instead of pushing the window off the screen */
+@media (max-width: 640px) {
+  dialog[open] .btn { white-space: normal; max-width: 100%; }
+  dialog[open] select, dialog[open] input, dialog[open] textarea { max-width: 100%; }
+  dialog[open] table { display: block; max-width: 100%; overflow-x: auto; }
+}

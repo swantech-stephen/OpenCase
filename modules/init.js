@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => { window.caseStateReady = Pr
 // Today in the case (#1271): note what the case holds the first time it's opened each day
 document.addEventListener("DOMContentLoaded", () => { window.caseStateReady.then(() => { if (typeof caseChannelMarkDay === "function") caseChannelMarkDay(); }); });
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
+document.addEventListener("DOMContentLoaded", () => watchUnlabeledFields());
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
 document.addEventListener("DOMContentLoaded", () => { const sel = document.getElementById("chatPlanFirst"); if (sel && typeof planFirstSetting === "function") sel.value = planFirstSetting(); });
 // Enabled plugins load after the app's own modules (issue #314), and after the saved case: a plugin that writes

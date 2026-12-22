@@ -18,8 +18,8 @@ window.renderChildSupport = function renderChildSupport(wrap) {
   const C = ChildSupport, e = esc, t = C.read(caseData), x = C.changes(caseData);
   const amt = c => (c ? (c / 100).toFixed(2) : "");
   const pct = v => (v == null ? "" : `${v > 0 ? "+" : ""}${v}%`);
-  const row = (k, label) => `<tr><th scope="row">${label}</th><td><input class="field-input" data-cs-side="then:${k}" value="${k === "days" ? (t.then[k] || "") : amt(t.then[k])}" inputmode="decimal"></td>
-    <td><input class="field-input" data-cs-side="now:${k}" value="${k === "days" ? (t.now[k] || "") : amt(t.now[k])}" inputmode="decimal"></td><td class="cs-diff">${k === "me" || k === "other" ? e(pct(x[k])) : k === "days" ? (x.days ? `${x.days > 0 ? "+" : ""}${x.days}` : "") : x[k] ? e(C.money(x[k])) : ""}</td></tr>`;
+  const row = (k, label) => `<tr><th scope="row">${label}</th><td><input class="field-input" aria-label="${label}, at the time of the order" data-cs-side="then:${k}" value="${k === "days" ? (t.then[k] || "") : amt(t.then[k])}" inputmode="decimal"></td>
+    <td><input class="field-input" aria-label="${label}, now" data-cs-side="now:${k}" value="${k === "days" ? (t.now[k] || "") : amt(t.now[k])}" inputmode="decimal"></td><td class="cs-diff">${k === "me" || k === "other" ? e(pct(x[k])) : k === "days" ? (x.days ? `${x.days > 0 ? "+" : ""}${x.days}` : "") : x[k] ? e(C.money(x[k])) : ""}</td></tr>`;
   wrap.innerHTML = `
     <p class="field-hint">Incomes are monthly, before taxes. The state's calculator or the child support agency figures the new amount; enter its result to compare.</p>
     <div class="cs-grid">

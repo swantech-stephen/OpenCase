@@ -43,7 +43,7 @@ window.openStipulations = function openStipulations() {
       <div class="stip-add">
         <textarea class="field-input" rows="2" data-new-text placeholder="The fact both sides agree on, worded exactly as agreed"></textarea>
         <div class="stip-add-row">
-          <select class="field-input" data-new-source>${Object.entries(Stipulations.SOURCES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
+          <select class="field-input" data-new-source aria-label="Where it was agreed">${Object.entries(Stipulations.SOURCES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
           <input class="field-input" data-new-label placeholder="Where (email of May 2, RFA 4…)">
           <button type="button" class="btn btn-sm btn-primary" data-add>Add</button>
         </div>

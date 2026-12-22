@@ -836,6 +836,7 @@ import "./location-history.js";
 import "./import-location-history.js";
 import "./dictation.js";
 import "./dictate-ui.js";
+import "./field-names.js";
 import "./read-aloud.js";
 import "./open-read-aloud.js";
 import "./case-access.js";
