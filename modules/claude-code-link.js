@@ -21,11 +21,20 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
       const f = t.function || t;
       if (!f || !f.name || seen.has(f.name) || CLAUDE_SKIP.has(f.name)) continue;
       seen.add(f.name);
-      out.push({ name: f.name, description: f.description || "", inputSchema: f.parameters || { type: "object", properties: {} }, edits });
+      out.push({ name: f.name, description: f.description || "", inputSchema: f.parameters || { type: "object", properties: {} }, edits, core: ToolRouter.CORE.includes(f.name) });
     }
   }
   return out;
 };
+
+/** Nothing a person entered: "", 0, false, and lists or objects of only those */
+function claudeEmpty(v) {
+  if (v == null || v === "" || v === 0 || v === false) return true;
+  if (Array.isArray(v)) return v.every(claudeEmpty);
+  if (typeof v === "object") return Object.values(v).every(claudeEmpty);
+  return false;
+}
+let claudeRunning = 0;
 
 const claudeIsEdit = name => ChatAgent.isActionTool(name) || !!(AgentTools.get(name) && AgentTools.get(name).edits);
 
@@ -37,6 +46,10 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
   const run = ChatAgent.createRun("agent", { ...agentLimits(), edits: 0 });
   let result, step;
   if (edits) holdCaseHistory(`Claude Code: ${name.replace(/_/g, " ")}`);
+  // Many tools make an empty holder in the case the first time they look (caseData.venue = { … }). On its own that
+  // isn't a change: without this, a tool that only looked, or failed, left a History entry with nothing in it.
+  const had = new Set(Object.keys(caseData));
+  claudeRunning++;
   try {
     if (AgentTools.has(name)) {
       const out = await AgentTools.call(name, args || {}, { run, caseData, subagent: null, inPool: false,
@@ -48,9 +61,20 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
     } else {
       result = await executeChatTool(name, args || {});
     }
+    // The built-in tools: a left-out argument reads as "undefined" in their errors too
+    if (!AgentTools.has(name) && result && typeof result === "object" && !Array.isArray(result)) {
+      const schema = claudeCodeTools(true).find(t => t.name === name);
+      if (typeof result.error === "string") result = { ...result, error: AgentTools.missingArg(result.error, schema && { parameters: schema.inputSchema }) };
+      result = AgentTools.noteArgs({ ...result }, args, schema && schema.inputSchema);
+    }
   } catch (err) {
     result = { error: err && err.message ? err.message : String(err) };
   } finally {
+    claudeRunning--;
+    const failed = !!(result && typeof result === "object" && result.error);
+    // A tool that failed leaves nothing new behind. Only when nothing else is mid-call: another call may be about
+    // to fill a holder it just made
+    if (!claudeRunning) for (const k of Object.keys(caseData)) if (!had.has(k) && ((failed && edits) || claudeEmpty(caseData[k]))) delete caseData[k];
     if (edits) {
       const changed = await releaseCaseHistory();
       if (changed) {
@@ -69,7 +93,7 @@ function claudeSaveSettings() {
 
 async function claudeHello() {
   const r = await fetch("/api/bridge/hello", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tools: claudeCodeTools(), caseTitle: (document.getElementById("matterTitle") || {}).textContent || "", allowEdits: claudeCodeLink.allowEdits }) });
+    body: JSON.stringify({ tools: claudeCodeTools(), caseTitle: ((document.getElementById("matterTitle") || {}).firstChild || {}).textContent || "", allowEdits: claudeCodeLink.allowEdits }) });
   if (!r.ok) throw new Error(r.status === 401 ? "Sign in to SuperSuit to use the Claude Code link." : `SuperSuit server error ${r.status}`);
 }
 
