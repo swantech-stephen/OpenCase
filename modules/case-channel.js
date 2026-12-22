@@ -34,7 +34,8 @@
     { id: "records", label: "Records" },
     { id: "money", label: "Money this month" },
     { id: "streak", label: "Keeping records" },
-    { id: "loose", label: "Loose ends" }
+    { id: "loose", label: "Loose ends" },
+    { id: "marked", label: "Marked (cards you marked)" }
   ];
   const CARD_SECONDS = 9;
   /** A short, stable fingerprint of a text (not for security): two of the same text match */
@@ -562,6 +563,15 @@
         big: [{ label: "Days in a row", value: String(k.current) }, { label: "Longest run", value: String(k.longest) }, { label: "This week", value: String(k.week) }],
         source: "Journal, Testify and the farm log" }] };
     },
+    // Marked (#1300): the cards marked with M come back, newest first, until they're dealt with (Done, D)
+    marked(caseData) {
+      const localStamp = at => { const d = new Date(at); return Number.isNaN(d.getTime()) ? "" : `${isoDay(d)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+      const list = (Array.isArray(caseData.channelMarks) ? caseData.channelMarks : []).filter(m => m && m.heading).slice(0, 10);
+      if (!list.length) return null;
+      return { title: "Marked", cards: list.map(m => ({ heading: clip(m.heading, 200), marked: true, unmark: str(m.id),
+        lines: [clip(m.line, 300), `Marked ${localStamp(m.at)}${m.from === "tv" ? " on the TV" : ""}, from ${clip(m.segTitle || m.seg, 80)}`].filter(Boolean),
+        source: clip(m.source, 200) || "Marked", open: m.open && typeof m.open.to === "string" ? m.open : null })) };
+    },
     records(caseData, o) {
       const cards = [];
       const R = need("Renewals", "renewals");
@@ -583,7 +593,7 @@
   // Only the channel's own words are translated (titles, headings, labels, the crawl, the screen's buttons); the
   // person's records (notes, facts, journal, titles of dates) are never changed.
   const ES = {
-    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "Week in review": "Resumen de la semana", "The week in review": "La semana en resumen",
+    "Countdown": "Cuenta regresiva", "Money this month": "El dinero este mes", "Marked": "Marcadas", "Marked (cards you marked)": "Marcadas (las tarjetas que marcó)", "Week in review": "Resumen de la semana", "The week in review": "La semana en resumen",
     "Dates this past week": "Fechas de esta semana que pasó", "Coming next week": "Lo que viene la próxima semana", "Week in review (on one day a week)": "Resumen de la semana (un día por semana)", "Keeping records": "Llevar los registros", "Days in a row with a record": "Días seguidos con un registro",
     "Days in a row": "Días seguidos", "Longest run": "La racha más larga", "Journal, Testify and the farm log": "Diario, Testify y el registro de la granja", "This month so far": "Este mes hasta ahora", "The biggest this month": "Lo más grande este mes",
     "Last month in all": "Todo el mes pasado", "Paid out": "Pagado", "Money in": "Dinero recibido", "Billed": "Facturado", "From the phone": "Desde el teléfono", "Overnight": "Durante la noche", "Night shift": "Turno de noche",
@@ -614,6 +624,7 @@
     "Play": "Reproducir", "Pause": "Pausa", "Voice on": "Voz activada", "Voice off": "Voz desactivada", "Sound on": "Sonido activado",
     "Sound off": "Sonido desactivado", "Dim at night": "Atenuar de noche", "Bright all night": "Brillante toda la noche",
     "Full screen (F)": "Pantalla completa (F)", "Add to the case (A)": "Añadir al caso (A)", "Adding…": "Añadiendo…", "Added.": "Añadido.",
+    "Done (D)": "Hecho (D)", "Done ✓": "Hecho ✓", "Done. The mark is cleared.": "Hecho. Se quitó la marca.", "Couldn't clear the mark.": "No se pudo quitar la marca.",
     "Mark (M)": "Marcar (M)", "Marked ✓": "Marcada ✓", "Marked. It's in the Marked list of the Case channel window.": "Marcada. Está en la lista Marcadas de la ventana del canal.",
     "Couldn't mark it.": "No se pudo marcar.",
     "In the case": "En el caso", "Nothing to play yet": "Todavía no hay nada que mostrar",
@@ -659,6 +670,7 @@
     [/^(Paid out|Money in) this week: (.+)$/, m => `${ES[m[1]]} esta semana: ${m[2]}`],
     [/^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, m => `Del ${m[1]} al ${m[2]}`],
     [/^(\d+) records? in the last 7 days, (\d+) the 7 days before$/, m => `${m[1]} registro${m[1] === "1" ? "" : "s"} en los últimos 7 días, ${m[2]} en los 7 días anteriores`],
+    [/^Marked (\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?)( on the TV)?, from (.+)$/, m => `Marcada ${m[1]}${m[2] ? " en la TV" : ""}, de ${word(m[3], "es")}`],
     [/^Last record: (.+)$/, m => `Último registro: ${m[1]}`],
     [/^(\d+) lines? recorded, (\d{4}-\d{2})$/, m => `${m[1]} línea${m[1] === "1" ? "" : "s"} registrada${m[1] === "1" ? "" : "s"}, ${m[2]}`],
     [/^(Paid out|Money in|Billed) is (\$[\d,.]+) more than all of last month$/, m => `${ES[m[1]]}: ${m[2]} más que todo el mes pasado`],
@@ -866,7 +878,7 @@
   }
   /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
   const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
-    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" }, streak: { to: "journal" }, review: { to: "overview" } };
+    numbers: { to: "overview" }, proof: { to: "board" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" }, money: { to: "payments" }, streak: { to: "journal" }, review: { to: "overview" }, marked: null };
   function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
     const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];
@@ -904,7 +916,7 @@
       const what = { countdown: n > 1 ? "la próxima fecha en el tribunal y la próxima fecha en el calendario" : `los días que faltan para ${clip((seg.cards[0].lines || [])[0] || "la próxima fecha", 80)}`,
         week: "lo que se añadió en los últimos siete días", phone: `${n} cosa${s(n)} que enviaron las aplicaciones del teléfono hoy, esperándole`, overnight: "lo que encontró el turno de noche mientras no estaba", coming: `${n} fecha${s(n)} en las próximas dos semanas`, story: enTitle === "On this day" ? "lo que pasó en esta fecha" : "los hechos, en orden",
         spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} foto${s(n)} del caso`, numbers: "el caso en números", claims: `${n} demanda${s(n)}`,
-        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes", streak: "cuántos días seguidos lleva registros", review: "la semana que pasó y la que viene",
+        open: "lo que sigue pendiente", records: "papeles y pagos que vigilar", money: "el dinero registrado este mes", streak: "cuántos días seguidos lleva registros", review: "la semana que pasó y la que viene", marked: "las tarjetas que marcó para volver a ellas",
         notes: n === 1 ? "la nota más reciente" : `las ${n} notas más recientes`, journal: "lo último del diario", farm: "lo último del campo",
         loose: "registros que aún no están conectados",
         today: "lo que se añadió y cambió hoy", proof: `${n} demanda${s(n)}, elemento por elemento`, quiz: `${n} pregunta${s(n)} sacadas de sus propios registros`,
@@ -914,7 +926,7 @@
     const what = { countdown: n > 1 ? "the next court date, and the next date on the calendar" : `the days until ${clip((seg.cards[0].lines || [])[0] || "the next date", 80)}`,
       week: "what was added in the last seven days", phone: `${n} thing${n === 1 ? "" : "s"} the phone apps sent today, waiting for you`, overnight: "what Night shift found while you were away", coming: `${n} date${n === 1 ? "" : "s"} in the next two weeks`, story: seg.title === "On this day" ? "what happened on this date" : "the facts, in order",
       spotlight: `${seg.cards[0].heading.split(",")[0]}`, photos: `${n} photo${n === 1 ? "" : "s"} from the case`, numbers: "the case in numbers", claims: `${n} claim${n === 1 ? "" : "s"}`,
-      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month", streak: "how many days in a row the records have been kept", review: "the week that was, and the week ahead",
+      open: "what's still open", records: "papers and payments to keep an eye on", money: "the money recorded this month", streak: "how many days in a row the records have been kept", review: "the week that was, and the week ahead", marked: "the cards you marked to come back to",
       notes: `the latest ${n === 1 ? "note" : `${n} notes`}`, journal: `the latest from the journal`, farm: "the latest from the fields",
       loose: "records that aren't tied in yet",
       today: "what was added and changed today", proof: `${n} claim${n === 1 ? "" : "s"}, element by element`, quiz: `${n} question${n === 1 ? "" : "s"} from your own records`,

@@ -646,3 +646,24 @@ test("Week in review (#1295): plays only on the chosen day, from the last 7 days
   assert.strictEqual(C.program(cd, { now: new Date(2026, 11, 21, 10), reviewDay: 1 }).segments[0].id, "review");
   assert.strictEqual(C.program(cd, { now: sunday, lang: "es" }).segments[0].cards[0].lines[1], "Pagado esta semana: $50.00");
 });
+
+test("Marked (#1300): marked cards come back newest first, 10 at most, each with when and where it was marked", () => {
+  const now = new Date(2026, 11, 21, 10);
+  const marks = Array.from({ length: 12 }, (_, i) => ({ id: `m${i}`, at: `2026-12-${String(20 - i).padStart(2, "0")}T09:30:00`, from: i === 0 ? "tv" : "window", seg: "story", segTitle: "The story so far",
+    heading: `Fact ${i + 1}`, line: i === 0 ? "Bob Ray left the gate open" : "x", source: "Exhibit 2", open: { to: "fact", index: i } }));
+  const cd = { caseInfo: { plaintiff: "Ann Lee", defendant: "Bob Ray" }, channelMarks: marks };
+  const seg = C.program(cd, { now, include: ["marked"] }).segments[0];
+  assert.strictEqual(seg.id, "marked");
+  assert.strictEqual(seg.cards.length, 10);
+  const c = seg.cards[0];
+  assert.strictEqual(c.heading, "Fact 1");
+  assert.strictEqual(c.unmark, "m0");
+  assert.strictEqual(c.marked, true);
+  assert.deepStrictEqual(c.lines, ["Bob Ray left the gate open", "Marked 2026-12-20 09:30 on the TV, from The story so far"]);
+  assert.deepStrictEqual(c.open, { to: "fact", index: 0 });
+  // private room hides names
+  assert.ok(!/Bob Ray/.test(C.program(cd, { now, include: ["marked"], privacy: true }).segments[0].cards[0].lines[0]));
+  // Spanish
+  assert.strictEqual(C.program(cd, { now, include: ["marked"], lang: "es" }).segments[0].cards[0].lines[1], "Marcada 2026-12-20 09:30 en la TV, de La historia hasta ahora");
+  assert.strictEqual(C.program({ channelMarks: [] }, { now, include: ["marked"] }).segments.length, 0);
+});

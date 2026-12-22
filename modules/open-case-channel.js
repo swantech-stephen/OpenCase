@@ -181,6 +181,11 @@ window.openCaseChannel = async function openCaseChannel() {
         caseChannelBus.postMessage({ type: "opened", ...out });
         return;
       }
+      if (t === "unmark") {
+        const out = caseChannelUnmark(e.data.id);
+        caseChannelBus.postMessage({ type: "unmarked", id: e.data.id, ...out });
+        return;
+      }
       if (t === "mark") {
         const out = caseChannelMark(e.data.mark);
         caseChannelBus.postMessage({ type: "marked", ...out });
@@ -237,7 +242,7 @@ window.openCaseChannel = async function openCaseChannel() {
     <label class="cc-opt"><input type="checkbox" data-opt="corner"${p.corner !== false ? " checked" : ""}> Keep a countdown in the corner when a date is ${CaseChannel.CORNER_DAYS} days away or less</label>
     <label class="cc-opt"><input type="checkbox" data-opt="schedule"${p.schedule ? " checked" : ""}> Change with the time of day: ${CaseChannel.BLOCKS.map(b => `${esc(b.title.toLowerCase())} ${b.from % 12 || 12} ${b.from < 12 ? "am" : "pm"} to ${b.to % 12 || 12} ${b.to < 12 ? "am" : "pm"}${b.include ? "" : " (your choices above)"}`).join(", ")}</label>
     <label class="cc-opt">Seconds per card <input type="number" min="5" max="30" data-opt="cardSeconds" value="${Number(p.cardSeconds) || CaseChannel.CARD_SECONDS}"></label>
-    <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, M marks it to come back to, O opens it in the case, Q asks about it, V turns the voice on or off, F is full screen.</p>
+    <p class="cc-hint">In the channel window: space pauses, arrows skip, A adds the card on screen to the case, M marks it to come back to (marked cards play again in Marked; D clears one), O opens it in the case, Q asks about it, V turns the voice on or off, F is full screen.</p>
     <div class="cc-preview" aria-label="What's playing"></div>
     <section class="cc-marks" aria-label="Marked cards"><h3>Marked</h3><div class="cc-marks-body"></div></section>
     <section class="cc-tv" aria-label="Play on a TV"><h3>On a TV</h3><div class="cc-tv-body"></div></section>
@@ -297,6 +302,16 @@ window.caseChannelMark = function caseChannelMark(mark) {
   saveCaseState();
   if (typeof window.caseChannelMarksChanged === "function") window.caseChannelMarksChanged();
   return { message: "Marked. It's in the Marked list of the Case channel window." };
+};
+
+/** Done (#1300): clears a mark once it's been dealt with; { message } or { error } */
+window.caseChannelUnmark = function caseChannelUnmark(id) {
+  const list = Array.isArray(caseData.channelMarks) ? caseData.channelMarks : [];
+  if (!list.some(m => m && m.id === id)) return { error: "That mark is gone already." };
+  caseData.channelMarks = list.filter(m => m && m.id !== id);
+  saveCaseState();
+  if (typeof window.caseChannelMarksChanged === "function") window.caseChannelMarksChanged();
+  return { message: "Done. The mark is cleared." };
 };
 
 /** Marks made on the TV link wait on the server until the workspace takes them in; returns how many came in */

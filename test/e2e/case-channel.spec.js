@@ -93,7 +93,7 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   // choices saved before Countdown existed still get it
-  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "review", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "streak", "loose"]);
+  expect(await page.evaluate(() => caseChannelPrefs().include)).toEqual(["coming", "story", "review", "today", "countdown", "week", "overnight", "phone", "proof", "yearsago", "money", "streak", "loose", "marked"]);
   await page.evaluate(() => { openCaseChannel(); });
   const dlg = page.locator("dialog[open]").last();
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
@@ -666,5 +666,30 @@ test("Case channel: Week in review opens the channel on the day chosen for it (#
   await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card h2")).toHaveText("The week in review");
   if (process.env.REVIEW_SHOT) await win.waitForTimeout(1500), await win.screenshot({ path: process.env.REVIEW_SHOT });
+  await win.close();
+});
+
+test("Case channel: a marked card comes back in Marked, and D clears the mark (#1300)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["marked"], known: CaseChannel.SEGMENTS.map(s => s.id), privacy: false, leads: false, cardSeconds: 30 }));
+    caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData();
+    caseData.channelMarks = [{ id: "mk1", at: new Date().toISOString(), from: "window", seg: "story", segTitle: "The story so far", heading: "The wolf blew the straw house down", line: "Straw everywhere", source: "Exhibit 1", open: { to: "fact", index: 0 } }];
+    saveCaseState(); renderAll();
+    openCaseChannel();
+  });
+  const dlg = page.locator("dialog[open]").last();
+  const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
+  await win.waitForFunction(() => typeof channelState === "function");
+  await win.setViewportSize({ width: 1280, height: 720 });
+  for (let i = 0; i < 6 && !(await win.locator(".ch-card h2").count()); i++) await win.keyboard.press("ArrowRight");
+  await expect(win.locator(".ch-card h2")).toHaveText("The wolf blew the straw house down");
+  await expect(win.locator(".ch-card")).toContainText("from The story so far");
+  await expect(win.locator(".ch-marked")).toHaveText("Marked ✓");
+  if (process.env.MARKED_SHOT) await win.waitForTimeout(700), await win.screenshot({ path: process.env.MARKED_SHOT });
+  await win.keyboard.press("d");
+  await expect(win.locator(".ch-acts")).toContainText("Done ✓");
+  expect(await page.evaluate(() => caseData.channelMarks.length)).toBe(0);
+  await expect(dlg.locator(".cc-marks")).toContainText("Nothing marked yet");
   await win.close();
 });
