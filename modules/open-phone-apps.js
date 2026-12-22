@@ -79,7 +79,7 @@ window.openPhoneApps = async function openPhoneApps() {
     return { fields: f.fields.map(x => ({ id: x.id, name: x.name, acres: x.acres })), animals: FarmLogs.animals(caseData).map(a => ({ id: a.id, tag: a.tag, species: a.species })), products: [...seen.values()].slice(0, 60) };
   };
   const inventoryRooms = () => ({ rooms: HomeInventory.rooms(caseData), address: HomeInventory.read(caseData).address });
-  const configFor = id => (id === "inventory" ? inventoryRooms() : id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : id === "repairs" ? repairProblems() : id === "farmlog" ? farmConfig() : id === "sweep" ? phoneSweepConfig() : id === "care" ? { providers: CareVisits.providers(caseData) } : id === "answers" ? questionsForPhone() : undefined);
+  const configFor = id => (id === "inventory" ? inventoryRooms() : id === "quicklog" ? { buttons: quickLogButtons() } : id === "recorder" ? { state: lawId() } : id === "mileage" ? { vehicles: mileageVehicles() } : id === "exchange" ? parentingNames() : id === "card" ? CaseCard.build(caseData) : id === "repairs" ? repairProblems() : id === "farmlog" ? farmConfig() : id === "sweep" ? phoneSweepConfig() : id === "care" ? { providers: CareVisits.providers(caseData) } : id === "answers" ? questionsForPhone() : id === "stand" ? standConfig() : undefined);
   const configsFor = ids => Object.fromEntries(ids.map(id => [id, configFor(id)]).filter(([, c]) => c));
 
   const load = async () => {

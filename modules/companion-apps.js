@@ -109,6 +109,14 @@
       types: /^image\/(jpeg|png|webp|heic|heif)$/
     },
     {
+      // Stand board (#1314): at the stand, post a photo with a line on the channel board, mark an item sold out or
+      // back, change a price. It touches only the channel board, so SuperSuit takes what it sends without asking.
+      id: "stand", name: "Stand board", icon: "▦", config: true, configBytes: 60000, textMax: 400,
+      blurb: "At the stand: post a photo and a line on your public screen, mark an item sold out or back, change a price. It changes only the channel board.",
+      kinds: ["boardpost", "boardprice"], maxFiles: 1, meta: ["postKind", "until", "item", "price", "unit", "soldOut"],
+      types: /^image\/(jpeg|png|webp|heic|heif)$/
+    },
+    {
       // Home inventory (#1191): walk the home room by room; each item with photos of it, its serial label or the
       // receipt. Its settings are the rooms already used in Home inventory
       id: "inventory", name: "Home inventory", icon: "▣", config: true, textMax: 2000,
@@ -466,6 +474,10 @@
       return { fields: list(c.fields, 80).filter(f => id(f.id) && clip(f.name, 120)).map(f => ({ id: id(f.id), name: clip(f.name, 120), acres: Number(f.acres) > 0 ? Math.round(Number(f.acres) * 100) / 100 : 0 })),
         animals: list(c.animals, 400).filter(x => id(x.id) && clip(x.tag, 40)).map(x => ({ id: id(x.id), tag: clip(x.tag, 40), species: clip(x.species, 40) })),
         products: list(c.products, 60).filter(p => clip(p.name, 120)).map(p => ({ name: clip(p.name, 120), epaReg: clip(p.epaReg, 40), use: p.use === "animal" ? "animal" : "field" })) };
+    }
+    if (appId === "stand") {
+      return { name: clip(c.name, 80), prices: (Array.isArray(c.prices) ? c.prices : []).filter(p => p && clip(p.item, 60)).slice(0, 300)
+        .map(p => ({ item: clip(p.item, 60), price: clip(p.price, 40), unit: clip(p.unit, 20), soldOut: !!p.soldOut })) };
     }
     if (appId === "inventory") {
       const rooms = [...new Set((Array.isArray(c.rooms) ? c.rooms : []).map(r => clip(r, 60)).filter(Boolean))].slice(0, 40);
