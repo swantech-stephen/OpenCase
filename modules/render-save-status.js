@@ -15,6 +15,7 @@ window.renderSaveStatus = function renderSaveStatus(state) {
     return;
   }
   if (state === "error") {
+    clearTimeout(saveStatusTimer);   // an earlier save's "Saved" must not land on top of this
     el.textContent = "Not saved in this browser";
     el.className = "status-chip is-warn";
     return;

@@ -84,6 +84,11 @@ var caseChatRun = null;
 var storedCaseImageRefs = new Set();
 // Earlier versions of the case for Undo and History (case-history.js, issue #94)
 var caseHistory = null;
+// This browser's room for the case (storage-room.js, #1342): the save that last failed ({ error, at }) or null,
+// whether the browser has been asked to keep its storage, and whether the nearly-full warning has been said
+var caseSaveProblem = null;
+var browserKeepAsked = false;
+var browserRoomWarned = false;
 
 var TIMELINE_STATUS_LABELS = { Pending: "Not yet answered", Admitted: "Admitted", Denied: "Denied", Objection: "Objected" };
 
@@ -158,6 +163,9 @@ if (typeof cloudSyncHash !== 'undefined') window.cloudSyncHash = cloudSyncHash;
 if (typeof cloudSyncedAt !== 'undefined') window.cloudSyncedAt = cloudSyncedAt;
 if (typeof cloudVersion !== 'undefined') window.cloudVersion = cloudVersion;
 if (typeof saveStatusTimer !== 'undefined') window.saveStatusTimer = saveStatusTimer;
+window.caseSaveProblem = caseSaveProblem;
+window.browserKeepAsked = browserKeepAsked;
+window.browserRoomWarned = browserRoomWarned;
 if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
 if (typeof documentView !== 'undefined') window.documentView = documentView;
 if (typeof caseChatRun !== 'undefined') window.caseChatRun = caseChatRun;

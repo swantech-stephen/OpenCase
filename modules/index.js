@@ -904,6 +904,8 @@ import "./review-suggested-responses.js";
 import "./sample-matters.js";
 import "./save-answer-details.js";
 import "./save-case-state.js";
+import "./browser-room.js";
+import "./storage-room.js";
 import "./save-case-to-cloud.js";
 import "./cloud-versions.js";
 import "./open-cloud-versions.js";

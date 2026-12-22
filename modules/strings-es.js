@@ -17,6 +17,7 @@
     "New case": "Caso nuevo",
     "Case hash": "Huella del caso",
     "Where this case is saved": "Dónde se guarda este caso",
+    "Where this case is saved. Press for details.": "Dónde se guarda este caso. Pulse para ver los detalles.",
     "Not saved yet": "Aún no guardado",
     "Privacy & network": "Privacidad y red",
     "Online": "En línea",

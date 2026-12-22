@@ -28,7 +28,7 @@
       <span id="matterHash" class="matter-hash" aria-label="Case hash"></span>
     </div>
     <div class="app-bar-status">
-      <span id="saveStatus" class="status-chip" title="Where this case is saved">Not saved yet</span>
+      <button type="button" id="saveStatus" class="status-chip" onclick="openBrowserRoom()" title="Where this case is saved. Press for details.">Not saved yet</button>
       <button type="button" id="networkStatus" class="status-chip is-ok" onclick="openPrivacyNetwork()" title="Privacy & network">Online</button>
       <button type="button" id="claudeCodeStatus" class="status-chip is-ok" onclick="openClaudeCodeLink()" title="Claude Code can reach this case" hidden>Claude Code: on</button>
       <span id="aiStatus" class="status-chip is-off" title="AI features need a connected model" onclick="if (!aiAvailable) openAiSettings()" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && !aiAvailable) { event.preventDefault(); openAiSettings(); }">AI: checking…</span>

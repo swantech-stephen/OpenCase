@@ -1,0 +1,18 @@
+/* The save chip's window: where the case is saved and how much room this browser has (#1342) */
+button#saveStatus.status-chip { border: 0; color: inherit; font-family: inherit; cursor: pointer; }
+button#saveStatus.status-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.browser-room { max-width: 34rem; }
+.browser-room p { margin: 0 0 0.6rem; line-height: 1.45; }
+.browser-room .br-problem { color: var(--danger); }
+.browser-room .br-kept { color: var(--text-muted); font-size: 0.9rem; }
+.browser-room .br-kept.is-not { color: var(--text); }
+.browser-room .br-cloud { color: var(--text-muted); font-size: 0.9rem; }
+.browser-room .br-meter { height: 8px; border-radius: 999px; background: var(--surface-2, var(--border)); overflow: hidden; margin: 0 0 0.8rem; }
+.browser-room .br-meter span { display: block; height: 100%; background: var(--accent); }
+.browser-room .br-meter.is-low span { background: var(--danger); }
+.browser-room .br-ways { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.browser-room .br-ways li { display: grid; grid-template-columns: 11.5rem 1fr; gap: 0.6rem; align-items: center; }
+.browser-room .br-ways li span { color: var(--text-muted); font-size: 0.88rem; }
+.browser-room .br-ways .btn { width: 100%; min-height: 36px; }
+.browser-room .br-said { min-height: 1.2em; font-weight: 600; }
+@media (max-width: 560px) { .browser-room .br-ways li { grid-template-columns: 1fr; gap: 0.2rem; } }
