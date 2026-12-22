@@ -2,9 +2,11 @@
 // changed since it was written (with the updated sentence to accept), and a check before printing.
 
 /** The "Used in" badge for a chronology fact ("" when no draft repeats it) */
-window.factUsedBadge = function factUsedBadge(idx, t) {
+// `uses` is FactUsage.index(caseData), looked up once by a list that draws many facts: asking for it per fact
+// re-checks every fact each time, which took seconds on a case with 1,500 of them.
+window.factUsedBadge = function factUsedBadge(idx, t, uses) {
   if (!t || typeof t !== "object" || !(caseData.drafts || []).length) return "";
-  const n = FactUsage.draftsFor(caseData, t).length;
+  const n = uses ? new Set((uses.get(t.fid) || []).map(u => u.draftId)).size : FactUsage.draftsFor(caseData, t).length;
   return n ? `<button type="button" class="badge badge-used" onclick="openFactUsage(${idx})" title="Drafts that repeat this fact">Used in ${n}</button>` : "";
 };
 

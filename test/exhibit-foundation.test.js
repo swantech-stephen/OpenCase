@@ -57,3 +57,20 @@ test("the kind is guessed from whole words in the name", () => {
   assert.strictEqual(g("Promissory note"), "signed");
   assert.strictEqual(g("Text messages with Bob"), "messages");
 });
+
+test("the witnesses for an exhibit are the people its own pages name", () => {
+  const c = caseData();
+  c.people.push({ id: "p3", name: "Carol Diaz", role: "Witness" }, { id: "p4", name: "Dan Ortiz", role: "Other" });
+  c.exhibits = [
+    { id: "Exhibit 1", pages: [{ rawText: "Inspection report signed by Carol Diaz." }] },
+    { id: "Exhibit 2", pages: [{ rawText: "A letter from Dan Ortiz." }] }
+  ];
+  c.timeline.push({ date: "2025-02-01", event: "Dan Ortiz called about Exhibit 1.", status: "Pending" });
+  const one = F.witnesses(c, c.exhibits[0]), two = F.witnesses(c, c.exhibits[1]);
+  assert.deepEqual(one.filter(w => w.mentioned).map(w => w.name), ["Carol Diaz"]);
+  // Dan Ortiz is named on Exhibit 2 only; a fact that names him next to "Exhibit 1" doesn't make him its witness
+  assert.deepEqual(two.filter(w => w.mentioned).map(w => w.name), ["Dan Ortiz"]);
+  assert.ok(!one.some(w => w.name === "Dan Ortiz"));
+  // The report agrees with building each exhibit on its own
+  assert.deepEqual(F.report(c).map(r => r.gaps), c.exhibits.map(ex => F.build(c, ex).gaps));
+});

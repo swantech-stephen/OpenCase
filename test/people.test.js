@@ -92,3 +92,22 @@ test("a person is found by last name alone (Ms. Diaz, DIAZ:) and as 'Diaz, Carol
   cd.people.push({ id: "d", name: "Dan Diaz", aliases: [] });
   assert.deepEqual(People.mentions(cd, cd.people[0]).events.map(e => e.number), [2], "two Diazes: the last name alone could be either");
 });
+
+test("where a person is mentioned follows the text as it changes", () => {
+  const data = { caseInfo: {}, people: [], exhibits: [{ id: "Exhibit 1", pages: [{ rawText: "Signed by Carol Diaz." }, { rawText: "Nothing here." }] }], timeline: [{ date: "2026-01-02", event: "The roof leaked." }], interrogatories: [{ text: "Identify the adjuster.", response: "" }] };
+  const { person } = People.add(data, { name: "Carol Diaz", role: "Witness" });
+  assert.deepEqual(People.mentions(data, person).exhibits, [{ label: "Exhibit 1", pages: [1] }]);
+  assert.equal(People.mentions(data, person).events.length, 0);
+  // the same page, fact and answer objects, with new text
+  data.exhibits[0].pages[0].rawText = "Signed by someone else.";
+  data.exhibits[0].pages[1].rawText = "Ms. Diaz inspected the roof.";
+  data.timeline[0].event = "Carol Diaz inspected the roof.";
+  data.interrogatories[0].response = "Diaz, Carol.";
+  const m = People.mentions(data, person);
+  assert.deepEqual(m.exhibits, [{ label: "Exhibit 1", pages: [2] }]);
+  assert.equal(m.events.length, 1);
+  assert.equal(m.discovery.length, 1);
+  // a second person on the same pages isn't answered from the first one's lookup
+  const other = People.add(data, { name: "Someone Else", role: "Witness" }).person;
+  assert.deepEqual(People.mentions(data, other).exhibits, [{ label: "Exhibit 1", pages: [1] }]);
+});

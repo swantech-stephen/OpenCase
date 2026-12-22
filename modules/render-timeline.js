@@ -65,6 +65,9 @@ window.renderTimeline = function renderTimeline() {
     const upDir = order === "newest" ? 1 : -1;
     if (shown.length === 0) html += `<p class="muted" style="text-align: center; padding: 10px;">No events on this side.</p>`;
 
+    // Which drafts repeat each fact, worked out once for the whole list
+    const usedIn = (caseData.drafts || []).length ? FactUsage.index(caseData) : null;
+
     // 2. Existing events
     html += shown.map(idx => {
       const t = items[idx];
@@ -139,7 +142,7 @@ window.renderTimeline = function renderTimeline() {
               ${sideBadge(t)}
               ${FactKind.isTestimony(t) ? "" : responseBadge("timeline", t)}
               ${filedBadge(t)}
-              ${factUsedBadge(idx, t)}
+              ${factUsedBadge(idx, t, usedIn)}
               ${typeof t === "object" && Stipulations.isStipulated(caseData, t) ? `<span class="badge badge-stipulated" title="Both sides agree to this fact (Stipulations)">Stipulated</span>` : ""}
               ${judicialNoticeBadge(t)}
             </div>

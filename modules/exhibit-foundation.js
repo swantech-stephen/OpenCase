@@ -149,14 +149,16 @@
   }
 
   /** Admitted facts (requests for admission) that say the exhibit is genuine: then no witness is needed for that */
-  function admissions(caseData, ex) {
+  /** The admitted facts that say something is genuine, with their text made plain: found once for a whole report */
+  function genuineFacts(caseData) {
+    return (caseData.timeline || []).map((e, i) => ({ e, i })).filter(({ e }) => e && /admit/i.test(str(e.status)))
+      .map(({ e, i }) => ({ e, i, t: ` ${norm(e.event)} ` }))
+      .filter(({ t }) => /genuine|authentic|true (and )?(correct|accurate)|accurate copy|true copy/.test(t));
+  }
+  function admissions(caseData, ex, facts = genuineFacts(caseData)) {
     const label = norm(ex && ex.id), file = norm(ex && (ex.sourceFile || ex.name));
-    return (caseData.timeline || []).map((e, i) => ({ e, i })).filter(({ e }) => {
-      if (!e || !/admit/i.test(str(e.status))) return false;
-      const t = ` ${norm(e.event)} `;
-      const names = (label && t.includes(` ${label} `)) || (file && file.length > 4 && t.includes(file));
-      return names && /genuine|authentic|true (and )?(correct|accurate)|accurate copy|true copy/.test(t);
-    }).map(({ e, i }) => ({ number: i + 1, text: str(e.event) }));
+    return facts.filter(({ t }) => (label && t.includes(` ${label} `)) || (file && file.length > 4 && t.includes(file)))
+      .map(({ e, i }) => ({ number: i + 1, text: str(e.event) }));
   }
 
   /** People who could lay the foundation: those the exhibit mentions, then the parties */
@@ -165,14 +167,15 @@
     if (!P) return [];
     const label = str(ex && ex.id);
     const mentioned = P.kept(caseData).filter(p => {
-      try { return P.mentions(caseData, p).exhibits.some(x => x.label === label); } catch { return false; }
+      // Only this exhibit's pages: looking through the whole case for each exhibit took minutes on a large one
+      try { return P.mentions(caseData, p, { exhibits: [ex] }).exhibits.some(x => x.label === label); } catch { return false; }
     });
     const rest = P.kept(caseData).filter(p => !mentioned.includes(p) && /Party|Witness|Expert/.test(p.role));
     return [...mentioned, ...rest].map(p => ({ id: p.id, name: p.name, role: p.role, mentioned: mentioned.includes(p) }));
   }
 
   /** Everything for one exhibit: { type, typeLabel, rules note, steps, questions, hearsay, original, admitted, gaps } */
-  function build(caseData, ex) {
+  function build(caseData, ex, { genuine } = {}) {
     const R = rules(caseData);
     const saved = (ex && ex.foundation) || {};
     const type = guessType(ex);
@@ -182,7 +185,7 @@
     const fill = q => q.replace(/\{label\}/g, label).replace(/\{date\}/g, str(saved.date) || "[the date]")
       .replace(/\{what\}/g, str(ex && ex.userDescription).replace(/\.$/, "") || "[what it shows]")
       .replace(/\{business\}/g, "[the business]").replace(/\{office\}/g, "[the office]");
-    const admitted = admissions(caseData, ex);
+    const admitted = admissions(caseData, ex, genuine);
     const hashed = Boolean((first.original && first.original.sha256) || (ex && ex.capture) || (ex && ex.messageImport));
     const done = new Set(saved.done || []);
     const steps = T.steps.map(([id, text, rule]) => {
@@ -220,7 +223,8 @@
   /** Every exhibit's gaps, for the list view and the agent */
   function report(caseData) {
     const D = need("CaseDocs", "./case-documents");
-    return D.exhibits(caseData).map(ex => { const b = build(caseData, ex); return { label: str(ex.id), type: b.type, typeLabel: b.typeLabel, witness: b.witness ? b.witness.name : "", gaps: b.gaps }; });
+    const genuine = genuineFacts(caseData);
+    return D.exhibits(caseData).map(ex => { const b = build(caseData, ex, { genuine }); return { label: str(ex.id), type: b.type, typeLabel: b.typeLabel, witness: b.witness ? b.witness.name : "", gaps: b.gaps }; });
   }
 
   return { TYPES, HEARSAY, rules, guessType, admissions, witnesses, build, set, report };
