@@ -33,6 +33,27 @@
     { id: "waiting", label: "Waiting room" },
     { id: "home", label: "Home" }
   ];
+  /**
+   * Looks (#1313): how a public channel is dressed. Newsroom is the case channel's own dark look; the others give
+   * their colours here so the screen can apply them and a test can check the text stays readable.
+   */
+  const LOOKS = [
+    { id: "newsroom", label: "Newsroom (dark)", bg: "#0e1116", text: "#eef1f5", muted: "#aab3c0", panel: "#171c24", line: "#232a35", accent: "#7fb2ff" },
+    { id: "chalkboard", label: "Chalkboard", bg: "#1d2b25", text: "#f4efe1", muted: "#b9c4b5", panel: "#26372f", line: "#34493f", accent: "#f2c14e" },
+    { id: "daylight", label: "Daylight", bg: "#f7f3e8", text: "#1f2a24", muted: "#55625a", panel: "#ffffff", line: "#d9d2c0", accent: "#2f6b3f" },
+    { id: "market", label: "Market", bg: "#2a1d14", text: "#fbefdc", muted: "#cdb9a0", panel: "#3a2a1e", line: "#4d3a2b", accent: "#ff9f5a" }
+  ];
+  const lum = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  /** WCAG contrast of two #rrggbb colours */
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  /** The look a board asks for, with its accent: the owner's colour if it reads on that look (3:1), else the look's own */
+  function lookOf(caseData) {
+    const b = read(caseData);
+    const look = LOOKS.find(l => l.id === b.look) || LOOKS[0];
+    const own = /^#[0-9a-f]{6}$/i.test(str(b.accent)) ? b.accent.toLowerCase() : "";
+    return { ...look, accent: own && contrast(own, look.bg) >= 3 ? own : look.accent, ...(cleanImage(b.logo) && b.logo.length <= 200000 ? { logo: b.logo } : {}) };
+  }
+
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const MAX_POSTS = 200, MAX_PRICES = 300, MAX_IMAGE = 600000;
 
@@ -42,6 +63,9 @@
     // the AI's picks go straight on the screen unless the person turned that off (#1309)
     b.auto = b.auto !== false;
     b.name = clip(b.name, 80); b.tagline = clip(b.tagline, 120);
+    if (b.look != null && !LOOKS.some(l => l.id === b.look)) delete b.look;
+    if (b.accent != null && !/^#[0-9a-f]{6}$/i.test(str(b.accent))) delete b.accent;
+    if (b.logo != null && !(cleanImage(b.logo) && b.logo.length <= 200000)) delete b.logo;
     caseData.channelBoard = b;
     return b;
   }
@@ -249,6 +273,6 @@
       prices: b.prices.map(p => ({ id: p.id, item: p.item, price: priceText(p), note: p.note })), closures: b.closures };
   }
 
-  return { KINDS, CHANNELS, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
+  return { KINDS, CHANNELS, LOOKS, contrast, lookOf, DAYS, MAX_POSTS, MAX_PRICES, MAX_IMAGE, state, read, cleanImage, addPost, editPost, removePost, parsePrice, money, priceText, addPrice, editPrice, removePrice,
     srcTaken, suggest, useSuggestion, dismissSuggestion, setHours, setClosure, removeClosure, clock, openNow, hoursLines, livePosts, comingPosts, expiredPosts, forAgent };
 });

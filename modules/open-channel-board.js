@@ -2,15 +2,18 @@
 // price list and opening hours, kept apart from the rest of the matter (ChannelBoard). Public channels play only this.
 
 /** A picture file made small enough for a post: a JPEG data: URL at most 1280 px wide, or "" if it can't be read */
-window.channelBoardPicture = async function channelBoardPicture(file) {
+window.channelBoardPicture = async function channelBoardPicture(file, sizes = [[1280, 0.82], [1024, 0.72], [800, 0.6], [640, 0.5]]) {
   if (!file || !/^image\//.test(file.type || "")) return "";
   try {
     const bmp = await createImageBitmap(file);
-    for (const [max, q] of [[1280, 0.82], [1024, 0.72], [800, 0.6], [640, 0.5]]) {
+    for (const [max, q] of sizes) {
       const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
-      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const g = c.getContext("2d");
+      // a see-through picture (a logo) goes on white, since a JPEG has no see-through
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bmp, 0, 0, c.width, c.height);
       const url = c.toDataURL("image/jpeg", q);
       if (ChannelBoard.cleanImage(url)) return url;
     }
@@ -37,6 +40,11 @@ window.openChannelBoard = function openChannelBoard() {
       <fieldset class="cb-name"><legend>Name on the screen</legend>
         <label>Name <input type="text" data-cb-name maxlength="80" value="${esc(b.name)}" placeholder="e.g. Three Pigs Farm"></label>
         <label>A line under it <input type="text" data-cb-tagline maxlength="120" value="${esc(b.tagline)}" placeholder="e.g. Pasture-raised since 1998"></label>
+        <label>Look <select data-cb-look>${ChannelBoard.LOOKS.map(l => `<option value="${l.id}"${(b.look || "newsroom") === l.id ? " selected" : ""}>${esc(l.label)}</option>`).join("")}</select></label>
+        <label>Your colour <input type="color" data-cb-accent value="${esc(ChannelBoard.lookOf(caseData).accent)}"></label>
+        <label>Logo <input type="file" accept="image/*" data-cb-logo></label>
+        ${b.logo ? `<p class="cb-pic"><img alt="Your logo" src="${esc(b.logo)}"> <button type="button" class="btn btn-small btn-ghost" data-cb-nologo>No logo</button></p>` : ""}
+        ${b.accent && ChannelBoard.lookOf(caseData).accent !== b.accent.toLowerCase() ? `<p class="field-hint">That colour is hard to read on this look, so the look's own colour is used.</p>` : ""}
       </fieldset>
 
       <h3>Play it</h3>
@@ -130,6 +138,13 @@ window.openChannelBoard = function openChannelBoard() {
     const t = e.target;
     if (t.matches("[data-cb-name]")) { ChannelBoard.state(caseData).name = t.value; saveCaseState(); return; }
     if (t.matches("[data-cb-tagline]")) { ChannelBoard.state(caseData).tagline = t.value; saveCaseState(); return; }
+    if (t.matches("[data-cb-look]")) { ChannelBoard.state(caseData).look = t.value; saved(); return; }
+    if (t.matches("[data-cb-accent]")) { ChannelBoard.state(caseData).accent = t.value; saved(); return; }
+    if (t.matches("[data-cb-logo]")) {
+      const url = await channelBoardPicture(t.files && t.files[0], [[320, 0.85], [240, 0.75], [160, 0.6]]);
+      if (!url || url.length > 200000) { notify("That logo couldn't be read. Try a smaller JPEG or PNG.", "error"); return; }
+      ChannelBoard.state(caseData).logo = url; saved(); return;
+    }
     if (t.matches("[data-cb-file]")) {
       // keep what's typed so far while the picture is read
       const typed = { kind: q("[data-cb-kind]").value, title: q("[data-cb-title]").value, text: q("[data-cb-text]").value, from: q("[data-cb-from]").value, until: q("[data-cb-until]").value };
@@ -178,6 +193,7 @@ window.openChannelBoard = function openChannelBoard() {
     const post = t.closest("[data-cb-post]");
     if (post && t.closest("[data-cb-drop]")) { checkpointCase?.("Removed a channel board post"); ChannelBoard.removePost(caseData, post.dataset.cbPost); if (editing === post.dataset.cbPost) editing = ""; saved(); return; }
     if (post && t.closest("[data-cb-edit]")) { editing = post.dataset.cbPost; picture = ""; error = ""; render(); q("[data-cb-title]").focus(); return; }
+    if (t.closest("[data-cb-nologo]")) { delete ChannelBoard.state(caseData).logo; saved(); return; }
     if (t.closest("[data-cb-cancel]")) { editing = ""; picture = ""; error = ""; render(); return; }
     if (t.closest("[data-cb-nopic]")) { picture = ""; if (editing) ChannelBoard.editPost(caseData, editing, { image: "" }); saved(); return; }
     if (t.closest("[data-cb-addpost]")) {

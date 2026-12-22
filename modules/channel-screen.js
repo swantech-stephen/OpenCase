@@ -198,6 +198,17 @@
     prog = p; list = CaseChannel.playlist(p);
     $("chCase").textContent = p.title || "This case";
     document.body.classList.toggle("is-public", !!p.public);
+    // a public channel's look (#1313): its colours as CSS variables, the owner's accent and logo
+    const look = p.public && p.look ? p.look : null;
+    const hex = v => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? v : "");
+    if (look && look.id !== "newsroom") document.body.dataset.look = look.id; else delete document.body.dataset.look;
+    for (const k of ["bg", "text", "muted", "panel", "line"]) { if (look && hex(look[k])) document.body.style.setProperty(`--pl-${k}`, look[k]); else document.body.style.removeProperty(`--pl-${k}`); }
+    if (look && hex(look.accent)) document.body.style.setProperty("--ch-accent", look.accent); else document.body.style.removeProperty("--ch-accent");
+    let logo = $("chLogo");
+    if (look && /^data:image\/(jpeg|png|webp);base64,/.test(look.logo || "")) {
+      if (!logo) { logo = document.createElement("img"); logo.id = "chLogo"; logo.className = "ch-logo"; logo.alt = ""; $("chCase").before(logo); }
+      logo.src = look.logo;
+    } else if (logo) logo.remove();
     if (!(p.backdrops || []).length) { document.body.classList.remove("has-backdrop"); $("chStage").style.setProperty("--ch-backdrop", "none"); }
     document.documentElement.lang = p.lang || "en";
     relabel();

@@ -88,3 +88,24 @@ test("reading the board doesn't change the matter, and gives the agent a short t
   assert.deepStrictEqual(a.prices, [{ id: "BR1", item: "Eggs", price: "$5.00 / dozen", note: "" }]);
   assert.ok(!JSON.stringify(a).includes("private fact"));
 });
+
+test("looks (#1313): every look's text reads on its background; the owner's colour is used only if it reads too", () => {
+  for (const l of B.LOOKS) {
+    assert.ok(B.contrast(l.text, l.bg) >= 7, `${l.id} text`);
+    assert.ok(B.contrast(l.muted, l.bg) >= 4.5, `${l.id} muted`);
+    assert.ok(B.contrast(l.text, l.panel) >= 7, `${l.id} panel`);
+    assert.ok(B.contrast(l.accent, l.bg) >= 4.5, `${l.id} accent`);
+  }
+  const cd = {};
+  assert.strictEqual(B.lookOf(cd).id, "newsroom");
+  B.state(cd).look = "daylight"; cd.channelBoard.accent = "#B5121B";
+  assert.deepStrictEqual([B.lookOf(cd).id, B.lookOf(cd).accent], ["daylight", "#b5121b"]);
+  cd.channelBoard.accent = "#fff7c2";
+  assert.strictEqual(B.lookOf(cd).accent, "#2f6b3f", "a pale colour on a pale look falls back to the look's own");
+  cd.channelBoard.look = "nope"; cd.channelBoard.accent = "red"; cd.channelBoard.logo = "https://example.com/x.png";
+  B.state(cd);
+  assert.deepStrictEqual([cd.channelBoard.look, cd.channelBoard.accent, cd.channelBoard.logo], [undefined, undefined, undefined]);
+  cd.channelBoard.logo = "data:image/png;base64,AAAA";
+  assert.strictEqual(B.lookOf(cd).logo, "data:image/png;base64,AAAA");
+  assert.strictEqual(require("../modules/public-channels").program("stand", cd).look.id, "newsroom");
+});

@@ -153,7 +153,7 @@
       seg.cards.forEach(c => { c.say = say(seg, c); c.seconds = Math.max(5, Math.min(40, Math.round(secs + (c.prices ? c.prices.length : 0) + (c.hours ? 4 : 0) + (c.image ? 2 : 0) + c.say.length / 60))); });
     });
     return { seed: isoDay(now), made: now.toISOString(), title: clip(made.title, 120), public: true, ...(genreOf.household ? { household: true } : {}), genre, privacy: false, lang: "en", segments: made.segments, ticker: made.ticker,
-      ...(made.backdrops && made.backdrops.length ? { backdrops: made.backdrops } : {}) };
+      ...(made.backdrops && made.backdrops.length ? { backdrops: made.backdrops } : {}), look: Board.lookOf(only) };
   }
 
   return { GENRES, CARD_SECONDS, PRICES_PER_CARD, boardOnly, homeOnly, program };
