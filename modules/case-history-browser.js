@@ -74,6 +74,26 @@ window.deleteCaseHistoryFromBrowser = async function deleteCaseHistoryFromBrowse
   await idbKeyval.delMany([caseHistoryKey(), ...keys]);
 };
 
+/**
+ * Forgets the earlier versions to free room in this browser (storage-room.js, #1342), with the page images only
+ * they used. The case itself isn't changed. Returns { versions, bytes } of what went.
+ */
+window.clearCaseHistory = async function clearCaseHistory() {
+  const entries = caseHistory ? caseHistory.entries : [];
+  const gone = { versions: entries.length, bytes: entries.reduce((n, e) => n + (Number(e.bytes) || 0), 0) };
+  await deleteCaseHistoryFromBrowser();
+  caseHistory = CaseHistory.create();   // the next save starts History afresh, from the case as it is then
+  // A save would delete these, but a save can't finish while the browser is full
+  const used = new Set(CaseImageStore.refsIn(CaseImageStore.split(caseData, CaseHash.contentId).record));
+  const unused = [...storedCaseImageRefs].filter(ref => !used.has(ref));
+  if (unused.length) {
+    await idbKeyval.delMany(unused.map(ref => `${caseStorageKey}:${ref}`));
+    unused.forEach(ref => storedCaseImageRefs.delete(ref));
+  }
+  renderUndoButton();
+  return gone;
+};
+
 /** Names the next change for History, for example checkpointCase("deleting Exhibit 2") */
 window.checkpointCase = function checkpointCase(label) {
   if (caseHistory) CaseHistory.label(caseHistory, label);

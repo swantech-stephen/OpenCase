@@ -21,7 +21,13 @@ const isRef = (v) => typeof v === 'string' && v.startsWith(PREFIX) && v.length <
 const ANSWER_BYTES = 24 * 1024 * 1024;
 const chunks = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; };
 
-function create({ db, dbRun, dbGet, dbAll, seal, open, maxMb = 4000, graceHours = 24 }) {
+function create({ db, dbRun: run, dbGet: getRow, dbAll: allRows, seal, open, maxMb = 4000, graceHours = 24 }) {
+  // The table is made in the background; nothing reads or writes it until it is there
+  let tableMade;
+  const ready = new Promise(resolve => { tableMade = resolve; });
+  const dbRun = (...a) => ready.then(() => run(...a));
+  const dbGet = (...a) => ready.then(() => getRow(...a));
+  const dbAll = (...a) => ready.then(() => allRows(...a));
   db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS case_images (
       owner_id INTEGER NOT NULL,
@@ -33,7 +39,7 @@ function create({ db, dbRun, dbGet, dbAll, seal, open, maxMb = 4000, graceHours 
     )`);
     // The images each saved copy refers to, as a JSON list; null for a copy saved with its images inside
     db.run(`ALTER TABLE cases ADD COLUMN image_refs TEXT`, () => {});
-    db.run(`ALTER TABLE case_versions ADD COLUMN image_refs TEXT`, () => {});
+    db.run(`ALTER TABLE case_versions ADD COLUMN image_refs TEXT`, () => tableMade());
   });
 
   /** Which of these references the case has no image for */
