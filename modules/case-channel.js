@@ -205,7 +205,7 @@
       return {
         title: today.length ? "On this day" : "The story so far",
         track: pick.map(x => ({ day: x.day, label: str(x.f.date) || "Undated" })),
-        cards: pick.map((x, k) => ({ trackAt: k, heading: str(x.f.date) || "Undated", lines: [clip(x.text, 260), x.f.status ? `Status: ${x.f.status}` : ""].filter(Boolean), source: x.sources.join("; ") }))
+        cards: pick.map((x, k) => ({ trackAt: k, heading: str(x.f.date) || "Undated", lines: [clip(x.text, 260), x.f.status ? `Status: ${x.f.status}` : ""].filter(Boolean), source: x.sources.join("; "), open: { to: "fact", index: x.i } }))
       };
     },
     spotlight(caseData, o) {
@@ -220,7 +220,7 @@
           lines: [clip(e.userDescription || e.description || "", 200)].filter(Boolean),
           image: !o.privacy && p.imageBase64 ? (/^data:/.test(p.imageBase64) ? p.imageBase64 : `data:image/jpeg;base64,${p.imageBase64}`) : "",
           text: p.imageBase64 ? "" : clip(p.rawText || "", 1200),
-          source: p.pageLabel || e.id || ""
+          source: p.pageLabel || e.id || "", open: e.id ? { to: "exhibit", ref: e.id, page: i } : null
         }))
       };
     },
@@ -236,7 +236,8 @@
         title: "Photo reel",
         cards: shuffle(shots, o.rand).slice(0, 8).map(({ e, p }) => ({
           heading: e.id || "Photo", lines: [clip(e.userDescription || e.description || p.sourceFile, 160)],
-          image: /^data:/.test(p.imageBase64) ? p.imageBase64 : `data:image/jpeg;base64,${p.imageBase64}`, source: p.pageLabel || e.id
+          image: /^data:/.test(p.imageBase64) ? p.imageBase64 : `data:image/jpeg;base64,${p.imageBase64}`, source: p.pageLabel || e.id,
+          open: e.id ? { to: "exhibit", ref: e.id, page: e.pages.indexOf(p) } : null
         }))
       };
     },
@@ -261,15 +262,15 @@
     claims(caseData) {
       const counts = (caseData.counts || []).filter(c => c && c.title);
       if (!counts.length) return null;
-      return { title: "The claims", cards: counts.slice(0, 10).map((c, i) => { const s = sourced(c.description); return { heading: `Count ${i + 1}: ${clip(c.title, 120)}`, lines: [clip(s.text, 260)].filter(Boolean), source: s.sources.join("; ") }; }) };
+      return { title: "The claims", cards: counts.slice(0, 10).map((c, i) => { const s = sourced(c.description); return { open: { to: "claim", index: caseData.counts.indexOf(c) }, heading: `Count ${i + 1}: ${clip(c.title, 120)}`, lines: [clip(s.text, 260)].filter(Boolean), source: s.sources.join("; ") }; }) };
     },
     open(caseData) {
       const cards = [];
       const UQ = need("UserQuestions", "user-questions");
-      try { (UQ ? UQ.open(caseData) : []).slice(0, 4).forEach(q => cards.push({ heading: "A question for you", lines: [clip(q.text, 220)], source: q.about || "" })); } catch {}
-      (caseData.timeline || []).filter(f => /^den/i.test(str(f.status))).slice(0, 4).forEach(f => {
+      try { (UQ ? UQ.open(caseData) : []).slice(0, 4).forEach(q => cards.push({ heading: "A question for you", lines: [clip(q.text, 220)], source: q.about || "", open: { to: "questions" } })); } catch {}
+      (caseData.timeline || []).map((f, index) => ({ f, index })).filter(x => x.f && /^den/i.test(str(x.f.status))).slice(0, 4).forEach(({ f, index }) => {
         const s = sourced(f.event);
-        cards.push({ heading: "Still in dispute", lines: [clip(s.text, 220), f.response ? clip(f.response, 160) : ""].filter(Boolean), source: s.sources.join("; ") });
+        cards.push({ heading: "Still in dispute", lines: [clip(s.text, 220), f.response ? clip(f.response, 160) : ""].filter(Boolean), source: s.sources.join("; "), open: { to: "fact", index } });
       });
       return cards.length ? { title: "Still open", cards } : null;
     },
@@ -314,11 +315,11 @@
       try {
         const today = isoDay(o.now);
         (R ? R.list(caseData) : []).filter(r => r && !r.done && r.due).sort((a, b) => str(a.due).localeCompare(str(b.due))).slice(0, 4)
-          .forEach(r => cards.push({ heading: r.due < today ? "Renewal past due" : "Renewal coming", lines: [clip(r.title, 160), r.due], source: "Renewals" }));
+          .forEach(r => cards.push({ heading: r.due < today ? "Renewal past due" : "Renewal coming", lines: [clip(r.title, 160), r.due], source: "Renewals", open: { to: "renewals" } }));
       } catch {}
       const pay = caseData.payments && Array.isArray(caseData.payments.lines) ? caseData.payments.lines : [];
       pay.slice().sort((a, b) => str(b.date).localeCompare(str(a.date))).slice(0, 3).forEach(l => cards.push({
-        heading: "Payment", lines: [clip(l.description, 160), `${l.date || ""}${Number.isFinite(l.amount) ? `  $${(l.amount / 100).toFixed(2)}` : ""}`.trim()], source: l.cite || "Payments",
+        heading: "Payment", open: { to: "payments" }, lines: [clip(l.description, 160), `${l.date || ""}${Number.isFinite(l.amount) ? `  $${(l.amount / 100).toFixed(2)}` : ""}`.trim()], source: l.cite || "Payments",
         send: l.id ? { to: "fact", key: `pay:${l.id}`, date: str(l.date), event: `Payment: ${clip(l.description, 200)}${Number.isFinite(l.amount) ? `, $${(l.amount / 100).toFixed(2)}` : ""}${l.cite ? ` #[${l.cite}]` : ""}`, done: (caseData.timeline || []).some(t => t && t.channelRef === `pay:${l.id}`) } : undefined
       }));
       return cards.length ? { title: "Records", cards } : null;
@@ -359,7 +360,7 @@
     "Length": "Duración", "The whole loop (up to 15 minutes)": "La vuelta completa (hasta 15 minutos)", "The first 2 minutes": "Los primeros 2 minutos",
     "Recording preview": "Vista previa de la grabación", "Start recording": "Empezar a grabar", "Stop": "Detener", "Save the video": "Guardar el video",
     "Add to the case": "Añadir al caso", "Close": "Cerrar", "Getting the channel ready…": "Preparando el canal…", "Recording": "Grabando",
-    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez"
+    "card": "tarjeta", "Done": "Listo", "Record again": "Grabar otra vez", "Open in the case (O)": "Abrir en el caso (O)", "Opened in the case.": "Abierto en el caso."
   };
   const ES_LINES = [
     [/^Suggestions to check\. Nothing was changed in the case\.$/, () => "Sugerencias para revisar. No se cambió nada en el caso."],
@@ -441,6 +442,8 @@
       if (!seg || !seg.cards.length) continue;
       seg.id = s.id;
       seg.cards.forEach(c => { if (c.send) c.key = c.send.to === "fact" ? c.send.key : `${c.send.to}:${c.send.id}`; });
+      // Open in the case (#1272): where the card's record is in the workspace
+      seg.cards.forEach(c => { if (!c.open) c.open = OPEN[s.id] || null; });
       if (privacy) {
         seg.cards.forEach(c => { c.heading = hide(c.heading, swaps); c.lines = (c.lines || []).map(l => hide(l, swaps)); if (c.text) c.text = hide(c.text, swaps); if (c.send && c.send.event) c.send = { ...c.send, event: undefined, hidden: true }; });
       }
@@ -497,6 +500,9 @@
 
   /** The everyday records the channel rolls, as keys ("testify:N1", "journal:J1", "farm:L1", "pay:P1"): when this list
    *  changes, the window asks for a fresh program, and what's new breaks in as Just in */
+  /** Where a segment's cards open in the workspace when a card doesn't say (#1272) */
+  const OPEN = { countdown: { to: "deadlines" }, coming: { to: "deadlines" }, week: { to: "overview" }, overnight: { to: "nightshift" }, phone: { to: "inbox" },
+    numbers: { to: "overview" }, notes: { to: "testify" }, journal: { to: "journal" }, farm: { to: "farm" }, records: { to: "overview" } };
   function recordKeys(caseData, inbox = null) {
     const cd = caseData || {};
     const box = inbox && Array.isArray(inbox.items) ? inbox.items.filter(i => i && i.kind !== "sweep") : [];

@@ -70,6 +70,42 @@ window.caseChannelAdd = async function caseChannelAdd(send) {
   return { error: "Nothing to add." };
 };
 
+/**
+ * Open in the case (#1272): brings up the record a channel card shows, the same place a person would go by hand
+ * (the fact in the chronology, the exhibit page, the count, the deadlines, the note's own window).
+ */
+window.caseChannelOpen = function caseChannelOpen(open) {
+  const to = open && open.to;
+  const call = (name, ...args) => { if (typeof window[name] !== "function") return { error: "That part of SuperSuit isn't loaded." }; window[name](...args); return { message: "Opened in the case." }; };
+  try {
+    if (to === "fact") {
+      if (!(caseData.timeline || [])[open.index]) return { error: "That fact isn't in the chronology any more." };
+      return call("goToTimelineEvent", open.index);
+    }
+    if (to === "exhibit") return call("goToExhibitRef", Number.isInteger(open.page) ? `${open.ref}, Pg ${open.page + 1}` : open.ref);
+    if (to === "claim") {
+      if (!(caseData.counts || [])[open.index]) return { error: "That count isn't in the case any more." };
+      if ((sideFilters.counts || "all") !== "all") setSideFilter("counts", "all");
+      setWorkspaceTab("claims");
+      const label = `Count ${getRoman(open.index + 1)}`;
+      const el = [...document.querySelectorAll("#countsList .timeline-item")].find(x => new RegExp(`\\b${label}\\b`).test(x.textContent));
+      if (el) {
+        el.scrollIntoView({ block: "center" });
+        el.classList.remove("action-highlight"); void el.offsetWidth; el.classList.add("action-highlight");
+        setTimeout(() => el.classList.remove("action-highlight"), 2600);
+      }
+      return { message: "Opened in the case." };
+    }
+    if (to === "overview") { setWorkspaceTab("overview"); return { message: "Opened in the case." }; }
+    const openers = { deadlines: "openDeadlines", questions: "openUserQuestions", nightshift: "openNightShift", inbox: "openPhoneApps", testify: "openTestify",
+      journal: "openIncidentJournal", farm: "openFarmLogs", payments: "openPayments", renewals: "openRenewals" };
+    if (openers[to]) return call(openers[to]);
+  } catch (err) {
+    return { error: `Couldn't open it: ${err.message || err}` };
+  }
+  return { error: "This card has no record to open." };
+};
+
 /** A recorded loop (#1265) goes into the case as a video file, like any recording added by hand */
 window.caseChannelSaveRecording = async function caseChannelSaveRecording(blob, name) {
   if (!blob || !blob.size) return { error: "The recording is empty." };
@@ -105,6 +141,12 @@ window.openCaseChannel = async function openCaseChannel() {
         return;
       }
       // Record a loop (#1265): the program for the video, private room as the window asks (on by default)
+      if (t === "open") {
+        const out = caseChannelOpen(e.data.open);
+        if (!out.error) window.focus();
+        caseChannelBus.postMessage({ type: "opened", ...out });
+        return;
+      }
       if (t === "record-program") {
         caseChannelProgram({ privacy: e.data.privacy !== false }).then(program => caseChannelBus.postMessage({ type: "record-program", program }));
         return;
