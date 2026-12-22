@@ -27,7 +27,7 @@ window.channelTv = async function channelTv(method = "GET", options = null) {
 };
 
 /** The inside of the TV section for a link's state */
-window.channelTvHtml = function channelTvHtml(link, svg = "") {
+window.channelTvHtml = function channelTvHtml(link, svg = "", remoteSvg = "") {
   if (link.error) return `<p class="field-hint">${ctvEsc(link.error)}</p>`;
   if (!link.on) {
     return `<p>Leave the channel rolling on a TV or an old tablet: open a link in its browser, no sign-in there. It plays the case as it is saved, and picks up new records by itself.</p>
@@ -38,6 +38,10 @@ window.channelTvHtml = function channelTvHtml(link, svg = "") {
   return `<p>Open this link in the TV's or tablet's web browser, or scan the code. Press F there for full screen.</p>
     ${svg ? `<div class="phone-qr-code ctv-qr" aria-label="QR code for the TV link">${svg}</div>` : ""}
     <div class="phone-qr-url ctv-url">${ctvEsc(link.url)}</div>
+    ${link.remoteUrl ? `<details class="ctv-remote"><summary>Use your phone as the remote</summary>
+      <p>Scan this on your phone for Pause, Previous and Next on the TV, and to see what's on screen there. The remote can't change the case.</p>
+      ${remoteSvg ? `<div class="phone-qr-code ctv-qr" aria-label="QR code for the phone remote">${remoteSvg}</div>` : ""}
+      <div class="phone-qr-url ctv-remote-url">${ctvEsc(link.remoteUrl)}</div></details>` : ""}
     <label class="cc-opt"><input type="checkbox" data-ctv-opt="privacy"${o.privacy ? " checked" : ""}> Private room on the TV</label>
     <p class="field-hint ctv-private">${o.privacy ? "Private room is on for the TV: no names, pictures or private exhibits." : "Private room is off for the TV: names, pictures and exhibit pages show."} What it plays and how long each card stays follow the choices above.</p>
     ${link.reachable ? "" : `<p class="field-hint">Right now other devices can't reach this address: open Phone upload on the toolbar and press Let my phone connect.</p>`}
@@ -50,9 +54,10 @@ window.mountChannelTv = function mountChannelTv(box) {
   let link = { on: false };
   const draw = async next => {
     link = next;
-    let svg = "";
-    if (link.on && window.loadQrLibrary) { try { await loadQrLibrary(); const qr = qrcode(0, "M"); qr.addData(link.url); qr.make(); svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { /* the address still shows */ } }
-    box.innerHTML = channelTvHtml(link, svg);
+    let svg = "", remoteSvg = "";
+    const qrOf = url => { const qr = qrcode(0, "M"); qr.addData(url); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
+    if (link.on && window.loadQrLibrary) { try { await loadQrLibrary(); svg = qrOf(link.url); if (link.remoteUrl) remoteSvg = qrOf(link.remoteUrl); } catch { /* the address still shows */ } }
+    box.innerHTML = channelTvHtml(link, svg, remoteSvg);
     box.querySelectorAll("[data-ctv]").forEach(b => b.onclick = async () => {
       const act = b.dataset.ctv;
       if (act === "copy") { try { await navigator.clipboard.writeText(link.url); notify("TV link copied.", "success"); } catch { notify("Select the link and copy it.", "info"); } return; }

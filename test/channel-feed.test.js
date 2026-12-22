@@ -97,3 +97,39 @@ test("make a link, the TV plays the saved case, choices change in place, a new l
     assert.strictEqual((await j("/api/channel/tv", post({}, "PUT"))).status, 404, "nothing to change once off");
   } finally { s.close(); }
 });
+
+test("the phone remote (#1263): commands wait for the TV in order, a TV that just started gets none, what's on screen is kept short", () => {
+  const T = "a".repeat(40);
+  assert.deepStrictEqual(ChannelFeed.remoteSince(T, -1), { seq: 0, cmds: [] });
+  assert.strictEqual(ChannelFeed.remotePush(T, "rm -rf"), 0, "only the remote's buttons");
+  ChannelFeed.remotePush(T, "next"); ChannelFeed.remotePush(T, "toggle");
+  assert.deepStrictEqual(ChannelFeed.remoteSince(T, 0), { seq: 2, cmds: ["next", "toggle"] });
+  assert.deepStrictEqual(ChannelFeed.remoteSince(T, 1).cmds, ["toggle"]);
+  assert.deepStrictEqual(ChannelFeed.remoteSince(T, -1), { seq: 2, cmds: [] }, "a TV that just started doesn't replay old presses");
+  assert.deepStrictEqual(ChannelFeed.remoteSince(T, 0, Date.now() + 120000).cmds, [], "old presses expire");
+  const html = ChannelFeed.remotePage(T);
+  assert.ok(html.includes(`src="/tv/${T}/f/channel-remote.js"`) && !/(src|href)="\/(modules|styles)\//.test(html));
+});
+
+test("remote routes: the page and the queue live under the link, and end with it", async () => {
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const made = (await j("/api/channel/tv", post({}))).body;
+    const token = made.url.split("/tv/")[1];
+    assert.strictEqual(made.remoteUrl, `${made.url}/remote`);
+    assert.strictEqual((await fetch(`${s.base}/tv/${token}/remote`)).status, 200);
+    assert.strictEqual((await fetch(`${s.base}/tv/${token}/f/channel-remote.js`)).status, 200);
+    const seq0 = (await j(`/api/tv/${token}/remote?after=-1`)).body.seq;
+    assert.strictEqual((await j(`/api/tv/${token}/remote`, post({ cmd: "next" }))).status, 200);
+    assert.strictEqual((await j(`/api/tv/${token}/remote`, post({ cmd: "eject" }))).status, 400);
+    assert.deepStrictEqual((await j(`/api/tv/${token}/remote?after=${seq0}`)).body.cmds, ["next"]);
+    await j(`/api/tv/${token}/now`, post({ seg: "Notes", heading: "x".repeat(500), source: "Testify N1", paused: true }));
+    const now = (await j(`/api/tv/${token}/now`)).body.now;
+    assert.strictEqual(now.heading.length, 160);
+    assert.strictEqual(now.paused, true);
+    await j("/api/channel/tv", { method: "DELETE" });
+    assert.strictEqual((await fetch(`${s.base}/tv/${token}/remote`)).status, 404);
+    assert.strictEqual((await j(`/api/tv/${token}/remote`, post({ cmd: "next" }))).status, 404);
+  } finally { s.close(); }
+});

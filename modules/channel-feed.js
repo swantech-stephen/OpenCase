@@ -14,7 +14,66 @@ const CaseChannel = require('./case-channel');
 
 const validToken = t => /^[0-9a-f]{40}$/.test(String(t || ''));
 // What the TV page loads, served under its own link (it isn't signed in)
-const TV_FILES = { 'variables.css': 'styles/variables.css', 'channel.css': 'styles/channel.css', 'case-channel.js': 'modules/case-channel.js', 'channel-screen.js': 'modules/channel-screen.js' };
+const TV_FILES = { 'variables.css': 'styles/variables.css', 'channel.css': 'styles/channel.css', 'case-channel.js': 'modules/case-channel.js', 'channel-screen.js': 'modules/channel-screen.js', 'channel-remote.js': 'modules/channel-remote.js' };
+
+// The phone as a remote (#1263): a page under the same secret link with Pause, Previous and Next. Commands wait here
+// (in memory, the last few per link) until the TV asks for them; the TV says what it's playing, so the remote shows it.
+const REMOTE_CMDS = ['toggle', 'next', 'prev'];
+const remotes = new Map();   // token -> { seq, cmds: [{ seq, cmd, at }], now: { seg, heading, source, paused, at } }
+const remoteOf = token => {
+  let r = remotes.get(token);
+  if (!r) {
+    if (remotes.size >= 200) remotes.delete(remotes.keys().next().value);   // links that ended long ago go first
+    r = { seq: 0, cmds: [], now: null };
+    remotes.set(token, r);
+  }
+  return r;
+};
+/** Queues a remote's command for the TV: returns the new seq, or 0 for a command that isn't one */
+function remotePush(token, cmd, now = Date.now()) {
+  if (!REMOTE_CMDS.includes(cmd)) return 0;
+  const r = remoteOf(token);
+  r.seq += 1;
+  r.cmds = [...r.cmds.filter(c => now - c.at < 60000), { seq: r.seq, cmd, at: now }].slice(-10);
+  return r.seq;
+}
+/** The commands after seq (a TV that just started asks with after=-1 and gets only where the count is) */
+function remoteSince(token, after, now = Date.now()) {
+  const r = remoteOf(token);
+  const n = Number(after);
+  if (!Number.isFinite(n) || n < 0) return { seq: r.seq, cmds: [] };
+  return { seq: r.seq, cmds: r.cmds.filter(c => c.seq > n && now - c.at < 60000).map(c => c.cmd) };
+}
+const clipText = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+function remoteNow(token, body, now = Date.now()) {
+  const b = body && typeof body === 'object' ? body : {};
+  remoteOf(token).now = { seg: clipText(b.seg, 80), heading: clipText(b.heading, 160), source: clipText(b.source, 120), paused: !!b.paused, at: now };
+}
+/** The remote's page: big buttons, what's on screen, nothing else. Its script and styles come from under the link. */
+function remotePage(token) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Channel remote</title>
+  <link rel="stylesheet" href="/tv/${token}/f/variables.css">
+  <link rel="stylesheet" href="/tv/${token}/f/channel.css">
+</head>
+<body class="channel-remote">
+  <h1>Channel remote</h1>
+  <section class="chr-now" aria-live="polite"><p class="chr-seg" id="chrSeg">Waiting for the TV…</p><p class="chr-heading" id="chrHeading"></p><p class="chr-source" id="chrSource"></p></section>
+  <div class="chr-keys">
+    <button type="button" data-cmd="prev" aria-label="Previous">‹</button>
+    <button type="button" data-cmd="toggle" id="chrPlay">Pause</button>
+    <button type="button" data-cmd="next" aria-label="Next">›</button>
+  </div>
+  <p class="chr-note">This remote moves the channel on the TV. Nothing here changes the case.</p>
+  <script src="/tv/${token}/f/channel-remote.js"></script>
+</body>
+</html>`;
+}
 
 /** The choices a link keeps, cleaned: { privacy, include, cardSeconds, lang } */
 function cleanOptions(o) {
@@ -49,7 +108,7 @@ function mount(app, d) {
     let options = {};
     try { options = cleanOptions(JSON.parse(row.options || '{}')); } catch { options = cleanOptions({}); }
     return { on: true, url: `${b.base}/tv/${row.token}`, options, createdAt: row.created_at, lastUsed: row.last_used || null,
-      reachable: b.reachable !== false, loopbackOnly: !!b.loopbackOnly, noNetwork: !!b.noNetwork };
+      remoteUrl: `${b.base}/tv/${row.token}/remote`, reachable: b.reachable !== false, loopbackOnly: !!b.loopbackOnly, noNetwork: !!b.noNetwork };
   };
   const mine = req => dbGet(`SELECT * FROM channel_feeds WHERE user_id = ? AND case_key = ?`, [req.user.id, req.caseOwnerId]);
 
@@ -99,6 +158,46 @@ function mount(app, d) {
       res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }).type('html').send(html);
     } catch { res.status(500).type('text').send("Couldn't open the channel"); }
   });
+  app.get('/tv/:token/remote', async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      if (!(await live(token))) return gone(res);
+      res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }).type('html').send(remotePage(token));
+    } catch { res.status(500).type('text').send("Couldn't open the remote"); }
+  });
+  // The remote sends a command; the TV picks it up
+  app.post('/api/tv/:token/remote', json, async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      if (!(await live(token))) return res.status(404).json({ error: 'This TV link was turned off.' });
+      const seq = remotePush(token, String((req.body && req.body.cmd) || ''));
+      if (!seq) return res.status(400).json({ error: 'Not a remote button.' });
+      res.json({ ok: true, seq });
+    } catch { res.status(500).json({ error: "Couldn't reach the TV" }); }
+  });
+  app.get('/api/tv/:token/remote', async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      if (!(await live(token))) return res.status(404).json({ error: 'This TV link was turned off.' });
+      res.set({ 'Cache-Control': 'no-store' }).json(remoteSince(token, req.query.after));
+    } catch { res.status(500).json({ error: "Couldn't read the remote" }); }
+  });
+  // The TV says what's on screen; the remote reads it
+  app.post('/api/tv/:token/now', json, async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      if (!(await live(token))) return res.status(404).json({ error: 'This TV link was turned off.' });
+      remoteNow(token, req.body);
+      res.json({ ok: true });
+    } catch { res.status(500).json({ error: "Couldn't keep what's on screen" }); }
+  });
+  app.get('/api/tv/:token/now', async (req, res) => {
+    try {
+      const token = String(req.params.token || '');
+      if (!(await live(token))) return res.status(404).json({ error: 'This TV link was turned off.' });
+      res.set({ 'Cache-Control': 'no-store' }).json({ now: remoteOf(token).now });
+    } catch { res.status(500).json({ error: "Couldn't read what's on screen" }); }
+  });
   app.get('/tv/:token/f/:file', async (req, res) => {
     try {
       const rel = TV_FILES[String(req.params.file || '')];
@@ -120,4 +219,4 @@ function mount(app, d) {
   });
 }
 
-module.exports = { mount, cleanOptions, tvProgram, validToken };
+module.exports = { mount, cleanOptions, tvProgram, validToken, remotePush, remoteSince, remoteNow, remotePage };
