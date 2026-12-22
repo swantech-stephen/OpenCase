@@ -195,3 +195,16 @@ body.channel-remote { margin: 0; min-height: 100vh; background: #0b0e13; color: 
 .channel-remote .chr-write button { min-height: 52px; font-size: 1.05rem; font-weight: 600; border-radius: 14px; border: 1px solid #2a323e; background: #1c2533; color: #eef1f5; touch-action: manipulation; }
 .channel-remote .chr-write button:disabled { opacity: 0.45; }
 .channel-remote .chr-said { margin: 0; min-height: 1.2em; font-size: 0.9rem; color: #9fd8a8; }
+
+/* Public channels (#1306): the price board, the hours, open or closed. No Record on a public screen. */
+.channel-screen.is-public #chRec { display: none; }
+.channel-screen .ch-prices, .channel-screen .ch-hours { border-collapse: collapse; width: min(100%, 980px); font-size: clamp(1.3rem, 2.6vw, 2.3rem); }
+.channel-screen .ch-prices th, .channel-screen .ch-prices td, .channel-screen .ch-hours th, .channel-screen .ch-hours td { padding: 0.28em 0.5em; border-bottom: 1px solid #232a35; text-align: left; font-weight: 500; }
+.channel-screen .ch-prices td, .channel-screen .ch-hours td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.channel-screen .ch-prices small { display: block; font-size: 0.55em; color: #aab3c0; font-weight: 400; }
+.channel-screen .ch-prices tr.is-out th { color: #7d8794; text-decoration: line-through; }
+.channel-screen .ch-prices tr.is-out td { color: #e5868a; }
+.channel-screen .ch-hours tr.is-today th, .channel-screen .ch-hours tr.is-today td { color: #ffd166; }
+.channel-screen .ch-status { display: inline-block; margin: 0 0 8px; padding: 6px 18px; border-radius: 999px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: clamp(1rem, 1.8vw, 1.6rem); }
+.channel-screen .ch-status.is-open { background: #1f5f3a; color: #d8ffe6; }
+.channel-screen .ch-status.is-closed { background: #5c2529; color: #ffdede; }

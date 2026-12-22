@@ -39,6 +39,9 @@ window.openChannelBoard = function openChannelBoard() {
         <label>A line under it <input type="text" data-cb-tagline maxlength="120" value="${esc(b.tagline)}" placeholder="e.g. Pasture-raised since 1998"></label>
       </fieldset>
 
+      <h3>Play it</h3>
+      <div class="cb-play" data-cb-play>${playHtml()}</div>
+
       <h3>Posts</h3>
       ${b.posts.length ? `<ul class="cb-posts">${b.posts.slice().reverse().map(p => `<li data-cb-post="${esc(p.id)}" class="${p.until && p.until < now ? "is-ended" : ""}">
         ${p.image ? `<img alt="" src="${esc(p.image)}">` : `<span class="cb-nopic" aria-hidden="true"></span>`}
@@ -86,9 +89,30 @@ window.openChannelBoard = function openChannelBoard() {
       </fieldset>
       ${b.closures.length ? `<ul class="cb-closures">${b.closures.map(c => `<li data-cb-closure="${esc(c.date)}">${esc(c.date)}${c.note ? ` · ${esc(c.note)}` : ""} <button type="button" class="btn btn-small btn-ghost" data-cb-dropclose aria-label="Remove the closed day ${esc(c.date)}">Remove</button></li>`).join("")}</ul>` : ""}`;
   };
+  // Play it (#1306): the Farm stand channel in a window on this computer, or on another screen with its own link
+  const playHtml = () => PublicChannels.GENRES.map(g => {
+    const l = links[g.id];
+    return `<div class="cb-genre" data-cb-genre="${g.id}"><p><strong>${esc(g.label)}</strong> <span class="muted">${esc(g.about)}</span></p>
+      <div class="cb-play-row"><button type="button" class="btn btn-primary" data-cb-window>Open the ${esc(g.label)} channel window</button>
+      ${window.IS_DEMO ? "" : l && l.on ? `<button type="button" class="btn" data-cb-copy>Copy the link</button><button type="button" class="btn btn-ghost" data-cb-off>Turn the link off</button>` : `<button type="button" class="btn" data-cb-link>Play on another screen</button>`}</div>
+      ${l && l.on ? `<p class="cb-link"><a href="${esc(l.url)}" target="_blank" rel="noopener" class="cb-url">${esc(l.url)}</a></p>
+        <p class="field-hint">Open this address on the counter screen's browser. No sign-in is needed there. It shows only what's on this board, and anyone with the address can see it.${l.loopbackOnly ? " Right now it only works on this computer: turn on the phone and network link first." : ""}</p>` : ""}
+      ${l && l.error ? `<p class="notice-error" role="alert">${esc(l.error)}</p>` : ""}</div>`;
+  }).join("");
+  const links = {};
+  const drawPlay = () => { const el = content.querySelector("[data-cb-play]"); if (el) el.innerHTML = playHtml(); };
+  const api = async (genre, method) => {
+    try {
+      const res = await fetch(`/api/channel/public/${genre}`, { method, headers: { "Content-Type": "application/json" }, ...(method === "POST" ? { body: "{}" } : {}) });
+      const out = await res.json().catch(() => ({}));
+      links[genre] = res.ok ? out : { on: false, error: out.error || "Couldn't reach SuperSuit for the link." };
+    } catch { links[genre] = { on: false, error: "Couldn't reach SuperSuit for the link." }; }
+    drawPlay();
+  };
   render();
+  if (!window.IS_DEMO) PublicChannels.GENRES.forEach(g => api(g.id, "GET"));
 
-  const saved = () => { saveCaseState(); render(); };
+  const saved = () => { saveCaseState(); render(); if (window.caseChannelBus && window.caseChannelGenre) caseChannelSend(); };
   const q = sel => content.querySelector(sel);
   content.addEventListener("change", async e => {
     const t = e.target;
@@ -116,6 +140,14 @@ window.openChannelBoard = function openChannelBoard() {
   });
   content.addEventListener("click", e => {
     const t = e.target;
+    const genre = t.closest("[data-cb-genre]");
+    if (genre) {
+      const g = genre.dataset.cbGenre;
+      if (t.closest("[data-cb-window]")) { caseChannelStart(); window.caseChannelGenre = g; if (openCaseChannelWindow()) caseChannelSend(); return; }
+      if (t.closest("[data-cb-link]")) { api(g, "POST"); return; }
+      if (t.closest("[data-cb-off]")) { api(g, "DELETE"); return; }
+      if (t.closest("[data-cb-copy]")) { navigator.clipboard?.writeText(links[g].url).then(() => notify("Link copied.", "success"), () => notify("Couldn't copy. Select the address and copy it.", "error")); return; }
+    }
     const post = t.closest("[data-cb-post]");
     if (post && t.closest("[data-cb-drop]")) { checkpointCase?.("Removed a channel board post"); ChannelBoard.removePost(caseData, post.dataset.cbPost); if (editing === post.dataset.cbPost) editing = ""; saved(); return; }
     if (post && t.closest("[data-cb-edit]")) { editing = post.dataset.cbPost; picture = ""; error = ""; render(); q("[data-cb-title]").focus(); return; }

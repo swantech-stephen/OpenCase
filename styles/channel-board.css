@@ -25,3 +25,7 @@
 .channel-board .cb-open { margin: 0; font-weight: 600; }
 .channel-board .cb-open.is-open { color: var(--success, #2e7d32); }
 .channel-board .cb-closures { margin: 0; padding-left: 18px; }
+.channel-board .cb-genre { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.channel-board .cb-genre p { margin: 0; }
+.channel-board .cb-play-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.channel-board .cb-url { word-break: break-all; }

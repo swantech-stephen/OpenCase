@@ -270,3 +270,42 @@ test("Notes from the remote (#1301): kept with the card the TV shows, capped, th
     assert.deepStrictEqual((await j("/api/channel/notes/take", post({}))).body.notes, [], "taken once");
   } finally { s.close(); }
 });
+
+test("A public channel's link (#1306) plays the channel board only; marks and notes are refused on it", async () => {
+  const Board = require("../modules/channel-board");
+  const s = await server();
+  try {
+    const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const cd = JSON.parse(JSON.stringify(CASE));
+    cd.journal = [{ id: "j1", at: "2026-07-06", text: "SECRET journal line" }];
+    Board.state(cd).name = "Three Pigs Farm";
+    Board.addPost(cd, { kind: "special", title: "Two dozen eggs for $9" });
+    Board.addPrice(cd, { item: "Eggs", price: "5", unit: "dozen" });
+    s.setCase(cd);
+    assert.strictEqual((await j("/api/channel/public/nope")).status, 404);
+    assert.deepStrictEqual((await j("/api/channel/public/stand")).body, { on: false });
+    const made = (await j("/api/channel/public/stand", post({}))).body;
+    assert.ok(made.on && /\/tv\/[0-9a-f]{40}$/.test(made.url));
+    const token = made.url.split("/tv/")[1];
+    // the case's own TV link is another link, and stays as it was
+    const tv = (await j("/api/channel/tv", post({ options: { privacy: false } }))).body;
+    assert.notStrictEqual(tv.url, made.url);
+    assert.strictEqual((await fetch(`${s.base}/tv/${token}`)).status, 200);
+    const prog = (await j(`/api/tv/${token}`)).body;
+    assert.strictEqual(prog.public, true);
+    assert.strictEqual(prog.title, "Three Pigs Farm");
+    assert.deepStrictEqual(prog.segments.map(x => x.id), ["welcome", "prices", "specials"]);
+    const text = JSON.stringify(prog);
+    for (const word of ["SECRET", "Wolfe", "Porcino", "Exhibit"]) assert.ok(!text.includes(word), word);
+    assert.strictEqual((await j(`/api/tv/${token}/mark`, post({ seg: "prices", heading: "Prices" }))).status, 400);
+    assert.strictEqual((await j(`/api/tv/${token}/note`, post({ text: "hello" }))).status, 400);
+    const remote = await (await fetch(`${s.base}/tv/${token}/remote`)).text();
+    assert.ok(!/chrWrite|chrMark/.test(remote) && /data-cmd="next"/.test(remote), "the remote only moves the channel");
+    // a new link ends the old one; off ends it
+    const again = (await j("/api/channel/public/stand", post({}))).body;
+    assert.strictEqual((await j(`/api/tv/${token}`)).status, 404);
+    await j("/api/channel/public/stand", { method: "DELETE" });
+    assert.strictEqual((await j(`/api/tv/${again.url.split("/tv/")[1]}`)).status, 404);
+    assert.strictEqual((await j(`/api/tv/${tv.url.split("/tv/")[1]}`)).status, 200, "the case's link still plays");
+  } finally { s.close(); }
+});
