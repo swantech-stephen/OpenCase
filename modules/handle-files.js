@@ -56,7 +56,7 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
     window.renderExhibits();
     // Start with your papers (#1370): the batch is shown sorted, in place of the hint
-    if (paperSortAfterBatch(exhibitsBefore)) return;
+    if (paperSortAfterBatch(exhibitsBefore, files.length)) return;
     if (!auto) manualHint("Analyze on the exhibit");
   }
 };
