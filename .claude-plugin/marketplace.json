@@ -1,9 +1,9 @@
 {
-  "name": "opencase",
+  "name": "supersuit",
   "owner": { "name": "SuperSuit" },
   "plugins": [
     {
-      "name": "opencase",
+      "name": "supersuit",
       "source": "./claude-code-plugin",
       "description": "Work on the case open in SuperSuit from Claude Code, with SuperSuit's own tools."
     }

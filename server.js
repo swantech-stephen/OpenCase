@@ -2902,7 +2902,7 @@ if (process.env.SMTP_URL) {
 }
 
 // --- Claude Code link (#612) ---------------------------------------------------------------------------------
-// Claude Code's MCP script (claude-code-plugin/opencase-mcp.js) calls SuperSuit's agent tools; the open tab runs them.
+// Claude Code's MCP script (claude-code-plugin/supersuit-mcp.js) calls SuperSuit's agent tools; the open tab runs them.
 // The script signs in with a link token (only its hash is stored); the tab uses the ordinary sign-in cookie.
 const ClaudeBridge = require('./modules/claude-bridge');
 const claudeBridge = ClaudeBridge.create();
@@ -2928,10 +2928,14 @@ app.post('/api/bridge/token', requireAuth, async (req, res) => {
   let savedTo = null;
   if (req.body && req.body.save && fromThisComputer(req)) {
     try {
-      const dir = path.join(require('os').homedir(), '.opencase');
+      const home = require('os').homedir();
+      const dir = path.join(home, '.supersuit');
       fs.mkdirSync(dir, { recursive: true });
       savedTo = path.join(dir, 'claude-code.json');
       fs.writeFileSync(savedTo, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
+      // A plugin installed under the project's earlier name reads ~/.opencase: keep its copy current while it exists
+      const old = path.join(home, '.opencase', 'claude-code.json');
+      if (fs.existsSync(old)) fs.writeFileSync(old, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
     } catch (err) { savedTo = null; }
   }
   res.json({ token, url, savedTo });
