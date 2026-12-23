@@ -4,8 +4,8 @@ WORKDIR /usr/src/app
 
 COPY package*.json ./
 
-# Changed npm ci to npm install --omit=dev
-RUN npm install --omit=dev
+# The exact versions in package-lock.json
+RUN npm ci --omit=dev
 
 COPY . .
 
