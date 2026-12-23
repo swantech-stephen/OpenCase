@@ -8,6 +8,10 @@ test("school records: late request, refused correction, documents, draft, agent 
   const field = k => dialog.locator(`[data-fer-field="${k}"]`);
   const asked = await page.evaluate(() => new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10));
   for (const [k, v] of [["student", "Sam"], ["school", "Lincoln Middle"]]) { await field(k).fill(v); await field(k).press("Tab"); }
+  // Adding with no date asks for it in plain words, not the field name and format the agent is told
+  await dialog.getByLabel("Records asked for").press("Enter");
+  await expect(page.locator("#toastRegion")).toContainText("Enter the date: asked on.");
+  await expect(page.locator("#toastRegion")).not.toContainText("YYYY");
   await dialog.locator("#ferAsked").fill(asked);
   await dialog.getByLabel("Records asked for").press("Enter");
   await expect(dialog.locator("h4").first()).toContainText("1 past 45 days");

@@ -311,3 +311,9 @@ test("titleSimilarity ignores filler words and plurals", () => {
   assert.equal(D.titleSimilarity("", ""), 1);
   assert.equal(D.normalizeTitle("  Hearing: Motion!  "), "hearing motion");
 });
+
+test("formatDate gives nothing for a blank or malformed date instead of failing", () => {
+  const { formatDate } = require("../modules/clerk-dates");
+  assert.equal(formatDate("2026-09-14"), "Sep 14, 2026");
+  for (const bad of ["", null, undefined, "soon", "2026-13-01", "2026-09", 20260914]) assert.equal(formatDate(bad), "", String(bad));
+});

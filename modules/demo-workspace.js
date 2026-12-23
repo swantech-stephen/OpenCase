@@ -62,6 +62,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     const exit = document.createElement("a");
     exit.className = "btn";
     if (window.STATIC_DEMO) {
+      installDemoNoServer();
       // GitHub Pages: there is no server to sign up on, so point at the project to run your own copy
       signUp.href = "https://github.com/swantech-stephen/SuperSuit#readme";
       signUp.textContent = "Get SuperSuit (free)";

@@ -175,6 +175,10 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   await expect(notHere).toContainText("Not in the demo");
   await expect(notHere).toContainText("The redaction check runs in a Free Law Project service");
   await notHere.getByRole("button", { name: "OK" }).click();
+  // Anything that asks the server is answered in the page with the reason, not "HTTP 404"
+  expect(await page.evaluate(async () => { const res = await fetch("/api/judge/opinions?judge=x"); return [res.status, (await res.json()).error]; }))
+    .toEqual([503, "This part needs SuperSuit running on your own computer. The demo runs only in this browser tab."]);
+  expect(await page.evaluate(async () => (await fetch(location.href)).ok), "the page's own files still load").toBe(true);
   await page.evaluate(() => { openPlugins(); });
   await expect(page.locator(".plugins-panel")).toContainText("the demo, which runs only in this browser tab, has none");
   // On a phone the banner's buttons wrap; nothing runs off the side

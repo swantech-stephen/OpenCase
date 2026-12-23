@@ -46,7 +46,7 @@ window.toCheckBatch = function toCheckBatch({ count = 20 } = {}) {
 
 /** Sends the next fields to the Check phone app (#1229). Returns { fields, pages, phones } or { error } */
 window.sendToCheckToPhone = async function sendToCheckToPhone({ count = 20, onProgress = null } = {}) {
-  if (window.IS_DEMO) return { error: "Sign in to use phone apps." };
+  if (window.IS_DEMO) return { error: "Phone apps connect to SuperSuit running on your own computer, so the demo has none." };
   const batch = toCheckBatch({ count });
   if (!batch.length) return { error: "Nothing to check." };
   try {

@@ -59,7 +59,7 @@ const ciSafeName = s => String(s || "").replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").r
 
 /** Accepts one item into the case: { added, error? } */
 window.acceptCompanionItem = async function acceptCompanionItem(id, { box = null } = {}) {
-  if (window.IS_DEMO) return { error: "Sign in to use phone apps." };
+  if (window.IS_DEMO) return { error: "Phone apps connect to SuperSuit running on your own computer, so the demo has none." };
   box = box || (companionInboxCache.at && Date.now() - companionInboxCache.at < 30000 ? companionInboxCache : await fetchCompanionInbox());
   const item = box.items.find(i => i.id === Number(id));
   if (!item) return { error: "That's no longer waiting." };

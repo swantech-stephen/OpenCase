@@ -68,9 +68,11 @@
     return isoOf(year, month, Math.min(d, last));
   }
 
-  /** "Sep 14, 2026" */
+  /** "Sep 14, 2026"; "" for a blank date or one that isn't YYYY-MM-DD (a caller's "or TODO" then applies, instead of
+   *  a script error while a document is being drafted) */
   function formatDate(iso) {
-    const [y, m, d] = iso.split("-").map(Number);
+    const [y, m, d] = String(iso || "").split("-").map(Number);
+    if (!y || !MONTH_NAMES[m - 1] || !d) return "";
     return `${MONTH_NAMES[m - 1].slice(0, 3)} ${d}, ${y}`;
   }
 
