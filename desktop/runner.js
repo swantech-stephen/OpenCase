@@ -13,6 +13,24 @@ function assetPattern(platform, arch) {
   return arch === "arm64" ? /-bin-ubuntu-arm64\.(zip|tar\.gz)$/ : /-bin-ubuntu-x64\.(zip|tar\.gz)$/;
 }
 
+/**
+ * The release to build from, out of llama.cpp's recent releases (newest first): the newest one that has a build for
+ * this system. The newest release doesn't always carry every build (one published mid-upload, or a release of
+ * something else in the same repository), so the ones before it are tried too. Returns { release, asset }, or
+ * { error } naming what the newest release does hold, so a changed file name shows in the build log.
+ */
+function pickAsset(releases, platform, arch) {
+  const pattern = assetPattern(platform, arch);
+  const list = (Array.isArray(releases) ? releases : [releases]).filter(r => r && Array.isArray(r.assets) && !r.draft);
+  for (const release of list) {
+    const asset = release.assets.find(a => pattern.test(a.name));
+    if (asset) return { release, asset };
+  }
+  const newest = list[0];
+  const seen = newest ? newest.assets.map(a => a.name).slice(0, 40).join(", ") || "no files" : "no releases";
+  return { error: `No llama.cpp build matching ${pattern} in the last ${list.length} release${list.length === 1 ? "" : "s"}. ${newest ? `${newest.tag_name} has: ${seen}` : seen}` };
+}
+
 /** The llama-server program inside an unpacked release, wherever the archive put it; null if it isn't there. */
 function findServer(dir, platform = process.platform) {
   const want = platform === "win32" ? "llama-server.exe" : "llama-server";
@@ -55,4 +73,4 @@ function plan({ externalUp, settings, serverPath }) {
   return "setup";
 }
 
-module.exports = { RUNNER_PORT, assetPattern, findServer, serverArgs, loadModels, readSettings, writeSettings, plan };
+module.exports = { RUNNER_PORT, assetPattern, pickAsset, findServer, serverArgs, loadModels, readSettings, writeSettings, plan };

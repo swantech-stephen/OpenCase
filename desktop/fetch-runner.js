@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { execFileSync } = require("child_process");
-const { assetPattern, findServer } = require("./runner");
+const { pickAsset, findServer } = require("./runner");
 
 async function main() {
   const platform = process.argv[2] || process.platform;
@@ -14,10 +14,12 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const headers = { "User-Agent": "opencase-desktop-build", Accept: "application/vnd.github+json" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const rel = await (await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", { headers })).json();
-  const pattern = assetPattern(platform, arch);
-  const asset = (rel.assets || []).find(a => pattern.test(a.name));
-  if (!asset) throw new Error(`No llama.cpp asset matching ${pattern} in ${rel.tag_name}`);
+  // The newest release that has a build for this system: the very latest one doesn't always
+  const res0 = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30", { headers });
+  if (!res0.ok) throw new Error(`Couldn't list llama.cpp's releases: ${res0.status}`);
+  const picked = pickAsset(await res0.json(), platform, arch);
+  if (picked.error) throw new Error(picked.error);
+  const { release: rel, asset } = picked;
   console.log(`llama.cpp ${rel.tag_name}: ${asset.name}`);
   const file = path.join(os.tmpdir(), asset.name);
   const res = await fetch(asset.browser_download_url, { headers: { "User-Agent": headers["User-Agent"] } });
