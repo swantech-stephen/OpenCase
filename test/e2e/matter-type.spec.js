@@ -170,3 +170,54 @@ test("a records matter shows documents and its own next steps; switching to a la
   await expect(page.locator("#documentList .doc-tag-standard").first()).toContainText("Evidence");
   await expect(steps).toContainText("Fill in the case details");
 });
+
+test("a records matter's windows say document and your records; a lawsuit's, and the court tools, keep exhibit (#1380)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  const money = async () => {
+    await page.evaluate(() => { openPayments(); });
+    const dlg = page.locator("dialog[open]").last();
+    await expect(dlg).toContainText(/Find in (documents|exhibits)/);
+    const text = await dlg.innerText();
+    const options = await dlg.locator("option").allTextContents();
+    await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+    return { text, options: options.join(" | ") };
+  };
+  const farm = await money();
+  expect(farm.text).toContain("Find in documents");
+  expect(farm.text).not.toMatch(/exhibit/i);
+  expect(farm.options).toContain("Document 1");
+  expect(farm.options).not.toMatch(/exhibit/i);
+  // Nothing stored changed: the document is still Exhibit 1 in the matter
+  expect(await page.evaluate(() => CaseDocs.exhibits(caseData)[0].id)).toBe("Exhibit 1");
+
+  await page.evaluate(() => { openCaseHistory(); });
+  await expect(page.locator("dialog[open]").last()).toContainText("Earlier versions of these records in this browser.");
+  await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+
+  // The agent's reply reads the same way (#1379); what the person typed, and what is stored, don't change
+  await page.evaluate(() => {
+    caseData.chatMessages = [{ role: "user", text: "what is in exhibit 1?", timestamp: "2026-12-01T10:00:00Z" },
+      { role: "assistant", text: "**Exhibit 1** is the feed receipt. See #[Exhibit 1, Pg 1]; an exhibit like it is Exhibit 2.", timestamp: "2026-12-01T10:00:05Z" }];
+    openChatWidget(); renderCaseChat();
+  });
+  await expect(page.locator(".chat-msg-assistant .chat-msg-content").last()).toHaveText("Document 1 is the feed receipt. See #[Document 1, Pg 1]; a document like it is Document 2.");
+  await expect(page.locator(".chat-msg-user .chat-msg-content").last()).toHaveText("what is in exhibit 1?");
+  expect(await page.evaluate(() => caseData.chatMessages[1].text)).toContain("#[Exhibit 1, Pg 1]");
+  expect(await page.evaluate(() => MatterType.contextLine(caseData))).toContain("when they say Document 3 they mean Exhibit 3");
+
+  // With the court tools showing, a lawsuit's words come back
+  await page.evaluate(() => setShowCourtTools(true));
+  expect((await money()).text).toContain("Find in exhibits");
+  await page.evaluate(() => setShowCourtTools(false));
+  expect((await money()).text).toContain("Find in documents");
+
+  // And a lawsuit reads as it always has
+  await page.evaluate(() => { loadSampleMatter("piper"); });
+  await page.locator("dialog[open]").getByRole("button", { name: "Load sample" }).click();
+  await expect(page.locator("#matterTitle")).toContainText("Piper");
+  const suit = await money();
+  expect(suit.text).toContain("Find in exhibits");
+  expect(suit.options).toContain("Exhibit 1");
+});

@@ -17,6 +17,8 @@ window.applyMatterType = function applyMatterType() {
     el.dataset.wording = wording;
     el.textContent = wording === "court" ? el.dataset.courtText : el.dataset.recordsText;
   });
+  // The same for the windows (#1380): with the court tools showing, a lawsuit's words stay
+  setScreenDialect(wording === "records" && !show ? "records" : "court");
   const label = document.getElementById("matterTypeLabel");
   if (label) {
     const t = MatterType.find(type);
