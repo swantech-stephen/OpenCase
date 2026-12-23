@@ -30,6 +30,17 @@ const guideActionHtml = window.guideActionHtml = (action, cls = "btn btn-small")
   ? `<button type="button" class="${cls}" data-guide-fn="${esc(action.fn)}"${action.arg !== undefined ? ` data-guide-arg="${esc(action.arg)}"` : ""}>${esc(action.label)}</button>`
   : "";
 
+/** "Not now" on an offered playbook: off for that month or year, with undo */
+window.putOffRecordsOffer = function putOffRecordsOffer(offer) {
+  const probe = { recordsOffersOff: (caseData.recordsOffersOff || []).slice() };
+  if (!RecordsOverview.putOff(probe, offer)) return false;
+  checkpointCase("putting off a suggestion");
+  RecordsOverview.putOff(caseData, offer);
+  saveCaseState();
+  renderNextSteps();
+  return true;
+};
+
 window.renderNextSteps = function renderNextSteps() {
   const section = document.getElementById("nextStepsSection");
   const list = document.getElementById("nextStepsList");
@@ -41,6 +52,20 @@ window.renderNextSteps = function renderNextSteps() {
   const toggle = section.querySelector(".next-steps-toggle");
   if (toggle) { toggle.textContent = hidden ? "Show" : "Hide"; toggle.setAttribute("aria-expanded", String(!hidden)); }
   if (hidden) { list.innerHTML = ""; return; }
+
+  // A records matter (#1379) has its own short list: what is due, what needs a look, what is missing
+  if (!MatterType.isCourt(caseData)) {
+    const recs = RecordsOverview.nextSteps(caseData, { farm: MatterType.of(caseData) === "farm" });
+    list.innerHTML = `
+      <p class="next-steps-stage"><strong>Keeping your records.</strong> What is due soon, what needs a look, and what is still missing.</p>
+      <ol class="next-steps-list">${recs.map(s => `
+        <li class="next-step${s.urgent ? " is-urgent" : ""}" data-step="${esc(s.id)}">
+          <div class="next-step-text"><strong>${esc(s.title)}</strong><span>${esc(s.detail)}</span></div>
+          <span class="next-step-buttons">${guideActionHtml(s.action)}${s.offer ? `<button type="button" class="btn btn-small btn-ghost" onclick="putOffRecordsOffer('${esc(s.offer)}')">${esc(tr("Not now"))}</button>` : ""}</span>
+        </li>`).join("")}</ol>
+      <p class="next-steps-disclaimer">${esc(RecordsOverview.DISCLAIMER)}</p>`;
+    return;
+  }
 
   const stage = ProSeGuide.stage(caseData);
   const all = ProSeGuide.nextSteps(caseData, { limit: 0, lang: typeof currentLanguage === "function" ? currentLanguage() : "en" });

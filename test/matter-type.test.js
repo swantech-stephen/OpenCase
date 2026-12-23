@@ -37,4 +37,6 @@ test("records matters drop the court tabs and tell the agent", () => {
   assert.strictEqual(MatterType.tabAllowed({}, "discovery"), true);
   assert.match(MatterType.contextLine(c), /Business records \(not a lawsuit\)/);
   assert.strictEqual(MatterType.contextLine({}), "Matter type: Lawsuit");
+  // A records matter's agent is told how the screen names documents; a lawsuit's isn't
+  assert.match(MatterType.contextLine(c), /when they say Document 3 they mean Exhibit 3/);
 });

@@ -60,6 +60,48 @@
         { id: "contradictions", label: "Contradictions in what they've said", tool: "find_contradictions", args: {}, ai: true, needs: "theirStatements", none: "No statements from the other side yet: their discovery answers, answer or a transcript.", review: { label: "Find contradictions", fn: "openContradictions" } },
         { id: "foundations", label: "What each exhibit needs to be admitted", tool: "exhibit_foundation", args: {}, needs: "exhibits", none: "No exhibits yet.", review: { label: "Exhibit foundations", fn: "openExhibitFoundations" } }
       ]
+    },
+    // For a matter that isn't a lawsuit (household, business, farm): the same idea over the records tools (#1380).
+    // All four only read; none needs an AI model.
+    {
+      id: "records-brief", label: "Where my records stand", ai: false, matter: "records",
+      description: "Reads your records and tells you what needs you now, what each area holds, which readings nobody has checked, which papers look missing and what is coming due. Changes nothing and needs no AI.",
+      steps: [
+        { id: "waiting", label: "What needs you now", tool: "waiting_on_you", args: {}, review: { label: "Waiting on you", fn: "openWaitingOnYou" } },
+        { id: "overview", label: "What each area holds", tool: "records_overview", args: {}, review: { label: "Records overview", fn: "openRecordsOverview" } },
+        { id: "to-check", label: "Readings nobody has checked", tool: "to_check", args: {}, review: { label: "To check", fn: "openToCheck" } },
+        { id: "missing", label: "Papers that look missing", tool: "missing_papers", args: {}, review: { label: "Missing papers", fn: "openMissingPapers" } },
+        { id: "renewals", label: "Dates and renewals", tool: "renewals", args: {}, review: { label: "Dates and renewals", fn: "openRenewals" } }
+      ]
+    },
+    {
+      id: "month-end", label: "Close out the month", ai: false, matter: "records",
+      description: "Adds up the month just kept (money, sales, notes, service), then lists the papers that look missing, the readings to check and what is due next. Changes nothing and needs no AI.",
+      steps: [
+        { id: "month", label: "The month, added up", tool: "month_review", args: {}, argsFor: "closingMonth", review: { label: "This month", fn: "openMonthReview" } },
+        { id: "missing", label: "Papers that look missing", tool: "missing_papers", args: {}, review: { label: "Missing papers", fn: "openMissingPapers" } },
+        { id: "to-check", label: "Readings nobody has checked", tool: "to_check", args: {}, review: { label: "To check", fn: "openToCheck" } },
+        { id: "renewals", label: "Dates and renewals", tool: "renewals", args: {}, review: { label: "Dates and renewals", fn: "openRenewals" } }
+      ]
+    },
+    {
+      id: "tax-time", label: "Get ready for tax time", ai: false, matter: "records",
+      description: "Gathers the year's records for a preparer, lists the papers that look missing and the readings to check, and shows what is kept and for how long. It gathers records; it gives no tax advice. Changes nothing and needs no AI.",
+      steps: [
+        { id: "packet", label: "The year's records, gathered", tool: "tax_packet", args: {}, review: { label: "Tax-time packet", fn: "openTaxPacket" } },
+        { id: "year", label: "The year, month by month", tool: "year_review", args: {}, argsFor: "taxYear", review: { label: "This year", fn: "openYearReview" } },
+        { id: "missing", label: "Papers that look missing", tool: "missing_papers", args: {}, review: { label: "Missing papers", fn: "openMissingPapers" } },
+        { id: "to-check", label: "Readings nobody has checked", tool: "to_check", args: {}, review: { label: "To check", fn: "openToCheck" } },
+        { id: "keep", label: "What is kept, and for how long", tool: "keep_or_shred", args: {}, review: { label: "Keep or shred", fn: "openKeepOrShred" } }
+      ]
+    },
+    {
+      id: "before-sharing", label: "Before you share papers", ai: false, matter: "records",
+      description: "Sorts your papers by kind and looks for personal information to black out before a copy goes to a preparer, a lender, an agency or anyone else. Changes nothing and needs no AI.",
+      steps: [
+        { id: "sort", label: "Your papers, by kind", tool: "sort_papers", args: {}, needs: "documents", none: "No documents yet.", review: { label: "Sort my papers", fn: "openPaperSort" } },
+        { id: "pii", label: "Personal information to black out", tool: "find_personal_info", args: {}, needs: "documents", none: "No documents to scan yet.", review: { label: "Find personal info", fn: "openPiiScan" } }
+      ]
     }
   ];
 
@@ -68,6 +110,8 @@
   const setCustom = items => { custom = Array.isArray(items) ? items.filter(p => p && p.id && Array.isArray(p.steps)) : []; };
   const all = () => [...PLAYBOOKS, ...custom];
   const list = () => all().map(p => ({ ...p, steps: p.steps.slice() }));
+  /** The playbooks a matter is shown: a lawsuit's, or the records ones; the person's own routines always; `all` for both */
+  const listFor = (court, { all: both = false } = {}) => list().filter(p => both || p.routine || (p.matter === "records") === !court);
   const byId = id => all().find(p => p.id === id) || null;
   /** A playbook by id or by its name ("my new-evidence routine") */
   const find = wanted => {
@@ -93,6 +137,15 @@
     };
   }
 
+  /** The month a month-end run is about: last month during a month's first week, this month after that */
+  function closingMonth(today) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(today));
+    if (!m) return "";
+    if (Number(m[3]) > 7) return `${m[1]}-${m[2]}`;
+    const y = Number(m[1]), mo = Number(m[2]);
+    return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
+  }
+
   /** The steps of a playbook for this case, each with skip: "" or why it won't run */
   function plan(id, caseData, { ai = true, today = "", values = null } = {}) {
     const pb = byId(id);
@@ -105,11 +158,46 @@
         const filled = R.fill(s.args, values || {});
         if (filled.error) skip = filled.error; else args = filled.args;
       }
+      if (s.argsFor === "closingMonth" && closingMonth(today)) args = { ...args, month: closingMonth(today) };
+      // Tax time from January to April is about last year
+      if (s.argsFor === "taxYear" && /^\d{4}-\d{2}/.test(str(today))) args = { ...args, year: String(Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) <= 4 ? 1 : 0)) };
       return { ...s, args, skip };
     });
   }
 
   const SUMMARY = {
+    // The records playbooks' steps
+    waiting_on_you: r => {
+      if (!r || !r.total) return "Nothing is waiting on you.";
+      const first = str(r.text).split("\n").map(l => l.replace(/^-\s*/, "").trim()).find(l => l && !/:$/.test(l)) || "";
+      return `${plural(r.total, "thing")} waiting on you${r.urgent ? `, ${r.urgent} urgent` : ""}${first ? `. First: ${first.slice(0, 140)}` : "."}`;
+    },
+    records_overview: r => {
+      const areas = arr(r && r.areas), kept = areas.filter(a => a.count > 0), flags = areas.flatMap(a => arr(a.flags).map(f => `${a.label}: ${f}`));
+      if (!kept.length) return "Nothing is kept in Records yet.";
+      return `${plural(kept.length, "area")} hold records. ${flags.length ? `${plural(flags.length, "flag")}: ${flags.slice(0, 2).join(" ").slice(0, 220)}` : "Nothing flagged."}`;
+    },
+    to_check: r => (r && r.toCheck ? `${plural(r.toCheck, "reading")} nobody has checked against the page (${plural(r.deadlines || 0, "deadline")}, ${plural(r.amounts || 0, "amount")})${r.disagree ? `; on ${r.disagree} the readers disagree` : ""}.` : "Nothing to check: no reading is waiting."),
+    missing_papers: r => {
+      const series = arr(r && r.series), gaps = series.filter(x => arr(x.missing).length);
+      if (!series.length) return "No pay stubs, utility bills or loan statements have been read yet, so there is nothing to compare.";
+      if (!gaps.length) return `Nothing looks missing in ${plural(series.length, "series", "series")}.`;
+      return `${plural(gaps.length, "series", "series")} with gaps: ${gaps.slice(0, 2).map(g => `${g.label} (${arr(g.missing).slice(0, 3).join(", ")})`).join("; ").slice(0, 220)}.`;
+    },
+    renewals: r => {
+      const open = arr(r && r.items).filter(i => i && !i.done && i.due).sort((a, b) => str(a.due).localeCompare(str(b.due)));
+      return open.length ? `${plural(open.length, "date")} kept. Next: ${open.slice(0, 2).map(i => `${str(i.title)} (${i.due})`).join("; ")}.` : "No dates or renewals are kept yet.";
+    },
+    year_review: r => {
+      const lines = str(r && r.text).split("\n");
+      return r && r.empty ? `Nothing was kept for ${lines[0] || "the year"}.` : `${lines[0]}: ${lines.slice(1).filter(l => l && !/^\s/.test(l) && !/:$/.test(l)).slice(0, 2).join(" ").slice(0, 240)}`;
+    },
+    month_review: r => {
+      const lines = str(r && r.text).split("\n");
+      const head = lines.slice(1).filter(l => l && !/^\s/.test(l)).map(l => l.replace(/[:.]$/, "")).slice(0, 3);
+      const look = lines.filter(l => /^\s+-/.test(l)).length;
+      return r && r.empty ? `Nothing was kept for ${lines[0] || "this month"}.${look ? ` ${plural(look, "line")} about what is coming or needs a look.` : ""}` : `${lines[0]}: ${head.join("; ").slice(0, 220)}.`;
+    },
     whats_next: r => (arr(r && r.steps).length ? `${str(r.stage)}. Next: ${r.steps.slice(0, 3).map(s => str(s.step)).join("; ")}.` : `${str(r && r.stage) || "The case"}: nothing pressing.`),
     list_deadlines: r => {
       const open = arr(r).filter(d => d.status !== "done");
@@ -154,5 +242,5 @@
     return [`${head}:`, ...arr(rows).map(r => `- ${r.label}: ${r.text}`)].join("\n");
   }
 
-  return { PLAYBOOKS, setCustom, list, byId, find, facts, plan, line, brief };
+  return { PLAYBOOKS, setCustom, list, listFor, byId, find, facts, plan, closingMonth, line, brief };
 });

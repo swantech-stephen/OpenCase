@@ -1,0 +1,12 @@
+/* This month (#1383): a month of a records matter on one page */
+.app-dialog:has(.month-review) { width: min(720px, calc(100vw - 32px)); }
+.month-review .mr-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.month-review .mr-head select { width: auto; min-width: 180px; }
+.month-review .mr-head .btn { min-height: 32px; min-width: 32px; }
+.month-review .mr-spacer { flex: 1 1 auto; }
+.month-review .mr-part h3 { margin: 14px 0 4px; font-size: 0.95rem; padding-bottom: 3px; border-bottom: 1px solid var(--border); }
+.month-review .mr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.month-review .mr-day { display: inline-block; min-width: 3.8em; color: var(--text-muted); }
+.month-review .mr-sums { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 4px 0 6px; }
+.month-review .mr-past { color: var(--danger); }
+.month-review .mr-done { color: var(--success); }
