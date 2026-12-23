@@ -7,7 +7,7 @@ test("record and hazards validate", () => {
   const c = {};
   assert.match(W.set(c, { adverseOn: "Friday" }).error, /adverseOn should be/);
   assert.equal(W.set(c, { employer: "Acme", confidential: "yes" }).record.confidential, true);
-  assert.match(W.addHazard(c, { what: "" }).error, /what is required/);
+  assert.match(W.addHazard(c, { what: "" }).error, /what the hazard is/);
   assert.match(W.addHazard(c, { what: "No guard", since: "spring" }).error, /since should be/);
   assert.equal(W.addHazard(c, { what: "No guard on saw", where: "Line 2" }).item.id, "H1");
   assert.equal(W.updateHazard(c, "H1", { fixed: true }).item.fixed, true);
