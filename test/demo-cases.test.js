@@ -215,7 +215,7 @@ test("the featured demo case is furnished with people, damages, notes, a journal
   const now = Date.UTC(2027, 2, 10);   // a Wednesday
   const c = DemoFresh.fresh(DEMO_CASES[DemoFresh.FEATURED].data, now);
   const added = DemoLivedIn.furnish(c, { now });
-  assert.deepEqual(added, { people: 4, damages: 2, notes: 4, journal: 3, payments: 4, letters: 3, service: 1, offers: 2, timeCosts: 4, hearing: 1 });
+  assert.deepEqual(added, { people: 4, damages: 2, notes: 4, journal: 3, payments: 4, letters: 3, service: 1, offers: 2, timeCosts: 4, boardElements: 7, boardLinks: 15, boardNotes: 1, hearing: 1 });
   assert.equal(c.demoExtras, undefined);
   // Each is where its feature keeps it, in the shape that feature reads
   assert.deepEqual(require("../modules/people").list(c).map(p => p.role), ["Witness", "Witness", "Witness", "Counsel"]);
@@ -242,6 +242,21 @@ test("the featured demo case is furnished with people, damages, notes, a journal
   assert.equal(hearing.length, 1);
   assert.equal(hearing[0].date, "2027-03-30");
   assert.equal(DemoLivedIn.dayAhead(Date.UTC(2027, 2, 10), 3), "2027-03-15");   // a Saturday moves to Monday
+  // The case board is filled in: every link named in the list was made, and the proof chart has each status to show
+  const CaseBoard = require("../modules/case-board");
+  const wanted = require("../modules/demo-cases").DEMO_CASES.piper.data.demoExtras.board;
+  assert.equal(added.boardElements, wanted.elements.length);
+  assert.equal(added.boardLinks, wanted.links.length, "every link's two ends were found");
+  const board = CaseBoard.boardOf(c);
+  assert.equal(board.links.filter(l => l.proposed).length, 1, "one link is left as a suggestion to accept");
+  assert.equal(board.arrangeOnOpen, "claims");
+  const chart = CaseBoard.proofChart(c);
+  const statuses = chart.flatMap(count => count.elements.map(e => e.status));
+  for (const status of ["admitted", "supported", "disputed", "none"]) assert.ok(statuses.includes(status), `an element that is ${status}`);
+  // No two cards on top of each other
+  const spots = new Set(board.cards.map(card => `${Math.round(card.x)},${Math.round(card.y)}`));
+  assert.equal(spots.size, board.cards.length);
+
   // A case with no extras is left as it was, and furnishing twice adds nothing
   const plain = JSON.parse(JSON.stringify(DEMO_CASES.pigs.data));
   assert.deepEqual(DemoLivedIn.furnish(plain), {});

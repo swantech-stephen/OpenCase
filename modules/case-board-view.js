@@ -33,6 +33,13 @@ window.openCaseBoard = function openCaseBoard(tab) {
   document.body.classList.add("case-board-open");
   renderCaseBoard();
   root.querySelector(".board-tab.is-active")?.focus();
+  // A board filled in before it was ever drawn (the demo's) is arranged once, now that the cards have a size
+  const board = CaseBoard.boardOf(caseData);
+  if (board.arrangeOnOpen) {
+    const mode = board.arrangeOnOpen;
+    delete board.arrangeOnOpen;
+    Promise.resolve(caseBoardArrange(mode, { quiet: true })).then(() => caseBoardFit()).catch(() => {});
+  }
 };
 
 window.closeCaseBoard = function closeCaseBoard() {

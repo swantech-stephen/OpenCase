@@ -8,7 +8,7 @@
   else root.DemoLivedIn = factory(null, root);
 })(typeof self !== "undefined" ? self : this, function (load, root) {
   const FILES = { People: "people", Damages: "damages", Testify: "testify", IncidentJournal: "incident-journal", Payments: "payments",
-    Correspondence: "correspondence", ServiceLog: "service-log", Settlement: "settlement", TimeCosts: "time-costs" };
+    Correspondence: "correspondence", ServiceLog: "service-log", Settlement: "settlement", TimeCosts: "time-costs", CaseBoard: "case-board" };
   const mod = name => (load ? load(FILES[name]) : root[name]);
   const DAY = 86400000;
 
@@ -37,6 +37,17 @@
     (extras.service || []).forEach(s => count("service", !mod("ServiceLog").add(caseData, s).error));
     (extras.offers || []).forEach(o => count("offers", !!mod("Settlement").addOffer(caseData, o)));
     (extras.timeCosts || []).forEach(t => count("timeCosts", !mod("TimeCosts").add(caseData, t).error));
+    if (extras.board) {
+      const Board = mod("CaseBoard");
+      const countIds = (caseData.counts || []).map(c => c.id);
+      (extras.board.elements || []).forEach(e => count("boardElements", !!Board.addElement(caseData, countIds[e.count - 1], e.text)));
+      (extras.board.links || []).forEach(({ suggested, ...link }) => count("boardLinks", Board.linkRefs(caseData, link, { confirmed: !suggested }).status === "added"));
+      (extras.board.notes || []).forEach(text => count("boardNotes", !!Board.addNote(caseData, text)));
+      // Laid out by claim, as the board's Arrange button does
+      Board.applyLayout(caseData, Board.autoLayout(caseData, "claims").layout);
+      // …and again the first time it is opened, when the cards' real sizes are known
+      Board.boardOf(caseData).arrangeOnOpen = "claims";
+    }
     if (extras.hearing) {
       const { inDays, ...event } = extras.hearing;
       if (!Array.isArray(caseData.clerkCalendarEvents)) caseData.clerkCalendarEvents = [];

@@ -142,6 +142,8 @@ SuperSuit hands out its own small phone apps from a QR code: no app store and no
 - **Court day** puts your exhibits, outline and the day's checklist in your pocket, and **Phone sweep** sends photos and texts from the case's dates to be sifted for what matters
 - One link opens them all, with reminders for the dates coming up
 
+![Three phone screens: the Phone apps home with Scanner, Quick log, Recorder, Receipts, Mileage, Phone sweep and Court day; Quick log's one-tap button; and Receipts with an amount typed in](docs/screenshots/phone-apps.png)
+
 ![Testify: quick notes with tags, each time-stamped, with buttons to make one a fact, a statement or a journal entry](docs/screenshots/testify.png)
 
 ## The records the rest of life runs on

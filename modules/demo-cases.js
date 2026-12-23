@@ -780,6 +780,37 @@
           { kind: "time", date: "2026-10-05", hours: 1.5, description: "Went through their discovery responses" }
         ],
         // A date ahead of today, counted from the day the demo is opened
+        // The case board: what each count needs, and what proves it. Count 2's last element is left with no
+        // proof and one link is left as a suggestion, so the proof chart and the Accept button have something to show.
+        board: {
+          elements: [
+            { count: 1, text: "A contract between the parties" },
+            { count: 1, text: "Plaintiff did what the contract required" },
+            { count: 1, text: "Defendant did not pay" },
+            { count: 1, text: "Amount owed: $1,000" },
+            { count: 2, text: "Plaintiff gave Defendant something of value" },
+            { count: 2, text: "Defendant knew of it and kept it" },
+            { count: 2, text: "What the work was reasonably worth" }
+          ],
+          links: [
+            { from: "Exhibit 1", to: "Count 1 element 1", type: "proves", pages: [1] },
+            { from: "Fact 1", to: "Count 1 element 1", type: "proves" },
+            { from: "Exhibit 2", to: "Count 1 element 2", type: "proves", pages: [1] },
+            { from: "Exhibit 5", to: "Count 1 element 2", type: "proves", pages: [1] },
+            { from: "Fact 8", to: "Count 1 element 2", type: "contradicts", note: "Their account: rats seen again three weeks later." },
+            { from: "Exhibit 5", to: "Fact 8", type: "contradicts", note: "Inspected five days earlier: nothing found." },
+            { from: "Fact 6", to: "Count 1 element 3", type: "proves" },
+            { from: "Exhibit 6", to: "Fact 6", type: "supports", pages: [1] },
+            { from: "Exhibit 3", to: "Count 1 element 4", type: "proves", pages: [1] },
+            { from: "Fact 2", to: "Count 2 element 1", type: "proves" },
+            { from: "Exhibit 4", to: "Count 2 element 2", type: "proves", pages: [1] },
+            { from: "Fact 4", to: "Count 2 element 2", type: "proves" },
+            { from: "Exhibit 3", to: "Count 3", type: "supports", pages: [1] },
+            { from: "Fact 7", to: "Count 4", type: "supports" },
+            { from: "Exhibit 2", to: "Fact 7", type: "contradicts", note: "The log has the work finished at 11:40 a.m.", suggested: true }
+          ],
+          notes: ["Ask Ines Kessler what time the market opened on June 3."]
+        },
         hearing: { inDays: 20, time: "09:30", title: "Hearing on Plaintiff's motion to compel", location: "Courtroom 2B, Weserbrook County Courthouse", notes: "On their objection to Request for Production 2." }
       }
     }

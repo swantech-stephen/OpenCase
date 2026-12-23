@@ -359,7 +359,7 @@ async function main() {
     await page.evaluate(() => loadSampleMatter(DemoCases.FEATURED));
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));
-    for (const [name, call] of [["testify", "openTestify()"], ["payments", "openPayments()"], ["people", "openPeople()"], ["records", "openRecordsOverview()"]]) {
+    for (const [name, call] of [["testify", "openTestify()"], ["payments", "openPayments()"], ["people", "openPeople()"]]) {
       if (process.env.ONLY && !process.env.ONLY.split(",").includes(name)) continue;
       try {
         await page.evaluate(c => { (0, eval)(c); }, call);
@@ -370,6 +370,61 @@ async function main() {
       } catch (err) { problems.push(`${name}: ${err.message}`); }
       await closeDialogs();
     }
+    // 14b. The phone apps: the home a phone opens from the QR code, and two of its apps, side by side
+    if (!process.env.ONLY || process.env.ONLY.split(",").includes("phone-apps")) {
+      try {
+        // Phone apps need an account (the demo has none): the first account on this throwaway server
+        const acctCtx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT } });
+        const acct = await acctCtx.newPage();
+        await acct.goto(`${base}/login.html`);
+        await acct.evaluate(async () => {
+          await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "screenshots@example.com", password: "screenshots-only-1A!" }) });
+        });
+        await acct.goto(`${base}/`);
+        await acct.waitForFunction(() => window.caseStateLoaded === true);
+        await acct.evaluate(() => loadSampleMatter(DemoCases.FEATURED));
+        await acct.locator("#phoneAppsBtn").click();
+        const hub = acct.locator("dialog[open]").last().locator(".pa-hub");
+        await hub.locator('input[name="paHubNew"]').first().waitFor();
+        const want = ["scanner", "quicklog", "recorder", "receipts", "mileage", "court", "sweep"];
+        for (const box of await hub.locator('input[name="paHubNew"]').all()) await box.setChecked(want.includes(await box.getAttribute("value")));
+        await hub.getByRole("button", { name: "Add to my phone" }).click();
+        const link = (await hub.locator(".phone-qr-url").textContent()).trim();
+        const url = new URL(new URL(link).pathname, acct.url()).href;
+        const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+        const phone = await phoneCtx.newPage();
+        const screens = [];
+        const snap = async () => screens.push(`data:image/png;base64,${(await phone.screenshot()).toString("base64")}`);
+        await phone.goto(url);
+        await phone.locator(".hub-app").first().waitFor();
+        await phone.waitForTimeout(500);
+        await snap();
+        await phone.locator(".hub-app", { hasText: "Quick log" }).click();
+        await phone.locator("#cpApp button").first().waitFor();
+        await phone.waitForTimeout(400);
+        await snap();
+        await phone.locator(".cp-home").click();
+        await phone.locator(".hub-app", { hasText: "Receipts" }).click();
+        await phone.locator("#rcAmount").fill("84.17");
+        await phone.waitForTimeout(400);
+        await snap();
+        await phoneCtx.close();
+        // Three phones on one picture
+        const sheet = await browser.newPage({ viewport: { width: 1400, height: 860 }, deviceScaleFactor: 1 });
+        await sheet.setContent(`<!DOCTYPE html><html><head><style>
+          html, body { margin: 0; }
+          body { width: 1400px; height: 860px; background: #eef1f5; display: flex; justify-content: center; align-items: center; gap: 44px; }
+          .phone { width: 390px; height: 760px; border-radius: 34px; border: 9px solid #1c2530; overflow: hidden; background: #ffffff; box-shadow: 0 18px 44px rgba(20, 30, 45, 0.28); }
+          .phone img { display: block; width: 390px; height: 760px; }
+        </style></head><body>${screens.map(src => `<div class="phone"><img src="${src}" alt=""></div>`).join("")}</body></html>`, { waitUntil: "load" });
+        await sheet.screenshot({ path: path.join(OUT, "phone-apps.png") });
+        console.log("docs/screenshots/phone-apps.png");
+        await sheet.close();
+        await acctCtx.close();
+      } catch (err) { problems.push(`phone-apps: ${err.message}`); }
+      await closeDialogs();
+    }
+
     await page.evaluate(key => loadSampleMatter(key), DEMO_CASE);
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));
