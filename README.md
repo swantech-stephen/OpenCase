@@ -27,6 +27,19 @@ Most disputes are settled by whoever kept the better records. SuperSuit keeps th
 - **When something goes wrong**: step-by-step help for everyday disputes, from a security deposit or a debt collector to an insurance claim or a small claims case
 - **A channel for your screen**: prices, hours and news from your own records on a TV at the farm stand or in a waiting room, opened from a link
 
+![A farm's records in SuperSuit: the documents on the left, what needs a look and what is coming due in the middle](docs/screenshots/records-workspace.png)
+
+<table>
+<tr>
+<td width="25%"><img src="docs/screenshots/records-overview.png" alt="Records overview: every area with its count, the ones that need a look first"></td>
+<td width="25%"><img src="docs/screenshots/renewals.png" alt="Dates and renewals: a permit, a registration and a certificate, each with the day it is due"></td>
+<td width="25%"><img src="docs/screenshots/equipment.png" alt="Equipment and property: a tractor, a truck and a baler with their service logs"></td>
+<td width="25%"><img src="docs/screenshots/sales-log.png" alt="The sales log: what was sold at the stand, by day"></td>
+</tr>
+</table>
+
+That is the [farm demo](https://swantech-stephen.github.io/SuperSuit/demo/?case=farm): a year of a small farm's records, with nothing to do with a court.
+
 ![Payments: invoices, receipts and payments in date order, each with the page it's on, and a flag on the invoice nobody paid](docs/screenshots/payments.png)
 
 Any of it can become evidence when you need it: a receipt becomes an exhibit, a note becomes a dated fact, a log becomes a chronology.
