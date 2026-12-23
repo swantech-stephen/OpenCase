@@ -1,3 +1,5 @@
+// Before anything else: a package added by an update is installed here, not met as a stack trace below
+if (!require('./modules/deps-check').ensure(__dirname).ok) process.exit(1);
 const express = require('express');
 const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
@@ -1667,13 +1669,19 @@ async function syncPhoneHttps() {
   const ips = [...new Set([...PhoneLink.lanAddresses(undefined, preferredIp), ...lanServers.map(s => s.ip)])].filter(PhoneCert.isPrivate);
   if (!phoneLeaf || ips.some(ip => !phoneLeaf.addresses.includes(ip))) {
     phoneLeaf = ca.leaf(ips);
-    for (const { srv } of httpsServers) srv.setSecureContext({ cert: phoneLeaf.cert, key: phoneLeaf.key });
+    for (const { srv } of httpsServers) {
+      try { srv.setSecureContext({ cert: phoneLeaf.cert, key: phoneLeaf.key }); }
+      catch (err) { console.warn(`Phone link over https: ${err.message}`); }
+    }
   }
   for (const s of httpsServers.filter(x => !want.includes(x.ip))) { s.srv.close(); s.srv.closeAllConnections?.(); }
   httpsServers = httpsServers.filter(x => want.includes(x.ip));
   const have = new Set(httpsServers.map(s => s.ip));
   await Promise.all(want.filter(ip => !have.has(ip)).map(ip => new Promise(resolve => {
-    const srv = require('https').createServer({ cert: phoneLeaf.cert, key: phoneLeaf.key }, app);
+    let srv;
+    // A certificate https won't take must not stop the server: the phone link stays on http and says why
+    try { srv = require('https').createServer({ cert: phoneLeaf.cert, key: phoneLeaf.key }, app); }
+    catch (err) { console.warn(`Phone link over https isn't available on ${ip}:${PHONE_HTTPS_PORT}: ${err.message}`); return resolve(); }
     srv.once('error', err => { console.warn(`Phone link over https isn't available on ${ip}:${PHONE_HTTPS_PORT}: ${err.code || err.message}`); resolve(); });
     srv.listen(PHONE_HTTPS_PORT, ip, () => { httpsServers.push({ ip, srv }); resolve(); });
   })));

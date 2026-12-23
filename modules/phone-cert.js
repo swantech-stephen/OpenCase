@@ -43,7 +43,22 @@ function nameConstraintsDer() {
   return asn1.toDer(asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [permitted])).getBytes();
 }
 
-const serial = () => `00${crypto.randomBytes(15).toString('hex')}`;   // positive, 16 bytes
+/**
+ * A certificate's serial number: 16 random bytes as a positive whole number written the short way, which is the
+ * only way it may be written. The first byte is 01 to 7f. (It used to be a fixed 00 and then 15 random bytes; when
+ * those began 00 and then a small byte, about once in 500, the number had a zero too many in front, and the
+ * certificate was refused as "illegal padding" by the phone link's https and by Let my phone connect.)
+ */
+function serial(random = crypto.randomBytes) {
+  const bytes = Buffer.from(random(16));
+  bytes[0] = (bytes[0] & 0x7f) || 0x01;
+  return bytes.toString('hex');
+}
+
+/** Whether this computer's own https will take the certificate: one written wrongly is refused here, not later */
+function usable(pem) {
+  try { return Boolean(new crypto.X509Certificate(pem)); } catch { return false; }
+}
 
 function makeCa({ now = new Date() } = {}) {
   const keys = pki.rsa.generateKeyPair({ bits: 2048, e: 0x10001 });
@@ -104,6 +119,8 @@ function load(dir, opts = {}) {
   try {
     ca = { cert: pki.certificateFromPem(fs.readFileSync(certFile, 'utf8')), key: pki.privateKeyFromPem(fs.readFileSync(keyFile, 'utf8')) };
     if (ca.cert.validity.notAfter < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)) ca = null;   // about to expire: make a new one
+    // One made before serial() was fixed can be unreadable to https: replace it (the phone trusts the new one afresh)
+    else if (!usable(fs.readFileSync(certFile, 'utf8'))) ca = null;
   } catch { ca = null; }
   if (!ca) {
     ca = makeCa(opts);
@@ -119,4 +136,4 @@ function load(dir, opts = {}) {
   };
 }
 
-module.exports = { load, makeCa, makeLeaf, isPrivate, fingerprint, nameConstraintsDer, PRIVATE_RANGES };
+module.exports = { load, makeCa, makeLeaf, isPrivate, fingerprint, nameConstraintsDer, serial, usable, PRIVATE_RANGES };

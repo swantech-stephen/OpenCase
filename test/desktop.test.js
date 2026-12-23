@@ -111,3 +111,34 @@ test("desktop build publishes to GitHub Releases with the files auto-update need
   assert.ok(pkg.build.mac.target.includes("zip"), "macOS auto-update needs the zip");
   assert.match(pkg.scripts.dist, /--publish never/);
 });
+
+test("pickAsset takes the newest release that has a build for the system, and says what it saw when none does", () => {
+  const rel = (tag, names, extra = {}) => ({ tag_name: tag, assets: names.map(name => ({ name })), ...extra });
+  const releases = [
+    rel("v1.2.0", ["something-else.tar.gz"]),                                   // the newest has no build for us
+    rel("b9001", ["llama-b9001-bin-ubuntu-x64.zip"], { draft: true }),          // a draft is skipped
+    rel("b9000", ["llama-b9000-bin-ubuntu-x64.tar.gz", "llama-b9000-bin-win-cpu-x64.zip", "llama-b9000-bin-macos-arm64.zip"]),
+    rel("b8999", ["llama-b8999-bin-ubuntu-x64.zip"])
+  ];
+  const linux = Runner.pickAsset(releases, "linux", "x64");
+  assert.deepEqual([linux.release.tag_name, linux.asset.name], ["b9000", "llama-b9000-bin-ubuntu-x64.tar.gz"]);
+  assert.equal(Runner.pickAsset(releases, "win32", "x64").asset.name, "llama-b9000-bin-win-cpu-x64.zip");
+  assert.equal(Runner.pickAsset(releases, "darwin", "arm64").asset.name, "llama-b9000-bin-macos-arm64.zip");
+  // One release (the old "latest" answer) still works
+  assert.equal(Runner.pickAsset(releases[3], "linux", "x64").release.tag_name, "b8999");
+  // None: the message names the newest release's files, so a renamed build shows in the log
+  const none = Runner.pickAsset(releases, "linux", "arm64");
+  assert.match(none.error, /No llama\.cpp build matching .*ubuntu-arm64.* in the last 3 releases\. v1\.2\.0 has: something-else\.tar\.gz/);
+  assert.match(Runner.pickAsset([], "linux", "x64").error, /no releases/);
+  assert.match(Runner.pickAsset({ message: "rate limited" }, "linux", "x64").error, /no releases/);
+});
+
+test("unpackCommands names Windows' own tar in full (Git bash's tar reads C: as a host), with PowerShell after it", () => {
+  const win = Runner.unpackCommands("win32", "C:\\Temp\\llama.zip", "D:\\a\\runner", { SystemRoot: "C:\\Windows" });
+  assert.deepStrictEqual(win[0], ["C:\\Windows\\System32\\tar.exe", ["-xf", "C:\\Temp\\llama.zip", "-C", "D:\\a\\runner"]]);
+  assert.equal(win[1][0], "powershell.exe");
+  assert.deepStrictEqual(win[1][1].slice(-2), ["C:\\Temp\\llama.zip", "D:\\a\\runner"]);
+  assert.equal(Runner.unpackCommands("win32", "a.zip", "out", {})[0][0], "C:\\Windows\\System32\\tar.exe");
+  assert.deepStrictEqual(Runner.unpackCommands("linux", "/tmp/a.tar.gz", "/out").map(c => c[0]), ["tar", "unzip"]);
+  assert.deepStrictEqual(Runner.unpackCommands("darwin", "/tmp/a.zip", "/out")[1], ["unzip", ["-q", "-o", "/tmp/a.zip", "-d", "/out"]]);
+});

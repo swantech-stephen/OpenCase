@@ -74,3 +74,42 @@ test("the authority can't vouch for a real website (name constraints)", { skip: 
 });
 
 function hasOpenssl() { try { return require("child_process").spawnSync("openssl", ["version"]).status === 0; } catch { return false; } }
+
+test("a serial number is always a positive number written the short way, whatever the random bytes", () => {
+  const fixed = hex => () => Buffer.from(hex, "hex");
+  // The case that broke about once in 500: 00, then a small byte
+  assert.equal(PhoneCert.serial(fixed("0000" + "11".repeat(14))), "0100" + "11".repeat(14));
+  assert.equal(PhoneCert.serial(fixed("00".repeat(16))), "01" + "00".repeat(15));
+  assert.equal(PhoneCert.serial(fixed("ff".repeat(16))), "7f" + "ff".repeat(15));
+  assert.equal(PhoneCert.serial(fixed("80" + "22".repeat(15))), "01" + "22".repeat(15));
+  for (let i = 0; i < 2000; i++) {
+    const s = PhoneCert.serial();
+    assert.match(s, /^[0-9a-f]{32}$/);
+    const first = parseInt(s.slice(0, 2), 16);
+    assert.ok(first >= 1 && first <= 0x7f, s);
+  }
+});
+
+test("a stored certificate that https refuses is replaced, and every one made is usable", () => {
+  const tls = require("node:tls");
+  const forge = require("node-forge");
+  const bad = fs.mkdtempSync(path.join(os.tmpdir(), "phone-cert-bad-"));
+  // A certificate authority as the old code could make it: a serial with a zero too many in front
+  const made = PhoneCert.makeCa();
+  made.cert.serialNumber = "0000" + "11".repeat(14);
+  made.cert.sign(made.key, forge.md.sha256.create());
+  const pem = forge.pki.certificateToPem(made.cert);
+  assert.equal(PhoneCert.usable(pem), false);
+  assert.throws(() => tls.createSecureContext({ cert: pem, key: forge.pki.privateKeyToPem(made.key) }), /illegal padding/);
+  fs.writeFileSync(path.join(bad, "ca.pem"), pem);
+  fs.writeFileSync(path.join(bad, "ca-key.pem"), forge.pki.privateKeyToPem(made.key));
+  const fresh = PhoneCert.load(bad);
+  assert.notEqual(fresh.pem, pem);
+  assert.ok(PhoneCert.usable(fresh.pem));
+  assert.equal(fs.readFileSync(path.join(bad, "ca.pem"), "utf8"), fresh.pem);
+  const leaf = fresh.leaf(["192.168.1.50"]);
+  assert.ok(PhoneCert.usable(leaf.cert));
+  assert.doesNotThrow(() => tls.createSecureContext({ cert: leaf.cert, key: leaf.key }));
+  // A good stored one is kept
+  assert.equal(PhoneCert.load(bad).pem, fresh.pem);
+});
