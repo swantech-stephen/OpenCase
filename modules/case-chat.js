@@ -176,6 +176,8 @@ async function streamChatCompletion(messages, tools, onToken, { signal = null, t
 }
 
 async function streamChatOnce(messages, tools, onToken, signal, job = "agent") {
+  // The demo's recorded run (demo-agent-run.js): the model's side comes from the recording
+  if (window.demoReplay) return demoReplayNext(onToken, signal);
   if (window.cloudProviderConfigured && window.cloudProviderConfigured()) {
     const res = await window.cloudChat({ messages, tools, temperature: 0.3 }, { signal, title: "Chat" });
     const msg = typeof res === "string" ? { role: "assistant", content: res } : res;

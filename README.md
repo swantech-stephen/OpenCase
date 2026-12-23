@@ -12,7 +12,7 @@ Evidence, chronology, discovery, deadlines, motions, investigation and trial pre
 
 ![The SuperSuit workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
-**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)**: a full fictional case in your browser, no account and no install.
+**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)**: a full fictional case in your browser, no account and no install. Press **Watch the agent work** there to see a recorded agent run use the real tools on the case.
 
 **[Run it on your own computer](#get-started)** with two commands, or as a [desktop app](docs/DESKTOP.md) for Windows, macOS or Linux that brings its own local AI model and updates itself.
 

@@ -76,6 +76,10 @@ var aiAvailable = false;
 // See document-list.js; kept for this page visit only.
 var documentView = { filter: "all", sort: "category" };
 
+// The recorded agent run the demo is playing or has played (demo-agent-run.js): { key, turns, at, fast }, or null.
+// While it is set the chat shows without an AI model, and the model's messages come from the recording.
+var demoReplay = null;
+
 // The chat message being answered right now (issue #80): { mode, stopped, actions, perExhibit } from
 // ChatAgent.createRun, or null. Stop sets stopped; one message runs at a time.
 var caseChatRun = null;
@@ -169,6 +173,7 @@ window.browserRoomWarned = browserRoomWarned;
 if (typeof aiAvailable !== 'undefined') window.aiAvailable = aiAvailable;
 if (typeof documentView !== 'undefined') window.documentView = documentView;
 if (typeof caseChatRun !== 'undefined') window.caseChatRun = caseChatRun;
+if (typeof demoReplay !== 'undefined') window.demoReplay = demoReplay;
 if (typeof storedCaseImageRefs !== 'undefined') window.storedCaseImageRefs = storedCaseImageRefs;
 if (typeof caseHistory !== 'undefined') window.caseHistory = caseHistory;
 if (typeof TIMELINE_STATUS_LABELS !== 'undefined') window.TIMELINE_STATUS_LABELS = TIMELINE_STATUS_LABELS;

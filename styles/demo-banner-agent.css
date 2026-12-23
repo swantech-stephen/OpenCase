@@ -1,0 +1,10 @@
+/* The demo banner with its tour and recorded-run buttons. On a narrow screen the banner stays short: the tour is
+   left to the workspace's own Tour button, and the buttons wrap under the case list only when they don't fit. */
+@media (max-width: 640px) {
+  .demo-banner .demo-banner-tour { display: none; }
+  /* The case list keeps a width it can be read at; the buttons go under it when both don't fit on one row */
+  .demo-banner .demo-banner-pick { flex: 1 1 150px; }
+  .demo-banner .demo-banner-pick select { min-width: 110px; }
+  .demo-banner .demo-banner-actions { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+  .demo-banner .demo-banner-actions .btn { flex: 1 1 auto; text-align: center; white-space: nowrap; }
+}
