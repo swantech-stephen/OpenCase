@@ -2,6 +2,11 @@
 // follows the choices made in the workspace, and hides names in private room.
 const { test, expect, openApp } = require("./helpers");
 
+// From 5 pm the channel leads with "Today in the case", which moves every card after it. These tests are about
+// other segments, so they run at ten in the morning of the same day (the clock is the whole browser context's,
+// so the channel window has it too). Timers keep running.
+const beforeFive = page => { const d = new Date(); d.setHours(10, 0, 0, 0); return page.clock.setFixedTime(d); };
+
 test("Case channel: plays the case in its own window, follows the choices, private room hides names", async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => { localStorage.removeItem("case-channel-prefs"); caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); });
@@ -53,6 +58,7 @@ test("Case channel: the agent tool lists today's lineup", async ({ page }) => {
 });
 
 test("Case channel: a note rolling on the channel goes into the case with one press", async ({ page }) => {
+  await beforeFive(page);
   await openApp(page);
   await page.evaluate(() => {
     localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["notes", "farm"], privacy: false, leads: false, cardSeconds: 30 }));
@@ -84,6 +90,7 @@ test("Case channel: a note rolling on the channel goes into the case with one pr
 });
 
 test("Case channel: the guide, a live countdown to the next court date, the story's track, the crawl", async ({ page }) => {
+  await beforeFive(page);
   await openApp(page);
   await page.evaluate(() => {
     localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["coming", "story"], privacy: false, leads: false, cardSeconds: 30 }));
@@ -362,6 +369,7 @@ test("Case channel: Open in the case brings up a card's record in the workspace 
 });
 
 test("Case channel: Ask puts a question about the card in the chat, without sending it (#1274)", async ({ page }) => {
+  await beforeFive(page);
   await openApp(page);
   await page.evaluate(() => {
     localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims"], privacy: false, leads: false, cardSeconds: 30 }));
@@ -423,6 +431,7 @@ test("Case channel: Today in the case opens the channel in the evening, not the 
 });
 
 test("Case channel: Proof check shows each claim's elements and what proves them (#1279)", async ({ page }) => {
+  await beforeFive(page);
   await openApp(page);
   await page.evaluate(() => {
     localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["proof"], privacy: false, leads: false, cardSeconds: 30 }));
@@ -531,6 +540,7 @@ test("Case channel: with the schedule on, the guide shows which block is on (#12
 });
 
 test("Case channel: M marks the card on screen; it's kept in the Marked list and opens from there (#1287)", async ({ page }) => {
+  await beforeFive(page);
   await openApp(page);
   await page.evaluate(() => {
     localStorage.setItem("case-channel-prefs", JSON.stringify({ include: ["claims"], privacy: false, leads: false, cardSeconds: 30 }));

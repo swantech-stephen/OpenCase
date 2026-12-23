@@ -93,6 +93,7 @@
             <div class="menu-list align-left menu-wide">
               <div class="menu-section">
                 <div class="menu-heading">Organize</div>
+                <button type="button" class="menu-item" onclick="openPaperSort()"><span class="menu-item-title">Sort my papers</span><span class="menu-item-desc">What each document is, by kind, and the dates ahead found on them</span></button>
                 <button type="button" class="menu-item" onclick="openVisualExhibits()"><span class="menu-item-title">Visual exhibits</span><span class="menu-item-desc">Timeline and side-by-side slides, as a PDF or video</span></button>
                 <button type="button" class="menu-item" onclick="openCaseMap()"><span class="menu-item-title">Map</span><span class="menu-item-desc">Facts and geotagged photos, in order</span></button>
                 <button data-court type="button" class="menu-item" onclick="openTranscriptOrders()"><span class="menu-item-title">Transcripts</span><span class="menu-item-desc">Order hearing and deposition transcripts, track them</span></button>
@@ -486,6 +487,7 @@
         <h3 id="gettingStartedTitle"><span data-court>Build your case in four steps</span><span data-records-only>Keep your records in one place</span></h3>
         <div class="getting-started-cta">
           <button type="button" class="btn btn-primary" onclick="openGuidedStart()">Guided start</button>
+          <button type="button" class="btn" id="startWithPapersBtn" onclick="startWithPapers()" title="Pick the papers, photos and scans you already have. They are read, then sorted by kind with the dates found on them.">Start with your papers</button>
           <span class="muted"><span class="court-wording">A few questions to set up your case, then a short tour.</span><span data-records-only>A few questions to set things up, then a short tour.</span></span>
         </div>
         <ol data-records-only class="getting-started-records">

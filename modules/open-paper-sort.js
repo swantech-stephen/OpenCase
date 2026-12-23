@@ -1,0 +1,70 @@
+// Function Module: Start with your papers (#1370). The empty workspace's third way in: hand over what you already
+// have. The files go through the ordinary upload (read, OCR where needed); then this window shows what the pile
+// holds, by kind, with the dates ahead it found. The person ticks the dates to keep and presses a reader's button
+// for a paper one can fill in; nothing is filed on its own. PaperSort (paper-sort.js) does the sorting.
+
+/** The button on the empty workspace: pick the files, then show what they are */
+window.startWithPapers = function startWithPapers() {
+  paperSortAfterUpload = true;
+  document.getElementById("fileInput")?.click();
+};
+
+/** Called by handleFiles when a batch of documents has been added: opens the review once, for that batch */
+window.paperSortAfterBatch = function paperSortAfterBatch(firstNew) {
+  if (!paperSortAfterUpload) return false;
+  paperSortAfterUpload = false;
+  const count = CaseDocs.exhibits(caseData).length;
+  if (count <= firstNew) return false;
+  openPaperSort({ only: Array.from({ length: count - firstNew }, (_, i) => firstNew + i) });
+  return true;
+};
+
+/** Adds the ticked dates to Dates and renewals, as one change. `picks` is [{ index, n }] into the sorted list. */
+window.addPaperDates = function addPaperDates(sorted, picks) {
+  const items = sorted.groups.flatMap(g => g.items);
+  const wanted = picks.map(p => { const item = items.find(i => i.index === p.index); return item && item.upcoming[p.n] ? PaperSort.renewalFor(item, item.upcoming[p.n]) : null; }).filter(Boolean);
+  if (!wanted.length) return 0;
+  checkpointCase("adding dates found on your papers");
+  let added = 0;
+  wanted.forEach(r => { if (!Renewals.add(caseData, r).error) added++; });
+  if (added) { saveCaseState(); renderAll(); }
+  return added;
+};
+
+window.openPaperSort = function openPaperSort({ only = null } = {}) {
+  const sorted = PaperSort.sort(CaseDocs.exhibits(caseData), { only });
+  const box = document.createElement("div");
+  box.className = "paper-sort";
+  const when = d => (d ? ClerkDates.formatDate(d) : "");
+  const draw = () => {
+    box.innerHTML = !sorted.total ? `<p class="muted">${esc(tr("No documents yet. Add papers, photos or scans in the panel on the left, or drop a whole folder there."))}</p>` : `
+      <p class="muted">${esc(tr("Sorted by the words on each page. Nothing has been filed or sent; check anything you keep against the paper."))}</p>
+      ${sorted.court && !MatterType.isCourt(caseData) ? `<p class="paper-sort-court" role="note">${esc(tr("Some of these are court papers. A lawsuit has its own tools: deadlines, discovery and filings."))}
+        <button type="button" class="btn btn-small" data-act="lawsuit">${esc(tr("Make this matter a lawsuit"))}</button></p>` : ""}
+      ${sorted.groups.map(g => `<section class="paper-sort-group"><h3>${esc(tr(g.label))} <span class="muted">${g.items.length}</span></h3><ul>
+        ${g.items.map(item => `<li>
+          <span class="paper-sort-title"><strong>${esc(item.id)}</strong> ${esc(item.title)}${item.date ? ` <span class="muted">· ${esc(when(item.date))}</span>` : ""}</span>
+          ${item.reader && item.reader.read ? `<button type="button" class="btn btn-small" data-act="read" data-index="${item.index}" data-kind="${esc(item.reader.kind)}">${esc(tr("Read it as"))} ${esc(tr(item.reader.label))}</button>` : ""}
+          ${item.upcoming.map((u, n) => `<label class="paper-sort-date"><input type="checkbox" data-index="${item.index}" data-n="${n}" checked>
+            <span><strong>${esc(when(u.date))}</strong> <span class="muted">${esc(u.why)}</span></span></label>`).join("")}
+        </li>`).join("")}</ul></section>`).join("")}
+      ${sorted.dates ? `<p><button type="button" class="btn btn-primary" data-act="dates">${esc(tr("Add the ticked dates to Dates and renewals"))}</button></p>` : ""}`;
+  };
+  draw();
+  box.addEventListener("click", async ev => {
+    const btn = ev.target.closest("[data-act]");
+    if (!btn) return;
+    if (btn.dataset.act === "lawsuit") { setMatterType("lawsuit"); draw(); notify(tr("This matter is now a lawsuit. The court tools are in the menus."), "success"); }
+    if (btn.dataset.act === "dates") {
+      const picks = [...box.querySelectorAll(".paper-sort-date input:checked")].map(el => ({ index: Number(el.dataset.index), n: Number(el.dataset.n) }));
+      const added = addPaperDates(sorted, picks);
+      notify(added ? tr("Added {n} to Dates and renewals.").replace("{n}", added) : tr("Tick at least one date."), added ? "success" : "info");
+      if (added) { btn.disabled = true; box.querySelectorAll(".paper-sort-date input").forEach(el => { el.disabled = true; }); }
+    }
+    if (btn.dataset.act === "read") {
+      btn.disabled = true;
+      await readDocAsKind(Number(btn.dataset.index), btn.dataset.kind, { wait: false });
+    }
+  });
+  openDialog({ title: "What is in your papers", content: box, actions: [{ label: "Done", value: "close", variant: "primary" }] });
+};

@@ -28,6 +28,8 @@ test("select an order, explain it, enter the service date and add the deadline t
     p.id = "explainSample";
     p.textContent = order;
     [...document.querySelectorAll("#workspace .output-section")].find(el => el.offsetParent).prepend(p);
+    // The button only shows for a selection that is on screen, whatever sits above it on the page
+    p.scrollIntoView({ block: "center" });
   }, ORDER);
 
   // A short selection shows nothing; the whole order shows the Explain button
