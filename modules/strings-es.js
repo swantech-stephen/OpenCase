@@ -384,6 +384,7 @@
     "Start with your papers": "Empiece con sus papeles",
     "Pick the papers, photos and scans you already have. They are read, then sorted by kind with the dates found on them.": "Elija los papeles, fotos y escaneos que ya tiene. Se leen y luego se ordenan por tipo, con las fechas que contienen.",
     "Sort my papers": "Ordenar mis papeles",
+    "Not now": "Ahora no",
     "What each document is, by kind, and the dates ahead found on them": "Qué es cada documento, por tipo, y las fechas próximas que contiene",
     "What is in your papers": "Qué hay en sus papeles",
     "Sorted by the words on each page. Nothing has been filed or sent; check anything you keep against the paper.": "Ordenado por las palabras de cada página. Nada se ha presentado ni enviado; compare con el papel todo lo que conserve.",

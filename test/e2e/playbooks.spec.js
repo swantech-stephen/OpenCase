@@ -164,3 +164,38 @@ test("a records matter is offered the records playbooks; Where my records stand 
   expect(await parts()).toEqual(before);
   expect(await page.evaluate(() => Object.keys(caseData.playbookBriefs).sort())).toEqual(["before-sharing", "month-end", "records-brief", "tax-time"]);
 });
+
+test("the records main screen offers last month's close in a month's first week; Not now puts it off (#1398)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 9, 3, 10, 0));   // October 3: the farm sample has September's feed order
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  const offer = page.locator('#nextStepsList [data-step="offer-month-2026-09"]');
+  await expect(offer).toContainText("Close out September 2026");
+  await expect(page.locator("#nextStepsList [data-step^='offer-tax']")).toHaveCount(0);
+  if (process.env.SHOT) await page.locator("#nextStepsSection").screenshot({ path: process.env.SHOT });
+
+  // Its button opens the playbooks at that one; running it looks back at September
+  await offer.getByRole("button", { name: "Close out the month" }).click();
+  const dlg = page.locator(".app-dialog", { hasText: "Work your records" });
+  const card = dlg.locator('[data-pb="month-end"]');
+  await expect(card).toHaveClass(/is-asked/);
+  await card.getByRole("button", { name: "Run" }).click();
+  await expect(card.locator(".pb-step.is-done")).toHaveCount(4, { timeout: 20000 });
+  await expect(card.locator(".pb-step").first()).toContainText("September 2026");
+  await expect(card.locator(".pb-step").first()).toContainText("$186.40");
+  await dlg.getByRole("button", { name: "Close" }).click();
+
+  // Not now: gone for September, and one Undo brings it back
+  await offer.getByRole("button", { name: "Not now" }).click();
+  await expect(offer).toHaveCount(0);
+  expect(await page.evaluate(() => caseData.recordsOffersOff)).toEqual(["month-2026-09"]);
+  await expect(page.locator("#undoBtn")).toHaveAttribute("title", /putting off a suggestion/);
+  await page.locator("#undoBtn").click();
+  await expect(offer).toHaveCount(1);
+
+  // On the 20th it isn't offered
+  await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0));
+  await page.evaluate(() => renderNextSteps());
+  await expect(offer).toHaveCount(0);
+});
