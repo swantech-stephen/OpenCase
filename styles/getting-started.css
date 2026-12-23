@@ -14,3 +14,19 @@
 .getting-started li { margin: 4px 0; }
 
 .getting-started .sample-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* What is being kept here: a lawsuit, or the records of a home, a business or a farm */
+.getting-started .getting-started-kinds-q { display: block; margin-bottom: 8px; }
+.getting-started .getting-started-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.getting-started .getting-started-kind {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 10px 12px; min-height: 44px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  font: inherit; cursor: pointer;
+}
+.getting-started .getting-started-kind span { color: var(--text-muted); font-size: 0.9em; }
+.getting-started .getting-started-kind:hover { border-color: var(--accent); }
+.getting-started .getting-started-kind[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.getting-started .getting-started-kind[aria-pressed="true"] strong::after { content: " ✓"; color: var(--accent); }
+@media (max-width: 640px) { .getting-started .getting-started-kinds { grid-template-columns: 1fr; } }

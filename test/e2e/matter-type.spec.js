@@ -60,3 +60,36 @@ test("the guided start asks what the matter is for and skips the court fields fo
   await expect(page.locator("body")).toHaveAttribute("data-matter", "business");
   await expect(dlg.getByRole("button", { name: "Upload records" })).toBeVisible();
 });
+
+test("an empty workspace asks what is being kept, and choosing records changes the words and the steps", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => startEmptyCase());
+  const card = page.locator("#gettingStarted");
+  await expect(card.getByText("What are you keeping here?")).toBeVisible();
+  const kind = id => card.locator(`.getting-started-kind[data-kind="${id}"]`);
+  await expect(card.locator(".getting-started-kind")).toHaveCount(4);
+  await expect(kind("lawsuit")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#workspace h2").first()).toHaveText("Case workspace", { useInnerText: true });
+  await expect(card.getByText("Build your case in four steps")).toBeVisible();
+
+  await kind("personal").focus();
+  await page.keyboard.press("Enter");
+  await expect(kind("personal")).toHaveAttribute("aria-pressed", "true");
+  await expect(kind("personal")).toBeFocused();
+  await expect(kind("lawsuit")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#workspace h2").first()).toHaveText("Records workspace", { useInnerText: true });
+  await expect(card.getByText("Keep your records in one place")).toBeVisible();
+  await expect(card.getByText("Build your case in four steps")).toBeHidden();
+  expect(await page.evaluate(() => caseData.matterType)).toBe("personal");
+
+  // Showing the court tools in a records matter doesn't bring both titles back
+  await page.evaluate(() => setShowCourtTools(true));
+  await expect(page.locator("#workspace h2").first()).toHaveText("Records workspace", { useInnerText: true });
+  await page.evaluate(() => setShowCourtTools(false));
+
+  // Undo takes the choice back, like any other change
+  await expect(page.locator("#undoBtn")).toBeEnabled();
+  await page.locator("#undoBtn").click();
+  await expect(page.locator("body")).toHaveAttribute("data-matter", "lawsuit");
+  await expect(kind("lawsuit")).toHaveAttribute("aria-pressed", "true");
+});

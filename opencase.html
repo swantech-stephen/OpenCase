@@ -54,7 +54,7 @@
     <!-- WORKSPACE (first on mobile) -->
     <main id="workspace">
       <div class="header-bar">
-        <h2>Case workspace</h2>
+        <h2><span class="court-wording">Case workspace</span><span data-records-only>Records workspace</span></h2>
         <label class="role-selector-container" for="partyRoleSelect" data-court>
           <span class="field-label">Our side</span>
           <select id="partyRoleSelect" class="field-input" onchange="handleRoleChange(this.value)">
@@ -480,10 +480,12 @@
       <div id="deadlineBanner" class="deadline-banner hidden" role="status" aria-live="polite"></div>
 
       <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
+        <strong id="gettingStartedKindsQ" class="getting-started-kinds-q">What are you keeping here?</strong>
+        <div id="gettingStartedKinds" class="getting-started-kinds" role="group" aria-labelledby="gettingStartedKindsQ"></div>
         <h3 id="gettingStartedTitle"><span data-court>Build your case in four steps</span><span data-records-only>Keep your records in one place</span></h3>
         <div class="getting-started-cta">
           <button type="button" class="btn btn-primary" onclick="openGuidedStart()">Guided start</button>
-          <span class="muted">A few questions to set up your case, then a short tour.</span>
+          <span class="muted"><span class="court-wording">A few questions to set up your case, then a short tour.</span><span data-records-only>A few questions to set things up, then a short tour.</span></span>
         </div>
         <ol data-records-only class="getting-started-records">
           <li>Add <strong>papers and photos</strong> in the panel on the left: receipts, contracts, letters, notices.</li>

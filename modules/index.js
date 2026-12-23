@@ -886,6 +886,7 @@ import "./doc-kinds.js";
 import "./open-doc-kinds.js";
 import "./render-facts.js";
 import "./render-matter-header.js";
+import "./render-getting-started-kinds.js";
 import "./matter-type.js";
 import "./apply-matter-type.js";
 import "./render-relief.js";

@@ -13,7 +13,7 @@
     { id: "farm", label: "Farm records", short: "Farm",
       detail: "Grants, loans, leases, equipment, inspections, crop and livestock records.", court: false },
     { id: "personal", label: "Personal records", short: "Personal",
-      detail: "A problem you're documenting: landlord, insurance, an employer, a neighbor, a purchase.", court: false }
+      detail: "Household papers, policies and bills, or a problem you're documenting: a landlord, an insurer, an employer, a purchase.", court: false }
   ];
   const IDS = TYPES.map(t => t.id);
 
