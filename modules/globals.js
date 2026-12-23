@@ -263,3 +263,6 @@ window.mockTrialUI = { tab: "full", trial: null, running: false, stop: false, st
 
 // Privacy & network (issue #316): offline mode, and the outside requests the page itself made (see network-log.js)
 window.networkState = { offline: false, log: null };
+
+// Start with your papers (#1370): the next batch of uploads is shown sorted when it has been read
+window.paperSortAfterUpload = false;
