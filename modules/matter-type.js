@@ -70,5 +70,16 @@
     return t.court ? "New case" : `${t.short} records`;
   }
 
-  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle, nameOf, setName };
+  /**
+   * How a document's label reads on the screen (#1379): a records matter has documents, not exhibits, so
+   * "Exhibit 3, Pg 2" shows as "Document 3, Pg 2". Nothing stored changes; a lawsuit shows the label as it is.
+   */
+  function docLabel(caseData, label) {
+    const text = label == null ? "" : String(label);
+    return isCourt(caseData) ? text : text.replace(/\bExhibit(?= (?:\d+|[A-Z]{1,2})\b)/g, "Document");
+  }
+  /** The name of the plain category's tag: Evidence in a lawsuit, Paper elsewhere */
+  function categoryWord(caseData, word) { return !isCourt(caseData) && word === "Evidence" ? "Paper" : word; }
+
+  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle, nameOf, setName, docLabel, categoryWord };
 });

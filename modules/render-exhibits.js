@@ -41,7 +41,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
     if (isEditing) {
       return `
         <div class="exhibit-card is-editing">
-          <strong>Editing ${esc(ex.id)}</strong>
+          <strong>Editing ${esc(MatterType.docLabel(caseData, ex.id))}</strong>
           <div class="field" style="margin-top: 8px;">
             <label class="field-label" for="edit-ex-userDesc">Description</label>
             <textarea id="edit-ex-userDesc" class="field-input" rows="2">${esc(ex.userDescription)}</textarea>
@@ -72,7 +72,7 @@ window.exhibitCardHtml = function exhibitCardHtml(ex, exIdx) {
     return `
       <div class="exhibit-card" data-ref-kind="exhibit" data-ref-index="${exIdx}">
         <div class="exhibit-card-head">
-          ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(ex.id)}</span>${TrialExhibits.labelOf(caseData, ex) ? ` <span class="exhibit-badge trial-badge" title="Trial exhibit">Trial ${esc(TrialExhibits.labelOf(caseData, ex))}</span>` : ""}`)}
+          ${collapseButtonHtml(sectionId, open, `<span class="exhibit-badge">${esc(MatterType.docLabel(caseData, ex.id))}</span>${TrialExhibits.labelOf(caseData, ex) ? ` <span class="exhibit-badge trial-badge" title="Trial exhibit">Trial ${esc(TrialExhibits.labelOf(caseData, ex))}</span>` : ""}`)}
           ${ex.batesStart ? `<span class="badge badge-bates" title="Bates Range" style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted, #475569);">${esc(ex.batesStart)}${ex.batesStart !== ex.batesEnd ? ` – ${esc(ex.batesEnd)}` : ""}</span>` : ""}
           <span class="muted">${pageCount} page${pageCount === 1 ? "" : "s"}</span>
         </div>
@@ -120,7 +120,7 @@ window.exhibitPagesHtml = function exhibitPagesHtml(ex, exIdx) {
   return (ex.pages || []).map((page, pIdx) => {
       const isFirstPg = pIdx === 0;
       const isLastPg = pIdx === ex.pages.length - 1;
-      const label = page.pageLabel || `Pg ${pIdx + 1}`;
+      const label = MatterType.docLabel(caseData, page.pageLabel || `Pg ${pIdx + 1}`);
 
       return `
         <div class="page-card" data-ref-page="${pIdx}">
