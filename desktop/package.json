@@ -2,7 +2,7 @@
   "name": "opencase-desktop",
   "productName": "OpenCase",
   "version": "1.0.0",
-  "description": "OpenCase on your own computer: the app, its server and a local AI model in one install.",
+  "description": "SuperSuit on your own computer: the app, its server and a local AI model in one install.",
   "main": "main.js",
   "private": true,
   "license": "AGPL-3.0-only",

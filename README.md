@@ -4,11 +4,11 @@
 [![Live demo](https://img.shields.io/badge/demo-try%20it%20in%20your%20browser-1f3a5f)](https://swantech-stephen.github.io/SuperSuit/)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue)](LICENSE)
 
-**The litigation battlestation. Your whole lawsuit in one place, from the first exhibit to the jury's verdict, with an AI agent that does the grunt work.**
+**Your documents, records and cases in one private place, kept so they hold up when it counts. With an AI agent that does the grunt work.**
 
-*Everyone needs their supersuit: one place for your lawsuit, and for the records the rest of life runs on. Formerly OpenCase; cases, backups and links made under the old name keep working.*
+*Everyone needs their supersuit. Formerly OpenCase; cases, backups and links made under the old name keep working.*
 
-Evidence, chronology, discovery, deadlines, motions, investigation and trial prep, all wired together so every fact points to the page that proves it. Built for civil cases from magistrate court to superior and federal court, for lawyers and for people representing themselves. Open source, runs on your own computer, and the AI is optional: use a free local model or your own key.
+SuperSuit is a private record-keeping system for a household, a farm, a small business or a law practice. It keeps the papers life runs on (receipts, contracts, policies, bills, photos, messages, logs and dates) on your own computer, each one searchable and tied to the page it came from. When something goes wrong, from a billing error or a kept deposit to a lawsuit in federal court, those records are already a case file: evidence, a chronology, deadlines, letters, discovery, motions and trial prep, wired together so every fact points to the page that proves it. Open source, self-hosted, and the AI is optional: use a free local model or your own key.
 
 ![The SuperSuit workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
@@ -17,6 +17,23 @@ Evidence, chronology, discovery, deadlines, motions, investigation and trial pre
 **[Run it on your own computer](#get-started)** with two commands, or as a [desktop app](docs/DESKTOP.md) for Windows, macOS or Linux that brings its own local AI model and updates itself.
 
 [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Keep the records life runs on
+
+Most disputes are settled by whoever kept the better records. SuperSuit keeps them for a home, a farm or a small business: scan or photograph a paper and it becomes a searchable page you can find again. Nothing leaves your computer unless you send it.
+
+- **Home**: an inventory, important papers, insurance policies, loans, renewals, and a packet for tax time
+- **Farm and business**: sales, expenses, equipment, payroll, contracts and farm logs
+- **When something goes wrong**: step-by-step help for everyday disputes, from a security deposit or a debt collector to an insurance claim or a small claims case
+- **A channel for your screen**: prices, hours and news from your own records on a TV at the farm stand or in a waiting room, opened from a link
+
+![Payments: invoices, receipts and payments in date order, each with the page it's on, and a flag on the invoice nobody paid](docs/screenshots/payments.png)
+
+Any of it can become evidence when you need it: a receipt becomes an exhibit, a note becomes a dated fact, a log becomes a chronology.
+
+## When it becomes a case
+
+The same records carry a dispute all the way through court, for lawyers and for people representing themselves, in civil cases from magistrate court to superior and federal court.
 
 | | Case management software | E-discovery platforms | AI legal research | **SuperSuit** |
 |---|:---:|:---:|:---:|:---:|
@@ -149,17 +166,6 @@ SuperSuit hands out its own small phone apps from a QR code: no app store and no
 ![Three phone screens: the Phone apps home with Scanner, Quick log, Recorder, Receipts, Mileage, Phone sweep and Court day; Quick log's one-tap button; and Receipts with an amount typed in](docs/screenshots/phone-apps.png)
 
 ![Testify: quick notes with tags, each time-stamped, with buttons to make one a fact, a statement or a journal entry](docs/screenshots/testify.png)
-
-## The records the rest of life runs on
-
-Most cases are won on records kept before anyone thought of a lawsuit. SuperSuit keeps them for a home, a farm or a small business, and any of them can become evidence when you need it.
-
-- **Home**: an inventory, important papers, insurance policies, loans, renewals, and a packet for tax time
-- **Farm and business**: sales, expenses, equipment, payroll, contracts and farm logs
-- **Situations**: step-by-step help for everyday disputes, from a security deposit or a debt collector to an insurance claim or a small claims case
-- **A channel for your screen**: prices, hours and news from your own records on a TV at the farm stand or in a waiting room, opened from a link
-
-![Payments: invoices, receipts and payments in date order, each with the page it's on, and a flag on the invoice nobody paid](docs/screenshots/payments.png)
 
 ## And more
 

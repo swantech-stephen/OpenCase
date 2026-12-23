@@ -11,14 +11,14 @@ const html = `<!DOCTYPE html><html><head><style>
   body { width: 1200px; height: 630px; overflow: hidden; background: #1f3a5f; color: #ffffff; font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif; position: relative; }
   .text { position: absolute; left: 64px; top: 70px; width: 470px; }
   .name { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; }
-  h1 { margin: 44px 0 0; font-size: 58px; line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { margin: 40px 0 0; font-size: 50px; line-height: 1.08; letter-spacing: -0.02em; }
   p { margin: 26px 0 0; font-size: 25px; line-height: 1.35; color: #d5deea; }
   .tags { position: absolute; left: 64px; bottom: 64px; display: flex; gap: 10px; }
   .tags span { font-size: 19px; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; }
   img { position: absolute; left: 590px; top: 84px; width: 900px; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
 </style></head><body>
-  <div class="text"><div class="name">SuperSuit</div><h1>Your whole lawsuit in one place.</h1>
-  <p>Evidence, chronology, discovery, deadlines, motions and trial prep, with an AI agent that runs on your own computer.</p></div>
+  <div class="text"><div class="name">SuperSuit</div><h1>Your documents, records and cases in one private place.</h1>
+  <p>Private record keeping for home, farm, business and court, with an AI agent that runs on your own computer.</p></div>
   <div class="tags"><span>Free</span><span>Open source</span><span>Self-hosted</span></div>
   <img src="${shot}" alt="">
 </body></html>`;
