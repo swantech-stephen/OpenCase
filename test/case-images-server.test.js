@@ -12,6 +12,8 @@ const refOf = data => CaseImageStore.REF_PREFIX + CaseHash.contentId(data);
 
 async function setup({ maxMb = 50, graceHours = 0, sealed = false } = {}) {
   const db = new sqlite3.Database(":memory:");
+  // Statements run in order: the tables the module makes when it is mounted are there before the first request (#1408)
+  db.serialize();
   const dbRun = (sql, p) => new Promise((res, rej) => db.run(sql, p, e => (e ? rej(e) : res())));
   const dbGet = (sql, p) => new Promise((res, rej) => db.get(sql, p, (e, r) => (e ? rej(e) : res(r))));
   const dbAll = (sql, p) => new Promise((res, rej) => db.all(sql, p, (e, r) => (e ? rej(e) : res(r || []))));
