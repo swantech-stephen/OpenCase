@@ -198,6 +198,8 @@ Five fairy-tale lawsuits cover both sides, with and without a lawyer, across all
 | [Overhill Estates v. Hill (Jack and the Beanstalk)](https://swantech-stephen.github.io/SuperSuit/demo/?case=jack) | Defendant, with a lawyer | Superior court |
 | [Holzer v. Sweetmeats Cottage (Hansel and Gretel)](https://swantech-stephen.github.io/SuperSuit/demo/?case=hansel) | Plaintiffs, on your own | State court |
 
+And one that is not a lawsuit: **[MacDonald Family Farm (Old MacDonald)](https://swantech-stephen.github.io/SuperSuit/demo/?case=farm)**, a small farm's year of records. Receipts, a lease, an insurance policy, the equipment, fields and animals, sales, and the stand's prices, with the dates that are coming due.
+
 ## Get started
 
 ```bash

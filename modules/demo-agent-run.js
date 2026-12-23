@@ -57,7 +57,50 @@ window.DEMO_AGENT_RUNS = {
         "Cited the woodcutter's statement (Exhibit 4, Pg 1) in Fact 3, which they denied: he saw the shed door fastened from the outside."
       ]) }
     ]
+  },
+  // A records matter (#1367): no court, so the run keeps the books and the dates
+  farm: {
+    prompt: "What is coming due, and are my records in order for the year? Fix what you can and tell me what is left for me.",
+    turns: [
+      { tools: [["records_overview", {}], ["list_deadlines", {}]] },
+      // Three of the four money lines sort themselves by what they say
+      { tools: [["expenses", { action: "guess" }]] },
+      // The pinned note says to ask about crop insurance before spring; nothing on the calendar said so
+      { tools: [["renewals", () => ({ add: { title: "Ask the insurance agent about crop insurance for next season", kind: "other", due: demoDayAhead(75), every: 0, who: "Clara Hen, Example Mutual Insurance", notes: "From the note pinned after the hail: the farm policy does not cover the corn." } })]] },
+      { tools: [["expenses", { action: "summary" }]] },
+      { text: () => demoRecordsRunSummary() }
+    ]
   }
+};
+
+/** The day `days` from today, YYYY-MM-DD: a recorded step that sets a date sets one still ahead */
+window.demoDayAhead = function demoDayAhead(days) {
+  return new Date(Math.floor(Date.now() / 86400000) * 86400000 + days * 86400000).toISOString().slice(0, 10);
+};
+
+/** The closing message of the records run, written from the records as the tools left them */
+window.demoRecordsRunSummary = function demoRecordsRunSummary() {
+  const due = DeadlineRules.list(caseData).filter(d => !d.done && d.due).sort((a, b) => String(a.due).localeCompare(String(b.due))).slice(0, 3);
+  const year = Expenses.years(caseData)[0];
+  const sum = year ? Expenses.yearSummary(caseData, year) : null;
+  const money = Damages.money;
+  const loose = (Payments.state(caseData).lines || []).filter(l => !l.category);
+  const lines = [];
+  lines.push("**Coming due:**");
+  if (!due.length) lines.push("- Nothing with a date yet.");
+  due.forEach(d => lines.push(`- ${ClerkDates.formatDate(d.due)}: ${d.title}`));
+  lines.push("");
+  lines.push("**What I changed:**");
+  if (sum) lines.push(`- Sorted ${sum.byCategory.reduce((n, c) => n + c.count, 0)} of this year's money lines by what they say: ${sum.byCategory.map(c => `${c.category} (${money(c.total)})`).join(", ")}. They are a starting point; you or your tax preparer decide where each goes.`);
+  lines.push("- Added a date to **Dates and renewals**: ask the insurance agent about crop insurance for next season. Your pinned note said to, and nothing on the calendar did.");
+  lines.push("");
+  lines.push("**Left for you:**");
+  loose.forEach(l => lines.push(`- *${l.description}* (${money(l.amount)}) has no category. I couldn't tell from the words.`));
+  lines.push("- The hail on the north field has a picture and a note, and no claim or loss record. The policy on file says it does not cover the crop.");
+  lines.push("- The lease's notice date is on the calendar. If you mean to change the lease, that is the day to have a letter delivered by.");
+  lines.push("");
+  lines.push("Open **Records overview** to see it all in one place, or press **Undo the agent's changes** below to take them back.");
+  return lines.join("\n");
 };
 
 /** A closing message for a run that linked or cited: what is due, what changed, and the facts still with no source */
@@ -135,7 +178,8 @@ window.demoReplayNext = async function demoReplayNext(onToken, signal) {
   if (turn.tools) {
     return {
       role: "assistant", content: null,
-      tool_calls: turn.tools.map(([name, args], i) => ({ id: `demo_${demoReplay.at}_${i}`, type: "function", function: { name, arguments: JSON.stringify(args) } }))
+      // Arguments that hold a date are worked out when the step plays, so the date is still ahead
+      tool_calls: turn.tools.map(([name, args], i) => ({ id: `demo_${demoReplay.at}_${i}`, type: "function", function: { name, arguments: JSON.stringify(typeof args === "function" ? args() : args) } }))
     };
   }
   const text = typeof turn.text === "function" ? turn.text() : String(turn.text || "");

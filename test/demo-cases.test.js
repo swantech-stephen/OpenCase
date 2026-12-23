@@ -36,9 +36,18 @@ test("list() gives each case a key, name and one-line description", () => {
 for (const [key, demo] of entries) {
   const d = demo.data;
 
+  // A records matter (the farm) is not a lawsuit: no court, no claims, nothing served
+  const records = !!d.matterType;
+
   test(`${key}: case info is complete`, () => {
     assert.equal(d.isSample, true);
     assert.equal(d.stage, "INTAKE");
+    if (records) {
+      assert.ok(["business", "farm", "personal"].includes(d.matterType));
+      for (const f of ["matterName", "county", "filerAddress", "filerPhone", "filerEmail"]) assert.ok(String(d.caseInfo[f]).trim(), f);
+      for (const f of ["courtType", "caseNumber", "plaintiff", "defendant", "judge"]) assert.equal(d.caseInfo[f], "", f);
+      return;
+    }
     assert.ok(["PLAINTIFF", "DEFENDANT"].includes(d.partyRole));
     const info = d.caseInfo;
     assert.ok(COURTS.includes(info.courtType));
@@ -66,6 +75,7 @@ for (const [key, demo] of entries) {
   });
 
   test(`${key}: counts have ids, titles and descriptions, with some answers`, () => {
+    if (records) { assert.deepEqual([d.counts, d.relief], [[], []]); return; }
     assert.ok(Array.isArray(d.counts) && d.counts.length >= 2);
     const ids = new Set();
     for (const c of d.counts) {
@@ -80,6 +90,10 @@ for (const [key, demo] of entries) {
 
   test(`${key}: timeline is dated with a mix of valid statuses`, () => {
     assert.ok(d.timeline.length >= 5);
+    if (records) {
+      for (const t of d.timeline) { assert.match(t.date, /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/); assert.ok(t.event.trim()); assert.equal(t.status, ""); }
+      return;
+    }
     for (const t of d.timeline) {
       assert.ok(STATUSES.includes(t.status), t.status);
       assert.match(t.date, /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
@@ -94,6 +108,7 @@ for (const [key, demo] of entries) {
 
   test(`${key}: discovery items have ids and text`, () => {
     for (const kind of ["interrogatories", "documentRequests"]) {
+      if (records) { assert.deepEqual(d[kind], [], kind); continue; }
       assert.ok(d[kind].length >= 2, kind);
       const ids = new Set();
       for (const it of d[kind]) {
@@ -262,4 +277,28 @@ test("the featured demo case is furnished with people, damages, notes, a journal
   assert.deepEqual(DemoLivedIn.furnish(plain), {});
   assert.deepEqual(plain, DEMO_CASES.pigs.data);
   assert.deepEqual(DemoLivedIn.furnish(c, { now }), {});
+});
+
+test("the farm demo is a records matter, furnished through each records module with its dates ahead", () => {
+  const now = Date.UTC(2027, 0, 12);
+  const c = DemoFresh.fresh(DEMO_CASES.farm.data, now);
+  const added = DemoLivedIn.furnish(c, { now });
+  assert.deepEqual(added, { people: 3, notes: 3, payments: 4, renewals: 3, equipment: 3, fields: 3, animals: 3, policies: 1, leases: 1, sales: 5, standPrices: 4, standPosts: 2 });
+  assert.equal(c.demoExtras, undefined);
+  const MatterType = require("../modules/matter-type");
+  assert.equal(MatterType.of(c), "farm");
+  assert.equal(MatterType.emptyTitle(c), "MacDonald Family Farm");
+  // Everything with a date still to come is after today, and nothing is flagged as late
+  const today = new Date(now).toISOString().slice(0, 10);
+  const due = require("../modules/deadline-rules").list(c).map(d => d.due);
+  assert.ok(due.length >= 6 && due.every(d => d > today), due.join(" "));
+  const flags = require("../modules/records-overview").overview(c, { today }).flatMap(a => a.flags);
+  assert.ok(flags.length >= 1 && !flags.some(f => /past due|missing|add the/i.test(f)), flags.join(" | "));
+  // The rent on the lease is paid, the policy has its declarations page, and the stand's history starts empty
+  const lease = c.farmLeases.leases[0];
+  assert.equal(lease.rents[0].paid, 90000);
+  assert.ok(require("../modules/case-documents").exhibits(c).some(e => e.uid === c.insurancePolicies[0].decUid));
+  assert.deepEqual(require("../modules/channel-board").state(c).log, []);
+  // Three of the four money lines sort themselves; the permit is left for the person
+  assert.equal(require("../modules/expenses").guessAll(c, "farm"), 3);
 });

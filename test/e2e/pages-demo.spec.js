@@ -144,7 +144,7 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   await page.locator("#demoCasePick").selectOption("jack");
   await expect(page.locator("#chatWidgetPanel")).toBeHidden();
   // Every demo case has a recorded run (#1355). Each one's steps all work, it changes the case, and Undo puts it back.
-  const state = () => page.evaluate(() => JSON.stringify([caseData.timeline, caseData.documentRequests, caseData.interrogatories, CaseBoard.boardOf(caseData).links, ProductionExport.requests(caseData)]));
+  const state = () => page.evaluate(() => JSON.stringify([caseData.timeline, caseData.documentRequests, caseData.interrogatories, CaseBoard.boardOf(caseData).links, ProductionExport.requests(caseData), caseData.renewals, Payments.state(caseData).lines]));
   for (const key of await page.evaluate(() => Object.keys(DEMO_CASES).filter(k => k !== "piper"))) {
     await page.locator("#demoCasePick").selectOption(key);
     await expect(page.locator("#demoAgentRunBtn"), key).toBeVisible();
@@ -155,11 +155,12 @@ test("the Pages demo is quick to load and every demo case opens current, with no
     const run = await page.evaluate(() => ({
       steps: caseData.chatMessages.filter(m => m.kind === "step").map(m => m.text),
       reply: caseData.chatMessages.filter(m => !m.kind).pop().text,
-      wanted: DEMO_AGENT_RUNS[document.getElementById("demoCasePick").value].turns.flatMap(t => t.tools || []).filter(([name]) => /^(link_|cite_|review_)/.test(name)).length
+      wanted: DEMO_AGENT_RUNS[document.getElementById("demoCasePick").value].turns.flatMap(t => t.tools || []).filter(([name, args]) => /^(link_|cite_|review_)/.test(name) || (name === "expenses" && args.action === "guess") || name === "renewals").length
     }));
     // Each change the recording asks for was made (a step is shown for it), and none was refused
-    expect(run.steps.filter(text => /^(Linked|Cited|Accepted)/.test(text)).length, `${key}: ${run.steps.join(" | ")}`).toBe(run.wanted);
-    expect(run.reply, key).toContain("Due next:");
+    expect(run.steps.filter(text => /^(Linked|Cited|Accepted|Guessed a category for 3|Added)/.test(text)).length, `${key}: ${run.steps.join(" | ")}`).toBe(run.wanted);
+    // The farm is a records matter: its run sorts the money and adds a date, and says what is coming due
+    expect(run.reply, key).toContain(key === "farm" ? "Coming due:" : "Due next:");
     expect(run.reply, key).toContain("What I changed");
     expect(await state(), key).not.toBe(before);
     await undo.click();

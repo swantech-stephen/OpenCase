@@ -37,6 +37,17 @@ window.setMatterType = function setMatterType(id) {
   return true;
 };
 
+/** Names the matter, with undo, and redraws the heading. Returns true when it changed. */
+window.setMatterName = function setMatterName(name) {
+  const probe = { caseInfo: { ...(caseData.caseInfo || {}) } };
+  if (!MatterType.setName(probe, name)) return false;
+  checkpointCase("naming this matter");
+  MatterType.setName(caseData, name);
+  saveCaseState();
+  renderMatterHeader();
+  return true;
+};
+
 window.openMatterType = async function openMatterType() {
   const current = MatterType.of(caseData);
   let show = false;
@@ -44,6 +55,9 @@ window.openMatterType = async function openMatterType() {
   const wrap = document.createElement("div");
   wrap.className = "matter-type";
   wrap.innerHTML = `
+    <label class="matter-type-name"><span>${esc(tr("Name"))}</span>
+      <input type="text" class="field-input" name="matterName" maxlength="120" value="${esc(MatterType.nameOf(caseData))}" placeholder="${esc(tr("For example: Our household, or the farm's name"))}">
+      <span class="muted">${esc(tr("Shown at the top when the matter has no parties. A lawsuit goes by its parties' names."))}</span></label>
     <fieldset class="matter-type-choices"><legend>What is this matter?</legend>
       ${MatterType.TYPES.map(t => `<label class="matter-type-option"><input type="radio" name="matterType" value="${esc(t.id)}"${t.id === current ? " checked" : ""}>
         <span><strong>${esc(tr(t.label))}</strong><span class="muted">${esc(tr(t.detail))}</span></span></label>`).join("")}
@@ -55,6 +69,7 @@ window.openMatterType = async function openMatterType() {
     actions: [{ label: "Cancel", value: "cancel" }, { label: "Save", value: "save", variant: "primary" }] });
   if (result !== "save") return false;
   setShowCourtTools(wrap.querySelector('input[name="showCourtTools"]').checked);
+  setMatterName(wrap.querySelector('input[name="matterName"]').value);
   const picked = wrap.querySelector('input[name="matterType"]:checked');
   if (picked) setMatterType(picked.value);
   else applyMatterType();

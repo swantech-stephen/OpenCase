@@ -90,6 +90,7 @@ test("a case with none of their items gives no entries, and a bare string in the
 
 test("the demo cases where the other side served discovery have items to respond to", () => {
   for (const [key, demo] of Object.entries(DEMO_CASES)) {
+    if (demo.data.matterType) continue;   // a records matter (the farm): no other side, nothing served
     const data = clone(demo.data);
     const theirs = P.theirSide(data.partyRole);
     for (const kind of R.KIND_NAMES) {

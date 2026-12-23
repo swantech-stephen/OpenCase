@@ -27,3 +27,6 @@ body:not([data-matter="farm"]) [data-farm-only] { display: none !important; }
 /* Words that name the matter ("Case workspace" / "Records workspace"): one or the other, also when a records
    matter shows the court tools */
 body:not([data-matter="lawsuit"]) .court-wording { display: none !important; }
+
+.matter-type-name { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-weight: 600; }
+.matter-type-name .muted { font-weight: 400; }

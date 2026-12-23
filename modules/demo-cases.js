@@ -826,7 +826,136 @@
     });
   });
 
-  const DEMO_CASES = { pigs, goldilocks: goldie, jack, hansel, piper };
+  // --- Old MacDonald's farm: not a lawsuit. A year of a small farm's records (matterType "farm"): receipts, a lease,
+  // a policy, the equipment, fields and animals, the stand's prices. Dates still to come (a renewal, rent, a
+  // service) are counted from today by DemoLivedIn.furnish, so they stay ahead however old this file is. ---------
+  Object.assign(READ, {
+    "feed-receipt.txt": ["A Brown's Feed & Seed receipt for layer pellets, cracked corn and mineral blocks: $186.40.", "A feed expense for the year's books."],
+    "tractor-service.txt": ["A Valley Tractor invoice for the 250-hour service on the utility tractor: $412.75.", "The tractor's service record, and a repair expense."],
+    "pasture-lease.txt": ["A one-page pasture lease: 12 acres from Farmer Brown at $900 a year, with 90 days' written notice to end it.", "The terms of the lease: the rent, when it is due and the notice date."],
+    "farm-policy.txt": ["The declarations page of a farm policy with Example Mutual: buildings, equipment and liability, $1,460 a year.", "What is covered and for how much, and when the policy renews."],
+    "market-permit.txt": ["A Weserbrook County farmers market stall permit for eggs, produce and honey, good for one year.", "The permit to sell at the market, with its number and the date it ends."],
+    "hail-photo.svg": ["A picture of the north field after hail: flattened sweet corn, with the date written on the back.", "Shows the storm damage on the day it happened, for the insurer."]
+  });
+  const farm = {
+    label: "MacDonald Family Farm (Old MacDonald)",
+    description: "Not a lawsuit: a small farm's year of records. Receipts, a lease, a policy, equipment, fields and the stand.",
+    data: {
+      isSample: true,
+      matterType: "farm",
+      stage: "INTAKE",
+      partyRole: "PLAINTIFF",
+      caseInfo: {
+        matterName: "MacDonald Family Farm",
+        courtType: "", county: "Weserbrook County", caseNumber: "", judge: "", plaintiff: "", defendant: "",
+        filingParty: "SELF", counselName: "", counselBarNumber: "", counselFirm: "",
+        filerAddress: "1 Sample Farm Lane\nHamelin, GA 30005", filerPhone: "(404) 555-0170", filerEmail: "old.macdonald@example.com",
+        serveOnName: "", serveOnAddress: ""
+      },
+      timeline: [
+        { servedBy: PLAINTIFF, date: "Mar 1, 2026", event: "Signed the pasture lease with Farmer Brown for the 12 acres by the creek: $900 a year. #[Exhibit 3, Pg 1]", status: "", response: "" },
+        { servedBy: PLAINTIFF, date: "Apr 6, 2026", event: "The county issued the farmers market stall permit for eggs, produce and honey. #[Exhibit 5, Pg 1]", status: "", response: "" },
+        { servedBy: PLAINTIFF, date: "May 12, 2026", event: "Valley Tractor did the 250-hour service on the utility tractor. #[Exhibit 2, Pg 1]", status: "", response: "" },
+        { servedBy: PLAINTIFF, date: "Jul 14, 2026", event: "Hail flattened about two acres of sweet corn in the north field. Took a picture the same afternoon. #[Exhibit 6, Pg 1]", status: "", response: "" },
+        { servedBy: PLAINTIFF, date: "Jul 15, 2026", event: "Called the agent at Example Mutual about the hail. She said to keep the pictures and the planting records.", status: "", response: "" },
+        { servedBy: PLAINTIFF, date: "Sep 21, 2026", event: "Bought the fall feed order at Brown's Feed & Seed. #[Exhibit 1, Pg 1]", status: "", response: "" }
+      ],
+      counts: [], relief: [], interrogatories: [], admissionRequests: [], documentRequests: [],
+      exhibits: [
+        exhibit(1, "The fall feed receipt.", [
+          textPage(1, 1, "feed-receipt.txt", "BROWN'S FEED & SEED (FICTIONAL DEMO)\nSeptember 21, 2026\n\nSold to: MacDonald Family Farm\n\n6 bags layer pellets, 50 lb      $ 107.40\n3 bags cracked corn, 50 lb        $  43.50\n2 mineral blocks                  $  35.50\n\nTotal                             $ 186.40\nPaid by check 1184")
+        ]),
+        exhibit(2, "The tractor's service invoice.", [
+          textPage(2, 1, "tractor-service.txt", "VALLEY TRACTOR SERVICE (FICTIONAL DEMO)\nInvoice 2291\nMay 12, 2026\n\nCustomer: MacDonald Family Farm\nUnit: utility tractor, 45 hp, serial SAMPLE-4512\nHours: 251\n\n250-hour service: engine oil and filter, hydraulic filter, fuel filter, grease all points\nParts   $ 187.75\nLabor   $ 225.00\nTotal   $ 412.75\n\nNext service at 500 hours or 12 months.")
+        ]),
+        exhibit(3, "The pasture lease with Farmer Brown.", [
+          textPage(3, 1, "pasture-lease.txt", "PASTURE LEASE (FICTIONAL DEMO)\nMarch 1, 2026\n\nOwner: Francis Brown\nTenant: MacDonald Family Farm\n\n1. The Owner leases to the Tenant the 12 acres of fenced pasture by Mill Creek for grazing.\n2. Rent is $75.00 an acre, $900.00 a year, due each year on the date of this lease.\n3. The lease runs for one year from its date and renews each year unless either side gives written notice at least 90 days before the year ends.\n4. The Tenant keeps the fences and the water trough in repair.\n\nSigned: Francis Brown, Owner\nSigned: O. MacDonald, Tenant")
+        ]),
+        Object.assign(exhibit(4, "The farm policy's declarations page.", [
+          textPage(4, 1, "farm-policy.txt", "EXAMPLE MUTUAL INSURANCE (FICTIONAL DEMO)\nFARM POLICY DECLARATIONS\nPolicy FP-0000-1234\n\nInsured: MacDonald Family Farm\nAgent: Clara Hen, (404) 555-0171\n\nBarn and outbuildings        $ 180,000\nFarm equipment               $  65,000\nFarm liability               $ 500,000\nDeductible                   $   1,000\n\nAnnual premium               $ 1,460.00\nCrop loss from hail is NOT covered by this policy.")
+        ]), { uid: "demo-farm-policy" }),
+        exhibit(5, "The farmers market stall permit.", [
+          textPage(5, 1, "market-permit.txt", "WESERBROOK COUNTY (FICTIONAL DEMO)\nFARMERS MARKET STALL PERMIT\nPermit FM-2026-0417\nIssued April 6, 2026\n\nHolder: MacDonald Family Farm\nStall 9, Saturday market\nMay sell: eggs, fresh produce, honey\n\nThis permit is good for one year from the date issued. Display it at the stall.")
+        ]),
+        exhibit(6, "The north field after the hail.", [
+          imagePage(6, 1, "hail-photo.svg", drawing(360, 230, `
+    <rect x="0" y="0" width="360" height="110" fill="#b9c4cf"/>
+    <rect x="0" y="110" width="360" height="100" fill="#7a9a4a"/>
+    <g stroke="#3f5f22" stroke-width="3">
+      <path d="M30 190 l22 -14 M70 196 l26 -10 M118 188 l20 -16 M160 198 l28 -8 M206 190 l22 -14 M250 196 l26 -10 M296 188 l22 -14"/>
+      <path d="M44 160 l24 -8 M92 166 l22 -12 M140 158 l26 -8 M190 166 l22 -12 M238 158 l26 -8 M286 166 l24 -10"/>
+    </g>
+    <g fill="#ffffff"><circle cx="60" cy="150" r="3"/><circle cx="132" cy="176" r="3"/><circle cx="214" cy="148" r="3"/><circle cx="276" cy="180" r="3"/><circle cx="320" cy="152" r="3"/></g>
+    <rect x="262" y="70" width="70" height="42" fill="#8a3b2a"/><path d="M256 70 l41 -24 l41 24 z" fill="#5d2a1f"/>
+    <text x="12" y="22" font-family="sans-serif" font-size="13" fill="#222222">North field, sweet corn, after the hail</text>
+    <text x="12" y="40" font-family="sans-serif" font-size="11" fill="#333333">July 14, 2026, about 4 p.m.</text>`),
+            "A picture of the north field: rows of sweet corn knocked flat, hailstones on the ground, the barn behind. Written on it: North field, sweet corn, after the hail. July 14, 2026, about 4 p.m.")
+        ])
+      ],
+      // Added through each feature's own module by DemoLivedIn.furnish. inDays counts from today.
+      demoExtras: {
+        people: [
+          { name: "Francis Brown", role: "Other", organization: "Owner of the creek pasture", contact: "(404) 555-0172", notes: "Landlord for the 12 acres. Prefers a check in the mail." },
+          { name: "Clara Hen", role: "Other", organization: "Example Mutual Insurance", contact: "(404) 555-0171", notes: "The agent on the farm policy." },
+          { name: "Valley Tractor Service", role: "Other", organization: "", contact: "(404) 555-0173", notes: "Does the tractor's service. Ask for Gus." }
+        ],
+        notes: [
+          { text: "Clara says the farm policy does not cover the corn. Ask about crop insurance before spring. #insurance #todo", createdAt: "2026-07-15T14:30:00Z", pinned: true },
+          { text: "North fence by the creek is leaning at the third post. Fix before the cows go back. #fence", createdAt: "2026-08-03T09:10:00Z" },
+          { text: "Egg sales at the Saturday market are running about 30 dozen. Raise to $5.50? #stand", createdAt: "2026-09-12T19:45:00Z" }
+        ],
+        payments: [
+          { date: "2026-03-01", description: "Pasture rent to Francis Brown, check 1101", amount: 90000, kind: "payment", cite: "Exhibit 3, Pg 1" },
+          { date: "2026-05-12", description: "Valley Tractor, 250-hour service, invoice 2291", amount: 41275, kind: "receipt", cite: "Exhibit 2, Pg 1" },
+          { date: "2026-09-21", description: "Brown's Feed & Seed, fall feed order", amount: 18640, kind: "receipt", cite: "Exhibit 1, Pg 1" },
+          { date: "2026-04-06", description: "County farmers market stall permit", amount: 7500, kind: "receipt", cite: "Exhibit 5, Pg 1" }
+        ],
+        renewals: [
+          { title: "Farmers market stall permit", kind: "permit", inDays: 24, who: "Weserbrook County", number: "FM-2026-0417", notes: "Renew at the county office or by mail." },
+          { title: "Truck registration", kind: "registration", inDays: 58, who: "County tag office", number: "" },
+          { title: "Egg candling certificate", kind: "certification", inDays: 131, who: "State department of agriculture", number: "EC-SAMPLE-88" }
+        ],
+        equipment: [
+          { name: "Utility tractor", kind: "machinery", make: "Sample", model: "45 hp", serial: "SAMPLE-4512", bought: "2021-04-10", price: "24500", from: "Valley Tractor", serviceEvery: 12,
+            log: [{ date: "2026-05-12", what: "service", text: "250-hour service: oil and filters, greased. Invoice 2291.", cost: "412.75", hours: "251" }] },
+          { name: "Farm truck", kind: "vehicle", make: "Sample", model: "half-ton pickup", serial: "SAMPLEVIN00000001", bought: "2018-09-01", price: "17800", from: "", serviceEvery: 6,
+            log: [{ date: "2026-06-20", what: "service", text: "Oil change and tire rotation.", cost: "84.00", hours: "" }] },
+          { name: "Hay baler", kind: "machinery", make: "Sample", model: "small square", serial: "SAMPLE-0977", bought: "2019-06-15", price: "6200", from: "Farm auction", serviceEvery: 0,
+            log: [{ date: "2026-06-02", what: "repair", text: "Replaced the knotter twine disc.", cost: "58.20", hours: "" }] }
+        ],
+        fields: [
+          { name: "North field", acres: 6, notes: "Sweet corn this year.",
+            log: [{ date: "2026-05-04", what: "planted", crop: "Sweet corn", notes: "Planted all six acres." }, { date: "2026-07-14", what: "damage", crop: "Sweet corn", notes: "Hail. About two acres flat. Picture taken." }] },
+          { name: "Creek pasture (leased)", acres: 12, notes: "Leased from Francis Brown.", log: [{ date: "2026-04-18", what: "note", notes: "Turned the cows out." }] },
+          { name: "Kitchen garden", acres: 0.5, notes: "Tomatoes, beans and squash for the stand.", log: [{ date: "2026-08-22", what: "harvested", crop: "Tomatoes", yieldText: "14 flats" }] }
+        ],
+        animals: [
+          { tag: "Bessie", species: "Cow", breed: "Jersey", sex: "F", born: "2020-03-14" },
+          { tag: "Clover", species: "Cow", breed: "Jersey", sex: "F", born: "2022-04-02", dam: "Bessie" },
+          { tag: "Flock A", species: "Chickens", breed: "Mixed layers", sex: "F", notes: "About 60 hens." }
+        ],
+        policy: { kind: "farm", carrier: "Example Mutual Insurance", number: "FP-0000-1234", agent: "Clara Hen", agentContact: "(404) 555-0171", insured: "MacDonald Family Farm",
+          covers: "Barn and outbuildings, farm equipment, farm liability. Not crop loss.", limits: "$180,000 buildings; $65,000 equipment; $500,000 liability", premium: "1460", deductible: "1000", decUid: "demo-farm-policy", renewsInDays: 41 },
+        lease: { role: "tenant", other: "Francis Brown", otherContact: "(404) 555-0172", acres: 12, kind: "pasture", rent: "75", written: true, noticeDays: 90, noticeHow: "In writing",
+          duties: "Keep the fences in repair; Keep the water trough in repair", notes: "Renews each year unless either side gives notice.", rentPaidOn: "2026-03-01" },
+        sales: [
+          { on: "2026-09-26", item: "Eggs", qty: 31, price: "5.00", unit: "dozen", paid: "cash" },
+          { on: "2026-09-26", item: "Tomatoes", qty: 18, price: "3.00", unit: "lb", paid: "card" },
+          { on: "2026-09-26", item: "Honey", qty: 6, price: "9.00", unit: "jar", paid: "cash" },
+          { on: "2026-09-19", item: "Eggs", qty: 28, price: "5.00", unit: "dozen", paid: "cash" },
+          { on: "2026-09-19", item: "Sweet corn", qty: 40, price: "0.75", unit: "ear", paid: "cash" }
+        ],
+        stand: {
+          name: "MacDonald Family Farm", tagline: "Eggs, produce and honey from just up the lane",
+          prices: [{ item: "Eggs", price: "5.00", unit: "dozen" }, { item: "Tomatoes", price: "3.00", unit: "lb" }, { item: "Honey", price: "9.00", unit: "jar" }, { item: "Sweet corn", price: "0.75", unit: "ear", soldOut: true, note: "Back next summer" }],
+          hours: [[6, "08:00", "13:00"], [3, "15:00", "18:00"]],
+          posts: [{ kind: "announcement", title: "Pumpkins are in", text: "Pie pumpkins and carving pumpkins at the stand, while they last." }, { kind: "special", title: "Two dozen eggs for $9", text: "Saturdays this month." }]
+        }
+      }
+    }
+  };
+
+  const DEMO_CASES = { pigs, goldilocks: goldie, jack, hansel, piper, farm };
   // The case the demo opens on, and the first one listed: the one with its everyday records filled in
   const FEATURED = "piper";
 
