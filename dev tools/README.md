@@ -11,3 +11,5 @@ The pictures in the README, the guide and the landing page:
 - `build-pages.js` builds the landing page and the demo for GitHub Pages (`.github/workflows/pages.yml` runs it on every push to main).
 
 `test/docs-links.test.js` fails when a document shows a picture that isn't there, or when a screenshot in the folder is shown nowhere.
+
+Releases: `changelog-draft.js` (`npm run changelog`) lists the pull requests merged since the last release tag, as a starting draft for `CHANGELOG.md`. `release-notes.js` prints the changelog's entry for a version; the desktop workflow puts it in the draft release when a tag is pushed. `ci-docs-only.js` tells CI whether a pull request changes only documents, so the browser tests can be skipped for it.

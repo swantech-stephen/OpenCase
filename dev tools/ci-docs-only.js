@@ -5,7 +5,7 @@
 const fs = require("fs");
 
 const DOCS = [
-  /^[^/]+\.md$/,                          // README.md, CONTRIBUTING.md, AGENTS.md … at the top
+  /^[^/]+\.md$/,                          // README.md, CHANGELOG.md, AGENTS.md … at the top
   /^docs\//,                               // the guide, its pictures
   /^\.github\/ISSUE_TEMPLATE\//,
   /^\.github\/pull_request_template\.md$/,

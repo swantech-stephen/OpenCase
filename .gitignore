@@ -7,3 +7,5 @@ eval-results
 test/stress/results.json
 _site
 desktop/package-lock.json
+# Written by the desktop workflow from CHANGELOG.md when a release is tagged
+desktop/release-notes.md

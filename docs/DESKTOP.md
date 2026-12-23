@@ -46,9 +46,13 @@ app still builds, and the setup screen offers only LM Studio. `npm start` runs t
 
 ## Releasing
 
-1. Push a tag such as `v1.2.0`. The workflow sets that version, builds all three systems and uploads the
-   installers, plus the `latest*.yml` files updates read, to a **draft** release.
-2. Open the draft under Releases, write the notes (people see them before updating) and publish it.
+1. Write the version's entry in `CHANGELOG.md` (`## 1.2.0`). `npm run changelog` lists what was merged since the
+   last release as a starting draft; rewrite it by what a user would notice.
+2. Push a tag such as `v1.2.0`. The workflow sets that version, builds all three systems and uploads the
+   installers, plus the `latest*.yml` files updates read, to a **draft** release. The changelog entry becomes the
+   release's notes and what the app shows before updating; the workflow stops at once if the entry is missing.
+   Unsigned builds add a line on how to open the installer.
+3. Open the draft under Releases, read it over and publish it.
 
 ## Signing
 
