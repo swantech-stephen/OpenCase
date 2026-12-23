@@ -170,3 +170,14 @@ If you are a **developer** or an **AI coding agent** (Cursor, Windsurf, Copilot,
 * **New modules:** put new functions in `./modules/<feature-name>.js` and register the file in `./modules/index.js`.
 * **DOM and event listeners:** app setup and event listeners belong in `./modules/init.js`.
 * **Shared with Node:** pure logic that `server.js` or the tests also load (for example `modules/ai-providers.js`) uses the dual-format wrapper described in AGENTS.md. Nothing front-end lives at the repo root except `main.js`.
+
+## Tests that depend on the time of day
+
+A test that passes at noon can fail in the evening or on the last day of a month. To look for those, run the browser tests with the browser's clock fixed:
+
+```bash
+E2E_CLOCK="2026-12-31T23:40:00" npx playwright test -c test/e2e --trace off
+```
+
+Every page in the test's own browser context gets that local time (timers keep running). A test that sets its own time still does. Two things stay on the real clock: the server, and a second browser context a test opens itself (the phone pages). So a failure in a test that sends something from a phone, or compares with a date worked out in Node, may come from the two clocks disagreeing and not from the app. Check the failure before fixing it.
+
