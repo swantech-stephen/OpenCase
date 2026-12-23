@@ -78,7 +78,7 @@ window.openYearReview = function openYearReview(year = "") {
     if (act === "next") draw(r.next);
     if (act === "print") printYearReview(r.year);
     if (act === "copy") {
-      try { await navigator.clipboard.writeText(YearReview.text(r)); notify(tr("Copied."), "success"); }
+      try { await navigator.clipboard.writeText(exportDocText(YearReview.text(r))); notify(tr("Copied."), "success"); }
       catch { notify(tr("Couldn't copy. Use Print instead."), "error"); }
     }
   });

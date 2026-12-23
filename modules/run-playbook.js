@@ -167,7 +167,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
     else if (b.dataset.copy) {
       const id = b.dataset.copy;
       const rows = state.last && state.last.id === id ? state.last.rows : (caseData.playbookBriefs[id] || {}).rows || [];
-      try { await navigator.clipboard.writeText(Playbooks.brief(id, rows.filter(r => r.text))); notify("Brief copied.", "success"); }
+      try { await navigator.clipboard.writeText(exportDocText(Playbooks.brief(id, rows.filter(r => r.text)))); notify("Brief copied.", "success"); }
       catch { notify("Couldn't copy.", "error"); }
     }
   });

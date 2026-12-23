@@ -221,3 +221,36 @@ test("a records matter's windows say document and your records; a lawsuit's, and
   expect(suit.text).toContain("Find in exhibits");
   expect(suit.options).toContain("Exhibit 1");
 });
+
+test("what a records matter exports says Document, with the court tools or in a lawsuit it says Exhibit (#1395)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  // The tax-time packet's zip, read back: every file's text
+  const packet = () => page.evaluate(async () => {
+    const real = URL.createObjectURL;
+    let blob = null;
+    URL.createObjectURL = b => { blob = b; return real.call(URL, b); };
+    const names = downloadTaxPacket(taxPacketDefaultYear());
+    URL.createObjectURL = real;
+    if (!blob) return { names, text: "" };
+    const files = fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    return { names: Object.keys(files), text: Object.values(files).map(u => new TextDecoder().decode(u)).join("\n") };
+  });
+  const farm = await packet();
+  expect(farm.names.length).toBeGreaterThan(1);
+  expect(farm.text).toContain("Document 3, Pg 1");
+  expect(farm.text).not.toMatch(/Exhibit \d/);
+  // Copied pages read the same way; other words are left alone
+  expect(await page.evaluate(() => exportDocText("Paid per Exhibit 3, Pg 1. The exhibit hall was closed."))).toBe("Paid per Document 3, Pg 1. The exhibit hall was closed.");
+  expect(await page.evaluate(() => exportDocText(YearReview.text(YearReview.build(caseData, { year: taxPacketDefaultYear() }))))).toMatch(/\(Document \d, Pg 1\)/);
+
+  // With the court tools showing, and in a lawsuit, the label stays Exhibit
+  await page.evaluate(() => setShowCourtTools(true));
+  expect((await packet()).text).toContain("Exhibit 3, Pg 1");
+  await page.evaluate(() => setShowCourtTools(false));
+  await page.evaluate(() => { loadSampleMatter("piper"); });
+  await page.locator("dialog[open]").getByRole("button", { name: "Load sample" }).click();
+  await expect(page.locator("#matterTitle")).toContainText("Piper");
+  expect(await page.evaluate(() => exportDocText("See Exhibit 3, Pg 1"))).toBe("See Exhibit 3, Pg 1");
+});
