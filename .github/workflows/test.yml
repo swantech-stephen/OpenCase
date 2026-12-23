@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   pull_request:
+# A newer push to the same pull request makes the older run pointless: cancel it, so runs don't queue behind
+# ones nobody is waiting for. Runs on main are each left to finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   unit:
     runs-on: ubuntu-latest
