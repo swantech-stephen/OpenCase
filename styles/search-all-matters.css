@@ -1,0 +1,13 @@
+/* Search all your matters (#1371) */
+.search-all-matters { min-width: min(620px, 86vw); }
+.search-all-matters .search-all-form { display: flex; gap: 8px; }
+.search-all-matters .search-all-form input { flex: 1; }
+.search-all-matters .search-all-status { margin: 10px 0; }
+.search-all-matters .search-all-matter h3 { margin: 14px 0 6px; font-size: 1rem; }
+.search-all-matters .search-all-matter ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.search-all-matters .search-all-hit {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 32px; padding: 8px 10px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit;
+}
+.search-all-matters .search-all-hit:hover, .search-all-matters .search-all-hit:focus-visible { border-color: var(--border-strong); background: var(--accent-soft); }
+.search-all-matters .search-all-where { font-size: 0.82rem; color: var(--text-muted); }

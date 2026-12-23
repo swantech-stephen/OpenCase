@@ -49,6 +49,47 @@ test("an account keeps several cases and switches between them", async ({ browse
   expect(await facts()).toEqual(["First case fact"]);
   await expect(page.locator("#caseAccessBanner")).toContainText("Case: Hedgehog v. Badger");
 
+  // Search all matters (#1371): a word that is only in the second matter is found from the first
+  await menu("Search all matters");
+  dialog = page.locator("dialog[open]");
+  await dialog.locator("[name=q]").fill("second case");
+  await dialog.locator("[name=q]").press("Enter");
+  await expect(dialog.locator(".search-all-status")).toHaveText("Found in 1 of your other matters.");
+  await expect(dialog.locator(".search-all-matter h3")).toContainText("Second matter");
+  await expect(dialog.locator(".search-all-hit mark")).toHaveText("Second case");
+  // Nothing of the open matter is listed, and a word nowhere says so
+  await dialog.locator("[name=q]").fill("first case");
+  await dialog.locator("[name=q]").press("Enter");
+  await expect(dialog.locator(".search-all-status")).toHaveText("Nothing in your other matters has that.");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  // With no copy of the second matter in this browser, the server searches its saved copy
+  const viaServer = await page.evaluate(async () => {
+    for (const key of await idbKeyval.keys()) if (typeof key === "string" && key !== caseStorageKey && /:shared:-?\d+$/.test(key)) await idbKeyval.del(key);
+    const local = (await otherMattersInBrowser()).length;
+    const found = await searchOtherMatters("second case");
+    return [local, found.unreached, found.searched, found.matters.map(m => [m.name, m.total])];
+  });
+  expect(viaServer).toEqual([0, false, 1, [["Second matter", 1]]]);
+  // The agent has the same search, read-only
+  const tool = await page.evaluate(async () => {
+    const t = AgentTools.get("search_all_matters");
+    const out = await t.run({ query: "second case" }, { fail: error => ({ result: { error } }) });
+    return [t.edits, out.result.matters.map(m => [m.matter, m.matches[0].text]), out.step];
+  });
+  expect(tool).toEqual([false, [["Second matter", "Second case fact"]], 'Searched 1 other matter for "second case": found in 1']);
+  // Picking a result opens that matter at the place; the search box (Ctrl K) offers the same search
+  await page.keyboard.press("Control+k");
+  await page.locator("#commandPalette input").fill("second case");
+  await page.locator("#commandPaletteList li", { hasText: 'Search your other matters for "second case"' }).click();
+  dialog = page.locator("dialog[open]");
+  await switchBy(() => dialog.locator(".search-all-hit").first().click());
+  await expect(page.locator("#caseAccessBanner")).toContainText("Case: Second matter");
+  expect(await facts()).toEqual(["Second case fact"]);
+  await expect(page.locator(".action-highlight").first()).toContainText("Second case fact");
+  await page.locator("#caseAccessBanner").getByRole("button", { name: "My cases" }).click();
+  dialog = page.locator("dialog[open]");
+  await switchBy(() => dialog.locator(".case-access-list li", { hasText: "Hedgehog v. Badger" }).getByRole("button", { name: "Open" }).click());
+
   // A fresh browser picks up the open case from the cloud
   expect(await page.evaluate(async () => (await (await fetch("/api/case/load")).json()).caseData.length > 0)).toBe(true);
 

@@ -64,7 +64,9 @@ window.commandPaletteMatches = function commandPaletteMatches(query) {
       run: () => goToSearchResult(r, q)
     })));
     if (found.total > found.shown) items.push({ kind: "more", label: `See all ${found.total} matches for "${q}"`, group: "", run: () => { openCaseSearch(); const p = caseSearchPanel(); p.input.value = q; runCaseSearch(); } });
-    if (!found.total && !commands.length) items.push({ kind: "none", label: `Nothing matches "${q}"`, group: "", run: null });
+    // The same words in the person's other matters (#1371)
+    if (!IS_DEMO && caseStorageKey) items.push({ kind: "more", label: `Search your other matters for "${q}"`, group: "", run: () => openSearchAllMatters(q) });
+    if (!found.total && !commands.length && !(!IS_DEMO && caseStorageKey)) items.push({ kind: "none", label: `Nothing matches "${q}"`, group: "", run: null });
   }
   return items;
 };

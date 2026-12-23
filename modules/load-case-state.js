@@ -47,6 +47,7 @@ window.loadCaseState = async function loadCaseState() {
   renderAllNow();
   if (wasInSync) cloudSyncHash = fingerprintCase(caseData);
   if (restoredFromCloud) markCloudSynced();
+  resumeSearchJump();   // a result picked in Search all matters, in the matter it belongs to
   // Docket watch (#218): check the case's docket once a day, after the case has loaded
   if (window.DocketWatch && window.autoCheckDocket) autoCheckDocket();
   // Watched web pages (#363): checked on their schedule while the case is open
