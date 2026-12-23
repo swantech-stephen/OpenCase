@@ -93,7 +93,14 @@ const test = base.extend({
   }, { scope: "worker" }],
   errors: async ({}, use) => { await use([]); },
   // Sample cases keep the dates they were written with (the app moves them up to today, which tests can't check against)
-  context: async ({ context }, use) => { await routeExternal(context); await context.addInitScript(() => { window.DEMO_FIXED_DATES = true; }); await use(context); },
+  // E2E_CLOCK="2026-12-31T23:40:00" runs every test with the browser's clock fixed at that local time (timers keep
+  // running), to find tests that only pass at some hours or dates (#1394). A test that sets its own time still does.
+  context: async ({ context }, use) => {
+    await routeExternal(context);
+    await context.addInitScript(() => { window.DEMO_FIXED_DATES = true; });
+    if (process.env.E2E_CLOCK) await context.clock.setFixedTime(new Date(process.env.E2E_CLOCK));
+    await use(context);
+  },
   page: async ({ page, errors, admin }, use, testInfo) => {
     collectErrors(page, errors);
     const email = `e2e-${testInfo.workerIndex}-${Date.now()}@example.test`;
