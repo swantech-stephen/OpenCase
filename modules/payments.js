@@ -232,11 +232,11 @@
     const pays = lines.filter(l => l.kind === "payment");
     lines.filter(l => l.kind === "invoice").forEach(inv => {
       const paid = pays.find(p => p.amount === inv.amount && (!inv.date || !p.date || (Date.parse(p.date) >= Date.parse(inv.date) - 3 * DAY && days(p.date, inv.date) <= 60)));
-      if (!paid) out.push({ level: "warn", ids: [inv.id], text: `Invoice for ${money(inv.amount)} (${inv.cite}) has no matching payment within 60 days.` });
+      if (!paid) out.push({ level: "warn", ids: [inv.id], text: `Invoice for ${money(inv.amount)}${inv.cite ? ` (${inv.cite})` : ""} has no matching payment within 60 days.` });
     });
     lines.filter(l => l.kind === "receipt").forEach(r => {
       if (!pays.some(p => p.amount === r.amount && (!r.date || !p.date || days(p.date, r.date) <= 5)))
-        out.push({ level: "info", ids: [r.id], text: `Receipt for ${money(r.amount)} (${r.cite}) doesn't match a payment on the statements.` });
+        out.push({ level: "info", ids: [r.id], text: `Receipt for ${money(r.amount)}${r.cite ? ` (${r.cite})` : ""} doesn't match a payment on the statements.` });
     });
     pays.forEach((a, i) => pays.slice(i + 1).forEach(b => {
       if (a.amount === b.amount && a.date && b.date && days(a.date, b.date) <= 3 && shareWord(a.description, b.description))

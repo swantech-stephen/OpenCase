@@ -5,7 +5,10 @@
  * overdue deadlines. window.DEMO_FIXED_DATES keeps the dates as written, for tests that check them.
  */
 window.freshDemoCase = function freshDemoCase(data) {
-  return window.DEMO_FIXED_DATES ? structuredClone(data) : DemoCases.fresh(data);
+  const copy = window.DEMO_FIXED_DATES ? structuredClone(data) : DemoCases.fresh(data);
+  // The lived-in demo's everyday records (people, notes, payments, letters), each added by its own feature
+  DemoLivedIn.furnish(copy);
+  return copy;
 };
 
 window.loadSampleMatter = async function loadSampleMatter(key) {

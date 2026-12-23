@@ -8,7 +8,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
 
   const requested = new URLSearchParams(window.location.search).get("case");
   const keys = Object.keys(DEMO_CASES);
-  const key = Object.prototype.hasOwnProperty.call(DEMO_CASES, requested) ? requested : keys[0];
+  const key = Object.prototype.hasOwnProperty.call(DEMO_CASES, requested) ? requested : DemoCases.FEATURED || keys[0];
   caseData = freshDemoCase(DEMO_CASES[key].data);
   editingState = null;
   normalizeCaseData();
@@ -23,7 +23,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     const text = document.createElement("span");
     text.className = "demo-banner-text";
     text.innerHTML = "<strong>Demo workspace:</strong> <span class=\"demo-banner-more\">every case here is fictional. Try anything; </span>nothing you change or upload is saved<span class=\"demo-banner-more\">, and it all resets when you reload</span>.";
-    // The four demo cases, one click apart: each shows a different side, court and kind of filer
+    // The demo cases, one click apart: each shows a different side, court and kind of filer
     const pick = document.createElement("label");
     pick.className = "demo-banner-pick";
     pick.append("Case ");

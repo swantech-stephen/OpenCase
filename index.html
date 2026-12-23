@@ -221,6 +221,8 @@
     /* --- Demo picker --- */
     .demo-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
     @media (max-width: 720px) { .demo-list { grid-template-columns: 1fr; } }
+    /* The first demo case is the one with its everyday records filled in: it gets the full row */
+    .demo-list .demo-case:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
     .demo-case { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
     .demo-case:hover { border-color: var(--accent); transform: translateY(-1px); }
     .demo-case h3 { margin: 0; }

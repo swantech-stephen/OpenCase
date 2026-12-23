@@ -355,7 +355,26 @@ async function main() {
     }
     await page.evaluate(() => { aiAvailable = false; });
 
-    // 14. Dark theme
+    // 14. The everyday records, on the lived-in demo case (its notes, payments and people are filled in)
+    await page.evaluate(() => loadSampleMatter(DemoCases.FEATURED));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));
+    for (const [name, call] of [["testify", "openTestify()"], ["payments", "openPayments()"], ["people", "openPeople()"], ["records", "openRecordsOverview()"]]) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").includes(name)) continue;
+      try {
+        await page.evaluate(c => { (0, eval)(c); }, call);
+        await page.waitForSelector("dialog[open]", { timeout: 5000 });
+        await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("dialog[open], dialog[open] *").forEach(el => { el.scrollTop = 0; }); });
+        await page.waitForTimeout(600);
+        await shot(name, { clip: await dialogClip() });
+      } catch (err) { problems.push(`${name}: ${err.message}`); }
+      await closeDialogs();
+    }
+    await page.evaluate(key => loadSampleMatter(key), DEMO_CASE);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));
+
+    // 15. Dark theme
     await page.evaluate(() => applyTheme("dark"));
     await resetScroll();
     await page.waitForTimeout(800);
