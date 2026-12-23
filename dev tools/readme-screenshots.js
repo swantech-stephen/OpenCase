@@ -425,6 +425,24 @@ async function main() {
       await closeDialogs();
     }
 
+    // 14b. A records matter: the farm demo, which is not a lawsuit (#1368)
+    await page.evaluate(() => loadSampleMatter("farm"));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));
+    await resetScroll();
+    if (!process.env.ONLY || process.env.ONLY.split(",").includes("records-workspace")) await shot("records-workspace");
+    for (const [name, call] of [["records-overview", "openRecordsOverview()"], ["renewals", "openRenewals()"], ["equipment", "openEquipment()"], ["sales-log", "openSalesLog()"]]) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").includes(name)) continue;
+      try {
+        await page.evaluate(c => { (0, eval)(c); }, call);
+        await page.waitForSelector("dialog[open]", { timeout: 5000 });
+        await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("dialog[open], dialog[open] *").forEach(el => { el.scrollTop = 0; }); });
+        await page.waitForTimeout(600);
+        await shot(name, { clip: await dialogClip() });
+      } catch (err) { problems.push(`${name}: ${err.message}`); }
+      await closeDialogs();
+    }
+
     await page.evaluate(key => loadSampleMatter(key), DEMO_CASE);
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));
