@@ -142,6 +142,8 @@ SuperSuit hands out its own small phone apps from a QR code: no app store and no
 - **Court day** puts your exhibits, outline and the day's checklist in your pocket, and **Phone sweep** sends photos and texts from the case's dates to be sifted for what matters
 - One link opens them all, with reminders for the dates coming up
 
+![Testify: quick notes with tags, each time-stamped, with buttons to make one a fact, a statement or a journal entry](docs/screenshots/testify.png)
+
 ## The records the rest of life runs on
 
 Most cases are won on records kept before anyone thought of a lawsuit. SuperSuit keeps them for a home, a farm or a small business, and any of them can become evidence when you need it.
@@ -150,6 +152,8 @@ Most cases are won on records kept before anyone thought of a lawsuit. SuperSuit
 - **Farm and business**: sales, expenses, equipment, payroll, contracts and farm logs
 - **Situations**: step-by-step help for everyday disputes, from a security deposit or a debt collector to an insurance claim or a small claims case
 - **A channel for your screen**: prices, hours and news from your own records on a TV at the farm stand or in a waiting room, opened from a link
+
+![Payments: invoices, receipts and payments in date order, each with the page it's on, and a flag on the invoice nobody paid](docs/screenshots/payments.png)
 
 ## And more
 

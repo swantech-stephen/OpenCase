@@ -747,7 +747,7 @@
         notes: [
           { text: "Burgess shook my hand at noon and said \"not a whisker left.\" Nobody else was there. Ask Grainger if he heard it from Burgess later. #burgess #todo", createdAt: "2026-06-03T12:20:00Z", pinned: true },
           { text: "Grainger at the market today: no rats at stall 14 since the job, first time in two years. He'd say so in writing. #witness", createdAt: "2026-06-10T15:05:00Z" },
-          { text: "Their answer says rats were seen June 25. Grainger says it was a squirrel in the rafters and half the hall laughed about it. #june25", createdAt: "2026-09-02T18:40:00Z" },
+          { text: "Their answer says rats were seen June 25. Grainger says it was a squirrel in the rafters and half the hall laughed about it. #squirrel", createdAt: "2026-09-02T18:40:00Z" },
           { text: "Ms. Vance called. They'd pay $300 to end it. I said I'd think about it. She was polite. #settlement", createdAt: "2026-09-29T14:10:00Z" }
         ],
         journal: [
