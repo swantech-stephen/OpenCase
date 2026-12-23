@@ -13,4 +13,5 @@
 .paper-trail .mr-day { display: inline-block; min-width: 3.8em; color: var(--text-muted); }
 .paper-trail .pt-match { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 0 3.8em; font-size: 0.92rem; }
 .paper-trail .pt-match .btn { flex: 0 0 auto; min-height: 32px; }
+.paper-trail .pt-unlogged .pt-match { margin-left: 0; }
 .year-review .yr-paper { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0; }

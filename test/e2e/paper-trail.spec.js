@@ -24,7 +24,9 @@ test("This year shows how many money lines have a paper; the window offers a kep
   await page.evaluate(() => { openYearReview("2026"); });
   const year = page.locator("dialog[open]", { hasText: "This year" });
   await expect(year.locator(".yr-paper")).toContainText("4 of 8 money lines have a paper behind them. 3 could be linked to a page already kept.");
-  await year.getByRole("button", { name: "See the ones without" }).click();
+  // The two lines typed in above are the truck's and the baler's costs from the equipment log, so none is left over
+  await expect(year.locator(".yr-paper")).not.toContainText("service costs");
+  await year.getByRole("button", { name: "See them" }).click();
   const dlg = page.locator("dialog[open]", { hasText: "Paper behind the money" }).last();
   await expect(dlg.locator("#ptYear")).toHaveValue("2026");
   await expect(dlg.locator(".pt-list li")).toHaveCount(4);
@@ -71,4 +73,39 @@ test("This year shows how many money lines have a paper; the window offers a kep
   expect(linked.result.linked).toHaveLength(1);
   expect(linked.result.text).toContain("7 of 8 money lines for 2026 have a paper behind them");
   expect(await page.evaluate(async () => (await AgentTools.get("paper_trail").run({ year: "26" }, { fail: e => ({ error: e }) })).error)).toContain("like 2026");
+});
+
+test("costs on the equipment log that aren't in Money are listed and added with one button (#1406)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  // The sample's tractor service is in Money; the truck's oil change and the baler's repair are only on the log
+  expect(await page.evaluate(() => PaperTrail.unlogged(caseData, { year: "2026" }).map(e => [e.item, e.cost]))).toEqual([["Hay baler", 5820], ["Farm truck", 8400]]);
+  const before = await page.evaluate(() => YearReview.build(caseData, { year: "2026" }).totals.out);
+  await page.evaluate(() => { openPaperTrail("2026"); });
+  const dlg = page.locator("dialog[open]", { hasText: "Paper behind the money" });
+  const rows = dlg.locator(".pt-unlogged li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Hay baler");
+  await expect(rows.first()).toContainText("$58.20");
+  if (process.env.SHOT2) await page.screenshot({ path: process.env.SHOT2 });
+  await rows.first().getByRole("button", { name: "Add to Money" }).click();
+  await expect(dlg.locator("[role=status]")).toContainText("Added to Money: Hay baler: Replaced the knotter twine disc.");
+  await expect(rows).toHaveCount(1);
+  // It is a money line now, with no paper yet, and the year's total went up by it
+  await expect(dlg.locator(".pt-list:not(.pt-unlogged) li", { hasText: "Hay baler" })).toContainText("No kept page stands out");
+  expect(await page.evaluate(() => YearReview.build(caseData, { year: "2026" }).totals.out)).toBe(before + 5820);
+  await dlg.getByRole("button", { name: "Close" }).click();
+
+  // The agent sees the other one, is refused in Ask mode, and adds it when told to
+  const looked = await page.evaluate(async () => AgentTools.get("paper_trail").run({ year: "2026" }, { claimEdit: () => "", fail: e => ({ error: e }) }));
+  expect(looked.result.serviceCostsNotInMoney).toEqual([{ date: "2026-06-20", item: "Farm truck", what: "Oil change and tire rotation.", amount: 84 }]);
+  expect(looked.result.text).toContain("On the equipment log but not in Money:");
+  const refused = await page.evaluate(async () => AgentTools.get("paper_trail").run({ add_service_costs: true }, { claimEdit: () => "Ask mode: nothing is changed.", fail: e => ({ error: e }) }));
+  expect(refused.error).toContain("Ask mode");
+  expect(await page.evaluate(() => PaperTrail.unlogged(caseData).length)).toBe(1);
+  const added = await page.evaluate(async () => AgentTools.get("paper_trail").run({ year: "2026", add_service_costs: true }, { claimEdit: () => "", fail: e => ({ error: e }) }));
+  expect(added.result.added).toHaveLength(1);
+  expect(await page.evaluate(() => PaperTrail.unlogged(caseData).length)).toBe(0);
+  expect(await page.evaluate(() => YearReview.build(caseData, { year: "2026" }).totals.out)).toBe(before + 5820 + 8400);
 });

@@ -113,6 +113,33 @@
     return out;
   }
 
+  /**
+   * Costs on the equipment log that never made it into Money (#1406): [{ key, item, date, what, cost }]. A log entry
+   * is in Money when a line has the same amount within a week of it (or no date). One money line answers one entry.
+   */
+  function unlogged(caseData, { year = "" } = {}) {
+    const c = obj(caseData), y = /^\d{4}$/.test(str(year)) ? str(year) : "";
+    const lines = arr(obj(c.payments).lines).filter(l => l && Number(l.amount) > 0), taken = new Set(), out = [];
+    for (const item of arr(c.equipment)) for (const e of arr(item && item.log)) {
+      const cost = Number(e && e.cost) || 0;
+      if (!(cost > 0) || (y && str(e.date).slice(0, 4) !== y)) continue;
+      const when = Date.parse(str(e.date));
+      const hit = lines.find(l => !taken.has(l) && Number(l.amount) === cost && (!l.date || Number.isNaN(when) || Math.abs(Date.parse(str(l.date)) - when) <= NEAR_DAYS * DAY));
+      if (hit) { taken.add(hit); continue; }
+      out.push({ key: `${str(item.id)}:${str(e.id)}`, item: str(item.name), date: str(e.date), what: str(e.text || e.what).replace(/\s+/g, " ").trim().slice(0, 140), cost });
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  /** The money line for a log entry (not yet added): what Payments.add takes */
+  function lineFor(entry) {
+    return { date: entry.date, description: `${entry.item}: ${entry.what}`.slice(0, 200), amount: entry.cost, kind: "payment", cite: "", source: "you" };
+  }
+  /** Adds the money lines for the unlogged costs (all, or those with `keys`). Returns the lines added. */
+  function addUnlogged(caseData, { year = "", keys = null } = {}) {
+    const P = mod("payments", "Payments"), want = unlogged(caseData, { year }).filter(e => !keys || keys.includes(e.key));
+    return P && want.length ? P.add(caseData, want.map(lineFor)) : [];
+  }
+
   /** Plain lines, for the agent and for copying */
   function text(r) {
     const M = mod("month-review", "MonthReview"), money = c => (M ? M.money(c) : `$${(c / 100).toFixed(2)}`), day = d => (M ? M.pretty(d) : d);
@@ -122,5 +149,12 @@
     return out.join("\n");
   }
 
-  return { build, link, linkSuggested, text, matchFor, pages, prints, datesOn, NEAR_DAYS };
+  /** The unlogged costs as plain lines */
+  function unloggedText(list) {
+    const M = mod("month-review", "MonthReview"), money = c => (M ? M.money(c) : `$${(c / 100).toFixed(2)}`), day = d => (M ? M.pretty(d) : d);
+    if (!list.length) return "";
+    return ["On the equipment log but not in Money:", ...list.map(e => `  - ${e.date ? `${day(e.date)}: ` : ""}${e.item}, ${e.what}, ${money(e.cost)}`)].join("\n");
+  }
+
+  return { build, link, linkSuggested, text, matchFor, pages, prints, datesOn, unlogged, lineFor, addUnlogged, unloggedText, NEAR_DAYS };
 });

@@ -24,6 +24,15 @@ window.linkSuggestedPapers = function linkSuggestedPapers(year = "", ids = null)
   return linked;
 };
 
+/** Puts equipment-log costs that aren't in Money into Money; one Undo takes them back. Returns the lines added. */
+window.addServiceCostsToMoney = function addServiceCostsToMoney(year = "", keys = null) {
+  if (!PaperTrail.unlogged(caseData, { year }).some(e => !keys || keys.includes(e.key))) return [];
+  checkpointCase("adding service costs to Money");
+  const added = PaperTrail.addUnlogged(caseData, { year, keys });
+  saveCaseState();
+  return added;
+};
+
 window.openPaperTrail = function openPaperTrail(year = "") {
   const box = document.createElement("div");
   box.className = "paper-trail";
@@ -48,6 +57,10 @@ window.openPaperTrail = function openPaperTrail(year = "") {
           <button type="button" class="btn btn-small" data-pt="link" data-cite="${esc(b.match.cite)}">${esc(tr("Link it"))}</button></div>`
         : `<div class="pt-match muted">${esc(tr("No kept page stands out as its paper. Scan or add it, then come back."))}</div>`}
       </li>`).join("")}</ul>` : ""}
+      ${(() => { const u = PaperTrail.unlogged(caseData, { year: shown });
+        return u.length ? `<h3>${esc(tr("On the equipment log, not in Money"))}</h3><ul class="pt-list pt-unlogged">${u.map(e => `<li data-key="${esc(e.key)}">
+          <div class="pt-match"><span><span class="mr-day">${esc(e.date ? MonthReview.pretty(e.date) : "")}</span> <strong>${esc(e.item)}</strong> ${esc(e.what)} <strong>${esc(money(e.cost))}</strong></span>
+          <button type="button" class="btn btn-small" data-pt="money">${esc(tr("Add to Money"))}</button></div></li>`).join("")}</ul>` : ""; })()}
       <p class="field-hint" role="status">${esc(note || tr("A page is offered when it prints the same amount and a nearby date or a word from the line. Look at the page before you link it."))}</p>`;
   };
   draw();
@@ -60,6 +73,9 @@ window.openPaperTrail = function openPaperTrail(year = "") {
     if (btn.dataset.pt === "link") {
       const out = linkPaperToLine(btn.closest("li").dataset.id, btn.dataset.cite);
       note = out.error ? tr(out.error) : tr("Linked to {doc}. Undo takes it back.").replace("{doc}", doc(out.cite));
+    } else if (btn.dataset.pt === "money") {
+      const added = addServiceCostsToMoney(shown, [btn.closest("li").dataset.key]);
+      note = added.length ? tr("Added to Money: {what}. It has no paper yet.").replace("{what}", added[0].description) : tr("That cost is already in Money.");
     } else if (btn.dataset.pt === "all") {
       const n = linkSuggestedPapers(shown).length;
       note = tr("Linked {n}. One Undo takes them back.").replace("{n}", n);

@@ -73,3 +73,23 @@ test("the text says what has a paper and what doesn't", () => {
   assert.match(text, /  - Jul 30: Cash for hay, \$300\.00\. No kept page stands out as its paper\./);
   assert.strictEqual(T.text(T.build({}, { year: "2024" })), "No money lines for 2024.");
 });
+
+test("equipment costs that never made it into Money (#1406): listed, added, and matched to a line once", () => {
+  const c = { payments: { lines: [{ id: "a", date: "2026-05-14", description: "Tractor service", amount: 41275, kind: "receipt", cite: "Exhibit 2, Pg 1" }] },
+    equipment: [
+      { id: "t", name: "Utility tractor", log: [{ id: "l1", date: "2026-05-12", what: "service", text: "250-hour service", cost: 41275 }, { id: "l2", date: "2026-11-01", what: "service", text: "Second service the same price", cost: 41275 }, { id: "l3", date: "2026-07-01", what: "note", text: "Looked it over", cost: 0 }] },
+      { id: "k", name: "Farm truck", log: [{ id: "l4", date: "2026-06-20", what: "service", text: "Oil change and tire rotation.", cost: 8400 }, { id: "l5", date: "2025-06-20", what: "service", text: "Oil change", cost: 7900 }] }] };
+  // The May service is the money line two days later; the November one at the same price is not
+  assert.deepStrictEqual(T.unlogged(c, { year: "2026" }).map(e => [e.key, e.item, e.cost]), [["k:l4", "Farm truck", 8400], ["t:l2", "Utility tractor", 41275]]);
+  assert.strictEqual(T.unlogged(c).length, 3);
+  assert.deepStrictEqual(T.lineFor(T.unlogged(c, { year: "2026" })[0]), { date: "2026-06-20", description: "Farm truck: Oil change and tire rotation.", amount: 8400, kind: "payment", cite: "", source: "you" });
+  assert.match(T.unloggedText(T.unlogged(c, { year: "2026" })), /^On the equipment log but not in Money:\n  - Jun 20: Farm truck, Oil change and tire rotation\., \$84\.00\n  - Nov 1: /);
+  assert.strictEqual(T.unloggedText([]), "");
+  const added = T.addUnlogged(c, { year: "2026", keys: ["k:l4"] });
+  assert.deepStrictEqual(added.map(l => [l.date, l.amount, l.cite, l.source]), [["2026-06-20", 8400, "", "you"]]);
+  assert.deepStrictEqual(T.unlogged(c, { year: "2026" }).map(e => e.key), ["t:l2"]);
+  assert.strictEqual(T.addUnlogged(c, { year: "2026" }).length, 1);
+  assert.deepStrictEqual([T.unlogged(c, { year: "2026" }).length, T.addUnlogged(c, { year: "2026" }).length], [0, 0]);
+  // The new lines have no paper yet
+  assert.strictEqual(T.build(c, { year: "2026" }).bare.length, 2);
+});
