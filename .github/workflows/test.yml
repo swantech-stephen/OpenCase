@@ -4,10 +4,11 @@ on:
     branches: [main]
   pull_request:
 # A newer push to the same pull request makes the older run pointless: cancel it, so runs don't queue behind
-# ones nobody is waiting for. Runs on main are each left to finish.
+# ones nobody is waiting for. The same on main: when several pull requests merge close together, only the newest
+# commit's run is kept, since it tests everything the earlier ones would have.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -40,6 +41,9 @@ jobs:
         run: |
           gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
           node "dev tools/ci-docs-only.js" "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          # A pull request runs the browser tests that have to do with what it changed, plus the ones that walk
+          # the whole app; "all" when the change could affect anything. main runs every test.
+          node "dev tools/ci-affected-specs.js" "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/specs.txt"
       - if: steps.scope.outputs.docs_only != 'true'
         uses: actions/setup-node@v4
         with:
@@ -49,7 +53,10 @@ jobs:
       - if: steps.scope.outputs.docs_only != 'true'
         run: npx playwright install --with-deps chromium
       - if: steps.scope.outputs.docs_only != 'true'
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+        run: |
+          specs=""
+          if [ -f "$RUNNER_TEMP/specs.txt" ] && [ "$(head -n 1 "$RUNNER_TEMP/specs.txt")" != "all" ]; then specs=$(tr '\n' ' ' < "$RUNNER_TEMP/specs.txt"); fi
+          npm run test:e2e -- $specs --shard=${{ matrix.shard }}/4 --pass-with-no-tests
         env:
           CI: "1"
       - if: failure()
