@@ -195,7 +195,7 @@
     { id: "stay-appeal", group: "Review the case", label: "Stay during appeal", tools: ["stay_pending_appeal"],
       description: "Hold off collection of a money judgment while an appeal is pending: when the automatic pause ends, a bond estimate, and the motion to stay or to require a bond.",
       prompt: "Use stay_pending_appeal. Ask which side I'm on, the judgment date and amount, costs and interest rate, one at a time. Tell me plainly when the automatic pause on collection ends and the bond estimate. If I owe it, ask whether I'll offer a bond, other security, or ask for none, and why; then offer to draft the motion. This is information, not legal advice." },
-    { id: "questions-for-me", group: "Review the case", label: "Questions only I can answer", tools: ["ask_user", "read_my_statements"],
+    { id: "questions-for-me", group: "Review the case", label: "Questions only I can answer", tools: ["ask_user", "read_my_statements", "suggest_next"],
       description: "The AI asks you what the record doesn't say instead of guessing; the questions wait on Questions for you and your answers are used from then on.",
       prompt: "Go through the case and find what only I would know that isn't in the record yet (who people are, whose phone or handwriting, missing dates). Check read_my_statements first, then ask each with ask_user." },
     { id: "page-digests", group: "Review the case", label: "Summarize every page", tools: ["write_page_digests", "page_digests"],

@@ -853,6 +853,29 @@
     return flat.length > MAX_EVENT_LENGTH ? `${flat.slice(0, MAX_EVENT_LENGTH - 1)}…` : flat;
   }
 
+  // How a reply reads (the user asked for far less talk): the work is in the tools and the buttons, not the prose
+  const REPLY_STYLE = [
+    "Keep replies short: one or two short paragraphs, plain sentences. Lead with the answer or what you did.",
+    "No preamble, no recap of the question, no closing offer, no headings, and no numbered or bulleted list unless the user asks for a list or the answer is itself a list (such as the documents found).",
+    "Do the work with tools instead of describing what could be done. When there are next steps the user might take, offer them with suggest_next (buttons under your reply) instead of writing them out.",
+    "Go longer only when the user asks for detail, a draft or an explanation."
+  ];
+  const MAX_SUGGESTIONS = 4;
+  /** Next-step buttons as the chat keeps them: [{label, prompt}], at most four, no blanks or repeats. */
+  function cleanSuggestions(list) {
+    const seen = new Set();
+    const one = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+    return (Array.isArray(list) ? list : []).map(o => {
+      if (typeof o === "string") return { label: one(o), prompt: one(o) };
+      const prompt = one(o && (o.prompt || o.message || o.label));
+      return { label: one(o && (o.label || o.title || prompt)), prompt };
+    }).filter(o => {
+      if (!o.label || !o.prompt || seen.has(o.label.toLowerCase())) return false;
+      seen.add(o.label.toLowerCase());
+      return true;
+    }).slice(0, MAX_SUGGESTIONS).map(o => ({ label: o.label.length > 48 ? `${o.label.slice(0, 47)}…` : o.label, prompt: o.prompt.slice(0, 600) }));
+  }
+
   const addendumLines = [
     "",
     "AGENT MODE:",
@@ -877,7 +900,7 @@
     "LIMITS",
     "SUBAGENTS",
     "7. When a decision is the user's (which claim to bring, what a fact means), ask them in your reply instead of guessing; they answer in the chat.",
-    "8. Finish with a short summary of what you did and what the user should do next."
+    "8. Finish in a sentence or two: what you did, with numbers. Put what the user could do next in suggest_next, not in the text."
   ];
 
   /** The agent's instructions, with the limits the user set in AI settings. */
@@ -915,6 +938,8 @@
     MAX_EVENT_LENGTH,
     ACTION_TOOLS,
     SYSTEM_ADDENDUM,
+    REPLY_STYLE,
+    cleanSuggestions,
     normalizeMode,
     isActionTool,
     toolsFor,

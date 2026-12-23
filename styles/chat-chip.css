@@ -15,3 +15,6 @@
   color: var(--accent);
   border-color: var(--accent-border);
 }
+
+/* Next steps the agent offers under its last reply */
+#chatWidgetPanel .chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }

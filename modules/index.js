@@ -1555,6 +1555,7 @@ import "./agent-tool-reconsideration.js";
 import "./agent-tool-limine.js";
 import "./agent-tool-trial-brief.js";
 import "./agent-tool-ask-user.js";
+import "./agent-tool-suggest-next.js";
 import "./agent-tool-page-digests.js";
 import "./agent-tool-exam-outlines.js";
 import "./agent-tool-speeches.js";
