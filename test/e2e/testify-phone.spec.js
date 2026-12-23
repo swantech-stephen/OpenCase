@@ -41,7 +41,14 @@ test("Testify phone link: notes and photos from the phone, offline queue, turn o
   await expect(phone.locator("#tfText")).toBeVisible();
   await expect(phone.locator("#tfSent li")).toHaveCount(1);
   await phone.locator("#tfText").fill("Written with no signal");
+  // when it happened, where and who was there (#1419) wait on the phone with the words
+  await phone.locator("#tfMore summary").click();
+  await phone.locator("#tfAt").fill("2026-05-02T21:15");
+  await phone.locator("#tfWhere").fill("12 Elm St");
+  await phone.locator("#tfWho").fill("Dana Reyes, Sam Poe");
+  if (process.env.TFP_SHOT2) await phone.screenshot({ path: process.env.TFP_SHOT2 });
   await phone.getByRole("button", { name: "Save note" }).click();
+  await expect(phone.locator("#tfWhere")).toHaveValue("");
   await expect(phone.locator("#tfStatus")).toContainText("No signal");
   await expect(phone.locator("#tfSent li.is-waiting")).toHaveCount(1);
   await phoneCtx.setOffline(false);
@@ -55,6 +62,8 @@ test("Testify phone link: notes and photos from the phone, offline queue, turn o
   const notes = await page.evaluate(() => caseData.testify);
   expect(notes.map(n => n.text)).toEqual(["Water leaking through the ceiling again #landlord", "Written with no signal"]);
   expect(notes[0]).toMatchObject({ source: "phone" });
+  expect([notes[0].where, notes[0].who]).toEqual([undefined, undefined]);
+  expect([notes[1].at, notes[1].where, notes[1].who]).toEqual(["2026-05-02T21:15", "12 Elm St", ["Dana Reyes", "Sam Poe"]]);
   expect(notes[0].files).toHaveLength(1);
   expect(notes[0].sha256).toMatch(/^[0-9a-f]{64}$/);
   expect(await page.evaluate(uid => testifyFileLabel(uid), notes[0].files[0])).toBe("Exhibit 1");

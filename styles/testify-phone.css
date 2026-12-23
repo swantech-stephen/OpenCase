@@ -27,3 +27,9 @@
 .tf-phone-cert summary { font-weight: 600; padding: 6px 0; cursor: pointer; }
 .tf-phone-cert code { overflow-wrap: anywhere; font-size: 0.8rem; }
 .tf-phone-cert a.phone-upload-button { display: block; text-align: center; text-decoration: none; }
+
+/* When, where, who was there: the journal's fields, folded away until wanted */
+.tf-phone-more { margin: 10px 0 0; }
+.tf-phone-more > summary { padding: 8px 0; color: var(--text-muted); }
+.tf-phone-more label { display: grid; gap: 4px; margin: 8px 0; font-size: 0.9rem; color: var(--text-muted); }
+.tf-phone-more input { font: inherit; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); box-sizing: border-box; width: 100%; }
