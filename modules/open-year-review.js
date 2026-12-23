@@ -13,12 +13,16 @@ window.yearReviewHtml = function yearReviewHtml(r, { links = true } = {}) {
   if (r.empty) return `<p class="muted">${esc(tr("Nothing was kept for this year."))}</p>`;
   return `
     <p class="mr-sums"><span><strong>${esc(M.money(t.out))}</strong> ${esc(tr("paid out"))}</span><span><strong>${esc(M.money(t.in))}</strong> ${esc(tr("deposited"))}</span>${t.billed ? `<span><strong>${esc(M.money(t.billed))}</strong> ${esc(tr("billed"))}</span>` : ""}${t.salesCount ? `<span><strong>${esc(M.money(t.sales))}</strong> ${esc(tr("in {n} sales").replace("{n}", t.salesCount))}</span>` : ""}</p>
+    ${r.before ? `<table class="yr-table yr-before"><caption>${esc(tr("Against {span}").replace("{span}", r.before.span))}${r.before.whole ? "" : ` <span class="muted">${esc(tr("(the same months)"))}</span>`}</caption>
+      <thead><tr><td></td><th scope="col" class="yr-num">${esc(r.year)}</th><th scope="col" class="yr-num">${esc(r.before.year)}</th><th scope="col" class="yr-num">${esc(tr("Difference"))}</th></tr></thead>
+      <tbody>${r.before.rows.filter(x => x.now || x.then).map(x => `<tr><th scope="row">${esc(tr(x.label))}</th><td class="yr-num">${esc(M.money(x.now))}</td><td class="yr-num">${esc(M.money(x.then))}</td><td class="yr-num">${x.diff ? `${x.diff > 0 ? "+" : "−"}${esc(M.money(Math.abs(x.diff)))}` : esc(tr("the same"))}</td></tr>`).join("")}</tbody>
+    </table>` : ""}
     <table class="yr-table"><caption class="visually-hidden">${esc(tr("Money out and in, by month"))}</caption>
       <thead><tr><th scope="col">${esc(tr("Month"))}</th><th scope="col" class="yr-num">${esc(tr("Out"))}</th><th scope="col" class="yr-num">${esc(tr("In"))}</th><th scope="col" aria-hidden="true"></th><th scope="col" class="yr-num">${esc(tr("Events"))}</th><th scope="col" class="yr-num">${esc(tr("Notes"))}</th></tr></thead>
       <tbody>${r.months.map(m => `<tr class="${m.empty ? "is-empty" : ""}">
         <th scope="row">${links && !m.empty ? `<button type="button" class="yr-month" data-yr-month="${m.month}">${esc(tr(m.short))}</button>` : esc(tr(m.short))}</th>
         <td class="yr-num">${m.out ? esc(M.money(m.out)) : ""}</td><td class="yr-num">${m.in + m.sales ? esc(M.money(m.in + m.sales)) : ""}</td>
-        <td class="yr-bars" aria-hidden="true">${bar(m.out, "is-out")}${bar(m.in + m.sales, "is-in")}</td>
+        <td class="yr-bars" aria-hidden="true">${bar(m.out, "is-out")}${bar(m.in + m.sales, "is-in")}${r.before && r.before.months[Number(m.month.slice(5)) - 1].out ? bar(r.before.months[Number(m.month.slice(5)) - 1].out, "is-before") : ""}</td>
         <td class="yr-num">${m.events || ""}</td><td class="yr-num">${m.notes || ""}</td></tr>`).join("")}</tbody>
       <tfoot><tr><th scope="row">${esc(tr("Year"))}</th><td class="yr-num">${esc(M.money(t.out))}</td><td class="yr-num">${esc(M.money(t.in + t.sales))}</td><td></td><td class="yr-num">${t.events || ""}</td><td class="yr-num">${t.notes || ""}</td></tr></tfoot>
     </table>
@@ -42,6 +46,7 @@ window.printYearReview = function printYearReview(year) {
     table { border-collapse: collapse; width: 100%; margin: 8px 0; } th, td { padding: 2px 6px; border-bottom: 1px solid #ccc; text-align: left; font-weight: normal; }
     .yr-num { text-align: right; } tfoot th, tfoot td { font-weight: bold; border-top: 1px solid #333; } .yr-bars { width: 30%; }
     .yr-bar { display: block; height: 5px; margin: 1px 0; background: #888; } .yr-bar.is-in { background: #333; } .visually-hidden { display: none; }
+    .yr-bar.is-before { height: 2px; background: #bbb; } .yr-before { width: auto; min-width: 60%; } caption { text-align: left; font-weight: bold; padding: 4px 0; }
     .mr-day { display: inline-block; min-width: 3.6em; color: #444; } .mr-sums span { margin-right: 1.4em; } .muted, .mr-past, .mr-done { color: #555; } .is-empty { color: #888; }
     .mr-foot { font-size: 9pt; color: #555; margin-top: 14px; }
     @media print { .no-print { display: none; } }
@@ -68,7 +73,7 @@ window.openYearReview = function openYearReview(year = "") {
         <button type="button" class="btn btn-small" data-yr="print">${esc(tr("Print"))}</button>
       </div>
       ${yearReviewHtml(r)}
-      <p class="field-hint">${esc(tr("Added up from what is kept in SuperSuit. Check the amounts against the papers."))} ${esc(tr("Pick a month to see it on its own page."))}</p>`;
+      <p class="field-hint">${esc(tr("Added up from what is kept in SuperSuit. Check the amounts against the papers."))} ${esc(tr("Pick a month to see it on its own page."))}${r.before ? ` ${esc(tr("The thin bar is what was paid out that month the year before."))}` : ""}</p>`;
   };
   draw(year);
   box.addEventListener("change", e => { if (e.target.id === "yrYear") draw(e.target.value); });

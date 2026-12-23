@@ -8,5 +8,8 @@
 .year-review .yr-bar { display: block; height: 6px; margin: 2px 0; border-radius: 3px; background: var(--border-strong); min-width: 0; }
 .year-review .yr-bar.is-in { background: var(--success); }
 .year-review .yr-bar.is-out { background: var(--text-muted); }
+.year-review .yr-bar.is-before { height: 2px; background: transparent; border-top: 2px dotted var(--border-strong); border-radius: 0; }
+.year-review .yr-before { width: auto; min-width: min(100%, 460px); margin-bottom: 12px; }
+.year-review .yr-before caption { text-align: left; font-weight: 600; padding: 2px 8px 4px 0; }
 .year-review tr.is-empty th, .year-review tr.is-empty td { color: var(--text-muted); }
 .year-review .yr-month { background: none; border: 0; padding: 0; min-height: 32px; min-width: 44px; text-align: left; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
