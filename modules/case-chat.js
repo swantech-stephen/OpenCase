@@ -58,7 +58,8 @@ window.renderCaseChat = function renderCaseChat() {
       return `<div class="chat-undo-offer"><span>${esc(msg.text || "")}</span> <button type="button" class="btn btn-action" onclick="undoAgentRun(${Number(msg.historyAt) || 0})">Undo the agent's changes</button></div>`;
     }
     const isUser = msg.role === "user";
-    const textHtml = isUser ? esc(msg.text || "").replace(/\n/g, "<br />") : Markdown.toHtml(msg.text || "");
+    // On a records matter the agent's "Exhibit 3" reads "Document 3", as the cards do (#1379); the person's own words stay
+    const textHtml = isUser ? esc(msg.text || "").replace(/\n/g, "<br />") : chatReplyHtml(msg.text);
     return `
       <div class="chat-msg ${isUser ? "chat-msg-user" : "chat-msg-assistant"}">
         <div class="chat-msg-bubble">
@@ -137,6 +138,12 @@ window.buildCaseChatContext = function buildCaseChatContext({ budget = CaseConte
 /**
  * Creates or updates a live streaming assistant bubble in #chatMessages without re-rendering prior messages.
  */
+/** The agent's reply as HTML, in the words this matter's screen uses */
+window.chatReplyHtml = function chatReplyHtml(text) {
+  const html = Markdown.toHtml(text || "");
+  return window.screenDialect === "records" ? RecordsWording.html(html) : html;
+};
+
 function updateStreamingBubble(text) {
   const container = document.getElementById("chatMessages");
   if (!container) return;
@@ -156,7 +163,7 @@ function updateStreamingBubble(text) {
     contentEl = document.getElementById("chatStreamingContent");
   }
 
-  contentEl.innerHTML = Markdown.toHtml(text || "");
+  contentEl.innerHTML = chatReplyHtml(text);
   container.scrollTop = container.scrollHeight;
 }
 

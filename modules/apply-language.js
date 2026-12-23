@@ -2,7 +2,9 @@
 // text node and every placeholder, title and aria-label whose English is in the strings file (I18n) is swapped for
 // its translation, and a MutationObserver does the same for whatever the app draws later. The English is kept, so
 // switching back restores it. Nothing in the case is changed: case content (facts, documents, drafts, chat replies)
-// is left as written, and papers for court stay in the court's language. In English nothing runs at all.
+// is left as written, and papers for court stay in the court's language. In English nothing runs at all, except on
+// a records matter (#1380): there the same pass swaps a lawsuit's words for records ones (RecordsWording), so a
+// window says "document" where it would say "exhibit".
 
 const LANGUAGE_KEY = "opencase-language";
 const LANG_ATTRS = ["placeholder", "title", "aria-label"];
@@ -17,8 +19,18 @@ window.currentLanguage = function currentLanguage() {
 
 /** A string for code that builds text (alerts, toasts): its translation, or the English */
 window.tr = function tr(text) {
-  return I18n.translate(text, currentLanguage());
+  const out = screenText(text, currentLanguage());
+  return out == null ? text : out;
 };
+
+/** What a piece of English screen text should read as now, or null to leave it */
+function screenText(english, lang) {
+  const records = screenDialect === "records" ? RecordsWording.lookup(english) : null;
+  if (lang === "en") return records;
+  if (records != null) { const out = I18n.lookup(records, lang); if (out != null) return out; }
+  const out = I18n.lookup(english, lang);
+  return out == null ? records : out;
+}
 
 const langSkipped = el => !!(el && el.closest && el.closest(LANG_SKIP));
 
@@ -31,7 +43,7 @@ function langTextNode(node, lang) {
   if (english !== undefined && now !== node.__langOut) english = undefined;
   if (english === undefined) english = now;
   if (!/[A-Za-z]/.test(english)) return;
-  const out = lang === "en" ? null : I18n.lookup(english, lang);
+  const out = screenText(english, lang);
   if (out == null) {
     if (langOriginal.has(node) && now !== english) node.nodeValue = english;
     langOriginal.delete(node);
@@ -51,7 +63,7 @@ function langAttrs(el, lang) {
     if (!el.hasAttribute(a)) continue;
     const key = `data-en-${a}`;
     const english = el.getAttribute(key) ?? el.getAttribute(a);
-    const out = lang === "en" ? null : I18n.lookup(english, lang);
+    const out = screenText(english, lang);
     if (out == null) {
       if (el.hasAttribute(key)) { el.setAttribute(a, el.getAttribute(key)); el.removeAttribute(key); }
       continue;
@@ -79,7 +91,8 @@ window.translateTree = function translateTree(root, lang = currentLanguage()) {
 
 function langObserve(lang) {
   if (langObserver) { langObserver.disconnect(); langObserver = null; }
-  if (lang === "en" || typeof MutationObserver !== "function") return;
+  if (lang === "en-off") return;
+  if ((lang === "en" && screenDialect !== "records") || typeof MutationObserver !== "function") return;
   langObserver = new MutationObserver(records => {
     for (const r of records) {
       if (r.type === "characterData") langTextNode(r.target, lang);
@@ -98,9 +111,21 @@ window.setLanguage = function setLanguage(lang) {
   document.documentElement.lang = lang;
   const picker = document.getElementById("languageSelect");
   if (picker && picker.value !== lang) picker.value = lang;
-  langObserve("en");               // stop watching while the page is rewritten
+  langObserve("en-off");           // stop watching while the page is rewritten
   translateTree(document.body, lang);
   langObserve(lang);
+};
+
+/** Switches the screen between a lawsuit's words and a records matter's; redraws the text when it changes */
+window.setScreenDialect = function setScreenDialect(dialect) {
+  dialect = dialect === "records" ? "records" : "court";
+  if (dialect === screenDialect) return false;
+  screenDialect = dialect;
+  const lang = currentLanguage();
+  langObserve("en-off");
+  translateTree(document.body, lang);
+  langObserve(lang);
+  return true;
 };
 
 /** Fills the language picker in the top bar */

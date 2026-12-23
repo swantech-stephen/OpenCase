@@ -67,7 +67,7 @@ window.openMonthReview = function openMonthReview(month = "") {
     if (act === "next") draw(r.next);
     if (act === "print") printMonthReview(r.month);
     if (act === "copy") {
-      try { await navigator.clipboard.writeText(MonthReview.text(r)); notify(tr("Copied."), "success"); }
+      try { await navigator.clipboard.writeText(exportDocText(MonthReview.text(r))); notify(tr("Copied."), "success"); }
       catch { notify(tr("Couldn't copy. Use Print instead."), "error"); }
     }
   });

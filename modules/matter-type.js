@@ -60,7 +60,9 @@
     const t = find(of(caseData));
     if (t.court) return "Matter type: Lawsuit";
     return `Matter type: ${t.short} records${nameOf(caseData) ? ` for ${nameOf(caseData)}` : ""} (not a lawsuit). Help keep, organize and find records, dates and money; ` +
-      "don't suggest court filings unless the user asks about going to court.";
+      "don't suggest court filings unless the user asks about going to court. " +
+      "The user's screen calls each document \"Document N\" where this matter stores \"Exhibit N\": when they say Document 3 they mean Exhibit 3. " +
+      "Keep \"Exhibit N\" in tool calls and in #[Exhibit N, Pg N] tags; the screen shows them the right way.";
   }
 
   /** The heading the matter shows when no parties are entered. */

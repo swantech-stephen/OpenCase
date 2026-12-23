@@ -30,6 +30,17 @@ const guideActionHtml = window.guideActionHtml = (action, cls = "btn btn-small")
   ? `<button type="button" class="${cls}" data-guide-fn="${esc(action.fn)}"${action.arg !== undefined ? ` data-guide-arg="${esc(action.arg)}"` : ""}>${esc(action.label)}</button>`
   : "";
 
+/** "Not now" on an offered playbook: off for that month or year, with undo */
+window.putOffRecordsOffer = function putOffRecordsOffer(offer) {
+  const probe = { recordsOffersOff: (caseData.recordsOffersOff || []).slice() };
+  if (!RecordsOverview.putOff(probe, offer)) return false;
+  checkpointCase("putting off a suggestion");
+  RecordsOverview.putOff(caseData, offer);
+  saveCaseState();
+  renderNextSteps();
+  return true;
+};
+
 window.renderNextSteps = function renderNextSteps() {
   const section = document.getElementById("nextStepsSection");
   const list = document.getElementById("nextStepsList");
@@ -50,7 +61,7 @@ window.renderNextSteps = function renderNextSteps() {
       <ol class="next-steps-list">${recs.map(s => `
         <li class="next-step${s.urgent ? " is-urgent" : ""}" data-step="${esc(s.id)}">
           <div class="next-step-text"><strong>${esc(s.title)}</strong><span>${esc(s.detail)}</span></div>
-          ${guideActionHtml(s.action)}
+          <span class="next-step-buttons">${guideActionHtml(s.action)}${s.offer ? `<button type="button" class="btn btn-small btn-ghost" onclick="putOffRecordsOffer('${esc(s.offer)}')">${esc(tr("Not now"))}</button>` : ""}</span>
         </li>`).join("")}</ol>
       <p class="next-steps-disclaimer">${esc(RecordsOverview.DISCLAIMER)}</p>`;
     return;
