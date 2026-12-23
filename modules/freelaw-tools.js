@@ -18,8 +18,10 @@ window.freelawStatus = async function freelawStatus() {
 };
 
 const freelawNotSetUp = what => openDialog({
-  title: "Not set up on this server",
-  content: `<p>${what} runs in a Free Law Project service beside SuperSuit, and this server doesn't have it. Whoever runs your server can start it with Docker: see <code>docs/DEVELOPMENT.md</code>, "Free Law Project tools".</p>`,
+  title: window.IS_DEMO ? "Not in the demo" : "Not set up on this server",
+  content: window.IS_DEMO
+    ? `<p>${what} runs in a Free Law Project service beside SuperSuit on your own computer or server. The demo runs only in this browser tab, so it can't. Everything else here works on the demo case.</p>`
+    : `<p>${what} runs in a Free Law Project service beside SuperSuit, and this server doesn't have it. Whoever runs your server can start it with Docker: see <code>docs/DEVELOPMENT.md</code>, "Free Law Project tools".</p>`,
   actions: [{ label: "OK", value: "ok" }]
 });
 

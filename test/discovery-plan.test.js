@@ -72,3 +72,10 @@ test("subjects of discovery come from proof-chart elements with no support", () 
   assert.match(n[0].count, /Count 1: Breach of contract/);
   assert.match(P.bodyHtml(c), /<li>A contract existed \(Count 1: Breach of contract\)<\/li>/);
 });
+
+test("a report drafted before any date is set leaves the dates to fill in, with the app's own date format", () => {
+  const { formatDate } = require("../modules/clerk-dates");
+  const html = P.bodyHtml({ caseInfo: {}, counts: [] }, { fmt: formatDate });
+  assert.match(html, /exchange the disclosures required by Rule 26\(a\)\(1\) by \[To complete: the date\]/);
+  assert.doesNotMatch(html, /undefined|NaN/);
+});

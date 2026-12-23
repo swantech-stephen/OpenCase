@@ -13,3 +13,5 @@ The pictures in the README, the guide and the landing page:
 `test/docs-links.test.js` fails when a document shows a picture that isn't there, or when a screenshot in the folder is shown nowhere.
 
 Releases: `changelog-draft.js` (`npm run changelog`) lists the pull requests merged since the last release tag, as a starting draft for `CHANGELOG.md`. `release-notes.js` prints the changelog's entry for a version; the desktop workflow puts it in the draft release when a tag is pushed. `ci-docs-only.js` tells CI whether a pull request changes only documents, so the browser tests can be skipped for it.
+
+`demo-sweep.js` presses every menu item in a built copy of the demo and lists script errors, failed requests and error messages: run it after a change to what the demo can and can't do. `demo-sweep-deep.js` goes one level further and presses the buttons inside each window.

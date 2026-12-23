@@ -31,3 +31,16 @@ test("checks PDFs for bad redactions, finds legal citations and reads a WordPerf
   expect(await link.getAttribute("href")).toContain("courtlistener.com");
   await expect(cites.locator(".freelaw-places")).toContainText("Exhibit 2, Pg 1");
 });
+
+test("on a server without the Free Law service, both tools say it isn't set up", async ({ page }) => {
+  await page.route("**/api/freelaw/status", route => route.fulfill({ json: { doctor: false, citations: false } }));
+  await openApp(page);
+  for (const [run, what] of [["checkBadRedactions", "The redaction check"], ["findLegalCitations", "The citation finder"]]) {
+    await page.evaluate(name => { window[name](); }, run);
+    const dialog = page.locator("dialog.app-dialog[open]");
+    await expect(dialog).toContainText("Not set up on this server");
+    await expect(dialog).toContainText(`${what} runs in a Free Law Project service`);
+    await dialog.getByRole("button", { name: "OK" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+});

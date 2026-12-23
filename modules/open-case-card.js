@@ -3,7 +3,7 @@
 
 /** Returns { phones, card } or { error } */
 window.sendCaseCardToPhone = async function sendCaseCardToPhone() {
-  if (window.IS_DEMO) return { error: "Sign in to use phone apps." };
+  if (window.IS_DEMO) return { error: "Phone apps connect to SuperSuit running on your own computer, so the demo has none." };
   const card = CaseCard.build(caseData);
   try {
     const r = await fetch("/api/companion/config/card", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(card) });

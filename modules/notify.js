@@ -4,6 +4,8 @@
  * @param {"info"|"success"|"error"} type
  */
 window.notify = function notify(message, type = "info") {
+  // A form's complaint written for the agent ("askedOn should be YYYY-MM-DD.") is reworded for a person
+  message = PlainErrors.forPerson(message);
   let region = document.getElementById("toastRegion");
   if (!region) {
     region = document.createElement("div");

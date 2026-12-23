@@ -41,7 +41,7 @@ window.courtDayPageImage = async function courtDayPageImage(dataUrl) {
  * the app with signal. onProgress(done, total) as pages go. Returns { pages, exhibits, phones } or { error }.
  */
 window.sendCourtDayToPhone = async function sendCourtDayToPhone(key, { onProgress = null } = {}) {
-  if (window.IS_DEMO) return { error: "Sign in to use phone apps." };
+  if (window.IS_DEMO) return { error: "Phone apps connect to SuperSuit running on your own computer, so the demo has none." };
   const h = HearingPrep.hearings(caseData).find(x => x.key === key);
   if (!h) return { error: "That hearing isn't on the court calendar." };
   const p = CourtDay.packet(caseData, h, { today: cdkToday(), caseTitle: cdkCaseTitle() });

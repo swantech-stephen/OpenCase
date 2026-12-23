@@ -63,7 +63,7 @@ window.paOfferDeadline = async function paOfferDeadline(d) {
 };
 
 window.openPhoneApps = async function openPhoneApps() {
-  if (window.IS_DEMO) { notify("Sign in to use phone apps.", "info"); return; }
+  if (window.IS_DEMO) { notify("Phone apps connect to SuperSuit running on your own computer, so the demo has none.", "info"); return; }
   const box = document.createElement("div");
   box.className = "phone-apps";
   let state = { apps: [], links: [], hubs: [] }, inbox = { items: [], files: [] }, shown = null, hubEdit = null;

@@ -16,7 +16,7 @@ window.channelTvOptions = function channelTvOptions(privacy = true) {
 /** The link's state from the server: { on, url, options, lastUsed, reachable, ... } or { error }.
  *  method: GET, POST (a new link), PUT (new choices, same address) or DELETE (off) */
 window.channelTv = async function channelTv(method = "GET", options = null) {
-  if (window.IS_DEMO) return { error: "Sign in to play the channel on a TV." };
+  if (window.IS_DEMO) return { error: "A TV plays the channel from SuperSuit running on your own computer. The demo runs only in this browser tab; Open the channel window still works here." };
   try {
     const init = { method };
     if (method === "POST" || method === "PUT") { init.headers = { "Content-Type": "application/json" }; init.body = JSON.stringify({ options: options || channelTvOptions() }); }
@@ -74,7 +74,7 @@ window.mountChannelTv = function mountChannelTv(box) {
       draw(out);
     };
   };
-  if (window.IS_DEMO) draw({ error: "Sign in to play the channel on a TV." });
+  if (window.IS_DEMO) draw({ error: "A TV plays the channel from SuperSuit running on your own computer. The demo runs only in this browser tab; Open the channel window still works here." });
   else channelTv().then(draw);
   return {
     update: async () => {
