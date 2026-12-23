@@ -14,7 +14,12 @@ test("reader bench: run with the model, keep the choices, the readers follow the
   await expect(bench.locator("[data-rb-status]")).toHaveText("Done.");
   // The fake model's reply holds none of the fields, so the text reader wins every row
   const rows = bench.locator(".reader-bench-table tbody tr");
-  await expect(rows).toHaveCount(8);
+  await expect(rows).toHaveCount(9);
+  // Naming papers has no text reader to fall back to: it is rated, with no choice to keep (#1397)
+  await expect(rows.last()).toContainText("Naming papers");
+  await expect(rows.last()).toContainText("Only the model names papers");
+  await expect(rows.last()).toContainText("Finds the date only");
+  await expect(rows.last()).not.toContainText("Text reader");
   await expect(bench.locator(".reader-bench-table")).toContainText("Bank and card statements");
   await expect(bench.locator(".reader-bench-table")).toContainText("Court orders");
   await expect(rows.first()).toContainText("Pay stubs");
