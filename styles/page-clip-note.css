@@ -1,0 +1,7 @@
+/* Take a note from an area of a page (page-clip-note.js) */
+.clip-note { display: grid; gap: 10px; }
+.clip-note-img { max-width: 100%; max-height: 220px; object-fit: contain; justify-self: start; border: 1px solid var(--border-strong); border-radius: var(--radius); background: #fff; }
+.clip-note-label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--text-muted); }
+.clip-note-label textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.clip-note-check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; }
+.pv-stage.is-annotating[data-ann-tool="clip"] { cursor: crosshair; }
