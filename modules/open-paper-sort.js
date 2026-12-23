@@ -33,11 +33,39 @@ window.addPaperDates = function addPaperDates(sorted, picks) {
   return added;
 };
 
+/** Asks the AI to name one paper (#1382); returns { title, date, payee, amount, kind } or null. One short request. */
+window.namePaperWithAi = async function namePaperWithAi(exhibit) {
+  const text = DocKinds.textOf(exhibit, 6000);
+  if (text.trim().length < 20) return null;
+  const work = () => streamFetchJSON({ model: MODEL_NAME, messages: PaperSort.nameMessages(text), temperature: 0, response_format: PaperSort.NAME_SCHEMA }, `Naming ${exhibit.id}`);
+  const reply = await (window.agentPool ? agentPool.run(work, { label: `Name · ${exhibit.id}`, group: "paper-sort" }) : work());
+  const parsed = typeof reply === "string" ? (window.ModelJSON ? ModelJSON.parse(reply) : JSON.parse(reply)) : reply;
+  const read = PaperSort.fromModel(parsed, text);
+  return read.title ? read : null;
+};
+
+/** Keeps the ticked names and money lines as one change. `names` and `money` are exhibit indexes. Returns counts. */
+window.keepPaperReadings = function keepPaperReadings(sorted, { names = [], money = [] } = {}) {
+  const items = sorted.groups.flatMap(g => g.items).filter(i => i.ai);
+  const docs = CaseDocs.exhibits(caseData);
+  const toName = items.filter(i => names.includes(i.index) && docs[i.index]);
+  const lines = items.filter(i => money.includes(i.index)).map(i => PaperSort.paymentFor(i, i.ai)).filter(Boolean);
+  if (!toName.length && !lines.length) return { named: 0, lines: 0 };
+  checkpointCase("naming papers with the AI");
+  toName.forEach(i => { docs[i.index].userDescription = i.ai.title; i.title = i.ai.title; });
+  const added = lines.length ? Payments.add(caseData, lines) : [];
+  saveCaseState();
+  renderAll();
+  return { named: toName.length, lines: added.length };
+};
+
 window.openPaperSort = function openPaperSort({ only = null } = {}) {
   const sorted = PaperSort.sort(CaseDocs.exhibits(caseData), { only });
   const box = document.createElement("div");
   box.className = "paper-sort";
   const when = d => (d ? ClerkDates.formatDate(d) : "");
+  const dollars = cents => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ai = { running: false, done: 0, of: 0, ran: false, kept: false };
   const draw = () => {
     box.innerHTML = !sorted.total ? `<p class="muted">${esc(tr("No documents yet. Add papers, photos or scans in the panel on the left, or drop a whole folder there."))}</p>` : `
       <p class="muted">${esc(tr("Sorted by the words on each page. Nothing has been filed or sent; check anything you keep against the paper."))}</p>
@@ -49,7 +77,15 @@ window.openPaperSort = function openPaperSort({ only = null } = {}) {
           ${item.reader && item.reader.read ? `<button type="button" class="btn btn-small" data-act="read" data-index="${item.index}" data-kind="${esc(item.reader.kind)}">${esc(tr("Read it as"))} ${esc(tr(item.reader.label))}</button>` : ""}
           ${item.upcoming.map((u, n) => `<label class="paper-sort-date"><input type="checkbox" data-index="${item.index}" data-n="${n}" checked>
             <span><strong>${esc(when(u.date))}</strong> <span class="muted">${esc(u.why)}</span></span></label>`).join("")}
+          ${item.ai ? `<label class="paper-sort-ai"><input type="checkbox" data-name="${item.index}" checked${ai.kept ? " disabled" : ""}>
+            <span>${esc(tr("Name it"))}: <strong>${esc(item.ai.title)}</strong></span></label>
+            ${PaperSort.paymentFor(item, item.ai) ? `<label class="paper-sort-ai"><input type="checkbox" data-money="${item.index}" checked${ai.kept ? " disabled" : ""}>
+            <span>${esc(tr("Money"))}: <strong>${esc(dollars(item.ai.amount))}</strong> ${esc(tr(Payments.KINDS[item.ai.kind]))}${item.ai.payee ? ` · ${esc(item.ai.payee)}` : ""}${item.ai.date ? ` · ${esc(when(item.ai.date))}` : ""}</span></label>` : ""}` : ""}
         </li>`).join("")}</ul></section>`).join("")}
+      ${window.aiAvailable ? `<p class="paper-sort-ai-bar">
+        ${ai.ran && !ai.running ? `<button type="button" class="btn btn-primary" data-act="keep-ai"${ai.kept ? " disabled" : ""}>${esc(tr("Keep the ticked names and amounts"))}</button>`
+          : `<button type="button" class="btn" data-act="name-ai"${ai.running ? " disabled" : ""}>${esc(ai.running ? `${tr("Reading")} ${ai.done}/${ai.of}…` : tr("Name and read these with AI"))}</button>`}
+        <span class="muted">${esc(tr("One short request per paper, to the AI you set up. An amount or a payee it gives is kept only if it is printed on the page."))}</span></p>` : ""}
       ${sorted.dates ? `<p><button type="button" class="btn btn-primary" data-act="dates">${esc(tr("Add the ticked dates to Dates and renewals"))}</button></p>` : ""}`;
   };
   draw();
@@ -57,6 +93,29 @@ window.openPaperSort = function openPaperSort({ only = null } = {}) {
     const btn = ev.target.closest("[data-act]");
     if (!btn) return;
     if (btn.dataset.act === "lawsuit") { setMatterType("lawsuit"); draw(); notify(tr("This matter is now a lawsuit. The court tools are in the menus."), "success"); }
+    if (btn.dataset.act === "name-ai") {
+      const items = sorted.groups.flatMap(g => g.items), docs = CaseDocs.exhibits(caseData);
+      Object.assign(ai, { running: true, done: 0, of: items.length });
+      draw();
+      let failed = 0;
+      await Promise.all(items.map(async item => {
+        try { item.ai = await namePaperWithAi(docs[item.index]); } catch { failed++; }
+        ai.done++;
+        if (box.isConnected) draw();
+      }));
+      Object.assign(ai, { running: false, ran: items.some(i => i.ai) });
+      draw();
+      if (failed) notify(tr("The AI couldn't read {n} of them.").replace("{n}", failed), "error");
+      else if (!ai.ran) notify(tr("The AI found nothing to name."), "info");
+    }
+    if (btn.dataset.act === "keep-ai") {
+      const picked = attr => [...box.querySelectorAll(`[data-${attr}]:checked`)].map(el => Number(el.dataset[attr]));
+      const out = keepPaperReadings(sorted, { names: picked("name"), money: picked("money") });
+      if (!out.named && !out.lines) return notify(tr("Tick at least one name or amount."), "info");
+      ai.kept = true;
+      draw();
+      notify(tr("Named {a} and added {b} to Money. Undo takes it all back.").replace("{a}", out.named).replace("{b}", out.lines), "success");
+    }
     if (btn.dataset.act === "dates") {
       const picks = [...box.querySelectorAll(".paper-sort-date input:checked")].map(el => ({ index: Number(el.dataset.index), n: Number(el.dataset.n) }));
       const added = addPaperDates(sorted, picks);

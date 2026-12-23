@@ -121,5 +121,49 @@
     return { title: `${item.title.replace(/[.\s]+$/, "")}: ${found.why}`.slice(0, 140), kind, due: found.date, every: 0, exhibitUid: item.uid, notes: `From ${item.id}. Check the date against the paper.` };
   }
 
-  return { GROUPS, datesIn, upcoming, sortOne, sort, renewalFor };
+  // --- Naming a paper with the AI (#1382): a short title, and the money on it when there is some -------------
+  const NAME_SCHEMA = { type: "json_schema", json_schema: { name: "paper_name", strict: true, schema: { type: "object", additionalProperties: false,
+    properties: {
+      title: { type: "string", description: "What the paper is, in a few words, with who it is from" },
+      date: { type: "string", description: "The date on the paper, YYYY-MM-DD, or empty" },
+      payee: { type: "string", description: "Who was paid or who is billing, as printed, or empty" },
+      amount: { type: "string", description: "The total on the paper as printed, like 58.20, or empty" },
+      kind: { type: "string", enum: ["receipt", "invoice", "payment", "deposit", "none"] } },
+    required: ["title", "date", "payee", "amount", "kind"] } } };
+
+  /** The request for one paper: short, so a small local model can answer it */
+  function nameMessages(text) {
+    return [{ role: "system", content: "You name one paper for a filing cabinet. Give a short title (who it is from and what it is, at most 10 words), the date printed on it, " +
+      "and, only if the paper is a receipt, an invoice or bill, a payment or a deposit, who was paid or is billing and the total as printed. " +
+      "kind is receipt (already paid), invoice (money asked for), payment, deposit, or none. Use only what is printed. Leave a field empty when it is not there." },
+    { role: "user", content: str(text).slice(0, 6000) }];
+  }
+
+  const digits = v => str(v).replace(/[^0-9.]/g, "");
+  /**
+   * The model's answer, kept only where the page bears it out: { title, date, payee, amount (cents), kind }.
+   * An amount or a payee that is not printed on the page is dropped, and so is a date that is not a real one.
+   */
+  function fromModel(reply, text) {
+    const r = reply && typeof reply === "object" ? reply : {};
+    const page = str(text), flat = page.toLowerCase().replace(/\s+/g, " ");
+    const title = str(r.title).replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").slice(0, 90);
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(r.date).trim());
+    const date = iso && datesIn(page).some(d => d.date === iso[0]) ? iso[0] : "";
+    const payeeSaid = str(r.payee).replace(/\s+/g, " ").trim().slice(0, 80);
+    const payee = payeeSaid.length >= 2 && flat.includes(payeeSaid.toLowerCase()) ? payeeSaid : "";
+    const n = Number(digits(r.amount));
+    const printed = n > 0 && (page.replace(/,/g, "").includes(n.toFixed(2)) || (Number.isInteger(n) && new RegExp(`\\$\\s?${n}(?![\\d.])`).test(page.replace(/,/g, ""))));
+    const amount = printed ? Math.round(n * 100) : 0;
+    const kind = ["receipt", "invoice", "payment", "deposit"].includes(r.kind) && amount ? r.kind : "none";
+    return { title, date, payee, amount, kind };
+  }
+
+  /** The payment line a reading offers for Money, or null when the paper shows no money */
+  function paymentFor(item, read) {
+    if (!read || !read.amount || read.kind === "none") return null;
+    return { date: read.date || item.date || "", description: (read.payee ? `${read.payee}: ${read.title}` : read.title || item.title).slice(0, 200), amount: read.amount, kind: read.kind, cite: `${item.id}, Pg 1`, source: "you" };
+  }
+
+  return { GROUPS, datesIn, upcoming, sortOne, sort, renewalFor, NAME_SCHEMA, nameMessages, fromModel, paymentFor };
 });
