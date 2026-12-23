@@ -4,7 +4,7 @@
 window.draftProofPacket = function draftProofPacket(owner = "") {
   const b = ProofPacket.build(caseData);
   if (!b.rows.length) return { error: "No records match. Change the words or dates." };
-  createDraft("letter", b.title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.4; padding: 20px;">${ProofPacket.html(b, { owner })}</div>`);
+  createDraft("letter", b.title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.4; padding: 20px;">${exportDocText(ProofPacket.html(b, { owner }))}</div>`);
   saveCaseState();
   return { title: b.title, count: b.rows.length };
 };
@@ -13,7 +13,7 @@ window.downloadProofPacket = function downloadProofPacket() {
   const b = ProofPacket.build(caseData);
   if (!b.rows.length) { notify(tr("No records match. Change the words or dates."), "error"); return null; }
   const a = document.createElement("a"), name = `${b.title.replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "records"}.csv`;
-  a.href = URL.createObjectURL(new Blob([ProofPacket.csv(b)], { type: "text/csv" }));
+  a.href = URL.createObjectURL(new Blob([exportDocText(ProofPacket.csv(b))], { type: "text/csv" }));
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);

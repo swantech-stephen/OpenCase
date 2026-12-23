@@ -124,7 +124,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
       <p class="muted">A playbook works through the whole case in a set order and ends with a short brief. What it finds waits for you to accept; anything it changed is one step in History, so Undo takes it back.</p>
       <div class="pb-record"><button type="button" class="btn btn-sm" data-record>${window.routineRecording ? "Recording… stop it with the bar at the bottom" : "Record a routine"}</button>
         <span class="muted">Press the buttons you always press for a new document; save them as your own playbook to run on the next one.</span></div>
-      ${Playbooks.list().map(pb => {
+      ${Playbooks.listFor(MatterType.isCourt(caseData), { all: document.body.classList.contains("show-court-tools") }).map(pb => {
         const isRunning = running && running.id === pb.id;
         const saved = caseData.playbookBriefs && caseData.playbookBriefs[pb.id];
         const rows = isRunning ? running.rows : state.last && state.last.id === pb.id ? state.last.rows : saved ? saved.rows : null;
@@ -134,7 +134,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
         const docs = docOptions();
         const slotsHtml = pb.routine && (pb.slots || []).length ? `<div class="pb-slots">${pb.slots.map(sl => `<label>Run on the ${esc(sl.name)}
             <select class="field-input" data-slot="${esc(sl.name)}"><option value="">Choose…</option>${docs.map(d => `<option${vals[sl.name] === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`).join("")}</div>` : "";
-        return `<section class="pb-card${isRunning ? " is-running" : ""}" data-pb="${esc(pb.id)}">
+        return `<section class="pb-card${isRunning ? " is-running" : ""}${state.open === pb.id ? " is-asked" : ""}" data-pb="${esc(pb.id)}">
           <div class="pb-head">
             <div><h3>${esc(pb.label)}${pb.ai ? ` <span class="badge">uses AI</span>` : ""}${pb.routine ? ` <span class="badge">yours</span>` : ""}</h3><p class="muted">${esc(pb.description)}</p>${slotsHtml}</div>
             ${isRunning ? `<button type="button" class="btn" data-stop>Stop</button>` : `<button type="button" class="btn btn-primary" data-run="${esc(pb.id)}" ${running || blocked ? "disabled" : ""} ${blocked ? `title="${esc(plan[0].skip)}"` : ""}>Run</button>`}
@@ -167,7 +167,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
     else if (b.dataset.copy) {
       const id = b.dataset.copy;
       const rows = state.last && state.last.id === id ? state.last.rows : (caseData.playbookBriefs[id] || {}).rows || [];
-      try { await navigator.clipboard.writeText(Playbooks.brief(id, rows.filter(r => r.text))); notify("Brief copied.", "success"); }
+      try { await navigator.clipboard.writeText(exportDocText(Playbooks.brief(id, rows.filter(r => r.text)))); notify("Brief copied.", "success"); }
       catch { notify("Couldn't copy.", "error"); }
     }
   });
@@ -179,5 +179,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
     render();
   });
   render();
+  // Opened for one playbook (a suggestion on the main screen): bring its card into view
+  if (state.open) setTimeout(() => { const card = [...box.querySelectorAll("[data-pb]")].find(el => el.dataset.pb === state.open); if (card) { card.classList.add("is-asked"); card.scrollIntoView({ block: "start" }); } }, 0);
   await openDialog({ title: "Work the case", content: box, actions: [{ label: "Close", value: "close" }] });
 };
