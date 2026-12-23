@@ -80,13 +80,13 @@ window.addPageWatchVersion = async function addPageWatchVersion(id, i) {
   const w = PageWatch.watchesOf(caseData).find(x => x.id === id);
   const v = w && w.versions[i];
   if (!v) return null;
-  const file = new File([PageWatch.versionPage(w, i)], `${pwHost(w.url)} as of ${v.at.slice(0, 10)}.txt`, { type: "text/plain", lastModified: Date.parse(v.at) || Date.now() });
+  const file = new File([PageWatch.versionPage(w, i)], `${pwHost(w.url)} as of ${DateInput.localDay(v.at)}.txt`, { type: "text/plain", lastModified: Date.parse(v.at) || Date.now() });
   const before = CaseDocs.exhibits(caseData).length;
   await processTextOrDocxFile(file, "exhibits");
   const ex = CaseDocs.exhibits(caseData)[before];
   if (!ex) return null;
   ex.pageWatch = { url: w.url, finalUrl: v.finalUrl, at: v.at, seen: v.seen, sha256: v.sha256, ip: v.ip, status: v.status, htmlOriginalId: v.originalId || "", version: i + 1 };
-  if (!ex.userDescription) ex.userDescription = `Web page ${v.finalUrl || w.url}${v.title ? ` ("${v.title}")` : ""} as it read on ${v.at.slice(0, 10)} (page watch version ${i + 1}).`;
+  if (!ex.userDescription) ex.userDescription = `Web page ${v.finalUrl || w.url}${v.title ? ` ("${v.title}")` : ""} as it read on ${DateInput.localDay(v.at).slice(0, 10)} (page watch version ${i + 1}).`;
   v.exhibit = ex.id;
   saveCaseState();
   renderAll();
