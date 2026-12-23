@@ -2,6 +2,7 @@
 window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
   const clerkDocsBefore = caseData.clerkDocs?.length || 0; // documents after this index were added by this batch
   const discoveryBefore = CaseDocs.discovery(caseData).length;
+  const exhibitsBefore = CaseDocs.exhibits(caseData).length;
   for (let file of files) {
     const ext = file.name.split('.').pop().toLowerCase();
     const mediaKind = MediaExhibit.kindOf(file.name, file.type);
@@ -54,6 +55,8 @@ window.handleFiles = async function handleFiles(files, mode = 'exhibits') {
     else manualHint("Ingest on the document");
   } else if (mode === 'exhibits' && typeof window.renderExhibits === "function") {
     window.renderExhibits();
+    // Start with your papers (#1370): the batch is shown sorted, in place of the hint
+    if (paperSortAfterBatch(exhibitsBefore)) return;
     if (!auto) manualHint("Analyze on the exhibit");
   }
 };

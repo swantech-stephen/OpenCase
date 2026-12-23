@@ -1,0 +1,9 @@
+/* Start with your papers (#1370): the review of what a pile of documents holds */
+.app-dialog:has(.paper-sort) { width: min(720px, calc(100vw - 32px)); }
+.paper-sort .paper-sort-group h3 { margin: 16px 0 6px; font-size: 1rem; }
+.paper-sort .paper-sort-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.paper-sort .paper-sort-group li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.paper-sort .paper-sort-title { flex: 1 1 260px; }
+.paper-sort .paper-sort-date { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 8px; min-height: 32px; cursor: pointer; }
+.paper-sort .paper-sort-date input { margin-top: 4px; }
+.paper-sort .paper-sort-court { padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-soft); }
