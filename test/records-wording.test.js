@@ -30,3 +30,9 @@ test("no records wording says case, exhibit or evidence", () => {
   for (const o of outs) assert.doesNotMatch(o, /\b(case|exhibits?|evidence|discovery)\b/i, o);
   for (const [from] of W.FRAGMENTS) assert.ok(from.length >= 20, from);
 });
+
+test("html changes only the text between tags", () => {
+  assert.strictEqual(W.html('<p>See <a href="#x" data-ref="Exhibit 3">Exhibit 3</a> and an exhibit.</p>'), '<p>See <a href="#x" data-ref="Exhibit 3">Document 3</a> and a document.</p>');
+  assert.strictEqual(W.html("<p>Nothing here</p>"), "<p>Nothing here</p>");
+  assert.strictEqual(W.html(null), "");
+});

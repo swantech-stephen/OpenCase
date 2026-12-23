@@ -196,6 +196,17 @@ test("a records matter's windows say document and your records; a lawsuit's, and
   await expect(page.locator("dialog[open]").last()).toContainText("Earlier versions of these records in this browser.");
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
 
+  // The agent's reply reads the same way (#1379); what the person typed, and what is stored, don't change
+  await page.evaluate(() => {
+    caseData.chatMessages = [{ role: "user", text: "what is in exhibit 1?", timestamp: "2026-12-01T10:00:00Z" },
+      { role: "assistant", text: "**Exhibit 1** is the feed receipt. See #[Exhibit 1, Pg 1]; an exhibit like it is Exhibit 2.", timestamp: "2026-12-01T10:00:05Z" }];
+    openChatWidget(); renderCaseChat();
+  });
+  await expect(page.locator(".chat-msg-assistant .chat-msg-content").last()).toHaveText("Document 1 is the feed receipt. See #[Document 1, Pg 1]; a document like it is Document 2.");
+  await expect(page.locator(".chat-msg-user .chat-msg-content").last()).toHaveText("what is in exhibit 1?");
+  expect(await page.evaluate(() => caseData.chatMessages[1].text)).toContain("#[Exhibit 1, Pg 1]");
+  expect(await page.evaluate(() => MatterType.contextLine(caseData))).toContain("when they say Document 3 they mean Exhibit 3");
+
   // With the court tools showing, a lawsuit's words come back
   await page.evaluate(() => setShowCourtTools(true));
   expect((await money()).text).toContain("Find in exhibits");

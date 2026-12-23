@@ -66,5 +66,12 @@
     return out === key ? null : out;
   }
 
-  return { lookup, words, SENTENCES, FRAGMENTS };
+  /** The same for a piece of HTML (the agent's reply, drawn from markdown): only the text between tags changes */
+  function html(markup) {
+    const text = String(markup == null ? "" : markup);
+    if (!hasWord.test(text)) return text;
+    return text.split(/(<[^>]*>)/).map((part, i) => (i % 2 ? part : words(part))).join("");
+  }
+
+  return { lookup, words, html, SENTENCES, FRAGMENTS };
 });
