@@ -161,6 +161,8 @@ window.renderUndoButton = function renderUndoButton() {
 
 /** "Undo the agent's changes" in the chat: restores the version from before that run */
 window.undoAgentRun = function undoAgentRun(at) {
+  // The demo keeps no History: its recorded run kept the case as it was, in memory (demo-agent-run.js)
+  if (window.demoReplay && demoReplay.before && at === demoReplay.undoAt) return undoDemoAgentRun();
   const index = caseHistory ? caseHistory.entries.findIndex(e => e.at === at && e.kind !== "undo") : -1;
   if (index < 0) { notify("That version is no longer in History (it keeps the last 20 changes).", "info"); return; }
   return restoreCaseVersion(index, "undo");

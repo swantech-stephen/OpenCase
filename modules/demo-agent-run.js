@@ -2,8 +2,8 @@
 // The demo has no AI model, so a visitor could not see the agent work. This plays a recorded run on the featured
 // demo case: the model's side (which tools it asked for, and what it said at the end) was written down ahead of
 // time; everything else is the real thing. The chat's own loop runs, the tools are the app's tools and change
-// this case, and each step shows as it happens. The thread says it is a recording. (The demo keeps no History, so
-// there is no Undo offer; the closing message says how to reset.) streamChatOnce (case-chat.js) asks demoReplayNext() for the model's next message while one plays.
+// this case, and each step shows as it happens. The thread says it is a recording. The demo keeps no History, so
+// the run keeps the case as it was (in memory only) and the thread's Undo button puts that back (#1356). streamChatOnce (case-chat.js) asks demoReplayNext() for the model's next message while one plays.
 
 /** The recorded runs, by demo case. `turns` is the model's side: tool calls, then the closing message. */
 window.DEMO_AGENT_RUNS = {
@@ -18,7 +18,68 @@ window.DEMO_AGENT_RUNS = {
       { tools: [["get_case_board", {}]] },
       { text: () => demoAgentRunSummary() }
     ]
+  },
+  // The other demo cases (#1355): each matches evidence to what the other side asked for, or to a fact with no source
+  pigs: {
+    prompt: "Their request for production is due soon. Link what I have that answers it, and tell me which facts still have no source.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_production_requests", {}]] },
+      { tools: [["link_exhibits_to_request", { requestNumber: 1, exhibitIds: ["Exhibit 1"] }]] },
+      { tools: [["get_timeline", {}]] },
+      { text: () => demoAgentRunClosing(["Linked the feed store receipt (Exhibit 1) to their Request for Production 1, which asks for the receipts for the straw and other materials."]) }
+    ]
+  },
+  goldilocks: {
+    prompt: "They asked me to admit things about the chair. Is there a document for any of it? Cite what you find and tell me what has no source.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_timeline", {}]] },
+      { tools: [["cite_exhibit_in_event", { eventNumber: 8, exhibitId: "Exhibit 3", page: 1 }]] },
+      { text: () => demoAgentRunClosing(["Cited the repair invoice (Exhibit 3, Pg 1) in Fact 8, their request to admit that the chair was repaired by a licensed carpenter. Read the invoice before you answer: it is the record of who did the work."]) }
+    ]
+  },
+  jack: {
+    prompt: "What do I have that answers their request for production? Link it, and tell me which facts still have no source.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_production_requests", {}]] },
+      { tools: [["link_exhibits_to_request", { requestNumber: 1, exhibitIds: ["Exhibit 3"] }]] },
+      { tools: [["get_timeline", {}]] },
+      { text: () => demoAgentRunClosing(["Linked the 1998 household inventory (Exhibit 3) to their Request for Production 1, which asks for the documents behind the claim to the goose and the harp."]) }
+    ]
+  },
+  hansel: {
+    prompt: "Link my records to their request for production, and find a source for the facts they denied.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_production_requests", {}]] },
+      { tools: [["link_exhibits_to_request", { requestNumber: 1, exhibitIds: ["Exhibit 3"] }]] },
+      { tools: [["cite_exhibit_in_event", { eventNumber: 3, exhibitId: "Exhibit 4", page: 1 }]] },
+      { text: () => demoAgentRunClosing([
+        "Linked the urgent care note (Exhibit 3) to their Request for Production 1, which asks for the medical records behind the claim for medical bills.",
+        "Cited the woodcutter's statement (Exhibit 4, Pg 1) in Fact 3, which they denied: he saw the shed door fastened from the outside."
+      ]) }
+    ]
   }
+};
+
+/** A closing message for a run that linked or cited: what is due, what changed, and the facts still with no source */
+window.demoAgentRunClosing = function demoAgentRunClosing(changed) {
+  const next = DeadlineRules.list(caseData).filter(d => !d.done && d.due).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0];
+  const facts = (caseData.timeline || []).map((item, i) => ({ n: i + 1, text: String(item.event || ""), status: String(item.status || "") }));
+  const bare = facts.filter(f => !/#\[/.test(f.text));
+  const lines = [];
+  lines.push(next ? `**Due next:** ${next.title}, on ${ClerkDates.formatDate(next.due)}.` : "**Due next:** nothing with a date yet.");
+  lines.push("");
+  lines.push("**What I changed:**");
+  changed.forEach(line => lines.push(`- ${line}`));
+  lines.push("");
+  lines.push(`**Sources:** ${facts.length - bare.length} of ${facts.length} facts in the chronology cite a page of a document.`);
+  if (bare.length) {
+    lines.push("");
+    lines.push("**Left for you** (no document for these; a witness or a paper you haven't added would be the source):");
+    bare.slice(0, 5).forEach(f => lines.push(`- Fact ${f.n}${f.status ? ` (${f.status.toLowerCase()})` : ""}: ${f.text.length > 90 ? `${f.text.slice(0, 88).trim()}…` : f.text}`));
+  }
+  lines.push("");
+  lines.push("Press **Undo the agent's changes** below to take them back.");
+  return lines.join("\n");
 };
 
 /** The closing message, written from the case as the tools left it, so its dates and counts are this case's */
@@ -44,7 +105,7 @@ window.demoAgentRunSummary = function demoAgentRunSummary() {
     });
   }
   lines.push("");
-  lines.push("Open the **Case board** to see the links. In your own copy, **Undo the agent's changes** takes a run back in one step; the demo saves nothing, so picking the case again in the banner resets it.");
+  lines.push("Open the **Case board** to see the links, or press **Undo the agent's changes** below to take them back.");
   return lines.join("\n");
 };
 
@@ -94,7 +155,7 @@ window.playDemoAgentRun = async function playDemoAgentRun({ fast = false } = {})
   if (!recorded || caseChatRun) return false;
   // Start from the case as the demo opens it, so the recording's steps find what they expect
   if (demoReplay) await switchDemoCase(key);   // (loading the case clears the earlier run)
-  demoReplay = { key, turns: recorded.turns, at: 0, fast };
+  demoReplay = { key, turns: recorded.turns, at: 0, fast, before: JSON.parse(JSON.stringify(caseData)), undoAt: 0 };
   document.body.classList.add("demo-agent-played");
   chatWidgetState.open = true;
   chatWidgetState.expanded = true;   // room to read the steps and the closing message
@@ -109,8 +170,30 @@ window.playDemoAgentRun = async function playDemoAgentRun({ fast = false } = {})
   if (input) input.value = recorded.prompt;
   window.chatQuickPrompt = recorded.prompt;   // a prepared prompt: not the visitor's own statement, and not planned first
   await handleCaseChatSubmit();
-  // End on the closing message's first line, not its last
-  const last = document.querySelector("#chatMessages > :last-child");
-  if (last) last.scrollIntoView({ block: "start" });
+  // The same offer a real run ends with; undoAgentRun (case-history-browser.js) hands it to undoDemoAgentRun
+  demoReplay.undoAt = Date.now();
+  caseData.chatMessages.push({ role: "assistant", kind: "undo-offer", text: "The agent changed the case.", historyAt: demoReplay.undoAt, timestamp: new Date().toISOString() });
+  renderCaseChat();
+  // End on the closing message's first line, with the Undo offer under it
+  // (when both don't fit; otherwise the thread is already at its end, showing both)
+  const box = document.getElementById("chatMessages");
+  const closing = [...document.querySelectorAll("#chatMessages .chat-msg-assistant")].pop();
+  if (box && closing && box.scrollHeight - closing.offsetTop > box.clientHeight) closing.scrollIntoView({ block: "start" });
+  return true;
+};
+
+/** Undo the agent's changes, for the recorded run: the case goes back to how it was before the run; the thread stays */
+window.undoDemoAgentRun = function undoDemoAgentRun() {
+  if (!demoReplay || !demoReplay.before || caseChatRun) return false;
+  const thread = (caseData.chatMessages || []).filter(m => m.kind !== "undo-offer");
+  caseData = demoReplay.before;
+  demoReplay.before = null;
+  caseData.chatMessages = [...thread, { role: "assistant", text: "Undone. The case is as it was before the run.", timestamp: new Date().toISOString() }];
+  normalizeCaseData();
+  renderAll();
+  renderCaseChat();
+  const board = document.getElementById("caseBoard");
+  if (board && !board.hidden) renderCaseBoard();
+  notify("Undid the agent's changes.", "success");
   return true;
 };

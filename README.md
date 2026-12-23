@@ -116,6 +116,10 @@ On the day, **live trial** mode runs on a laptop or tablet in the courtroom: wit
 
 Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events, finds missed discovery requests, matches evidence to their RFPs, drafts responses and builds the case board, showing each step, splitting big jobs across subagents, and undoable in one click. It suggests; you decide.
 
+![An agent run on the demo case: it lists the deadlines, accepts a suggested link on the case board, links an invoice to an element that had no proof, says what is left, and the proof chart shows the result](docs/screenshots/agent-run.gif)
+
+*The demo's recorded run. The model's choices were recorded; the tools and the case are real. [Play it yourself](https://swantech-stephen.github.io/SuperSuit/demo/).*
+
 <p>
 <img src="docs/screenshots/chat-agent.png" alt="The agent working on the case in the chat" width="49%">
 <img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
