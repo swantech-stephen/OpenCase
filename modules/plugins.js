@@ -154,6 +154,7 @@ window.openPlugins = async function openPlugins() {
   let data = { plugins: [], canManage: false, folder: "" };
   let changed = false;
   const draw = async () => {
+    if (window.IS_DEMO) { wrap.innerHTML = `<p class="field-hint">Plugins add agent tools, jurisdictions and document templates made by others. They are installed into SuperSuit running on your own computer, so the demo, which runs only in this browser tab, has none. <code>docs/PLUGINS.md</code> says how to write one.</p>`; return; }
     try { data = await plApi("GET", "/api/plugins"); } catch (err) { wrap.innerHTML = `<p class="pl-error">${plEsc(err.message)}</p>`; return; }
     wrap.innerHTML = `
       <p class="field-hint">Plugins add agent tools, jurisdictions and document templates made by others. They run inside SuperSuit with the same access as its own features, so only turn on plugins from people you trust. Turning one off keeps anything it added to your case.</p>

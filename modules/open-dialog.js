@@ -21,7 +21,9 @@ window.openDialog = function openDialog({ title, message = "", content = null, a
         </div>
       </form>
     `;
-    if (content) dialog.querySelector(".app-dialog-content").appendChild(content);
+    // content is an element, or HTML the caller built (and escaped)
+    if (typeof content === "string") dialog.querySelector(".app-dialog-content").innerHTML = content;
+    else if (content) dialog.querySelector(".app-dialog-content").appendChild(content);
 
     // Settle on the button press / Esc directly rather than waiting for the async "close" event
     let settled = false;
