@@ -16,7 +16,7 @@ window.documentTagChipHtml = function documentTagChipHtml(name, kind, index) {
 
 window.documentTagsRowHtml = function documentTagsRowHtml(kind, index, doc) {
   const category = DocumentList.CATEGORIES.find(c => c.kind === kind) || DocumentList.CATEGORIES[0];
-  const standard = `<button type="button" class="doc-tag doc-tag-standard doc-tag-${category.tag}" onclick="changeDocumentCategory('${kind}', ${Number(index)})" title="Category: ${esc(category.label)}. Click to change it." aria-label="Category: ${esc(category.label)}. Change category">${icon("tag")} ${esc(category.short)}</button>`;
+  const standard = `<button type="button" class="doc-tag doc-tag-standard doc-tag-${category.tag}" onclick="changeDocumentCategory('${kind}', ${Number(index)})" title="Category: ${esc(MatterType.categoryWord(caseData, category.label))}. Click to change it." aria-label="Category: ${esc(MatterType.categoryWord(caseData, category.label))}. Change category">${icon("tag")} ${esc(MatterType.categoryWord(caseData, category.short))}</button>`;
   const custom = CaseDocs.customTags(doc).map(name => documentTagChipHtml(name, kind, index)).join("");
   const add = `<button type="button" class="doc-tag-add" onclick="startAddDocumentTag(this, '${kind}', ${Number(index)})" title="Add a tag to this document">+ Tag</button>`;
   return `<div class="doc-tags" role="group" aria-label="Tags">${standard}${custom}${add}</div>`;

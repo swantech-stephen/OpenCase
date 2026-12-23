@@ -177,7 +177,20 @@
     .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot-ok); }
     .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; font-size: 0.88rem; color: var(--text-muted); list-style: none; }
     .facts li::before { content: "✓"; color: var(--success); font-weight: 700; margin-right: 6px; }
-    @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
+    /* Two matters at the top: a lawsuit, and a farm's records laid over its corner */
+    .hero-shots { position: relative; padding: 0 0 22% 0; }
+    .hero-fig { margin: 0; position: relative; }
+    .hero-fig-case { width: 88%; }
+    .hero-fig-records { position: absolute; right: 0; bottom: 0; width: 66%; }
+    .hero-fig figcaption {
+      position: absolute; left: 10px; top: -12px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); box-shadow: var(--shadow-lg);
+    }
+    @media (max-width: 900px) {
+      .hero .wrap { grid-template-columns: 1fr; }
+      .hero-shots { padding: 0; display: grid; gap: 28px; }
+      .hero-fig-case, .hero-fig-records { position: relative; width: 100%; }
+    }
 
     /* Workspace preview: a small picture of the real workspace, drawn with its own styles */
     .preview { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow-lg); font-size: 0.8rem; }
@@ -334,7 +347,16 @@
             <li>English and Spanish</li>
           </ul>
         </div>
-        <img class="shot hero-shot" src="/docs/screenshots/workspace.png" width="2880" height="1800" alt="The SuperSuit workspace: documents on the left, deadlines and next steps in the middle, AI activity on the right">
+        <div class="hero-shots">
+          <figure class="hero-fig hero-fig-case">
+            <img class="shot" src="/docs/screenshots/workspace.png" width="2880" height="1800" alt="A lawsuit in SuperSuit: exhibits on the left, deadlines and next steps in the middle, AI activity on the right">
+            <figcaption>A lawsuit</figcaption>
+          </figure>
+          <figure class="hero-fig hero-fig-records">
+            <img class="shot" src="/docs/screenshots/records-workspace.png" width="2880" height="1800" alt="A farm's records in SuperSuit: receipts, the lease and the policy on the left, what is coming due in the middle">
+            <figcaption>A farm's records</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 

@@ -42,6 +42,20 @@ window.renderNextSteps = function renderNextSteps() {
   if (toggle) { toggle.textContent = hidden ? "Show" : "Hide"; toggle.setAttribute("aria-expanded", String(!hidden)); }
   if (hidden) { list.innerHTML = ""; return; }
 
+  // A records matter (#1379) has its own short list: what is due, what needs a look, what is missing
+  if (!MatterType.isCourt(caseData)) {
+    const recs = RecordsOverview.nextSteps(caseData, { farm: MatterType.of(caseData) === "farm" });
+    list.innerHTML = `
+      <p class="next-steps-stage"><strong>Keeping your records.</strong> What is due soon, what needs a look, and what is still missing.</p>
+      <ol class="next-steps-list">${recs.map(s => `
+        <li class="next-step${s.urgent ? " is-urgent" : ""}" data-step="${esc(s.id)}">
+          <div class="next-step-text"><strong>${esc(s.title)}</strong><span>${esc(s.detail)}</span></div>
+          ${guideActionHtml(s.action)}
+        </li>`).join("")}</ol>
+      <p class="next-steps-disclaimer">${esc(RecordsOverview.DISCLAIMER)}</p>`;
+    return;
+  }
+
   const stage = ProSeGuide.stage(caseData);
   const all = ProSeGuide.nextSteps(caseData, { limit: 0, lang: typeof currentLanguage === "function" ? currentLanguage() : "en" });
   const steps = nextStepsShowAll ? all : all.slice(0, 6);

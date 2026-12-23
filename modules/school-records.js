@@ -63,7 +63,7 @@
     save(caseData, s); return { item: x };
   }
   function addDispute(caseData, f = {}) {
-    if (!str(f.record)) return { error: "record is required." };
+    if (!str(f.record)) return { error: "Say which record is wrong." };
     if (str(f.answer) && !ANSWERS[f.answer]) return { error: `answer is one of ${Object.keys(ANSWERS).join(", ")}.` };
     if (str(f.hearingOn) && !ISO.test(str(f.hearingOn))) return { error: "hearingOn should be YYYY-MM-DD." };
     const s = read(caseData), x = { id: next(s.disputes, "D"), record: str(f.record), why: str(f.why), asked: str(f.asked), answer: str(f.answer) || "waiting", hearingOn: str(f.hearingOn), statementFiled: yes(f.statementFiled) };
