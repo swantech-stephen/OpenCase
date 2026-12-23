@@ -16,6 +16,8 @@ const CASE = {
 
 async function server() {
   const db = new sqlite3.Database(":memory:");
+  // Statements run in order: the tables the module makes when it is mounted are there before the first request (#1408)
+  db.serialize();
   const dbRun = (sql, p) => new Promise((res, rej) => db.run(sql, p, e => (e ? rej(e) : res())));
   const dbGet = (sql, p) => new Promise((res, rej) => db.get(sql, p, (e, r) => (e ? rej(e) : res(r))));
   const app = express();
@@ -175,6 +177,8 @@ test("All my matters (#1273): the combined program has each case's title card, p
 
 test("All my matters routes: one link per person rotates every case they own, and ends when turned off", async () => {
   const db = new sqlite3.Database(":memory:");
+  // Statements run in order: the tables the module makes when it is mounted are there before the first request (#1408)
+  db.serialize();
   const dbRun = (sql, p) => new Promise((res, rej) => db.run(sql, p, e => (e ? rej(e) : res())));
   const dbGet = (sql, p) => new Promise((res, rej) => db.get(sql, p, (e, r) => (e ? rej(e) : res(r))));
   const app = express();
@@ -255,7 +259,9 @@ test("Notes from the remote (#1301): kept with the card the TV shows, capped, th
   const s = await server();
   try {
     const j = (u, o) => fetch(s.base + u, o).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
-    const made = (await j("/api/channel/tv", post({ options: { privacy: false, include: ["notes"] } }))).body;
+    const reply = await j("/api/channel/tv", post({ options: { privacy: false, include: ["notes"] } }));
+    assert.strictEqual(reply.status, 200, JSON.stringify(reply.body));
+    const made = reply.body;
     const token = made.url.split("/tv/")[1];
     assert.match(await (await fetch(`${s.base}/tv/${token}/remote`)).text(), /id="chrWrite"/);
     await j(`/api/tv/${token}/now`, post({ seg: "Notes", heading: "Gate was open", source: "Testify T1" }));
