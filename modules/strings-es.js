@@ -406,6 +406,7 @@
     "Searches the documents, facts, people, dates and notes of your other matters. Nothing leaves this computer and your SuperSuit server.": "Busca en los documentos, hechos, personas, fechas y notas de sus otros asuntos. Nada sale de esta computadora ni de su servidor de SuperSuit.",
     "Type at least {n} characters.": "Escriba al menos {n} caracteres.",
     "Searching…": "Buscando…",
+    "Shared by {who}": "Compartido por {who}",
     "Found in {n} of your other matters.": "Se encontró en {n} de sus otros asuntos.",
     "Nothing in your other matters has that.": "Nada en sus otros asuntos lo contiene.",
     "You have no other matters to search.": "No tiene otros asuntos donde buscar.",

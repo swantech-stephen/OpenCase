@@ -40,6 +40,7 @@ window.searchOtherMatters = async function searchOtherMatters(query) {
     return info.plaintiff || info.defendant ? `${info.plaintiff || "Plaintiff"} v. ${info.defendant || "Defendant"}` : MatterType.emptyTitle(data);
   };
   const found = CaseSearch.searchMany(local.map(c => ({ id: c.id, name: (mine.get(c.id) || {}).name || titleOf(c.data), data: c.data })), query);
+  found.shared = 0;
   if (!unreached) {
     try {
       const skip = [current, ...local.map(c => c.id)].join(",");
@@ -48,11 +49,12 @@ window.searchOtherMatters = async function searchOtherMatters(query) {
       const more = await res.json();
       found.matters.push(...(more.matters || []));
       found.total += more.total || 0;
+      found.shared = more.sharedSearched || 0;
     } catch { unreached = true; }
   }
   found.matters.sort((a, b) => (a.loose - b.loose) || (b.total - a.total));
   found.unreached = unreached;
-  found.searched = unreached ? local.length : listed.filter(c => !c.archived && Number(c.id) !== current).length;
+  found.searched = unreached ? local.length : listed.filter(c => !c.archived && Number(c.id) !== current).length + found.shared;
   return found;
 };
 
@@ -97,7 +99,7 @@ window.openSearchAllMatters = function openSearchAllMatters(query = "") {
       + (found.unreached ? ` ${tr("The server couldn't be reached, so only the matters kept in this browser were searched.")}` : "");
     list.innerHTML = found.matters.map((m, mi) => `
       <section class="search-all-matter">
-        <h3>${esc(m.name)} <span class="muted">${esc(String(m.total))}</span></h3>
+        <h3>${esc(m.name)} <span class="muted">${esc(String(m.total))}</span>${m.sharedBy ? ` <span class="search-all-shared">${esc(tr("Shared by {who}").replace("{who}", m.sharedBy))}</span>` : ""}</h3>
         <ul>${m.results.map((r, ri) => `<li><button type="button" class="search-all-hit" data-m="${mi}" data-r="${ri}">
           <span class="search-all-where">${esc(tr(r.group))} · ${esc(r.label)}</span>
           <span class="search-all-snippet">${esc(r.snippet.before)}<mark>${esc(r.snippet.match)}</mark>${esc(r.snippet.after)}</span></button></li>`).join("")}</ul>
