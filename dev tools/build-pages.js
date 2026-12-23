@@ -38,10 +38,18 @@ home = home.replace(/[ \t]*<!-- server-only -->[\s\S]*?<!-- \/server-only -->\n?
 if (/login\.html/.test(home)) throw new Error("index.html links to the sign-in page outside a server-only block");
 home = home.replace(/href="\/demo"/g, 'href="demo/"').replace(/href="\/"/g, 'href="./"').replace(/src="\/docs\/screenshots\//g, 'src="docs/screenshots/');
 home = home.replace("<head>", `<head>\n  <script>window.DEMO_BASE = "demo/"; window.DEMO_CASE_LIST = ${JSON.stringify(DemoCases.list()).replace(/</g, "\\u003c")};</script>`);
+// The icon, and the picture a shared link shows. A preview is fetched by another site, so the picture's address
+// has to be complete: PAGES_URL is where this copy will live (the workflow passes it).
+const site = (process.env.PAGES_URL || "https://swantech-stephen.github.io/SuperSuit/").replace(/\/*$/, "/");
+home = home.replace(/href="\/icons\//g, 'href="demo/icons/');
+home = home.replace('content="/docs/screenshots/social-card.png"', `content="${site}docs/screenshots/social-card.png"`);
+home = home.replace('<meta property="og:type"', `<link rel="canonical" href="${site}">\n  <meta property="og:url" content="${site}">\n  <meta property="og:type"`);
+if (/content="\/(?!\/)/.test(home)) throw new Error("index.html has a preview picture only the server answers");
 const left = home.match(/(?:href|src)="\/(?!\/)[^"]*"/);
 if (left) throw new Error(`index.html has a link only the server answers: ${left[0]}`);
 fs.mkdirSync(path.join(out, "docs", "screenshots"), { recursive: true });
 for (const [, shot] of home.matchAll(/src="docs\/screenshots\/([\w.-]+)"/g)) fs.copyFileSync(path.join(root, "docs", "screenshots", shot), path.join(out, "docs", "screenshots", shot));
+fs.copyFileSync(path.join(root, "docs", "screenshots", "social-card.png"), path.join(out, "docs", "screenshots", "social-card.png"));
 fs.writeFileSync(path.join(out, "index.html"), home);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 console.log(`Built the static demo in ${out}`);
