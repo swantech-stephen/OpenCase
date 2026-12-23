@@ -161,7 +161,7 @@ The agent is built in, not bolted on: it uses the same tools the buttons do, on 
 <img src="screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
 </p>
 
-**Work on it from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/SuperSuit`, then `/plugin install opencase@opencase`; the plugin keeps the project's earlier name), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](../claude-code-plugin/README.md).
+**Work on it from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/SuperSuit`, then `/plugin install supersuit@supersuit`), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](../claude-code-plugin/README.md).
 
 ## Court-ready output
 
