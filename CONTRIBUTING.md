@@ -19,6 +19,8 @@ npm install
 npm run start
 ```
 
+`package-lock.json` is kept in the repository so every install gets the same versions. When a change adds or updates a package, commit the lockfile with it; CI and the Docker image install with `npm ci`, which fails if the two disagree.
+
 Open http://localhost:13641. The first account you register is the administrator. Settings, the MCP server and everything else are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## How the code is laid out

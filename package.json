@@ -6,6 +6,7 @@
     "start": "node server.js",
     "test": "node --test \"test/*.test.js\"",
     "screenshots": "node \"dev tools/readme-screenshots.js\" && node \"dev tools/social-card.js\"",
+    "agent-gif": "node \"dev tools/agent-run-gif.js\"",
     "test:e2e": "playwright test -c test/e2e",
     "eval": "node \"dev tools/ai-eval.js\"",
     "bench:readers": "node \"dev tools/reader-bench.js\"",

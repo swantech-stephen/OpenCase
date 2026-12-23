@@ -49,10 +49,10 @@ test("links to this project use its name, and none promise a release download th
 test("every screenshot the README and the landing page show is in docs/screenshots, and none there is unused", () => {
   const shown = new Set();
   for (const doc of [...docs, "index.html"]) {
-    for (const [, name] of fs.readFileSync(path.join(root, doc), "utf8").matchAll(/docs\/screenshots\/([\w.-]+\.png)/g)) shown.add(name);
-    for (const [, name] of fs.readFileSync(path.join(root, doc), "utf8").matchAll(/["(]screenshots\/([\w.-]+\.png)/g)) shown.add(name);
+    for (const [, name] of fs.readFileSync(path.join(root, doc), "utf8").matchAll(/docs\/screenshots\/([\w.-]+\.(?:png|gif))/g)) shown.add(name);
+    for (const [, name] of fs.readFileSync(path.join(root, doc), "utf8").matchAll(/["(]screenshots\/([\w.-]+\.(?:png|gif))/g)) shown.add(name);
   }
-  const have = new Set(fs.readdirSync(path.join(root, "docs", "screenshots")).filter(f => f.endsWith(".png")));
+  const have = new Set(fs.readdirSync(path.join(root, "docs", "screenshots")).filter(f => /\.(png|gif)$/.test(f)));
   assert.deepEqual([...shown].filter(n => !have.has(n)), [], "shown but missing");
   assert.deepEqual([...have].filter(n => !shown.has(n)).sort(), [], "in the folder but shown nowhere");
 });

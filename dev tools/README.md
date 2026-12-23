@@ -3,3 +3,11 @@ the tools in this folder are used to standardize any generated code.
 `ai-eval.js` is the AI test bench (`npm run eval`): see docs/DEVELOPMENT.md, "AI test bench".
 
 `reader-bench.js` is the Reader bench (`npm run bench:readers -- --model <id>`, or `--mock` for a stand-in model): it reads the sample papers in `bench/readers/` with the text reader and with your model, counts the fields each got right per reader, and saves `eval-results/reader-bench.json`, which AI settings → Reader bench shows so you can keep, per reader, which reading to use.
+The pictures in the README, the guide and the landing page:
+
+- `readme-screenshots.js` (`npm run screenshots`) takes every screenshot in `docs/screenshots/` from the demo cases, including the three phone screens in `phone-apps.png`. It needs Playwright: `npm install --no-save playwright && npx playwright install chromium`.
+- `social-card.js` (run by `npm run screenshots`) draws `social-card.png`, the picture a shared link shows, from the workspace screenshot.
+- `agent-run-gif.js` (`npm run agent-gif`) records the demo's recorded agent run as `agent-run.gif`. It also needs gifenc: `npm install --no-save playwright gifenc`.
+- `build-pages.js` builds the landing page and the demo for GitHub Pages (`.github/workflows/pages.yml` runs it on every push to main).
+
+`test/docs-links.test.js` fails when a document shows a picture that isn't there, or when a screenshot in the folder is shown nowhere.
