@@ -140,10 +140,32 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   await expect(chat).toContainText("This is the demo, so there is no AI model");
   await expect(chat).not.toContainText("Could not reach AI provider");
   await expect.poll(() => page.evaluate(() => caseChatRun)).toBeNull();
-  // Another case has no recording: the button goes, and so does the chat
+  // Switching case closes the thread: a recording belongs to the case it played on
   await page.locator("#demoCasePick").selectOption("jack");
-  await expect(page.locator("#demoAgentRunBtn")).toBeHidden();
   await expect(page.locator("#chatWidgetPanel")).toBeHidden();
+  // Every demo case has a recorded run (#1355). Each one's steps all work, it changes the case, and Undo puts it back.
+  const state = () => page.evaluate(() => JSON.stringify([caseData.timeline, caseData.documentRequests, caseData.interrogatories, CaseBoard.boardOf(caseData).links, ProductionExport.requests(caseData)]));
+  for (const key of await page.evaluate(() => Object.keys(DEMO_CASES).filter(k => k !== "piper"))) {
+    await page.locator("#demoCasePick").selectOption(key);
+    await expect(page.locator("#demoAgentRunBtn"), key).toBeVisible();
+    const before = await state();
+    await page.evaluate(() => { playDemoAgentRun({ fast: true }); });
+    const undo = chat.getByRole("button", { name: "Undo the agent's changes" });
+    await expect(undo, key).toBeVisible();
+    const run = await page.evaluate(() => ({
+      steps: caseData.chatMessages.filter(m => m.kind === "step").map(m => m.text),
+      reply: caseData.chatMessages.filter(m => !m.kind).pop().text,
+      wanted: DEMO_AGENT_RUNS[document.getElementById("demoCasePick").value].turns.flatMap(t => t.tools || []).filter(([name]) => /^(link_|cite_|review_)/.test(name)).length
+    }));
+    // Each change the recording asks for was made (a step is shown for it), and none was refused
+    expect(run.steps.filter(text => /^(Linked|Cited|Accepted)/.test(text)).length, `${key}: ${run.steps.join(" | ")}`).toBe(run.wanted);
+    expect(run.reply, key).toContain("Due next:");
+    expect(run.reply, key).toContain("What I changed");
+    expect(await state(), key).not.toBe(before);
+    await undo.click();
+    await expect(chat, key).toContainText("Undone. The case is as it was before the run.");
+    expect(await state(), key).toBe(before);
+  }
   await page.locator("#demoCasePick").selectOption("piper");
   await expect(page.locator("#demoAgentRunBtn")).toBeVisible();
   // On a phone the banner's buttons wrap; nothing runs off the side
@@ -188,7 +210,8 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   // On a phone the banner is short, and its list is big enough to tap
   await page.setViewportSize({ width: 390, height: 800 });
   const banner = await page.locator("#demoBanner").boundingBox();
-  expect(banner.height).toBeLessThan(110);
+  // (a line of text, the case list, and one row for Watch the agent work and Get SuperSuit)
+  expect(banner.height).toBeLessThan(140);
   expect((await pick.boundingBox()).height).toBeGreaterThanOrEqual(32);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 800 });

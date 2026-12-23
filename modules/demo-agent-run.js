@@ -18,7 +18,68 @@ window.DEMO_AGENT_RUNS = {
       { tools: [["get_case_board", {}]] },
       { text: () => demoAgentRunSummary() }
     ]
+  },
+  // The other demo cases (#1355): each matches evidence to what the other side asked for, or to a fact with no source
+  pigs: {
+    prompt: "Their request for production is due soon. Link what I have that answers it, and tell me which facts still have no source.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_production_requests", {}]] },
+      { tools: [["link_exhibits_to_request", { requestNumber: 1, exhibitIds: ["Exhibit 1"] }]] },
+      { tools: [["get_timeline", {}]] },
+      { text: () => demoAgentRunClosing(["Linked the feed store receipt (Exhibit 1) to their Request for Production 1, which asks for the receipts for the straw and other materials."]) }
+    ]
+  },
+  goldilocks: {
+    prompt: "They asked me to admit things about the chair. Is there a document for any of it? Cite what you find and tell me what has no source.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_timeline", {}]] },
+      { tools: [["cite_exhibit_in_event", { eventNumber: 8, exhibitId: "Exhibit 3", page: 1 }]] },
+      { text: () => demoAgentRunClosing(["Cited the repair invoice (Exhibit 3, Pg 1) in Fact 8, their request to admit that the chair was repaired by a licensed carpenter. Read the invoice before you answer: it is the record of who did the work."]) }
+    ]
+  },
+  jack: {
+    prompt: "What do I have that answers their request for production? Link it, and tell me which facts still have no source.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_production_requests", {}]] },
+      { tools: [["link_exhibits_to_request", { requestNumber: 1, exhibitIds: ["Exhibit 3"] }]] },
+      { tools: [["get_timeline", {}]] },
+      { text: () => demoAgentRunClosing(["Linked the 1998 household inventory (Exhibit 3) to their Request for Production 1, which asks for the documents behind the claim to the goose and the harp."]) }
+    ]
+  },
+  hansel: {
+    prompt: "Link my records to their request for production, and find a source for the facts they denied.",
+    turns: [
+      { tools: [["list_deadlines", {}], ["get_production_requests", {}]] },
+      { tools: [["link_exhibits_to_request", { requestNumber: 1, exhibitIds: ["Exhibit 3"] }]] },
+      { tools: [["cite_exhibit_in_event", { eventNumber: 3, exhibitId: "Exhibit 4", page: 1 }]] },
+      { text: () => demoAgentRunClosing([
+        "Linked the urgent care note (Exhibit 3) to their Request for Production 1, which asks for the medical records behind the claim for medical bills.",
+        "Cited the woodcutter's statement (Exhibit 4, Pg 1) in Fact 3, which they denied: he saw the shed door fastened from the outside."
+      ]) }
+    ]
   }
+};
+
+/** A closing message for a run that linked or cited: what is due, what changed, and the facts still with no source */
+window.demoAgentRunClosing = function demoAgentRunClosing(changed) {
+  const next = DeadlineRules.list(caseData).filter(d => !d.done && d.due).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0];
+  const facts = (caseData.timeline || []).map((item, i) => ({ n: i + 1, text: String(item.event || ""), status: String(item.status || "") }));
+  const bare = facts.filter(f => !/#\[/.test(f.text));
+  const lines = [];
+  lines.push(next ? `**Due next:** ${next.title}, on ${ClerkDates.formatDate(next.due)}.` : "**Due next:** nothing with a date yet.");
+  lines.push("");
+  lines.push("**What I changed:**");
+  changed.forEach(line => lines.push(`- ${line}`));
+  lines.push("");
+  lines.push(`**Sources:** ${facts.length - bare.length} of ${facts.length} facts in the chronology cite a page of a document.`);
+  if (bare.length) {
+    lines.push("");
+    lines.push("**Left for you** (no document for these; a witness or a paper you haven't added would be the source):");
+    bare.slice(0, 5).forEach(f => lines.push(`- Fact ${f.n}${f.status ? ` (${f.status.toLowerCase()})` : ""}: ${f.text.length > 90 ? `${f.text.slice(0, 88).trim()}…` : f.text}`));
+  }
+  lines.push("");
+  lines.push("Press **Undo the agent's changes** below to take them back.");
+  return lines.join("\n");
 };
 
 /** The closing message, written from the case as the tools left it, so its dates and counts are this case's */
