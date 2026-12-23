@@ -143,7 +143,7 @@ test("with no AI connected the window offers no AI button and sends nothing", as
   let asked = 0;
   await page.route(/localhost:1234\/v1\/chat\/completions/, route => { asked++; return route.abort(); });
   await openApp(page);
-  await page.evaluate(() => { startEmptyCase(); window.aiAvailable = false; });
+  await page.evaluate(() => { startEmptyCase(); setMatterType("personal"); window.aiAvailable = false; });
   await page.setInputFiles("#fileInput", pile);
   const dlg = page.locator("dialog[open]", { hasText: "What is in your papers" });
   await expect(dlg).toBeVisible({ timeout: 30000 });
