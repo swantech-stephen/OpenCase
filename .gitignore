@@ -1,9 +1,9 @@
 node_modules
 data
-package-lock.json
 .env
 test-results
 playwright-report
 eval-results
 test/stress/results.json
 _site
+desktop/package-lock.json
