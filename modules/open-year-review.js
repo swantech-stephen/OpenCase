@@ -25,6 +25,8 @@ window.yearReviewHtml = function yearReviewHtml(r, { links = true } = {}) {
     ${part("Largest payments", r.biggest.length ? rows(r.biggest.map(b => `<li>${day(b.date)} ${esc(b.description)} <strong>${esc(M.money(b.amount))}</strong>${b.cite ? ` <span class="muted">${esc(doc(b.cite))}</span>` : ""}</li>`)) : "")}
     ${part("Service and repairs", r.service.length ? `${t.serviceCost ? `<p class="muted">${esc(M.money(t.serviceCost))} ${esc(tr("in all"))}</p>` : ""}${rows(r.service.map(s => `<li>${day(s.date)} <strong>${esc(s.item)}</strong> ${esc(s.what)}${s.cost ? ` <strong>${esc(M.money(s.cost))}</strong>` : ""}</li>`))}` : "")}
     ${part("Dates that came around", r.dates.length ? rows(r.dates.map(p => `<li>${day(p.date)} ${esc(p.title)}${p.done ? ` <span class="mr-done">${esc(tr("done"))}</span>` : p.past ? ` <span class="mr-past">${esc(tr("past, not marked done"))}</span>` : ""}</li>`)) : "")}
+    ${(() => { const p = links && r.totals.lines ? PaperTrail.build(caseData, { year: r.year }) : null;
+      return p ? part("Paper behind the money", `<p class="yr-paper"><span>${esc(tr("{a} of {b}").replace("{a}", p.backed).replace("{b}", p.lines))} ${esc(tr("money lines have a paper behind them"))}${p.suggested ? `. ${esc(tr("{n} could be linked to a page already kept").replace("{n}", p.suggested))}` : ""}.</span>${p.bare.length ? `<button type="button" class="btn btn-small" data-yr="paper">${esc(tr("See the ones without"))}</button>` : ""}</p>`) : ""; })()}
     ${part("Needs a look now", r.look.length ? rows(r.look.map(l => `<li><strong>${esc(l.area)}</strong> ${esc(l.first)}${l.count > 1 ? ` <span class="muted">${esc(tr("and {n} more").replace("{n}", l.count - 1))}</span>` : ""}</li>`)) : "")}`;
 };
 
@@ -77,6 +79,7 @@ window.openYearReview = function openYearReview(year = "") {
     if (act === "prev") draw(r.prev);
     if (act === "next") draw(r.next);
     if (act === "print") printYearReview(r.year);
+    if (act === "paper") openPaperTrail(r.year);
     if (act === "copy") {
       try { await navigator.clipboard.writeText(exportDocText(YearReview.text(r))); notify(tr("Copied."), "success"); }
       catch { notify(tr("Couldn't copy. Use Print instead."), "error"); }

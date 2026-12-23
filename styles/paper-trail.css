@@ -1,0 +1,16 @@
+/* Paper behind the money (#1403): money lines with and without a paper, and the page offered for each */
+.app-dialog:has(.paper-trail) { width: min(720px, calc(100vw - 32px)); }
+.paper-trail .mr-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.paper-trail .mr-head select { width: auto; min-width: 140px; }
+.paper-trail .mr-spacer { flex: 1 1 auto; }
+.paper-trail .pt-sum { margin: 6px 0 4px; }
+.paper-trail .pt-meter { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-bottom: 10px; }
+.paper-trail .pt-meter span { display: block; height: 100%; background: var(--success); }
+.paper-trail .pt-done { color: var(--success); }
+.paper-trail h3 { margin: 14px 0 4px; font-size: 0.95rem; padding-bottom: 3px; border-bottom: 1px solid var(--border); }
+.paper-trail .pt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.paper-trail .pt-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.paper-trail .mr-day { display: inline-block; min-width: 3.8em; color: var(--text-muted); }
+.paper-trail .pt-match { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 0 3.8em; font-size: 0.92rem; }
+.paper-trail .pt-match .btn { flex: 0 0 auto; min-height: 32px; }
+.year-review .yr-paper { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0; }

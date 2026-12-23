@@ -90,6 +90,7 @@
       steps: [
         { id: "packet", label: "The year's records, gathered", tool: "tax_packet", args: {}, review: { label: "Tax-time packet", fn: "openTaxPacket" } },
         { id: "year", label: "The year, month by month", tool: "year_review", args: {}, argsFor: "taxYear", review: { label: "This year", fn: "openYearReview" } },
+        { id: "paper", label: "Money with no paper behind it", tool: "paper_trail", args: {}, argsFor: "taxYear", review: { label: "Paper behind the money", fn: "openPaperTrail" } },
         { id: "missing", label: "Papers that look missing", tool: "missing_papers", args: {}, review: { label: "Missing papers", fn: "openMissingPapers" } },
         { id: "to-check", label: "Readings nobody has checked", tool: "to_check", args: {}, review: { label: "To check", fn: "openToCheck" } },
         { id: "keep", label: "What is kept, and for how long", tool: "keep_or_shred", args: {}, review: { label: "Keep or shred", fn: "openKeepOrShred" } }
@@ -188,6 +189,7 @@
       const open = arr(r && r.items).filter(i => i && !i.done && i.due).sort((a, b) => str(a.due).localeCompare(str(b.due)));
       return open.length ? `${plural(open.length, "date")} kept. Next: ${open.slice(0, 2).map(i => `${str(i.title)} (${i.due})`).join("; ")}.` : "No dates or renewals are kept yet.";
     },
+    paper_trail: r => str(r && r.text).split("\n")[0] + (r && r.suggested ? ` ${r.suggested} could be linked to a page already kept.` : ""),
     year_review: r => {
       const lines = str(r && r.text).split("\n");
       return r && r.empty ? `Nothing was kept for ${lines[0] || "the year"}.` : `${lines[0]}: ${lines.slice(1).filter(l => l && !/^\s/.test(l) && !/:$/.test(l)).slice(0, 2).join(" ").slice(0, 240)}`;
