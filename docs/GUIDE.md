@@ -19,7 +19,7 @@ A new, empty case shows **Guided start** (also under **Case → Guided start**).
 
 Drop in PDFs, images, Word documents, text files or recordings. Each becomes an exhibit with page images, extracted text, Bates numbers and the file's own metadata (date taken, camera, GPS, PDF author, SHA-256). A category tag marks a document as evidence, the other side's answer or a discovery document, and your own tags ("Key", "Damages") let you filter and sort. See [Documents](#documents).
 
-<img src="docs/screenshots/documents.png" alt="The document list: category and tag filters, sort, Bates range and exhibit cards with tags" width="330">
+<img src="screenshots/documents.png" alt="The document list: category and tag filters, sort, Bates range and exhibit cards with tags" width="330">
 
 ### A chronology that cites its evidence
 
@@ -55,6 +55,8 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 **Discovery & court → Docket watch** links the case to its docket: paste a CourtListener docket address (federal courts, and the state courts CourtListener covers) or a court's RSS feed. The first check records what's already on the docket. After that SuperSuit checks once a day while the case is open: new filings and orders appear in **Actions required** and on the clerk calendar, and they're listed in the reminder email. A new motion gets a response deadline (30 days in Georgia under Uniform Superior Court Rule 6.2; elsewhere set the days your local rules give), and a "due by" date written in a docket entry always wins. Free RECAP documents can be added to the clerk filings with **Add PDF to clerk filings**. For a court with no feed, paste its docket page instead and Actions required reminds you to look at it each week.
 
 **Case → People** lists the parties, witnesses, counsel, experts and organizations, with contact details, other names they go by and what they know. **Suggest from case details** proposes the parties and counsel from the caption; in Agent mode the agent proposes the people the documents name. Each person shows where they are mentioned (exhibit pages, chronology facts, discovery). Kept people can go on the case board as cards, **Make witness list** drafts a captioned witness list, the agent uses the list to answer "persons with knowledge" interrogatories, and the privilege log marks exhibits that mention someone listed as counsel.
+
+![People: each person with their role, organization, contact, what they know and where the case mentions them](screenshots/people.png)
 
 **Research** on a person or organization looks up public records. Federal court cases naming them load straight away from CourtListener (RECAP dockets). For an organization, **Search** under OpenCorporates lists its company registrations with status, formation date, registered agent and address (this needs `OPENCORPORATES_API_TOKEN` on the server; otherwise use **Open site**). Links open the other searches with the name filled in: PACER, court opinions, and web searches for state court records, the Secretary of State business registry, UCC filings, property and tax records and professional licenses in the case's state. **Save to** keeps a finding on the person with its source and the date found, **Save something you found elsewhere** adds one by hand, and **Capture page** saves the source page as a dated exhibit. Only courts and official registries are used, never data brokers, and a name match isn't proof it's the same party. In Chat or Agent mode, the AI can run the same lookups, for example "what other lawsuits has Acme Rentals LLC been in?"
 
@@ -123,7 +125,7 @@ An event's place comes from its **Location** (in the event's edit form: coordina
 
 With an AI provider connected, **Chat with SuperSuit** answers questions about the case from its documents, chronology and discovery. Switch it to **Agent** and it works on the case: re-analyzing exhibits, adding cited events to the chronology, tagging documents, finding discovery requests the ingest missed, answering requests for production and suggesting what proves each claim on the case board, showing each step as it goes. See [Chat and Agent mode](#chat-and-agent-mode).
 
-<img src="docs/screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
+<img src="screenshots/chat-agent.png" alt="The chat in Agent mode, showing the steps it took and its summary (example thread)" width="400">
 
 ### Saved, shared and yours
 
@@ -143,6 +145,10 @@ Select any legal text in SuperSuit, such as an order on an exhibit page, a rule,
 ## Undo and history
 
 **Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **File → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.
+
+**If the browser runs out of room.** A case with many page images can fill the space a browser allows one site. The save chip at the top then reads **Not saved in this browser**; press it for **Where this case is saved**, which says how much room is used and offers a full backup file, a cloud copy, clearing the earlier versions kept for Undo, and trying the save again. Your work stays in the open tab meanwhile.
+
+<img src="screenshots/browser-room.png" alt="Where this case is saved: the browser is out of room, with buttons to download a full backup, save to cloud, clear earlier versions and try again" width="380">
 
 ## Using the workspace
 
@@ -726,11 +732,15 @@ Spanish is the first language. Others are added by writing a `modules/strings-<l
 
 If you can afford an hour with a lawyer, **Case → Lawyer consult packet** helps you use it well. Write your questions (and reorder them), say what you hope to get out of the meeting, and tick the key exhibits. The packet puts your questions first, then the case details, claims, upcoming deadlines, open discovery problems, the key exhibits with the pages your chronology cites, and the chronology.
 
+<img src="screenshots/consult-packet.png" alt="The consult packet: your questions first, the key exhibits ticked, and a preview of the packet" width="520">
+
 **Print or save as PDF** opens it for printing; **Download zip with cited pages** adds those pages as images or text. The packet states facts and questions only; it gives no opinions. **Ask the agent to suggest questions** has the chat agent add questions, marked "suggested", for you to edit or remove.
 
 ## Deposition practice
 
 **Evidence → Deposition practice** (or **Practice depo** on a person in People) lets you rehearse being deposed. Pick the person and who's asking: the other side's lawyer, or your own side preparing. The AI asks one question at a time, using what the case file says about the person; you type the answers, and can mark an objection (form, or an instruction not to answer for privilege).
+
+<img src="screenshots/depo-practice.png" alt="Deposition practice: questions and your answers, with a review that flags an answer that conflicts with a receipt" width="520">
 
 **End and review** goes through your answers and points out ones that conflict with the record (quoting the earlier statement and where it is), volunteer more than asked, state a guess as a fact, or don't answer the question. It's coaching on giving clear, truthful answers, not on what the facts should be.
 
@@ -739,6 +749,8 @@ Practice sessions are saved under past sessions and are never mixed with real de
 ## Exhibit foundations
 
 **Motions and trial → Exhibit foundations** goes through each exhibit and shows what the evidence rules ask for before it can be admitted. It's general information about the rules, not legal advice; check your court's rules.
+
+<img src="screenshots/foundations.png" alt="Exhibit foundations: what each exhibit still needs, who can lay it, and the questions to ask the witness" width="620">
 
 - **Kind of exhibit:** guessed from the file (photo, recording, messages, email, web page, business record, public record, signed document, summary), and you can change it.
 - **Witness:** someone in People who can say what it is. People named in the exhibit are listed first.
@@ -751,6 +763,8 @@ The list on the left shows how many things each exhibit still needs. The chat ag
 ## Compare two documents
 
 **Evidence → Compare two documents** shows what changed between two versions of a contract, lease, policy or draft.
+
+![Two versions of a lease compared: each changed passage side by side, with a button to save it as a fact](screenshots/compare.png)
 
 - Pick the older and newer document (and page ranges if you like). Line breaks and repeated page headers are ignored; you can also ignore capital letters and punctuation.
 - Each change shows the words in both versions side by side, marked **changed**, **added**, **removed** or **moved**, with the page in each.
@@ -768,6 +782,8 @@ Browsers only install a page or show notifications from a secure address: `local
 ## Location history
 
 **Evidence → Import location history** reads Google Takeout's Location History (`Records.json`, a Semantic Location History month, or the whole Takeout `.zip`), the Timeline export from Google Maps on the phone (Settings → Location → Timeline → Export), or a GPX or KML track.
+
+<img src="screenshots/location-history.png" alt="Import location history: the visits in the dates chosen, each with a tick box" width="420">
 
 - Pick the dates (the chronology's dates plus 45 days either side to start) and, if you like, a place name. The visits in those dates become one exhibit with a page per day, and the file is kept as the original with its fingerprint.
 - Tick visits to add them to the chronology; each fact cites the page for its day, like `#[Exhibit 7, Pg 3]`.
