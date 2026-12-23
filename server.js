@@ -1,3 +1,5 @@
+// Before anything else: a package added by an update is installed here, not met as a stack trace below
+if (!require('./modules/deps-check').ensure(__dirname).ok) process.exit(1);
 const express = require('express');
 const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
