@@ -161,7 +161,9 @@
       const due = g.items.map(i => i.dueOn).filter(Boolean).sort()[0] || "";
       const what = `${n} ${n === 1 ? spec.noun : spec.plural}`;
       if (g.kind === "counts") {
-        steps.push({ id: "answer-complaint", title: "Answer the complaint", detail: `Respond to each numbered statement in the complaint: admit, deny, or say you don't know. If you don't answer in time, the court can enter a default against you.${due ? ` Due ${fmt(due)}.` : ""}`, due, urgent: true, action: null });
+        // The plaintiff's unanswered counts are the other side's counterclaim
+        const paper = str(c.partyRole).toUpperCase() === "PLAINTIFF" ? "counterclaim" : "complaint";
+        steps.push({ id: "answer-complaint", title: `Answer the ${paper}`, detail: `Respond to each numbered statement in the ${paper}: admit, deny, or say you don't know. If you don't answer in time, the court can enter a default against you.${due ? ` Due ${fmt(due)}.` : ""}`, due, urgent: true, action: null });
         continue;
       }
       const admissions = g.kind === "timeline";

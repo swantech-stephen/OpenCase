@@ -17,8 +17,9 @@ You can change this later under **File → AI model…**. **File → Open data f
 
 ## Download
 
-Get the installer for your system from the [latest release](https://github.com/swantech-stephen/SuperSuit/releases/latest):
-`.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux.
+Get the installer for your system from the [releases page](https://github.com/swantech-stephen/SuperSuit/releases):
+`.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux. If no release is listed yet, build it yourself (below) or
+run the server with `npm install` and `npm run start`.
 
 ## Updates
 

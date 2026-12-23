@@ -1346,6 +1346,7 @@
     "Fill in the case details": "Complete los datos del caso",
     "Add the court, the case number and the parties' names exactly as they appear on the papers. They go on the caption of everything you file.": "Agregue el tribunal, el número de caso y los nombres de las partes tal como aparecen en los documentos. Van en el encabezado de todo lo que presente.",
     "Answer the complaint": "Conteste la demanda",
+    "Answer the counterclaim": "Conteste la reconvención",
     "Answer their {what} by {date}": "Respuesta a sus {what}: vence el {date}",
     "Answer their {what}": "Respuesta a sus {what}",
     "Admit or deny each one in writing. Anything you don't answer in time can be deemed admitted, which can decide parts of the case against you.": "Cada una se admite o se niega por escrito. Lo que no se conteste a tiempo puede darse por admitido, lo que puede decidir partes del caso en su contra.",

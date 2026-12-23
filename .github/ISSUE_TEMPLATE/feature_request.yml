@@ -1,0 +1,23 @@
+name: An idea
+description: Something SuperSuit should do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: who
+    attributes:
+      label: Who is this for, and what are they trying to get done?
+      description: A real situation helps more than a feature list. Leave out anything private.
+      placeholder: "A tenant with a hearing next week needs to show the judge the repair requests in order."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you handle it today?
+      description: In SuperSuit or outside it.

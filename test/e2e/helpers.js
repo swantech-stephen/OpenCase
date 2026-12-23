@@ -92,7 +92,8 @@ const test = base.extend({
     await context.close();
   }, { scope: "worker" }],
   errors: async ({}, use) => { await use([]); },
-  context: async ({ context }, use) => { await routeExternal(context); await use(context); },
+  // Sample cases keep the dates they were written with (the app moves them up to today, which tests can't check against)
+  context: async ({ context }, use) => { await routeExternal(context); await context.addInitScript(() => { window.DEMO_FIXED_DATES = true; }); await use(context); },
   page: async ({ page, errors, admin }, use, testInfo) => {
     collectErrors(page, errors);
     const email = `e2e-${testInfo.workerIndex}-${Date.now()}@example.test`;

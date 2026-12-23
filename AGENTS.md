@@ -8,9 +8,10 @@ All contributors and AI agents MUST adhere to these architectural rules when ext
 
 ## Directory & Module Structure
 
-- **main.js**: Entrypoint script loaded by index.html (type="module")
-- **split_app.js**: Automated AST extraction script (DO NOT edit generated modules manually)
-- **server.js**: Express server (stays at the root, along with `main.js`, `split_app.js`, `style.css` and the HTML pages). Every front-end script lives in `./modules/`; `index.html` loads only `main.js`.
+- **main.js**: Entrypoint script loaded by `opencase.html`, the workspace (type="module")
+- **index.html**: The landing page (also the front page of the GitHub Pages demo, built by `dev tools/build-pages.js`)
+- **server.js**: Express server (stays at the root, along with `main.js`, `style.css` and the HTML pages). Every front-end script lives in `./modules/`; `opencase.html` loads only `main.js`.
+- **dev tools/**: Scripts for maintainers (screenshots for the README, the Pages build, the AI test bench); not loaded by the app
 - **modules/globals.js**: Top-level rebindable state variables & core default initializers
 - **modules/index.js**: Central import loader for all modules
 - **modules/init.js**: Event listeners, DOMContentLoaded handlers & DOM setup

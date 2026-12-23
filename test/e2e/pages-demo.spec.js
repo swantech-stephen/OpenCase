@@ -13,11 +13,14 @@ let server, base, apiCalls = [];
 test.beforeAll(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pages-"));
   const site = path.join(dir, "SuperSuit");
-  execFileSync(process.execPath, [path.join(__dirname, "..", "..", "dev tools", "build-pages.js"), site]);
+  // As the Pages workflow builds it: the modules and styles joined into one file each
+  execFileSync(process.execPath, [path.join(__dirname, "..", "..", "dev tools", "build-pages.js"), site], { env: { ...process.env, OPENCASE_BUNDLE: "1" } });
+  // And as a plain build, each module its own file
+  execFileSync(process.execPath, [path.join(__dirname, "..", "..", "dev tools", "build-pages.js"), path.join(dir, "plain", "SuperSuit")]);
   server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     if (url.startsWith("/api/") || url.startsWith("/SuperSuit/demo/api/")) apiCalls.push(url);
-    let file = url.startsWith("/SuperSuit/") ? path.join(dir, url) : null;
+    let file = url.startsWith("/SuperSuit/") || url.startsWith("/plain/SuperSuit/") ? path.join(dir, url) : null;
     if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
     if (!file || !file.startsWith(dir) || !fs.existsSync(file)) { res.writeHead(404); return res.end("not found"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
@@ -52,6 +55,65 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   await expect(page.getByText(first).first()).toBeAttached();
   if (process.env.PAGES_SHOT) await page.screenshot({ path: process.env.PAGES_SHOT });
   expect(apiCalls).toEqual([]);
+  expect(errors.filter(e => !/404|Failed to load resource/.test(e))).toEqual([]);
+  await context.close();
+});
+
+// A first-time visitor's view: the demo loads in a few requests, opens on current dates with nothing overdue, and
+// every demo case reads like a worked case (each exhibit says what it is and why it matters)
+test("the Pages demo is quick to load and every demo case opens current, with nothing overdue", async ({ browser }) => {
+  const context = await browser.newContext();
+  await routeExternal(context);
+  const page = await context.newPage();
+  const errors = [];
+  collectErrors(page, errors);
+  const own = [];
+  page.on("request", r => { if (r.url().startsWith(base)) own.push(r.url()); });
+  await page.goto(`${base}/SuperSuit/demo/`);
+  await page.waitForFunction(() => window.caseStateLoaded === true);
+  await expect(page.locator("#demoBanner")).toBeVisible();
+  // One script and one stylesheet, not a file per module
+  expect(own.filter(u => /\/modules\//.test(u))).toEqual([]);
+  expect(own.length).toBeLessThan(25);
+  const keys = await page.evaluate(() => Object.keys(DEMO_CASES));
+  expect(keys.length).toBeGreaterThanOrEqual(4);
+  for (const key of keys) {
+    await page.goto(`${base}/SuperSuit/demo/?case=${key}`);
+    await page.waitForFunction(() => window.caseStateLoaded === true);
+    await expect(page.locator(".deadline-row, .deadlines-list li, #deadlinesPanel tr").first()).toBeAttached({ timeout: 10_000 }).catch(() => {});
+    const seen = await page.evaluate(() => {
+      const text = document.querySelector("main, #workspace, body").innerText;
+      const latest = Math.max(...[...JSON.stringify(caseData).matchAll(/(20\d\d)-(\d\d)-(\d\d)/g)].map(m => Date.UTC(+m[1], +m[2] - 1, +m[3])));
+      return {
+        overdue: (text.match(/overdue/gi) || []).length,
+        dueSoon: /due in \d+ days?/.test(text),
+        daysAgo: Math.round((Date.now() - latest) / 86400000),
+        placeholders: CaseDocs.exhibits(caseData).filter(e => /^Imported document/.test(e.description || "") || !e.relevance).map(e => e.id)
+      };
+    });
+    expect(seen, key).toEqual({ overdue: 0, dueSoon: true, daysAgo: expect.any(Number), placeholders: [] });
+    expect(seen.daysAgo, key).toBeGreaterThanOrEqual(8);
+    expect(seen.daysAgo, key).toBeLessThanOrEqual(17);
+  }
+  // Switching cases from the Demos menu gives current dates too
+  await page.evaluate(() => loadSampleMatter("goldilocks"));
+  expect(await page.evaluate(() => /overdue/i.test(document.body.innerText))).toBe(false);
+  expect(errors.filter(e => !/404|Failed to load resource/.test(e))).toEqual([]);
+  await context.close();
+});
+
+test("a plain build, each module its own file, opens the same demo", async ({ browser }) => {
+  const context = await browser.newContext();
+  await routeExternal(context);
+  const page = await context.newPage();
+  const errors = [];
+  collectErrors(page, errors);
+  let modules = 0;
+  page.on("request", r => { if (/\/plain\/SuperSuit\/demo\/modules\//.test(r.url())) modules++; });
+  await page.goto(`${base}/plain/SuperSuit/demo/?case=jack`);
+  await page.waitForFunction(() => window.caseStateLoaded === true);
+  expect(modules).toBeGreaterThan(1000);
+  expect(await page.evaluate(() => [window.STATIC_DEMO, caseData.caseInfo.defendant])).toEqual([true, "Jack Hill"]);
   expect(errors.filter(e => !/404|Failed to load resource/.test(e))).toEqual([]);
   await context.close();
 });
