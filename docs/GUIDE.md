@@ -2,7 +2,7 @@
 
 Everything SuperSuit does, in detail. For setup, configuration and contributing, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
-**Contents:** [Features](#features) · [Undo and history](#undo-and-history) · [Using the workspace](#using-the-workspace) · [AI features](#ai-features)
+**Contents:** [Features](#features) · [Undo and history](#undo-and-history) · [Using the workspace](#using-the-workspace) · [AI features](#ai-features) · [Phone apps](#phone-apps) · [Testify](#testify) · [Records](#records) · [Channels](#channels)
 
 ## Features
 
@@ -413,6 +413,56 @@ When the server runs them (see docs/DEVELOPMENT.md), the Evidence menu has:
 - **Find legal citations:** lists every case, statute and article the case documents cite, with the pages that cite each one and a link to search CourtListener for it.
 
 Uploading a Word 97-2003 (`.doc`), WordPerfect (`.wpd`) or `.rtf` file also reads its text properly when the server has Doctor.
+
+## Phone apps
+
+The **Phone apps** button on the toolbar (when signed in) hands out SuperSuit's own small apps for your phone. Pick one, scan its QR code with the phone's camera, and it opens; there is no app store and no extra account. Each app keeps what you capture on the phone until it can reach your computer, so it works with no signal, and sends it when you're back in range.
+
+What a phone sends waits in the phone inbox. Nothing goes into the case until you accept it there, and accepting puts it where it belongs: a scan becomes an exhibit, a receipt a payment with its photo, a drive a line in the vehicle log.
+
+| App | What it's for |
+|---|---|
+| Scanner | Photograph papers into one clean PDF per document. Quick scan finds the page in the camera view and takes each picture for you. |
+| Share to SuperSuit | Send screenshots, photos, PDFs, links and text from any app with the phone's Share button. |
+| Testify | Jot down what happened while you remember it (see [Testify](#testify)). |
+| Recorder | Record audio or video as it happens; the file is fingerprinted when you stop, so it can be shown unchanged. |
+| Quick log | One tap records something that keeps happening (no heat, a missed exchange, noise) with the time. |
+| Mail and service | Log papers that came or that you sent, with a photo of the envelope or receipt. |
+| Receipts, Mileage, Work hours | The everyday records money claims turn on. |
+| Recovery diary, Care visits | After an injury: how each day went, and each appointment. |
+| Exchange log | Each parenting-time exchange: on time, late or a no-show. |
+| Walkthrough, Repairs, Home inventory | A rental's condition room by room, a repair problem and each visit after, and what you own. |
+| Farm log, Stand board | Field work as you do it, and the farm stand's public screen and sales. |
+| Call notes | Right after a call: who, when, what was said and what they promised. |
+| Witness statement | A one-time link for a witness to answer your questions in their own words. |
+| Phone sweep | Send the photos and texts from the case's dates; the AI sifts them and suggests what matters. |
+| Case card, Court day | The case's details, and one hearing with its exhibits and outline, kept on the phone for no signal. |
+| Check, Answers | In a spare minute: confirm what the readers filled in, and answer what the AI asked instead of guessing. |
+
+**One link for all of them.** Phone apps home is a single link that lists every app you've turned on, with reminders for the dates coming up.
+
+A phone link is a secret address: anyone who has it can send to your inbox until you turn it off, which you can do from the same window.
+
+## Testify
+
+**Testify** (on the toolbar) is a notebook for the case. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier text, so a note's history shows.
+
+A note can be sent on as a chronology fact, one of your statements or an incident journal entry, and the agent can search and add notes. Notes from a Memos server can be brought in. On the phone, Testify is one of the [phone apps](#phone-apps).
+
+## Records
+
+**Records** (on the toolbar) keeps the papers the rest of life runs on, for a home, a farm or a small business. **Records overview** shows every area on one screen with what needs a look: missing proof, renewals due, unpaid, unsigned. Among them: a home inventory, important papers, insurance policies, loans, dates and renewals, sales and expenses, equipment, payroll, contracts and farm logs.
+
+They are ordinary records until you need them. Any of them can be used as evidence in a case, with the page that proves it.
+
+## Channels
+
+A channel plays your own records on a spare monitor or a TV, one card after another. Nothing on it is made up; every card comes from a record.
+
+- **Case channel** (Motions & trial) and **Records channel** (Records) open in their own window: what's coming up, the story in order, an exhibit in the spotlight, the numbers. A card can be added to the case from the channel.
+- **On a TV** gives a secret link any browser on your network opens with no sign-in. **Private room** is on by default there: no names, pictures or private exhibits.
+- **Record a loop** saves the channel as a video.
+- **Channel board** (Records) is for a screen anyone can see, such as a farm stand's counter or a waiting room: posts, prices and hours. A public channel is built from the board alone and never shows the rest of your records.
 
 ## Add photos from a phone
 

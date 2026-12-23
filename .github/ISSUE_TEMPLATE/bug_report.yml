@@ -1,0 +1,47 @@
+name: Something isn't working
+description: A bug, a wrong date, a confusing screen, lost work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. **Please don't paste anything from a real case**: use the demo cases or make up names.
+        For a security problem, report it privately instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+      placeholder: "I pressed Produce evidence, chose stamped PDFs, and the zip had no index."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: Starting from a demo case if you can (Demos → Demo cases, or the live demo).
+      placeholder: |
+        1. Open the demo case "Three Little Pigs v. Wolfe"
+        2. ...
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where are you running it?
+      options:
+        - The live demo
+        - Desktop app
+        - My own server (npm run start)
+        - Docker
+        - A phone app from the QR code
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: "Chrome on Windows 11, or Safari on an iPhone"
+  - type: input
+    id: ai
+    attributes:
+      label: AI model, if this involves the AI
+      placeholder: "LM Studio with a 7B model, or none"

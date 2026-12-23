@@ -30,14 +30,38 @@
     return { sourceFile, imageBase64, pageLabel: `Exhibit ${exhibitNo}, Pg ${pageNo}`, rawText };
   }
 
+  // What the AI would write about each demo exhibit after reading it: [summary, why it matters], by its file
+  const READ = {
+    "straw-receipt.txt": ["A feed store receipt to Penelope Porcino for 40 straw bales and twine, $412 in all.", "Proves what the straw house cost to build: the amount claimed in Count 1."],
+    "straw-house-after.svg": ["A picture of Lot 1 after the straw house came down: scattered straw, with the brick house on Lot 3 still standing.", "Shows the straw house was destroyed, and when. Defendant denies blowing it down."],
+    "chimney-invoice.txt": ["A mason's invoice for replacing the flue cap and resetting six bricks on the Lot 3 chimney: $640.", "Proves the cost of the chimney damage in Count 3."],
+    "demand-letter.txt": ["A letter from the Porcinos' lawyer asking Defendant to pay $2,232 within ten days, itemized by house.", "Shows Defendant was asked to pay before suit and adds up the three losses."],
+    "statement-of-claim.txt": ["The Bruins' statement of claim: entry without permission, porridge eaten ($4), a small chair broken ($135).", "Says what they must prove and caps what they ask for at $139 and costs."],
+    "front-door-and-chair.svg": ["A drawing of the front door standing open and the small chair with a crack in its seat.", "Supports two defenses: the door was open, and the chair was already cracked."],
+    "chair-repair.txt": ["A furniture repair invoice to B. Bruin for a new chair seat and re-glued legs: $135.", "The only proof of the chair's repair cost. It doesn't say what the chair was like before."],
+    "offer-letter.txt": ["My letter to Mr. Bruin apologizing and offering $139 for the porridge and the chair.", "Shows I tried to settle for the full amount claimed before the hearing."],
+    "bill-of-sale.txt": ["A bill of sale: one milk cow traded to Mortimer Beane for five beans, with no warranty as to growth.", "Shows how Jack came by the beans, and that the trade was open and in writing."],
+    "site-sketch.svg": ["A sketch map: the Hill cottage, the beanstalk beside it, and the Overhill castle at the top.", "Shows where the beanstalk stands and where it leads, for the trespass claim."],
+    "hill-inventory-1998.txt": ["A 1998 inventory of the Hill household listing a hen that lays golden eggs, a small harp and two bags of coins.", "Supports the defense that the goose and the harp were the Hill family's to begin with."],
+    "trail-map.svg": ["A map of the crumb trail from the Holzer home through Candlewick Woods to the candy cottage.", "Shows how the children reached the cottage and how far from home it is."],
+    "cottage-flyer.txt": ["Defendant's flyer: come in and taste for free, all weary travelers welcome.", "Shows the children were invited in, and that the cottage was offered to eat: it answers the counterclaim for damage."],
+    "clinic-note.txt": ["An urgent care note for Hansel and Gretel Holzer: mild dehydration and fatigue after days without enough food or water. Charge $240.", "Proves the injury and the medical cost."],
+    "axeman-statement.txt": ["A signed statement from a woodcutter who saw the shed door fastened from the outside and heard children calling from inside.", "A witness with no stake in the case who supports the false imprisonment claim."]
+  };
+  // The same file name in two cases: the giant's lawyer's letter, not the Porcinos'
+  const READ_BY_DESCRIPTION = {
+    "Plaintiff's demand letter.": ["A letter from Overhill Estates' lawyer demanding the return of a golden goose and a harp taken from the castle.", "States what Plaintiff says was taken and when. It names no value for either item."]
+  };
+
   /** Exhibit with its pages; id and page labels follow its position, as they do after an upload */
   function exhibit(no, userDescription, pages, metadata) {
     const first = pages[0].sourceFile;
+    const read = READ_BY_DESCRIPTION[userDescription] || READ[first];
     const out = {
       id: `Exhibit ${no}`,
       userDescription,
-      description: `Imported document: ${first}`,
-      relevance: "",
+      description: read ? read[0] : `Imported document: ${first}`,
+      relevance: read ? read[1] : "",
       pages
     };
     if (metadata) out.metadata = [metadata];
@@ -593,5 +617,72 @@
     }));
   }
 
-  return { DEMO_CASES, list };
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DAY = 86400000;
+  // The latest date in a fresh demo case falls this many days before today, so its deadlines are a few weeks ahead
+  const FRESH_DAYS_AGO = 9;
+  const LONG_DATE = new RegExp(`\\b(${MONTHS.map(m => `${m}|${m.slice(0, 3)}`).join("|")})(\\.?) (\\d{1,2}), (20\\d\\d)\\b`, "g");
+  const ISO_DATE = /(?<![\d-])(20\d\d)-(\d\d)-(\d\d)(?!\d)/g;
+  // "April 1" in "between April 1 and May 31, 2026": a month and day with no year of its own
+  const BARE_DATE = new RegExp(`\\b(${MONTHS.join("|")}) (\\d{1,2})(?!\\d|,? 20\\d\\d)\\b`, "g");
+
+  /**
+   * The demo case with every date moved forward by whole weeks (so weekdays hold), far enough that its latest date
+   * is about a week and a half before `now`. A demo written months ago otherwise opens on a screen of overdue
+   * deadlines. Dates in sentences, on the receipts and in the drawings move together. A case already that recent
+   * comes back unchanged. Returns a new object; the case in DEMO_CASES is never changed.
+   */
+  function fresh(data, now = Date.now()) {
+    const copy = JSON.parse(JSON.stringify(data));
+    // Every piece of text in the case, wherever it is
+    const strings = [];
+    const walk = (holder) => {
+      for (const key of Object.keys(holder)) {
+        const v = holder[key];
+        if (typeof v === "string") strings.push([holder, key]);
+        else if (v && typeof v === "object") walk(v);
+      }
+    };
+    walk(copy);
+    const stamps = [];
+    for (const [holder, key] of strings) {
+      for (const m of holder[key].matchAll(ISO_DATE)) stamps.push(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      for (const m of holder[key].matchAll(LONG_DATE)) stamps.push(Date.UTC(+m[4], MONTHS.findIndex(x => x.startsWith(m[1].slice(0, 3))), +m[3]));
+    }
+    const real = stamps.filter(t => Number.isFinite(t));
+    if (!real.length) return copy;
+    const latest = Math.max(...real);
+    const weeks = Math.floor((new Date(now).getTime() - FRESH_DAYS_AGO * DAY - latest) / (7 * DAY));
+    if (!(weeks > 0)) return copy;
+    const baseYear = new Date(latest).getUTCFullYear();
+    const moved = (y, m, d) => new Date(Date.UTC(y, m, d) + weeks * 7 * DAY);
+    const two = n => String(n).padStart(2, "0");
+    const SVG = "data:image/svg+xml;charset=utf-8,";
+    const move = (text) => text
+        .replace(ISO_DATE, (all, y, m, d) => {
+          const t = moved(+y, +m - 1, +d);
+          return Number.isFinite(t.getTime()) ? `${t.getUTCFullYear()}-${two(t.getUTCMonth() + 1)}-${two(t.getUTCDate())}` : all;
+        })
+        .replace(LONG_DATE, (all, month, dot, d, y) => {
+          const t = moved(+y, MONTHS.findIndex(x => x.startsWith(month.slice(0, 3))), +d);
+          const name = MONTHS[t.getUTCMonth()];
+          // Written short ("Apr 6, 2026") stays short. "May" reads either way: short when the date is a whole
+          // field of its own (the chronology's dates), long inside a sentence
+          const short = month !== "May" ? month.length === 3 : (!!dot || text === all);
+          return `${short ? name.slice(0, 3) : name}${short && name.length > 3 ? dot : ""} ${t.getUTCDate()}, ${t.getUTCFullYear()}`;
+        })
+        .replace(BARE_DATE, (all, month, d) => {
+          const t = moved(baseYear, MONTHS.indexOf(month), +d);
+          return `${MONTHS[t.getUTCMonth()]} ${t.getUTCDate()}`;
+        });
+    for (const [holder, key] of strings) {
+      const text = holder[key];
+      // A drawing carries its caption inside the picture
+      if (text.startsWith(SVG)) { try { holder[key] = SVG + encodeURIComponent(move(decodeURIComponent(text.slice(SVG.length)))); } catch { /* left as drawn */ } }
+      else holder[key] = move(text);
+    }
+    return copy;
+  }
+
+  return { DEMO_CASES, list, fresh, FRESH_DAYS_AGO };
 });

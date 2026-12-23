@@ -9,7 +9,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
   const requested = new URLSearchParams(window.location.search).get("case");
   const keys = Object.keys(DEMO_CASES);
   const key = Object.prototype.hasOwnProperty.call(DEMO_CASES, requested) ? requested : keys[0];
-  caseData = structuredClone(DEMO_CASES[key].data);
+  caseData = freshDemoCase(DEMO_CASES[key].data);
   editingState = null;
   normalizeCaseData();
   caseStateLoaded = true;

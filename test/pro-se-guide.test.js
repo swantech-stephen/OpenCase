@@ -92,3 +92,13 @@ test("a trial set for today still counts as soon on a US evening (the day is thi
   const out = execFileSync(process.execPath, ["-e", script], { cwd: require("node:path").join(__dirname, ".."), env: { ...process.env, TZ: "America/New_York" } }).toString();
   assert.equal(out, "trial");
 });
+
+test("the plaintiff's unanswered counts are the other side's counterclaim, not the complaint", () => {
+  const G = require("../modules/pro-se-guide");
+  const D = require("../modules/demo-cases");
+  const titles = role => { const c = JSON.parse(JSON.stringify(D.DEMO_CASES.pigs.data)); c.partyRole = role; return G.nextSteps(c, { now: new Date("2026-10-20T12:00:00Z") }).map(s => s.title); };
+  const asPlaintiff = titles("PLAINTIFF"), asDefendant = titles("DEFENDANT");
+  assert.ok(!asPlaintiff.includes("Answer the complaint"), asPlaintiff.join(" | "));
+  if (asPlaintiff.some(t => /^Answer the c/.test(t))) assert.ok(asPlaintiff.includes("Answer the counterclaim"));
+  assert.ok(!asDefendant.includes("Answer the counterclaim"), asDefendant.join(" | "));
+});

@@ -24,8 +24,8 @@ test("gaps: claims with no elements, exhibits with no one to authenticate them, 
   const before = T.gaps(c);
   assert.ok(before.some(g => g.section === "proof" && /no elements listed/.test(g.text)));
   assert.ok(before.some(g => g.section === "exhibits" && /authenticate/.test(g.text)));
-  People.add(c, { name: "Brick Mason", role: "Witness" });
-  assert.ok(T.gaps(c).some(g => g.section === "witnesses" && /Brick Mason: no outline/.test(g.text)));
+  People.add(c, { name: "Quentin Thatcher", role: "Witness" });   // a name nothing in the case mentions
+  assert.ok(T.gaps(c).some(g => g.section === "witnesses" && /Quentin Thatcher: no outline/.test(g.text)));
   const count = c.counts[0];
   CaseBoard.addElement(c, count.id, "The wolf entered the property");
   assert.ok(T.gaps(c).some(g => g.section === "proof" && /nothing proves "The wolf entered the property"/.test(g.text)));

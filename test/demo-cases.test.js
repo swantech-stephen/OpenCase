@@ -149,3 +149,57 @@ for (const [key, demo] of entries) {
     });
   });
 }
+
+// Keeping the demo current: a demo case's dates move up to today, so it never opens on overdue deadlines
+const DemoFresh = require("../modules/demo-cases");
+const DAY = 86400000;
+const datesIn = data => {
+  // Line breaks become spaces, so a date at the start of a line is seen
+  const text = JSON.stringify(data).replace(/\\n/g, " "), M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return [...[...text.matchAll(/\b(20\d\d)-(\d\d)-(\d\d)\b/g)].map(m => Date.UTC(+m[1], +m[2] - 1, +m[3])),
+    ...[...text.matchAll(/\b([A-Z][a-z]{2,8}) (\d{1,2}), (20\d\d)\b/g)].filter(m => M.includes(m[1].slice(0, 3))).map(m => Date.UTC(+m[3], M.indexOf(m[1].slice(0, 3)), +m[2]))];
+};
+
+test("a fresh demo case: its latest date is one to two weeks before today, whenever today is", () => {
+  for (const now of [Date.UTC(2026, 11, 23), Date.UTC(2027, 1, 28), Date.UTC(2028, 1, 29), Date.UTC(2031, 6, 4, 23, 59)]) {
+    for (const [key, demo] of Object.entries(DemoFresh.DEMO_CASES)) {
+      const latest = Math.max(...datesIn(DemoFresh.fresh(demo.data, now)));
+      const ago = (now - latest) / DAY;
+      assert.ok(ago >= DemoFresh.FRESH_DAYS_AGO && ago < DemoFresh.FRESH_DAYS_AGO + 8, `${key} at ${new Date(now).toISOString()}: latest date is ${ago} days ago`);
+    }
+  }
+});
+
+test("every date moves by the same whole number of weeks, so weekdays and the gaps between dates hold", () => {
+  const before = DemoFresh.DEMO_CASES.pigs.data, after = DemoFresh.fresh(before, Date.UTC(2027, 2, 10));
+  const a = datesIn(before), b = datesIn(after);
+  assert.equal(a.length, b.length);
+  const shift = b[0] - a[0];
+  assert.ok(shift > 0 && shift % (7 * DAY) === 0);
+  assert.ok(a.every((t, i) => b[i] - t === shift));
+  // The chronology keeps its short dates, sentences their long ones, and a date with no year of its own moves too
+  assert.ok(after.timeline.every(e => /^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/.test(e.date)), after.timeline.map(e => e.date).join(" | "));
+  assert.match(after.counts[0].description, /^On (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d, Defendant destroyed the straw house/);
+  assert.doesNotMatch(JSON.stringify(after), /April 1 and/);
+  // A date at the start of a line on a receipt moves too
+  assert.doesNotMatch(after.exhibits[0].pages[0].rawText, /March 28, 2026/);
+  assert.match(after.exhibits[3].pages[0].rawText, /^[A-Z][a-z]+ \d{1,2}, 20\d\d\n\nUlric Wolfe/);
+  // The caption drawn inside a picture, and the photo's own record, move with the rest
+  const drawn = d => decodeURIComponent(d.exhibits[1].pages[0].imageBase64).match(/Lot 1, Meadow Lane, ([A-Z][a-z]+ \d{1,2}, 20\d\d)/)[1];
+  assert.equal(drawn(before), "April 6, 2026");
+  assert.ok(after.exhibits[1].userDescription.includes(drawn(after)), drawn(after));
+  assert.equal(new Date(after.exhibits[1].metadata[0].file.lastModified) - new Date(before.exhibits[1].metadata[0].file.lastModified), shift);
+  // Nothing but dates changed
+  const strip = d => JSON.stringify(d).replace(/data:image\/svg[^"]*/g, "IMG").replace(/\\n/g, " ").replace(/20\d\d-\d\d-\d\d/g, "D").replace(/\b[A-Z][a-z]{2,8}\.? \d{1,2}(, 20\d\d)?/g, "D");
+  assert.equal(strip(after), strip(before));
+});
+
+test("a demo case that is already recent, or has no dates, comes back as a copy and the original is never changed", () => {
+  const data = DemoFresh.DEMO_CASES.pigs.data, was = JSON.stringify(data);
+  const same = DemoFresh.fresh(data, Date.UTC(2026, 9, 20));
+  assert.deepEqual(same, data);
+  assert.notEqual(same, data);
+  DemoFresh.fresh(data, Date.UTC(2029, 0, 1));
+  assert.equal(JSON.stringify(data), was);
+  assert.deepEqual(DemoFresh.fresh({ caseInfo: { plaintiff: "A" }, timeline: [] }), { caseInfo: { plaintiff: "A" }, timeline: [] });
+});

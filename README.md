@@ -1,16 +1,22 @@
 # SuperSuit
 
-*Formerly OpenCase. Everyone needs their supersuit: one place for your lawsuit, and for the records the rest of life runs on. Cases, backups and links made under the old name keep working.*
+[![Tests](https://github.com/swantech-stephen/SuperSuit/actions/workflows/test.yml/badge.svg)](https://github.com/swantech-stephen/SuperSuit/actions/workflows/test.yml)
+[![Live demo](https://img.shields.io/badge/demo-try%20it%20in%20your%20browser-1f3a5f)](https://swantech-stephen.github.io/SuperSuit/)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue)](LICENSE)
 
 **The litigation battlestation. Your whole lawsuit in one place, from the first exhibit to the jury's verdict, with an AI agent that does the grunt work.**
+
+*Everyone needs their supersuit: one place for your lawsuit, and for the records the rest of life runs on. Formerly OpenCase; cases, backups and links made under the old name keep working.*
 
 Evidence, chronology, discovery, deadlines, motions, investigation and trial prep, all wired together so every fact points to the page that proves it. Built for civil cases from magistrate court to superior and federal court, for lawyers and for people representing themselves. Open source, runs on your own computer, and the AI is optional: use a free local model or your own key.
 
 ![The SuperSuit workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
 
-**[Download the desktop app](https://github.com/swantech-stephen/SuperSuit/releases/latest)** for Windows, macOS or Linux: one install with a local AI model, and it updates itself.
+**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)**: a full fictional case in your browser, no account and no install.
 
-[Try the demo](#try-it) · [Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md)
+**[Run it on your own computer](#get-started)** with two commands, or as a [desktop app](docs/DESKTOP.md) for Windows, macOS or Linux that brings its own local AI model and updates itself.
+
+[Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md)
 
 | | Case management software | E-discovery platforms | AI legal research | **SuperSuit** |
 |---|:---:|:---:|:---:|:---:|
@@ -126,6 +132,25 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 <img src="docs/screenshots/damages.png" alt="The damages table with totals" width="49%">
 </p>
 
+## Your phone is part of the case
+
+SuperSuit hands out its own small phone apps from a QR code: no app store and no extra account. They keep working without a signal and send what you captured when you're back in range, and nothing goes into the case until you accept it.
+
+- **Scanner** finds the paper in the camera view and snaps each page: receipts, mail, a stack of discovery
+- **Testify** for jotting down what happened while you remember it, and **Recorder** for saying it out loud
+- **Quick log**, **Mileage**, **Receipts**, **Work hours**, **Care visits**, **Exchange log** and more for the records a dispute turns on
+- **Court day** puts your exhibits, outline and the day's checklist in your pocket, and **Phone sweep** sends photos and texts from the case's dates to be sifted for what matters
+- One link opens them all, with reminders for the dates coming up
+
+## The records the rest of life runs on
+
+Most cases are won on records kept before anyone thought of a lawsuit. SuperSuit keeps them for a home, a farm or a small business, and any of them can become evidence when you need it.
+
+- **Home**: an inventory, important papers, insurance policies, loans, renewals, and a packet for tax time
+- **Farm and business**: sales, expenses, equipment, payroll, contracts and farm logs
+- **Situations**: step-by-step help for everyday disputes, from a security deposit or a debt collector to an insurance claim or a small claims case
+- **A channel for your screen**: prices, hours and news from your own records on a TV at the farm stand or in a waiting room, opened from a link
+
 ## And more
 
 - **Ctrl+K**, or the search box on the toolbar, to find any tool by what it does or search the whole case
@@ -138,14 +163,23 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 - **Share links**, calendar export, the chronology as a story on a globe
 - **Phone upload**: scan a QR code and photos from your phone become evidence
 - **Work together** with co-counsel or a helper, with comments and a record of who changed what
-- **Light and dark** themes, works on a phone
+- **Light and dark** themes, works on a phone, in **English and Spanish**
 - **Privacy & network**: see every outside host SuperSuit talked to and why, and an **offline** switch that keeps everything on your computer and your network (a local AI model keeps working)
 
 ![The workspace in the dark theme](docs/screenshots/workspace-dark.png)
 
 ## Try it
 
-**[Open the live demo](https://swantech-stephen.github.io/SuperSuit/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer. In the app, **Demos → Demo cases** loads four fairy-tale lawsuits covering both sides, with and without a lawyer, across all three court types.
+**[Open the live demo](https://swantech-stephen.github.io/SuperSuit/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer.
+
+Four fairy-tale lawsuits cover both sides, with and without a lawyer, across all three court types. Their dates follow today's, so each opens mid-discovery with deadlines a couple of weeks out:
+
+| Case | You are | Court |
+|---|---|---|
+| [Three Little Pigs v. Wolfe](https://swantech-stephen.github.io/SuperSuit/demo/?case=pigs) | Plaintiffs, with a lawyer | Superior court |
+| [Bruin v. Locke (Goldilocks)](https://swantech-stephen.github.io/SuperSuit/demo/?case=goldilocks) | Defendant, on your own | Magistrate court |
+| [Overhill Estates v. Hill (Jack and the Beanstalk)](https://swantech-stephen.github.io/SuperSuit/demo/?case=jack) | Defendant, with a lawyer | Superior court |
+| [Holzer v. Sweetmeats Cottage (Hansel and Gretel)](https://swantech-stephen.github.io/SuperSuit/demo/?case=hansel) | Plaintiffs, on your own | State court |
 
 ## Get started
 
@@ -156,9 +190,13 @@ npm run start
 
 Open http://localhost:13641. The first account you register becomes the admin.
 
-Prefer a single install? The [desktop app](docs/DESKTOP.md) bundles the server and a local AI model for Windows, macOS and Linux.
+Prefer a single install? The [desktop app](docs/DESKTOP.md) bundles the server and a local AI model for Windows, macOS and Linux. Installers are posted on the [releases page](https://github.com/swantech-stephen/SuperSuit/releases); if none is listed yet, the two commands above get you the same app.
 
 With Docker, put `JWT_SECRET=<long random value>` in a `.env` file and run `docker compose up -d --build`. Configuration, the MCP server and tests are in [DEVELOPMENT.md](docs/DEVELOPMENT.md); every feature is explained in the [guide](docs/GUIDE.md).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

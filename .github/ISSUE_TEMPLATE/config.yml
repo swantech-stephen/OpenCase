@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/swantech-stephen/SuperSuit/security/advisories/new
+    about: Please don't open a public issue for a security problem.
+  - name: Try the live demo
+    url: https://swantech-stephen.github.io/SuperSuit/
+    about: A full fictional case in your browser, handy for reproducing a bug.
+  - name: The guide
+    url: https://github.com/swantech-stephen/SuperSuit/blob/main/docs/GUIDE.md
+    about: Every feature, explained.

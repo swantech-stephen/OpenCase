@@ -1,4 +1,13 @@
-// Function Module: loadSampleMatter
+// Function Module: loadSampleMatter, freshDemoCase
+
+/**
+ * A copy of a sample case with its dates moved up to now (DemoCases.fresh), so it doesn't open on a screen of
+ * overdue deadlines. window.DEMO_FIXED_DATES keeps the dates as written, for tests that check them.
+ */
+window.freshDemoCase = function freshDemoCase(data) {
+  return window.DEMO_FIXED_DATES ? structuredClone(data) : DemoCases.fresh(data);
+};
+
 window.loadSampleMatter = async function loadSampleMatter(key) {
   const sample = SAMPLE_MATTERS[key] || DEMO_CASES[key];
   if (!sample) return;
@@ -16,7 +25,7 @@ window.loadSampleMatter = async function loadSampleMatter(key) {
 
   closeDraftEditor();
   checkpointCase(`loading the sample "${sample.label}"`);
-  caseData = structuredClone(sample.data);
+  caseData = freshDemoCase(sample.data);
   editingState = null;
   normalizeCaseData();
   renderAll();
