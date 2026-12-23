@@ -89,6 +89,7 @@
       description: "Gathers the year's records for a preparer, lists the papers that look missing and the readings to check, and shows what is kept and for how long. It gathers records; it gives no tax advice. Changes nothing and needs no AI.",
       steps: [
         { id: "packet", label: "The year's records, gathered", tool: "tax_packet", args: {}, review: { label: "Tax-time packet", fn: "openTaxPacket" } },
+        { id: "year", label: "The year, month by month", tool: "year_review", args: {}, argsFor: "taxYear", review: { label: "This year", fn: "openYearReview" } },
         { id: "missing", label: "Papers that look missing", tool: "missing_papers", args: {}, review: { label: "Missing papers", fn: "openMissingPapers" } },
         { id: "to-check", label: "Readings nobody has checked", tool: "to_check", args: {}, review: { label: "To check", fn: "openToCheck" } },
         { id: "keep", label: "What is kept, and for how long", tool: "keep_or_shred", args: {}, review: { label: "Keep or shred", fn: "openKeepOrShred" } }
@@ -158,6 +159,8 @@
         if (filled.error) skip = filled.error; else args = filled.args;
       }
       if (s.argsFor === "closingMonth" && closingMonth(today)) args = { ...args, month: closingMonth(today) };
+      // Tax time from January to April is about last year
+      if (s.argsFor === "taxYear" && /^\d{4}-\d{2}/.test(str(today))) args = { ...args, year: String(Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) <= 4 ? 1 : 0)) };
       return { ...s, args, skip };
     });
   }
@@ -184,6 +187,10 @@
     renewals: r => {
       const open = arr(r && r.items).filter(i => i && !i.done && i.due).sort((a, b) => str(a.due).localeCompare(str(b.due)));
       return open.length ? `${plural(open.length, "date")} kept. Next: ${open.slice(0, 2).map(i => `${str(i.title)} (${i.due})`).join("; ")}.` : "No dates or renewals are kept yet.";
+    },
+    year_review: r => {
+      const lines = str(r && r.text).split("\n");
+      return r && r.empty ? `Nothing was kept for ${lines[0] || "the year"}.` : `${lines[0]}: ${lines.slice(1).filter(l => l && !/^\s/.test(l) && !/:$/.test(l)).slice(0, 2).join(" ").slice(0, 240)}`;
     },
     month_review: r => {
       const lines = str(r && r.text).split("\n");
