@@ -908,10 +908,7 @@
           { date: "2026-03-01", description: "Pasture rent to Francis Brown, check 1101", amount: 90000, kind: "payment", cite: "Exhibit 3, Pg 1" },
           { date: "2026-05-12", description: "Valley Tractor, 250-hour service, invoice 2291", amount: 41275, kind: "receipt", cite: "Exhibit 2, Pg 1" },
           { date: "2026-09-21", description: "Brown's Feed & Seed, fall feed order", amount: 18640, kind: "receipt", cite: "Exhibit 1, Pg 1" },
-          { date: "2026-04-06", description: "County farmers market stall permit", amount: 7500, kind: "receipt", cite: "Exhibit 5, Pg 1" },
-          // Two typed in with no document linked (#1405): the policy's page prints the premium, the hay was cash
-          { date: "2026-02-10", description: "Example Mutual, farm policy premium for the year", amount: 146000, kind: "payment" },
-          { date: "2026-08-08", description: "Cash to a neighbor for 40 bales of hay", amount: 30000, kind: "payment" }
+          { date: "2026-04-06", description: "County farmers market stall permit", amount: 7500, kind: "receipt", cite: "Exhibit 5, Pg 1" }
         ],
         renewals: [
           { title: "Farmers market stall permit", kind: "permit", inDays: 24, who: "Weserbrook County", number: "FM-2026-0417", notes: "Renew at the county office or by mail." },

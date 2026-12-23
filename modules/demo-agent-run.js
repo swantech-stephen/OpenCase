@@ -63,7 +63,7 @@ window.DEMO_AGENT_RUNS = {
     prompt: "What is coming due, and are my records in order for the year? Fix what you can and tell me what is left for me.",
     turns: [
       { tools: [["records_overview", {}], ["list_deadlines", {}]] },
-      // Five of the six money lines sort themselves by what they say
+      // Three of the four money lines sort themselves by what they say
       { tools: [["expenses", { action: "guess" }]] },
       // The pinned note says to ask about crop insurance before spring; nothing on the calendar said so
       { tools: [["renewals", () => ({ add: { title: "Ask the insurance agent about crop insurance for next season", kind: "other", due: demoDayAhead(75), every: 0, who: "Clara Hen, Example Mutual Insurance", notes: "From the note pinned after the hail: the farm policy does not cover the corn." } })]] },

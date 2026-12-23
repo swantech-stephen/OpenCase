@@ -163,10 +163,3 @@ test("searchMany looks through several matters and says which has it (#1371)", (
   assert.deepEqual(S.searchMany(null, "tractor"), { query: "tractor", total: 0, matters: [] });
   assert.equal(S.searchMany([{ id: 1, name: " ", data: suit }], "invoice").matters[0].name, "Untitled");
 });
-
-test("searchMany carries who shared a matter", () => {
-  const data = { timeline: [{ date: "2026-01-02", event: "The well pump was replaced" }] };
-  const out = S.searchMany([{ id: 1, name: "Mine", data }, { id: 2, name: "Theirs", data, sharedBy: "a@example.test" }], "well pump");
-  assert.deepStrictEqual(out.matters.map(m => [m.name, m.sharedBy]), [["Mine", undefined], ["Theirs", "a@example.test"]]);
-  assert.ok(!("sharedBy" in out.matters[0]));
-});

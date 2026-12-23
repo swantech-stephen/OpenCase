@@ -74,22 +74,6 @@
     let docs = arr(c.exhibits).length;
     try { if (CD) docs = CD.exhibits(c).length; } catch {}
     if (!docs) steps.push({ id: "papers", title: "Add the papers you already have", detail: "Receipts, contracts, policies, letters and photos. They are read and sorted by kind, with the dates found on them.", action: { fn: "startWithPapers", label: "Start with your papers" } });
-    // A playbook offered when its time comes (#1398): last month's close in a month's first week, tax time from
-    // January to April. Each can be put off, and stays off for that month or year.
-    const MR = mod("month-review", "MonthReview"), off = new Set(arr(c.recordsOffersOff));
-    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
-    if (MR && dm) {
-      const y = Number(dm[1]), mo = Number(dm[2]), day = Number(dm[3]);
-      const last = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
-      let kept = false;
-      try { kept = day <= 7 && !MR.build(c, { month: last, today, farm }).empty; } catch {}
-      if (kept && !off.has(`month-${last}`)) steps.push({ id: `offer-month-${last}`, offer: `month-${last}`, title: `Close out ${MR.label(last)}`,
-        detail: "The month added up, the papers that look missing, the readings to check and what is due next, in one brief. It changes nothing.", action: { fn: "openPlaybooks", arg: "month-end", label: "Close out the month" } });
-      let lastYear = false;
-      try { lastYear = mo <= 4 && MR.months(c).some(m => m.startsWith(`${y - 1}-`)); } catch {}
-      if (lastYear && !off.has(`tax-${y - 1}`)) steps.push({ id: `offer-tax-${y - 1}`, offer: `tax-${y - 1}`, title: `Get ${y - 1}'s records ready for tax time`,
-        detail: "Gathers the year's records for a preparer and lists what looks missing. It gathers records; it gives no tax advice.", action: { fn: "openPlaybooks", arg: "tax-time", label: "Get ready for tax time" } });
-    }
     const R = mod("renewals", "Renewals");
     const due = R ? R.list(c).filter(r => !r.done && r.due && r.due <= addDays(today, 60)).sort((x, y) => x.due.localeCompare(y.due)) : [];
     for (const r of due.slice(0, 3)) {
@@ -105,15 +89,5 @@
     return steps;
   }
 
-  /** Puts an offer off for its month or year; returns true when that changed the matter */
-  function putOff(caseData, offer) {
-    const key = String(offer || "");
-    if (!/^(month-\d{4}-\d{2}|tax-\d{4})$/.test(key)) return false;
-    const list = arr(caseData.recordsOffersOff);
-    if (list.includes(key)) return false;
-    caseData.recordsOffersOff = [...list, key].slice(-24);
-    return true;
-  }
-
-  return { putOff, GROUPS, AREAS: AREAS.map(a => ({ id: a.id, label: a.label, group: a.group, open: a.open, farm: !!a.farm })), overview, summaryText, nextSteps, DISCLAIMER };
+  return { GROUPS, AREAS: AREAS.map(a => ({ id: a.id, label: a.label, group: a.group, open: a.open, farm: !!a.farm })), overview, summaryText, nextSteps, DISCLAIMER };
 });

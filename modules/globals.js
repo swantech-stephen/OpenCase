@@ -266,4 +266,3 @@ window.networkState = { offline: false, log: null };
 
 // Start with your papers (#1370): the next batch of uploads is shown sorted when it has been read
 window.paperSortAfterUpload = false;
-window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit: its windows say document, not exhibit (#1380)

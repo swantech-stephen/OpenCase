@@ -26,4 +26,3 @@ abbr.legal-term { text-decoration: underline dotted; text-underline-offset: 2px;
 
 /* Long situation titles wrap instead of pushing the page sideways on a phone */
 .next-steps-more .btn { white-space: normal; text-align: left; max-width: 100%; }
-#nextStepsSection .next-step-buttons { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

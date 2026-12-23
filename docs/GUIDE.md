@@ -461,29 +461,6 @@ A note can be sent on as a chronology fact, one of your statements or an inciden
 
 They are ordinary records until you need them. Any of them can be used as evidence in a case, with the page that proves it.
 
-### A records matter
-
-A matter does not have to be a lawsuit. Set its type to **Personal**, **Business** or **Farm** and the screen speaks in those words: documents are "Document 3", not "Exhibit 3", the court tools step out of the way (**Show the court tools anyway** brings them back), and what you export says Document too. Nothing stored changes, so the same matter can become a case later.
-
-### Start with your papers
-
-Drop in a pile of papers, or scan them from your phone. On a records matter SuperSuit sorts the pile: what a reader can fill in (a pay stub, a bill, a lease), what looks like a court paper, photos, and the rest. With a model connected, **Name and read these with AI** gives each paper a short title and, for a receipt or a bill, who was paid and the total. An amount or a name that is not printed on the page is dropped. You tick what to keep.
-
-### The month and the year
-
-- **Records → This month** is one page for a month: money paid out and in with the largest payments, sales, notes, what happened, service and repairs, the dates that fell in the month, and what is due next month. Step back and forward, copy it, or print it.
-- **Records → This year** is the same for a year, month by month with a bar for each, the largest payments, service and the dates that came around. When the year before has records it sets the two side by side; a year still running is set against the same months of the year before.
-
-Both add up what is kept. They give numbers, not advice.
-
-### Paper behind the money
-
-From **This year**, **See them** opens a list of the money lines that have no document behind them. For each one SuperSuit looks through the pages you already keep for one that prints the same amount and a nearby date or a word from the line, and offers it; **Link it** ties the page to the line. Look at the page first: the match is by what is printed, nothing more. A second list shows costs on the equipment log that never made it into Money, with **Add to Money**.
-
-### Work your records
-
-**Work your records** runs a set of checks in one go and writes a short brief, changing nothing: **Where my records stand**, **Close out the month**, **Get ready for tax time** and **Before I share my records**. In a month's first week the main screen offers to close out the month before; from January to April it offers last year's tax-time run. **Not now** puts an offer away.
-
 ## Channels
 
 A channel plays your own records on a spare monitor or a TV, one card after another. Nothing on it is made up; every card comes from a record.

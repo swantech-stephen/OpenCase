@@ -43,23 +43,6 @@ test("an invited contributor works in the owner's case, can't delete, and a view
   await expect(member.locator("#caseAccessBanner")).toContainText(`Also here now: ${ownerEmail}`);
   expect(await member.evaluate(() => caseData.timeline.map(t => t.event))).toEqual(["Owner's fact"]);
 
-  // Search all my matters reaches matters shared with the member too (#1381), marked with whose they are
-  await member.evaluate(() => openCaseFor(0));
-  await member.waitForFunction(mine => window.caseStateLoaded === true && window.caseAccess && caseAccess.ownerEmail === mine, memberEmail, { timeout: 15_000 });
-  const found = await member.evaluate(async () => {
-    const f = await searchOtherMatters("owner's fact");
-    return { searched: f.searched, matters: f.matters.map(m => [m.sharedBy, m.total, m.id]) };
-  });
-  expect(found.searched).toBe(1);
-  expect(found.matters).toEqual([[ownerEmail, 1, expect.any(Number)]]);
-  await member.evaluate(() => openSearchAllMatters("owner's fact"));
-  const hits = member.locator("dialog[open] .search-all-matters");
-  await expect(hits.locator(".search-all-shared")).toHaveText(`Shared by ${ownerEmail}`);
-  // Picking the result opens the shared matter, with the banner that says whose it is
-  await hits.locator(".search-all-hit").first().click();
-  await member.waitForFunction(theirs => window.caseStateLoaded === true && window.caseAccess && caseAccess.ownerEmail === theirs, ownerEmail, { timeout: 15_000 });
-  await expect(member.locator("#caseAccessBanner")).toContainText(`${ownerEmail}'s case as Contributor`);
-
   // Adding and saving works; deleting is refused
   await addFact(member, "Member's added fact");
   await save(member);

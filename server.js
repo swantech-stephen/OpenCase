@@ -860,18 +860,7 @@ app.get('/api/cases/search', requireAuth, async (req, res) => {
       const data = await loadCaseFor(c.id).catch(() => null);
       if (data) cases.push({ id: c.id, name: c.name, data });
     }
-    // Matters other people shared with this account (#1381), marked with whose they are
-    const shared = await dbAllP(`SELECT m.owner_id AS id, k.name, u.email FROM case_members m LEFT JOIN case_keys k ON k.id = m.owner_id
-      JOIN users u ON u.id = COALESCE(k.owner_id, m.owner_id) WHERE m.member_id = ? AND COALESCE(k.archived, 0) = 0 ORDER BY m.owner_id`, [req.user.id]);
-    let sharedSearched = 0;
-    for (const c of shared) {
-      if (skip.has(c.id) || cases.some(x => x.id === c.id)) continue;
-      const data = await loadCaseFor(c.id).catch(() => null);
-      if (!data) continue;
-      sharedSearched++;
-      cases.push({ id: c.id, name: c.name || caseTitleOf(data), data, sharedBy: c.email });
-    }
-    res.json({ ...require('./modules/case-search').searchMany(cases, q), sharedSearched });
+    res.json(require('./modules/case-search').searchMany(cases, q));
   } catch {
     res.status(500).json({ error: 'Failed to search your matters' });
   }
