@@ -24,12 +24,15 @@ jobs:
           node-version: 22
       # The build bundles the modules with acorn; no install scripts are needed for that (sqlite3's native build is skipped)
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/configure-pages@v5
+        id: pages
       # One script and one stylesheet instead of about 2,400 files, so the demo opens quickly for a first-time
       # visitor. Only this published copy is joined; the app itself still loads each module as its own file.
       - run: node "dev tools/build-pages.js" _site
         env:
           OPENCASE_BUNDLE: "1"
-      - uses: actions/configure-pages@v5
+          # Where the site will live, for the picture a shared link shows (a custom domain is followed)
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

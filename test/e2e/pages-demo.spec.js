@@ -44,6 +44,15 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   await expect(page.locator(".demo-case")).toHaveCount(await page.evaluate(() => DEMO_CASE_LIST.length));
   await expect(page.locator(".demo-case").first()).toHaveAttribute("href", /^demo\/\?case=\w+/);
   expect(await page.evaluate(async () => { for (const i of document.images) { i.loading = "eager"; await i.decode().catch(() => {}); } return [...document.images].filter(i => !i.naturalWidth).length; })).toBe(0);
+  // A shared link shows a picture and a title: the picture's address is complete and the file is there
+  const preview = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"], link[rel="icon"], link[rel="canonical"]')]
+    .map(m => [m.getAttribute("property") || m.getAttribute("name") || m.rel, m.content || m.getAttribute("href")])));
+  expect(preview["og:image"]).toBe("https://swantech-stephen.github.io/SuperSuit/docs/screenshots/social-card.png");
+  expect(preview["og:url"]).toBe("https://swantech-stephen.github.io/SuperSuit/");
+  expect(preview.canonical).toBe("https://swantech-stephen.github.io/SuperSuit/");
+  expect(preview["twitter:card"]).toBe("summary_large_image");
+  expect(preview["og:title"]).toMatch(/SuperSuit/);
+  for (const file of ["docs/screenshots/social-card.png", preview.icon]) expect((await page.request.get(`${base}/SuperSuit/${file}`)).status(), file).toBe(200);
   await page.getByRole("link", { name: "Try the demo, no account needed" }).click();
   await expect(page).toHaveURL(/\/SuperSuit\/demo\/$/);
   await expect(page.locator("#demoBanner")).toBeVisible();
