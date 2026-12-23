@@ -137,3 +137,34 @@ test("a records matter's menus, search box, filters and chat chips use records w
   expect(await chips()).toContain("Match evidence to their RFPs");
   expect(await chips()).not.toContain("Records overview");
 });
+
+test("a records matter shows documents and its own next steps; switching to a lawsuit brings the exhibit labels back", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); });
+  await page.setInputFiles("#fileInput", { name: "feed-receipt.txt", mimeType: "text/plain", buffer: Buffer.from("Feed & Seed Co. Receipt. Total $58.20. Paid by card.") });
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 1);
+  const badge = page.locator("#documentList .exhibit-badge").first();
+  await expect(badge).toHaveText("Exhibit 1");
+
+  await page.evaluate(() => { setMatterType("farm"); });
+  await expect(badge).toHaveText("Document 1");
+  await expect(page.locator("#documentList .doc-tag-standard").first()).toContainText("Paper");
+  await expect(page.locator("#documentList .page-card-head strong").first()).toContainText("Document 1, Pg 1");
+  const steps = page.locator("#nextStepsList");
+  await expect(steps).toContainText("Keeping your records.");
+  await expect(steps).toContainText("Add the dates that come around");
+  await expect(steps).not.toContainText("case details");
+  await expect(steps).not.toContainText("served with a lawsuit");
+  await expect(steps).toContainText("not legal, tax or financial advice");
+  // Nothing stored changed
+  expect(await page.evaluate(() => CaseDocs.exhibits(caseData)[0].id)).toBe("Exhibit 1");
+  // A step's button opens its window
+  await steps.getByRole("button", { name: "Dates and renewals" }).first().click();
+  await expect(page.locator("dialog[open]")).toContainText("renewals");
+  await page.locator("dialog[open]").getByRole("button", { name: /Close|Done/ }).first().click();
+
+  await page.evaluate(() => { setMatterType("lawsuit"); });
+  await expect(badge).toHaveText("Exhibit 1");
+  await expect(page.locator("#documentList .doc-tag-standard").first()).toContainText("Evidence");
+  await expect(steps).toContainText("Fill in the case details");
+});
