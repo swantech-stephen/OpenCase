@@ -39,6 +39,11 @@
     // "Give the payment date as YYYY-MM-DD."
     m = /^(?:Enter|Give) (.+?) as YYYY-MM(?:-DD)?\.$/.exec(message);
     if (m) return `Enter ${m[1]}.`;
+    // A field named as the code names it: "termDays is the number of days…" → "Term days: the number of days…"
+    m = /^([a-z]+(?:[A-Z][a-z0-9]*)+) is (?:an? |the )?(.+)$/.exec(message);
+    if (m) { const w = words(m[1]); return `${w[0].toUpperCase()}${w.slice(1)}: ${m[2].replace(/,? MM-DD\b/, "")}`; }
+    if (message === "state is a two-letter code, like GA.") return "Enter the state as two letters, like GA.";
+    if (/^from and to are two different people\b/.test(message)) return "Pick two different people.";
     // A question or label that ends by naming the format: the date pickers don't need it
     return message.replace(/\s*\(YYYY-MM(-DD)?\)/g, "").replace(/\s*Use YYYY-MM(-DD)?\.?$/, "");
   }
