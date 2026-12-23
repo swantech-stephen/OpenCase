@@ -11,6 +11,7 @@ window.renderMatterHeader = function renderMatterHeader() {
   }
 
   document.getElementById("gettingStarted")?.classList.toggle("hidden", caseHasContent());
+  renderGettingStartedKinds();
 
   const pleadingItem = document.getElementById("newPleadingMenuItem");
   if (pleadingItem) {

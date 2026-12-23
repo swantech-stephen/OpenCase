@@ -23,3 +23,7 @@ body:not([data-matter]) [data-records-only] { display: none !important; }
 .matter-type-option input, .matter-type-court input { margin-top: 3px; }
 /* Farm-only tools (fields and animals) */
 body:not([data-matter="farm"]) [data-farm-only] { display: none !important; }
+
+/* Words that name the matter ("Case workspace" / "Records workspace"): one or the other, also when a records
+   matter shows the court tools */
+body:not([data-matter="lawsuit"]) .court-wording { display: none !important; }
