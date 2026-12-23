@@ -4,10 +4,15 @@ Thanks for helping. SuperSuit is for people keeping the records their lives run 
 
 ## What we are building toward
 
-- **Less work between a question and what the record shows.** Whatever SuperSuit says (a total, a date, a fact, a line in a draft) links to the page it came from. A feature that states something without its source is not finished.
-- **Source documents first.** Things enter as documents and are read, dated and cross-referenced on the way in. Prefer wiring a feature to the records already kept over asking the person to type them again.
-- **Usable with no AI and no internet.** Every feature is a button a person can press; the agent gets it by calling the same function (see `AGENTS.md`, "Agent tools"). Nothing may depend on a model or on an outside host to work at all.
-- **The agent is part of the foundation.** Tools are written so a small model running on the person's own computer can use them: plain names, short descriptions, forgiving arguments, and a suggestion a person accepts in preference to a silent change.
+SuperSuit has five core parts. A change should make one of them better and none of them worse.
+
+1. **One place to put everything.** Drop a file in, from anywhere, and it is taken in: read, dated, named, sorted and fitted in with what is already kept. Taking a document in is the front door, so it has to be the easiest thing in the app.
+2. **The phone is the quickest way in.** The small phone apps (Testify, Scanner, Receipts and the rest) exist so a record is made the moment it happens. Each does one thing, works with no signal and sends later.
+3. **It works with no network.** Everything that can run on the person's own computer does. Nothing may need an outside host to work at all, and offline mode has to stay a real promise.
+4. **People first, AI second.** Every feature is a button, a form or a list a person can use by hand. The agent gets it by calling the same function (see `AGENTS.md`, "Agent tools"), so anything an agent can do, a person can do without one. Build the by-hand way first. Agent tools are then written so a small model on the person's own computer can use them: plain names, short descriptions, forgiving arguments, and a suggestion a person accepts in preference to a silent change.
+5. **The source document, ready when it counts.** Whatever SuperSuit says (a total, a date, a fact, a line in a draft) links to the page it came from, and records are cross-referenced as they come in. The payoff is being able to put the right page in front of the right person at the right moment: a letter about a wrong bill, a packet for the bank, an exhibit at trial. A feature that states something without its source is not finished.
+
+The law is the hardest place these are tested, which is why so much of SuperSuit is built for it, but it is not the only one. The same connections help someone find a paper, study their own records or produce a new one for a business, a farm or a household. The measure is the same everywhere: less work between a question and what the record shows.
 
 ## Ways to help
 

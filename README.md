@@ -12,6 +12,12 @@ SuperSuit keeps the papers and records a life runs on: receipts, contracts, poli
 
 Then it uses them. The same records add up the month, fill a packet for tax time, warn you before a permit lapses, back up a letter about a wrong bill, and, when it comes to that, carry a lawsuit from the first demand to the verdict with every fact pointing to the page that proves it. Open source and self-hosted. The AI is optional: use a free local model or your own key.
 
+- **One place for everything.** Drop a file in and it is read, dated, sorted and fitted in with the rest.
+- **Your phone is the quickest way in.** Small apps from a QR code for notes, scans, receipts and logs, with or without a signal.
+- **No network needed.** It runs on your own computer, and offline mode means offline.
+- **People first, AI second.** Everything the agent can do has its own button.
+- **The right page when it counts.** Every total, date and fact links to its source, ready for a letter, a packet or a courtroom.
+
 ![A farm's records in SuperSuit: every area on one screen, the month added up on one page, the dates coming due, and every payment with the page it's on](docs/screenshots/clip-records.gif)
 
 **[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)**: a farm's year of records and five fictional cases in your browser, no account and no install. Press **Watch the agent work** there to see a recorded agent run use the real tools on the case.
