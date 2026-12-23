@@ -36,6 +36,9 @@
     if (m) return ask("month", m[1], m[2]);
     m = /^([a-z][A-Za-z0-9.]*) is required\.$/.exec(message);
     if (m) return `Fill in: ${words(m[1])}.`;
+    // "Give the payment date as YYYY-MM-DD."
+    m = /^(?:Enter|Give) (.+?) as YYYY-MM(?:-DD)?\.$/.exec(message);
+    if (m) return `Enter ${m[1]}.`;
     // A question or label that ends by naming the format: the date pickers don't need it
     return message.replace(/\s*\(YYYY-MM(-DD)?\)/g, "").replace(/\s*Use YYYY-MM(-DD)?\.?$/, "");
   }

@@ -21,6 +21,9 @@ test("a missing date, month or field is asked for in plain words", () => {
     "month should be YYYY-MM.": "Enter the month.",
     "period should be YYYY-MM (the month of the paycheck).": "Enter the month (the month of the paycheck).",
     "noticeAt should be YYYY-MM-DDTHH:MM.": "Enter the date and time of the notice.",
+    "Give the date as YYYY-MM-DD.": "Enter the date.",
+    "Give the first and last day off as YYYY-MM-DD.": "Enter the first and last day off.",
+    "Enter the bill date as YYYY-MM-DD.": "Enter the bill date.",
     "note is required.": "Fill in: note.",
     "returnedOn is required.": "Fill in: returned on.",
     "When was it paid? (YYYY-MM-DD)": "When was it paid?",
@@ -42,7 +45,7 @@ test("every date message the modules write for the agent comes out without the f
   const dir = path.join(__dirname, "..", "modules");
   const seen = new Set();
   for (const file of fs.readdirSync(dir).filter(f => f.endsWith(".js"))) {
-    for (const m of fs.readFileSync(path.join(dir, file), "utf8").matchAll(/"([^"\n]*should be YYYY-MM[^"\n]*)"/g)) seen.add(m[1]);
+    for (const m of fs.readFileSync(path.join(dir, file), "utf8").matchAll(/"((?:[^"\n]*should be|(?:Enter|Give) [^"\n]* as) YYYY-MM[^"\n]*\.)"/g)) seen.add(m[1]);
   }
   assert.ok(seen.size > 30, `found ${seen.size}`);
   for (const message of seen) {
