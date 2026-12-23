@@ -198,6 +198,8 @@
   {"text": "what discovery should I send to prove the elements nothing proves yet?", "tools": ["suggest_discovery_for_gaps"]},
   {"text": "can I countersue the plaintiff? what counterclaims do my facts support?", "tools": ["suggest_counterclaims"]},
   {"text": "run my new evidence routine on Exhibit 14", "tools": ["run_playbook"]},
+  {"text": "close out last month for the farm", "tools": ["run_playbook"]},
+  {"text": "run the get ready for tax time playbook on my records", "tools": ["run_playbook"]},
   {"text": "run one step of my saved plan with only its tools", "tools": ["run_plan_step"]},
   {"text": "go through the whole 400 page production and find every mention of the roof inspection", "tools": ["sweep_document"]},
   {"text": "which of my documents is defendant's Exhibit B in their motion?", "tools": ["exhibit_lookup"]},

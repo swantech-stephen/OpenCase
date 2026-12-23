@@ -78,7 +78,7 @@
       id: "month-end", label: "Close out the month", ai: false, matter: "records",
       description: "Adds up the month just kept (money, sales, notes, service), then lists the papers that look missing, the readings to check and what is due next. Changes nothing and needs no AI.",
       steps: [
-        { id: "month", label: "This month, added up", tool: "month_review", args: {}, review: { label: "This month", fn: "openMonthReview" } },
+        { id: "month", label: "The month, added up", tool: "month_review", args: {}, argsFor: "closingMonth", review: { label: "This month", fn: "openMonthReview" } },
         { id: "missing", label: "Papers that look missing", tool: "missing_papers", args: {}, review: { label: "Missing papers", fn: "openMissingPapers" } },
         { id: "to-check", label: "Readings nobody has checked", tool: "to_check", args: {}, review: { label: "To check", fn: "openToCheck" } },
         { id: "renewals", label: "Dates and renewals", tool: "renewals", args: {}, review: { label: "Dates and renewals", fn: "openRenewals" } }
@@ -136,6 +136,15 @@
     };
   }
 
+  /** The month a month-end run is about: last month during a month's first week, this month after that */
+  function closingMonth(today) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(today));
+    if (!m) return "";
+    if (Number(m[3]) > 7) return `${m[1]}-${m[2]}`;
+    const y = Number(m[1]), mo = Number(m[2]);
+    return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
+  }
+
   /** The steps of a playbook for this case, each with skip: "" or why it won't run */
   function plan(id, caseData, { ai = true, today = "", values = null } = {}) {
     const pb = byId(id);
@@ -148,6 +157,7 @@
         const filled = R.fill(s.args, values || {});
         if (filled.error) skip = filled.error; else args = filled.args;
       }
+      if (s.argsFor === "closingMonth" && closingMonth(today)) args = { ...args, month: closingMonth(today) };
       return { ...s, args, skip };
     });
   }
@@ -225,5 +235,5 @@
     return [`${head}:`, ...arr(rows).map(r => `- ${r.label}: ${r.text}`)].join("\n");
   }
 
-  return { PLAYBOOKS, setCustom, list, listFor, byId, find, facts, plan, line, brief };
+  return { PLAYBOOKS, setCustom, list, listFor, byId, find, facts, plan, closingMonth, line, brief };
 });

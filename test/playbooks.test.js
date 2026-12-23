@@ -126,3 +126,14 @@ test("the records steps say what was found in a line", () => {
   assert.strictEqual(line("month_review", { empty: true, text: "December 2026\nNothing was kept for this month.\nComing in January 2027:\n  - Jan 16: Permit" }).text, "Nothing was kept for December 2026. 1 line about what is coming or needs a look.");
   assert.strictEqual(line("month_review", { empty: false, text: "May 2026\nMoney: $412.75 paid out, $0.00 deposited (1 line).\nWhat happened:\n  - May 12: Service." }).text, "May 2026: Money: $412.75 paid out, $0.00 deposited (1 line); What happened.");
 });
+
+test("a month-end run is about last month during a month's first week, this month after that", () => {
+  assert.strictEqual(P.closingMonth("2026-08-03"), "2026-07");
+  assert.strictEqual(P.closingMonth("2026-08-07"), "2026-07");
+  assert.strictEqual(P.closingMonth("2026-08-08"), "2026-08");
+  assert.strictEqual(P.closingMonth("2027-01-02"), "2026-12");
+  assert.strictEqual(P.closingMonth(""), "");
+  assert.deepStrictEqual(P.plan("month-end", {}, { today: "2026-08-03" })[0].args, { month: "2026-07" });
+  assert.deepStrictEqual(P.plan("month-end", {}, { today: "2026-08-20" })[0].args, { month: "2026-08" });
+  assert.deepStrictEqual(P.plan("month-end", {})[0].args, {});
+});

@@ -134,7 +134,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
         const docs = docOptions();
         const slotsHtml = pb.routine && (pb.slots || []).length ? `<div class="pb-slots">${pb.slots.map(sl => `<label>Run on the ${esc(sl.name)}
             <select class="field-input" data-slot="${esc(sl.name)}"><option value="">Choose…</option>${docs.map(d => `<option${vals[sl.name] === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`).join("")}</div>` : "";
-        return `<section class="pb-card${isRunning ? " is-running" : ""}" data-pb="${esc(pb.id)}">
+        return `<section class="pb-card${isRunning ? " is-running" : ""}${state.open === pb.id ? " is-asked" : ""}" data-pb="${esc(pb.id)}">
           <div class="pb-head">
             <div><h3>${esc(pb.label)}${pb.ai ? ` <span class="badge">uses AI</span>` : ""}${pb.routine ? ` <span class="badge">yours</span>` : ""}</h3><p class="muted">${esc(pb.description)}</p>${slotsHtml}</div>
             ${isRunning ? `<button type="button" class="btn" data-stop>Stop</button>` : `<button type="button" class="btn btn-primary" data-run="${esc(pb.id)}" ${running || blocked ? "disabled" : ""} ${blocked ? `title="${esc(plan[0].skip)}"` : ""}>Run</button>`}
@@ -179,5 +179,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
     render();
   });
   render();
+  // Opened for one playbook (a suggestion on the main screen): bring its card into view
+  if (state.open) setTimeout(() => { const card = [...box.querySelectorAll("[data-pb]")].find(el => el.dataset.pb === state.open); if (card) { card.classList.add("is-asked"); card.scrollIntoView({ block: "start" }); } }, 0);
   await openDialog({ title: "Work the case", content: box, actions: [{ label: "Close", value: "close" }] });
 };
