@@ -1,6 +1,6 @@
 # Contributing to SuperSuit
 
-Thanks for helping. SuperSuit is for people in the middle of a lawsuit, many of them without a lawyer, so the bar is: it must be easy to use, it must not lose their work, and it must never say more than it knows.
+Thanks for helping. SuperSuit is for people keeping the records their lives run on, many of them in the middle of a dispute without a lawyer, so the bar is: it must be easy to use, it must not lose their work, and it must never say more than it knows.
 
 ## Ways to help
 

@@ -39,7 +39,7 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   collectErrors(page, errors);
   // The landing page first: no sign-in or hosted plans (there is no server), its pictures and demo cases load
   await page.goto(`${base}/SuperSuit/`);
-  await expect(page.locator("h1")).toHaveText("Your whole lawsuit in one place.");
+  await expect(page.locator("h1")).toHaveText("Your documents, records and cases in one private place.");
   await expect(page.locator('a[href*="login"], #plans')).toHaveCount(0);
   await expect(page.locator(".demo-case")).toHaveCount(await page.evaluate(() => DEMO_CASE_LIST.length));
   await expect(page.locator(".demo-case").first()).toHaveAttribute("href", /^demo\/\?case=\w+/);

@@ -6,7 +6,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ## 1.0.0
 
-The first release, and the first under the name SuperSuit (formerly OpenCase). Cases, backups and links made under the old name keep working.
+The first release, and the first under the name SuperSuit (formerly OpenCase): a private place for your documents, records and cases. Cases, backups and links made under the old name keep working.
 
 ### New
 

@@ -1,7 +1,7 @@
 {
   "name": "SuperSuit",
   "short_name": "SuperSuit",
-  "description": "Build, organize and prepare your case.",
+  "description": "Your documents, records and cases in one private place.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
