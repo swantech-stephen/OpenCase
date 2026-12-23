@@ -81,7 +81,16 @@ window.openCaseMap = async function openCaseMap() {
   if (caseMapState.map) { caseMapState.map.remove(); caseMapState.map = null; }
   const map = L.map(canvas, { zoomControl: true });
   caseMapState.map = map;
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  // The street map behind the pins comes from OpenStreetMap, picture by picture as the map moves, which tells it
+  // where the case's places are. Offline mode leaves it out: the pins keep their places on a plain background.
+  if (window.networkState?.offline) {
+    const note = document.createElement("p");
+    note.className = "muted map-offline-note";
+    note.textContent = "Offline mode is on, so the street map behind the pins isn't loaded. The pins are where they belong.";
+    canvas.before(note);
+  } else {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  }
 
   const markers = new Map();
   points.forEach((p, n) => {
