@@ -63,7 +63,7 @@
   }));
 
   async function post(note) {
-    const res = await fetch(`/api/t/${token}/note`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: note.text, files: note.files, at: note.at, cid: note.cid }) });
+    const res = await fetch(`/api/t/${token}/note`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: note.text, files: note.files, at: note.at, where: note.where || "", who: note.who || "", cid: note.cid }) });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) { const e = new Error(out.error || `Error ${res.status}`); e.final = res.status !== 413 && res.status < 500; throw e; }
     return out;
@@ -89,13 +89,27 @@
     if (sent && !store.get().waiting.length) status("Notes that were waiting have been sent ✓");
   }
 
+  // Where the phone is, as Quick log writes it; asked for only when the button is pressed
+  $("tfHere").onclick = () => {
+    if (!navigator.geolocation) { status("This phone's browser can't give its location."); return; }
+    status("Finding where you are…");
+    navigator.geolocation.getCurrentPosition(
+      p => { $("tfWhere").value = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}${p.coords.accuracy != null ? ` (within ${Math.round(p.coords.accuracy)} m)` : ""}`; status(""); },
+      () => status("The location wasn't allowed or couldn't be found. Type the place instead."),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  };
+
   $("tfForm").addEventListener("submit", async ev => {
     ev.preventDefault();
     const text = $("tfText").value.trim();
     if (!text && !attached.length) { status("Write something first."); return; }
     const local = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    const note = { text, files: attached, at: local, cid: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
+    // When it happened (the time of writing unless another is given), where and who was there: kept with the note
+    // while it waits for a signal, like its words
+    const where = $("tfWhere").value.trim().slice(0, 300), who = $("tfWho").value.trim().slice(0, 600);
+    const note = { text, files: attached, at: $("tfAt").value || local, ...(where ? { where } : {}), ...(who ? { who } : {}), cid: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
     $("tfText").value = ""; attached = []; $("tfAttached").innerHTML = "";
+    $("tfAt").value = ""; $("tfWhere").value = ""; $("tfWho").value = ""; $("tfMore").open = false;
     update(s => {
       const counts = new Map(s.tags.map((t, i) => [t, s.tags.length - i]));
       tagsOf(text).forEach(t => counts.set(t, (counts.get(t) || 0) + 100));

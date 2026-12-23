@@ -1960,7 +1960,9 @@ const TESTIFY_MAX_FILE = 25 * 1024 * 1024;
 const TESTIFY_MAX_INBOX = 300 * 1024 * 1024;
 const TESTIFY_MAX_NOTES = 1000;
 db.run(`CREATE TABLE IF NOT EXISTS testify_links (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_used TEXT)`);
-db.run(`CREATE TABLE IF NOT EXISTS testify_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, text TEXT, at TEXT, files TEXT, received_at TEXT)`);
+db.run(`CREATE TABLE IF NOT EXISTS testify_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, text TEXT, at TEXT, files TEXT, received_at TEXT)`,
+  // where it happened and who was there (#1419), on a table made before notes could say
+  () => db.run(`ALTER TABLE testify_inbox ADD COLUMN extra TEXT`, () => {}));
 // The phone's own id for each note, so a note it sends twice (a retry after a dropped answer) is kept once
 const testifySeen = new Map(); // `${token}:${cid}` -> the time it was received
 db.run(`CREATE TABLE IF NOT EXISTS testify_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, name TEXT, type TEXT, bytes BLOB, received_at TEXT)`);
@@ -2010,9 +2012,10 @@ app.delete('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
 // The workspace collects what the phone sent: notes (with the ids of their files), then each file, then clears them
 app.get('/api/testify/inbox', requireAuth, caseTarget, async (req, res) => {
   try {
-    const notes = await dbAllP(`SELECT id, text, at, files, received_at FROM testify_inbox WHERE user_id = ? AND case_key = ? ORDER BY id LIMIT 200`, [req.user.id, req.caseOwnerId]);
+    const notes = await dbAllP(`SELECT id, text, at, files, extra, received_at FROM testify_inbox WHERE user_id = ? AND case_key = ? ORDER BY id LIMIT 200`, [req.user.id, req.caseOwnerId]);
     const all = await dbAllP(`SELECT id, name, type, length(bytes) AS size, received_at FROM testify_files WHERE user_id = ? AND case_key = ? ORDER BY id`, [req.user.id, req.caseOwnerId]);
-    const out = notes.map(n => ({ id: n.id, text: n.text || '', at: n.at || '', files: JSON.parse(n.files || '[]'), receivedAt: n.received_at }));
+    const extraOf = n => { try { const e = JSON.parse(n.extra || '{}'); return { ...(e.where ? { where: String(e.where) } : {}), ...(e.who ? { who: String(e.who) } : {}) }; } catch { return {}; } };
+    const out = notes.map(n => ({ id: n.id, text: n.text || '', at: n.at || '', ...extraOf(n), files: JSON.parse(n.files || '[]'), receivedAt: n.received_at }));
     // A file the phone sent for a note it's still writing waits for that note; one sent on its own comes after 15 minutes
     const named = new Set(out.flatMap(n => n.files));
     const files = all.filter(f => named.has(f.id) || Date.now() - Date.parse(f.received_at) > 15 * 60 * 1000).map(({ received_at, ...f }) => f);
@@ -2081,7 +2084,8 @@ app.post('/api/t/:token/note', express.json({ limit: '100kb' }), async (req, res
   const now = new Date().toISOString();
   if (cid) { testifySeen.set(cid, now); if (testifySeen.size > 5000) testifySeen.delete(testifySeen.keys().next().value); }
   try {
-    await dbRun(`INSERT INTO testify_inbox (user_id, case_key, text, at, files, received_at) VALUES (?, ?, ?, ?, ?, ?)`, [l.user_id, l.case_key, text, String(b.at || '').slice(0, 16), JSON.stringify(files), now]);
+    const where = String(b.where || '').trim().slice(0, 300), who = String(b.who || '').trim().slice(0, 600);
+    await dbRun(`INSERT INTO testify_inbox (user_id, case_key, text, at, files, extra, received_at) VALUES (?, ?, ?, ?, ?, ?, ?)`, [l.user_id, l.case_key, text, String(b.at || '').slice(0, 16), JSON.stringify(files), where || who ? JSON.stringify({ where, who }) : '', now]);
     await dbRun(`UPDATE testify_links SET last_used = ? WHERE token = ?`, [now, l.token]);
   } catch { return res.status(500).json({ error: 'Could not keep the note.' }); }
   res.json({ received: true, at: now });
