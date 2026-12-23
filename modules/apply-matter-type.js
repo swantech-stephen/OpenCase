@@ -17,12 +17,24 @@ window.applyMatterType = function applyMatterType() {
     el.dataset.wording = wording;
     el.textContent = wording === "court" ? el.dataset.courtText : el.dataset.recordsText;
   });
+  // The same for the windows (#1380): with the court tools showing, a lawsuit's words stay
+  setScreenDialect(wording === "records" && !show ? "records" : "court");
   const label = document.getElementById("matterTypeLabel");
   if (label) {
     const t = MatterType.find(type);
     label.textContent = t.court ? "" : tr(t.short);
     label.hidden = t.court;
   }
+};
+
+/**
+ * Text that leaves the app (a CSV, a copied page, a draft for someone else), in this matter's words (#1395): on a
+ * records matter "Exhibit 3, Pg 1" reads "Document 3, Pg 1", as it does on the screen. Only a document's label
+ * changes, never other words. A lawsuit, or a records matter with the court tools showing, keeps Exhibit.
+ */
+window.exportDocText = function exportDocText(text) {
+  const t = text == null ? "" : String(text);
+  return window.screenDialect === "records" ? t.replace(/\bExhibit(?= (?:\d+|[A-Z]{1,2})\b)/g, "Document") : t;
 };
 
 window.setShowCourtTools = function setShowCourtTools(on) {

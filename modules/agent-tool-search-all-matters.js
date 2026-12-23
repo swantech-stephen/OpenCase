@@ -17,7 +17,7 @@
       return {
         result: {
           mattersSearched: found.searched, serverReached: !found.unreached,
-          matters: found.matters.map(m => ({ matter: m.name, places: m.total, exactPhrase: !m.loose, matches: m.results.map(r => ({ where: `${r.group}: ${r.label}`, text: text(r.snippet) })) }))
+          matters: found.matters.map(m => ({ matter: m.name, ...(m.sharedBy ? { sharedBy: m.sharedBy } : {}), places: m.total, exactPhrase: !m.loose, matches: m.results.map(r => ({ where: `${r.group}: ${r.label}`, text: text(r.snippet) })) }))
         },
         step: `Searched ${found.searched} other matter${found.searched === 1 ? "" : "s"} for "${q}": ${found.matters.length ? `found in ${found.matters.length}` : "nothing"}`
       };

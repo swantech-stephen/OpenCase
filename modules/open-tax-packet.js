@@ -7,7 +7,7 @@ window.draftTaxPacket = function draftTaxPacket(year, owner = "") {
   const p = TaxPacket.build(caseData, year, { farm: taxPacketFarm() });
   if (p.error) return p;
   const title = `Records for ${p.year}`;
-  createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.4; padding: 20px;">${TaxPacket.coverHtml(p, { owner })}</div>`);
+  createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.4; padding: 20px;">${exportDocText(TaxPacket.coverHtml(p, { owner }))}</div>`);
   saveCaseState();
   return { title };
 };
@@ -17,8 +17,8 @@ window.downloadTaxPacket = function downloadTaxPacket(year, owner = "") {
   const p = TaxPacket.build(caseData, year, { farm: taxPacketFarm() });
   if (p.error) { notify(p.error, "error"); return null; }
   if (typeof fflate === "undefined") { notify(tr("The zip library didn't load. Check your connection and reload the page."), "error"); return null; }
-  const enc = new TextEncoder(), files = { [`records-${p.year}.html`]: enc.encode(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Records for ${esc(p.year)}</title></head><body>${TaxPacket.coverHtml(p, { owner })}</body></html>`) };
-  p.files.forEach(f => { files[f.name] = enc.encode(f.text); });
+  const enc = new TextEncoder(), files = { [`records-${p.year}.html`]: enc.encode(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Records for ${esc(p.year)}</title></head><body>${exportDocText(TaxPacket.coverHtml(p, { owner }))}</body></html>`) };
+  p.files.forEach(f => { files[f.name] = enc.encode(exportDocText(f.text)); });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([fflate.zipSync(files, { level: 6 })], { type: "application/zip" }));
   a.download = `records-${p.year}.zip`;
