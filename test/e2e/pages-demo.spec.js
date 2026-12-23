@@ -93,6 +93,18 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   await expect(page.locator("dialog[open]")).toContainText("Make witness list");
   expect(await page.locator("dialog[open] input").evaluateAll(els => els.some(e => e.value === "Ines Kessler"))).toBe(true);
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+  // The case board is already built: claims, their elements, the proof, and one suggested link to accept
+  await page.evaluate(() => { openCaseBoard(); });
+  await expect(page.locator("#caseBoard .board-card")).toHaveCount(24);
+  await expect(page.locator("#caseBoard")).toContainText("No proof yet");
+  await expect(page.locator("#caseBoard")).toContainText("Disputed");
+  // It is arranged once on opening, with every card inside the window
+  await expect.poll(() => page.evaluate(() => caseData.board.arrangeOnOpen === undefined)).toBe(true);
+  await expect.poll(() => page.evaluate(() => {
+    const stage = document.querySelector("#caseBoard .board-viewport").getBoundingClientRect();
+    return [...document.querySelectorAll("#caseBoard .board-card")].every(el => { const r = el.getBoundingClientRect(); return r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1; });
+  })).toBe(true);
+  await page.evaluate(() => { closeCaseBoard(); });
   const keys = await page.evaluate(() => Object.keys(DEMO_CASES));
   expect(keys.length).toBeGreaterThanOrEqual(5);
   for (const key of keys) {
