@@ -4,14 +4,16 @@
 // Run: OPENCASE_BUNDLE=1 node "dev tools/build-pages.js" /tmp/site && node "dev tools/demo-sweep.js" /tmp/site /tmp/sweep.log
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
-const root = process.argv[2];
+// Set SWEEP_CASE to a demo case's key (farm, piper, ...) and give a port as the third argument to run several at once.
+// It exits 1 on a script error, a console error or a failed request, so the tests can run it (test/e2e/demo-sweep.spec.js).
+const root = process.argv[2], port = Number(process.argv[4] || 13970), demoCase = process.env.SWEEP_CASE || "";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/json" };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split("?")[0]).replace(/^\/SuperSuit/, "");
   let f = path.join(root, p); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
   if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end("no"); }
   res.writeHead(200, { "Content-Type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
-}).listen(13970, async () => {
+}).listen(port, async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
@@ -19,9 +21,9 @@ const srv = http.createServer((req, res) => {
   let cur = "start"; const log = [];
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) log.push(`${cur} | console | ${m.text().slice(0, 200)}`); });
   page.on("pageerror", e => log.push(`${cur} | PAGEERROR | ${e.message.slice(0, 200)}`));
-  page.on("response", r => { const u = r.url(); if (r.status() >= 400 && /127\.0\.0\.1/.test(u)) log.push(`${cur} | ${r.status()} | ${u.replace(/^.*13970/, "").slice(0, 90)}`); });
+  page.on("response", r => { const u = r.url(); if (r.status() >= 400 && /127\.0\.0\.1/.test(u)) log.push(`${cur} | ${r.status()} | ${u.replace(/^.*?:\d+/, "").slice(0, 90)}`); });
   page.on("dialog", d => d.dismiss().catch(() => {}));
-  await page.goto("http://127.0.0.1:13970/SuperSuit/demo/", { waitUntil: "load" });
+  await page.goto(`http://127.0.0.1:${port}/SuperSuit/demo/${demoCase ? `?case=${demoCase}` : ""}`, { waitUntil: "load" });
   await page.waitForFunction(() => window.caseStateLoaded === true, null, { timeout: 60000 });
   await page.waitForTimeout(1000);
   const items = await page.evaluate(() => [...document.querySelectorAll("button.menu-item")].map((el, i) => {
@@ -55,4 +57,6 @@ const srv = http.createServer((req, res) => {
   fs.writeFileSync(process.argv[3], log.join("\n") + "\n");
   console.log("lines", log.length);
   await b.close(); srv.close();
+  const bad = log.filter(l => / \| (PAGEERROR|console|sweep error|[45]\d\d) \| /.test(l));
+  if (bad.length) { console.log(bad.slice(0, 30).join("\n")); process.exitCode = 1; }
 });

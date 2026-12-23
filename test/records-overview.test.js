@@ -29,3 +29,34 @@ test("records overview: counts, flags first, farm filter, read-only", () => {
   assert.equal(R.summaryText({}), "No records kept yet.");
   assert.ok(R.AREAS.every(a => R.GROUPS.includes(a.group)));
 });
+
+test("a records matter's next steps: papers first, then what is due, what needs a look, and the gaps", () => {
+  const R = require("../modules/records-overview");
+  const Renewals = require("../modules/renewals");
+  assert.deepStrictEqual(R.nextSteps({}, { today: "2026-03-01" }).map(s => s.id), ["papers", "dates", "overview"]);
+  const c = { exhibits: [{ id: "Exhibit 1" }, { id: "Exhibit 2" }, { id: "Exhibit 3" }] };
+  Renewals.add(c, { title: "Stall permit", kind: "permit", due: "2026-03-10" });
+  Renewals.add(c, { title: "Truck registration", kind: "registration", due: "2026-04-20" });
+  Renewals.add(c, { title: "Far off", kind: "other", due: "2027-01-01" });
+  const steps = R.nextSteps(c, { today: "2026-03-01" });
+  assert.deepStrictEqual(steps.map(s => s.id.replace(/^due-.*/, "due")), ["due", "due", "money", "missing", "overview"]);
+  assert.strictEqual(steps[0].title, "Stall permit: due Mar 10, 2026");
+  assert.strictEqual(steps[0].urgent, true);
+  assert.strictEqual(steps[1].urgent, false);
+  assert.ok(steps.every(s => s.action && s.action.fn && s.action.label && s.detail));
+  // Reading the steps never changes the matter
+  const before = JSON.stringify(c); R.nextSteps(c, { today: "2026-03-01" }); assert.strictEqual(JSON.stringify(c), before);
+  assert.match(R.DISCLAIMER, /not legal, tax or financial advice/);
+});
+
+test("docLabel says Document on a records matter and leaves a lawsuit alone", () => {
+  const M = require("../modules/matter-type");
+  assert.strictEqual(M.docLabel({ matterType: "farm" }, "Exhibit 3, Pg 2"), "Document 3, Pg 2");
+  assert.strictEqual(M.docLabel({ matterType: "farm" }, "Exhibit A"), "Document A");
+  assert.strictEqual(M.docLabel({ matterType: "farm" }, "Exhibit list for trial"), "Exhibit list for trial");
+  assert.strictEqual(M.docLabel({}, "Exhibit 3, Pg 2"), "Exhibit 3, Pg 2");
+  assert.strictEqual(M.docLabel({ matterType: "personal" }, null), "");
+  assert.strictEqual(M.categoryWord({ matterType: "business" }, "Evidence"), "Paper");
+  assert.strictEqual(M.categoryWord({ matterType: "business" }, "Discovery"), "Discovery");
+  assert.strictEqual(M.categoryWord({}, "Evidence"), "Evidence");
+});

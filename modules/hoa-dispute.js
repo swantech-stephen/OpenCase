@@ -63,7 +63,7 @@
   }
 
   function addNotice(caseData, { on, kind = "violation", rule, amount, cureBy, hearingOffered = false, what } = {}) {
-    if (!isDate(on)) return { error: "The date on the letter (YYYY-MM-DD)." };
+    if (!isDate(on)) return { error: "Enter the date on the letter (YYYY-MM-DD)." };
     if (!NOTICE_KINDS[kind]) return { error: `Kind is one of: ${Object.keys(NOTICE_KINDS).join(", ")}.` };
     if (cureBy && !isDate(cureBy)) return { error: "The cure date should be YYYY-MM-DD." };
     return { notice: push(caseData, "notices", "N", { on, kind, rule: str(rule), what: str(what), amount: cents(amount), cureBy: cureBy || "", hearingOffered: Boolean(hearingOffered), respondedOn: "", response: "" }) };
@@ -77,7 +77,7 @@
     return { notice: n };
   }
   function addEntry(caseData, { on, kind = "assessment", amount, note } = {}) {
-    if (!isDate(on)) return { error: "The date (YYYY-MM-DD)." };
+    if (!isDate(on)) return { error: "Enter the date of the charge or payment (YYYY-MM-DD)." };
     if (!LEDGER_KINDS[kind]) return { error: `Kind is one of: ${Object.keys(LEDGER_KINDS).join(", ")}.` };
     const a = cents(amount);
     if (!a || a < 0) return { error: "Enter the amount." };

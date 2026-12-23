@@ -1,4 +1,6 @@
 [
+  {"text": "what happened this month on the farm, money in and out and what is due next month", "tools": ["month_review"]},
+  {"text": "give me a month-end look back for july", "tools": ["month_review"]},
   {"text": "i just added a pile of papers, what is in them and where do i start", "tools": ["sort_papers"]},
   {"text": "sort my papers by kind and tell me what dates are coming due on them", "tools": ["sort_papers"]},
   {"text": "which of my other matters has the tractor title in it", "tools": ["search_all_matters"]},
