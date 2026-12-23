@@ -52,7 +52,7 @@ window.renderDiscoverySanctions = function renderDiscoverySanctions() {
     <p class="ds-intro">After the court orders the other side to answer your discovery, record the order and the date they must comply. If they don't, you can ask the court for sanctions. You can also ask for the expenses of the motion to compel. Drafts only; nothing is filed.</p>
     <div class="ds-add" data-ds-add>
       <input class="field-input" name="title" placeholder="Order granting motion to compel" aria-label="Order title">
-      <label>Entered <input class="field-input" type="date" name="enteredOn" required aria-label="Date entered"></label>
+      <label>Entered <input class="field-input" type="date" name="enteredOn" aria-label="Date entered"></label>
       <label>Comply by <input class="field-input" type="date" name="complyBy" aria-label="Comply by"></label>
       <button type="button" class="btn btn-primary" data-ds-new>Add the order</button>
     </div>
