@@ -158,7 +158,7 @@ test("the Pages demo is quick to load and every demo case opens current, with no
       wanted: DEMO_AGENT_RUNS[document.getElementById("demoCasePick").value].turns.flatMap(t => t.tools || []).filter(([name, args]) => /^(link_|cite_|review_)/.test(name) || (name === "expenses" && args.action === "guess") || name === "renewals").length
     }));
     // Each change the recording asks for was made (a step is shown for it), and none was refused
-    expect(run.steps.filter(text => /^(Linked|Cited|Accepted|Guessed a category for 3|Added)/.test(text)).length, `${key}: ${run.steps.join(" | ")}`).toBe(run.wanted);
+    expect(run.steps.filter(text => /^(Linked|Cited|Accepted|Guessed a category for 5|Added)/.test(text)).length, `${key}: ${run.steps.join(" | ")}`).toBe(run.wanted);
     // The farm is a records matter: its run sorts the money and adds a date, and says what is coming due
     expect(run.reply, key).toContain(key === "farm" ? "Coming due:" : "Due next:");
     expect(run.reply, key).toContain("What I changed");

@@ -4,6 +4,27 @@ What changed in each release, in the words of someone using it. The newest relea
 
 A new entry starts from `npm run changelog`, which lists what was merged since the last release; rewrite that list by what a user would notice, under **New**, **Changed** and **Fixed**. When a `v*` tag is pushed, the entry for that version becomes the release's notes.
 
+## Unreleased
+
+### New
+
+- **Records matters speak in their own words.** A personal, business or farm matter says Document, not Exhibit, on the screen, in the agent's replies and in what you export.
+- **Start with your papers.** A pile of papers is sorted as it comes in, and a connected model can name each one and read a receipt's payee and total.
+- **This month and This year.** A month or a year of a matter on one page: money, sales, notes, service, dates. The year sets itself beside the year before.
+- **Paper behind the money.** Which payments have a document behind them, the kept page that looks like the paper for the ones that don't, and equipment costs that never made it into Money.
+- **Work your records.** Four playbooks for records (where things stand, close out the month, tax time, before sharing), offered on the main screen when their time comes.
+- **Search all matters** now includes matters shared with you.
+- **Reader bench** rates a model on naming papers.
+
+### Changed
+
+- The landing page shows both sides at the top: cases and records.
+- The farm sample has a payment to link and one with no paper.
+
+### Fixed
+
+- Tests that failed in the evening or on certain days now fix the clock.
+
 ## 1.0.0
 
 The first release, and the first under the name SuperSuit (formerly OpenCase): a private place for your documents, records and cases. Cases, backups and links made under the old name keep working.

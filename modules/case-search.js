@@ -300,6 +300,7 @@
       out.total += found.total;
       out.matters.push({
         id: c.id, name: str(c.name).trim() || "Untitled", total: found.total, loose: !!found.loose,
+        ...(c.sharedBy ? { sharedBy: str(c.sharedBy) } : {}),
         results: found.groups.flatMap(g => g.results.map(r => ({ group: g.label, label: r.label, snippet: r.snippet, result: r })))
       });
     }

@@ -146,7 +146,7 @@ test("a records matter is offered the records playbooks; Where my records stand 
   expect(await dlg.locator("[data-pb]").evaluateAll(els => els.map(el => el.dataset.pb))).toEqual(["records-brief", "month-end", "tax-time", "before-sharing"]);
   await expect(dlg).not.toContainText(/the case|exhibit/i);
 
-  for (const [id, steps] of [["records-brief", 5], ["month-end", 4], ["tax-time", 5], ["before-sharing", 2]]) {
+  for (const [id, steps] of [["records-brief", 5], ["month-end", 4], ["tax-time", 6], ["before-sharing", 2]]) {
     const card = dlg.locator(`[data-pb="${id}"]`);
     await card.getByRole("button", { name: "Run" }).click();
     await expect(card.locator(".pb-step.is-done")).toHaveCount(steps, { timeout: 20000 });
