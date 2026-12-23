@@ -24,7 +24,7 @@
         stopNightShift("Stopped by the agent.");
         return { result: { stopped: true, report: NightShift.reportText(caseData) }, step: "Stopped the night shift" };
       }
-      let jobs = Array.isArray(args.jobs) && args.jobs.length ? args.jobs : NightShift.ORDER.filter(id => id !== "meaning-index" || (typeof meaningAvailable === "function" && meaningAvailable()));
+      let jobs = Array.isArray(args.jobs) && args.jobs.length ? args.jobs : NightShift.orderFor(window.screenDialect !== "records").filter(id => id !== "meaning-index" || (typeof meaningAvailable === "function" && meaningAvailable()));
       const out = startNightShift(jobs, { stopAt: typeof args.stop_at === "string" ? args.stop_at : "" });
       if (out.error) return { result: { error: out.error }, step: "Couldn't start the night shift" };
       const s = NightShift.state(caseData);

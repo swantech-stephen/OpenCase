@@ -242,7 +242,7 @@ window.openCaseChannel = async function openCaseChannel() {
     <p class="cc-intro">A channel made from this case, for a spare monitor or a TV: what's coming up, the story in order, an exhibit in the spotlight, the numbers and what's still open. It keeps rolling with your notes, journal, farm log, payments and what the phone apps send as they come in, and a card from them can be added to the case from the channel. It only shows what's already in your records. The order changes each day.</p>
     <div class="cc-row"><button type="button" class="btn btn-primary" data-act="open">Open the channel window</button> <span class="cc-status" role="status">Window not open</span></div>
     <fieldset class="cc-segs"><legend>What to play</legend>
-      ${CaseChannel.SEGMENTS.map(s => `<label><input type="checkbox" data-seg="${s.id}"${p.include.includes(s.id) ? " checked" : ""}> ${esc(s.label)}</label>`).join("")}
+      ${CaseChannel.SEGMENTS.filter(s => window.screenDialect !== "records" || !["claims", "proof", "quiz"].includes(s.id)).map(s => `<label><input type="checkbox" data-seg="${s.id}"${p.include.includes(s.id) ? " checked" : ""}> ${esc(s.label)}</label>`).join("")}
     </fieldset>
     <label class="cc-opt"><input type="checkbox" data-opt="privacy"${p.privacy ? " checked" : ""}> Private room: show "Plaintiff" and "Defendant" instead of names, and no pictures or private exhibits (for a screen others can see)</label>
     <label class="cc-opt"><input type="checkbox" data-opt="leads"${p.leads ? " checked" : ""}> AI lead-ins: the AI model writes a sentence to open each segment, kept only if it uses the segment's own facts</label>

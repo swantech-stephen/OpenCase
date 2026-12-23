@@ -157,7 +157,7 @@ window.openCaseInterview = async function openCaseInterview() {
         <div class="ci-convo" aria-live="polite"></div>
         <p class="ci-finished" hidden>The interviewer has covered everything it knows to ask. Add more any time.</p>
         <div class="ci-options">
-          <label>Go over first <select class="field-input" data-focus>${CaseInterview.FOCUSES.map(f => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join("")}</select></label>
+          <label>Go over first <select class="field-input" data-focus>${CaseInterview.FOCUSES.filter(f => window.screenDialect !== "records" || !/^their-/.test(f.id)).map(f => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join("")}</select></label>
           <label class="ci-check"><input type="checkbox" data-lookup> Look things up in the case before each question</label>
           <button type="button" class="btn btn-sm" data-start-case hidden>Start from what's in the case</button>
         </div>

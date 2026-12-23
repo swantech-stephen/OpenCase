@@ -15,7 +15,7 @@ window.openDeadlines = async function openDeadlines() {
     const all = DeadlineRules.list(caseData);
     const J = Jurisdictions.forCase(caseData);
     wrap.innerHTML = `
-      <p class="muted">Counted under ${esc(Jurisdictions.isSet(caseData) ? J.rules.name || J.name : "general rules: set the court's state in the case details for its own rules")}. Weekends and court holidays move a due date to the next court day. Always check the count against your court's rules and any order in your case.</p>
+      <p class="muted"${window.screenDialect === "records" ? " hidden" : ""}>Counted under ${esc(Jurisdictions.isSet(caseData) ? J.rules.name || J.name : "general rules: set the court's state in the case details for its own rules")}. Weekends and court holidays move a due date to the next court day. Always check the count against your court's rules and any order in your case.</p>
       ${defendant ? `
       <fieldset class="deadlines-answer">
         <legend>Our answer to the complaint</legend>

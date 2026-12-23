@@ -13,16 +13,18 @@
 
   /** What can be queued: id → { label, detail } (the browser part supplies how each one runs) */
   const JOBS = {
-    "responses-admissions": { label: "Find response: requests for admission", detail: "Searches the documents for the response to each fact and request for admission still waiting for one." },
-    "responses-interrogatories": { label: "Find response: interrogatories", detail: "Searches the documents for the answer to each interrogatory still waiting for one." },
-    "responses-documentRequests": { label: "Find response: requests for production", detail: "Searches the documents for the response to each request for production still waiting for one." },
-    "check-filings": { label: "Check against filings", detail: "Compares every request, response and complaint fact with the filed documents, word for word." },
-    "contradictions": { label: "Find contradictions", detail: "Compares the other side's statements with each other and with the evidence." },
-    "board-connections": { label: "Suggest connections on the case board", detail: "Runs Suggest connections on every card on the case board." },
+    "responses-admissions": { court: true, label: "Find response: requests for admission", detail: "Searches the documents for the response to each fact and request for admission still waiting for one." },
+    "responses-interrogatories": { court: true, label: "Find response: interrogatories", detail: "Searches the documents for the answer to each interrogatory still waiting for one." },
+    "responses-documentRequests": { court: true, label: "Find response: requests for production", detail: "Searches the documents for the response to each request for production still waiting for one." },
+    "check-filings": { court: true, label: "Check against filings", detail: "Compares every request, response and complaint fact with the filed documents, word for word." },
+    "contradictions": { court: true, label: "Find contradictions", detail: "Compares the other side's statements with each other and with the evidence." },
+    "board-connections": { court: true, label: "Suggest connections on the case board", detail: "Runs Suggest connections on every card on the case board." },
     "page-digests": { label: "Page digests", detail: "Writes a short digest of every page, so agents find the right page in one step." },
     "meaning-index": { label: "Index for search by meaning", detail: "Prepares every page for search by meaning (needs an embedding model in AI settings)." }
   };
   const ORDER = Object.keys(JOBS);
+  /** The jobs a matter is offered: a records matter has no discovery, filings or case board to work (#1380) */
+  const orderFor = court => (court ? ORDER : ORDER.filter(id => !JOBS[id].court));
   const STATES = ["queued", "running", "done", "failed", "stopped", "skipped"];
 
   function state(caseData) {
@@ -143,5 +145,5 @@
     return out.join("\n");
   }
 
-  return { JOBS, ORDER, state, start, nextClock, next, begin, finish, stop, report, reportText };
+  return { JOBS, ORDER, orderFor, state, start, nextClock, next, begin, finish, stop, report, reportText };
 });

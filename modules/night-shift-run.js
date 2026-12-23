@@ -195,7 +195,7 @@ window.renderNightShift = function renderNightShift({ first = false } = {}) {
   wrap.innerHTML = `
     <p class="field-hint">Queue long AI jobs and leave them running, overnight for example. They run one after another through the subagent pool, at the "at the same time" limit in AI settings. Everything comes back as suggestions for you to accept or dismiss: nothing in the case changes on its own. Keep this page open; if it reloads, the shift picks up where it stopped.</p>
     ${busy ? "" : `<fieldset class="ns-pick"><legend>Jobs</legend>
-      ${NightShift.ORDER.map(id => `<label class="ns-job"><input type="checkbox" value="${id}" ${id === "meaning-index" && !(typeof meaningAvailable === "function" && meaningAvailable()) ? "disabled" : ""}>
+      ${NightShift.orderFor(window.screenDialect !== "records").map(id => `<label class="ns-job"><input type="checkbox" value="${id}" ${id === "meaning-index" && !(typeof meaningAvailable === "function" && meaningAvailable()) ? "disabled" : ""}>
         <span><strong>${nsEsc(NightShift.JOBS[id].label)}</strong>${nsEsc(hint(id))}<br><span class="ns-detail">${nsEsc(NightShift.JOBS[id].detail)}</span></span></label>`).join("")}
       </fieldset>
       <div class="ns-bar"><label>Stop at (optional) <input type="time" class="field-input ns-stop-at" value="${nsEsc(s.stopAt || "")}"></label>
