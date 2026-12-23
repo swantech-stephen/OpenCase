@@ -95,6 +95,22 @@ test("the Pages demo is quick to load and every demo case opens current, with no
     expect(seen.daysAgo, key).toBeGreaterThanOrEqual(8);
     expect(seen.daysAgo, key).toBeLessThanOrEqual(17);
   }
+  // The banner's list switches cases, keeps the address in step, and follows the Demos menu
+  const pick = page.locator("#demoCasePick");
+  await expect(pick).toHaveValue(keys[keys.length - 1]);
+  await pick.selectOption("jack");
+  await expect.poll(() => page.evaluate(() => caseData.caseInfo.defendant)).toBe("Jack Hill");
+  expect(new URL(page.url()).searchParams.get("case")).toBe("jack");
+  expect(await page.evaluate(() => /overdue/i.test(document.body.innerText))).toBe(false);
+  await page.evaluate(() => loadSampleMatter("pigs"));
+  await expect(pick).toHaveValue("pigs");
+  // On a phone the banner is short, and its list is big enough to tap
+  await page.setViewportSize({ width: 390, height: 800 });
+  const banner = await page.locator("#demoBanner").boundingBox();
+  expect(banner.height).toBeLessThan(110);
+  expect((await pick.boundingBox()).height).toBeGreaterThanOrEqual(32);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
   // Switching cases from the Demos menu gives current dates too
   await page.evaluate(() => loadSampleMatter("goldilocks"));
   expect(await page.evaluate(() => /overdue/i.test(document.body.innerText))).toBe(false);

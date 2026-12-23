@@ -29,5 +29,8 @@ window.loadSampleMatter = async function loadSampleMatter(key) {
   editingState = null;
   normalizeCaseData();
   renderAll();
+  // The demo's banner names the case that is open, however it was opened (its own list, or the Demos menu)
+  const pick = document.getElementById("demoCasePick");
+  if (pick && DEMO_CASES[key]) pick.value = key;
   notify(`Loaded the sample matter. Every name and detail in it is fictional.`, "success");
 }

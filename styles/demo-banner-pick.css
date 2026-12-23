@@ -1,0 +1,17 @@
+/* The demo banner's list of demo cases, and a shorter banner on a phone */
+.demo-banner-text { flex: 1 1 320px; }
+.demo-banner-pick { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
+.demo-banner-pick select {
+  min-height: 32px; max-width: min(100%, 340px);
+  padding: 4px 8px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  font: inherit; font-weight: 400;
+}
+@media (max-width: 640px) {
+  .demo-banner { padding: 6px 12px; gap: 6px 10px; }
+  .demo-banner-more { display: none; }
+  .demo-banner-text { flex-basis: 100%; }
+  .demo-banner-pick { flex: 1 1 0; }
+  .demo-banner-pick select { flex: 1 1 0; min-width: 0; }
+}
