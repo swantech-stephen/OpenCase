@@ -4,15 +4,17 @@
 [![Live demo](https://img.shields.io/badge/demo-try%20it%20in%20your%20browser-1f3a5f)](https://swantech-stephen.github.io/SuperSuit/)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue)](LICENSE)
 
-**Your documents, records and cases in one private place, kept so they hold up when it counts. With an AI agent that does the grunt work.**
+**Everyone's record keeper, and the tools to put those records to work.**
 
-*Everyone needs their supersuit. Formerly OpenCase; cases, backups and links made under the old name keep working.*
+*Everyone needs their supersuit.*
 
-SuperSuit is a private record-keeping system for a household, a farm, a small business or a law practice. It keeps the papers life runs on (receipts, contracts, policies, bills, photos, messages, logs and dates) on your own computer, each one searchable and tied to the page it came from. When something goes wrong, from a billing error or a kept deposit to a lawsuit in federal court, those records are already a case file: evidence, a chronology, deadlines, letters, discovery, motions and trial prep, wired together so every fact points to the page that proves it. Open source, self-hosted, and the AI is optional: use a free local model or your own key.
+SuperSuit keeps the papers and records a life runs on: receipts, contracts, policies, bills, photos, messages, logs and dates, for a household, a farm, a small business or a law practice. They stay on your own computer, each one searchable and tied to the page it came from.
 
-![The SuperSuit workspace: tagged documents on the left, actions required in the middle](docs/screenshots/workspace.png)
+Then it uses them. The same records add up the month, fill a packet for tax time, warn you before a permit lapses, back up a letter about a wrong bill, and, when it comes to that, carry a lawsuit from the first demand to the verdict with every fact pointing to the page that proves it. Open source and self-hosted. The AI is optional: use a free local model or your own key.
 
-**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)**: a full fictional case in your browser, no account and no install. Press **Watch the agent work** there to see a recorded agent run use the real tools on the case.
+![A farm's records in SuperSuit: every area on one screen, the month added up on one page, the dates coming due, and every payment with the page it's on](docs/screenshots/clip-records.gif)
+
+**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)**: a farm's year of records and five fictional cases in your browser, no account and no install. Press **Watch the agent work** there to see a recorded agent run use the real tools on the case.
 
 **[Run it on your own computer](#get-started)** with two commands, or as a [desktop app](docs/DESKTOP.md) for Windows, macOS or Linux that brings its own local AI model and updates itself.
 
@@ -20,11 +22,10 @@ SuperSuit is a private record-keeping system for a household, a farm, a small bu
 
 ## Keep the records life runs on
 
-Most disputes are settled by whoever kept the better records. SuperSuit keeps them for a home, a farm or a small business: scan or photograph a paper and it becomes a searchable page you can find again. Nothing leaves your computer unless you send it.
+Scan or photograph a paper and it becomes a searchable page you can find again. Type a note, log a sale, or let your phone send what it captured. Nothing leaves your computer unless you send it.
 
 - **Home**: an inventory, important papers, insurance policies, loans, renewals, and a packet for tax time
 - **Farm and business**: sales, expenses, equipment, payroll, contracts and farm logs
-- **When something goes wrong**: step-by-step help for everyday disputes, from a security deposit or a debt collector to an insurance claim or a small claims case
 - **A channel for your screen**: prices, hours and news from your own records on a TV at the farm stand or in a waiting room, opened from a link
 
 ![A farm's records in SuperSuit: the documents on the left, what needs a look and what is coming due in the middle](docs/screenshots/records-workspace.png)
@@ -42,11 +43,26 @@ That is the [farm demo](https://swantech-stephen.github.io/SuperSuit/demo/?case=
 
 ![Payments: invoices, receipts and payments in date order, each with the page it's on, and a flag on the invoice nobody paid](docs/screenshots/payments.png)
 
-Any of it can become evidence when you need it: a receipt becomes an exhibit, a note becomes a dated fact, a log becomes a chronology.
+## Put them to work
+
+Records are worth keeping because of what they can do. SuperSuit reads its own records and does the work with them:
+
+- **The month on one page**: money in and out, sales, what happened, service done and what is coming due, each line with the page behind it
+- **Packets**: for tax time, for an emergency, for proving a payment or a purchase, built from what is already kept
+- **Dates that can't slip**: renewals, permits, policies and leases, with reminders on your phone
+- **What needs a look**: a receipt with no matching payment, a policy about to lapse, a paper that is missing
+- **Situations**: step-by-step help for everyday trouble, from a kept security deposit or a debt collector to an insurance claim or small claims court, each with the letters it needs and the records that back them
+- **Find anything**: one search box for every tool and every page
+
+![The search box: typing a few letters finds a tool, here the deadlines counted from the court's rules](docs/screenshots/clip-search.gif)
+
+Most disputes are settled by whoever kept the better records. Any of it can become evidence when you need it: a receipt becomes an exhibit, a note becomes a dated fact, a log becomes a chronology.
 
 ## When it becomes a case
 
 The same records carry a dispute all the way through court, for lawyers and for people representing themselves, in civil cases from magistrate court to superior and federal court.
+
+![A case in SuperSuit: the chronology with each fact cited to its page, the case board connecting claims to proof, and the proof chart](docs/screenshots/clip-proof.gif)
 
 | | Case management software | E-discovery platforms | AI legal research | **SuperSuit** |
 |---|:---:|:---:|:---:|:---:|
@@ -142,9 +158,9 @@ On the day, **live trial** mode runs on a laptop or tablet in the courtroom: wit
 
 ![Live trial mode: witnesses, exhibits and the objections cheat sheet](docs/screenshots/live-trial.png)
 
-## An agent that works the case with you
+## An agent that does the grunt work
 
-Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events, finds missed discovery requests, matches evidence to their RFPs, drafts responses and builds the case board, showing each step, splitting big jobs across subagents, and undoable in one click. It suggests; you decide.
+Ask in plain words, or pick a skill. The agent reads your papers and sorts them, adds dated and cited events, checks a bill against the payments, finds missed discovery requests, matches evidence to their requests, drafts responses and builds the case board. It shows each step, splits big jobs across subagents, and everything it changes can be undone in one click. It suggests; you decide. It works with small models running on your own computer as well as the large ones.
 
 ![An agent run on the demo case: it lists the deadlines, accepts a suggested link on the case board, links an invoice to an element that had no proof, says what is left, and the proof chart shows the result](docs/screenshots/agent-run.gif)
 
@@ -155,7 +171,7 @@ Ask in plain words, or pick a skill. The agent reads exhibits, adds cited events
 <img src="docs/screenshots/agent-skills.png" alt="The list of agent skills" width="40%">
 </p>
 
-**Work the case from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/SuperSuit`, then `/plugin install opencase@opencase`), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
+**Work on it from Claude Code.** Install the SuperSuit plugin (`/plugin marketplace add swantech-stephen/SuperSuit`, then `/plugin install opencase@opencase`; the plugin keeps the project's earlier name), turn on **Settings → Claude Code** in SuperSuit, and Claude Code gets the same tools as SuperSuit's own agent on the case open in your browser. It reads only, unless you let it change the case; every change lands in History. See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
 ## Court-ready output
 
@@ -166,19 +182,19 @@ Draft pleadings and discovery from the case, total damages with each amount tied
 <img src="docs/screenshots/damages.png" alt="The damages table with totals" width="49%">
 </p>
 
-## Your phone is part of the case
+## Your phone is how records get in
 
-SuperSuit hands out its own small phone apps from a QR code: no app store and no extra account. They keep working without a signal and send what you captured when you're back in range, and nothing goes into the case until you accept it.
+SuperSuit hands out its own small phone apps from a QR code: no app store and no extra account. They keep working without a signal and send what you captured when you're back in range, and nothing goes into your records until you accept it.
 
 - **Scanner** finds the paper in the camera view and snaps each page: receipts, mail, a stack of discovery
-- **Testify** for jotting down what happened while you remember it, and **Recorder** for saying it out loud
-- **Quick log**, **Mileage**, **Receipts**, **Work hours**, **Care visits**, **Exchange log** and more for the records a dispute turns on
+- **Testify**, the everyday notebook, for jotting down what happened while you remember it, and **Recorder** for saying it out loud
+- **Quick log**, **Mileage**, **Receipts**, **Work hours**, **Care visits**, **Exchange log** and more for the records that are hard to rebuild later
 - **Court day** puts your exhibits, outline and the day's checklist in your pocket, and **Phone sweep** sends photos and texts from the case's dates to be sifted for what matters
 - One link opens them all, with reminders for the dates coming up
 
 ![Three phone screens: the Phone apps home with Scanner, Quick log, Recorder, Receipts, Mileage, Phone sweep and Court day; Quick log's one-tap button; and Receipts with an amount typed in](docs/screenshots/phone-apps.png)
 
-![Testify: quick notes with tags, each time-stamped, with buttons to make one a fact, a statement or a journal entry](docs/screenshots/testify.png)
+![Testify: quick notes with tags, each time-stamped, with buttons to make one a dated fact or a statement](docs/screenshots/testify.png)
 
 ## And more
 
@@ -190,8 +206,9 @@ SuperSuit hands out its own small phone apps from a QR code: no app store and no
 - **People** in the case, linked to every page that mentions them
 - **Undo and history**, plus cloud saves with version history
 - **Share links**, calendar export, the chronology as a story on a globe
-- **Phone upload**: scan a QR code and photos from your phone become evidence
+- **Phone upload**: scan a QR code and photos from your phone become documents
 - **Work together** with co-counsel or a helper, with comments and a record of who changed what
+- **Formerly OpenCase**: cases, backups and links made under the old name keep working
 - **Light and dark** themes, works on a phone, in **English and Spanish**
 - **Privacy & network**: see every outside host SuperSuit talked to and why, and an **offline** switch that keeps everything on your computer and your network (a local AI model keeps working)
 
@@ -199,7 +216,7 @@ SuperSuit hands out its own small phone apps from a QR code: no app store and no
 
 ## Try it
 
-**[Open the live demo](https://swantech-stephen.github.io/SuperSuit/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer.
+**[Open the live demo](https://swantech-stephen.github.io/SuperSuit/)** in your browser: no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer.
 
 Five fairy-tale lawsuits cover both sides, with and without a lawyer, across all three court types. Their dates follow today's, so each opens mid-discovery with deadlines a couple of weeks out:
 
@@ -234,4 +251,4 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 
 [GNU Affero General Public License v3.0](LICENSE).
 
-SuperSuit is not a law firm and does not give legal advice. Check every draft, deadline and AI answer yourself, or with a lawyer, before you rely on it or file it.
+SuperSuit is not a law firm, an accountant or an insurer, and does not give legal, tax or financial advice. Check every draft, total, deadline and AI answer yourself, or with a professional, before you rely on it or file it.
