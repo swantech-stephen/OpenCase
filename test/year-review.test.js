@@ -48,10 +48,31 @@ test("the default year is today's, an empty year says so, and the text reads as 
   assert.strictEqual(empty.empty, true);
   assert.strictEqual(Y.text(empty), "2024\nNothing was kept for this year.");
   const text = Y.text(Y.build(matter(), { year: "2026", today: "2026-12-23" }));
-  assert.match(text, /^2026\nMoney: \$1,499\.15 paid out, \$300\.00 deposited, \$50\.00 billed \(5 lines\)\.\nSales: 1, \$50\.00 in all\.\nBy month:/);
+  assert.match(text, /^2026\nMoney: \$1,499\.15 paid out, \$300\.00 deposited, \$50\.00 billed \(5 lines\)\.\nSales: 1, \$50\.00 in all\.\nAgainst 2025:\n(  - [^\n]+\n){3}By month:/);
   assert.match(text, /  - May: \$412\.75 out, \$300\.00 in, 1 event/);
   assert.match(text, /Largest payments:\n  - Mar 1: Pasture rent, \$900\.00 \(Exhibit 3, Pg 1\)/);
   assert.match(text, /Service and repairs: 1, \$412\.75 in all\./);
   assert.match(text, /Truck tag \(past, not marked done\)/);
   assert.ok(Y.isYear("2026") && !Y.isYear("26") && !Y.isYear("2026-01"));
+});
+
+test("last year beside this year (#1407): the same months while the year is running, the whole year after", () => {
+  const c = matter();
+  c.payments.lines.push({ id: "g", date: "2025-03-10", description: "Pasture rent", amount: 85000, kind: "payment" }, { id: "h", date: "2025-06-01", description: "Deposit", amount: 10000, kind: "deposit" });
+  c.equipment[0].log.push({ date: "2025-04-02", text: "Belt", cost: 6000 });
+  // In June 2026: 2025 counts through June only, so November's seed ($70) is left out
+  const mid = Y.build(c, { year: "2026", today: "2026-06-15" });
+  assert.deepStrictEqual([mid.before.year, mid.before.through, mid.before.whole, mid.before.span], ["2025", 6, false, "January to June 2025"]);
+  assert.deepStrictEqual(mid.before.rows.map(r => [r.key, r.now, r.then, r.diff]), [["out", 131275, 85000, 46275], ["in", 35000, 10000, 25000], ["service", 41275, 6000, 35275]]);
+  // Looking back at 2026 from 2027: the whole of both years
+  const whole = Y.build(c, { year: "2026", today: "2027-02-01" });
+  assert.deepStrictEqual([whole.before.whole, whole.before.span], [true, "2025"]);
+  assert.deepStrictEqual(whole.before.rows.map(r => [r.key, r.now, r.then]), [["out", 149915, 92000], ["in", 35000, 10000], ["service", 41275, 6000]]);
+  assert.strictEqual(whole.before.months[2].out, 85000);
+  assert.strictEqual(whole.peak, 90000);
+  assert.match(Y.text(whole), /Against 2025:\n  - Paid out: \$1,499\.15, was \$920\.00 \(\+\$579\.15\)\n  - Money in: \$350\.00, was \$100\.00 \(\+\$250\.00\)\n  - Service and repairs: \$412\.75, was \$60\.00/);
+  // Nothing before it: no comparison, and the page is as it was. A year with nothing in it compares nothing.
+  assert.strictEqual(Y.build(c, { year: "2025", today: "2027-02-01" }).before, null);
+  assert.strictEqual(Y.build(c, { year: "2024", today: "2027-02-01" }).before, null);
+  assert.strictEqual(Y.build(matter(), { year: "2026", today: "2026-12-23" }).before.rows[0].then, 7000);   // the fixture's one 2025 line
 });
