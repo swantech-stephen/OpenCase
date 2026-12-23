@@ -64,6 +64,23 @@
       out.push({ kind: "order", label: "Court orders", schema: O.SCHEMA, text: paper => flat(O.readText(pagesOf(paper))),
         messages: paper => O.messages(pagesOf(paper)), model: (parsed, paper) => { const ps = pagesOf(paper); return flat(O.merge(O.readText(ps), O.fromModel(parsed, ps))); } });
     }
+    // Naming a paper (#1397): Start with your papers asks the model for a title, the date, who was paid and the total.
+    // There is no text reader for a name, only the first date on the page, so this row is rated, not compared: how
+    // many fields the model got right, and how long a paper took. A title is right when it has the paper's words.
+    const S = mods.PaperSort;
+    if (S && S.nameMessages) {
+      const all = paper => pagesOf(paper).map(p => p.text).join("\n");
+      out.push({ kind: "paper", label: "Naming papers", schema: S.NAME_SCHEMA, rated: true,
+        text: paper => { const d = S.datesIn(all(paper))[0]; return d ? { date: d.date } : {}; },
+        messages: paper => S.nameMessages(all(paper)),
+        model: (parsed, paper) => {
+          const r = S.fromModel(parsed, all(paper)), found = { kind: r.kind };
+          for (const k of ["date", "payee", "amount"]) if (r[k]) found[k] = r[k];
+          const words = Array.isArray(paper.titleHas) ? paper.titleHas : [];
+          if (r.title) found.title = words.every(w => r.title.toLowerCase().includes(String(w).toLowerCase())) ? "names it" : r.title;
+          return found;
+        } });
+    }
     return out;
   }
 
@@ -118,7 +135,7 @@
     for (const r of list) {
       const mine = papers.filter(p => p && p.kind === r.kind);
       if (!mine.length) continue;
-      const row = { kind: r.kind, label: r.label, papers: [], text: zero(), model: callModel ? zero() : null };
+      const row = { kind: r.kind, label: r.label, papers: [], text: zero(), model: callModel ? zero() : null, ...(r.rated ? { rated: true } : {}) };
       for (const paper of mine) {
         let t0 = now();
         const textGot = r.text(paper);
@@ -153,6 +170,12 @@
   function recommend(row) {
     if (!row.model) return { recommend: "", why: "Only the text reader was scored (no model)." };
     const t = row.text, m = row.model;
+    // A rated row has nothing to choose between: it says how well the model did and how long a paper took
+    if (row.rated) {
+      if (m.failed === row.papers.length) return { recommend: "", why: "The model's replies couldn't be read." };
+      const per = row.papers.length ? m.ms / row.papers.length / 1000 : 0;
+      return { recommend: "", why: `The model got ${m.right} of ${m.fields} right${m.wrong ? `, ${m.wrong} wrong` : ""}${m.failed ? `, ${m.failed} unreadable` : ""}, about ${per < 10 ? per.toFixed(1) : Math.round(per)} s a paper. Only the model names papers; check a name before you keep it.` };
+    }
     if (m.failed === row.papers.length) return { recommend: "text", why: "The model's replies couldn't be read." };
     if (m.right > t.right && m.wrong <= t.wrong) return { recommend: "model", why: `The model got ${m.right} of ${m.fields} right, the text reader ${t.right}, with no more wrong.` };
     if (m.right > t.right) return { recommend: m.right - m.wrong > t.right - t.wrong ? "model" : "text", why: `The model got ${m.right - t.right} more right but ${m.wrong - t.wrong} more wrong.` };
@@ -177,6 +200,7 @@
       lines.push(`  text reader: ${r.text.right} right (${pct(r.text.right, r.text.fields)}), ${r.text.wrong} wrong, ${r.text.missing} left out, ${Math.round(r.text.ms / r.papers.length)} ms a paper`);
       if (r.model) lines.push(`  with the model: ${r.model.right} right (${pct(r.model.right, r.model.fields)}), ${r.model.wrong} wrong, ${r.model.missing} left out, ${Math.round(r.model.ms / r.papers.length)} ms a paper${r.model.failed ? `, ${r.model.failed} unreadable repl${r.model.failed === 1 ? "y" : "ies"}` : ""}`);
       if (r.recommend) lines.push(`  use: ${r.recommend === "model" ? "the model" : "the text reader"}. ${r.why}`);
+      else if (r.rated && r.model) lines.push(`  ${r.why}`);
       lines.push("");
     }
     return lines.join("\n");

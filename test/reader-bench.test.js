@@ -6,7 +6,7 @@ const path = require("path");
 const RB = require("../modules/reader-bench");
 
 const M = n => require(`../modules/${n}`);
-const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), Payments: M("payments"), OrderReader: M("order-reader") };
+const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), PaperSort: M("paper-sort"), Payments: M("payments"), OrderReader: M("order-reader") };
 const dir = path.join(__dirname, "..", "bench", "readers");
 const papers = fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
 
@@ -21,7 +21,7 @@ test("every reader has sample papers, and the text reader reads them", async () 
   const kinds = new Set(papers.map(p => p.kind));
   for (const r of RB.readers(mods)) assert.ok(kinds.has(r.kind), `papers for ${r.kind}`);
   const result = await RB.run({ papers, mods });
-  assert.strictEqual(result.readers.length, 8);
+  assert.strictEqual(result.readers.length, 9);
   for (const r of result.readers) {
     assert.strictEqual(r.model, null);
     assert.strictEqual(r.recommend, "");
@@ -40,12 +40,12 @@ test("a model that answers right is recommended where the text reader missed; a 
   const result = await RB.run({ papers, mods, callModel: good });
   for (const r of result.readers) {
     assert.strictEqual(r.model.right, r.model.fields, `${r.kind}: all right with the model`);
-    assert.strictEqual(r.recommend, r.text.right < r.text.fields ? "model" : "text", r.kind);
+    assert.strictEqual(r.recommend, r.rated ? "" : r.text.right < r.text.fields ? "model" : "text", r.kind);
   }
   const broken = await RB.run({ papers, mods, callModel: async () => "not json" });
   for (const r of broken.readers) {
     assert.strictEqual(r.model.failed, r.papers.length);
-    assert.strictEqual(r.recommend, "text");
+    assert.strictEqual(r.recommend, r.rated ? "" : "text");
     assert.match(r.why, /couldn't be read/);
   }
   assert.match(RB.report(result, { model: "stand-in" }), /Pay stubs \(2 papers, 17 fields\)/);
@@ -108,4 +108,31 @@ test("ask again: a disagreement is asked about alone and scored against the righ
   assert.deepStrictEqual(r2.askAgain, { asked: 1, settled: 0, wrong: 0, unsettled: 1 });   // 1,250.00 isn't by "Gross pay": not kept
   const none = (await RB.run({ papers: [paper], mods, callModel: model })).readers[0];
   assert.strictEqual(none.askAgain, undefined);
+});
+
+test("naming papers (#1397): the samples hold together, and a model is rated on title, date, payee, amount and kind", async () => {
+  const S = M("paper-sort"), mine = papers.filter(p => p.kind === "paper");
+  assert.strictEqual(mine.length, 12);
+  const one = { PaperSort: S };
+  // A reply in the model's own shape, right on every field, goes through PaperSort.fromModel and scores full marks
+  const replyFor = p => ({ title: p.sampleTitle, date: p.expect.date || "", payee: p.expect.payee || "", amount: p.expect.amount ? (p.expect.amount / 100).toFixed(2) : "", kind: p.expect.kind });
+  const find = messages => mine.find(p => messages[1].content.startsWith(p.text.slice(0, 40)));
+  let t = 0;
+  const good = await RB.run({ papers: mine, mods: one, callModel: async ({ messages, response_format }) => { assert.strictEqual(response_format, S.NAME_SCHEMA); return replyFor(find(messages)); }, now: () => (t += 500) });
+  const row = good.readers[0];
+  assert.deepStrictEqual([row.kind, row.label, row.rated, row.recommend], ["paper", "Naming papers", true, ""]);
+  assert.strictEqual(row.model.right, row.model.fields, JSON.stringify(row.papers.filter(p => p.model.wrong || p.model.missing).map(p => [p.id, p.model.wrongFields, p.model.missingFields])));
+  assert.strictEqual(row.model.fields, 49);
+  assert.strictEqual(row.text.right, 12);          // the first date on each page, and nothing else
+  assert.match(row.why, /^The model got 49 of 49 right, about 0\.5 s a paper\. Only the model names papers/);
+  assert.deepStrictEqual(RB.choices(good), {});     // nothing to keep: there is no text reader to fall back to
+  assert.match(RB.report(good, { model: "m" }), /Naming papers \(12 papers, 49 fields\)\n  text reader: 12 right[^\n]*\n  with the model: 49 right[^\n]*\n  The model got 49 of 49 right/);
+
+  // A model that makes up an amount, names the wrong payee and gives a vague title loses those fields
+  const sloppy = await RB.run({ papers: mine.slice(0, 1), mods: one, callModel: async () => ({ title: "A document", date: "2026-09-21", payee: "Acme Feed", amount: "999.99", kind: "receipt" }) });
+  const m = sloppy.readers[0].model;
+  assert.deepStrictEqual([m.right, m.wrong, m.missing], [1, 2, 2]);   // date right; title and kind wrong; payee and amount dropped
+  assert.match(sloppy.readers[0].why, /got 1 of 5 right, 2 wrong/);
+  // Text reader only: rated rows say nothing
+  assert.strictEqual((await RB.run({ papers: mine, mods: one })).readers[0].why, "Only the text reader was scored (no model).");
 });

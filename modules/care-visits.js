@@ -13,7 +13,7 @@
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const str = v => (v == null ? "" : String(v));
   const clip = (v, n) => str(v).replace(/\s+/g, " ").trim().slice(0, n);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const days = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
   /** Dollars ("1,234.50", "$80") or cents (a number) → whole cents, or 0 */

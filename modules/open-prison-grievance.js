@@ -21,7 +21,7 @@ window.draftPrisonGrievanceDoc = function draftPrisonGrievanceDoc(which = "timel
 };
 
 window.renderPrisonGrievance = function renderPrisonGrievance(wrap) {
-  const P = PrisonGrievance, e = esc, t = P.read(caseData), today = new Date().toISOString().slice(0, 10);
+  const P = PrisonGrievance, e = esc, t = P.read(caseData), today = DiscoveryResponse.todayIso();
   const inp = (k, label) => `<label>${label} <input class="field-input" data-pgv="${k}" value="${e(t[k])}"></label>`;
   const open = t.grievances.map(g => ({ g, s: P.status(caseData, g) })).filter(x => x.s.due && x.s.due >= today && x.s.stage !== "waiting").sort((a, b) => a.s.due.localeCompare(b.s.due))[0];
   const stepRow = (g, lv, s) => {

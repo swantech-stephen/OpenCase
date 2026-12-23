@@ -100,7 +100,7 @@
     return out;
   }
 
-  function warnings(caseData, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const v = state(caseData), d = dates(caseData), out = [];
     if (!v.enteredOn) out.push("Add the date the judgment was entered.");
     if (!v.amount) out.push("Add the amount of the judgment.");

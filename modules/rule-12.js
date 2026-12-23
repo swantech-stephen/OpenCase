@@ -87,7 +87,7 @@
   }
   const looksFactual = t => /\b(fails? to allege|no facts?|does not allege|doesn'?t allege|conclusory|bare|threadbare|vague|lacks? (?:any )?(?:factual )?allegations?|without (?:any )?facts?|not pleaded|not pled|plausib)/i.test(str(t));
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const v = state(caseData), out = [], ga = isGA(law), cite = ga ? "O.C.G.A. § 9-11-12(h)(1)" : "Rule 12(g)(2) and 12(h)(1)";
     if (v.side === "moving") {
       const risk = atRisk(caseData);

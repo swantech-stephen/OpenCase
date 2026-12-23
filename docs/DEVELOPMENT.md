@@ -155,6 +155,12 @@ It also counts replies that weren't valid JSON and the seconds per call. Each ru
 
 Run it before shipping a prompt change. `test/ai-eval.test.js` runs `--mock` and `--mock-bad` with the unit tests, so a task that drifts from the app's code fails there.
 
+### Reader bench
+
+The readers (pay stubs, estimates, bills, statements, notices, leases, orders) each have a text reader and can ask the model. `npm run bench:readers -- --model <id>` reads the made-up papers in `bench/readers/` both ways and counts the fields each got right, wrong and left out; **AI settings → Reader bench** runs the same thing with the connected model and keeps, per reader, whichever did better. `-- --mock` uses a stand-in model that answers right, to check the bench itself.
+
+**Naming papers** is one of its rows (`bench/readers/paper.json`, twelve papers: receipts, an invoice, a lease, a letter, a permit, statements, a badly scanned receipt, meeting notes). Start with your papers asks the model for a title, the date, who was paid and the total, one short request per paper. There is no text reader for a name, so the row is rated instead of compared: fields right out of 49 and seconds per paper. An amount or payee that isn't printed on the page is dropped before scoring, as in the app. To pick a small local model for naming papers, run the bench with each and take the smallest that gets most of the 49 right at a speed you can live with.
+
 ### Screenshots
 
 The pictures in the README and the guide are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.

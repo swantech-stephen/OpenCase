@@ -22,7 +22,7 @@ window.renderJuryDemand = function renderJuryDemand(wrap) {
   const s = JuryDemand.state(caseData);
   const rec = JuryDemand.onRecord(caseData);
   const due = JuryDemand.dueOn(caseData, l);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const late = !rec.length && due && due < today;
   const fmt = d => (d ? DiscoveryResponse.formatDate(d) || d : "");
   const label = { jury: "Jury", judge: "Judge", both: "Jury, then judge", unclear: "Unclear" };

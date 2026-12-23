@@ -96,7 +96,7 @@ window.openStipulations = function openStipulations() {
   wrap.addEventListener("change", ev => {
     const li = ev.target.closest("li[data-id]");
     if (!li) return;
-    if (ev.target.matches("[data-signed]")) { Stipulations.update(caseData, li.dataset.id, { signed: ev.target.checked, signedOn: ev.target.checked ? new Date().toISOString().slice(0, 10) : "" }); save(); }
+    if (ev.target.matches("[data-signed]")) { Stipulations.update(caseData, li.dataset.id, { signed: ev.target.checked, signedOn: ev.target.checked ? DiscoveryResponse.todayIso() : "" }); save(); }
     if (ev.target.matches("[data-signed-on]")) { Stipulations.update(caseData, li.dataset.id, { signedOn: ev.target.value }); saveCaseState(); }
   });
   draw();

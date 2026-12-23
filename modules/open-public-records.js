@@ -30,7 +30,7 @@ window.openPublicRecords = async function openPublicRecords(personId) {
     if (!list.length) return `<p class="muted">Nothing saved yet. Save what you find: each finding keeps its source and the date you found it.</p>`;
     return `<ul class="records-saved">${list.map(r => `<li data-rec="${esc(r.id)}">
       <strong>${esc(r.title)}</strong>${r.summary ? ` <span class="muted">${esc(r.summary)}</span>` : ""}
-      <span class="records-meta">${esc(r.source)} · found ${esc(String(r.at).slice(0, 10))}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">source</a>` : ""}${r.url ? ` · <a href="${esc(PublicRecords.archiveUrl(r.url))}" target="_blank" rel="noopener">archived copies</a>` : ""}${r.exhibit ? ` · captured as ${esc(r.exhibit)}` : ""}</span>
+      <span class="records-meta">${esc(r.source)} · found ${esc(DateInput.localDay(r.at))}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">source</a>` : ""}${r.url ? ` · <a href="${esc(PublicRecords.archiveUrl(r.url))}" target="_blank" rel="noopener">archived copies</a>` : ""}${r.exhibit ? ` · captured as ${esc(r.exhibit)}` : ""}</span>
       ${readOnly ? "" : `<span class="records-row-buttons">${r.url && !r.exhibit ? `<button type="button" class="btn-action" data-capture="${esc(r.id)}" title="Save the source page as a dated exhibit">Capture page</button>` : ""}<button type="button" class="btn-action" data-unsave="${esc(r.id)}" aria-label="Remove this finding">✕</button></span>`}
     </li>`).join("")}</ul>`;
   };

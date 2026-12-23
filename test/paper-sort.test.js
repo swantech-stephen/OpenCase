@@ -92,3 +92,28 @@ test("every demo case sorts without a document left out", () => {
     assert.ok(out.groups.every(g => PaperSort.GROUPS.some(x => x.kind === g.kind)), key);
   }
 });
+
+test("naming with the AI keeps only what the page bears out", () => {
+  const page = "Feed & Seed Co. Receipt. March 3, 2026. 3 bags layer feed. Total $1,058.20. Paid by card.";
+  assert.deepStrictEqual(PaperSort.fromModel({ title: " Feed & Seed Co. receipt for layer feed. ", date: "2026-03-03", payee: "feed & seed co", amount: "$1,058.20", kind: "receipt" }, page),
+    { title: "Feed & Seed Co. receipt for layer feed", date: "2026-03-03", payee: "feed & seed co", amount: 105820, kind: "receipt" });
+  // A date, a payee or an amount that isn't on the page is dropped, and with no amount there is no money line
+  assert.deepStrictEqual(PaperSort.fromModel({ title: "A receipt", date: "2026-03-04", payee: "Acme Hardware", amount: "99.00", kind: "invoice" }, page), { title: "A receipt", date: "", payee: "", amount: 0, kind: "none" });
+  assert.strictEqual(PaperSort.fromModel({ title: "Rent", amount: "900", kind: "payment" }, "Rent of $900 is due.").amount, 90000);
+  assert.strictEqual(PaperSort.fromModel({ title: "Rent", amount: "90", kind: "payment" }, "Rent of $900 is due.").amount, 0);
+  assert.deepStrictEqual(PaperSort.fromModel(null, page), { title: "", date: "", payee: "", amount: 0, kind: "none" });
+  assert.strictEqual(PaperSort.fromModel({ title: "x".repeat(200) }, page).title.length, 90);
+  const msgs = PaperSort.nameMessages("y".repeat(9000));
+  assert.strictEqual(msgs.length, 2);
+  assert.strictEqual(msgs[1].content.length, 6000);
+  assert.strictEqual(PaperSort.NAME_SCHEMA.json_schema.name, "paper_name");
+});
+
+test("paymentFor offers a money line only when the paper shows money", () => {
+  const item = { id: "Exhibit 2", title: "feed-receipt.txt", date: "2026-03-01" };
+  assert.deepStrictEqual(PaperSort.paymentFor(item, { title: "Feed receipt", date: "2026-03-03", payee: "Feed & Seed Co", amount: 5820, kind: "receipt" }),
+    { date: "2026-03-03", description: "Feed & Seed Co: Feed receipt", amount: 5820, kind: "receipt", cite: "Exhibit 2, Pg 1", source: "you" });
+  assert.strictEqual(PaperSort.paymentFor(item, { title: "A letter", date: "", payee: "", amount: 0, kind: "none" }), null);
+  assert.strictEqual(PaperSort.paymentFor(item, { title: "Feed", date: "", payee: "", amount: 5820, kind: "receipt" }).date, "2026-03-01");
+  assert.strictEqual(PaperSort.paymentFor(item, null), null);
+});

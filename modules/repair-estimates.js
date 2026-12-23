@@ -16,7 +16,7 @@
   const str = v => (v == null ? "" : String(v));
   const one = (v, max = 200) => str(v).replace(/\s+/g, " ").trim().slice(0, max);
   const arr = v => (Array.isArray(v) ? v : []);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const NODE = typeof module === "object" && module.exports;
   const mod = (file, name) => { try { return NODE ? require(`./${file}`) : self[name]; } catch { return null; } };
   const cents = v => { if (v == null || v === "") return null; const n = Number(str(v).replace(/[$,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : null; };

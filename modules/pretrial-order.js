@@ -61,7 +61,7 @@
   }
 
   /** The pretrial date on the calendar, if any: the first upcoming entry that mentions it */
-  function deadline(caseData, today = new Date().toISOString().slice(0, 10)) {
+  function deadline(caseData, today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)) {
     const events = (Array.isArray(caseData.clerkCalendarEvents) ? caseData.clerkCalendarEvents : [])
       .filter(e => e && /pre-?trial/i.test(`${e.title} ${e.notes || ""}`) && /^\d{4}-\d{2}-\d{2}/.test(str(e.date)) && str(e.date).slice(0, 10) >= today)
       .sort((a, b) => str(a.date).localeCompare(str(b.date)));

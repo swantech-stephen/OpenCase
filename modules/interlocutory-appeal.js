@@ -74,7 +74,7 @@
     return vals.includes("no") ? "weak" : vals.every(x => x === "yes") ? "strong" : "open";
   }
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const v = state(caseData), ga = isGA(law), d = dates(caseData, { law }), out = [];
     if (!v.enteredOn) out.push("Enter the date the order was entered; the clocks run from it.");
     if (v.route === "injunction") {

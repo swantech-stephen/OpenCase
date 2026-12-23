@@ -18,7 +18,7 @@
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const date = v => (ISO.test(str(v)) ? str(v) : "");
   const esc = s => str(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const KINDS = [
     { id: "money", label: "Money lines (statements and receipts)", dates: c => arr(obj(c.payments).lines).map(l => l && l.date) },

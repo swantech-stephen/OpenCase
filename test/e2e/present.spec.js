@@ -59,7 +59,7 @@ test("call up, zoom, highlight and log a trial exhibit on a second screen", asyn
   await expect(panel.locator(".presenter-log li")).toHaveCount(2);
   const list = await page.evaluate(() => ({ log: caseData.trialLog.map(l => `${l.label} ${l.status}`), html: TrialExhibits.listHtml(caseData) }));
   expect(list.log).toEqual(["P-1 offered", "P-1 admitted"]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await page.evaluate(() => DateInput.localDay(new Date().toISOString()));   // the day here, not the UTC day
   expect(list.html).toContain(today);
 
   // The witness checklist is kept with the case

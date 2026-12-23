@@ -48,7 +48,7 @@ window.renderTrafficTicket = function renderTrafficTicket(wrap) {
       <button type="button" class="btn btn-primary" data-trf-doc="plea">Draft: not guilty plea</button>
       <button type="button" class="btn" data-trf-doc="records">Draft: ask for the officer's records</button>
       <button type="button" class="btn" data-trf-doc="outline">Draft: trial outline</button>
-      ${t.missedOn || (due && due < new Date().toISOString().slice(0, 10)) ? '<button type="button" class="btn" data-trf-doc="reset">Draft: motion to reset court date</button>' : ""}
+      ${t.missedOn || (due && due < DiscoveryResponse.todayIso()) ? '<button type="button" class="btn" data-trf-doc="reset">Draft: motion to reset court date</button>' : ""}
       <button type="button" class="btn-link" data-trf-open="courtdebt">Can't pay, or license suspended? Court fines and fees</button>
     </div>
     <div class="trf-warn">${T.warnings(caseData).map(w => `<p>${e(w)}</p>`).join("")}</div>`;

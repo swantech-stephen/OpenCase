@@ -128,7 +128,7 @@
       creditor: f.originalCreditor || f.creditor || "", noticeReceivedOn: receivedOn || "", disputeByPrinted: f.disputeBy || "" };
   }
   /** Adds the notice to Debt collectors (the same collector by name, else a new one); keeps the notice's words */
-  function apply(caseData, r, DebtCollectors, { exhibitUid = "", cite = "", receivedOn = "", readBy = "text", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function apply(caseData, r, DebtCollectors, { exhibitUid = "", cite = "", receivedOn = "", readBy = "text", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const c = toCollector(r, { receivedOn });
     if (!c.name) return { error: "The collector's name wasn't found; type it in first." };
     const f = Object.fromEntries(Object.entries(c).filter(([k, v]) => v !== undefined && v !== "" && k !== "name"));

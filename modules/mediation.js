@@ -108,7 +108,7 @@
    * full authority to settle (courts usually order this for a settlement conference), the order read, what to bring.
    * Each item: { id, text, done, due?, late?, hint? }.
    */
-  function checklist(caseData, today = new Date().toISOString().slice(0, 10)) {
+  function checklist(caseData, today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)) {
     const m = state(caseData), conf = m.kind === "conference";
     const drafted = (caseData.drafts || []).some(d => d && d.type === "mediation-statement");
     const due = /^\d{4}-\d{2}-\d{2}$/.test(m.statementDue || "") ? m.statementDue : "";

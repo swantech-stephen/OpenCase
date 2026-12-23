@@ -94,7 +94,7 @@
   /** The grounds that can be renewed after the verdict: only those raised before the case went to the jury. */
   const renewable = caseData => state(caseData).grounds.filter(g => g.raisedOn || g.raisedAgainOn);
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const v = state(caseData), N = names(law), out = [], by = renewBy(caseData, { law });
     if (!v.grounds.length) out.push("Add the grounds: each element or issue the other side has no real evidence for.");
     for (const g of v.grounds) if (!g.why) out.push(`Say why there's no evidence for "${g.text.slice(0, 60)}" (what's missing from their case).`);

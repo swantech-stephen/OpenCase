@@ -24,7 +24,7 @@
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const str = v => String(v == null ? "" : v);
   const one = (v, n = 200) => str(v).replace(/\s+/g, " ").trim().slice(0, n);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const cents = v => { if (typeof v === "number") return Number.isFinite(v) && v > 0 ? Math.round(v * 100) : 0; const n = Number(str(v).replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
   const money = c => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
   const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };

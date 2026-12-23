@@ -148,7 +148,7 @@
     return out;
   }
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const c = counts(caseData), out = [], S = sjd(), due = S ? S.responseDue(caseData, { law }) : "";
     if (!c.total) out.push("Paste their statement of undisputed material facts to answer it fact by fact.");
     if (S && !S.state(caseData).motionServedOn) out.push("Enter when their motion was served, to see when your response is due.");

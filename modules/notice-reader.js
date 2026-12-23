@@ -147,7 +147,7 @@
 
   const list = caseData => (caseData && Array.isArray(caseData.notices) ? caseData.notices : []);
   /** Keeps a read notice: { notice } */
-  function add(caseData, r, { exhibitUid = "", cite = "", readBy = "text", area = "", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function add(caseData, r, { exhibitUid = "", cite = "", readBy = "text", area = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     if (!caseData.notices) caseData.notices = [];
     const have = caseData.notices.find(n => exhibitUid && n.exhibitUid === exhibitUid);
     const d = deadline(r);

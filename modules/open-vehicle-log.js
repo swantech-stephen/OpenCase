@@ -20,7 +20,7 @@ window.downloadVehicleTrips = function downloadVehicleTrips(year = "") {
 window.renderVehicleLog = function renderVehicleLog(wrap, state) {
   const V = VehicleLog, e = esc, list = V.vehicles(caseData), v = list.find(x => x.id === state.pick) || list[0];
   if (v) state.pick = v.id;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const years = [...new Set(V.trips(caseData).map(t => t.on.slice(0, 4)))].sort().reverse();
   let body = `<p class="vl-empty">No vehicles yet. Add one here or in Equipment.</p>`;
   if (v) {

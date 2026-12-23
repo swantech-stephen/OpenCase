@@ -82,7 +82,7 @@
   }
   const rule = law => (isGA(law) ? "O.C.G.A. § 9-11-56(f)" : "Fed. R. Civ. P. 56(d)");
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const v = state(caseData), out = [], reqs = new Map(ourRequests(caseData).map(r => [r.ref, r])), due = responseDue(caseData, { law });
     if (!v.motionServedOn) out.push("Enter when their motion was served, to see when your response is due.");
     else if (!due) out.push("Check your court's local rule for the response deadline (often 21 days in federal court) and enter it.");
