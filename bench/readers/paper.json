@@ -1,0 +1,185 @@
+[
+  {
+    "id": "paper-1",
+    "text": "BROWN'S FEED & SEED\n412 Mill Road\nSeptember 21, 2026\nSales receipt 88213\nLayer pellets 50 lb x 6   $119.40\nCracked corn 50 lb x 2   $39.00\nMineral block x 2   $28.00\nTOTAL   $186.40\nPaid by card ending 4410\nThank you",
+    "expect": {
+      "amount": 18640,
+      "date": "2026-09-21",
+      "kind": "receipt",
+      "payee": "Brown's Feed & Seed",
+      "title": "names it"
+    },
+    "titleHas": [
+      "feed"
+    ],
+    "sampleTitle": "Brown's Feed & Seed receipt for feed",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-2",
+    "text": "VALLEY TRACTOR SERVICE\nINVOICE No. 2291\nInvoice date: 05/12/2026\nBill to: MacDonald Family Farm\n250-hour service: oil, filters, grease   $312.75\nShop supplies   $100.00\nAmount due   $412.75\nTerms: net 30",
+    "expect": {
+      "amount": 41275,
+      "date": "2026-05-12",
+      "kind": "invoice",
+      "payee": "Valley Tractor Service",
+      "title": "names it"
+    },
+    "titleHas": [
+      "tractor"
+    ],
+    "sampleTitle": "Valley Tractor Service invoice for 250-hour service",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-3",
+    "text": "FARMLAND LEASE\nThis lease is made on March 1, 2026 between Francis Brown (Landlord) and MacDonald Family Farm (Tenant) for the 40 acres known as the creek pasture.\nTerm: one year, renewing each year unless either party gives written notice.\nThe Tenant shall keep the fences in repair.\nSigned: Francis Brown\nSigned: A. MacDonald",
+    "expect": {
+      "date": "2026-03-01",
+      "kind": "none",
+      "title": "names it"
+    },
+    "titleHas": [
+      "lease"
+    ],
+    "sampleTitle": "Farmland lease with Francis Brown for the creek pasture",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-4",
+    "text": "County Health Department\nOffice of Environmental Health\nJuly 8, 2026\n\nDear vendor,\nThank you for attending the food safety class. Your certificate is enclosed. Please keep it at your stall where an inspector can see it.\n\nSincerely,\nR. Alvarez, Inspector",
+    "expect": {
+      "date": "2026-07-08",
+      "kind": "none",
+      "title": "names it"
+    },
+    "titleHas": [
+      "health",
+      "department"
+    ],
+    "sampleTitle": "County Health Department letter about food safety certificate",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-5",
+    "text": "COUNTY FARMERS MARKET\nSTALL PERMIT 2026\nPermit no. FM-0417\nIssued: April 6, 2026\nIssued to: MacDonald Family Farm, stall 12\nPermit fee paid   $75.00\nThis permit must be displayed during market hours.",
+    "expect": {
+      "amount": 7500,
+      "date": "2026-04-06",
+      "kind": "receipt",
+      "payee": "County Farmers Market",
+      "title": "names it"
+    },
+    "titleHas": [
+      "permit"
+    ],
+    "sampleTitle": "County Farmers Market stall permit",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-6",
+    "text": "First Prairie Bank\nStatement of account\nStatement date 08/31/2026\nAccount ending 2207\nBeginning balance   $2,410.18\nDeposits   $1,960.00\nWithdrawals   $1,422.36\nEnding balance   $2,947.82\nQuestions? Call the number on your card.",
+    "expect": {
+      "date": "2026-08-31",
+      "kind": "none",
+      "title": "names it"
+    },
+    "titleHas": [
+      "bank",
+      "statement"
+    ],
+    "sampleTitle": "First Prairie Bank account statement",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-7",
+    "text": "R0WAN HARDWARE\n06/20/2026  14:32\nfence stap1es 5 lb     12.49\nT-post c1ips  x2        9.98\nwire stretcher         31.00\nSUBT0TAL               53.47\nTAX                     4.28\nT0TAL                  57.75\nVISA ****4410\nKEEP RECEIPT F0R RETURNS",
+    "expect": {
+      "amount": 5775,
+      "date": "2026-06-20",
+      "kind": "receipt",
+      "title": "names it"
+    },
+    "titleHas": [
+      "hardware"
+    ],
+    "sampleTitle": "Rowan Hardware receipt for fence supplies",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-8",
+    "text": "Tri-County Electric Cooperative\nBilling date: 10/03/2026\nService address: 88 Orchard Lane\nMeter 44017   used 912 kWh\nCurrent charges   $131.26\nTotal amount due   $131.26\nDue date: 10/24/2026",
+    "expect": {
+      "amount": 13126,
+      "date": "2026-10-03",
+      "kind": "invoice",
+      "payee": "Tri-County Electric Cooperative",
+      "title": "names it"
+    },
+    "titleHas": [
+      "electric"
+    ],
+    "sampleTitle": "Tri-County Electric Cooperative bill",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-9",
+    "text": "Dr. Imani Okafor, DVM\nLarge animal practice\nReceipt\nDate: 11/02/2026\nFarm call   $85.00\nHerd health check, 14 head   $210.00\nTotal paid   $295.00\nPaid by check 1188. Thank you.",
+    "expect": {
+      "amount": 29500,
+      "date": "2026-11-02",
+      "kind": "receipt",
+      "payee": "Dr. Imani Okafor",
+      "title": "names it"
+    },
+    "titleHas": [
+      "okafor"
+    ],
+    "sampleTitle": "Dr. Imani Okafor veterinary receipt for farm call",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-10",
+    "text": "DEPOSIT RECEIPT\nFirst Prairie Bank\n09/14/2026 10:05\nAccount ending 2207\nCash   $240.00\nChecks   $193.00\nTotal deposit   $433.00\nTeller 6",
+    "expect": {
+      "amount": 43300,
+      "date": "2026-09-14",
+      "kind": "deposit",
+      "title": "names it"
+    },
+    "titleHas": [
+      "deposit"
+    ],
+    "sampleTitle": "First Prairie Bank deposit receipt",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-11",
+    "text": "State Department of Motor Vehicles\nVEHICLE REGISTRATION RENEWAL NOTICE\nNotice date: 10/15/2026\nPlate 4KT 882, farm truck\nRenewal fee   $64.00\nPay by 11/30/2026 to avoid a late fee.",
+    "expect": {
+      "amount": 6400,
+      "date": "2026-10-15",
+      "kind": "invoice",
+      "title": "names it"
+    },
+    "titleHas": [
+      "registration"
+    ],
+    "sampleTitle": "DMV vehicle registration renewal notice for farm truck",
+    "kind": "paper"
+  },
+  {
+    "id": "paper-12",
+    "text": "Notes from the co-op meeting\nFebruary 9, 2026\nHay prices are expected to rise by spring. Jo will ask the mill about a bulk order. Next meeting is at the grange hall. Bring the seed catalog.",
+    "expect": {
+      "date": "2026-02-09",
+      "kind": "none",
+      "title": "names it"
+    },
+    "titleHas": [
+      "meeting"
+    ],
+    "sampleTitle": "Notes from the co-op meeting",
+    "kind": "paper"
+  }
+]

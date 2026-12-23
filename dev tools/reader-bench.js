@@ -12,7 +12,7 @@ const ModelJSON = require("../modules/model-json");
 
 const root = path.join(__dirname, "..");
 const M = n => require(path.join(root, "modules", n));
-const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), AskAgain: M("ask-again"), ToCheck: M("to-check") };
+const mods = { PayStubs: M("pay-stubs"), RepairEstimates: M("repair-estimates"), UtilityBills: M("utility-bills"), LoanStatements: M("loan-statements"), NoticeReader: M("notice-reader"), LeaseTerms: M("lease-terms"), PaperSort: M("paper-sort"), Payments: M("payments"), OrderReader: M("order-reader"), AskAgain: M("ask-again"), ToCheck: M("to-check") };
 
 function option(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
@@ -34,10 +34,11 @@ async function main() {
   let callModel = null;
   if (MOCK) {
     // Answers the paper's right answers, so the bench shows every field right with the model
-    const byText = new Map(all.map(p => [p.text, p]));
+    // A paper's start: its text, or its first page when it has pages
+    const startOf = p => String(p.text || (p.pages || [])[0] || "").slice(0, 60);
     callModel = async ({ messages }) => {
       const body = messages.map(m => m.content).join("\n");
-      const paper = [...byText.values()].find(p => body.includes(p.text.slice(0, 60)));
+      const paper = all.find(p => startOf(p) && body.includes(startOf(p)));
       return { __bench: paper ? paper.expect : {} };
     };
   } else if (model) {
