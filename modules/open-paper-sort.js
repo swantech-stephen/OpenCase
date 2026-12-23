@@ -12,8 +12,9 @@ window.startWithPapers = function startWithPapers() {
 /** Called by handleFiles when a batch of documents has been added: opens the review once, for that batch */
 window.paperSortAfterBatch = function paperSortAfterBatch(firstNew, picked = 0) {
   const count = CaseDocs.exhibits(caseData).length;
-  // A first pile dropped on an empty matter (three papers or more) is shown sorted too, without the button
-  const firstPile = firstNew === 0 && picked >= 3 && count >= 3;
+  // A first pile dropped on an empty records matter (three papers or more) is shown sorted too, without the
+  // button. A lawsuit's first upload is often a production or a set of exhibits, so there it waits for the button.
+  const firstPile = !MatterType.isCourt(caseData) && firstNew === 0 && picked >= 3 && count >= 3;
   if (!paperSortAfterUpload && !firstPile) return false;
   paperSortAfterUpload = false;
   if (count <= firstNew) return false;

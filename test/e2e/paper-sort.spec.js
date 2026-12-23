@@ -53,12 +53,12 @@ test("papers picked from the empty workspace are sorted by kind, and a ticked da
   expect(got.groups.map(g => g.kind)).toContain("Receipts");
 });
 
-test("a first pile dropped on an empty matter is shown sorted; one file, or a later pile, is not", async ({ page }) => {
+test("a first pile dropped on an empty records matter is shown sorted; one file, a later pile, or a lawsuit's, is not", async ({ page }) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pile-"));
   const write = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
   const pile = ["a", "b", "c"].map(n => write(`${n}.txt`, `Receipt ${n}. Total $12.00. Paid by card. Thank you for your purchase.`));
   await openApp(page);
-  await page.evaluate(() => { startEmptyCase(); });
+  await page.evaluate(() => { startEmptyCase(); setMatterType("personal"); });
   const dlg = page.locator("dialog[open]", { hasText: "What is in your papers" });
 
   await page.setInputFiles("#fileInput", pile);
@@ -70,8 +70,15 @@ test("a first pile dropped on an empty matter is shown sorted; one file, or a la
   await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 6);
   await expect(dlg).toHaveCount(0);
 
-  await page.evaluate(() => { startEmptyCase(); });
+  await page.evaluate(() => { startEmptyCase(); setMatterType("personal"); });
   await page.setInputFiles("#fileInput", write("one.txt", "A single plain note about the weather on market day, nothing more."));
   await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 1);
+  await expect(dlg).toHaveCount(0);
+
+  // A lawsuit's first upload waits for the button
+  await page.evaluate(() => { startEmptyCase(); });
+  expect(await page.evaluate(() => MatterType.isCourt(caseData))).toBe(true);
+  await page.setInputFiles("#fileInput", pile);
+  await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 3);
   await expect(dlg).toHaveCount(0);
 });
