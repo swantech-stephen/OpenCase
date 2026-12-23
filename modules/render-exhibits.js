@@ -15,7 +15,7 @@ window.exhibitListBarsHtml = function exhibitListBarsHtml() {
 
   const batesCalculation = window.BatesNumbering ? window.BatesNumbering.calculateExhibitBates(caseData) : null;
   const batesBar = batesCalculation ? `
-    <div class="bates-toolbar-bar">
+    <div class="bates-toolbar-bar" data-court>
       <small class="muted">Bates: <strong>${esc(batesCalculation.exhibits[0]?.batesStart || "")}${batesCalculation.totalPages > 1 ? ` – ${esc(batesCalculation.exhibits[batesCalculation.exhibits.length - 1]?.batesEnd || "")}` : ""}</strong> (${batesCalculation.totalPages} pp)</small>
       <button type="button" class="btn-action" onclick="openBatesSettings()" title="Configure Bates numbering prefix and sequence">${icon("tag")} Configure Bates</button>
     </div>

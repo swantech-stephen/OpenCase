@@ -64,7 +64,7 @@
         </label>
         <button type="button" class="toolbar-search" id="toolbarSearchBtn" onclick="openCommandPalette()" title="Find any tool, tab or part of your case">
           <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span class="toolbar-search-text">Search tools and your case…</span>
+          <span class="toolbar-search-text" data-court-text="Search tools and your case…" data-records-text="Search tools and your records…">Search tools and your case…</span>
           <kbd class="toolbar-search-key" id="toolbarSearchKey">Ctrl K</kbd>
         </button>
         <div class="header-actions">
@@ -89,7 +89,7 @@
             </div>
           </details>
           <details class="menu">
-            <summary class="btn">Evidence</summary>
+            <summary class="btn" data-court-text="Evidence" data-records-text="Documents">Evidence</summary>
             <div class="menu-list align-left menu-wide">
               <div class="menu-section">
                 <div class="menu-heading">Organize</div>
@@ -121,9 +121,9 @@
                 <button type="button" class="menu-item" onclick="openDocCompare()"><span class="menu-item-title">Compare two documents</span><span class="menu-item-desc">See what changed between two versions of a contract, lease or draft, with the pages in each</span></button>
                 <button type="button" class="menu-item" onclick="openContradictions()"><span class="menu-item-title">Find contradictions</span><span class="menu-item-desc">Their answers and testimony against the evidence</span></button>
                 <button type="button" class="menu-item" onclick="openPageDigests()"><span class="menu-item-title">Page digests</span><span class="menu-item-desc">A short summary of every page, so the AI finds pages fast</span></button>
-                <button type="button" class="menu-item" onclick="openPrivilegeScreen()"><span class="menu-item-title">Privilege check</span><span class="menu-item-desc">Flag documents that may be privileged</span></button>
+                <button data-court type="button" class="menu-item" onclick="openPrivilegeScreen()"><span class="menu-item-title">Privilege check</span><span class="menu-item-desc">Flag documents that may be privileged</span></button>
                 <button type="button" class="menu-item" onclick="openPiiScan()"><span class="menu-item-title">Find personal info</span><span class="menu-item-desc">Black out SSNs, birth dates and account numbers</span></button>
-                <button type="button" class="menu-item" onclick="openTheirProduction()"><span class="menu-item-title">Their production</span><span class="menu-item-desc">What they produced for our requests; deficiency letter</span></button>
+                <button data-court type="button" class="menu-item" onclick="openTheirProduction()"><span class="menu-item-title">Their production</span><span class="menu-item-desc">What they produced for our requests; deficiency letter</span></button>
               </div>
               <div class="menu-section" data-court>
                 <div class="menu-heading">Produce</div>
@@ -139,7 +139,7 @@
             </div>
           </details>
           <details class="menu">
-            <summary class="btn">Case</summary>
+            <summary class="btn" data-court-text="Case" data-records-text="Matter">Case</summary>
             <div class="menu-list align-left menu-wide">
               <div class="menu-section">
                 <div class="menu-heading">Get started</div>
@@ -157,18 +157,18 @@
               <div class="menu-section">
                 <div class="menu-heading">People and facts</div>
                 <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Parties, witnesses and counsel</span></button>
-                <button type="button" class="menu-item" onclick="openWitnessStatement()"><span class="menu-item-title">Witness statements</span><span class="menu-item-desc">Interview notes to a declaration the witness can sign</span></button>
+                <button data-court type="button" class="menu-item" onclick="openWitnessStatement()"><span class="menu-item-title">Witness statements</span><span class="menu-item-desc">Interview notes to a declaration the witness can sign</span></button>
                 <button data-court type="button" class="menu-item" data-full-case onclick="openExperts()"><span class="menu-item-title">Experts</span><span class="menu-item-desc">Reports, opinions, disclosure dates; prep for theirs</span></button>
                 <button data-court type="button" class="menu-item" data-full-case onclick="openExpertChallenge()"><span class="menu-item-title">Challenge their expert</span><span class="menu-item-desc">Daubert / Rule 702: weak points with record cites, the motion to exclude or limit</span></button>
                 <button type="button" class="menu-item" onclick="openNightShift()"><span class="menu-item-title">Night shift</span><span class="menu-item-desc">Queue the long AI jobs to run while you're away</span></button>
-                <button type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
+                <button data-court type="button" class="menu-item" onclick="openFilingCheck()"><span class="menu-item-title">Check against filings</span><span class="menu-item-desc">Every request, response and fact against what was filed</span></button>
               </div>
               <div class="menu-section">
                 <div class="menu-heading">Dates and deadlines</div>
                 <button type="button" class="menu-item" onclick="openDeadlines()"><span class="menu-item-title">Deadlines</span><span class="menu-item-desc">Every due date, the rule behind it and how it was counted</span></button>
                 <button data-court type="button" class="menu-item" onclick="openMoreTime()"><span class="menu-item-title">Ask for more time</span><span class="menu-item-desc">An extension of a deadline or a hearing moved, with the motion and proposed order</span></button>
                 <button type="button" class="menu-item" onclick="openUnavailableDates()"><span class="menu-item-title">Dates I can't make</span><span class="menu-item-desc">Days you're away; warns when a hearing or deadline lands on one</span></button>
-                <button type="button" class="menu-item" onclick="openLimitations()"><span class="menu-item-title">Time limits to file</span><span class="menu-item-desc">Each claim's listed period, from the date it arose</span></button>
+                <button data-court type="button" class="menu-item" onclick="openLimitations()"><span class="menu-item-title">Time limits to file</span><span class="menu-item-desc">Each claim's listed period, from the date it arose</span></button>
                 <button data-court type="button" class="menu-item" onclick="openCaseActivity()"><span class="menu-item-title">Keep the case moving</span><span class="menu-item-desc">Warnings before an inactive case is dismissed, and renewing after a dismissal</span></button>
                 <button data-court type="button" class="menu-item" onclick="openProceduralHistory()"><span class="menu-item-title">Procedural history</span><span class="menu-item-desc">What was filed, served, heard and ordered, with citations</span></button>
                 <button type="button" class="menu-item" onclick="exportCaseCalendar()"><span class="menu-item-title">Export deadlines to a calendar</span><span class="menu-item-desc">An .ics file for your calendar app</span></button>
@@ -176,14 +176,14 @@
               </div>
               <div class="menu-section">
                 <div class="menu-heading">Money</div>
-                <button type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
+                <button data-court type="button" class="menu-item" onclick="openDamages()"><span class="menu-item-title">Damages</span><span class="menu-item-desc">Itemized, each backed by an exhibit</span></button>
                 <button type="button" class="menu-item" onclick="openPayments()"><span class="menu-item-title">Payments</span><span class="menu-item-desc">The money trail from statements, invoices and receipts</span></button>
                 <button type="button" class="menu-item" onclick="openTimeCosts()"><span class="menu-item-title">Time and costs</span><span class="menu-item-desc">For a fee petition or bill of costs</span></button>
-                <button type="button" class="menu-item" onclick="openSettlement()"><span class="menu-item-title">Settlement</span><span class="menu-item-desc">Offers, demand letter, mediation statement</span></button>
+                <button data-court type="button" class="menu-item" onclick="openSettlement()"><span class="menu-item-title">Settlement</span><span class="menu-item-desc">Offers, demand letter, mediation statement</span></button>
                 <button data-court type="button" class="menu-item" onclick="openOffersOfJudgment()"><span class="menu-item-title">Offers of judgment</span><span class="menu-item-desc">Rule 68 offers, the deadline to accept, and what they can shift</span></button>
-                <button type="button" class="menu-item" onclick="openNegotiation()"><span class="menu-item-title">Practice negotiating</span><span class="menu-item-desc">The AI plays the other side in a settlement talk, then reviews it</span></button>
+                <button data-court type="button" class="menu-item" onclick="openNegotiation()"><span class="menu-item-title">Practice negotiating</span><span class="menu-item-desc">The AI plays the other side in a settlement talk, then reviews it</span></button>
                 <button data-court type="button" class="menu-item" onclick="openMediation()"><span class="menu-item-title">Mediation and settlement conference</span><span class="menu-item-desc">What the order asks for, your private numbers, the statement and how it went</span></button>
-                <button type="button" class="menu-item" onclick="openSettlementAgreement()"><span class="menu-item-title">Settlement agreement</span><span class="menu-item-desc">Write the agreement, or check the one they sent</span></button>
+                <button data-court type="button" class="menu-item" onclick="openSettlementAgreement()"><span class="menu-item-title">Settlement agreement</span><span class="menu-item-desc">Write the agreement, or check the one they sent</span></button>
                 <button data-court type="button" class="menu-item" onclick="openEnforceSettlement()"><span class="menu-item-title">Enforce a settlement</span><span class="menu-item-desc">They agreed to settle but won't pay or follow through: demand letter and motion</span></button>
                 <button data-court type="button" class="menu-item" onclick="openEndCase()"><span class="menu-item-title">End the case</span><span class="menu-item-desc">Dismissal, settlement close-out, close the case</span></button>
               </div>
@@ -623,7 +623,8 @@
       </div>
       <details class="panel-help">
         <summary>How documents work</summary>
-        <p class="panel-hint">PDFs, images, Word documents, text files, and audio or video recordings. Each file is added as evidence; click a document's category tag (<strong>Evidence</strong>) to make it the other side's answer or a discovery document, and <strong>+ Tag</strong> to add your own tags.</p>
+        <p class="panel-hint" data-records-only>PDFs, images, Word documents, text files, and audio or video recordings. Each file is read so you can search every word of it later. Use <strong>+ Tag</strong> to sort them your own way.</p>
+        <p class="panel-hint court-wording">PDFs, images, Word documents, text files, and audio or video recordings. Each file is added as evidence; click a document's category tag (<strong>Evidence</strong>) to make it the other side's answer or a discovery document, and <strong>+ Tag</strong> to add your own tags.</p>
       </details>
       <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Drop files here or click to browse: add documents">
         <strong>Drop files here</strong>

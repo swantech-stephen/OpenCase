@@ -5,9 +5,9 @@ window.renderAgentSkillChips = function renderAgentSkillChips() {
   const box = document.getElementById("agentSkillChips");
   if (!box || box.dataset.ready) return;
   box.dataset.ready = "1";
-  box.innerHTML = AgentSkills.chips().map(s =>
-    `<button type="button" class="chat-chip" data-skill="${esc(s.id)}" title="${esc(s.description)}">${esc(s.label)}</button>`
-  ).join("") + `<button type="button" class="chat-chip chat-chip-skills" onclick="openAgentSkills()" title="Everything the agent can do">All skills…</button>`;
+  // Both sets are drawn; the kind of matter shows one (a lawsuit's, or a records matter's)
+  const chip = (s, attr) => `<button type="button" ${attr} class="chat-chip" data-skill="${esc(s.id)}" title="${esc(s.description)}">${esc(s.label)}</button>`;
+  box.innerHTML = AgentSkills.chips().map(s => chip(s, 'data-court-chip')).join("") + AgentSkills.chips({ records: true }).map(s => chip(s, "data-records-only")).join("") + `<button type="button" class="chat-chip chat-chip-skills" onclick="openAgentSkills()" title="Everything the agent can do">All skills…</button>`;
   box.addEventListener("click", ev => {
     const btn = ev.target.closest("[data-skill]");
     if (btn) runAgentSkill(btn.dataset.skill);

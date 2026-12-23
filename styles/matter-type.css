@@ -30,3 +30,8 @@ body:not([data-matter="lawsuit"]) .court-wording { display: none !important; }
 
 .matter-type-name { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-weight: 600; }
 .matter-type-name .muted { font-weight: 400; }
+
+/* The chat's skill chips: a lawsuit's on a lawsuit, the records ones on a records matter */
+body:not([data-matter="lawsuit"]) [data-court-chip] { display: none !important; }
+/* Bates numbers are for producing documents to another side */
+body:not([data-matter="lawsuit"]):not(.show-court-tools) .badge-bates { display: none !important; }
