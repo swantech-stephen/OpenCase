@@ -132,3 +132,13 @@ test("pickAsset takes the newest release that has a build for the system, and sa
   assert.match(Runner.pickAsset([], "linux", "x64").error, /no releases/);
   assert.match(Runner.pickAsset({ message: "rate limited" }, "linux", "x64").error, /no releases/);
 });
+
+test("unpackCommands names Windows' own tar in full (Git bash's tar reads C: as a host), with PowerShell after it", () => {
+  const win = Runner.unpackCommands("win32", "C:\\Temp\\llama.zip", "D:\\a\\runner", { SystemRoot: "C:\\Windows" });
+  assert.deepStrictEqual(win[0], ["C:\\Windows\\System32\\tar.exe", ["-xf", "C:\\Temp\\llama.zip", "-C", "D:\\a\\runner"]]);
+  assert.equal(win[1][0], "powershell.exe");
+  assert.deepStrictEqual(win[1][1].slice(-2), ["C:\\Temp\\llama.zip", "D:\\a\\runner"]);
+  assert.equal(Runner.unpackCommands("win32", "a.zip", "out", {})[0][0], "C:\\Windows\\System32\\tar.exe");
+  assert.deepStrictEqual(Runner.unpackCommands("linux", "/tmp/a.tar.gz", "/out").map(c => c[0]), ["tar", "unzip"]);
+  assert.deepStrictEqual(Runner.unpackCommands("darwin", "/tmp/a.zip", "/out")[1], ["unzip", ["-q", "-o", "/tmp/a.zip", "-d", "/out"]]);
+});

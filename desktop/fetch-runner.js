@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { execFileSync } = require("child_process");
-const { pickAsset, findServer } = require("./runner");
+const { pickAsset, unpackCommands, findServer } = require("./runner");
 
 async function main() {
   const platform = process.argv[2] || process.platform;
@@ -25,8 +25,13 @@ async function main() {
   const res = await fetch(asset.browser_download_url, { headers: { "User-Agent": headers["User-Agent"] } });
   if (!res.ok) throw new Error(`Download failed: ${res.status}`);
   fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
-  try { execFileSync("tar", ["-xf", file, "-C", out]); }
-  catch { execFileSync("unzip", ["-q", "-o", file, "-d", out]); }
+  // The archive is unpacked on the machine doing the build, so by that machine's tools, whatever is being packaged
+  const tried = [];
+  for (const [program, args] of unpackCommands(process.platform, file, out)) {
+    try { execFileSync(program, args, { stdio: ["ignore", "ignore", "pipe"] }); tried.length = 0; break; }
+    catch (err) { tried.push(`${program}: ${String(err.stderr || err.message).trim().split("\n")[0]}`); }
+  }
+  if (tried.length) throw new Error(`Couldn't unpack ${asset.name}. ${tried.join("; ")}`);
   fs.rmSync(file, { force: true });
   const server = findServer(out, platform);
   if (!server) throw new Error("llama-server isn't in the release archive.");
