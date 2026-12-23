@@ -15,7 +15,7 @@
   const iso = v => (ISO.test(str(v)) ? str(v) : "");
   const esc = s => str(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const addDays = (d, n) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const clerk = () => (typeof module === "object" && module.exports ? require("./clerk-dates") : self.ClerkDates);
   const roll = d => { const c = clerk(); return c && c.rollToCourtDay ? c.rollToCourtDay(d).date : d; };
   const longDate = d => (iso(d) ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "");

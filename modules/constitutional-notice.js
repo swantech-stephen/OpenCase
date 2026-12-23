@@ -15,7 +15,7 @@
   const iso = v => (ISO.test(str(v)) ? str(v) : "");
   const esc = s => str(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const addDays = (d, n) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const LEVELS = { federal: "A federal statute", state: "A state statute", local: "A city or county ordinance" };
   const CHALLENGES = { facial: "On its face (in every case)", applied: "As applied to me" };

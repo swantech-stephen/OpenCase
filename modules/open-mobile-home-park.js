@@ -77,7 +77,7 @@ window.openMobileHomePark = async function openMobileHomePark() {
     if (act === "notice") done(M.addNotice(caseData, { kind: v("mhpKind"), receivedOn: v("mhpReceived"), effectiveOn: v("mhpEffective"), amount: v("mhpAmount"), what: v("mhpWhat") }));
     else if (act === "bill") done(M.addBill(caseData, { month: v("mhpMonth"), charged: v("mhpCharged"), basis: v("mhpBasis") }));
     else if (act === "problem") done(M.addProblem(caseData, { what: v("mhpProblem"), reportedOn: v("mhpReported") }));
-    else if (b.dataset.mhpFixed) done(M.updateProblem(caseData, b.dataset.mhpFixed, { fixedOn: new Date().toISOString().slice(0, 10) }));
+    else if (b.dataset.mhpFixed) done(M.updateProblem(caseData, b.dataset.mhpFixed, { fixedOn: DiscoveryResponse.todayIso() }));
     else if (b.dataset.mhpDel) done(M.remove(caseData, b.dataset.mhpDel));
     else if (b.dataset.mhpDoc) { const r = draftMobileHomeParkDoc(b.dataset.mhpDoc); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
     else if (b.dataset.mhpOpen) { wrap.closest("dialog")?.close(); ({ eviction: () => openEviction?.(), rent: () => openRentIncrease?.(), deadlines: () => openDeadlines?.() })[b.dataset.mhpOpen]?.(); }

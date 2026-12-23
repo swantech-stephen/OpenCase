@@ -78,7 +78,7 @@ window.openFarmMarketing = async function openFarmMarketing() {
     else if (act === "settlement") done(M.addSettlement(caseData, pick, { on: v("mkSOn"), gross: v("mkSGross"), discounts: v("mkSDisc") }));
     else if (act === "storage") done(M.addStorage(caseData, { where: v("mkBWhere"), quantity: v("mkBQty"), commodity: v("mkBWhat") }));
     else if (act === "payment" || b.dataset.mkGrade) { const r = draftFarmMarketingDoc(pick, act === "payment" ? "payment" : "grading", { delivery: b.dataset.mkGrade }); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
-    else if (b.dataset.mkPaid) done(M.updateSettlement(caseData, b.dataset.mkPaid, { paidOn: new Date().toISOString().slice(0, 10) }));
+    else if (b.dataset.mkPaid) done(M.updateSettlement(caseData, b.dataset.mkPaid, { paidOn: DiscoveryResponse.todayIso() }));
     else if (b.dataset.mkPick) { pick = b.dataset.mkPick; draw(); }
     else if (b.dataset.mkDel) { if (done(M.remove(caseData, b.dataset.mkDel)) && b.dataset.mkDel === pick) { pick = M.read(caseData).contracts[0]?.id || ""; draw(); } }
   });

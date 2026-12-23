@@ -128,7 +128,7 @@
 
   const esc = s => str(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   /** A plain letter asking for copies of the missing periods: { title, html } or { error } */
-  function letterHtml(series, { name = "", address = "", account = "", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function letterHtml(series, { name = "", address = "", account = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const gaps = arr(series && series.gaps);
     if (!gaps.length) return { error: "Nothing is missing in this series." };
     const who = str(series.who) || "To whom it may concern";

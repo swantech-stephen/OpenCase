@@ -47,5 +47,19 @@
     return { iso: "", precision: "" };
   }
 
-  return { iso, parse };
+  /**
+   * The calendar day a moment fell on where the person is. A timestamp kept in UTC ("2026-05-13T03:30:00.000Z") cut
+   * to its first ten letters gives tomorrow's date all evening west of Greenwich. A plain date, or a time with no
+   * zone, is already local and is kept as written. "" when it isn't a date.
+   */
+  function localDay(value) {
+    const s = value == null ? "" : String(value);
+    if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return "";
+    if (!/T.*(Z|[+-]\d{2}:?\d{2})$/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    if (isNaN(d)) return s.slice(0, 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  return { iso, parse, localDay };
 });

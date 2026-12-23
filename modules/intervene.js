@@ -16,7 +16,7 @@
   const esc = s => str(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toUtc = d => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
   const daysBetween = (a, b) => Math.round((toUtc(b) - toUtc(a)) / 86400000);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const RULES = {
     US: { right: "Fed. R. Civ. P. 24(a)(2)", permission: "Fed. R. Civ. P. 24(b)(1)(B)", pleading: "Fed. R. Civ. P. 24(c)" },

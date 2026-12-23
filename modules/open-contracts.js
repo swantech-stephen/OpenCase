@@ -22,7 +22,7 @@ window.draftContractDoc = function draftContractDoc(id, which = "reminder") {
   const [title, html] = which === "reminder" ? [`Reminder: ${k.title || k.party}`, K.reminderHtml(caseData, id, { name })] : which === "breach" ? [`Notice of breach: ${k.title || k.party}`, K.breachNoticeHtml(caseData, id, { name })] : [];
   if (!title) return { error: "Document is reminder or breach." };
   createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">${html}</div>`);
-  if (which === "breach" && !k.noticeOn) K.update(caseData, id, { noticeOn: new Date().toISOString().slice(0, 10) });
+  if (which === "breach" && !k.noticeOn) K.update(caseData, id, { noticeOn: DiscoveryResponse.todayIso() });
   saveCaseState();
   return { title };
 };

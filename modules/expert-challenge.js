@@ -88,7 +88,7 @@
     return { name: x ? experts().nameOf(caseData, x) : "(removed)", field: x ? str(x.field) : "", weak: weakOnes(c).map(f => f.id), looked, of: FACTORS.length };
   }
 
-  function warnings(caseData, id, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, id, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const c = find(caseData, id), out = [];
     if (!c) return out;
     const x = experts().list(caseData).find(e => e.id === c.expertId);

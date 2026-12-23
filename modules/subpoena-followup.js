@@ -51,7 +51,7 @@
    * Where the follow-up stands and the next steps, in order. Each step: { id, text, done }.
    * state: "none" (nothing to follow up), "waiting", "ignored", "objected", "partial", "motion", "ordered".
    */
-  function plan(caseData, id, { today = new Date().toISOString().slice(0, 10), law = "US" } = {}) {
+  function plan(caseData, id, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), law = "US" } = {}) {
     const s = sp().find(caseData, id);
     if (!s) return { error: `No subpoena ${id}.` };
     const f = followup(s), st = sp().status(caseData, s, today).state, served = servedOn(caseData, s);
@@ -91,7 +91,7 @@
     if (!s) return "";
     const info = caseData.caseInfo || {}, f = p.followup;
     return [
-      `<p>${esc(long(new Date().toISOString().slice(0, 10)))}</p>`,
+      `<p>${esc(long(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)))}</p>`,
       `<p>${esc(s.recipient)}${s.address ? `<br>${esc(s.address).replace(/\n/g, "<br>")}` : ""}</p>`,
       `<p>Re: Subpoena served ${esc(long(p.served))}${info.caseNumber ? `, ${esc(info.plaintiff || "")} v. ${esc(info.defendant || "")}, Case No. ${esc(info.caseNumber)}` : ""}</p>`,
       `<p>Dear ${esc(s.recipient)}:</p>`,
@@ -99,7 +99,7 @@
         ? `<p>I received your objections${f.objectedOn ? ` dated ${esc(long(f.objectedOn))}` : ""} to the subpoena. I'd like to work this out without asking the court for help. I'm willing to discuss narrowing the request, more time, or the cost of producing the records.</p>`
         : `<p>The subpoena asked you to ${s.kind === "testimony" ? "appear and testify" : "produce records"} by ${esc(long(s.dueOn))}. ${p.state === "partial" ? "Thank you for what you sent. The following is still outstanding:" : "I haven't received a response. The subpoena asked for:"}</p>`,
       p.missing.length ? `<ol>${p.missing.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : "",
-      `<p>Please ${p.state === "objected" ? "contact me" : "provide these"} by ${esc(long(by || addDays(new Date().toISOString().slice(0, 10), 10)))}. If we can't resolve this, I may ask the court to order compliance (${esc(rule(law))}).</p>`,
+      `<p>Please ${p.state === "objected" ? "contact me" : "provide these"} by ${esc(long(by || addDays(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), 10)))}. If we can't resolve this, I may ask the court to order compliance (${esc(rule(law))}).</p>`,
       `<p>Sincerely,<br><br>${esc(sender || "____________________")}</p>`
     ].join("\n");
   }

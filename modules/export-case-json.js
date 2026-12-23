@@ -21,7 +21,7 @@ window.exportCaseJSON = function exportCaseJSON(cloud = false) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const downloadAnchor = document.createElement("a");
   downloadAnchor.setAttribute("href", url);
-  downloadAnchor.setAttribute("download", `case_backup_${new Date().toISOString().slice(0, 10)}.json`);
+  downloadAnchor.setAttribute("download", `case_backup_${DiscoveryResponse.todayIso()}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();

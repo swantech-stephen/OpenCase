@@ -90,7 +90,7 @@
     return out;
   }
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const v = state(caseData), out = [], ga = isGA(law);
     out.push("If you are in danger right now, call 911. A protective order is a court paper; it doesn't replace a safety plan.");
     if (!v.respondent) out.push("Name the person you need protection from, with any address where they can be served.");

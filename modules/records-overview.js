@@ -7,7 +7,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const mod = (file, name) => { try { return isNode ? require(`./${file}`) : self[name]; } catch { return null; } };
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const arr = v => (Array.isArray(v) ? v : []);
   const obj = v => (v && typeof v === "object" ? v : {});
   const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

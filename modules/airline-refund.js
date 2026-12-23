@@ -18,7 +18,7 @@
   const str = v => (v == null ? "" : String(v)).trim();
   const esc = v => str(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const ms = d => Date.parse(`${d}T12:00:00Z`);
   const addDays = (d, n) => new Date(ms(d) + n * 86400000).toISOString().slice(0, 10);
   const addBusinessDays = (d, n) => { let x = d; while (n > 0) { x = addDays(x, 1); const w = new Date(ms(x)).getUTCDay(); if (w !== 0 && w !== 6) n--; } return x; };

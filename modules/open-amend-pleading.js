@@ -6,7 +6,7 @@ window.openAmendPleading = async function openAmendPleading() {
   wrap.className = "amend-dialog";
   let tab = "edit";
   let lastFiled = null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const save = () => saveCaseState();
 
   const startDraft = () => {

@@ -18,7 +18,7 @@ window.renderWhistleblower = function renderWhistleblower(wrap) {
   const W = Whistleblower, e = esc, t = W.read(caseData), dl = W.deadlines(caseData), sug = new Set(W.suggest(caseData));
   const byId = Object.fromEntries(dl.map(d => [d.id, d]));
   const inp = (k, label, type = "text") => `<label>${label} <input${type === "date" ? ' type="date"' : ""} class="field-input" data-wbl="${k}" value="${e(t[k])}"></label>`;
-  const next = dl.find(d => d.due && d.due >= new Date().toISOString().slice(0, 10));
+  const next = dl.find(d => d.due && d.due >= DiscoveryResponse.todayIso());
   wrap.innerHTML = `
     ${next && !t.filedOn ? `<p class="wbl-due">File by ${e(next.due)}: ${e(next.label)}</p>` : ""}
     <div class="wbl-grid">${inp("employer", "Employer")}${inp("reported", "What you reported")}${inp("reportedTo", "Reported to")}${inp("reportedOn", "Reported on", "date")}

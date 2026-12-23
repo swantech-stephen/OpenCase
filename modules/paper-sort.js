@@ -95,7 +95,7 @@
    * upcoming, reader }] }], court, dates } where `court` counts court papers and `dates` the dates ahead.
    * `only` limits it to those exhibit indexes (the batch just added).
    */
-  function sort(exhibits, { today = new Date().toISOString().slice(0, 10), only = null } = {}) {
+  function sort(exhibits, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), only = null } = {}) {
     const list = Array.isArray(exhibits) ? exhibits : [];
     const keep = only ? new Set(only) : null;
     const by = new Map(GROUPS.map(g => [g.kind, { kind: g.kind, label: g.label, items: [] }]));

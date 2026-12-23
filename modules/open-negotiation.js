@@ -87,7 +87,7 @@ window.negotiationDelete = async function negotiationDelete(id) {
 function negListHtml(list) {
   return list.slice().reverse().map(s => {
     const st = Negotiation.stats(s);
-    return `<li data-neg="${esc(s.id)}"><span>${esc(s.at.slice(0, 10))} · ${s.turns.length} turn${s.turns.length === 1 ? "" : "s"}${st.yourLast ? ` · your last offer ${negMoney(st.yourLast)}` : ""}${st.theirLast ? ` · theirs ${negMoney(st.theirLast)}` : ""}${s.outcome ? ` · ${esc(s.outcome.replace("_", " "))}` : ""}</span>
+    return `<li data-neg="${esc(s.id)}"><span>${esc(DateInput.localDay(s.at))} · ${s.turns.length} turn${s.turns.length === 1 ? "" : "s"}${st.yourLast ? ` · your last offer ${negMoney(st.yourLast)}` : ""}${st.theirLast ? ` · theirs ${negMoney(st.theirLast)}` : ""}${s.outcome ? ` · ${esc(s.outcome.replace("_", " "))}` : ""}</span>
       <span><button type="button" class="btn btn-sm" onclick="negotiationOpen('${esc(s.id)}')">Open</button>
       <button type="button" class="btn-action btn-danger" aria-label="Delete practice talk" onclick="negotiationDelete('${esc(s.id)}')">✕</button></span></li>`;
   }).join("");

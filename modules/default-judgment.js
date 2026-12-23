@@ -83,7 +83,7 @@
    * Where the case stands: { applies, reason, closed, served, due, missed, rules, steps: [{ id, title, detail, cite, done, notNeeded, when }] }
    * `applies` is false when we aren't the plaintiff or nothing is recorded as served.
    */
-  function status(caseData, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function status(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const c = caseData || {};
     const plaintiff = side().ourSide(c.partyRole) === side().PLAINTIFF;
     if (!plaintiff) return { applies: false, reason: "Default against the other side is for the plaintiff's side.", steps: [] };
