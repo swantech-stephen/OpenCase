@@ -189,7 +189,8 @@
       const open = arr(r && r.items).filter(i => i && !i.done && i.due).sort((a, b) => str(a.due).localeCompare(str(b.due)));
       return open.length ? `${plural(open.length, "date")} kept. Next: ${open.slice(0, 2).map(i => `${str(i.title)} (${i.due})`).join("; ")}.` : "No dates or renewals are kept yet.";
     },
-    paper_trail: r => str(r && r.text).split("\n")[0] + (r && r.suggested ? ` ${r.suggested} could be linked to a page already kept.` : ""),
+    paper_trail: r => str(r && r.text).split("\n")[0] + (r && r.suggested ? ` ${r.suggested} could be linked to a page already kept.` : "") +
+      (r && Array.isArray(r.serviceCostsNotInMoney) && r.serviceCostsNotInMoney.length ? ` ${r.serviceCostsNotInMoney.length} service cost${r.serviceCostsNotInMoney.length === 1 ? " is" : "s are"} on the equipment log but not in Money.` : ""),
     year_review: r => {
       const lines = str(r && r.text).split("\n");
       return r && r.empty ? `Nothing was kept for ${lines[0] || "the year"}.` : `${lines[0]}: ${lines.slice(1).filter(l => l && !/^\s/.test(l) && !/:$/.test(l)).slice(0, 2).join(" ").slice(0, 240)}`;
