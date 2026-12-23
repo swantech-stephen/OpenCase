@@ -48,6 +48,14 @@
     "clinic-note.txt": ["An urgent care note for Hansel and Gretel Holzer: mild dehydration and fatigue after days without enough food or water. Charge $240.", "Proves the injury and the medical cost."],
     "axeman-statement.txt": ["A signed statement from a woodcutter who saw the shed door fastened from the outside and heard children calling from inside.", "A witness with no stake in the case who supports the false imprisonment claim."]
   };
+  Object.assign(READ, {
+    "pest-control-agreement.txt": ["A one-page agreement signed by Bertram Burgess for the Association: clear the Market Hall of rats for a flat $1,000, due when the work is done.", "The contract in Count 1: the price, when it is due, and who signed for the Association."],
+    "job-log.txt": ["My job log for June 3: start 5:10 a.m., 42 traps checked, last rat out at 11:40 a.m., hall swept and handed back at noon.", "Shows the work was done, and that it ended before the market opened at 1 p.m."],
+    "invoice-0612.txt": ["Invoice 0612 to the Association for $1,000, dated June 4 and due on receipt.", "Proves the amount billed and the date interest runs from."],
+    "burgess-texts.svg": ["A screenshot of texts with Mr. Burgess on June 18: he calls the hall \"quiet as a church\" and then offers $50.", "His own words admit the rats were gone, and that the Association chose not to pay the agreed price."],
+    "inspection-report.txt": ["A county environmental health inspection of the Market Hall on June 20: no live rodents, droppings or gnaw marks found.", "An outside record that the job worked. Defendant objects that it is hearsay."],
+    "piper-demand-letter.txt": ["My letter of July 6 asking the Association to pay $1,000 within ten days, with the invoice attached.", "Shows I asked for payment before suing."]
+  });
   // The same file name in two cases: the giant's lawyer's letter, not the Porcinos'
   const READ_BY_DESCRIPTION = {
     "Plaintiff's demand letter.": ["A letter from Overhill Estates' lawyer demanding the return of a golden goose and a harp taken from the castle.", "States what Plaintiff says was taken and when. It names no value for either item."]
@@ -593,8 +601,192 @@
     }
   };
 
+  // --- 5. The Pied Piper: self-represented plaintiff, State Court. The lived-in one: besides the papers it has
+  // the everyday records a case collects (people, damages, notes, a journal, payments, letters, service, offers,
+  // time and costs), added through each feature's own module by DemoLivedIn.furnish (demo-lived-in.js) ---------
+
+  const burgessTexts = drawing(360, 420, `
+    <rect width="360" height="420" fill="#f1f3f6"/>
+    <rect width="360" height="44" fill="#1f3a5f"/>
+    <text x="16" y="28" font-family="sans-serif" font-size="15" fill="#ffffff">Bertram Burgess</text>
+    <text x="180" y="66" font-family="sans-serif" font-size="11" fill="#666666" text-anchor="middle">Thursday, June 18, 2026</text>
+    <rect x="96" y="80" width="248" height="56" rx="12" fill="#2f6fde"/>
+    <text font-family="sans-serif" font-size="13" fill="#ffffff"><tspan x="108" y="102">Mr. Burgess, Invoice 0612 is two weeks</tspan><tspan x="108" y="120">past due. When can I expect payment?</tspan></text>
+    <rect x="16" y="150" width="262" height="56" rx="12" fill="#ffffff" stroke="#d5d9e0"/>
+    <text font-family="sans-serif" font-size="13" fill="#222222"><tspan x="28" y="172">The hall has been quiet as a church</tspan><tspan x="28" y="190">since you left, I will give you that.</tspan></text>
+    <rect x="16" y="216" width="276" height="74" rx="12" fill="#ffffff" stroke="#d5d9e0"/>
+    <text font-family="sans-serif" font-size="13" fill="#222222"><tspan x="28" y="238">But a thousand for one morning of</tspan><tspan x="28" y="256">piping? The board will pay $50, and</tspan><tspan x="28" y="274">that is generous.</tspan></text>
+    <rect x="130" y="304" width="214" height="56" rx="12" fill="#2f6fde"/>
+    <text font-family="sans-serif" font-size="13" fill="#ffffff"><tspan x="142" y="326">The agreement says $1,000 on</tspan><tspan x="142" y="344">completion. You signed it.</tspan></text>
+    <text x="180" y="384" font-family="sans-serif" font-size="11" fill="#666666" text-anchor="middle">Delivered</text>`);
+
+  const piper = {
+    label: "Piper v. Hamelin Market Hall (The Pied Piper)",
+    description: "An unpaid invoice. A self-represented small business in State Court, with its notes, payments and letters filled in.",
+    data: {
+      isSample: true,
+      stage: "INTAKE",
+      partyRole: "PLAINTIFF",
+      caseInfo: {
+        courtType: "State Court",
+        county: "Weserbrook County",
+        caseNumber: "26-A-00505",
+        judge: "Hon. Sample Judge",
+        plaintiff: "Pascal Piper d/b/a Piper Pest Control",
+        defendant: "Hamelin Market Hall Association, Inc.",
+        filingParty: "SELF",
+        counselName: "",
+        counselBarNumber: "",
+        counselFirm: "",
+        filerAddress: "5 Sample Flute Street\nHamelin, GA 30005",
+        filerPhone: "(404) 555-0105",
+        filerEmail: "pascal.piper@example.com",
+        serveOnName: "Dorothea Vance, Esq., Vance & Example LLP, Attorney for Defendant",
+        serveOnAddress: "20 Example Guildhall Row\nHamelin, GA 30005"
+      },
+      timeline: [
+        { servedBy: PLAINTIFF, date: "Jun 1, 2026", event: "Defendant's manager, Bertram Burgess, signed a written agreement for me to clear the Market Hall of rats for a flat $1,000, due when the work was done. #[Exhibit 1, Pg 1]", status: "Admitted", response: "Admitted in Defendant's Answer, para. 3." },
+        { servedBy: PLAINTIFF, date: "Jun 3, 2026", event: "I worked the hall from 5:10 a.m. The last rat was out at 11:40 a.m., and I handed the hall back at noon, before the market opened. #[Exhibit 2, Pg 1]", status: "Denied", response: "Defendant denies that all of the rats were removed." },
+        { servedBy: PLAINTIFF, date: "Jun 4, 2026", event: "I sent Defendant Invoice 0612 for $1,000, due on receipt. #[Exhibit 3, Pg 1]", status: "Admitted", response: "Defendant admits that it received the invoice." },
+        { servedBy: PLAINTIFF, date: "Jun 18, 2026", event: "Mr. Burgess texted that the hall had been \"quiet as a church\" since I left, and that the board would pay $50. #[Exhibit 4, Pg 1]", status: "Admitted", response: "Defendant admits that the messages were sent and says they speak for themselves." },
+        { servedBy: PLAINTIFF, date: "Jun 20, 2026", event: "A county inspection of the Market Hall found no live rodents, droppings or gnaw marks. #[Exhibit 5, Pg 1]", status: "Objection", response: "Defendant objects that the inspection report is hearsay." },
+        { servedBy: PLAINTIFF, date: "Jul 6, 2026", event: "I mailed Defendant a letter asking for payment within ten days. Nothing was paid. #[Exhibit 6, Pg 1]", status: "Pending", response: "" },
+        { servedBy: DEFENDANT, date: "Jun 3, 2026", event: "Plaintiff played a pipe in the Market Hall during market hours, and customers left.", status: "Denied", response: "Denied. I finished at noon. The market opens at 1 p.m." },
+        { servedBy: DEFENDANT, date: "Jun 25, 2026", event: "Rats were seen again in the grain stalls of the Market Hall.", status: "Pending", response: "" }
+      ],
+      counts: [
+        {
+          servedBy: PLAINTIFF,
+          id: "cnt-piper-1",
+          title: "Breach of Contract",
+          description: "Defendant agreed in writing to pay $1,000 when the Market Hall was cleared of rats. I cleared it on June 3, 2026, and Defendant has not paid. #[Exhibit 1, Pg 1] #[Exhibit 3, Pg 1]",
+          answer: "Defendant admits that it signed the agreement and denies that Plaintiff performed it."
+        },
+        {
+          servedBy: PLAINTIFF,
+          id: "cnt-piper-2",
+          title: "Unjust Enrichment (in the alternative)",
+          description: "Defendant has had a hall free of rats since June 3, 2026, knows what the work was worth, and has kept the benefit without paying for it. #[Exhibit 4, Pg 1]",
+          answer: "Denied."
+        },
+        {
+          servedBy: PLAINTIFF,
+          id: "cnt-piper-3",
+          title: "Interest on a Liquidated Amount",
+          description: "The amount owed was fixed and due on June 4, 2026, the date of the invoice. #[Exhibit 3, Pg 1]",
+          answer: ""
+        },
+        {
+          servedBy: DEFENDANT,
+          id: "cnt-piper-4",
+          title: "Counterclaim: Nuisance and Lost Sales",
+          description: "Defendant says Plaintiff's piping drove customers from the Market Hall on June 3, 2026, and cost its stallholders a day's sales.",
+          answer: ""
+        }
+      ],
+      relief: [
+        "The contract price of $1,000",
+        "Interest from June 4, 2026",
+        "Court costs"
+      ],
+      arguments: [],
+      drafts: [],
+      interrogatories: [
+        item("int-piper-1", "State every fact supporting your denial that the rats were removed from the Market Hall on June 3, 2026.", PLAINTIFF, "Answered", "Defendant says stallholders saw rats in the grain stalls on June 25, 2026."),
+        item("int-piper-2", "Identify each person who saw a rat in the Market Hall between June 3 and June 30, 2026, and say when and where.", PLAINTIFF),
+        item("int-piper-3", "State who decided that Defendant would pay $50 instead of $1,000, and when that was decided.", PLAINTIFF),
+        item("int-piper-4", "State what time you stopped playing the pipe in the Market Hall on June 3, 2026.", DEFENDANT, "Answered", "11:40 a.m. My job log shows it."),
+        item("int-piper-5", "Identify every other customer you have billed a flat fee of $1,000 or more.", DEFENDANT)
+      ],
+      documentRequests: [
+        item("rfp-piper-1", "The minutes of every board meeting in June 2026 where my invoice or the rats were discussed.", PLAINTIFF),
+        item("rfp-piper-2", "All complaints from stallholders or customers about rats in 2026.", PLAINTIFF, "Objection", "Defendant objects that the request is overbroad and seeks confidential member records."),
+        item("rfp-piper-3", "The Market Hall's sales records for June 3, 2026 and the four Wednesdays before it.", PLAINTIFF),
+        item("rfp-piper-4", "All job logs, photographs and notes from your work at the Market Hall.", DEFENDANT)
+      ],
+      exhibits: [
+        exhibit(1, "Signed agreement for the Market Hall job.", [
+          textPage(1, 1, "pest-control-agreement.txt", "PEST CONTROL AGREEMENT (FICTIONAL DEMO)\nJune 1, 2026\n\nPiper Pest Control (Pascal Piper) will clear the Hamelin Market Hall of rats.\n\nPrice: $1,000.00, flat. Due when the work is done.\nThe Association will keep the hall closed to the public until the work is done.\n\nSigned: Pascal Piper\nSigned: Bertram Burgess, Manager, for Hamelin Market Hall Association, Inc.")
+        ]),
+        exhibit(2, "My job log for June 3, 2026.", [
+          textPage(2, 1, "job-log.txt", "PIPER PEST CONTROL - JOB LOG (FICTIONAL DEMO)\nJob: Hamelin Market Hall\nJune 3, 2026\n\n5:10 a.m.  Arrived. Hall locked and empty. Mr. Burgess let me in.\n5:30 a.m.  Set 42 traps along the grain stalls and the cellar steps.\n9:15 a.m.  Second pass. Cellar clear.\n11:40 a.m. Last rat out through the river door.\n12:00 p.m. Hall swept. Keys returned to Mr. Burgess.\n\nMarket opens 1:00 p.m.")
+        ]),
+        exhibit(3, "Invoice 0612.", [
+          textPage(3, 1, "invoice-0612.txt", "PIPER PEST CONTROL (FICTIONAL DEMO)\nINVOICE 0612\nJune 4, 2026\n\nBill to: Hamelin Market Hall Association, Inc.\n\nRodent removal, Market Hall, June 3, 2026 (flat fee per agreement)   $1,000.00\n\nTotal due on receipt: $1,000.00")
+        ]),
+        exhibit(4, "Screenshot of my texts with Mr. Burgess.", [
+          imagePage(4, 1, "burgess-texts.svg", burgessTexts, "Screenshot of text messages with Bertram Burgess, Thursday, June 18, 2026.\nMe: Mr. Burgess, Invoice 0612 is two weeks past due. When can I expect payment?\nBurgess: The hall has been quiet as a church since you left, I will give you that.\nBurgess: But a thousand for one morning of piping? The board will pay $50, and that is generous.\nMe: The agreement says $1,000 on completion. You signed it.")
+        ], imageRecord("burgess-texts.svg", 3100, "2026-06-18T16:22:00Z", {
+          dateTaken: "2026-06-18T16:22:05",
+          make: "Example Phone Co.",
+          model: "Demo Phone 2",
+          width: 360,
+          height: 420,
+          description: "Screenshot"
+        })),
+        exhibit(5, "County inspection report for the Market Hall.", [
+          textPage(5, 1, "inspection-report.txt", "WESERBROOK COUNTY ENVIRONMENTAL HEALTH (FICTIONAL DEMO)\nROUTINE INSPECTION\nJune 20, 2026\n\nPremises: Hamelin Market Hall\nInspector: Ines Kessler\n\nRodent activity: none found. No live rodents, droppings or gnaw marks in the stalls, the cellar or the loading dock.\nResult: PASS")
+        ]),
+        exhibit(6, "My demand letter.", [
+          textPage(6, 1, "piper-demand-letter.txt", "PIPER PEST CONTROL (FICTIONAL DEMO)\nJuly 6, 2026\n\nHamelin Market Hall Association, Inc.\nAttn: Bertram Burgess\n\nInvoice 0612 for $1,000.00 has been due since June 4, 2026. Please pay it within ten days of this letter. A copy of the invoice is enclosed.\n\nPascal Piper")
+        ])
+      ],
+      // The everyday records, as plain lists; DemoLivedIn.furnish adds each through its own module and drops this
+      demoExtras: {
+        people: [
+          { name: "Bertram Burgess", role: "Witness", organization: "Hamelin Market Hall Association, Inc.", contact: "(404) 555-0151", notes: "The Association's manager. Signed the agreement, let me in on June 3 and sent the $50 texts." },
+          { name: "Ines Kessler", role: "Witness", organization: "Weserbrook County Environmental Health", contact: "ines.kessler@example.com", notes: "Inspected the hall on June 20 and found no sign of rodents. Can say how the report was made." },
+          { name: "Tobias Grainger", role: "Witness", organization: "Grainger's Grain (stall 14)", contact: "(404) 555-0152", notes: "Stallholder. Told me on June 10 he hadn't seen a rat since the job. Says the June 25 \"rat\" was a squirrel." },
+          { name: "Dorothea Vance", role: "Counsel", organization: "Vance & Example LLP", contact: "dvance@example.com, (404) 555-0153", notes: "The Association's lawyer." }
+        ],
+        damages: [
+          { category: "Other", description: "Contract price, Invoice 0612", amount: "1000.00", date: "2026-06-04", cite: "Exhibit 3, Pg 1" },
+          { category: "Out-of-pocket", description: "Certified mail for the demand letter", amount: "8.40", date: "2026-07-06", cite: "Exhibit 6, Pg 1" }
+        ],
+        interest: { rate: 7, from: "2026-06-04" },
+        notes: [
+          { text: "Burgess shook my hand at noon and said \"not a whisker left.\" Nobody else was there. Ask Grainger if he heard it from Burgess later. #burgess #todo", createdAt: "2026-06-03T12:20:00Z", pinned: true },
+          { text: "Grainger at the market today: no rats at stall 14 since the job, first time in two years. He'd say so in writing. #witness", createdAt: "2026-06-10T15:05:00Z" },
+          { text: "Their answer says rats were seen June 25. Grainger says it was a squirrel in the rafters and half the hall laughed about it. #june25", createdAt: "2026-09-02T18:40:00Z" },
+          { text: "Ms. Vance called. They'd pay $300 to end it. I said I'd think about it. She was polite. #settlement", createdAt: "2026-09-29T14:10:00Z" }
+        ],
+        journal: [
+          { at: "2026-06-03T05:10", text: "Arrived at the Market Hall. Mr. Burgess unlocked the river door and said the board wanted it done before the one o'clock market.", where: "Hamelin Market Hall", who: ["Bertram Burgess"] },
+          { at: "2026-06-03T12:00", text: "Handed the keys back. Hall swept and empty. Mr. Burgess walked the stalls with me and found nothing.", where: "Hamelin Market Hall", who: ["Bertram Burgess"] },
+          { at: "2026-06-18T16:25", text: "Mr. Burgess texted that the board would pay $50. Took a screenshot straight away.", where: "", who: ["Bertram Burgess"] }
+        ],
+        payments: [
+          { date: "2026-06-04", description: "Invoice 0612, Hamelin Market Hall Association", amount: 100000, kind: "invoice", cite: "Exhibit 3, Pg 1" },
+          { date: "2026-06-02", description: "Traps and bait for the Market Hall job", amount: 6420, kind: "receipt" },
+          { date: "2026-07-06", description: "Certified mail, demand letter", amount: 840, kind: "payment", cite: "Exhibit 6, Pg 1" },
+          { date: "2026-08-03", description: "Filing fee and sheriff's service", amount: 13500, kind: "payment" }
+        ],
+        letters: [
+          { date: "2026-07-06", type: "sent", method: "Letter", with: "Bertram Burgess", topic: "Demand for payment", summary: "Asked for $1,000 within ten days. Sent by certified mail with the invoice.", record: "Exhibit 6, Pg 1" },
+          { date: "2026-09-29", type: "received", method: "Phone call", with: "Dorothea Vance", topic: "Settlement", summary: "She offered $300 to end the case. I said I would think about it and call back.", time: "14:00", minutes: 9 },
+          { date: "2026-10-06", type: "conference", method: "Phone call", with: "Dorothea Vance", topic: "Their objection to my request for stallholder complaints", summary: "She will ask the board whether it will produce complaints with names blacked out. No answer yet.", time: "10:30", minutes: 14, requests: ["documentRequests:rfp-piper-2"] }
+        ],
+        service: [
+          { kind: "complaint", paper: "Summons and complaint", party: "Hamelin Market Hall Association, Inc.", direction: "by-us", method: "personal", on: "2026-08-10", by: "Weserbrook County Sheriff's Office", where: "1 Example Market Square, Hamelin, GA", note: "Left with Bertram Burgess, manager." }
+        ],
+        offers: [
+          { date: "2026-09-29", from: "them", amount: "300", terms: "Paid within 30 days; each side bears its own costs." },
+          { date: "2026-10-02", from: "us", amount: "900", terms: "Paid within 14 days, and they drop the counterclaim." }
+        ],
+        timeCosts: [
+          { kind: "cost", date: "2026-08-03", category: "Filing fees", description: "Complaint filing fee", amount: "85.00" },
+          { kind: "cost", date: "2026-08-03", category: "Service of process", description: "Sheriff's service", amount: "50.00" },
+          { kind: "time", date: "2026-07-28", hours: 3, description: "Wrote the complaint and put the exhibits in order" },
+          { kind: "time", date: "2026-10-05", hours: 1.5, description: "Went through their discovery responses" }
+        ],
+        // A date ahead of today, counted from the day the demo is opened
+        hearing: { inDays: 20, time: "09:30", title: "Hearing on Plaintiff's motion to compel", location: "Courtroom 2B, Weserbrook County Courthouse", notes: "On their objection to Request for Production 2." }
+      }
+    }
+  };
+
   // The other side served its requests on October 14, 2026, so the lists show when our responses are due
-  [pigs, goldie, jack, hansel].forEach(demo => {
+  [pigs, goldie, jack, hansel, piper].forEach(demo => {
     const theirSide = demo.data.partyRole === "DEFENDANT" ? PLAINTIFF : DEFENDANT;
     ["interrogatories", "documentRequests", "timeline"].forEach(key => {
       demo.data[key].forEach(entry => {
@@ -603,11 +795,13 @@
     });
   });
 
-  const DEMO_CASES = { pigs, goldilocks: goldie, jack, hansel };
+  const DEMO_CASES = { pigs, goldilocks: goldie, jack, hansel, piper };
+  // The case the demo opens on, and the first one listed: the one with its everyday records filled in
+  const FEATURED = "piper";
 
   /** Key, name and one-line description of each case, for menus and the list endpoint */
   function list() {
-    return Object.entries(DEMO_CASES).map(([key, demo]) => ({
+    return Object.entries(DEMO_CASES).sort(([a], [b]) => (b === FEATURED) - (a === FEATURED)).map(([key, demo]) => ({
       key,
       label: demo.label,
       description: demo.description,
@@ -684,5 +878,5 @@
     return copy;
   }
 
-  return { DEMO_CASES, list, fresh, FRESH_DAYS_AGO };
+  return { DEMO_CASES, FEATURED, list, fresh, FRESH_DAYS_AGO };
 });

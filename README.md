@@ -172,10 +172,11 @@ Most cases are won on records kept before anyone thought of a lawsuit. SuperSuit
 
 **[Open the live demo](https://swantech-stephen.github.io/SuperSuit/)** in your browser: a full fictional case, no account and no install. Nothing is saved. (Every SuperSuit server also has it at `/demo`.) AI in the online demo works only with LM Studio running on your own computer.
 
-Four fairy-tale lawsuits cover both sides, with and without a lawyer, across all three court types. Their dates follow today's, so each opens mid-discovery with deadlines a couple of weeks out:
+Five fairy-tale lawsuits cover both sides, with and without a lawyer, across all three court types. Their dates follow today's, so each opens mid-discovery with deadlines a couple of weeks out:
 
 | Case | You are | Court |
 |---|---|---|
+| [Piper v. Hamelin Market Hall (The Pied Piper)](https://swantech-stephen.github.io/SuperSuit/demo/?case=piper) | A small business owner, on your own: an unpaid invoice, with the notes, payments, letters and people filled in | State court |
 | [Three Little Pigs v. Wolfe](https://swantech-stephen.github.io/SuperSuit/demo/?case=pigs) | Plaintiffs, with a lawyer | Superior court |
 | [Bruin v. Locke (Goldilocks)](https://swantech-stephen.github.io/SuperSuit/demo/?case=goldilocks) | Defendant, on your own | Magistrate court |
 | [Overhill Estates v. Hill (Jack and the Beanstalk)](https://swantech-stephen.github.io/SuperSuit/demo/?case=jack) | Defendant, with a lawyer | Superior court |

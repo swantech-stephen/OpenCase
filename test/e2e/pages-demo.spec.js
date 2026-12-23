@@ -50,7 +50,7 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   await expect(page.locator("#demoBanner a")).toHaveAttribute("href", /github\.com\/swantech-stephen\/SuperSuit/);
   expect(await page.evaluate(() => [window.IS_DEMO, window.STATIC_DEMO, typeof caseData.caseInfo])).toEqual([true, true, "object"]);
   // The first fictional case's chronology is on the page
-  const first = await page.evaluate(() => (Object.values(DEMO_CASES)[0].data.timeline[0].event || "").slice(0, 40));
+  const first = await page.evaluate(() => (DEMO_CASES[DemoCases.FEATURED].data.timeline[0].event || "").slice(0, 40));
   expect(first).not.toBe("");
   await expect(page.getByText(first).first()).toBeAttached();
   if (process.env.PAGES_SHOT) await page.screenshot({ path: process.env.PAGES_SHOT });
@@ -75,15 +75,24 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   // One script and one stylesheet, not a file per module
   expect(own.filter(u => /\/modules\//.test(u))).toEqual([]);
   expect(own.length).toBeLessThan(25);
+  // It opens on the lived-in case: its people, notes, payments and letters are there, and a hearing is ahead
+  expect(await page.evaluate(() => [DemoCases.FEATURED, caseData.caseInfo.defendant, People.list(caseData).length, Testify.list(caseData).length,
+    Payments.state(caseData).lines.length, Correspondence.list(caseData).length, "demoExtras" in caseData]))
+    .toEqual(["piper", "Hamelin Market Hall Association, Inc.", 4, 4, 4, 3, false]);
+  await expect(page.locator("#workspace")).toContainText("Hearing on Plaintiff's motion to compel");
+  await page.evaluate(() => { openPeople(); });
+  await expect(page.locator("dialog[open]")).toContainText("Make witness list");
+  expect(await page.locator("dialog[open] input").evaluateAll(els => els.some(e => e.value === "Ines Kessler"))).toBe(true);
+  await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
   const keys = await page.evaluate(() => Object.keys(DEMO_CASES));
-  expect(keys.length).toBeGreaterThanOrEqual(4);
+  expect(keys.length).toBeGreaterThanOrEqual(5);
   for (const key of keys) {
     await page.goto(`${base}/SuperSuit/demo/?case=${key}`);
     await page.waitForFunction(() => window.caseStateLoaded === true);
     await expect(page.locator(".deadline-row, .deadlines-list li, #deadlinesPanel tr").first()).toBeAttached({ timeout: 10_000 }).catch(() => {});
     const seen = await page.evaluate(() => {
       const text = document.querySelector("main, #workspace, body").innerText;
-      const latest = Math.max(...[...JSON.stringify(caseData).matchAll(/(20\d\d)-(\d\d)-(\d\d)/g)].map(m => Date.UTC(+m[1], +m[2] - 1, +m[3])));
+      const latest = Math.max(...[...JSON.stringify(caseData).matchAll(/(20\d\d)-(\d\d)-(\d\d)/g)].map(m => Date.UTC(+m[1], +m[2] - 1, +m[3])).filter(t => t <= Date.now()));   // a hearing ahead doesn't count
       return {
         overdue: (text.match(/overdue/gi) || []).length,
         dueSoon: /due in \d+ days?/.test(text),

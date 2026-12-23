@@ -10,8 +10,8 @@ const COURTS = ["Magistrate Court", "State Court", "Superior Court"];
 const entries = Object.entries(DEMO_CASES);
 const CITATION = /#\[(Exhibit \d+), Pg (\d+)\]/g;
 
-test("there are three or four demo cases that mix roles, filers and courts", () => {
-  assert.ok(entries.length >= 3 && entries.length <= 4);
+test("there are a handful of demo cases that mix roles, filers and courts", () => {
+  assert.ok(entries.length >= 3 && entries.length <= 6);
   const roles = new Set(entries.map(([, d]) => d.data.partyRole));
   const filers = new Set(entries.map(([, d]) => d.data.caseInfo.filingParty));
   const courts = new Set(entries.map(([, d]) => d.data.caseInfo.courtType));
@@ -22,7 +22,11 @@ test("there are three or four demo cases that mix roles, filers and courts", () 
 
 test("list() gives each case a key, name and one-line description", () => {
   const rows = list();
-  assert.deepEqual(rows.map(r => r.key), Object.keys(DEMO_CASES));
+  // The featured case first, then the rest in order
+  assert.equal(rows[0].key, DemoFresh.FEATURED);
+  assert.ok(DEMO_CASES[DemoFresh.FEATURED]);
+  assert.deepEqual(rows.map(r => r.key).sort(), Object.keys(DEMO_CASES).sort());
+  assert.deepEqual(rows.slice(1).map(r => r.key), Object.keys(DEMO_CASES).filter(k => k !== DemoFresh.FEATURED));
   for (const row of rows) {
     assert.ok(row.label && row.description, row.key);
     assert.ok(row.description.length < 120 && !row.description.includes("\n"), row.key);
@@ -202,4 +206,45 @@ test("a demo case that is already recent, or has no dates, comes back as a copy 
   DemoFresh.fresh(data, Date.UTC(2029, 0, 1));
   assert.equal(JSON.stringify(data), was);
   assert.deepEqual(DemoFresh.fresh({ caseInfo: { plaintiff: "A" }, timeline: [] }), { caseInfo: { plaintiff: "A" }, timeline: [] });
+});
+
+// The lived-in demo: its everyday records go in through each feature's own module
+const DemoLivedIn = require("../modules/demo-lived-in");
+
+test("the featured demo case is furnished with people, damages, notes, a journal, payments, letters and a hearing ahead", () => {
+  const now = Date.UTC(2027, 2, 10);   // a Wednesday
+  const c = DemoFresh.fresh(DEMO_CASES[DemoFresh.FEATURED].data, now);
+  const added = DemoLivedIn.furnish(c, { now });
+  assert.deepEqual(added, { people: 4, damages: 2, notes: 4, journal: 3, payments: 4, letters: 3, service: 1, offers: 2, timeCosts: 4, hearing: 1 });
+  assert.equal(c.demoExtras, undefined);
+  // Each is where its feature keeps it, in the shape that feature reads
+  assert.deepEqual(require("../modules/people").list(c).map(p => p.role), ["Witness", "Witness", "Witness", "Counsel"]);
+  const Damages = require("../modules/damages");
+  assert.equal(Damages.totals(c).principal, 100840);
+  assert.equal(Damages.state(c).interest.rate, 7);
+  assert.equal(require("../modules/testify").list(c).filter(n => n.pinned).length, 1);
+  assert.deepEqual(require("../modules/incident-journal").list(c).map(e => e.id), ["J1", "J2", "J3"]);
+  assert.equal(require("../modules/settlement").standing(c).gap, 60000);
+  assert.equal(require("../modules/correspondence").list(c).filter(l => l.type === "conference")[0].requests[0], "documentRequests:rfp-piper-2");
+  // What Payments flags reads cleanly whether or not a line cites a page
+  const flags = require("../modules/payments").flags(c).map(f => f.text);
+  assert.ok(flags.some(t => /^Invoice for \$1,000\.00 \(Exhibit 3, Pg 1\) has no matching payment/.test(t)), flags.join(" | "));
+  assert.ok(flags.some(t => /^Receipt for \$64\.20 doesn't match/.test(t)), flags.join(" | "));
+  // The records' dates moved with the case's: the note about the job is from the day of the job
+  const jobDay = new Date(`${c.timeline[1].date} UTC`).toISOString().slice(0, 10);
+  assert.equal(require("../modules/testify").list(c)[0].createdAt.slice(0, 10), jobDay);
+  assert.equal(require("../modules/incident-journal").list(c)[0].at.slice(0, 10), jobDay);
+  // Every cited exhibit page exists
+  const pages = new Set(c.exhibits.flatMap(e => e.pages.map(p => p.pageLabel)));
+  for (const cite of JSON.stringify(c).match(/Exhibit \d+, Pg \d+/g)) assert.ok(pages.has(cite), cite);
+  // The hearing is ahead of today, on a weekday
+  const hearing = require("../modules/hearing-prep").hearings(c, { today: new Date(now).toISOString().slice(0, 10) });
+  assert.equal(hearing.length, 1);
+  assert.equal(hearing[0].date, "2027-03-30");
+  assert.equal(DemoLivedIn.dayAhead(Date.UTC(2027, 2, 10), 3), "2027-03-15");   // a Saturday moves to Monday
+  // A case with no extras is left as it was, and furnishing twice adds nothing
+  const plain = JSON.parse(JSON.stringify(DEMO_CASES.pigs.data));
+  assert.deepEqual(DemoLivedIn.furnish(plain), {});
+  assert.deepEqual(plain, DEMO_CASES.pigs.data);
+  assert.deepEqual(DemoLivedIn.furnish(c, { now }), {});
 });
