@@ -48,3 +48,18 @@ test("the document editor's Done button is on screen on a phone", async ({ page 
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
 });
+
+test("inside a window, links and plain controls are big enough to tap", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); renderAll(); });
+  for (const open of ["openSecurityDeposit", "openMoreTime", "openSmallClaims"]) {
+    await page.evaluate(name => { window[name](); }, open);
+    const dialog = page.locator("dialog.app-dialog[open]");
+    await expect(dialog).toBeVisible();
+    const small = await dialog.evaluate(el => [...el.querySelectorAll("button, select, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden])")]
+      .filter(c => c.offsetWidth > 0 && c.getBoundingClientRect().height < 31.5)
+      .map(c => `${c.tagName.toLowerCase()}.${c.className} ${Math.round(c.getBoundingClientRect().height)}px "${(c.textContent || c.placeholder || "").trim().slice(0, 30)}"`));
+    expect(small, open).toEqual([]);
+    await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+  }
+});

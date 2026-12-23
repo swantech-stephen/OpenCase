@@ -24,6 +24,11 @@
   .collapse-toggle, select.field-input, details > summary { min-height: 36px; }
   .doc-tag, .doc-tag-add, .chat-chip { min-height: 32px; }
   .exhibit-tag, .statute-tag { min-height: 32px; display: inline-flex; align-items: center; vertical-align: middle; }
+  /* Inside a window: links that are buttons ("Deadlines", "Small claims" under a tool), and the plain buttons,
+     lists and boxes that have no class of their own, were 19 to 26 px tall on a phone */
+  dialog .btn-link, [role="dialog"] .btn-link, .modal-overlay .btn-link { min-height: 32px; display: inline-flex; align-items: center; vertical-align: middle; }
+  :is(dialog, [role="dialog"], .modal-overlay) :is(button:not([class]), select:not([class]), input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"])) { min-height: 32px; }
+  :is(dialog, [role="dialog"], .modal-overlay) :is(.tf-tag, .eo-x, input.field-input, select.custody-kind, select.custody-exhibit, .presenter-call, .presenter-witness, .pii-scan-terms-input) { min-height: 32px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
 }
 
