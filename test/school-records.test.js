@@ -10,7 +10,7 @@ test("requests and disputes validate", () => {
   assert.equal(S.addRequest(c, { askedOn: "2026-10-01" }).item.what, "All education records");
   assert.equal(S.updateRequest(c, "R1", { receivedOn: "2026-10-20" }).item.receivedOn, "2026-10-20");
   assert.match(S.updateRequest(c, "R4", {}).error, /No request R4/);
-  assert.match(S.addDispute(c, { record: "" }).error, /record is required/);
+  assert.match(S.addDispute(c, { record: "" }).error, /which record is wrong/);
   assert.match(S.addDispute(c, { record: "x", answer: "maybe" }).error, /answer is one of/);
   assert.equal(S.addDispute(c, { record: "Discipline note 3/2" }).item.id, "D1");
   assert.equal(S.updateDispute(c, "D1", { answer: "refused" }).item.answer, "refused");

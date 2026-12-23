@@ -34,7 +34,7 @@ test("a missing date, month or field is asked for in plain words", () => {
 });
 
 test("every other message is left exactly as it is", () => {
-  for (const same of ["Saved.", "What happened is required.", "Amount is required.", "Write the fact first.", "That date is before the incident.", "The file is named 2026-01-02.pdf", "", "state is a two-letter code, like GA."]) assert.equal(forPerson(same), same);
+  for (const same of ["Saved.", "What happened is required.", "Amount is required.", "Write the fact first.", "That date is before the incident.", "The file is named 2026-01-02.pdf", ""]) assert.equal(forPerson(same), same);
   assert.equal(forPerson(undefined), undefined);
   assert.equal(forPerson(null), null);
   const node = { text: "x" };
@@ -54,4 +54,14 @@ test("every date message the modules write for the agent comes out without the f
     assert.match(out, /^Enter the /, message);
     assert.doesNotMatch(out, /[a-z][A-Z]/, `${message} → ${out}`);   // no fieldName left in it
   }
+});
+
+test("a field named as the code names it is said in words", () => {
+  assert.strictEqual(forPerson("termDays is the number of days until it's due, like 14."), "Term days: number of days until it's due, like 14.");
+  assert.strictEqual(forPerson("rollovers is a count, like 3."), "rollovers is a count, like 3.");
+  assert.strictEqual(forPerson("finderFee is a percent from 0 to 100."), "Finder fee: percent from 0 to 100.");
+  assert.strictEqual(forPerson("noticeBy is a month and day, MM-DD (for example 03-01)."), "Notice by: month and day (for example 03-01).");
+  assert.strictEqual(forPerson("state is a two-letter code, like GA."), "Enter the state as two letters, like GA.");
+  assert.strictEqual(forPerson("from and to are two different people: me or a roommate id like P1."), "Pick two different people.");
+  assert.strictEqual(forPerson("SuperSuit is a private records app."), "SuperSuit is a private records app.");
 });
