@@ -11,7 +11,7 @@ const { execFileSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(process.env.SCREENSHOT_DIR || path.join(ROOT, "docs", "screenshots"), "agent-run.gif");
-const WIDTH = 1100, HEIGHT = 800;
+const WIDTH = 1100, HEIGHT = 860;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/json" };
 
 function need(name) {

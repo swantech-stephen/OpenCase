@@ -2,8 +2,8 @@
 // The demo has no AI model, so a visitor could not see the agent work. This plays a recorded run on the featured
 // demo case: the model's side (which tools it asked for, and what it said at the end) was written down ahead of
 // time; everything else is the real thing. The chat's own loop runs, the tools are the app's tools and change
-// this case, and each step shows as it happens. The thread says it is a recording. (The demo keeps no History, so
-// there is no Undo offer; the closing message says how to reset.) streamChatOnce (case-chat.js) asks demoReplayNext() for the model's next message while one plays.
+// this case, and each step shows as it happens. The thread says it is a recording. The demo keeps no History, so
+// the run keeps the case as it was (in memory only) and the thread's Undo button puts that back (#1356). streamChatOnce (case-chat.js) asks demoReplayNext() for the model's next message while one plays.
 
 /** The recorded runs, by demo case. `turns` is the model's side: tool calls, then the closing message. */
 window.DEMO_AGENT_RUNS = {
@@ -44,7 +44,7 @@ window.demoAgentRunSummary = function demoAgentRunSummary() {
     });
   }
   lines.push("");
-  lines.push("Open the **Case board** to see the links. In your own copy, **Undo the agent's changes** takes a run back in one step; the demo saves nothing, so picking the case again in the banner resets it.");
+  lines.push("Open the **Case board** to see the links, or press **Undo the agent's changes** below to take them back.");
   return lines.join("\n");
 };
 
@@ -94,7 +94,7 @@ window.playDemoAgentRun = async function playDemoAgentRun({ fast = false } = {})
   if (!recorded || caseChatRun) return false;
   // Start from the case as the demo opens it, so the recording's steps find what they expect
   if (demoReplay) await switchDemoCase(key);   // (loading the case clears the earlier run)
-  demoReplay = { key, turns: recorded.turns, at: 0, fast };
+  demoReplay = { key, turns: recorded.turns, at: 0, fast, before: JSON.parse(JSON.stringify(caseData)), undoAt: 0 };
   document.body.classList.add("demo-agent-played");
   chatWidgetState.open = true;
   chatWidgetState.expanded = true;   // room to read the steps and the closing message
@@ -109,8 +109,30 @@ window.playDemoAgentRun = async function playDemoAgentRun({ fast = false } = {})
   if (input) input.value = recorded.prompt;
   window.chatQuickPrompt = recorded.prompt;   // a prepared prompt: not the visitor's own statement, and not planned first
   await handleCaseChatSubmit();
-  // End on the closing message's first line, not its last
-  const last = document.querySelector("#chatMessages > :last-child");
-  if (last) last.scrollIntoView({ block: "start" });
+  // The same offer a real run ends with; undoAgentRun (case-history-browser.js) hands it to undoDemoAgentRun
+  demoReplay.undoAt = Date.now();
+  caseData.chatMessages.push({ role: "assistant", kind: "undo-offer", text: "The agent changed the case.", historyAt: demoReplay.undoAt, timestamp: new Date().toISOString() });
+  renderCaseChat();
+  // End on the closing message's first line, with the Undo offer under it
+  // (when both don't fit; otherwise the thread is already at its end, showing both)
+  const box = document.getElementById("chatMessages");
+  const closing = [...document.querySelectorAll("#chatMessages .chat-msg-assistant")].pop();
+  if (box && closing && box.scrollHeight - closing.offsetTop > box.clientHeight) closing.scrollIntoView({ block: "start" });
+  return true;
+};
+
+/** Undo the agent's changes, for the recorded run: the case goes back to how it was before the run; the thread stays */
+window.undoDemoAgentRun = function undoDemoAgentRun() {
+  if (!demoReplay || !demoReplay.before || caseChatRun) return false;
+  const thread = (caseData.chatMessages || []).filter(m => m.kind !== "undo-offer");
+  caseData = demoReplay.before;
+  demoReplay.before = null;
+  caseData.chatMessages = [...thread, { role: "assistant", text: "Undone. The case is as it was before the run.", timestamp: new Date().toISOString() }];
+  normalizeCaseData();
+  renderAll();
+  renderCaseChat();
+  const board = document.getElementById("caseBoard");
+  if (board && !board.hidden) renderCaseBoard();
+  notify("Undid the agent's changes.", "success");
   return true;
 };

@@ -119,7 +119,7 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   const after = await page.evaluate(() => ({
     proposed: CaseBoard.boardOf(caseData).links.filter(l => l.proposed).length,
     statuses: CaseBoard.proofChart(caseData).flatMap(c => c.elements.map(e => e.status)),
-    reply: caseData.chatMessages[caseData.chatMessages.length - 1].text
+    reply: caseData.chatMessages.filter(m => !m.kind).pop().text
   }));
   expect(after.proposed).toBe(0);
   expect(after.statuses).not.toContain("none");
@@ -127,6 +127,13 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   const due = await page.evaluate(() => ClerkDates.formatDate(DeadlineRules.list(caseData).filter(d => !d.done && d.due).sort((a, b) => a.due.localeCompare(b.due))[0].due));
   expect(after.reply).toContain(due);
   if (process.env.AGENT_SHOT) await page.screenshot({ path: process.env.AGENT_SHOT });
+  // Undo the agent's changes puts the case back (the demo keeps no History, so the run kept a copy in memory)
+  await chat.getByRole("button", { name: "Undo the agent's changes" }).click();
+  await expect(chat).toContainText("Undone. The case is as it was before the run.");
+  await expect(chat.getByRole("button", { name: "Undo the agent's changes" })).toHaveCount(0);
+  expect(await page.evaluate(() => [CaseBoard.boardOf(caseData).links.filter(l => l.proposed).length, CaseBoard.proofChart(caseData).flatMap(c => c.elements.map(e => e.status)).filter(s => s === "none").length]))
+    .toEqual([1, 1]);
+  expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
   // A message typed afterwards gets a plain answer, not an error
   await page.locator("#chatInput").fill("And what about the counterclaim?");
   await page.locator("#chatInput").press("Enter");
