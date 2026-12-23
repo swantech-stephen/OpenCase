@@ -12,10 +12,10 @@
  * Returns { setPage, attach, layout, ignorePointer, handleKey, handleEscape, destroy, isActive }.
  */
 window.createPageAnnotator = function createPageAnnotator(opts) {
-  const { stage, tools, toggle, getGeometry, getPan, getReadOnly, onChange } = opts;
+  const { stage, tools, toggle, getGeometry, getPan, getReadOnly, onChange, onClip, canClip = () => true } = opts;
   const PA = PageAnnotations;
   const histories = new WeakMap();
-  const state = { active: false, tool: "highlight", color: PA.DEFAULT_COLOR, selectedId: "", page: null, draft: null, editor: null };
+  const state = { active: false, tool: onClip ? "clip" : "highlight", color: PA.DEFAULT_COLOR, selectedId: "", page: null, draft: null, editor: null };
   let overlay = null;
   let svg = null;
   let pins = null;
@@ -116,9 +116,11 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
   // ---- toolbar ------------------------------------------------------------------------------------------
 
   function syncToolbar() {
-    const reason = locked();
+    // A locked exhibit's marks can't change, but a note can still be taken from its pages
+    const notesOnly = !!locked() && !!onClip && canClip();
+    const reason = notesOnly ? "" : locked();
     toggle.setAttribute("aria-pressed", String(state.active));
-    toggle.title = reason || (state.active ? "Stop annotating" : "Annotate this page (highlight, box, pen, notes)");
+    toggle.title = reason || (state.active ? "Stop annotating" : notesOnly ? "Take a note from this page (its marks are locked)" : "Annotate this page (take a note, highlight, box, pen)");
     toggle.setAttribute("aria-label", toggle.title);
     toggle.setAttribute("aria-disabled", String(!!reason));
     tools.hidden = !state.active;
@@ -135,7 +137,10 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
   }
 
   function setActive(on) {
-    if (on && locked()) { notify(locked(), "info"); return; }
+    if (on && locked()) {
+      if (!(onClip && canClip())) { notify(locked(), "info"); return; }
+      state.tool = "clip";
+    }
     state.active = on;
     if (!on) { select(""); closeEditor(); }
     syncToolbar();
@@ -298,7 +303,8 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
       gesture = { select: true, x: e.clientX, y: e.clientY, point };
       return;
     }
-    if (locked() || !DRAW_TOOLS.includes(state.tool)) return;
+    // Taking a note from an area reads the page and changes nothing on it, so a locked exhibit allows it
+    if (state.tool === "clip" ? !canClip() : (locked() || !DRAW_TOOLS.includes(state.tool))) return;
     if (state.tool === "note") {
       if (point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return;
       const note = PA.normalize({ type: "note", color: state.color, x: point.x, y: point.y, text: "" });
@@ -321,7 +327,8 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
       state.draft = { id: "draft", type: "pen", color: state.color, points: gesture.points };
     } else {
       const r = PA.rectFromPoints(gesture.start, point);
-      state.draft = { id: "draft", type: state.tool, color: state.color, ...r };
+      // the square for a note is drawn like a box while it's dragged, and kept only if the note asks for it
+      state.draft = state.tool === "clip" ? { id: "draft", type: "box", clip: true, color: state.color, ...r } : { id: "draft", type: state.tool, color: state.color, ...r };
     }
     render();
   });
@@ -337,6 +344,13 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
     if (g.id !== e.pointerId) { gesture = g; return; }
     const draft = state.draft;
     state.draft = null;
+    if (draft && draft.clip) {
+      render();
+      // a click or a sliver isn't an area
+      const rect = { x: draft.x, y: draft.y, w: draft.w, h: draft.h };
+      if (e.type !== "pointercancel" && rect.w > 0.01 && rect.h > 0.01) onClip(rect, { addBox: locked() ? null : () => add(PA.normalize({ type: "box", color: state.color, ...rect, id: PA.newId() })) });
+      return;
+    }
     const made = draft && e.type !== "pointercancel" ? PA.normalize({ ...draft, id: PA.newId(), ...(draft.type === "pen" ? { points: PA.simplifyStroke(draft.points) } : {}) }) : null;
     if (made) add(made);
     else render();
@@ -348,6 +362,7 @@ window.createPageAnnotator = function createPageAnnotator(opts) {
 
   // True while a drawing tool owns the pointer, so the viewer's own drag-to-pan and double-click-zoom stand down
   function ignorePointer() {
+    if (state.active && state.tool === "clip") return canClip();
     return state.active && DRAW_TOOLS.includes(state.tool) && !locked();
   }
 

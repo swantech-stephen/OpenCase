@@ -39,7 +39,10 @@ window.openPageViewer = function openPageViewer(kind, docIdx, pageIdx, trigger) 
     getReadOnly: () => (window.isSharedReadOnly
       ? "This case is shared read-only, so annotations can't be changed."
       : (src.item?.filed ? "This exhibit is marked as filed and locked. Unlock it to change its annotations." : "")),
-    onChange: () => { annotationsChanged = true; saveCaseState(); }
+    onChange: () => { annotationsChanged = true; saveCaseState(); },
+    // Take a note (page-clip-note.js): the text in a square drawn on the page, with the page it came from
+    canClip: () => !window.isSharedReadOnly,
+    onClip: (rect, { addBox }) => clipPageToNote({ item: src.item, title: src.title, page: src.pages[view.index], pageIndex: view.index, rect, addBox })
   });
 
   // Draws the current zoom / pan / rotation

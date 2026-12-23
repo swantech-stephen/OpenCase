@@ -9,6 +9,7 @@ Object.assign(window.ICON_PATHS, {
   pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   note: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   redact: '<rect x="3" y="9" width="18" height="6" rx="1" fill="currentColor"/><path d="M3 5h18M3 19h18"/>',
+  clip: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 10h6M9 14h4"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13"/>'
 });
 
@@ -19,6 +20,7 @@ window.pageAnnotationToolbarHtml = function pageAnnotationToolbarHtml() {
     `<button type="button" class="pv-swatch" data-ann-color="${key}" style="--swatch: ${c.hex}" title="${c.label}" aria-label="${c.label}" aria-pressed="false"></button>`).join("");
   return `
     <div class="pv-tools-group" role="group" aria-label="Annotation tools">
+      ${tool("clip", "clip", "Take a note (drag a square: its text and this page go into a Testify note)")}
       ${tool("select", "pointer", "Select (click a mark to select it)")}
       ${tool("highlight", "highlight", "Highlight (drag over text)")}
       ${tool("box", "square", "Box (drag to outline)")}
