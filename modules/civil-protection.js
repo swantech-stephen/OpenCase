@@ -43,10 +43,23 @@
   const EXPARTE = { "": "Not asked or not decided", granted: "Granted (temporary order in place)", denied: "Denied (hearing still set)" };
   const OUTCOMES = { "": "Not decided yet", granted: "Order granted after hearing", consent: "Consent order (agreed)", denied: "Denied", dismissed: "Dismissed" };
 
+  /**
+   * The notes an incident can be picked from: Testify notes that aren't archived, in the shape the petition reads
+   * ({ id, at, text, where, who, exhibits }). The incident journal is part of Testify; a case not opened since still
+   * has its old list, read the same way.
+   */
+  function notes(caseData) {
+    const c = caseData || {};
+    const day = n => str(n.at) || (() => { const d = new Date(n.createdAt); return isNaN(d) ? "" : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); })();
+    const fromTestify = (Array.isArray(c.testify) ? c.testify : []).filter(n => n && !n.archived && str(n.text).trim())
+      .map(n => ({ id: n.id, at: day(n), text: n.text, where: str(n.where), who: Array.isArray(n.who) ? n.who : [], exhibits: Array.isArray(n.files) ? n.files : [], history: n.history || [] }));
+    return [...fromTestify, ...(Array.isArray(c.journal) ? c.journal : []).filter(e => e && e.id)];
+  }
+
   /** Read-only: never adds caseData.civilProtection just by looking. */
   function state(caseData) {
     const v = caseData && caseData.civilProtection && typeof caseData.civilProtection === "object" ? caseData.civilProtection : {};
-    const ids = new Set((Array.isArray(caseData && caseData.journal) ? caseData.journal : []).map(e => e.id));
+    const ids = new Set(notes(caseData).map(e => e.id));
     return { kind: KINDS[v.kind] ? v.kind : "family", relationship: RELATIONSHIPS[v.relationship] ? v.relationship : "", respondent: str(v.respondent),
       incidents: (Array.isArray(v.incidents) ? v.incidents : []).filter(id => ids.has(id)), relief: (Array.isArray(v.relief) ? v.relief : []).filter(k => RELIEF[k]),
       filedOn: iso(v.filedOn), exParte: EXPARTE[v.exParte] != null ? v.exParte || "" : "", exParteOn: iso(v.exParteOn), hearingOn: iso(v.hearingOn),
@@ -57,7 +70,7 @@
     if (KINDS[f.kind]) v.kind = f.kind;
     if ("relationship" in f && (RELATIONSHIPS[f.relationship] || f.relationship === "")) v.relationship = f.relationship;
     if ("respondent" in f) v.respondent = str(f.respondent).slice(0, 200);
-    if (Array.isArray(f.incidents)) { const ids = new Set((caseData.journal || []).map(e => e.id)); v.incidents = [...new Set(f.incidents.filter(id => ids.has(id)))]; }
+    if (Array.isArray(f.incidents)) { const ids = new Set(notes(caseData).map(e => e.id)); v.incidents = [...new Set(f.incidents.filter(id => ids.has(id)))]; }
     if (Array.isArray(f.relief)) v.relief = [...new Set(f.relief.filter(k => RELIEF[k]))];
     for (const k of ["filedOn", "exParteOn", "hearingOn", "servedOn", "expiresOn"]) if (k in f) v[k] = iso(f[k]);
     if ("exParte" in f && EXPARTE[f.exParte] != null) v.exParte = f.exParte;
@@ -70,9 +83,9 @@
   /** Relief that fits the kind of order (custody, residence and support come only with a family violence order). */
   const reliefFor = kind => Object.keys(RELIEF).filter(k => RELIEF[k].all || kind === "family");
 
-  /** The incidents picked, oldest first, from the journal. */
+  /** The incidents picked, oldest first, from the Testify notes. */
   function incidents(caseData) {
-    const v = state(caseData), byId = new Map((caseData.journal || []).map(e => [e.id, e]));
+    const v = state(caseData), byId = new Map(notes(caseData).map(e => [e.id, e]));
     return v.incidents.map(id => byId.get(id)).filter(Boolean).sort((a, b) => str(a.at).localeCompare(str(b.at)));
   }
 
@@ -153,5 +166,5 @@
     return out;
   }
 
-  return { KINDS, RELATIONSHIPS, RELIEF, EXPARTE, OUTCOMES, state, set, toggle, reliefFor, incidents, hearingBy, resources, warnings, petitionHtml, deadlineEntries };
+  return { KINDS, RELATIONSHIPS, RELIEF, EXPARTE, OUTCOMES, state, set, toggle, reliefFor, incidents, hearingBy, resources, warnings, petitionHtml, deadlineEntries, notes };
 });

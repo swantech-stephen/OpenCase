@@ -28,7 +28,7 @@
     arr(obj(c.payments).lines).forEach((l, i) => l && push("money", l.id || `i${i}`, l.date, l.description, "", { amount: (l.kind === "deposit" ? 1 : -1) * (Math.abs(Number(l.amount)) || 0) }));
     const rest = t => (str(t).replace(/\s+/g, " ").length > 80 ? t : "");
     arr(c.journal).forEach(j => j && push("journal", j.id, j.at, clip(j.text, 80), [rest(j.text), j.where && `Where: ${j.where}`, arr(j.who).length && `Who: ${arr(j.who).join(", ")}`].filter(Boolean).join(" · ")));
-    arr(c.testify).forEach(t => t && !t.archived && push("testify", t.id, t.at || t.createdAt, clip(t.text, 80), rest(t.text)));
+    arr(c.testify).forEach(t => t && !t.archived && push("testify", t.id, t.at || t.createdAt, clip(t.text, 80), [rest(t.text), t.where && `Where: ${t.where}`, arr(t.who).length && `Who: ${arr(t.who).join(", ")}`].filter(Boolean).join(" · ")));
     arr(c.contracts).forEach(k => k && push("contract", k.id, k.signedOn || k.endsOn, k.title || "Contract", [k.party && `With ${k.party}`, k.endsOn && `ends ${k.endsOn}`].filter(Boolean).join(", ")));
     arr(c.equipment).forEach(e => e && arr(e.log).forEach(l => l && push("equipment", l.id, l.date, `${e.name || "Equipment"}: ${l.what || "note"}`, l.text, Number(l.cost) ? { amount: -Math.abs(Number(l.cost)) } : {})));
     const m = obj(c.farmMarketing), cs = arr(m.contracts);

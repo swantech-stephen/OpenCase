@@ -29,7 +29,7 @@
     { id: "open", label: "Still open" },
     { id: "yearsago", label: "Years ago today" },
     { id: "notes", label: "Notes (Testify)" },
-    { id: "journal", label: "Journal" },
+    { id: "journal", label: "Journal" },   // a saved case not opened since the journal became part of Testify; the window no longer offers it
     { id: "farm", label: "Farm log" },
     { id: "records", label: "Records" },
     { id: "money", label: "Money this month" },

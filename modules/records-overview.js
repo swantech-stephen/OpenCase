@@ -16,7 +16,6 @@
 
   const AREAS = [
     { id: "testify", label: "Testify", group: "Everyday", open: "openTestify", count: c => arr(c.testify).filter(n => n && !n.archived).length, flags: (c, today) => { const todos = arr(c.testify).filter(n => n && !n.archived && /(^|\s)- \[ \]/.test(n.text || "")).length; return todos ? [`${todos} note${todos === 1 ? "" : "s"} with unchecked to-dos.`] : []; } },
-    { id: "journal", label: "Journal", group: "Everyday", open: "openIncidentJournal", count: c => arr(c.journal).length, flags: () => [] },
     { id: "people", label: "People", group: "Everyday", open: "openPeople", count: c => arr(c.people).length, flags: () => [] },
     { id: "renewals", label: "Dates and renewals", group: "Everyday", open: "openRenewals", count: c => arr(c.renewals).filter(r => r && !r.done).length,
       flags: (c, today) => { const R = mod("renewals", "Renewals"); const rows = R ? R.list(c).filter(r => !r.done) : []; const past = rows.filter(r => r.due < today), soon = rows.filter(r => r.due >= today && r.due <= addDays(today, 30));

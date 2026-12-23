@@ -47,7 +47,7 @@ window.renderPoliceReport = function renderPoliceReport(wrap) {
     <ul class="plr-list">${t.requests.map(r => `<li><span><strong>${e(P.REQUESTS[r.what])}</strong> · sent ${e(r.sentOn)}${r.fee ? ` · fee ${e(P.money(r.fee))}` : ""}${r.answer ? ` · answer ${e(r.answeredOn)}: ${e(r.answer)}` : ""}</span>${r.answer ? "" : `<span class="plr-row-actions"><input class="field-input" data-plr-answer="${e(r.id)}" placeholder="Their answer" aria-label="Answer to ${e(r.id)}"></span>`}</li>`).join("") || `<li class="plr-empty">None yet.</li>`}</ul>
     <div class="plr-add"><select class="field-input" id="plrWhat" aria-label="Request">${Object.entries(P.REQUESTS).map(([k, v]) => `<option value="${k}">${e(v)}</option>`).join("")}</select><input type="date" class="field-input" id="plrSent" aria-label="Sent on"><input class="field-input" id="plrFee" inputmode="decimal" placeholder="Fee ($)" aria-label="Fee"><button type="button" class="btn btn-sm" data-plr-act="request">Log request</button></div>
     <div class="plr-actions"><button type="button" class="btn btn-primary" data-plr-doc="copy">Draft: ask for a copy</button><button type="button" class="btn" data-plr-doc="supplement">Draft: supplemental statement</button>${t.errors.length ? `<button type="button" class="btn" data-plr-doc="correction">Draft: correction request</button>` : ""}</div>
-    <div class="plr-links"><button type="button" class="btn-link" data-plr-open="records">Public records requests (body camera, 911)</button><button type="button" class="btn-link" data-plr-open="journal">Incident journal</button><button type="button" class="btn-link" data-plr-open="crash">Car accident</button><button type="button" class="btn-link" data-plr-open="deadlines">Deadlines</button></div>
+    <div class="plr-links"><button type="button" class="btn-link" data-plr-open="records">Public records requests (body camera, 911)</button><button type="button" class="btn-link" data-plr-open="journal">Testify (your journal)</button><button type="button" class="btn-link" data-plr-open="crash">Car accident</button><button type="button" class="btn-link" data-plr-open="deadlines">Deadlines</button></div>
     <div class="plr-warn">${P.warnings(caseData).map(w => `<p>${e(w)}</p>`).join("")}</div>`;
 };
 
@@ -70,7 +70,7 @@ window.openPoliceReport = async function openPoliceReport() {
     else if (b.dataset.plrAct === "request") done(P.addRequest(caseData, { what: v("#plrWhat"), sentOn: v("#plrSent"), fee: v("#plrFee") }));
     else if (b.dataset.plrDel) done(P.removeError(caseData, b.dataset.plrDel));
     else if (b.dataset.plrDoc) { const r = draftPoliceReportDoc(b.dataset.plrDoc); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
-    else if (b.dataset.plrOpen) { wrap.closest("dialog")?.close(); ({ records: () => openRecordsRequests?.(), journal: () => openIncidentJournal?.(), crash: () => openCarAccident?.(), deadlines: () => openDeadlines?.() })[b.dataset.plrOpen]?.(); }
+    else if (b.dataset.plrOpen) { wrap.closest("dialog")?.close(); ({ records: () => openRecordsRequests?.(), journal: () => openTestify?.(), crash: () => openCarAccident?.(), deadlines: () => openDeadlines?.() })[b.dataset.plrOpen]?.(); }
   });
   await openDialog({ title: "Police report", content: wrap, actions: [{ label: "Close", value: "close" }] });
   renderAll?.();

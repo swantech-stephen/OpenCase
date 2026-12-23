@@ -7,7 +7,7 @@
   if (typeof module === "object" && module.exports) module.exports = factory(name => require(`./${name}`));
   else root.DemoLivedIn = factory(null, root);
 })(typeof self !== "undefined" ? self : this, function (load, root) {
-  const FILES = { People: "people", Damages: "damages", Testify: "testify", IncidentJournal: "incident-journal", Payments: "payments",
+  const FILES = { People: "people", Damages: "damages", Testify: "testify", Payments: "payments",
     Correspondence: "correspondence", ServiceLog: "service-log", Settlement: "settlement", TimeCosts: "time-costs", CaseBoard: "case-board",
     Renewals: "renewals", Equipment: "equipment", FarmLogs: "farm-logs", InsurancePolicies: "insurance-policies", FarmLeases: "farm-leases", Sales: "sales", ChannelBoard: "channel-board" };
   const mod = name => (load ? load(FILES[name]) : root[name]);
@@ -31,7 +31,8 @@
     (extras.damages || []).forEach(d => count("damages", !mod("Damages").addLine(caseData, d).error));
     if (extras.interest) Object.assign(mod("Damages").state(caseData).interest, { rate: Number(extras.interest.rate) || 0, from: String(extras.interest.from || "") });
     (extras.notes || []).forEach(n => count("notes", !mod("Testify").add(caseData, n, { now: new Date(now) }).error));
-    (extras.journal || []).forEach(j => count("journal", !mod("IncidentJournal").add(caseData, j, { now: new Date(j.at ? `${j.at}:00Z` : now) }).error));
+    // The sample's journal entries are Testify notes that say when, where and who (the journal is part of Testify)
+    (extras.journal || []).forEach(j => count("journal", !mod("Testify").add(caseData, { ...j, files: j.exhibits }, { now: new Date(j.at ? `${j.at}:00Z` : now) }).error));
     count("payments", mod("Payments").add(caseData, extras.payments || []).length);
     if (added.payments) added.payments = mod("Payments").state(caseData).lines.length;
     (extras.letters || []).forEach(l => count("letters", !!mod("Correspondence").add(caseData, l)));

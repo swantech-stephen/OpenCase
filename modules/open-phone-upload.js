@@ -98,11 +98,11 @@ window.openPhoneUpload = async function openPhoneUpload() {
       // Journal entries written on the phone (#313), with the files they attach, time-stamped when they arrived
       for (const e of entries) {
         if (done) break;
-        await addJournalEntry({ text: e.text, at: e.at, where: e.where, who: e.who, exhibits: (e.files || []).map(i => uidOfFile[i]).filter(Boolean) }, { source: "phone", now: new Date(e.receivedAt) });
+        await addTestifyNote({ text: e.text, at: e.at, where: e.where, who: e.who, files: (e.files || []).map(i => uidOfFile[i]).filter(Boolean) }, { source: "phone", now: new Date(e.receivedAt) });
         nextEntry = e.index + 1;
         entriesAdded++;
       }
-      if (entriesAdded) status.textContent = `Added ${entriesAdded} journal entr${entriesAdded === 1 ? "y" : "ies"}${added ? ` and ${added} file${added === 1 ? "" : "s"}` : ""}. Send more, or close this window.`;
+      if (entriesAdded) status.textContent = `Added ${entriesAdded} Testify note${entriesAdded === 1 ? "" : "s"}${added ? ` and ${added} file${added === 1 ? "" : "s"}` : ""}. Send more, or close this window.`;
       else if (added) status.textContent = `Added ${added} file${added === 1 ? "" : "s"} as evidence. Send more, or close this window.`;
     } catch {
       // A missed poll is retried on the next tick
@@ -115,6 +115,6 @@ window.openPhoneUpload = async function openPhoneUpload() {
   done = true;
   clearInterval(timer);
   fetch(`/api/phone-upload/${link.token}`, { method: "DELETE" }).catch(() => {});
-  if (added || entriesAdded) notify(`Added ${[added ? `${added} file${added === 1 ? "" : "s"}` : "", entriesAdded ? `${entriesAdded} journal entr${entriesAdded === 1 ? "y" : "ies"}` : ""].filter(Boolean).join(" and ")} from your phone.`, "info");
+  if (added || entriesAdded) notify(`Added ${[added ? `${added} file${added === 1 ? "" : "s"}` : "", entriesAdded ? `${entriesAdded} Testify note${entriesAdded === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")} from your phone.`, "info");
   if (reopen) openPhoneUpload();
 };

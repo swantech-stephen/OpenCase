@@ -1,8 +1,8 @@
 // Quick log (#1139): buttons set in SuperSuit show on the phone; a tap with no signal waits on the phone, sends when
-// it's back, and accepted it's an incident journal entry with the time it was tapped and where the phone was.
+// it's back, and accepted it's a Testify note with the time it was tapped and where the phone was.
 const { test, expect, openApp } = require("./helpers");
 
-test("Quick log: a tap with no signal later shows in the incident journal with its time and place", async ({ page, browser }) => {
+test("Quick log: a tap with no signal later shows in Testify with its time and place", async ({ page, browser }) => {
   await openApp(page);
   await page.evaluate(() => startEmptyCase());
   await page.locator("#phoneAppsBtn").click();
@@ -47,8 +47,9 @@ test("Quick log: a tap with no signal later shows in the incident journal with i
   const inbox = page.locator("dialog[open]").last();
   await expect(inbox.locator(".pa-item")).toHaveCount(2);
   await inbox.getByRole("button", { name: /Add all 2/ }).click();
-  await expect.poll(() => page.evaluate(() => (caseData.journal || []).length)).toBe(2);
-  const j = await page.evaluate(() => caseData.journal);
+  await expect.poll(() => page.evaluate(() => (caseData.testify || []).length)).toBe(2);
+  expect(await page.evaluate(() => caseData.journal)).toBeUndefined();
+  const j = await page.evaluate(() => caseData.testify);
   expect(j[0].text).toBe("No heat this morning: 58 degrees inside");
   expect(j[1].text).toBe("No heat this morning");
   expect(j[0]).toMatchObject({ source: "phone", where: "33.749, -84.388 (within 15 m)" });

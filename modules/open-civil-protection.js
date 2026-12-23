@@ -19,7 +19,7 @@ window.draftProtectionPetition = function draftProtectionPetition() {
 
 window.renderCivilProtection = function renderCivilProtection(wrap) {
   const C = CivilProtection, v = C.state(caseData), o = cpOpts(), e = esc;
-  const journal = (Array.isArray(caseData.journal) ? caseData.journal : []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const journal = C.notes(caseData).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const date = (k, label) => `<label>${label} <input type="date" class="field-input" data-cp="${k}" value="${e(v[k])}"></label>`;
   const sel = (k, label, opts) => `<label>${label} <select class="field-input" data-cp="${k}">${Object.entries(opts).map(([key, d]) => `<option value="${key}"${v[k] === key ? " selected" : ""}>${e(d)}</option>`).join("")}</select></label>`;
   const fits = C.reliefFor(v.kind);
@@ -68,7 +68,7 @@ window.openCivilProtection = async function openCivilProtection() {
   wrap.addEventListener("click", ev => {
     const btn = ev.target.closest("button");
     if (!btn) return;
-    if (btn.hasAttribute("data-cp-journal")) { wrap.closest("dialog")?.close(); openIncidentJournal(); }
+    if (btn.hasAttribute("data-cp-journal")) { wrap.closest("dialog")?.close(); openTestify(); }
     else if (btn.hasAttribute("data-cp-draft")) { draftProtectionPetition(); notify("Drafted the petition. Compare it with your court's own form; many courts require theirs.", "success"); }
   });
   await openDialog({ title: "Protection from abuse or stalking", content: wrap, actions: [{ label: "Close", value: "close" }] });

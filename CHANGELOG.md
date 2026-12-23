@@ -18,6 +18,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Changed
 
+- **Testify is the journal.** One place for notes: a note can say when it happened, where and who was there, and the log prints with fingerprints. The separate incident journal is gone from the menus; its entries moved into Testify with their old numbers and fingerprints.
 - The landing page shows both sides at the top: cases and records.
 - The farm sample has a payment to link and one with no paper.
 

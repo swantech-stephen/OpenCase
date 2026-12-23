@@ -14,7 +14,7 @@
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Journal entry", "short_name": "Journal", "url": "/?action=journal", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Testify note", "short_name": "Testify", "url": "/?action=journal", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Add photos", "short_name": "Photos", "url": "/?action=photo", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Today's deadlines", "short_name": "Deadlines", "url": "/?action=deadlines", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]

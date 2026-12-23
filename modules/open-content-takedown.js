@@ -21,7 +21,7 @@ window.renderContentTakedown = function renderContentTakedown(wrap) {
   const DOC = { copyright: ["dmca", "Draft DMCA notice"], impersonation: ["impersonation", "Draft report"], intimate: ["intimate", "Draft removal request"] };
   const date = (i, k, label) => `<label class="tkd-mini">${label} <input type="date" class="field-input" data-tkd-item="${e(i.id)}" data-field="${k}" value="${e(i[k])}"></label>`;
   wrap.innerHTML = `
-    <p class="field-hint">Capture first, then report. A screenshot showing the link and the date, or <button type="button" class="btn-link" data-tkd-open="capture">Capture a web page</button>, and a line in the <button type="button" class="btn-link" data-tkd-open="journal">Incident journal</button>.</p>
+    <p class="field-hint">Capture first, then report. A screenshot showing the link and the date, or <button type="button" class="btn-link" data-tkd-open="capture">Capture a web page</button>, and a line in the <button type="button" class="btn-link" data-tkd-open="journal">Testify (your journal)</button>.</p>
     <div class="tkd-grid">
       <label>Your name <input class="field-input" data-tkd="name" value="${e(t.name)}"></label>
       <label>Email for replies <input class="field-input" data-tkd="email" value="${e(t.email)}"></label>
@@ -62,7 +62,7 @@ window.openContentTakedown = async function openContentTakedown() {
     const b = ev.target.closest("button"); if (!b) return;
     if (b.dataset.tkdAdd !== undefined) { const f = {}; wrap.querySelectorAll(".tkd-add [data-new]").forEach(i => { f[i.dataset.new] = i.type === "checkbox" ? i.checked : i.value; }); done(C.addItem(caseData, f)); }
     else if (b.dataset.tkdRemove) done(C.removeItem(caseData, b.dataset.tkdRemove));
-    else if (b.dataset.tkdOpen) { wrap.closest("dialog")?.close(); (b.dataset.tkdOpen === "capture" ? openWebCapture : openIncidentJournal)?.(); }
+    else if (b.dataset.tkdOpen) { wrap.closest("dialog")?.close(); (b.dataset.tkdOpen === "capture" ? openWebCapture : openTestify)?.(); }
     else if (b.dataset.tkdDoc) { const r = draftTakedownDoc(b.dataset.tkdDoc, b.dataset.item || ""); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
   });
   await openDialog({ title: "Get something taken down", content: wrap, actions: [{ label: "Close", value: "close" }] });

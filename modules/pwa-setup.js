@@ -116,7 +116,7 @@ window.watchPoolForNotifications = function watchPoolForNotifications() {
 
 // --- Quick actions from the home screen icon -----------------------------------------------------------------
 window.runAppAction = function runAppAction(action) {
-  if (action === "journal") return openIncidentJournal();
+  if (action === "journal") return openTestify();   // the journal is part of Testify
   if (action === "deadlines") return openDeadlines();
   if (action === "photo") {
     const d = document.createElement("div");

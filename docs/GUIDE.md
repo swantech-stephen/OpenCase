@@ -451,9 +451,16 @@ A phone link is a secret address: anyone who has it can send to your inbox until
 
 ## Testify
 
-**Testify** (on the toolbar) is a notebook for the case. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier text, so a note's history shows.
+**Testify** (on the toolbar) is the one notebook and journal for a matter. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier version, so a note's history shows.
 
-A note can be sent on as a chronology fact, one of your statements or an incident journal entry, and the agent can search and add notes. Notes from a Memos server can be brought in. On the phone, Testify is one of the [phone apps](#phone-apps).
+- **A record of something that happened:** open **When, where, who was there** under the note and fill in what applies. It suits disputes that keep going, such as custody, a landlord or a workplace.
+- **Find it again:** search by words, a place or a person, pick a #tag or a day, or set **From** and **To** dates.
+- **Print the log** gives a printable table of the notes shown, oldest first, with when each was written, its fingerprint and its edits.
+- **Make it a fact** turns a note into a chronology fact (with where and who), citing its attachments. **Add to My statements** keeps it as your own words.
+- **From your phone:** Testify is one of the [phone apps](#phone-apps), and the phone upload page's **Write a journal entry** saves a note here.
+- The agent can search the notes (by words, tag, dates or person), add one you describe, and send notes to the chronology. Notes from a Memos server can be brought in.
+
+The incident journal used to be its own window. Its entries are Testify notes now: a case saved with journal entries gets them moved over the first time it is opened, each with the same words, time, place, people and attachments, its old number (J3) beside the new one, and the fingerprint it had kept on the printed log.
 
 ## Records
 
@@ -551,16 +558,6 @@ The chat agent can import docket text or a CSV you paste into the chat: it shows
 - **Record citations:** write `#[R. 12]` anywhere in the case and it opens that page, the way exhibit citations do.
 - **Brief:** write each section (statement of the case, issues, facts, standard of review, argument, conclusion). It counts words against the court's limit where one is on record, flags citations past the end of the record and facts with no record citation, and prints with a certificate of compliance.
 - The chat agent can read the appeal and add documents to the record.
-
-## Incident journal
-
-**Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.
-
-- **Writing from your phone:** on the phone upload page, press **Write a journal entry**. Attach photos, video or a voice note, then **Save entry**. It reaches the case while the phone upload window on your computer is open.
-- **Time-stamped and fingerprinted:** each entry records when it was saved and a SHA-256 fingerprint of its contents. Editing an entry keeps the earlier version and shows **Edited**; an entry changed outside the journal shows **Changed!**.
-- **Add to chronology** turns an entry into a chronology fact that cites its attachments as exhibits.
-- **Filter and print:** filter by dates or a person and press **Print the log** for a printable table with each entry's fingerprint and edits.
-- The chat agent can read the journal, add an entry you describe, and add entries to the chronology.
 
 ## Search a phone
 
@@ -796,7 +793,7 @@ The list on the left shows how many things each exhibit still needs. The chat ag
 
 ## Install as an app
 
-**File → Install as an app** puts SuperSuit on your home screen or in your apps, with its own window and shortcuts for **Journal entry**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so SuperSuit opens without a connection and shows the case it last loaded; changes save when you're back online.
+**File → Install as an app** puts SuperSuit on your home screen or in your apps, with its own window and shortcuts for **Testify note**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so SuperSuit opens without a connection and shows the case it last loaded; changes save when you're back online.
 
 **File → App notifications** turns on reminders on that device: deadlines 7, 3 and 1 days ahead, new docket entries, and subagent work finishing while SuperSuit is in the background. They come from the device itself; no push service is used.
 
@@ -817,6 +814,6 @@ Location history shows where a phone reported being, not who was holding it. Che
 
 ## Speak instead of typing
 
-- **Dictate:** click into any text box (the chat, the journal, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to SuperSuit (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, SuperSuit offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
+- **Dictate:** click into any text box (the chat, a Testify note, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to SuperSuit (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, SuperSuit offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
 - **Case → Tell your story:** say (or type) what happened in your own words, then **Split into facts**. The AI separates it into dated facts in your words, each checked against what you said; tick the ones to add to the chronology.
 - **Read aloud:** the 🔊 under each chat reply, and the speaker button in the page viewer, read the text with a voice installed on your device. Press again to stop.

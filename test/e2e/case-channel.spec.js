@@ -210,12 +210,13 @@ test("Case channel in Spanish (#1261): the channel's words follow the app's lang
   await expect(win.locator("#chPlay")).toHaveText("Pausa");
   expect(await win.evaluate(() => document.documentElement.lang)).toBe("es");
   if (process.env.CC_SHOTES) await win.waitForTimeout(900), await win.screenshot({ path: process.env.CC_SHOTES });
-  // the journal entry plays as written
-  for (let i = 0; i < 80 && (await win.evaluate(() => channelState().seg)) !== "journal"; i++) await win.keyboard.press("ArrowRight");
-  expect(await win.evaluate(() => channelState().seg)).toBe("journal");
+  // the journal entry became a Testify note when the case was opened, and plays as written
+  expect(await page.evaluate(() => [caseData.journal, caseData.testify.map(n => [n.journal, n.text])])).toEqual([undefined, [["j1", "Fence down again on the north side"]]]);
+  for (let i = 0; i < 80 && (await win.evaluate(() => channelState().seg)) !== "notes"; i++) await win.keyboard.press("ArrowRight");
+  expect(await win.evaluate(() => channelState().seg)).toBe("notes");
   await win.keyboard.press("ArrowRight");
-  await expect(win.locator(".ch-card p").first()).toHaveText("Fence down again on the north side");
-  await expect(win.locator("#chLower")).toContainText("Diario");
+  await expect(win.locator(".ch-card")).toContainText("Fence down again on the north side");
+  await expect(win.locator("#chLower")).toContainText("Notas");
   await page.evaluate(() => localStorage.removeItem("opencase-language"));
 });
 

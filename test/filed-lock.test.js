@@ -87,6 +87,8 @@ test("filed flag on interrogatories and requests for production survives loading
     CaseDocs: require("../modules/case-documents"),
     ProductionExport: require("../modules/production-export"),
     Damages: require("../modules/damages"),
+    Testify: require("../modules/testify"),
+    setTimeout,
     migrateClaimToCounts() {},
     migrateExhibitsToGroupedFormat() {},
     caseHasContent: () => true,

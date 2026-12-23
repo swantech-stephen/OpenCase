@@ -87,7 +87,7 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   // It opens on the lived-in case: its people, notes, payments and letters are there, and a hearing is ahead
   expect(await page.evaluate(() => [DemoCases.FEATURED, caseData.caseInfo.defendant, People.list(caseData).length, Testify.list(caseData).length,
     Payments.state(caseData).lines.length, Correspondence.list(caseData).length, "demoExtras" in caseData]))
-    .toEqual(["piper", "Hamelin Market Hall Association, Inc.", 4, 4, 4, 3, false]);
+    .toEqual(["piper", "Hamelin Market Hall Association, Inc.", 4, 7, 4, 3, false]);   // 4 notes and 3 that say when, where and who
   await expect(page.locator("#workspace")).toContainText("Hearing on Plaintiff's motion to compel");
   await page.evaluate(() => { openPeople(); });
   await expect(page.locator("dialog[open]")).toContainText("Make witness list");

@@ -58,3 +58,16 @@ test("petition lists incidents oldest first with exhibits; deadlines", () => {
   assert.deepEqual(C.deadlineEntries({}), []);
   assert.ok(DR.list(c, { now: "2026-11-21" }).some(x => /Protective order ends/.test(x.title)));
 });
+
+test("incidents are picked from Testify notes (the journal is part of Testify); archived notes are not offered", () => {
+  const c = { testify: [
+    { id: "T1", text: "He came to the door", at: "2026-05-02T21:15", where: "12 Elm St", who: ["Dana Reyes"], files: ["ex-1"], createdAt: "2026-05-03T01:20:00.000Z" },
+    { id: "T2", text: "Shopping list", createdAt: "2026-05-04T10:00:00.000Z", archived: true },
+    { id: "T3", text: "Forty texts in an hour", createdAt: "2026-04-30T12:00:00.000Z" }] };
+  assert.deepStrictEqual(C.notes(c).map(n => n.id), ["T1", "T3"]);
+  C.set(c, { incidents: ["T1", "T2", "T3", "J9"] });
+  assert.deepStrictEqual(C.state(c).incidents, ["T1", "T3"]);
+  const picked = C.incidents(c);
+  assert.deepStrictEqual(picked.map(n => n.id), ["T3", "T1"]);   // oldest first; a note with no "when" goes by when it was written
+  assert.deepStrictEqual([picked[1].where, picked[1].who, picked[1].exhibits], ["12 Elm St", ["Dana Reyes"], ["ex-1"]]);
+});
