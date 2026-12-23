@@ -93,3 +93,47 @@ test("an empty workspace asks what is being kept, and choosing records changes t
   await expect(page.locator("body")).toHaveAttribute("data-matter", "lawsuit");
   await expect(kind("lawsuit")).toHaveAttribute("aria-pressed", "true");
 });
+
+// #1366: the words around a records matter are records words; a lawsuit's are unchanged
+test("a records matter's menus, search box, filters and chat chips use records words", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  const seen = () => page.evaluate(() => {
+    const shown = sel => [...document.querySelectorAll(sel)].filter(el => el.offsetParent).map(el => el.textContent.trim());
+    return { menus: shown("#workspace details.menu > summary"), search: shown(".toolbar-search-text"), filters: shown(".document-filter .side-filter-btn"), bates: shown(".bates-toolbar-bar, .badge-bates").length };
+  });
+  expect(await seen()).toEqual({ menus: ["New document", "Documents", "Matter", "Records", "File", "Demos"], search: ["Search tools and your records…"], filters: ["All (6)"], bates: 0 });
+  // The menus hold no court tools, and the help under Documents doesn't speak of evidence
+  await page.locator("#workspace details.menu > summary", { hasText: "Matter" }).click();
+  const items = await page.evaluate(() => [...document.querySelectorAll("#workspace details.menu[open] .menu-item-title")].filter(el => el.offsetParent).map(el => el.textContent.trim()));
+  expect(items).toContain("Dates I can't make");
+  for (const court of ["Damages", "Settlement", "Witness statements", "Check against filings", "Time limits to file"]) expect(items).not.toContain(court);
+  await page.keyboard.press("Escape");
+  await page.locator("#sidebar-left .panel-help summary").click();
+  await expect(page.locator("#sidebar-left .panel-help .panel-hint:visible")).toHaveText(/search every word of it later/);
+  // The chat's chips are the records ones
+  await page.evaluate(() => { window.aiAvailable = true; openChatWidget(); setChatMode("agent"); });
+  const chips = () => page.evaluate(() => [...document.querySelectorAll("#agentSkillChips .chat-chip")].filter(el => el.offsetParent).map(el => el.textContent.trim()));
+  await expect.poll(chips).toContain("Records overview");
+  expect(await chips()).not.toContain("Match evidence to their RFPs");
+  // The name can be changed, and undone
+  await page.evaluate(() => { setMatterName("Green Acres"); });
+  await expect(page.locator("#matterTitle")).toContainText("Green Acres");
+  await expect(page).toHaveTitle("Green Acres – SuperSuit");
+  await expect(page.locator("#undoBtn")).toHaveAttribute("title", /naming this matter/);
+  await page.locator("#undoBtn").click();
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+
+  // A lawsuit reads as it always has
+  await page.evaluate(() => { loadSampleMatter("piper"); });
+  await page.locator("dialog[open]").getByRole("button", { name: "Load sample" }).click();
+  await expect(page.locator("#matterTitle")).toContainText("Piper");
+  const suit = await seen();
+  expect(suit.menus).toEqual(["New document", "Evidence", "Case", "Discovery & court", "Motions & trial", "File", "Demos"]);
+  expect(suit.search).toEqual(["Search tools and your case…"]);
+  expect(suit.filters).toEqual(["All (6)", "Evidence (6)", "Answer (0)", "Discovery (0)", "Complaint (0)"]);
+  expect(suit.bates).toBeGreaterThan(0);
+  expect(await chips()).toContain("Match evidence to their RFPs");
+  expect(await chips()).not.toContain("Records overview");
+});

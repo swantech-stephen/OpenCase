@@ -9,6 +9,14 @@ window.applyMatterType = function applyMatterType() {
   let show = false;
   try { show = localStorage.getItem(MATTER_COURT_TOOLS_KEY) === "1"; } catch {}
   document.body.classList.toggle("show-court-tools", show);
+  // Labels that read one way for a lawsuit and another for records (the Evidence menu is Documents); the page's
+  // translator picks up the new words as they are drawn
+  const wording = MatterType.isCourt(window.caseData) ? "court" : "records";
+  document.querySelectorAll("[data-records-text]").forEach(el => {
+    if (el.dataset.wording === wording || (wording === "court" && !el.dataset.wording)) return;
+    el.dataset.wording = wording;
+    el.textContent = wording === "court" ? el.dataset.courtText : el.dataset.recordsText;
+  });
   const label = document.getElementById("matterTypeLabel");
   if (label) {
     const t = MatterType.find(type);

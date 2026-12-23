@@ -48,7 +48,10 @@ window.renderDocumentList = function renderDocumentList() {
  * Collapse all for the cards on screen.
  */
 window.documentToolbarHtml = function documentToolbarHtml(view, counts, tags, shownCount) {
-  const filterBtn = (value, text, extraClass = "") => `<button type="button" class="btn-action side-filter-btn${extraClass}" aria-pressed="${view.filter === value}" data-filter="${esc(value)}" onclick="setDocumentFilter(this.dataset.filter)">${text}</button>`;
+  // A category with nothing in it (Answer, Discovery, Complaint), or one that holds everything, is a court tool:
+  // a records matter shows All and the person's own tags
+  const courtOnly = (value, isTag) => !isTag && value !== "all" && view.filter !== value && (!counts[value] || counts[value] === counts.all);
+  const filterBtn = (value, text, extraClass = "") => `<button type="button"${courtOnly(value, !!extraClass) ? " data-court" : ""} class="btn-action side-filter-btn${extraClass}" aria-pressed="${view.filter === value}" data-filter="${esc(value)}" onclick="setDocumentFilter(this.dataset.filter)">${text}</button>`;
   const categoryFilters = [["all", "All", counts.all], ...DocumentList.CATEGORIES.map(c => [c.kind, c.short, counts[c.kind] || 0])]
     .map(([value, text, n]) => filterBtn(value, `${esc(text)} (${n})`)).join("");
   const tagFilters = tags

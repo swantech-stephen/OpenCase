@@ -24,6 +24,10 @@ test("skills are unique, grouped, and fill-in prompts mark the part to fill", ()
   const ids = S.list().map(s => s.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(S.chips().length >= 4 && S.chips().length <= 6);
+  // A records matter gets its own few, none of them a lawsuit's
+  const records = S.chips({ records: true });
+  assert.ok(records.length >= 4 && records.length <= 6);
+  assert.ok(records.some(c => c.id === "records-overview") && !records.some(c => c.chip));
   assert.equal(S.groups().reduce((n, g) => n + g.skills.length, 0), ids.length);
   assert.deepEqual(S.blank("Ingest [Discovery 1]."), { start: 7, end: 20 });
   assert.equal(S.blank("Analyze the case."), null);
