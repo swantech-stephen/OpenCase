@@ -15,6 +15,14 @@ test("set changes the type, refuses unknown ids and stores nothing for a lawsuit
   assert.strictEqual(c.matterType, "farm");
   assert.strictEqual(MatterType.isCourt(c), false);
   assert.strictEqual(MatterType.emptyTitle(c), "Farm records");
+  // A name of its own, kept with the case; a blank one takes it away
+  assert.strictEqual(MatterType.setName(c, "  MacDonald   Family Farm "), true);
+  assert.strictEqual(MatterType.setName(c, "MacDonald Family Farm"), false);
+  assert.strictEqual(MatterType.emptyTitle(c), "MacDonald Family Farm");
+  assert.match(MatterType.contextLine(c), /Farm records for MacDonald Family Farm \(not a lawsuit\)/);
+  assert.strictEqual(MatterType.setName(c, ""), true);
+  assert.strictEqual("matterName" in c.caseInfo, false);
+  assert.strictEqual(MatterType.emptyTitle(c), "Farm records");
   assert.strictEqual(MatterType.set(c, "farm"), false);
   assert.strictEqual(MatterType.set(c, "boat"), false);
   assert.strictEqual(MatterType.set(c, "lawsuit"), true);

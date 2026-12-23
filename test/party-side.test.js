@@ -193,6 +193,7 @@ test("migration only depends on the role at the time it runs: stored sides then 
 test("every demo case already carries a side and has a mix of both on each list", () => {
   for (const [key, demo] of Object.entries(DEMO_CASES)) {
     const d = demo.data;
+    if (d.matterType) continue;   // a records matter (the farm) has no other side
     for (const list of ["timeline", "counts", "interrogatories", "documentRequests"]) {
       assert.ok(d[list].every(i => P.SIDES.includes(i.servedBy)), `${key} ${list} has a servedBy on every item`);
       const counts = P.sideCounts(d[list], d.partyRole);

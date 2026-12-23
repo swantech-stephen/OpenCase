@@ -36,7 +36,7 @@ const DemoCases = require(path.join(root, "modules", "demo-cases.js"));
 let home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 home = home.replace(/[ \t]*<!-- server-only -->[\s\S]*?<!-- \/server-only -->\n?/g, "");
 if (/login\.html/.test(home)) throw new Error("index.html links to the sign-in page outside a server-only block");
-home = home.replace(/href="\/demo"/g, 'href="demo/"').replace(/href="\/"/g, 'href="./"').replace(/src="\/docs\/screenshots\//g, 'src="docs/screenshots/');
+home = home.replace(/href="\/demo(\?[^"]*)?"/g, (all, query) => `href="demo/${query || ""}"`).replace(/href="\/"/g, 'href="./"').replace(/src="\/docs\/screenshots\//g, 'src="docs/screenshots/');
 home = home.replace("<head>", `<head>\n  <script>window.DEMO_BASE = "demo/"; window.DEMO_CASE_LIST = ${JSON.stringify(DemoCases.list()).replace(/</g, "\\u003c")};</script>`);
 // The icon, and the picture a shared link shows. A preview is fetched by another site, so the picture's address
 // has to be complete: PAGES_URL is where this copy will live (the workflow passes it).

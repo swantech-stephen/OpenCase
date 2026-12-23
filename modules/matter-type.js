@@ -39,21 +39,36 @@
     return true;
   }
 
+  /** The name a matter with no parties goes by ("MacDonald Family Farm"); "" when it has none */
+  function nameOf(caseData) {
+    const info = caseData && caseData.caseInfo;
+    return String((info && info.matterName) || "").trim().slice(0, 120);
+  }
+  /** Names the matter; a blank name takes it away. Returns true when it changed. */
+  function setName(caseData, name) {
+    const next = String(name == null ? "" : name).replace(/\s+/g, " ").trim().slice(0, 120);
+    if (next === nameOf(caseData)) return false;
+    if (!caseData.caseInfo || typeof caseData.caseInfo !== "object") caseData.caseInfo = {};
+    if (next) caseData.caseInfo.matterName = next; else delete caseData.caseInfo.matterName;
+    return true;
+  }
+
   function tabAllowed(caseData, tabId) { return isCourt(caseData) || !COURT_TABS.includes(tabId); }
 
   /** One line for the agent's case details, so it doesn't steer a records matter toward court filings. */
   function contextLine(caseData) {
     const t = find(of(caseData));
     if (t.court) return "Matter type: Lawsuit";
-    return `Matter type: ${t.short} records (not a lawsuit). Help keep, organize and find records, dates and money; ` +
+    return `Matter type: ${t.short} records${nameOf(caseData) ? ` for ${nameOf(caseData)}` : ""} (not a lawsuit). Help keep, organize and find records, dates and money; ` +
       "don't suggest court filings unless the user asks about going to court.";
   }
 
   /** The heading the matter shows when no parties are entered. */
   function emptyTitle(caseData) {
     const t = find(of(caseData));
+    if (nameOf(caseData)) return nameOf(caseData);
     return t.court ? "New case" : `${t.short} records`;
   }
 
-  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle };
+  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle, nameOf, setName };
 });

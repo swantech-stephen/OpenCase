@@ -7,7 +7,7 @@ window.renderMatterHeader = function renderMatterHeader() {
       ? `${info.plaintiff || "Plaintiff"} v. ${info.defendant || "Defendant"}`
       : MatterType.emptyTitle(caseData);
     titleEl.innerHTML = `${esc(caption)}${caseData.isSample ? '<span class="sample-badge">Sample</span>' : ""}`;
-    document.title = !(info.plaintiff || info.defendant) ? "SuperSuit" : `${caption} – SuperSuit`;
+    document.title = !(info.plaintiff || info.defendant || MatterType.nameOf(caseData)) ? "SuperSuit" : `${caption} – SuperSuit`;
   }
 
   document.getElementById("gettingStarted")?.classList.toggle("hidden", caseHasContent());
