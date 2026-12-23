@@ -30,12 +30,26 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # A pull request that changes only documents and pictures skips the browser tests (#1357): the job still
+      # runs and reports success, so a merge waiting on green checks isn't left waiting. The unit job checks the
+      # documents' links. A push to main always runs everything.
+      - id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          node "dev tools/ci-docs-only.js" "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm ci
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
         env:
           CI: "1"
       - if: failure()
