@@ -105,7 +105,6 @@
               </div>
               <div class="menu-section">
                 <div class="menu-heading">Collect</div>
-                <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Incident journal</span><span class="menu-item-desc">Dated, fingerprinted log of what happens; write it from your phone</span></button>
                 <button type="button" class="menu-item" onclick="openRecoveryDiary()"><span class="menu-item-title">Recovery diary</span><span class="menu-item-desc">Pain, sleep and what you couldn't do, day by day after an injury</span></button>
                 <button type="button" class="menu-item" onclick="openCareVisits()"><span class="menu-item-title">Care visits</span><span class="menu-item-desc">Every medical visit and the next appointment, next to the bills</span></button>
                 <button type="button" class="menu-item account-only" onclick="openPhoneSearch()"><span class="menu-item-title">Search a phone</span><span class="menu-item-desc">Plug in an iPhone or Android phone; subagents find texts and photos about the case for you to add</span></button>
@@ -149,7 +148,7 @@
                 <button type="button" class="menu-item" onclick="openMatterType()"><span class="menu-item-title">Kind of matter</span><span class="menu-item-desc">A lawsuit, or records for a business, a farm or yourself</span></button>
                 <button type="button" class="menu-item" onclick="openGuidedStart()"><span class="menu-item-title">Guided start</span><span class="menu-item-desc">Set up the case step by step, then a short tour</span></button>
                 <button type="button" class="menu-item" onclick="openCaseInterview()"><span class="menu-item-title">Case interview</span><span class="menu-item-desc">Tell what happened; it asks follow-up questions and builds the case as you answer</span></button>
-                <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Quick notes with #tags, photos and pins; turn one into a fact in a click</span></button>
+                <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Notes and your journal: what happened, when, where, who was there; photos, #tags, a fact in a click</span></button>
                 <button type="button" class="menu-item" onclick="openTestimony()"><span class="menu-item-title">My statements</span><span class="menu-item-desc">Everything you've told it about what happened, word for word, so you never repeat yourself</span></button>
                 <button type="button" class="menu-item" onclick="openTellStory()"><span class="menu-item-title">Tell your story</span><span class="menu-item-desc">Speak or type what happened; it becomes dated facts you accept</span></button>
                 <button type="button" class="menu-item" onclick="openStepByStep()"><span class="menu-item-title">Step-by-step help</span><span class="menu-item-desc">What comes next in a situation, such as answering a protective order motion</span></button>
@@ -217,8 +216,7 @@
               <button type="button" class="menu-item" onclick="openChannelBoard()"><span class="menu-item-title">Channel board</span><span class="menu-item-desc">Posts, prices and hours for a public screen: a counter, a waiting room</span></button>
               <button type="button" class="menu-item" onclick="openSalesLog()"><span class="menu-item-title">Sales log</span><span class="menu-item-desc">What sold at the counter, day by day, with totals</span></button>
               <div class="menu-heading">Everyday</div>
-              <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Quick notes with tags, photos and files</span></button>
-              <button type="button" class="menu-item" onclick="openIncidentJournal()"><span class="menu-item-title">Journal</span><span class="menu-item-desc">What happened each day, in your words</span></button>
+              <button type="button" class="menu-item" onclick="openTestify()"><span class="menu-item-title">Testify</span><span class="menu-item-desc">Notes and your journal: what happened each day, in your words</span></button>
               <button type="button" class="menu-item" onclick="openPeople()"><span class="menu-item-title">People</span><span class="menu-item-desc">Contacts, companies and agencies</span></button>
               <button type="button" class="menu-item" onclick="openRenewals()"><span class="menu-item-title">Dates and renewals</span><span class="menu-item-desc">Every due date in one list</span></button>
               <button type="button" class="menu-item" onclick="openNoticeReader()"><span class="menu-item-title">Notices and decision letters</span><span class="menu-item-desc">Read a notice for its deadline and where it belongs</span></button>
@@ -1018,7 +1016,7 @@ function importCaseJSON(event) {
           <section class="slib-topic" data-topic="family" aria-labelledby="slibTopic-family">
             <h3 class="slib-topic-title" id="slibTopic-family">Family and safety</h3>
             <div class="slib-grid">
-            <button type="button" class="menu-item slib-item" onclick="openCivilProtection()"><span class="menu-item-title">Protection from abuse or stalking</span><span class="menu-item-desc">Protective order petition from your journal; hearing, service, hotlines</span></button>
+            <button type="button" class="menu-item slib-item" onclick="openCivilProtection()"><span class="menu-item-title">Protection from abuse or stalking</span><span class="menu-item-desc">Protective order petition from your Testify notes; hearing, service, hotlines</span></button>
             <button type="button" class="menu-item slib-item" onclick="openParentingPlan()"><span class="menu-item-title">Parenting plan</span><span class="menu-item-desc">Custody schedule, overnights, holidays and a log of exchanges</span></button>
             <button type="button" class="menu-item slib-item" onclick="openChildSupport()"><span class="menu-item-title">Child support change</span><span class="menu-item-desc">Income or parenting time changed: compare with the order and ask to modify</span></button>
             <button type="button" class="menu-item slib-item" onclick="openDivorce()"><span class="menu-item-title">Divorce on your own</span><span class="menu-item-desc">Residency, the papers, deadlines, and property and debts split marital or separate</span></button>

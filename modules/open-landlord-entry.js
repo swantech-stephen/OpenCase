@@ -46,7 +46,7 @@ window.renderLandlordEntry = function renderLandlordEntry(wrap) {
     <div class="lne-docs"><span>${t.docs.length ? `<strong>Documents: ${t.docs.map(u => e(journalExhibitLabel?.(u) || "(removed)")).join(", ")}</strong>` : "Add the lease, any entry notices, texts, photos and camera video."}</span>
       <label class="btn btn-sm">Add documents<input type="file" multiple hidden class="lne-files" aria-label="Landlord entry documents"></label></div>
     <div class="lne-actions"><button type="button" class="btn${t.letterOn ? "" : " btn-primary"}" data-lne-doc="notice">Draft: ask for proper notice</button><button type="button" class="btn" data-lne-doc="log">Draft: entry log</button><button type="button" class="btn${t.letterOn && A.short.length ? " btn-primary" : ""}" data-lne-doc="housing">Draft: housing office complaint</button></div>
-    <div class="lne-links"><button type="button" class="btn-link" data-lne-open="repairs">Repairs</button><button type="button" class="btn-link" data-lne-open="journal">Incident journal</button><button type="button" class="btn-link" data-lne-open="deadlines">Deadlines</button></div>
+    <div class="lne-links"><button type="button" class="btn-link" data-lne-open="repairs">Repairs</button><button type="button" class="btn-link" data-lne-open="journal">Testify (your journal)</button><button type="button" class="btn-link" data-lne-open="deadlines">Deadlines</button></div>
     <div class="lne-warn">${L.warnings(caseData).map(w => `<p>${e(w)}</p>`).join("")}</div>`;
 };
 
@@ -67,7 +67,7 @@ window.openLandlordEntry = async function openLandlordEntry() {
     if (b.dataset.lneAct === "entry") done(L.addEntry(caseData, { date: v("lneDate"), time: v("lneTime"), noticeAt: v("lneNoticeAt").slice(0, 16), noticeHow: v("lneHow"), reason: v("lneReason"), permission: v("lnePermission"), who: v("lneWho"), what: v("lneWhat") }));
     else if (b.dataset.lneDel) done(L.removeEntry(caseData, b.dataset.lneDel));
     else if (b.dataset.lneDoc) { const r = draftLandlordEntryDoc(b.dataset.lneDoc); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
-    else if (b.dataset.lneOpen) { wrap.closest("dialog")?.close(); ({ repairs: () => openTenantRepairs?.(), journal: () => openIncidentJournal?.(), deadlines: () => openDeadlines?.() })[b.dataset.lneOpen]?.(); }
+    else if (b.dataset.lneOpen) { wrap.closest("dialog")?.close(); ({ repairs: () => openTenantRepairs?.(), journal: () => openTestify?.(), deadlines: () => openDeadlines?.() })[b.dataset.lneOpen]?.(); }
   });
   await openDialog({ title: "Landlord entry and privacy", content: wrap, actions: [{ label: "Close", value: "close" }] });
   renderAll?.();

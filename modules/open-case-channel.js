@@ -61,8 +61,8 @@ window.caseChannelAdd = async function caseChannelAdd(send) {
     return out.error ? out : { message: `Note ${send.id} added to the chronology as Pending.` };
   }
   if (send.to === "journal") {
-    const out = journalToChronology(send.id);
-    return out.error ? out : { message: `Journal ${send.id} added to the chronology as Pending.` };
+    const out = await testifySend(send.id, "fact");   // the journal is part of Testify; "J3" still finds its note
+    return out.error ? out : { message: `Note ${send.id} added to the chronology as Pending.` };
   }
   // something a phone app sent today (#1266): accepted the same way as in Phone apps
   if (send.to === "inbox") {
@@ -117,7 +117,7 @@ window.caseChannelOpen = function caseChannelOpen(open) {
     if (to === "overview") { setWorkspaceTab("overview"); return { message: "Opened in the case." }; }
     if (to === "board") { if (typeof openCaseBoard !== "function") return { error: "The case board isn't loaded." }; openCaseBoard("chart"); return { message: "Opened the proof chart." }; }
     const openers = { deadlines: "openDeadlines", questions: "openUserQuestions", nightshift: "openNightShift", inbox: "openPhoneApps", testify: "openTestify",
-      journal: "openIncidentJournal", farm: "openFarmLogs", payments: "openPayments", renewals: "openRenewals" };
+      journal: "openTestify", farm: "openFarmLogs", payments: "openPayments", renewals: "openRenewals" };
     if (openers[to]) return call(openers[to]);
   } catch (err) {
     return { error: `Couldn't open it: ${err.message || err}` };
@@ -242,7 +242,7 @@ window.openCaseChannel = async function openCaseChannel() {
     <p class="cc-intro">A channel made from this case, for a spare monitor or a TV: what's coming up, the story in order, an exhibit in the spotlight, the numbers and what's still open. It keeps rolling with your notes, journal, farm log, payments and what the phone apps send as they come in, and a card from them can be added to the case from the channel. It only shows what's already in your records. The order changes each day.</p>
     <div class="cc-row"><button type="button" class="btn btn-primary" data-act="open">Open the channel window</button> <span class="cc-status" role="status">Window not open</span></div>
     <fieldset class="cc-segs"><legend>What to play</legend>
-      ${CaseChannel.SEGMENTS.filter(s => window.screenDialect !== "records" || !["claims", "proof", "quiz"].includes(s.id)).map(s => `<label><input type="checkbox" data-seg="${s.id}"${p.include.includes(s.id) ? " checked" : ""}> ${esc(s.label)}</label>`).join("")}
+      ${CaseChannel.SEGMENTS.filter(s => (window.screenDialect !== "records" || !["claims", "proof", "quiz"].includes(s.id)) && s.id !== "journal").map(s => `<label><input type="checkbox" data-seg="${s.id}"${p.include.includes(s.id) ? " checked" : ""}> ${esc(s.label)}</label>`).join("")}
     </fieldset>
     <label class="cc-opt"><input type="checkbox" data-opt="privacy"${p.privacy ? " checked" : ""}> Private room: show "Plaintiff" and "Defendant" instead of names, and no pictures or private exhibits (for a screen others can see)</label>
     <label class="cc-opt"><input type="checkbox" data-opt="leads"${p.leads ? " checked" : ""}> AI lead-ins: the AI model writes a sentence to open each segment, kept only if it uses the segment's own facts</label>

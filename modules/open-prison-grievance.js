@@ -57,7 +57,7 @@ window.renderPrisonGrievance = function renderPrisonGrievance(wrap) {
       <button type="button" class="btn btn-primary" data-pgv-doc="timeline">Draft: exhaustion timeline</button>
       <button type="button" class="btn" data-pgv-doc="records">Draft: request for grievance records</button></div>
     <div class="pgv-links">
-      <button type="button" class="btn-link" data-pgv-open="journal">Incident journal</button>
+      <button type="button" class="btn-link" data-pgv-open="journal">Testify (your journal)</button>
       <button type="button" class="btn-link" data-pgv-open="police">Police misconduct</button>
       <button type="button" class="btn-link" data-pgv-open="waiver">Fee waiver</button>
       <button type="button" class="btn-link" data-pgv-open="counsel">Ask for appointed counsel</button></div>
@@ -91,7 +91,7 @@ window.openPrisonGrievance = async function openPrisonGrievance() {
     else if (b.dataset.pgvRemove) { const [g, rid] = b.dataset.pgvRemove.split(":"); done(P.remove(caseData, g, rid)); }
     else if (b.dataset.pgvOpen) {
       wrap.closest("dialog")?.close();
-      ({ journal: () => openIncidentJournal?.(), police: () => openPoliceMisconduct?.(), waiver: () => openFeeWaiver?.(), counsel: () => openAppointCounsel?.() })[b.dataset.pgvOpen]();
+      ({ journal: () => openTestify?.(), police: () => openPoliceMisconduct?.(), waiver: () => openFeeWaiver?.(), counsel: () => openAppointCounsel?.() })[b.dataset.pgvOpen]();
     }
   });
   await openDialog({ title: "Prison or jail grievances", content: wrap, actions: [{ label: "Close", value: "close" }] });

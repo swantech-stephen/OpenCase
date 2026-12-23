@@ -106,3 +106,71 @@ test("forAgent and markdown", () => {
   c.testify[0].sha256 = "f00";
   assert.ok(Testify.markdown(c).includes("## T1 ·") && Testify.markdown(c).includes("SHA-256 f00"));
 });
+
+test("a note can say when it happened, where and who was there; those are searched, fingerprinted and kept through edits", () => {
+  const c = {};
+  const plain = Testify.add(c, { text: "Call the clerk" }, { now: new Date("2026-05-01T15:00:00Z") }).note;
+  const plainCanon = Testify.canonical(plain);
+  assert.ok(!/where|who/.test(plainCanon), "a note without them keeps the fingerprint it always had");
+  const n = Testify.add(c, { text: "He came to the door again #landlord", at: "2026-05-02 21:15", where: " 12 Elm St ", who: "Dana Reyes; Sam Poe" }, { now: new Date("2026-05-03T01:20:00Z") }).note;
+  assert.deepStrictEqual([n.at, n.where, n.who], ["2026-05-02T21:15", "12 Elm St", ["Dana Reyes", "Sam Poe"]]);
+  assert.match(Testify.canonical(n), /"where":"12 Elm St","who":\["Dana Reyes","Sam Poe"\]/);
+  assert.strictEqual(Testify.dayOf(n), "2026-05-02");
+  // found by the place, a person, a date range
+  assert.deepStrictEqual(Testify.filter(c, { query: "elm" }).map(x => x.id), ["T2"]);
+  assert.deepStrictEqual(Testify.filter(c, { person: "reyes" }).map(x => x.id), ["T2"]);
+  assert.deepStrictEqual(Testify.filter(c, { from: "2026-05-02", to: "2026-05-02" }).map(x => x.id), ["T2"]);
+  assert.deepStrictEqual(Testify.forAgent(c, { person: "poe" })[0].who, ["Dana Reyes", "Sam Poe"]);
+  // the fact says where and who
+  assert.strictEqual(Testify.toFact(n).event, "He came to the door again (at 12 Elm St; present: Dana Reyes, Sam Poe)");
+  // an edit of the place alone is an edit: the earlier version is kept
+  n.sha256 = "aaa";
+  const out = Testify.edit(c, "T2", { where: "12 Elm Street", who: "" }, { now: new Date("2026-05-04T10:00:00Z") });
+  assert.deepStrictEqual([out.note.where, out.note.who, out.note.sha256], ["12 Elm Street", undefined, ""]);
+  assert.deepStrictEqual(out.note.history[0], { editedAt: "2026-05-04T10:00:00.000Z", sha256: "aaa", before: { text: n.text, files: [], at: "2026-05-02T21:15", where: "12 Elm St", who: ["Dana Reyes", "Sam Poe"] } });
+  assert.strictEqual(Testify.edit(c, "T2", { at: "nonsense" }).unchanged, true);   // an unreadable date keeps the one it had
+  assert.strictEqual(Testify.check(out.note, "zzz").state, "edited");
+  out.note.sha256 = "bbb";
+  assert.strictEqual(Testify.check(out.note, "zzz").state, "changed");
+  assert.strictEqual(Testify.check(plain, "").state, "ok");
+  // the printable log
+  const log = Testify.logHtml({ ...c, caseInfo: { plaintiff: "A", defendant: "B" } }, Testify.filter(c), { person: "Reyes", labelOf: u => u });
+  assert.match(log, /<h1>Notes log<\/h1><p>A v\. B<\/p><p>2 notes, all dates, involving Reyes\./);
+  assert.match(log, /<td>T2<\/td><td>2026-05-02 21:15<\/td><td>He came to the door again #landlord<br><em>Where:<\/em> 12 Elm Street<\/td>/);
+  assert.match(log, /Edited 1 time/);
+});
+
+test("the incident journal moves into Testify: same words, time, place, people and files, with its old id and fingerprint", () => {
+  const c = {
+    testify: [{ id: "T1", text: "An earlier note", createdAt: "2026-04-01T10:00:00.000Z", files: [], source: "computer", sha256: "t1", history: [], sent: {} }],
+    journal: [
+      { id: "J2", at: "2026-05-03T09:00", recordedAt: "2026-05-03T14:05:00.000Z", text: "Second", where: "", who: [], exhibits: [], source: "phone", sha256: "h2", history: [] },
+      { id: "J1", at: "2026-05-02T21:15", recordedAt: "2026-05-03T01:20:00.000Z", text: "He came to the door", where: "12 Elm St", who: ["Dana Reyes"], exhibits: ["ex-1"], source: "computer", sha256: "h1",
+        history: [{ editedAt: "2026-05-03T02:00:00.000Z", sha256: "h0", before: { at: "2026-05-02T21:00", text: "He came", where: "", who: [], exhibits: [] } }] },
+      null, { id: "J3", text: "  " }
+    ],
+    timeline: [{ date: "2026-05-02", event: "He came to the door [Journal J1]", journal: "J1" }],
+    civilProtection: { incidents: ["J1", "J2"] }
+  };
+  assert.strictEqual(Testify.takeJournal(c), 2);
+  assert.strictEqual(c.journal, undefined);
+  const [, a, b] = c.testify;
+  assert.deepStrictEqual([a.id, a.journal, a.text, a.at, a.where, a.who, a.files, a.createdAt, a.source, a.sha256], ["T2", "J1", "He came to the door", "2026-05-02T21:15", "12 Elm St", ["Dana Reyes"], ["ex-1"], "2026-05-03T01:20:00.000Z", "computer", ""]);
+  assert.deepStrictEqual(a.moved, { from: "journal", id: "J1", sha256: "h1", recordedAt: "2026-05-03T01:20:00.000Z" });
+  assert.deepStrictEqual(a.history, [{ editedAt: "2026-05-03T02:00:00.000Z", sha256: "h0", before: { text: "He came", files: [], at: "2026-05-02T21:00" } }]);
+  assert.deepStrictEqual([b.id, b.journal, b.source, b.where, b.who], ["T3", "J2", "phone", undefined, undefined]);
+  // what pointed at an entry points at its note; the old id still finds it; a fact made from it is known
+  assert.strictEqual(c.timeline[0].testify, "T2");
+  assert.strictEqual(a.sent.fact, true);
+  assert.deepStrictEqual(c.civilProtection.incidents, ["T2", "T3"]);
+  assert.strictEqual(Testify.find(c, "J1"), a);
+  assert.strictEqual(Testify.find(c, "j2"), b);
+  assert.deepStrictEqual(Testify.filter(c, { query: "J1" }).map(n => n.id), ["T2"]);
+  assert.match(Testify.logHtml(c, [a]), /in the journal: h1/);
+  // once: nothing to move the second time, and a case without a journal is left alone
+  assert.strictEqual(Testify.takeJournal(c), 0);
+  assert.strictEqual(c.testify.length, 3);
+  const none = {};
+  assert.strictEqual(Testify.takeJournal(none), 0);
+  assert.deepStrictEqual(none, {});
+});

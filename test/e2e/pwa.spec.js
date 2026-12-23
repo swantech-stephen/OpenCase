@@ -15,7 +15,7 @@ test("manifest, service worker, shortcuts and reminders", async ({ page, request
 
   await page.goto("/?action=journal");
   await page.waitForFunction(() => window.caseStateLoaded === true);
-  await expect(page.locator(".dialog-title, h2", { hasText: /Incident journal/ }).first()).toBeVisible();
+  await expect(page.locator("dialog[open] .tf-input")).toBeVisible();   // the journal shortcut opens Testify
   expect(page.url()).not.toContain("action=");
   await page.keyboard.press("Escape");
 

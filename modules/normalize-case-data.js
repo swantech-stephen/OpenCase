@@ -28,6 +28,8 @@ window.normalizeCaseData = function normalizeCaseData() {
   if (info.courtDistrict == null) info.courtDistrict = "";
 
   if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
+  // The incident journal is part of Testify now: its entries become notes, each with its old id and fingerprint
+  if (Testify.takeJournal(caseData)) setTimeout(() => window.testifyHashMoved?.(), 0);
   caseData.timeline.forEach(item => {
     // Blank dates used to be stored as the word "Undated", which leaked into pleadings
     if (item && typeof item === "object" && item.date === "Undated") item.date = "";

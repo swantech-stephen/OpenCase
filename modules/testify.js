@@ -1,12 +1,14 @@
-// Shared logic: Testify, quick notes for the case (like a self-hosted Memos, built in). Jot what happened, what
-// someone said, an idea or a to-do, from the computer or the phone, with #tags and photos or files attached. Each
-// note is time-stamped and fingerprinted (SHA-256 of its contents) when written; an edit keeps the earlier text and
-// its fingerprint, so a note's history shows. A note can be sent on as a chronology fact, one of My statements, or
-// an incident journal entry, and the agent searches and adds notes with the testify tool. Notes from a Memos server
-// can be brought in (fromMemos). No DOM code: the panel is open-testify.js. The caller computes the SHA-256 of
-// Testify.canonical(note).
-//   caseData.testify = [{ id, text, createdAt, at?, pinned, archived, files: [uid], source, ref?, sha256,
-//                         history: [{ editedAt, sha256, before: { text, files } }], sent: { fact?, statement?, journal? } }]
+// Shared logic: Testify, the one place for notes and the journal (like a self-hosted Memos, built in). Jot what
+// happened, what someone said, an idea or a to-do, from the computer or the phone, with #tags and photos or files
+// attached; say when it happened, where and who was there when that matters. Each note is time-stamped and
+// fingerprinted (SHA-256 of its contents) when written; an edit keeps the earlier version and its fingerprint, so a
+// note's history shows. A note can be sent on as a chronology fact or one of My statements, and the agent searches
+// and adds notes. Notes from a Memos server can be brought in (fromMemos). The incident journal (#313) used to be
+// its own list, caseData.journal; takeJournal() moves those entries here, keeping each one's old id and fingerprint.
+// No DOM code: the panel is open-testify.js. The caller computes the SHA-256 of Testify.canonical(note).
+//   caseData.testify = [{ id, text, createdAt, at?, where?, who?: [], pinned, archived, files: [uid], source, ref?, sha256,
+//                         history: [{ editedAt, sha256, before: { text, files, at?, where?, who? } }], sent: { fact?, statement? },
+//                         journal?: "J3", moved?: { from: "journal", id, sha256, recordedAt } }]
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.Testify = factory();
@@ -18,6 +20,11 @@
   const SOURCES = { computer: "Computer", phone: "Phone", memos: "Memos", agent: "Agent", chat: "Chat" };
   const list = caseData => (Array.isArray(caseData.testify) ? caseData.testify : (caseData.testify = []));
   const isoOf = v => { const d = new Date(v); return isNaN(d) ? "" : d.toISOString(); };
+  const localStamp = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  /** When it happened, as local "YYYY-MM-DDTHH:MM" (or a plain day); "" when it can't be read */
+  const cleanAt = v => { const s = str(v).trim(); if (!s) return ""; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s) && !/(Z|[+-]\d{2}:?\d{2})$/.test(s)) return s.slice(0, 16).replace(" ", "T"); const d = new Date(s); return isNaN(d) ? "" : localStamp(d); };
+  const people = v => (Array.isArray(v) ? v : str(v).split(/[,;\n]/)).map(s => str(s).trim()).filter(Boolean).slice(0, 30);
+  const cleanWhere = v => str(v).trim().slice(0, 300);
   // Ids are never reused, even after a delete, so a fact or statement that names T4 keeps meaning that note
   const nextId = caseData => {
     const n = list(caseData).reduce((m, x) => Math.max(m, Number(String(x.id).replace(/^T/, "")) || 0), Number(caseData.testifyLastId) || 0) + 1;
@@ -35,19 +42,23 @@
     return out;
   }
 
-  /** What is fingerprinted: the note's text, files and when and where it was first written, in a fixed order */
+  /** What is fingerprinted: the note's text, files and when it was first written, in a fixed order; where it happened
+   *  and who was there too when the note says (a note without them keeps the fingerprint it always had) */
   function canonical(note) {
-    return JSON.stringify({ id: str(note.id), createdAt: str(note.createdAt), at: str(note.at || ""), source: str(note.source), text: str(note.text), files: (note.files || []).map(str) });
+    const who = people(note.who);
+    return JSON.stringify({ id: str(note.id), createdAt: str(note.createdAt), at: str(note.at || ""), source: str(note.source), text: str(note.text), files: (note.files || []).map(str),
+      ...(note.where ? { where: str(note.where) } : {}), ...(who.length ? { who } : {}) });
   }
 
-  /** A new note (not yet fingerprinted: set note.sha256 from canonical(note)). fields: { text, files, at, pinned } */
+  /** A new note (not yet fingerprinted: set note.sha256 from canonical(note)). fields: { text, files, at, where, who, pinned } */
   function add(caseData, fields = {}, { now = new Date(), source = "computer", ref = "" } = {}) {
     const text = str(fields.text).replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT);
     if (!text && !(fields.files || []).length) return { error: "Write something first." };
     const notes = list(caseData);
     if (notes.length >= MAX_NOTES) return { error: `A case can hold ${MAX_NOTES} notes.` };
     const note = {
-      id: nextId(caseData), text, createdAt: isoOf(fields.createdAt) || now.toISOString(), ...(fields.at ? { at: str(fields.at).slice(0, 16) } : {}),
+      id: nextId(caseData), text, createdAt: isoOf(fields.createdAt) || now.toISOString(), ...(cleanAt(fields.at) ? { at: cleanAt(fields.at) } : {}),
+      ...(cleanWhere(fields.where) ? { where: cleanWhere(fields.where) } : {}), ...(people(fields.who).length ? { who: people(fields.who) } : {}),
       pinned: !!fields.pinned, archived: !!fields.archived, files: [...new Set((fields.files || []).map(str).filter(Boolean))].slice(0, 40),
       source: SOURCES[source] ? source : "computer", ...(ref ? { ref: str(ref).slice(0, 200) } : {}), sha256: "", history: [], sent: {}
     };
@@ -55,20 +66,64 @@
     return { note };
   }
 
-  const find = (caseData, id) => list(caseData).find(n => n.id === id || n.id === `T${String(id).replace(/^T/i, "")}`) || null;
+  /** A note by its id ("T4"), or by the id it had in the incident journal ("J3") */
+  const find = (caseData, id) => { const k = str(id).trim(); return list(caseData).find(n => n.id === k || n.id === `T${k.replace(/^T/i, "")}` || (n.journal && str(n.journal).toLowerCase() === k.toLowerCase())) || null; };
 
-  /** Changes a note's text or files, keeping what it said before and that version's fingerprint */
+  /** Changes a note's text, files, or when, where and who, keeping what it said before and that version's fingerprint */
   function edit(caseData, id, fields = {}, { now = new Date() } = {}) {
     const n = find(caseData, id);
     if (!n) return { error: `No note ${id}.` };
     const text = fields.text == null ? n.text : str(fields.text).replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT);
     const files = fields.files == null ? n.files : [...new Set(fields.files.map(str).filter(Boolean))].slice(0, 40);
-    if (text === n.text && JSON.stringify(files) === JSON.stringify(n.files)) return { note: n, unchanged: true };
+    // A cleared or unreadable date keeps the one it had; where and who can be cleared
+    const at = fields.at == null ? str(n.at || "") : cleanAt(fields.at) || str(n.at || "");
+    const where = fields.where == null ? str(n.where || "") : cleanWhere(fields.where);
+    const who = fields.who == null ? people(n.who) : people(fields.who);
+    if (text === n.text && JSON.stringify(files) === JSON.stringify(n.files) && at === str(n.at || "") && where === str(n.where || "") && JSON.stringify(who) === JSON.stringify(people(n.who))) return { note: n, unchanged: true };
     if (!text && !files.length) return { error: "A note can't be empty. Delete it instead." };
     n.history = Array.isArray(n.history) ? n.history : [];
-    n.history.push({ editedAt: now.toISOString(), sha256: n.sha256 || "", before: { text: n.text, files: [...(n.files || [])] } });
+    n.history.push({ editedAt: now.toISOString(), sha256: n.sha256 || "", before: { text: n.text, files: [...(n.files || [])], ...(n.at ? { at: n.at } : {}), ...(n.where ? { where: n.where } : {}), ...(people(n.who).length ? { who: people(n.who) } : {}) } });
     n.text = text; n.files = files; n.sha256 = "";
+    if (at) n.at = at; else delete n.at;
+    if (where) n.where = where; else delete n.where;
+    if (who.length) n.who = who; else delete n.who;
     return { note: n };
+  }
+
+  /**
+   * Moves the incident journal's entries (caseData.journal, #313) into Testify, so there is one place for notes.
+   * Each becomes a note with the same words, time, place, people and attachments; it keeps its old id (note.journal,
+   * so "J3" still finds it and a chronology fact made from it still points at it) and the fingerprint it had
+   * (note.moved.sha256). The note's own fingerprint is left empty for the caller to compute. Returns how many moved.
+   */
+  function takeJournal(caseData) {
+    const old = Array.isArray(caseData && caseData.journal) ? caseData.journal : null;
+    if (!old) return 0;
+    const ids = new Map();
+    let moved = 0;
+    for (const e of old.slice().sort((a, b) => str(a && a.recordedAt).localeCompare(str(b && b.recordedAt)))) {
+      if (!e || typeof e !== "object" || !(str(e.text).trim() || (e.exhibits || []).length)) continue;
+      const jid = str(e.id);
+      const have = jid && list(caseData).find(n => n.journal === jid);
+      if (have) { ids.set(jid, have.id); continue; }
+      const out = add(caseData, { text: e.text, at: e.at, where: e.where, who: e.who, files: e.exhibits, createdAt: e.recordedAt }, { source: e.source === "phone" ? "phone" : "computer" });
+      if (!out.note) continue;
+      const n = out.note;
+      if (jid) n.journal = jid;
+      n.moved = { from: "journal", id: jid, sha256: str(e.sha256), recordedAt: str(e.recordedAt) };
+      n.history = (Array.isArray(e.history) ? e.history : []).filter(h => h && h.before).map(h => ({ editedAt: str(h.editedAt), sha256: str(h.sha256),
+        before: { text: str(h.before.text), files: (h.before.exhibits || []).map(str), ...(h.before.at ? { at: str(h.before.at) } : {}), ...(h.before.where ? { where: str(h.before.where) } : {}), ...(people(h.before.who).length ? { who: people(h.before.who) } : {}) } }));
+      if (e.companionSource) n.companionSource = e.companionSource;
+      if ((caseData.timeline || []).some(f => f && f.journal === jid)) n.sent.fact = true;
+      ids.set(jid, n.id);
+      moved++;
+    }
+    delete caseData.journal;
+    // What pointed at a journal entry points at the note now
+    (Array.isArray(caseData.timeline) ? caseData.timeline : []).forEach(f => { if (f && f.journal && ids.has(f.journal) && !f.testify) f.testify = ids.get(f.journal); });
+    const cp = caseData.civilProtection;
+    if (cp && Array.isArray(cp.incidents)) cp.incidents = cp.incidents.map(id => ids.get(id) || id);
+    return moved;
   }
 
   function remove(caseData, id) {
@@ -93,10 +148,12 @@
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
 
-  /** Notes, newest first with pinned ones on top. Filters: query (every word must appear), tag (and its
-   *  sub-tags), day (YYYY-MM-DD), from/to, archived (false by default), has: "files" | "todo" */
-  function filter(caseData, { query = "", tag = "", day = "", from = "", to = "", archived = false, has = "", pinnedFirst = true } = {}) {
+  /** Notes, newest first with pinned ones on top. Filters: query (every word must appear, in the text, the place or
+   *  the people), tag (and its sub-tags), day (YYYY-MM-DD), from/to, person (a name or part of one), archived (false
+   *  by default), has: "files" | "todo" */
+  function filter(caseData, { query = "", tag = "", day = "", from = "", to = "", person = "", archived = false, has = "", pinnedFirst = true } = {}) {
     const words = norm(query).split(/[^\p{L}\p{N}#/_-]+/u).filter(Boolean);
+    const p = norm(person).trim();
     const t = str(tag).replace(/^#/, "").toLowerCase();
     const out = list(caseData).filter(n => {
       if (!!n.archived !== !!archived) return false;
@@ -107,7 +164,8 @@
       if (to && d > to) return false;
       if (has === "files" && !(n.files || []).length) return false;
       if (has === "todo" && !/^\s*[-*] \[ \]/m.test(n.text)) return false;
-      if (words.length) { const hay = norm(`${n.text} ${n.id}`); if (!words.every(w => hay.includes(w))) return false; }
+      if (p && !people(n.who).some(w => norm(w).includes(p)) && !norm(n.text).includes(p)) return false;
+      if (words.length) { const hay = norm(`${n.text} ${n.id} ${n.journal || ""} ${n.where || ""} ${people(n.who).join(" ")}`); if (!words.every(w => hay.includes(w))) return false; }
       return true;
     });
     return out.sort((a, b) => (pinnedFirst ? (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) : 0) || str(b.createdAt).localeCompare(str(a.createdAt)));
@@ -165,10 +223,31 @@
     return lines.join("\n");
   }
 
-  /** The note as a chronology fact: its day and its text without #tags or to-do marks */
+  /** The note as a chronology fact: its day and its text without #tags or to-do marks, with where and who when it says */
   function toFact(note) {
-    const event = str(note.text).replace(/(^|\s)#[\p{L}_][\p{L}\p{N}_\-/]*/gu, "$1").replace(/^\s*[-*] (\[[ xX]\] )?/gm, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n").trim();
-    return { date: dayOf(note), event };
+    const text = str(note.text).replace(/(^|\s)#[\p{L}_][\p{L}\p{N}_\-/]*/gu, "$1").replace(/^\s*[-*] (\[[ xX]\] )?/gm, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n").trim();
+    const detail = [note.where ? `at ${note.where}` : "", people(note.who).length ? `present: ${people(note.who).join(", ")}` : ""].filter(Boolean).join("; ");
+    return { date: dayOf(note), event: text && detail ? `${text} (${detail})` : text };
+  }
+
+  /** A note's state: "ok", "edited" or "changed" (it no longer matches its fingerprint), with a line that says so */
+  function check(note, sha256Now) {
+    if (note.sha256 && sha256Now && note.sha256 !== sha256Now) return { state: "changed", text: "Changed outside Testify: it no longer matches its fingerprint." };
+    const n = (note.history || []).length;
+    return n ? { state: "edited", text: `Edited ${n} time${n === 1 ? "" : "s"}, last on ${localDay(note.history[n - 1].editedAt)}. Earlier versions are kept.` } : { state: "ok", text: "Unchanged since it was written." };
+  }
+
+  /** The printable log: a table of notes, oldest first, with when each was written, its fingerprint and any edits */
+  function logHtml(caseData, notes, { title = "Notes log", from = "", to = "", person = "", labelOf = id => id } = {}) {
+    const info = (caseData && caseData.caseInfo) || {};
+    const scope = [from || to ? `${from || "start"} to ${to || "today"}` : "all dates", person ? `involving ${person}` : ""].filter(Boolean).join(", ");
+    const rows = notes.slice().sort((a, b) => str(a.at || localStamp(new Date(a.createdAt))).localeCompare(str(b.at || localStamp(new Date(b.createdAt))))).map(n => {
+      const who = people(n.who), files = (n.files || []).map(labelOf).filter(Boolean), edits = (n.history || []).length;
+      return `<tr><td>${esc(n.id)}${n.journal ? `<br>${esc(n.journal)}` : ""}</td><td>${esc(str(n.at || localStamp(new Date(n.createdAt))).replace("T", " "))}</td><td>${esc(n.text).replace(/\n/g, "<br>")}${n.where ? `<br><em>Where:</em> ${esc(n.where)}` : ""}${who.length ? `<br><em>Present:</em> ${esc(who.join(", "))}` : ""}${files.length ? `<br><em>Attached:</em> ${esc(files.join(", "))}` : ""}</td>` +
+        `<td>${esc(str(n.createdAt).slice(0, 16).replace("T", " "))} UTC${n.source && n.source !== "computer" ? `<br>${esc(SOURCES[n.source] || n.source)}` : ""}${edits ? `<br>Edited ${edits} time${edits === 1 ? "" : "s"}` : ""}</td><td class="journal-hash">${esc(n.sha256 || "(none)")}${n.moved && n.moved.sha256 ? `<br>in the journal: ${esc(n.moved.sha256)}` : ""}</td></tr>`;
+    }).join("");
+    return `<h1>${esc(title)}</h1><p>${esc([info.plaintiff, info.defendant].filter(Boolean).join(" v. "))}${info.caseNumber ? `, ${esc(info.caseNumber)}` : ""}</p><p>${notes.length} note${notes.length === 1 ? "" : "s"}, ${esc(scope)}. Each note was time-stamped and fingerprinted (SHA-256) when written; edits are listed and the earlier versions are kept.</p>` +
+      `<table class="journal-log"><thead><tr><th>#</th><th>When it happened</th><th>What happened</th><th>Written</th><th>Fingerprint</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   /** Notes from a Memos server: its API's list ({ memos: [...] }), an array of memos, or an export. Skips ones
@@ -190,9 +269,9 @@
   }
 
   /** Notes for the agent: the ones that fit the question, short, newest first */
-  function forAgent(caseData, { query = "", tag = "", max = 30 } = {}) {
-    return filter(caseData, { query, tag }).slice(0, max).map(n => ({
-      id: n.id, day: dayOf(n), text: n.text.length > 1500 ? `${n.text.slice(0, 1500)}…` : n.text, tags: tagsOf(n.text), pinned: !!n.pinned,
+  function forAgent(caseData, { query = "", tag = "", from = "", to = "", person = "", max = 30 } = {}) {
+    return filter(caseData, { query, tag, from, to, person }).slice(0, max).map(n => ({
+      id: n.id, day: dayOf(n), ...(n.at ? { at: n.at } : {}), ...(n.where ? { where: n.where } : {}), ...(people(n.who).length ? { who: people(n.who) } : {}), text: n.text.length > 1500 ? `${n.text.slice(0, 1500)}…` : n.text, tags: tagsOf(n.text), pinned: !!n.pinned,
       files: (n.files || []).length, edited: (n.history || []).length, sent: Object.keys(n.sent || {})
     }));
   }
@@ -202,10 +281,11 @@
     const out = [`# ${title}`, ""];
     for (const n of filter(caseData, { pinnedFirst: false }).reverse()) {
       out.push(`## ${n.id} · ${dayOf(n)}${n.pinned ? " · pinned" : ""}`, "", n.text, "");
+      if (n.where || people(n.who).length) out.push([n.where && `Where: ${n.where}`, people(n.who).length && `Present: ${people(n.who).join(", ")}`].filter(Boolean).join(" · "), "");
       if (n.sha256) out.push(`_SHA-256 ${n.sha256}_`, "");
     }
     return out.join("\n");
   }
 
-  return { SOURCES, MAX_TEXT, tagsOf, canonical, add, find, edit, remove, set, dayOf, filter, tags, heatmap, html, toggleTodo, toFact, fromMemos, forAgent, markdown, list };
+  return { SOURCES, MAX_TEXT, tagsOf, canonical, add, find, edit, remove, set, dayOf, filter, tags, heatmap, html, toggleTodo, toFact, fromMemos, forAgent, markdown, list, takeJournal, check, logHtml, people };
 });

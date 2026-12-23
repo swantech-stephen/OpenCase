@@ -238,7 +238,10 @@ test("the featured demo case is furnished with people, damages, notes, a journal
   assert.equal(Damages.totals(c).principal, 100840);
   assert.equal(Damages.state(c).interest.rate, 7);
   assert.equal(require("../modules/testify").list(c).filter(n => n.pinned).length, 1);
-  assert.deepEqual(require("../modules/incident-journal").list(c).map(e => e.id), ["J1", "J2", "J3"]);
+  // The journal entries are Testify notes that say when, where and who was there
+  const happened = require("../modules/testify").list(c).filter(n => n.at);
+  assert.deepEqual(happened.map(n => [n.id, n.where, (n.who || []).length]), [["T5", "Hamelin Market Hall", 1], ["T6", "Hamelin Market Hall", 1], ["T7", undefined, 1]]);
+  assert.equal(c.journal, undefined);
   assert.equal(require("../modules/settlement").standing(c).gap, 60000);
   assert.equal(require("../modules/correspondence").list(c).filter(l => l.type === "conference")[0].requests[0], "documentRequests:rfp-piper-2");
   // What Payments flags reads cleanly whether or not a line cites a page
@@ -248,7 +251,7 @@ test("the featured demo case is furnished with people, damages, notes, a journal
   // The records' dates moved with the case's: the note about the job is from the day of the job
   const jobDay = new Date(`${c.timeline[1].date} UTC`).toISOString().slice(0, 10);
   assert.equal(require("../modules/testify").list(c)[0].createdAt.slice(0, 10), jobDay);
-  assert.equal(require("../modules/incident-journal").list(c)[0].at.slice(0, 10), jobDay);
+  assert.equal(happened[0].at.slice(0, 10), jobDay);
   // Every cited exhibit page exists
   const pages = new Set(c.exhibits.flatMap(e => e.pages.map(p => p.pageLabel)));
   for (const cite of JSON.stringify(c).match(/Exhibit \d+, Pg \d+/g)) assert.ok(pages.has(cite), cite);

@@ -49,3 +49,12 @@
 .tf-https label { display: flex; flex-direction: column; gap: 4px; }
 .tf-https-status:not(:empty) { color: var(--danger); }
 .tf-link-print { display: block; font-family: var(--font-mono, monospace); font-size: 0.75rem; overflow-wrap: anywhere; color: var(--text-muted); margin: 4px 0; }
+
+/* When, where and who was there: the journal's fields, on a note that needs them */
+.tf .tf-more { margin: 6px 0; font-size: 0.86rem; }
+.tf .tf-more > summary { cursor: pointer; color: var(--text-muted); }
+.tf .tf-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 6px 0; }
+.tf .tf-details label { display: grid; gap: 2px; font-size: 0.8rem; color: var(--text-muted); }
+.tf .tf-meta { margin: 4px 0; font-size: 0.82rem; color: var(--text-muted); }
+.tf .tf-range { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--text-muted); }
+.tf .tf-range input { width: auto; }

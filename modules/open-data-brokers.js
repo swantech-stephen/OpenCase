@@ -65,7 +65,7 @@ window.renderDataBrokers = function renderDataBrokers(wrap) {
     }).join("")}</div>
     <div class="dbr-add"><input class="field-input" data-new-dbr="site" placeholder="Site name" aria-label="New site"><button type="button" class="btn" data-dbr-add>Add site</button><button type="button" class="btn" data-dbr-common>Add the common people-search sites</button></div>
     <div class="dbr-actions"><button type="button" class="btn" data-dbr-doc="log">Draft: removal log</button></div>
-    <div class="dbr-links"><button type="button" class="btn-link" data-dbr-open="takedown">Online content takedown</button><button type="button" class="btn-link" data-dbr-open="journal">Incident journal</button><button type="button" class="btn-link" data-dbr-open="identity">Identity theft</button><button type="button" class="btn-link" data-dbr-open="deadlines">Deadlines</button></div>
+    <div class="dbr-links"><button type="button" class="btn-link" data-dbr-open="takedown">Online content takedown</button><button type="button" class="btn-link" data-dbr-open="journal">Testify (your journal)</button><button type="button" class="btn-link" data-dbr-open="identity">Identity theft</button><button type="button" class="btn-link" data-dbr-open="deadlines">Deadlines</button></div>
     <div class="dbr-warn">${B.warnings(caseData).map(w => `<p>${e(w)}</p>`).join("")}</div>`;
 };
 
@@ -93,7 +93,7 @@ window.openDataBrokers = async function openDataBrokers() {
     else if ("dbrCommon" in b.dataset) { const r = B.addCommon(caseData); notify(`Added ${r.added.length} site${r.added.length === 1 ? "" : "s"} to search.`, "info"); done(r); }
     else if ("dbrRemove" in b.dataset) done(B.removeSite(caseData, id));
     else if ("dbrRequest" in b.dataset || b.dataset.dbrDoc) { const r = draftDataBrokerDoc(b.dataset.dbrDoc || "request", id); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
-    else if (b.dataset.dbrOpen) { wrap.closest("dialog")?.close(); ({ takedown: () => openContentTakedown?.(), journal: () => openIncidentJournal?.(), identity: () => openIdentityTheft?.(), deadlines: () => openDeadlines?.() })[b.dataset.dbrOpen]?.(); }
+    else if (b.dataset.dbrOpen) { wrap.closest("dialog")?.close(); ({ takedown: () => openContentTakedown?.(), journal: () => openTestify?.(), identity: () => openIdentityTheft?.(), deadlines: () => openDeadlines?.() })[b.dataset.dbrOpen]?.(); }
   });
   await openDialog({ title: "Remove my info from people-search sites", content: wrap, actions: [{ label: "Close", value: "close" }] });
   renderAll?.();
