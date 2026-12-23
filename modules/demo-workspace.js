@@ -21,7 +21,23 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     banner.className = "demo-banner";
     banner.setAttribute("role", "note");
     const text = document.createElement("span");
-    text.innerHTML = "<strong>Demo workspace.</strong> Every case here is fictional. Try anything: nothing you change or upload is saved, and it all resets when you reload. Switch cases under <strong>Demos → Demo cases</strong>.";
+    text.className = "demo-banner-text";
+    text.innerHTML = "<strong>Demo workspace:</strong> <span class=\"demo-banner-more\">every case here is fictional. Try anything; </span>nothing you change or upload is saved<span class=\"demo-banner-more\">, and it all resets when you reload</span>.";
+    // The four demo cases, one click apart: each shows a different side, court and kind of filer
+    const pick = document.createElement("label");
+    pick.className = "demo-banner-pick";
+    pick.append("Case ");
+    const select = document.createElement("select");
+    select.id = "demoCasePick";
+    for (const entry of DemoCases.list()) {
+      const option = document.createElement("option");
+      option.value = entry.key;
+      option.textContent = entry.label;
+      select.append(option);
+    }
+    select.value = key;
+    select.addEventListener("change", () => switchDemoCase(select.value));
+    pick.append(select);
     const actions = document.createElement("span");
     actions.className = "demo-banner-actions";
     const signUp = document.createElement("a");
@@ -42,10 +58,19 @@ window.startDemoWorkspace = function startDemoWorkspace() {
       exit.textContent = "Exit demo";
       actions.append(signUp, exit);
     }
-    banner.append(text, actions);
+    banner.append(text, pick, actions);
     document.querySelector(".app-bar")?.after(banner);
   }
 
   renderAll();
   renderSaveStatus();
 }
+
+/** Opens another demo case from the banner's list, and puts it in the address so a reload or a shared link keeps it */
+window.switchDemoCase = async function switchDemoCase(key) {
+  if (!Object.prototype.hasOwnProperty.call(DEMO_CASES, key)) return;
+  await loadSampleMatter(key);
+  const url = new URL(window.location.href);
+  url.searchParams.set("case", key);
+  history.replaceState(null, "", url);
+};
