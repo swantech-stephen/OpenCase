@@ -37,7 +37,8 @@ test("the workflow asks before the browser tests, and every later step waits on 
   assert.match(e2e, /ci-docs-only\.js/);
   // The slow steps are all skipped for a docs-only change; the job itself still runs and reports success
   for (const step of ["npm ci", "npx playwright install", "npm run test:e2e"]) {
-    const at = e2e.indexOf(`run: ${step}`);
+    // "run: npm ci" on one line, or the command inside a "run: |" block
+    const at = e2e.indexOf(step);
     assert.ok(at > 0, step);
     const before = e2e.slice(e2e.lastIndexOf("\n      - ", at), at);
     assert.match(before, /if: steps\.scope\.outputs\.docs_only != 'true'/, step);
