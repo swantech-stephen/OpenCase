@@ -113,6 +113,11 @@ test("the Pages demo is quick to load and every demo case opens current, with no
     expect(seen.daysAgo, key).toBeGreaterThanOrEqual(8);
     expect(seen.daysAgo, key).toBeLessThanOrEqual(17);
   }
+  // The banner starts the tour, the same one the Tour button starts
+  await page.locator("#demoBanner .demo-banner-tour").click();
+  await expect(page.locator(".guided-tour-bubble")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".guided-tour-bubble")).toHaveCount(0);
   // The banner's list switches cases, keeps the address in step, and follows the Demos menu
   const pick = page.locator("#demoCasePick");
   await expect(pick).toHaveValue(keys[keys.length - 1]);

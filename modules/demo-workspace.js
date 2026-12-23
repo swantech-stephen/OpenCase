@@ -40,6 +40,13 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     pick.append(select);
     const actions = document.createElement("span");
     actions.className = "demo-banner-actions";
+    // A first-time visitor lands on a full workspace: the tour is one click away, where they are already looking
+    const tour = document.createElement("button");
+    tour.type = "button";
+    tour.className = "btn demo-banner-tour";
+    tour.textContent = "Take the tour";
+    tour.addEventListener("click", () => startGuidedTour());
+    actions.append(tour);
     const signUp = document.createElement("a");
     signUp.className = "btn btn-primary";
     const exit = document.createElement("a");
