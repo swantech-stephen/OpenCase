@@ -80,3 +80,8 @@ test("an odd saved state doesn't break it", () => {
   assert.equal(NightShift.next(c), null);
   assert.equal(NightShift.finish(c, "missing"), null);
 });
+
+test("a records matter is offered only the jobs it can use (#1380)", () => {
+  assert.deepStrictEqual(NightShift.orderFor(true), NightShift.ORDER);
+  assert.deepStrictEqual(NightShift.orderFor(false), ["page-digests", "meaning-index"]);
+});

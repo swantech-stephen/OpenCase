@@ -70,7 +70,7 @@ window.openPeople = async function openPeople() {
   const choice = await openDialog({
     title: "People",
     content: wrap,
-    actions: [{ label: "Close", value: "close" }, { label: "Make witness list", value: "witnesses", variant: "primary" }]
+    actions: window.screenDialect === "records" ? [{ label: "Close", value: "close", variant: "primary" }] : [{ label: "Close", value: "close" }, { label: "Make witness list", value: "witnesses", variant: "primary" }]
   });
   caseData.people = People.list(caseData).filter(p => p.name.trim());
   saveCaseState();
