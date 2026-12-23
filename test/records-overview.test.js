@@ -60,3 +60,24 @@ test("docLabel says Document on a records matter and leaves a lawsuit alone", ()
   assert.strictEqual(M.categoryWord({ matterType: "business" }, "Discovery"), "Discovery");
   assert.strictEqual(M.categoryWord({}, "Evidence"), "Evidence");
 });
+
+test("next steps offer a playbook when its time comes, and an offer can be put off", () => {
+  const c = { payments: { lines: [{ id: "p1", date: "2026-07-14", description: "Feed", amount: 5000, kind: "payment" }] } };
+  const offers = today => R.nextSteps(c, { today }).filter(s => s.offer).map(s => [s.offer, s.title, s.action.arg]);
+  // The first week of August offers July's close; the 20th doesn't
+  assert.deepStrictEqual(offers("2026-08-03"), [["month-2026-07", "Close out July 2026", "month-end"]]);
+  assert.deepStrictEqual(offers("2026-08-20"), []);
+  // A month with nothing kept isn't offered
+  assert.deepStrictEqual(offers("2026-10-02"), []);
+  // January to April offers last year's tax time; May doesn't
+  assert.deepStrictEqual(offers("2027-02-15"), [["tax-2026", "Get 2026's records ready for tax time", "tax-time"]]);
+  assert.deepStrictEqual(offers("2027-05-15"), []);
+  // Put off: gone for that month, back the next
+  assert.strictEqual(R.putOff(c, "month-2026-07"), true);
+  assert.strictEqual(R.putOff(c, "month-2026-07"), false);
+  assert.strictEqual(R.putOff(c, "anything else"), false);
+  assert.deepStrictEqual(offers("2026-08-03"), []);
+  c.payments.lines.push({ id: "p2", date: "2026-08-09", description: "Seed", amount: 2000, kind: "payment" });
+  assert.deepStrictEqual(offers("2026-09-01").map(o => o[0]), ["month-2026-08"]);
+  assert.deepStrictEqual(c.recordsOffersOff, ["month-2026-07"]);
+});

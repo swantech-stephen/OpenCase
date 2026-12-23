@@ -132,3 +132,70 @@ test("Get ready for a hearing or trial finds contradictions side by side and che
   await trial.locator(".pb-step").nth(2).getByRole("button", { name: "Find contradictions" }).click();
   await expect(page.locator(".app-dialog .contradictions")).toContainText("Signed for by Bob Ray");
 });
+
+test("a records matter is offered the records playbooks; Where my records stand reads them and changes nothing", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  await page.evaluate(() => { window.aiAvailable = false; });
+  const parts = () => page.evaluate(() => Object.fromEntries(Object.entries(caseData).filter(([k]) => k !== "playbookBriefs" && k !== "caseHash").map(([k, v]) => [k, CaseHash.hashString(JSON.stringify(v) || "")])));
+  const before = await parts();
+  page.evaluate(() => { openPlaybooks(); });
+  const dlg = page.locator(".app-dialog", { hasText: "Work your records" });
+  await expect(dlg.locator("[data-pb]")).toHaveCount(4);
+  expect(await dlg.locator("[data-pb]").evaluateAll(els => els.map(el => el.dataset.pb))).toEqual(["records-brief", "month-end", "tax-time", "before-sharing"]);
+  await expect(dlg).not.toContainText(/the case|exhibit/i);
+
+  for (const [id, steps] of [["records-brief", 5], ["month-end", 4], ["tax-time", 6], ["before-sharing", 2]]) {
+    const card = dlg.locator(`[data-pb="${id}"]`);
+    await card.getByRole("button", { name: "Run" }).click();
+    await expect(card.locator(".pb-step.is-done")).toHaveCount(steps, { timeout: 20000 });
+    await expect(card).not.toContainText("Couldn't finish");
+  }
+  await expect(dlg.locator('[data-pb="records-brief"] .pb-step').nth(4)).toContainText("Next: Farmers market stall permit");
+  await expect(dlg.locator('[data-pb="records-brief"] .pb-step').nth(1)).toContainText(/\d+ areas hold records/);
+  await expect(dlg.locator('[data-pb="tax-time"] .pb-step').first()).toContainText("Tax-time packet");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: false });
+  await expect(dlg.locator('[data-pb="before-sharing"] .pb-step').nth(1)).toContainText("to review before sharing");
+  // The way to the thing: a step with something to look at opens its window
+  await dlg.locator('[data-pb="before-sharing"] .pb-step').first().getByRole("button", { name: "Sort my papers" }).click();
+  await expect(page.locator(".app-dialog .paper-sort")).toBeVisible();
+  // Nothing in the matter changed but the kept briefs
+  expect(await parts()).toEqual(before);
+  expect(await page.evaluate(() => Object.keys(caseData.playbookBriefs).sort())).toEqual(["before-sharing", "month-end", "records-brief", "tax-time"]);
+});
+
+test("the records main screen offers last month's close in a month's first week; Not now puts it off (#1398)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 9, 3, 10, 0));   // October 3: the farm sample has September's feed order
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  const offer = page.locator('#nextStepsList [data-step="offer-month-2026-09"]');
+  await expect(offer).toContainText("Close out September 2026");
+  await expect(page.locator("#nextStepsList [data-step^='offer-tax']")).toHaveCount(0);
+  if (process.env.SHOT) await page.locator("#nextStepsSection").screenshot({ path: process.env.SHOT });
+
+  // Its button opens the playbooks at that one; running it looks back at September
+  await offer.getByRole("button", { name: "Close out the month" }).click();
+  const dlg = page.locator(".app-dialog", { hasText: "Work your records" });
+  const card = dlg.locator('[data-pb="month-end"]');
+  await expect(card).toHaveClass(/is-asked/);
+  await card.getByRole("button", { name: "Run" }).click();
+  await expect(card.locator(".pb-step.is-done")).toHaveCount(4, { timeout: 20000 });
+  await expect(card.locator(".pb-step").first()).toContainText("September 2026");
+  await expect(card.locator(".pb-step").first()).toContainText("$186.40");
+  await dlg.getByRole("button", { name: "Close" }).click();
+
+  // Not now: gone for September, and one Undo brings it back
+  await offer.getByRole("button", { name: "Not now" }).click();
+  await expect(offer).toHaveCount(0);
+  expect(await page.evaluate(() => caseData.recordsOffersOff)).toEqual(["month-2026-09"]);
+  await expect(page.locator("#undoBtn")).toHaveAttribute("title", /putting off a suggestion/);
+  await page.locator("#undoBtn").click();
+  await expect(offer).toHaveCount(1);
+
+  // On the 20th it isn't offered
+  await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0));
+  await page.evaluate(() => renderNextSteps());
+  await expect(offer).toHaveCount(0);
+});
