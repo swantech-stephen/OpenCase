@@ -90,6 +90,9 @@
         "repo": "SuperSuit",
         "releaseType": "draft"
       }
-    ]
+    ],
+    "releaseInfo": {
+      "releaseNotesFile": "release-notes.md"
+    }
   }
 }

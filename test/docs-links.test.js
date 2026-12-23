@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.join(__dirname, "..");
-const docs = ["README.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => f.endsWith(".md")).map(f => `docs/${f}`),
+const docs = ["README.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => f.endsWith(".md")).map(f => `docs/${f}`),
   "dev tools/README.md", "bench/README.md"].filter(f => fs.existsSync(path.join(root, f)));
 
 /** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to hyphens */

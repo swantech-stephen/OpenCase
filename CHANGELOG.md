@@ -1,0 +1,28 @@
+# Changelog
+
+What changed in each release, in the words of someone using it. The newest release is first.
+
+A new entry starts from `npm run changelog`, which lists what was merged since the last release; rewrite that list by what a user would notice, under **New**, **Changed** and **Fixed**. When a `v*` tag is pushed, the entry for that version becomes the release's notes.
+
+## 1.0.0
+
+The first release, and the first under the name SuperSuit (formerly OpenCase). Cases, backups and links made under the old name keep working.
+
+### New
+
+- **The workspace.** Documents with Bates numbers, page images and searchable text (scans are read with OCR); a chronology where each fact cites the page that proves it; claims and relief; discovery for both sides with rules-aware deadlines; a clerk calendar; and a case board with a proof chart.
+- **Drafting and filing.** Document templates on pleading paper, a motion builder, discovery responses, a check before you file, one PDF package for the court, and a production zip with an index, privilege log and redactions.
+- **Trial preparation.** Mock trial with an AI jury that votes count by count, hearing prep, deposition practice, exam outlines, exhibit foundations, a trial notebook and a live trial mode.
+- **An AI agent that works the case.** Over 400 tools, the same functions the buttons call. It shows each step, a run can be undone in one click, big jobs get a plan first, and subagents share a limit you set. Built to work with small local models through LM Studio, or with your own OpenAI, Anthropic or Gemini key.
+- **Phone apps from a QR code.** Scanner, Testify, Quick log, Recorder, Receipts, Mileage, Court day and more. They work without a signal and send when back in range; nothing goes into the case until you accept it.
+- **Records for the rest of life.** Home, farm and business records (inventory, important papers, insurance, loans, sales, expenses, equipment, payroll, contracts, farm logs), step-by-step help for everyday disputes, and a channel for a TV at the farm stand or in a waiting room.
+- **A desktop app** for Windows, macOS and Linux that brings its own local AI model and updates itself, alongside running the server with Node or Docker.
+- **A demo in the browser.** Five fictional cases, no account, with a recorded agent run on each.
+- **Spanish** for the main screen, and translation of a page's text.
+- **Connections.** Plugins, an MCP server, and a Claude Code plugin that gives Claude Code the same tools.
+
+### Good to know
+
+- Your case stays on your computer unless you turn on the cloud copy on your own server. The AI runs where you point it.
+- AI answers are drafts to check. SuperSuit is not a lawyer and does not give legal advice.
+- The desktop installers are not signed with a publisher's certificate yet, so Windows and macOS warn the first time you open one. `docs/DESKTOP.md` says how to open it.

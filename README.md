@@ -16,7 +16,7 @@ Evidence, chronology, discovery, deadlines, motions, investigation and trial pre
 
 **[Run it on your own computer](#get-started)** with two commands, or as a [desktop app](docs/DESKTOP.md) for Windows, macOS or Linux that brings its own local AI model and updates itself.
 
-[Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md)
+[Get started](#get-started) · [Full guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 | | Case management software | E-discovery platforms | AI legal research | **SuperSuit** |
 |---|:---:|:---:|:---:|:---:|
