@@ -1,4 +1,6 @@
 [
+  {"text": "what happened this month on the farm, money in and out and what is due next month", "tools": ["month_review"]},
+  {"text": "give me a month-end look back for july", "tools": ["month_review"]},
   {"text": "which of my other matters has the tractor title in it", "tools": ["search_all_matters"]},
   {"text": "search all my matters for the lease with brown", "tools": ["search_all_matters"]},
   {"text": "what numbers and dates did the readers fill in that i still need to check", "tools": ["to_check"]},
