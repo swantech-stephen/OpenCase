@@ -13,6 +13,7 @@
   const SENTENCES = new Map(Object.entries({
     "Attached evidence": "Attached documents",
     "Your case": "Your records",
+    "Work the case": "Work your records",
     "Today in the case": "Today in your records",
     "Know your case (a quiz)": "Know your records (a quiz)",
     "Start over with an empty case": "Start over with empty records"
@@ -20,6 +21,9 @@
 
   // Sentences and parts of paragraphs, each long enough to mean one thing only
   const FRAGMENTS = [
+    ["to review before filing or producing.", "to review before sharing."],
+    ["A playbook works through the whole case in a set order", "A playbook works through your records in a set order"],
+    ["Playbooks: where things stand, fill in what's missing, check before filing", "Playbooks: where your records stand, close out the month, get ready for tax time"],
     ["The screenshots stay as the evidence; each message points to the one it came from.", "The screenshots stay as they are; each message points to the one it came from."],
     ["You then choose the conversations to look through, and tick the emails to add as evidence.", "You then choose the conversations to look through, and tick the emails to add as documents."],
     ["Nothing changes until you press Add, and rows already in the case start unticked.", "Nothing changes until you press Add, and rows already in your records start unticked."],

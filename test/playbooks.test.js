@@ -4,7 +4,7 @@ const P = require("../modules/playbooks");
 
 test("every playbook has steps with a tool, a label and a place to review", () => {
   const ids = P.list().map(p => p.id);
-  assert.deepEqual(ids, ["brief", "fill", "prefile", "trial"]);
+  assert.deepEqual(ids, ["brief", "fill", "prefile", "trial", "records-brief", "month-end", "tax-time", "before-sharing"]);
   P.list().forEach(pb => {
     assert.ok(pb.label && pb.description);
     assert.equal(new Set(pb.steps.map(s => s.id)).size, pb.steps.length);
@@ -88,4 +88,41 @@ test("the trial playbook's lines say what to look at", () => {
   const e = P.line(step("foundations"), { result: { exhibits: [{ label: "Exhibit 1", gaps: ["No witness"] }, { label: "Exhibit 2", gaps: [] }] } });
   assert.match(e.text, /1 exhibit of 2 still needs something before it can be admitted: Exhibit 1/);
   assert.equal(P.line(step("foundations"), { result: { exhibits: [{ label: "Exhibit 2", gaps: [] }] } }).attention, false);
+});
+
+test("a records matter is shown the records playbooks, a lawsuit its own, and a routine both", () => {
+  const ids = list => list.map(p => p.id);
+  assert.deepStrictEqual(ids(P.listFor(true)), ["brief", "fill", "prefile", "trial"]);
+  assert.deepStrictEqual(ids(P.listFor(false)), ["records-brief", "month-end", "tax-time", "before-sharing"]);
+  assert.strictEqual(P.listFor(false, { all: true }).length, 8);
+  P.setCustom([{ id: "mine", label: "Mine", routine: true, steps: [{ id: "a", label: "A", tool: "whats_next", args: {} }] }]);
+  assert.ok(ids(P.listFor(true)).includes("mine") && ids(P.listFor(false)).includes("mine"));
+  P.setCustom([]);
+  // The records ones only read and need no AI, and none says case, exhibit or the other side
+  for (const p of P.listFor(false)) {
+    assert.strictEqual(p.ai, false, p.id);
+    assert.ok(p.steps.every(s => !s.ai), p.id);
+    assert.doesNotMatch(`${p.label} ${p.description} ${p.steps.map(s => s.label).join(" ")}`, /\b(case|exhibits?|the other side|court|discovery)\b/i, p.id);
+  }
+  // With no documents the sharing check says so instead of running
+  assert.deepStrictEqual(P.plan("before-sharing", {}).map(s => s.skip), ["No documents yet.", "No documents to scan yet."]);
+  assert.ok(P.plan("month-end", {}).every(s => !s.skip));
+});
+
+test("the records steps say what was found in a line", () => {
+  const line = (tool, result) => P.line({ tool }, { result });
+  assert.deepStrictEqual(line("waiting_on_you", { total: 0 }), { text: "Nothing is waiting on you.", attention: false });
+  assert.strictEqual(line("waiting_on_you", { total: 2, urgent: 1, text: "Deadlines:\n- Passed: Service due: Farm truck" }).text, "2 things waiting on you, 1 urgent. First: Passed: Service due: Farm truck");
+  assert.strictEqual(line("records_overview", { areas: [{ label: "Dates", count: 3, flags: ["Permit: due 2027-01-16."] }, { label: "People", count: 2, flags: [] }, { label: "Loans", count: 0, flags: [] }] }).text,
+    "2 areas hold records. 1 flag: Dates: Permit: due 2027-01-16.");
+  assert.strictEqual(line("records_overview", { areas: [] }).attention, false);
+  assert.strictEqual(line("to_check", { toCheck: 0 }).attention, false);
+  assert.strictEqual(line("to_check", { toCheck: 3, deadlines: 1, amounts: 2, disagree: 1 }).text, "3 readings nobody has checked against the page (1 deadline, 2 amounts); on 1 the readers disagree.");
+  assert.strictEqual(line("missing_papers", { series: [] }).attention, false);
+  assert.strictEqual(line("missing_papers", { series: [{ label: "Power bill", missing: [] }] }).text, "Nothing looks missing in 1 series.");
+  assert.strictEqual(line("missing_papers", { series: [{ label: "Power bill", missing: ["Mar 2026", "Apr 2026"] }] }).text, "1 series with gaps: Power bill (Mar 2026, Apr 2026).");
+  assert.strictEqual(line("renewals", { items: [{ title: "Tag", due: "2027-02-19" }, { title: "Permit", due: "2027-01-16" }, { title: "Old", due: "2026-01-01", done: true }] }).text, "2 dates kept. Next: Permit (2027-01-16); Tag (2027-02-19).");
+  assert.strictEqual(line("renewals", { items: [] }).attention, false);
+  assert.strictEqual(line("month_review", { empty: true, text: "December 2026\nNothing was kept for this month.\nComing in January 2027:\n  - Jan 16: Permit" }).text, "Nothing was kept for December 2026. 1 line about what is coming or needs a look.");
+  assert.strictEqual(line("month_review", { empty: false, text: "May 2026\nMoney: $412.75 paid out, $0.00 deposited (1 line).\nWhat happened:\n  - May 12: Service." }).text, "May 2026: Money: $412.75 paid out, $0.00 deposited (1 line); What happened.");
 });

@@ -124,7 +124,7 @@ window.openPlaybooks = async function openPlaybooks(startId = "") {
       <p class="muted">A playbook works through the whole case in a set order and ends with a short brief. What it finds waits for you to accept; anything it changed is one step in History, so Undo takes it back.</p>
       <div class="pb-record"><button type="button" class="btn btn-sm" data-record>${window.routineRecording ? "Recording… stop it with the bar at the bottom" : "Record a routine"}</button>
         <span class="muted">Press the buttons you always press for a new document; save them as your own playbook to run on the next one.</span></div>
-      ${Playbooks.list().map(pb => {
+      ${Playbooks.listFor(MatterType.isCourt(caseData), { all: document.body.classList.contains("show-court-tools") }).map(pb => {
         const isRunning = running && running.id === pb.id;
         const saved = caseData.playbookBriefs && caseData.playbookBriefs[pb.id];
         const rows = isRunning ? running.rows : state.last && state.last.id === pb.id ? state.last.rows : saved ? saved.rows : null;
