@@ -31,5 +31,5 @@ test("workplace safety: hazards, unfixed, retaliation deadline, documents, draft
     const r = await T.run({ set: { retaliationFiledOn: new Date().toISOString().slice(0, 10) }, draft: "retaliation" }, ctx);
     return { before, by: r.result.analysis.retaliationBy, drafted: r.result.drafted, bad: (await T.run({ add_hazard: { what: "" } }, ctx)).error };
   });
-  expect(out).toEqual({ before: ["osh-11c"], by: "", drafted: "OSHA retaliation complaint worksheet", bad: expect.stringMatching(/what is required/) });
+  expect(out).toEqual({ before: ["osh-11c"], by: "", drafted: "OSHA retaliation complaint worksheet", bad: expect.stringMatching(/what the hazard is/) });
 });
