@@ -137,3 +137,13 @@ test("a month-end run is about last month during a month's first week, this mont
   assert.deepStrictEqual(P.plan("month-end", {}, { today: "2026-08-20" })[0].args, { month: "2026-08" });
   assert.deepStrictEqual(P.plan("month-end", {})[0].args, {});
 });
+
+test("tax time from January to April looks at last year", () => {
+  const year = today => P.plan("tax-time", {}, { today }).find(s => s.id === "year").args;
+  assert.deepStrictEqual(year("2027-02-10"), { year: "2026" });
+  assert.deepStrictEqual(year("2027-04-30"), { year: "2026" });
+  assert.deepStrictEqual(year("2027-05-01"), { year: "2027" });
+  assert.deepStrictEqual(year(""), {});
+  assert.strictEqual(P.line({ tool: "year_review" }, { result: { empty: true, text: "2024\nNothing was kept for this year." } }).text, "Nothing was kept for 2024.");
+  assert.strictEqual(P.line({ tool: "year_review" }, { result: { empty: false, text: "2026\nMoney: $1.00 paid out, $0.00 deposited (1 line).\nBy month:\n  - May: $1.00 out" } }).text, "2026: Money: $1.00 paid out, $0.00 deposited (1 line).");
+});
