@@ -9,7 +9,7 @@
   const TAG = "inventory";
   const ROOMS = ["Living room", "Kitchen", "Bedroom", "Bathroom", "Garage", "Office", "Basement", "Outdoors"];
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const clean = (v, n = 160) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cents = v => { if (typeof v === "number") return Number.isFinite(v) ? Math.max(0, Math.round(v * 100)) : 0; const n = Number(String(v == null ? "" : v).replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };

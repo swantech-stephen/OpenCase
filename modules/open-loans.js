@@ -69,7 +69,7 @@ window.openLoans = async function openLoans() {
     if (act === "statements") { openLoanStatements(pick); return; }
     if (act === "add") { const r = L.add(caseData, { kind: v("lnKind"), lender: v("lnLender") }); if (r.loan) pick = r.loan.id; done(r); }
     else if (act === "paid") { const r = L.paid(caseData, pick, {}); if (done(r)) notify(r.loan.nextDue ? `Next payment ${r.loan.nextDue}.` : "Payment recorded.", "success"); }
-    else if (act === "paidoff") done(L.update(caseData, pick, { paidOff: new Date().toISOString().slice(0, 10) }));
+    else if (act === "paidoff") done(L.update(caseData, pick, { paidOff: DiscoveryResponse.todayIso() }));
     else if (act === "report") done(L.addReport(caseData, pick, { what: v("lnrWhat"), due: v("lnrDue"), every: v("lnrEvery") }));
     else if (act === "print") { const r = draftLoansSummary(); notify(`Drafted "${r.title}".`, "success"); }
     else if (b.dataset.lnSent) done(L.reportSent(caseData, pick, b.dataset.lnSent));

@@ -48,7 +48,7 @@ window.openNameChange = async function openNameChange() {
   const draw = () => renderNameChange(wrap);
   draw();
   const done = r => { if (r && r.error) return notify(r.error, "error"); saveCaseState(); draw(); };
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => DiscoveryResponse.todayIso();
   wrap.addEventListener("change", ev => {
     const x = ev.target;
     if (x.dataset.nc) done(N.set(caseData, { [x.dataset.nc]: x.value }));

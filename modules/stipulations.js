@@ -50,7 +50,7 @@
     if (c.factUid && list(caseData).some(s => s.factUid === c.factUid)) return { error: "That fact is already stipulated." };
     if (list(caseData).some(s => s.text.toLowerCase() === c.text.toLowerCase())) return { error: "That stipulation is already on the list." };
     const n = list(caseData).reduce((m, s) => Math.max(m, Number(str(s.id).replace(/\D/g, "")) || 0), 0) + 1;
-    const entry = { id: `ST${n}`, ...c, added: now.toISOString().slice(0, 10) };
+    const entry = { id: `ST${n}`, ...c, added: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) };
     ensure(caseData).push(entry);
     return { entry };
   }

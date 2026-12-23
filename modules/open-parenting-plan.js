@@ -25,7 +25,7 @@ window.draftParentingPlan = function draftParentingPlan(which = "plan") {
 window.renderParentingPlan = function renderParentingPlan(wrap, view) {
   const P = ParentingPlan, e = esc, p = P.read(caseData), names = parentingNames();
   const who = w => (w === "us" ? (names.us ? `Me (${names.us})` : "Me") : (names.them ? `Other parent (${names.them})` : "Other parent"));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const from = view.from || (p.startsOn && p.startsOn > today ? p.startsOn : today);
   view.from = from;
   const cal = P.calendar(caseData, from, 28), on = P.overnights(caseData), s = P.logSummary(caseData);

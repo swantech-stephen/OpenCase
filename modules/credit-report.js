@@ -17,7 +17,7 @@
   const str = v => (v == null ? "" : String(v));
   const one = (v, max = 200) => str(v).replace(/\s+/g, " ").trim().slice(0, max);
   const arr = v => (Array.isArray(v) ? v : []);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const BUREAUS = { equifax: "Equifax", experian: "Experian", transunion: "TransUnion" };
 
   /** Full account numbers and SSNs become their last 4 */

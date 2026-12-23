@@ -8,7 +8,7 @@
     guide: "reconsideration lists motions after a ruling (reconsider, new trial, relief) with deadlines and appeal effect.",
     run: async () => {
       const law = Reconsideration.lawFor(caseData);
-      const motions = Reconsideration.list(caseData).map(m => ({ ...m, deadline: Reconsideration.deadline(caseData, m, law), issues: Reconsideration.check(caseData, m, { today: new Date().toISOString().slice(0, 10) }), groundsThatFit: Reconsideration.groundsFor(m.kind).map(g => ({ id: g.id, label: g.label, ask: g.ask })) }));
+      const motions = Reconsideration.list(caseData).map(m => ({ ...m, deadline: Reconsideration.deadline(caseData, m, law), issues: Reconsideration.check(caseData, m, { today: DiscoveryResponse.todayIso() }), groundsThatFit: Reconsideration.groundsFor(m.kind).map(g => ({ id: g.id, label: g.label, ask: g.ask })) }));
       return { result: { law, kinds: Object.fromEntries(Object.entries(Reconsideration.KINDS).map(([k, v]) => [k, v.label])), motions, check: Reconsideration.CHECK } };
     }
   });

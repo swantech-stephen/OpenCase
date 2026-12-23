@@ -86,7 +86,7 @@
 
   const rule = law => (isGA(law) ? "O.C.G.A. § 9-11-30(b)(4)" : "Fed. R. Civ. P. 30(b)(4)");
 
-  function warnings(caseData, d, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, d, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     if (!d) return [];
     const out = [], n = d.noticeId ? notices(caseData).find(x => x.id === d.noticeId) : null, soon = d.date && days(today, d.date);
     if (!d.agreement) out.push(`A deposition by phone or video needs a written agreement of the parties or a court order (${rule(law)}). Ask the other side first; most agree.`);

@@ -19,7 +19,7 @@
   const toUtc = d => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
   const addDays = (d, n) => new Date(toUtc(d) + n * 86400000).toISOString().slice(0, 10);
   const daysBetween = (a, b) => Math.round((toUtc(b) - toUtc(a)) / 86400000);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const RULES = {
     US: { quash: "Fed. R. Civ. P. 45(d)(3)", object: "Fed. R. Civ. P. 45(d)(2)(B)", notice: "Fed. R. Civ. P. 45(a)(4)", objectDays: 14 },

@@ -66,7 +66,7 @@ window.openWorkDisability = async function openWorkDisability() {
   wrap.addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
     if (b.dataset.wdcAct === "evidence") done(W.addEvidence(caseData, { what: wrap.querySelector("#wdcWhat").value, source: wrap.querySelector("#wdcSource").value, dated: wrap.querySelector("#wdcDated").value }));
-    else if (b.dataset.wdcSent) done(W.markSent(caseData, b.dataset.wdcSent, new Date().toISOString().slice(0, 10)));
+    else if (b.dataset.wdcSent) done(W.markSent(caseData, b.dataset.wdcSent, DiscoveryResponse.todayIso()));
     else if (b.dataset.wdcDel) done(W.removeEvidence(caseData, b.dataset.wdcDel));
     else if (b.dataset.wdcDoc) { const r = draftWorkDisabilityDoc(b.dataset.wdcDoc); r.error ? notify(r.error, "error") : notify(`Drafted "${r.title}".`, "success"); }
     else if (b.dataset.wdcOpen) { wrap.closest("dialog")?.close(); ({ ssa: () => openDisabilityAppeal?.(), health: () => openHealthAppeal?.(), deadlines: () => openDeadlines?.() })[b.dataset.wdcOpen]?.(); }

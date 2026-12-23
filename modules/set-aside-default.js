@@ -25,7 +25,7 @@
   const addDays = (d, n) => new Date(toUtc(d) + n * 86400000).toISOString().slice(0, 10);
   const daysBetween = (a, b) => Math.round((toUtc(b) - toUtc(a)) / 86400000);
   const addYears = (d, n) => { const [y, m, day] = d.split("-"); return `${Number(y) + n}-${m}-${day}`; };
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const fmt = d => { if (!iso(d)) return ""; const [y, m, day] = d.split("-").map(Number); return `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${day}, ${y}`; };
 
   function state(caseData) {

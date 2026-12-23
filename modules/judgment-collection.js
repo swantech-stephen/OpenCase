@@ -121,7 +121,7 @@
       paid += p.amount;
       rows.push({ on: p.on, amount: p.amount, note: p.note, interestSince: i, toInterest, toPrincipal, balance: principal + owedInterest, id: p.id });
     });
-    const end = ISO.test(str(today)) ? today : new Date().toISOString().slice(0, 10);
+    const end = ISO.test(str(today)) ? today : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     accrue(end);
     return { principal, interest: totalInterest, owedInterest, paid, balance: principal + owedInterest,
       perDay: rate ? Math.round(principal * (rate / 100) / 365) : 0, rows, asOf: end, overpaid: paid > ((Number(j.amount) || 0) + (Number(j.costs) || 0) + totalInterest) };

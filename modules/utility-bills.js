@@ -163,7 +163,7 @@
   }
 
   /** Disconnection dates still ahead, for the calendar (skips one Utility shutoff already has) */
-  function deadlineEntries(caseData, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function deadlineEntries(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const shut = caseData && caseData.utilityShutoff && caseData.utilityShutoff.shutoffOn;
     return list(caseData).filter(b => b.fields.disconnectOn && b.fields.disconnectOn >= today && b.fields.disconnectOn !== shut).map(b => ({
       id: `ub-${b.id}`, type: "filing", kind: "utility", title: `Disconnection date on the ${b.fields.provider || "utility"} bill${b.fields.account ? ` (account ending ${b.fields.account})` : ""}`,

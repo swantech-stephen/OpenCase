@@ -1,6 +1,6 @@
 // Ask the judge to reconsider (#532): the window for motions after a ruling or verdict. Logic in reconsideration.js.
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const rcToday = () => new Date().toISOString().slice(0, 10);
+const rcToday = () => DiscoveryResponse.todayIso();
 
 window.addReconsideration = function addReconsideration(fields) {
   const m = Reconsideration.add(caseData, fields || {});

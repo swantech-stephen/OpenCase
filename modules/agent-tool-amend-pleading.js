@@ -17,7 +17,7 @@ AgentTools.register({
       const paras = AmendPleading.fromDocument(doc);
       if (!paras) return ctx.fail("The complaint's paragraphs aren't numbered in its text.");
       { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
-      caseData.amendmentDraft = AmendPleading.start(paras, { docId: doc.id || "", label: "Complaint", today: new Date().toISOString().slice(0, 10) });
+      caseData.amendmentDraft = AmendPleading.start(paras, { docId: doc.id || "", label: "Complaint", today: DiscoveryResponse.todayIso() });
       saveCaseState();
     }
     const d = caseData.amendmentDraft;

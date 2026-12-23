@@ -21,7 +21,7 @@ window.draftCareBillRequest = function draftCareBillRequest(visitId) {
   if (!v) return { error: `No visit ${visitId}.` };
   const ctx = getDocumentContext(), title = `Itemized bill request: ${v.provider}`;
   createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; padding: 20px;">${MedicalBills.itemizedRequestHtml({ provider: v.provider, serviceOn: v.on }, { me: ctx.activeParty || "" })}</div>`);
-  v.billAskedOn = new Date().toISOString().slice(0, 10);
+  v.billAskedOn = DiscoveryResponse.todayIso();
   saveCaseState();
   return { title };
 };
@@ -65,7 +65,7 @@ window.openCareVisits = function openCareVisits() {
   wrap.addEventListener("click", async ev => {
     const b = ev.target.closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-cv-add")) { ui.adding = true; draw(); wrap.querySelector('[name="on"]').value = new Date().toISOString().slice(0, 10); return; }
+    if (b.hasAttribute("data-cv-add")) { ui.adding = true; draw(); wrap.querySelector('[name="on"]').value = DiscoveryResponse.todayIso(); return; }
     if (b.hasAttribute("data-cv-cancel")) { ui.adding = false; return draw(); }
     if (b.hasAttribute("data-cv-bills")) return openMedicalBills();
     if (b.dataset.cvAsk) {
