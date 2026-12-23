@@ -275,6 +275,8 @@
     /* --- Screenshots and feature rows --- */
     .shot { display: block; width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow-lg); background: var(--surface); }
     .phone-shot { display: block; max-width: 920px; margin: 28px auto 0; }
+    .agent-run { margin: 0; }
+    .agent-run figcaption { margin-top: 10px; font-size: 0.9rem; color: var(--text-muted); }
     .shot-tall { max-height: 460px; object-fit: cover; object-position: top; }
     .feature { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; margin-bottom: 64px; }
     .feature.flip > div { order: 2; }
@@ -469,7 +471,10 @@
               <li><strong>Open to other tools.</strong> Plugins add tools and court rules, and Claude Code can connect to a running case.</li>
             </ul>
           </div>
-          <img class="shot shot-tall" loading="lazy" src="/docs/screenshots/chat-agent.png" width="824" height="1184" alt="The chat agent answering a question about the case and listing the steps it took">
+          <figure class="agent-run">
+            <img class="shot" loading="lazy" src="/docs/screenshots/agent-run.gif" width="1100" height="800" alt="An agent run on the demo case: it lists the deadlines, accepts a suggested link on the case board, links an invoice to an element that had no proof and says what is left; then the proof chart shows the result">
+            <figcaption>The demo's recorded run: the model's choices were recorded, the tools and the case are real. <a href="/demo">Play it yourself</a>.</figcaption>
+          </figure>
         </div>
       </div>
     </section>
