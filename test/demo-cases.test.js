@@ -283,7 +283,7 @@ test("the farm demo is a records matter, furnished through each records module w
   const now = Date.UTC(2027, 0, 12);
   const c = DemoFresh.fresh(DEMO_CASES.farm.data, now);
   const added = DemoLivedIn.furnish(c, { now });
-  assert.deepEqual(added, { people: 3, notes: 3, payments: 4, renewals: 3, equipment: 3, fields: 3, animals: 3, policies: 1, leases: 1, sales: 5, standPrices: 4, standPosts: 2 });
+  assert.deepEqual(added, { people: 3, notes: 3, payments: 6, renewals: 3, equipment: 3, fields: 3, animals: 3, policies: 1, leases: 1, sales: 5, standPrices: 4, standPosts: 2 });
   assert.equal(c.demoExtras, undefined);
   const MatterType = require("../modules/matter-type");
   assert.equal(MatterType.of(c), "farm");
@@ -299,6 +299,10 @@ test("the farm demo is a records matter, furnished through each records module w
   assert.equal(lease.rents[0].paid, 90000);
   assert.ok(require("../modules/case-documents").exhibits(c).some(e => e.uid === c.insurancePolicies[0].decUid));
   assert.deepEqual(require("../modules/channel-board").state(c).log, []);
-  // Three of the four money lines sort themselves; the permit is left for the person
-  assert.equal(require("../modules/expenses").guessAll(c, "farm"), 3);
+  // Five of the six money lines sort themselves; the permit is left for the person
+  assert.equal(require("../modules/expenses").guessAll(c, "farm"), 5);
+  assert.deepEqual(require("../modules/payments").state(c).lines.filter(l => !l.category).map(l => l.description), ["County farmers market stall permit"]);
+  // Paper behind the money (#1405): the premium's page is kept but not linked, the hay was cash
+  const trail = require("../modules/paper-trail").build(c, { year: "2026" });
+  assert.deepEqual([trail.lines, trail.backed, trail.bare.map(b => b.match && b.match.cite)], [6, 4, ["Exhibit 4, Pg 1", null]]);
 });

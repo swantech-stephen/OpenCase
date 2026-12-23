@@ -51,7 +51,7 @@
     return { record: save(caseData, w) };
   }
   function addHazard(caseData, f = {}) {
-    if (!str(f.what)) return { error: "what is required." };
+    if (!str(f.what)) return { error: "Say what the hazard is." };
     if (str(f.since) && !ISO.test(str(f.since))) return { error: "since should be YYYY-MM-DD." };
     const w = read(caseData), x = { id: `H${w.hazards.reduce((m, y) => Math.max(m, Number(y.id.slice(1)) || 0), 0) + 1}`, what: str(f.what), where: str(f.where), since: str(f.since), injuries: str(f.injuries), fixed: yes(f.fixed) };
     w.hazards.push(x); save(caseData, w); return { item: x };

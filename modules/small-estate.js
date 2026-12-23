@@ -56,7 +56,7 @@
     return { estate: read(caseData) };
   }
   function addHeir(caseData, f = {}) {
-    if (!str(f.name)) return { error: "Heir's name?" };
+    if (!str(f.name)) return { error: "Enter the heir's name." };
     const t = store(caseData), h = { id: nextId(t.heirs, "H"), name: str(f.name), relation: RELATIONS[f.relation] ? f.relation : "other" };
     t.heirs.push(h);
     return { heir: h };

@@ -60,7 +60,9 @@
     const t = find(of(caseData));
     if (t.court) return "Matter type: Lawsuit";
     return `Matter type: ${t.short} records${nameOf(caseData) ? ` for ${nameOf(caseData)}` : ""} (not a lawsuit). Help keep, organize and find records, dates and money; ` +
-      "don't suggest court filings unless the user asks about going to court.";
+      "don't suggest court filings unless the user asks about going to court. " +
+      "The user's screen calls each document \"Document N\" where this matter stores \"Exhibit N\": when they say Document 3 they mean Exhibit 3. " +
+      "Keep \"Exhibit N\" in tool calls and in #[Exhibit N, Pg N] tags; the screen shows them the right way.";
   }
 
   /** The heading the matter shows when no parties are entered. */
@@ -70,5 +72,16 @@
     return t.court ? "New case" : `${t.short} records`;
   }
 
-  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle, nameOf, setName };
+  /**
+   * How a document's label reads on the screen (#1379): a records matter has documents, not exhibits, so
+   * "Exhibit 3, Pg 2" shows as "Document 3, Pg 2". Nothing stored changes; a lawsuit shows the label as it is.
+   */
+  function docLabel(caseData, label) {
+    const text = label == null ? "" : String(label);
+    return isCourt(caseData) ? text : text.replace(/\bExhibit(?= (?:\d+|[A-Z]{1,2})\b)/g, "Document");
+  }
+  /** The name of the plain category's tag: Evidence in a lawsuit, Paper elsewhere */
+  function categoryWord(caseData, word) { return !isCourt(caseData) && word === "Evidence" ? "Paper" : word; }
+
+  return { TYPES, IDS, COURT_TABS, find, of, isCourt, set, tabAllowed, contextLine, emptyTitle, nameOf, setName, docLabel, categoryWord };
 });
