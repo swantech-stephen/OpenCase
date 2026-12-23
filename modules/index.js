@@ -197,6 +197,7 @@ import "./default-document-requests.js";
 import "./default-interrogatories.js";
 import "./demo-cases.js";
 import "./demo-lived-in.js";
+import "./demo-agent-run.js";
 import "./demo-workspace.js";
 import "./discard-draft.js";
 import "./discovery-ai.js";

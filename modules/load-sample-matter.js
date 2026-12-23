@@ -35,5 +35,9 @@ window.loadSampleMatter = async function loadSampleMatter(key) {
   // The demo's banner names the case that is open, however it was opened (its own list, or the Demos menu)
   const pick = document.getElementById("demoCasePick");
   if (pick && DEMO_CASES[key]) pick.value = key;
+  // A recorded agent run (demo-agent-run.js) belongs to the case it played on; its button shows for cases with one
+  if (demoReplay) { demoReplay = null; updateChatWidgetVisibility(); }
+  const watch = document.getElementById("demoAgentRunBtn");
+  if (watch) watch.hidden = !demoAgentRunFor(key);
   notify(`Loaded the sample matter. Every name and detail in it is fictional.`, "success");
 }

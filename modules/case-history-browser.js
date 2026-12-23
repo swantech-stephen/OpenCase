@@ -110,6 +110,8 @@ window.releaseCaseHistory = async function releaseCaseHistory() {
   if (!caseHistory) return false;
   const before = caseHistory.current?.hash;
   CaseHistory.endHold(caseHistory);
+  // A case that isn't kept in this browser (the demo) has no History to add to, and nothing may be written for it
+  if (!caseStorageKey) return false;
   // Save now, so the entry exists before the chat offers to undo it
   clearTimeout(saveCaseTimer);
   await writeCaseToBrowser();

@@ -47,6 +47,16 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     tour.textContent = "Take the tour";
     tour.addEventListener("click", () => startGuidedTour());
     actions.append(tour);
+    // The demo has no AI model: a recorded run shows the agent working, with the real tools, on this case
+    const watch = document.createElement("button");
+    watch.type = "button";
+    watch.className = "btn demo-banner-agent";
+    watch.id = "demoAgentRunBtn";
+    watch.textContent = "Watch the agent work";
+    watch.title = "Plays a recorded run: the agent reads the deadlines and the case board, fixes what it can, and says what is left";
+    watch.hidden = !demoAgentRunFor(key);
+    watch.addEventListener("click", () => playDemoAgentRun());
+    actions.append(watch);
     const signUp = document.createElement("a");
     signUp.className = "btn btn-primary";
     const exit = document.createElement("a");

@@ -25,7 +25,8 @@ window.updateChatWidgetVisibility = function updateChatWidgetVisibility() {
   const expandBtn = document.getElementById("chatExpandBtn");
   if (!launcher || !panel) return;
 
-  const connected = !!window.aiAvailable;
+  // The demo's recorded agent run shows in the chat with no model connected
+  const connected = !!window.aiAvailable || !!window.demoReplay;
   const open = connected && chatWidgetState.open;
 
   launcher.classList.toggle("hidden", !connected);

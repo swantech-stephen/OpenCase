@@ -105,6 +105,45 @@ test("the Pages demo is quick to load and every demo case opens current, with no
     return [...document.querySelectorAll("#caseBoard .board-card")].every(el => { const r = el.getBoundingClientRect(); return r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1; });
   })).toBe(true);
   await page.evaluate(() => { closeCaseBoard(); });
+  // Watch the agent work: a recorded run, played with the real tools (the demo has no AI model)
+  expect(await page.evaluate(() => [aiAvailable, CaseBoard.boardOf(caseData).links.filter(l => l.proposed).length])).toEqual([false, 1]);
+  await expect(page.locator("#chatLauncher")).toBeHidden();
+  await page.evaluate(() => { playDemoAgentRun({ fast: true }); });
+  const chat = page.locator("#chatMessages");
+  await expect(chat).toContainText("A recorded run.");
+  await expect(chat).toContainText("Accepted 1 suggested link on the case board");
+  await expect(chat).toContainText("Linked on the case board: Exhibit 3, Pg 1 proves Count 2 element 3");
+  await expect(chat).toContainText("Due next:");
+  await expect.poll(() => page.evaluate(() => caseChatRun)).toBeNull();
+  // The tools changed the case: the suggestion is accepted, and the element with no proof has some
+  const after = await page.evaluate(() => ({
+    proposed: CaseBoard.boardOf(caseData).links.filter(l => l.proposed).length,
+    statuses: CaseBoard.proofChart(caseData).flatMap(c => c.elements.map(e => e.status)),
+    reply: caseData.chatMessages[caseData.chatMessages.length - 1].text
+  }));
+  expect(after.proposed).toBe(0);
+  expect(after.statuses).not.toContain("none");
+  // The closing message's date is this case's next deadline, as Deadlines shows it
+  const due = await page.evaluate(() => ClerkDates.formatDate(DeadlineRules.list(caseData).filter(d => !d.done && d.due).sort((a, b) => a.due.localeCompare(b.due))[0].due));
+  expect(after.reply).toContain(due);
+  if (process.env.AGENT_SHOT) await page.screenshot({ path: process.env.AGENT_SHOT });
+  // A message typed afterwards gets a plain answer, not an error
+  await page.locator("#chatInput").fill("And what about the counterclaim?");
+  await page.locator("#chatInput").press("Enter");
+  await expect(chat).toContainText("This is the demo, so there is no AI model");
+  await expect(chat).not.toContainText("Could not reach AI provider");
+  await expect.poll(() => page.evaluate(() => caseChatRun)).toBeNull();
+  // Another case has no recording: the button goes, and so does the chat
+  await page.locator("#demoCasePick").selectOption("jack");
+  await expect(page.locator("#demoAgentRunBtn")).toBeHidden();
+  await expect(page.locator("#chatWidgetPanel")).toBeHidden();
+  await page.locator("#demoCasePick").selectOption("piper");
+  await expect(page.locator("#demoAgentRunBtn")).toBeVisible();
+  // On a phone the banner's buttons wrap; nothing runs off the side
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => [...document.querySelectorAll("#demoBanner .btn, #demoBanner select")].filter(el => el.offsetParent).every(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height >= 32 && r.width >= 100; }))).toBe(true);
+  await page.setViewportSize(wide);
   const keys = await page.evaluate(() => Object.keys(DEMO_CASES));
   expect(keys.length).toBeGreaterThanOrEqual(5);
   for (const key of keys) {
