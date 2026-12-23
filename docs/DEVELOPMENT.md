@@ -119,7 +119,7 @@ npm run test:e2e
 
 The browser tests in `test/e2e/` drive the real app in Chromium with Playwright Test. They start their own server with a throwaway data folder and sign each test in as a new account. No AI model is needed: the chat agent test answers the model's requests with a scripted fake in the browser. They cover opening cases saved by older versions, uploads and the Page buttons, categories and custom tags, filters and export, and an agent run. A test fails on any page or console error. An accessibility check runs axe-core (WCAG 2.1 A and AA) over the workspace, the page viewer, a dialog, the chat panel and the login and sales pages, in the light and dark themes. Without internet access, set `E2E_LIB_DIR` to a folder whose `node_modules` holds the CDN libraries (pdfjs-dist, mammoth, idb-keyval, fflate, exifr).
 
-GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). The browser tests are split across four parallel jobs (`--shard=N/4`); to run one shard locally, `npm run test:e2e -- --shard=2/4`. When a browser test fails, that job keeps its Playwright report and traces as an artifact.
+GitHub Actions runs `npm test` and the browser tests on every push to `main` and every pull request (`.github/workflows/test.yml`). The browser tests are split across four parallel jobs (`--shard=N/4`); to run one shard locally, `npm run test:e2e -- --shard=2/4`. When a browser test fails, that job keeps its Playwright report and traces as an artifact. A pull request runs only the browser tests that have to do with what it changed, plus a few that walk the whole app (`dev tools/ci-affected-specs.js` picks them: it looks for tests that mention what the changed modules define, and what calls them); a change to the server, the pages, a core module or the tests' helpers runs them all. A push to `main` always runs every test, and a newer push cancels an older run, so a break the picker missed shows up on `main`'s run. To run the full suite on a pull request, touch `test/e2e/helpers.js` or run them locally.
 
 ### AI test bench
 
@@ -155,6 +155,12 @@ It also counts replies that weren't valid JSON and the seconds per call. Each ru
 
 Run it before shipping a prompt change. `test/ai-eval.test.js` runs `--mock` and `--mock-bad` with the unit tests, so a task that drifts from the app's code fails there.
 
+### Reader bench
+
+The readers (pay stubs, estimates, bills, statements, notices, leases, orders) each have a text reader and can ask the model. `npm run bench:readers -- --model <id>` reads the made-up papers in `bench/readers/` both ways and counts the fields each got right, wrong and left out; **AI settings → Reader bench** runs the same thing with the connected model and keeps, per reader, whichever did better. `-- --mock` uses a stand-in model that answers right, to check the bench itself.
+
+**Naming papers** is one of its rows (`bench/readers/paper.json`, twelve papers: receipts, an invoice, a lease, a letter, a permit, statements, a badly scanned receipt, meeting notes). Start with your papers asks the model for a title, the date, who was paid and the total, one short request per paper. There is no text reader for a name, so the row is rated instead of compared: fields right out of 49 and seconds per paper. An amount or payee that isn't printed on the page is dropped before scoring, as in the app. To pick a small local model for naming papers, run the bench with each and take the smallest that gets most of the 49 right at a speed you can live with.
+
 ### Screenshots
 
 The pictures in the README and the guide are in `docs/screenshots/`. `npm run screenshots` regenerates them: it starts its own server with a throwaway data folder and captures the no-account demo, so no real case is involved. It needs Playwright with Chromium (`npm install --no-save playwright && npx playwright install chromium`). On a machine without internet access, add `-- --cdn-dir <folder>` to load the CDN libraries from a folder holding their npm packages.
@@ -170,3 +176,14 @@ If you are a **developer** or an **AI coding agent** (Cursor, Windsurf, Copilot,
 * **New modules:** put new functions in `./modules/<feature-name>.js` and register the file in `./modules/index.js`.
 * **DOM and event listeners:** app setup and event listeners belong in `./modules/init.js`.
 * **Shared with Node:** pure logic that `server.js` or the tests also load (for example `modules/ai-providers.js`) uses the dual-format wrapper described in AGENTS.md. Nothing front-end lives at the repo root except `main.js`.
+
+## Tests that depend on the time of day
+
+A test that passes at noon can fail in the evening or on the last day of a month. To look for those, run the browser tests with the browser's clock fixed:
+
+```bash
+E2E_CLOCK="2026-12-31T23:40:00" npx playwright test -c test/e2e --trace off
+```
+
+Every page in the test's own browser context gets that local time (timers keep running). A test that sets its own time still does. Two things stay on the real clock: the server, and a second browser context a test opens itself (the phone pages). So a failure in a test that sends something from a phone, or compares with a date worked out in Node, may come from the two clocks disagreeing and not from the app. Check the failure before fixing it.
+

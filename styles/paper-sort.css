@@ -7,3 +7,6 @@
 .paper-sort .paper-sort-date { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 8px; min-height: 32px; cursor: pointer; }
 .paper-sort .paper-sort-date input { margin-top: 4px; }
 .paper-sort .paper-sort-court { padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-soft); }
+.paper-sort .paper-sort-ai { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 8px; min-height: 32px; cursor: pointer; }
+.paper-sort .paper-sort-ai input { margin-top: 4px; }
+.paper-sort .paper-sort-ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }

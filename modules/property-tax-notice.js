@@ -11,7 +11,7 @@
   const str = v => (v == null ? "" : String(v));
   const one = (v, max = 200) => str(v).replace(/\s+/g, " ").trim().slice(0, max);
   const arr = v => (Array.isArray(v) ? v : []);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   /** "05/30/2026", "April 15, 2026", "2026-05-30" → "2026-05-30" */
   function isoDate(v) {

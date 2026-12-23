@@ -154,7 +154,7 @@ window.setClaudeCodeEdits = function setClaudeCodeEdits(allow) {
   renderClaudeCodeLink();
 };
 
-/** A new link token for the plugin; on this computer it's saved where the plugin looks (~/.opencase) */
+/** A new link token for the plugin; on this computer it's saved where the plugin looks (~/.supersuit) */
 window.makeClaudeCodeToken = async function makeClaudeCodeToken() {
   const r = await fetch("/api/bridge/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save: true }) });
   const data = await r.json().catch(() => ({}));
@@ -202,7 +202,7 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
     <p>Work on this case from <strong>Claude Code</strong>: it gets the same tools as SuperSuit's own assistant (read the documents, find responses, check the facts, draft…) and uses them on the case open in this tab.</p>
     <ol class="cc-steps">
       <li>In Claude Code, add the SuperSuit plugin:<pre><code>/plugin marketplace add swantech-stephen/SuperSuit
-/plugin install opencase@opencase</code></pre></li>
+/plugin install supersuit@supersuit</code></pre></li>
       <li><button type="button" class="btn" onclick="makeClaudeCodeToken()">Make a link token</button> <span class="muted">(a new one replaces the old)</span>
         <div class="cc-token" hidden><p class="cc-token-saved"></p><pre><code class="cc-env"></code></pre></div></li>
       <li>Keep SuperSuit open with the link on, then ask Claude Code about your case.</li>

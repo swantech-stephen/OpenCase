@@ -19,7 +19,7 @@
       if (changes) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       if (Object.keys(fields).length) { const r = Satisfaction.set(caseData, fields); if (r.error) return ctx.fail(r.error); }
       if (args.addRecord) { const r = Satisfaction.addRecord(caseData, args.addRecord); if (r.error) return ctx.fail(r.error); }
-      if (args.cancelRecord) { const r = Satisfaction.editRecord(caseData, args.cancelRecord.id, { cancelledOn: args.cancelRecord.cancelledOn || new Date().toISOString().slice(0, 10) }); if (r.error) return ctx.fail(r.error); }
+      if (args.cancelRecord) { const r = Satisfaction.editRecord(caseData, args.cancelRecord.id, { cancelledOn: args.cancelRecord.cancelledOn || DiscoveryResponse.todayIso() }); if (r.error) return ctx.fail(r.error); }
       if (changes) saveCaseState();
       let drafted = null;
       if (args.draft) { const r = draftSatisfaction(args.draft); if (r.error) return ctx.fail(r.error); drafted = r.title; }

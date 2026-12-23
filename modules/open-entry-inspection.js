@@ -19,7 +19,7 @@ window.draftEntryInspection = function draftEntryInspection(id) {
 };
 
 window.renderEntryInspection = function renderEntryInspection(wrap) {
-  const E = EntryInspection, e = esc, law = lawGaUs(), today = new Date().toISOString().slice(0, 10);
+  const E = EntryInspection, e = esc, law = lawGaUs(), today = DiscoveryResponse.todayIso();
   const exhibits = CaseDocs.exhibits(caseData).map((d, n) => ({ key: d.name || `Exhibit ${n + 1}`, label: `Exhibit ${n + 1}${d.name ? ` (${d.name})` : ""}` }));
   const field = (i, k, label, type = "text", extra = "") => `<label>${e(label)} <input class="field-input" type="${type}" data-ei="${k}" value="${e(i[k] || "")}"${extra}></label>`;
   const select = (i, k, label, opts) => `<label>${e(label)} <select class="field-input" data-ei="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}"${(i[k] || "") === v ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;

@@ -1061,6 +1061,7 @@ import "./init.js";
 import "./page-annotations.js";
 import "./page-annotation-toolbar.js";
 import "./create-page-annotator.js";
+import "./page-clip-note.js";
 import "./binder-annotations.js";
 import "./judge-research.js";
 import "./open-judge-research.js";

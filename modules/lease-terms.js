@@ -31,7 +31,7 @@
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const DAY = 86400000;
   const addDays = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   function isoDate(raw) {
     const s = str(raw).replace(/(\d)(st|nd|rd|th)\b/gi, "$1");

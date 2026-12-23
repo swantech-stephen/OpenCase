@@ -80,7 +80,7 @@ window.draftPrivilegeLogLetter = function draftPrivilegeLogLetter({ respondBy = 
   return { draft: caseData.drafts[0], count: list.length };
 };
 
-const tplToday = () => new Date().toISOString().slice(0, 10);
+const tplToday = () => DiscoveryResponse.todayIso();
 const tplPlus = (iso, days) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
 
 /** The window */

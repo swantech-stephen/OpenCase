@@ -16,7 +16,7 @@
       if (args.set || args.add_agency || args.agency_done || args.draft) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       if (args.set) { const r = N.set(caseData, args.set); if (r.error) return ctx.fail(r.error); steps.push("Updated the details"); }
       if (args.add_agency) { const r = N.addAgency(caseData, args.add_agency); if (r.error) return ctx.fail(r.error); steps.push(`Added ${r.agency.name}`); }
-      if (args.agency_done) { const r = N.setAgency(caseData, args.agency_done.id, args.agency_done.doneOn || new Date().toISOString().slice(0, 10)); if (r.error) return ctx.fail(r.error); steps.push(`Marked ${r.agency.name} updated`); }
+      if (args.agency_done) { const r = N.setAgency(caseData, args.agency_done.id, args.agency_done.doneOn || DiscoveryResponse.todayIso()); if (r.error) return ctx.fail(r.error); steps.push(`Marked ${r.agency.name} updated`); }
       if (steps.length) saveCaseState();
       let drafted = null;
       if (args.draft) { const r = draftNameChangeDoc(args.draft, { agencyId: args.agency_id || "" }); if (r.error) return ctx.fail(r.error); drafted = r.title; steps.push(`Drafted "${drafted}"`); }

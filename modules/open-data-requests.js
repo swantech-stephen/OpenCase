@@ -17,7 +17,7 @@ window.draftDataRequestDoc = function draftDataRequestDoc(which = "request", rid
 };
 
 window.renderDataRequests = function renderDataRequests(wrap) {
-  const D = DataRequests, e = esc, items = D.list(caseData), today = new Date().toISOString().slice(0, 10);
+  const D = DataRequests, e = esc, items = D.list(caseData), today = DiscoveryResponse.todayIso();
   const opts = (map, v, blank) => `${blank ? '<option value="">—</option>' : ""}${Object.entries(map).map(([k, l]) => `<option value="${k}"${v === k ? " selected" : ""}>${e(typeof l === "string" ? l : l.label)}</option>`).join("")}`;
   const next = items.map(r => ({ r, s: D.status(r, { today }) })).filter(x => x.s.due && x.s.due >= today).sort((a, b) => a.s.due.localeCompare(b.s.due))[0];
   const late = items.filter(r => D.status(r, { today }).stage === "overdue").length;

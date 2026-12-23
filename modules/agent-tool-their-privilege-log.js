@@ -33,7 +33,7 @@
     run: async (args, ctx) => {
       const rows = TheirPrivilegeLog.review(caseData);
       if (!rows.length) return ctx.fail("No privilege log has been read yet. Use read_their_privilege_log first.");
-      const st = TheirPrivilegeLog.letterStatus(caseData, { today: new Date().toISOString().slice(0, 10) });
+      const st = TheirPrivilegeLog.letterStatus(caseData, { today: DiscoveryResponse.todayIso() });
       const list = rows.filter(r => !args.flagged_only || (r.flags.length && !r.resolved));
       return {
         result: { letter: st, entries: list.slice(0, 200).map(r => ({ entry: r.n, date: r.date, author: r.author, recipients: r.recipients, description: r.description.slice(0, 200), privilege: r.privilege, resolved: r.resolved, flags: r.flags.map(f => f.text) })) },

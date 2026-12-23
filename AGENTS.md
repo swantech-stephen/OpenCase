@@ -4,6 +4,8 @@ This repository uses a **Browser-Native ES Module** architecture split into clea
 
 All contributors and AI agents MUST adhere to these architectural rules when extending or refactoring the codebase.
 
+What the product is for, and what every change is measured against, is in `CONTRIBUTING.md` ("What we are building toward"): one place to put everything, the phone as the quickest way in, no network needed, people first and AI second, and the source document ready when it counts.
+
 ---
 
 ## Directory & Module Structure

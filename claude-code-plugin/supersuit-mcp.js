@@ -3,7 +3,7 @@
 // SuperSuit case open in your browser. Each call goes to the SuperSuit server, the open tab runs it with SuperSuit's
 // own tools (the same ones its chat assistant and buttons use), and the result comes back here.
 //
-// Where SuperSuit is and how to sign in: OPENCASE_URL and OPENCASE_TOKEN, or ~/.opencase/claude-code.json, which
+// Where SuperSuit is and how to sign in: SUPERSUIT_URL and SUPERSUIT_TOKEN, or ~/.supersuit/claude-code.json, which
 // SuperSuit writes when you press "Make a link token" (AI settings → Claude Code) on the same computer.
 "use strict";
 const fs = require("fs");
@@ -11,15 +11,21 @@ const os = require("os");
 const path = require("path");
 
 const VERSION = "1.0.0";
-const MAX_TEXT = Number(process.env.OPENCASE_MAX_RESULT_CHARS) || 60000;
-const STATUS_TOOL = "opencase_status";
+// Settings are read under SuperSuit's name first, then under the project's earlier name (OPENCASE_…, ~/.opencase),
+// so a setup made before the rename keeps working
+const env = name => process.env[`SUPERSUIT_${name}`] || process.env[`OPENCASE_${name}`] || "";
+const MAX_TEXT = Number(env("MAX_RESULT_CHARS")) || 60000;
+const STATUS_TOOL = "supersuit_status";
+const OLD_STATUS_TOOL = "opencase_status";   // what the commands called it before the rename
 
 function settings() {
   let file = {};
-  try { file = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".opencase", "claude-code.json"), "utf8")); } catch {}
+  for (const dir of [".supersuit", ".opencase"]) {
+    try { file = JSON.parse(fs.readFileSync(path.join(os.homedir(), dir, "claude-code.json"), "utf8")); break; } catch {}
+  }
   return {
-    url: String(process.env.OPENCASE_URL || file.url || "http://localhost:13641").replace(/\/+$/, ""),
-    token: String(process.env.OPENCASE_TOKEN || file.token || "")
+    url: String(env("URL") || file.url || "http://localhost:13641").replace(/\/+$/, ""),
+    token: String(env("TOKEN") || file.token || "")
   };
 }
 
@@ -36,7 +42,7 @@ async function api(method, route, body) {
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (err) {
-    return { error: `Can't reach SuperSuit at ${url} (${err.cause && err.cause.code || err.message}). Is it running? Set OPENCASE_URL if it's somewhere else.` };
+    return { error: `Can't reach SuperSuit at ${url} (${err.cause && err.cause.code || err.message}). Is it running? Set SUPERSUIT_URL if it's somewhere else.` };
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) return { error: data.error || `SuperSuit answered ${res.status}.` };
@@ -52,14 +58,14 @@ const statusTool = {
 // --- A short tool list for hosts that load every tool into the conversation (#1326) ----------------------------
 // With changes allowed SuperSuit offers several hundred tools; their descriptions alone are longer than many models'
 // whole context. Claude Code loads tools as it needs them, so it gets them all. Other hosts get SuperSuit's core
-// tools plus find_tools and call_tool, which reach the rest. OPENCASE_TOOLS=all or =short overrides the choice.
+// tools plus find_tools and call_tool, which reach the rest. SUPERSUIT_TOOLS=all or =short overrides the choice.
 const FIND_TOOL = "find_tools";
 const CALL_TOOL = "call_tool";
 const SHORT_OVER = 80;
 let client = "";
 
 function wantShort(count) {
-  const mode = String(process.env.OPENCASE_TOOLS || "").toLowerCase();
+  const mode = String(env("TOOLS")).toLowerCase();
   if (mode === "all") return false;
   if (mode === "short") return true;
   return count > SHORT_OVER && !/claude[\s-]?code/i.test(client);
@@ -129,7 +135,7 @@ function asText(value) {
 }
 
 async function callTool(name, args) {
-  if (name === STATUS_TOOL) {
+  if (name === STATUS_TOOL || name === OLD_STATUS_TOOL) {
     const s = await api("GET", "/api/bridge/status");
     if (s.error) return { content: [{ type: "text", text: s.error }], isError: true };
     const text = s.connected
@@ -158,13 +164,13 @@ async function callTool(name, args) {
 
 // --- Documents as resources (#618): @-mention a document or one page of it -------------------------------------
 
-const DOC_URI = "opencase://document/";
+const DOC_URI = "supersuit://document/";
 const MAX_DOC_PAGES = 40;
 const docUri = (ref, page) => `${DOC_URI}${encodeURIComponent(ref)}${page ? `/page/${page}` : ""}`;
 
-/** opencase://document/Exhibit%203[/page/2] → { ref, page } (null when it isn't one of ours) */
+/** supersuit://document/Exhibit%203[/page/2] → { ref, page } (null when it isn't one of ours); the earlier opencase:// is read too */
 function parseDocUri(uri) {
-  const m = String(uri || "").match(/^opencase:\/\/document\/([^/]+)(?:\/page\/(\d+))?\/?$/);
+  const m = String(uri || "").match(/^(?:supersuit|opencase):\/\/document\/([^/]+)(?:\/page\/(\d+))?\/?$/);
   if (!m) return null;
   let ref;
   try { ref = decodeURIComponent(m[1]); } catch { return null; }
@@ -194,7 +200,7 @@ const RESOURCE_TEMPLATES = [{
   uriTemplate: `${DOC_URI}{document}/page/{page}`,
   name: "document-page",
   title: "One page of a case document",
-  description: "One page of a document in the case open in SuperSuit, e.g. opencase://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
+  description: "One page of a document in the case open in SuperSuit, e.g. supersuit://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
   mimeType: "text/plain"
 }];
 
@@ -221,7 +227,7 @@ const send = msg => process.stdout.write(`${JSON.stringify(msg)}\n`);
 const reply = (id, result) => ({ jsonrpc: "2.0", id, result });
 const fail = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
 
-const INSTRUCTIONS = "These tools work on the case open in SuperSuit, a litigation workspace, through the person's browser tab. Start with opencase_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
+const INSTRUCTIONS = "These tools work on the case open in SuperSuit, a litigation workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
 
 /** One JSON-RPC message in, the reply out (null for a notification) */
 async function handle(msg) {
@@ -233,7 +239,7 @@ async function handle(msg) {
       return reply(id, {
         protocolVersion: (params && params.protocolVersion) || "2025-06-18",
         capabilities: { tools: { listChanged: true }, resources: { listChanged: true } },
-        serverInfo: { name: "opencase", version: VERSION },
+        serverInfo: { name: "supersuit", version: VERSION },
         instructions: wantShort(SHORT_OVER + 1) ? `${INSTRUCTIONS} Only the main tools are listed: use ${FIND_TOOL} to find the others (drafting, discovery, deadlines, trial) and ${CALL_TOOL} to run one.` : INSTRUCTIONS
       });
     }

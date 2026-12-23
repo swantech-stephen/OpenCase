@@ -2,6 +2,8 @@
 const { test, expect, openApp } = require("./helpers");
 
 test("Channel board: add a post and a price, mark it sold out, set hours", async ({ page }) => {
+  // Hours of 00:00 to 23:59 are "open" except in the day's last minute, so the test runs at noon of the same day
+  { const d = new Date(); d.setHours(12, 0, 0, 0); await page.clock.setFixedTime(d); }
   await openApp(page);
   await page.evaluate(() => { caseData = JSON.parse(JSON.stringify(DemoCases.DEMO_CASES.pigs.data)); normalizeCaseData(); saveCaseState(); renderAll(); openChannelBoard(); });
   const dlg = page.locator("dialog[open]").last();

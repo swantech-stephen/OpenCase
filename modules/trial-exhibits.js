@@ -15,6 +15,8 @@
   const exportApi = () => (isNode ? require("./production-export") : self.ProductionExport);
   const ref = () => (isNode ? require("./exhibit-ref") : self.ExhibitRef);
   const str = v => (v == null ? "" : String(v));
+  // The day in court is the day where the person is, not the UTC day the log's timestamp falls on
+  const localDay = at => { const D = typeof module === "object" && module.exports ? require("./date-input") : (typeof self !== "undefined" ? self : globalThis).DateInput; return D ? D.localDay(at) : str(at).slice(0, 10); };
   const esc = v => str(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
   /** "P-" for the plaintiff's (or petitioner's) exhibits, "D-" for the defendant's */
@@ -86,7 +88,7 @@
   /** The latest date of each courtroom event for one exhibit, from caseData.trialLog ("" when never) */
   function statusOf(caseData, key) {
     const out = { offered: "", objected: "", admitted: "", excluded: "", withdrawn: "" };
-    (Array.isArray(caseData && caseData.trialLog) ? caseData.trialLog : []).forEach(e => { if (e && e.key === key && e.status in out) out[e.status] = str(e.at).slice(0, 10); });
+    (Array.isArray(caseData && caseData.trialLog) ? caseData.trialLog : []).forEach(e => { if (e && e.key === key && e.status in out) out[e.status] = localDay(e.at); });
     return out;
   }
 

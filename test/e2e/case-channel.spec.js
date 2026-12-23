@@ -354,7 +354,7 @@ test("Case channel: Open in the case brings up a card's record in the workspace 
   await expect(win.locator("#chCase")).toContainText("Wolfe");
   await page.evaluate(() => document.querySelector("dialog[open]")?.close());
   // to the second claim
-  for (let i = 0; i < 20 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 1)); i++) await win.keyboard.press("ArrowRight");
+  for (let i = 0; i < 60 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 1)); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card h2")).toContainText("Count 2");
   await expect(win.locator("#chOpen")).toHaveText("Open in the case (O)");
   await win.keyboard.press("o");
@@ -362,7 +362,7 @@ test("Case channel: Open in the case brings up a card's record in the workspace 
   expect((await win.evaluate(() => channelState())).paused).toBe(true);
   await expect(page.locator("#countsList .timeline-item.action-highlight")).toContainText("Count II");
   // a fact in the story opens in the chronology
-  for (let i = 0; i < 20 && !(await win.evaluate(() => channelState().seg === "story" && channelState().card >= 0)); i++) await win.keyboard.press("ArrowRight");
+  for (let i = 0; i < 60 && !(await win.evaluate(() => channelState().seg === "story" && channelState().card >= 0)); i++) await win.keyboard.press("ArrowRight");
   await win.locator("#chOpen").click();
   await expect(page.locator("#timelineList .timeline-item.action-highlight")).toBeVisible();
   if (process.env.OPEN_SHOT) await win.screenshot({ path: process.env.OPEN_SHOT });

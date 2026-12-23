@@ -1,5 +1,5 @@
 {
-  "name": "opencase",
+  "name": "supersuit",
   "version": "1.0.0",
   "description": "Work on the case open in SuperSuit from Claude Code: read the documents, find responses, check facts against the filings and draft, with SuperSuit's own tools.",
   "homepage": "https://github.com/swantech-stephen/SuperSuit",

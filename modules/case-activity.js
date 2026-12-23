@@ -15,7 +15,7 @@
   const str = v => (v == null ? "" : String(v));
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const iso = v => (ISO.test(str(v)) ? str(v) : "");
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const toUtc = d => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
   const daysBetween = (a, b) => Math.round((toUtc(b) - toUtc(a)) / 86400000);
   const addDays = (d, n) => new Date(toUtc(d) + n * 86400000).toISOString().slice(0, 10);

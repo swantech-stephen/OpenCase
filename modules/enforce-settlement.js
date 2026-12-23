@@ -19,7 +19,7 @@
     return m ? Math.round(Number(m[0].replace(/,/g, "")) * 100) : 0;
   };
   const longDate = d => (iso(d) ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "");
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const HOW = {
     signed: "A written agreement both sides signed",

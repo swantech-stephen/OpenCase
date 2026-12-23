@@ -99,7 +99,7 @@
   const RANK = { docket: 0, filing: 1, clerk: 2, service: 3 };
 
   /** Every step, oldest first. Same-day steps that say the same thing are kept once, with the best citation. */
-  function steps(caseData, { today = new Date().toISOString().slice(0, 10), labelOf = () => "" } = {}) {
+  function steps(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), labelOf = () => "" } = {}) {
     const all = [...fromDocket(caseData), ...fromFilings(caseData), ...fromClerkEvents(caseData, today), ...fromService(caseData, labelOf)]
       .filter(s => s.text && s.date <= today)
       .sort((a, b) => a.date.localeCompare(b.date) || (a.missing - b.missing) || RANK[a.source] - RANK[b.source]);

@@ -11,8 +11,8 @@ AgentTools.register({
     const people = People.list(caseData).filter(p => !want || [p.name, ...(p.aliases || [])].some(n => String(n).toLowerCase().includes(want)));
     const result = people.filter(p => (p.onlineChecks || []).length).map(p => ({
       person: p.name,
-      searched: p.onlineChecks.map(c => `${c.username} on ${String(c.at).slice(0, 10)}`),
-      found: OnlineAccounts.hits(p).map(h => `${h.name}: ${h.url} (${h.username}, checked ${String(h.at).slice(0, 10)}; ${h.how})`)
+      searched: p.onlineChecks.map(c => `${c.username} on ${DateInput.localDay(c.at)}`),
+      found: OnlineAccounts.hits(p).map(h => `${h.name}: ${h.url} (${h.username}, checked ${DateInput.localDay(h.at)}; ${h.how})`)
     }));
     return { result: result.length ? result : "No account searches saved. The person can run one from People → Accounts.", step: `Online accounts for ${result.length} people` };
   }

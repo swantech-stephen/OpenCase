@@ -46,7 +46,7 @@ window.openJudicialNotice = function openJudicialNotice() {
     wrap.innerHTML = `<p class="field-hint">Some facts can be proved without a witness: what a court record shows was filed, what an official government source says, past weather from the National Weather Service, distances on a map. You ask the court to "take judicial notice" of them (${esc(J.rulesOf(lawGaUs()).cite)}).</p>
       <h3 class="jn-h">Sources in your case</h3>
       ${sugg.length ? `<ul class="jn-sugg">${sugg.map(s => `<li><strong>${esc(s.exhibit)}</strong> ${esc(s.name)} <span class="jn-kind">${esc(s.label)}</span>${s.requested ? ` <span class="field-hint">in the request</span>` : ""}
-          ${s.url ? `<br><span class="field-hint">${esc(s.url)}${s.at ? `, captured ${esc(s.at.slice(0, 10))}` : ""}</span>` : ""}
+          ${s.url ? `<br><span class="field-hint">${esc(s.url)}${s.at ? `, captured ${esc(DateInput.localDay(s.at))}` : ""}</span>` : ""}
           <br><span class="field-hint">${esc(s.why)}</span>
           <br><button type="button" class="btn btn-sm jn-use" data-ex="${esc(s.exhibit)}" data-kind="${esc(s.kind)}">Use for a fact</button></li>`).join("")}</ul>`
         : `<p class="muted">No exhibit looks like a court record, government source, weather record or map. Capture the official page first (Evidence → Capture a web page), so the copy has its address, time and hash.</p>`}

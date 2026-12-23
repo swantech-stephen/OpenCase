@@ -14,7 +14,7 @@
   const str = v => (v == null ? "" : String(v));
   const one = (v, max = 200) => str(v).replace(/\s+/g, " ").trim().slice(0, max);
   const arr = v => (Array.isArray(v) ? v : []);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const cents = v => { const m = str(v).replace(/[,$\s]/g, "").match(/^\(?(-?\d+(?:\.\d{1,2})?)\)?$/); return m ? Math.round(Number(m[1]) * 100) * (/^\(/.test(str(v).trim()) ? -1 : 1) : 0; };
   const money = c => `${c < 0 ? "-" : ""}$${(Math.abs(Math.round(Number(c) || 0)) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const NOTE = "These are the forms as received, for your records and your preparer. They don't say what's taxable or where a number goes on a return.";

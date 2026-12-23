@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const ClaudeBridge = require("../modules/claude-bridge");
-const MCP = require("../claude-code-plugin/opencase-mcp");
+const MCP = require("../claude-code-plugin/supersuit-mcp");
 
 const fakeTimers = () => {
   const list = [];
@@ -128,7 +128,7 @@ test("every plugin command names only tools that exist", () => {
   const fs = require("node:fs"), path = require("node:path");
   const dir = path.join(__dirname, "..", "claude-code-plugin", "commands");
   const mods = path.join(__dirname, "..", "modules");
-  const known = new Set(["opencase_status"]);
+  const known = new Set(["supersuit_status"]);
   for (const f of fs.readdirSync(mods)) for (const m of fs.readFileSync(path.join(mods, f), "utf8").matchAll(/name: "([a-z0-9_]+)"/g)) known.add(m[1]);
   const files = fs.readdirSync(dir).filter(f => f.endsWith(".md"));
   assert.ok(files.length >= 4);
@@ -142,15 +142,15 @@ test("every plugin command names only tools that exist", () => {
 });
 
 test("document resource addresses round-trip", () => {
-  assert.strictEqual(MCP.docUri("Exhibit 3"), "opencase://document/Exhibit%203");
-  assert.strictEqual(MCP.docUri("Discovery 2", 4), "opencase://document/Discovery%202/page/4");
-  assert.deepStrictEqual(MCP.parseDocUri("opencase://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
+  assert.strictEqual(MCP.docUri("Exhibit 3"), "supersuit://document/Exhibit%203");
+  assert.strictEqual(MCP.docUri("Discovery 2", 4), "supersuit://document/Discovery%202/page/4");
+  assert.deepStrictEqual(MCP.parseDocUri("supersuit://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
   assert.deepStrictEqual(MCP.parseDocUri(MCP.docUri("Answer")), { ref: "Answer", page: null });
   assert.strictEqual(MCP.parseDocUri("file:///etc/passwd"), null);
-  assert.strictEqual(MCP.parseDocUri("opencase://document/%E0%A4%A"), null);
+  assert.strictEqual(MCP.parseDocUri("supersuit://document/%E0%A4%A"), null);
 });
 
-const Plugin = require("../claude-code-plugin/opencase-mcp.js");
+const Plugin = require("../claude-code-plugin/supersuit-mcp.js");
 const { create: makeTools } = require("../modules/agent-tool-registry");
 
 test("a short tool list for hosts that load every tool (#1326): core tools, find_tools and call_tool", () => {
@@ -177,21 +177,21 @@ test("a short tool list for hosts that load every tool (#1326): core tools, find
 });
 
 test("which hosts get the short list (#1326)", async () => {
-  const env = process.env.OPENCASE_TOOLS;
+  const env = process.env.SUPERSUIT_TOOLS;
   try {
-    delete process.env.OPENCASE_TOOLS;
+    delete process.env.SUPERSUIT_TOOLS;
     await Plugin.handle({ id: 1, method: "initialize", params: { clientInfo: { name: "claude-code" } } });
     assert.strictEqual(Plugin.wantShort(500), false);
     const other = await Plugin.handle({ id: 2, method: "initialize", params: { clientInfo: { name: "some-desktop-app" } } });
     assert.strictEqual(Plugin.wantShort(500), true);
     assert.strictEqual(Plugin.wantShort(40), false);
     assert.match(other.result.instructions, /find_tools/);
-    process.env.OPENCASE_TOOLS = "all";
+    process.env.SUPERSUIT_TOOLS = "all";
     assert.strictEqual(Plugin.wantShort(500), false);
-    process.env.OPENCASE_TOOLS = "short";
+    process.env.SUPERSUIT_TOOLS = "short";
     assert.strictEqual(Plugin.wantShort(3), true);
   } finally {
-    if (env === undefined) delete process.env.OPENCASE_TOOLS; else process.env.OPENCASE_TOOLS = env;
+    if (env === undefined) delete process.env.SUPERSUIT_TOOLS; else process.env.SUPERSUIT_TOOLS = env;
   }
 });
 
@@ -254,4 +254,17 @@ test("an argument the tool doesn't have is named in the result (#1326)", async (
   assert.deepStrictEqual((await T.call("find_words", { query: "goose" })).result, { hits: 2 });
   assert.deepStrictEqual((await T.call("no_args", { x: 1 })).result, { ok: true });
   assert.deepStrictEqual(T.noteArgs([1, 2], { x: 1 }, { properties: {} }), [1, 2]);
+});
+
+test("the plugin reads what was set up under the project's earlier name", () => {
+  // the old document address, and the old name of the status tool, are still understood
+  assert.deepStrictEqual(MCP.parseDocUri("opencase://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
+  assert.strictEqual(MCP.docUri("Exhibit 3"), "supersuit://document/Exhibit%203");
+  const fs = require("fs"), path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "claude-code-plugin", "supersuit-mcp.js"), "utf8");
+  for (const kept of ["OPENCASE_${name}", '".opencase"', '"opencase_status"']) assert.ok(src.includes(kept), kept);
+  const market = JSON.parse(fs.readFileSync(path.join(__dirname, "..", ".claude-plugin", "marketplace.json"), "utf8"));
+  assert.deepStrictEqual([market.name, market.plugins[0].name], ["supersuit", "supersuit"]);
+  const mcp = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "claude-code-plugin", ".mcp.json"), "utf8"));
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "claude-code-plugin", mcp.mcpServers.supersuit.args[0].replace("${CLAUDE_PLUGIN_ROOT}/", ""))));
 });

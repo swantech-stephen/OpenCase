@@ -186,7 +186,7 @@
   const notesHtml = () => `${"<div class=\"tn-lines\"></div>".repeat(3)}`;
 
   function build(caseData, opts = {}) { return oneNotebook(() => buildNow(caseData, opts)); }
-  function buildNow(caseData, { only = null, today = new Date().toISOString().slice(0, 10), fmt = d => d } = {}) {
+  function buildNow(caseData, { only = null, today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), fmt = d => d } = {}) {
     const c = caseData || {};
     const opts = { today, fmt };
     const makers = {

@@ -1,5 +1,5 @@
 // Claude Code bridge (#612): lets Claude Code (or any MCP host) use SuperSuit's own agent tools on the case open in
-// the browser. The server holds one queue per user: the MCP script (claude-code-plugin/opencase-mcp.js) posts a
+// the browser. The server holds one queue per user: the MCP script (claude-code-plugin/supersuit-mcp.js) posts a
 // tool call, the open SuperSuit tab picks it up with a long poll, runs it with the same tools the chat agent and the
 // buttons use, and posts the result back. Nothing touches the case except through the tab, so its edits land in
 // History like the chat agent's. Dual-format, no DOM code: server.js and the tests use it.

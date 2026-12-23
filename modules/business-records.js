@@ -10,7 +10,7 @@
   const DECISIONS = { meeting: "Meeting minutes", consent: "Written consent" };
   const TAG = "business";
   const ISO = /^\d{4}-\d{2}-\d{2}$/, MD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const clean = (v, n = 200) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
   const text = (v, n = 4000) => String(v == null ? "" : v).replace(/\r/g, "").trim().slice(0, n);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
