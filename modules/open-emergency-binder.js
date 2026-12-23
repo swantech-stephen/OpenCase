@@ -4,7 +4,7 @@
 window.draftEmergencyBinder = function draftEmergencyBinder({ sections, full = false, owner = "" } = {}) {
   const farm = typeof recordsFarmShown === "function" ? recordsFarmShown() : true;
   const title = owner ? `Emergency binder: ${owner}` : "Emergency binder";
-  createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.4; padding: 20px;">${EmergencyBinder.html(caseData, { sections, full, owner, farm })}</div>`);
+  createDraft("letter", title, `<div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.4; padding: 20px;">${exportDocText(EmergencyBinder.html(caseData, { sections, full, owner, farm }))}</div>`);
   saveCaseState();
   return { title };
 };
