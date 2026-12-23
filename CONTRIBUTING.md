@@ -2,6 +2,13 @@
 
 Thanks for helping. SuperSuit is for people keeping the records their lives run on, many of them in the middle of a dispute without a lawyer, so the bar is: it must be easy to use, it must not lose their work, and it must never say more than it knows.
 
+## What we are building toward
+
+- **Less work between a question and what the record shows.** Whatever SuperSuit says (a total, a date, a fact, a line in a draft) links to the page it came from. A feature that states something without its source is not finished.
+- **Source documents first.** Things enter as documents and are read, dated and cross-referenced on the way in. Prefer wiring a feature to the records already kept over asking the person to type them again.
+- **Usable with no AI and no internet.** Every feature is a button a person can press; the agent gets it by calling the same function (see `AGENTS.md`, "Agent tools"). Nothing may depend on a model or on an outside host to work at all.
+- **The agent is part of the foundation.** Tools are written so a small model running on the person's own computer can use them: plain names, short descriptions, forgiving arguments, and a suggestion a person accepts in preference to a silent change.
+
 ## Ways to help
 
 - **Report a bug.** Open an issue with what you did, what you expected and what happened. The [live demo](https://swantech-stephen.github.io/SuperSuit/) is a good place to reproduce one.

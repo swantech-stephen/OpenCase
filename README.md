@@ -56,6 +56,14 @@ Records are worth keeping because of what they can do. SuperSuit reads its own r
 
 ![The search box: typing a few letters finds a tool, here the deadlines counted from the court's rules](docs/screenshots/clip-search.gif)
 
+## From the paper to the answer
+
+Everything in SuperSuit starts from a source document and stays tied to it. A number in the month's totals, a date on the calendar, a line in a letter, a fact in a chronology: each one links to the page it came from, so checking it is one click and not a search through a box of papers. Records are cross-referenced as they come in (a receipt against the payments, a bill against the policy, what someone said against what the paper shows), so the gaps and the conflicts surface on their own.
+
+That is the point of the whole thing: less work between a question and what the record actually shows.
+
+**It works without the AI, and without the internet.** Every feature is a button a person can press, and the AI is one more way to press it. Turn it off and you still have the records, the search, the dates, the totals, the packets and the drafts. Turn on **offline** and nothing leaves your computer; a model running on your own machine keeps working.
+
 Most disputes are settled by whoever kept the better records. Any of it can become evidence when you need it: a receipt becomes an exhibit, a note becomes a dated fact, a log becomes a chronology.
 
 ## When it becomes a case
@@ -160,7 +168,7 @@ On the day, **live trial** mode runs on a laptop or tablet in the courtroom: wit
 
 ## An agent that does the grunt work
 
-Ask in plain words, or pick a skill. The agent reads your papers and sorts them, adds dated and cited events, checks a bill against the payments, finds missed discovery requests, matches evidence to their requests, drafts responses and builds the case board. It shows each step, splits big jobs across subagents, and everything it changes can be undone in one click. It suggests; you decide. It works with small models running on your own computer as well as the large ones.
+The agent is built in, not bolted on: it uses the same tools the buttons do, on the same source pages, with the same undo. Ask in plain words, or pick a skill. The agent reads your papers and sorts them, adds dated and cited events, checks a bill against the payments, finds missed discovery requests, matches evidence to their requests, drafts responses and builds the case board. It shows each step, splits big jobs across subagents, and everything it changes can be undone in one click. It suggests; you decide. It works with small models running on your own computer as well as the large ones.
 
 ![An agent run on the demo case: it lists the deadlines, accepts a suggested link on the case board, links an invoice to an element that had no proof, says what is left, and the proof chart shows the result](docs/screenshots/agent-run.gif)
 
