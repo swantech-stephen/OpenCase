@@ -284,7 +284,30 @@
     }
   }
 
+  /**
+   * The same search over several matters (#1371): `cases` is [{ id, name, data }]. Returns { query, total, matters:
+   * [{ id, name, total, loose, results: [{ group, label, snippet, result }] }] }, the matters with the phrase itself
+   * first and then by how many places have it. A matter that can't be read is skipped, never an error.
+   */
+  function searchMany(cases, query, { perCase = 5 } = {}) {
+    const out = { query: str(query).trim(), total: 0, matters: [] };
+    if (out.query.length < MIN_QUERY) return out;
+    for (const c of Array.isArray(cases) ? cases : []) {
+      if (!c || !c.data || typeof c.data !== "object") continue;
+      let found;
+      try { found = search(c.data, query, { perGroup: 2, limit: perCase }); } catch { continue; }
+      if (!found.total) continue;
+      out.total += found.total;
+      out.matters.push({
+        id: c.id, name: str(c.name).trim() || "Untitled", total: found.total, loose: !!found.loose,
+        results: found.groups.flatMap(g => g.results.map(r => ({ group: g.label, label: r.label, snippet: r.snippet, result: r })))
+      });
+    }
+    out.matters.sort((a, b) => (a.loose - b.loose) || (b.total - a.total));
+    return out;
+  }
+
   const STOP = new Set("the and for with from that this these those their there they them was were are been has have had not any all each which who what when where why how than then into upon about you your our".split(" "));
 
-  return { AREAS, MIN_QUERY, DEFAULT_LIMIT, buildIndex, search, makeSnippet, htmlToText };
+  return { AREAS, MIN_QUERY, DEFAULT_LIMIT, buildIndex, search, searchMany, makeSnippet, htmlToText };
 });

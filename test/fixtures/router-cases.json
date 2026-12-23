@@ -1,4 +1,6 @@
 [
+  {"text": "which of my other matters has the tractor title in it", "tools": ["search_all_matters"]},
+  {"text": "search all my matters for the lease with brown", "tools": ["search_all_matters"]},
   {"text": "what numbers and dates did the readers fill in that i still need to check", "tools": ["to_check"]},
   {"text": "when is my next loan payment due and how much do i owe the bank", "tools": ["loans"]},
   {"text": "add my farm operating loan from farm credit to my records", "tools": ["loans"]},

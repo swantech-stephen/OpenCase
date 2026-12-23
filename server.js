@@ -846,6 +846,24 @@ app.get('/api/cases', requireAuth, async (req, res) => {
   }
 });
 
+// One search across every matter the account owns (#1371): the saved copies, read here and never sent anywhere.
+// `skip` lists the matters the page has already searched itself (the open one, and those with a copy in the browser).
+app.get('/api/cases/search', requireAuth, async (req, res) => {
+  try {
+    const q = String(req.query.q || '').slice(0, 200);
+    const skip = new Set(String(req.query.skip || '').split(',').map(Number).filter(Number.isFinite));
+    const cases = [];
+    for (const c of await ownCases(req.user.id)) {
+      if (c.archived || skip.has(c.id)) continue;
+      const data = await loadCaseFor(c.id).catch(() => null);
+      if (data) cases.push({ id: c.id, name: c.name, data });
+    }
+    res.json(require('./modules/case-search').searchMany(cases, q));
+  } catch {
+    res.status(500).json({ error: 'Failed to search your matters' });
+  }
+});
+
 const caseNameOf = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 
 app.post('/api/cases', requireAuth, async (req, res) => {

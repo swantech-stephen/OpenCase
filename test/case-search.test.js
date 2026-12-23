@@ -143,3 +143,23 @@ test("no exact phrase: the places that have all of its words, in any order, are 
   assert.equal(r.total, 1);
   assert.equal(S.search(cd, "roof zebra").total, 0);
 });
+
+test("searchMany looks through several matters and says which has it (#1371)", () => {
+  const S = require("../modules/case-search");
+  const farm = { caseInfo: {}, matterType: "farm", timeline: [{ date: "Mar 1, 2026", event: "Signed the pasture lease with Farmer Brown." }], exhibits: [{ id: "Exhibit 1", description: "Tractor title", pages: [{ pageLabel: "Exhibit 1, Pg 1", rawText: "CERTIFICATE OF TITLE utility tractor serial 4512" }] }] };
+  const suit = { caseInfo: { plaintiff: "Piper", defendant: "Hall" }, timeline: [{ date: "Jun 3, 2026", event: "The tractor blocked the hall door." }, { date: "Jun 4, 2026", event: "Sent the invoice." }] };
+  const out = S.searchMany([{ id: 7, name: "The farm", data: farm }, { id: -2, name: "Piper v. Hall", data: suit }, { id: 9, name: "Broken", data: null }, null], "tractor");
+  assert.equal(out.query, "tractor");
+  assert.deepEqual(out.matters.map(m => [m.id, m.name, m.total]), [[7, "The farm", 2], [-2, "Piper v. Hall", 1]]);
+  assert.equal(out.total, 3);
+  const hit = out.matters[1].results[0];
+  assert.equal(hit.snippet.match.toLowerCase(), "tractor");
+  assert.ok(hit.group && hit.label && hit.result.target, "each result can be gone to");
+  // The phrase itself comes before a matter that only has the words apart
+  const loose = S.searchMany([{ id: 1, name: "A", data: suit }, { id: 2, name: "B", data: farm }], "lease pasture");
+  assert.deepEqual(loose.matters.map(m => [m.id, m.loose]), [[2, true]]);
+  // Too short a query, or nothing to search
+  assert.deepEqual(S.searchMany([{ id: 1, name: "A", data: suit }], "a").matters, []);
+  assert.deepEqual(S.searchMany(null, "tractor"), { query: "tractor", total: 0, matters: [] });
+  assert.equal(S.searchMany([{ id: 1, name: " ", data: suit }], "invoice").matters[0].name, "Untitled");
+});
