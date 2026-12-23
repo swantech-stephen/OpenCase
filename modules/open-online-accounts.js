@@ -58,7 +58,7 @@ window.openOnlineAccounts = async function openOnlineAccounts(personId) {
   };
   const finding = b => {
     const out = PublicRecords.addFinding(person, { kind: "account", source: `Online account check (${b.dataset.name})`, title: `${b.dataset.name} account "${b.dataset.user}"`,
-      summary: `Checked ${String(b.dataset.at).slice(0, 10)}: ${b.dataset.how}`, url: b.dataset.save || b.dataset.capture });
+      summary: `Checked ${DateInput.localDay(b.dataset.at)}: ${b.dataset.how}`, url: b.dataset.save || b.dataset.capture });
     return out.finding;
   };
   wrap.addEventListener("change", ev => {

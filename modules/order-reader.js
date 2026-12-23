@@ -227,7 +227,7 @@
   const list = caseData => (caseData && Array.isArray(caseData.orders) ? caseData.orders : []);
   const find = (caseData, id) => list(caseData).find(o => o.id === id) || null;
   /** Keeps a read order: { order, added } */
-  function add(caseData, r, { exhibitUid = "", cite = "", readBy = "text", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function add(caseData, r, { exhibitUid = "", cite = "", readBy = "text", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     if (!Array.isArray(caseData.orders)) caseData.orders = [];
     const have = caseData.orders.find(o => exhibitUid && o.exhibitUid === exhibitUid);
     const o = have || { id: `OR${caseData.orders.reduce((m, x) => Math.max(m, Number(str(x.id).slice(2)) || 0), 0) + 1}` };

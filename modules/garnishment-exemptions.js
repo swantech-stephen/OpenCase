@@ -20,7 +20,7 @@
     const m = /\d[\d,]*(?:\.\d{1,2})?/.exec(str(v).replace(/\s/g, ""));
     return m ? Math.round(Number(m[0].replace(/,/g, "")) * 100) : 0;
   };
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const KINDS = { bank: "A bank account", wages: "My paycheck", other: "Other property" };
   /** Where money comes from, and the law that may protect it. `federal` marks benefits a bank must protect automatically. */

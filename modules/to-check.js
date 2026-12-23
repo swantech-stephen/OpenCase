@@ -184,7 +184,7 @@
     const f = fields.find(x => x[0] === key);
     return f ? { a, r, key, label: f[1], type: f[2] } : null;
   }
-  const mark = (caseData, id, how, value, { by = "", today = new Date().toISOString().slice(0, 10) } = {}) => {
+  const mark = (caseData, id, how, value, { by = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) => {
     if (!caseData.toCheck || typeof caseData.toCheck !== "object" || Array.isArray(caseData.toCheck)) caseData.toCheck = {};
     caseData.toCheck[id] = { how, on: today, by: str(by), value: value == null ? null : value };
   };

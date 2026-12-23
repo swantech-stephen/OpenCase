@@ -18,7 +18,7 @@
   const esc = s => str(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toUtc = d => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
   const addDays = (d, n) => new Date(toUtc(d) + n * 86400000).toISOString().slice(0, 10);
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const long = d => { if (!ISO.test(str(d))) return str(d); const [y, m, day] = d.split("-").map(Number); return `${MONTHS[m - 1]} ${day}, ${y}`; };
   const cents = v => { if (typeof v === "number") return Math.max(0, Math.round(v)); const n = parseFloat(str(v).replace(/[$,\s]/g, "")); return Number.isFinite(n) ? Math.max(0, Math.round(n * 100)) : 0; };

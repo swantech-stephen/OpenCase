@@ -104,7 +104,7 @@
     return { due: d.due || "", note: `${d.days || ""} days after the judgment is entered (${d.cite}), with the motion for new trial.`.trim() };
   }
 
-  function warnings(caseData, { law = "US", today = new Date().toISOString().slice(0, 10) } = {}) {
+  function warnings(caseData, { law = "US", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const a = analyze(caseData, { law }), st = state(caseData), out = [], d = deadline(caseData, { law });
     if (!st.lines.length) out.push("Add what the jury awarded for each category, and what the evidence supported (bills, wage records, testimony).");
     if (a.unproved.length) out.push("Some categories have no figure in the evidence (pain and suffering, for example). The court judges those by whether the award shocks the conscience or shows passion or prejudice, not by a sum.");

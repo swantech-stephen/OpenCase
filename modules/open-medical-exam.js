@@ -24,7 +24,7 @@ window.draftMedicalExam = function draftMedicalExam(id, which = "stipulation", r
     html = wrap(`${chrome.courtHeader(ctx)}${chrome.caption(ctx, t)}${chrome.titleBlock(t)}${MedicalExam.stipulationHtml(e, { law, role, other })}`);
   }
   createDraft(type, title, html);
-  if (which === "report" && !e.reportRequestedOn) MedicalExam.edit(caseData, id, { reportRequestedOn: new Date().toISOString().slice(0, 10) });
+  if (which === "report" && !e.reportRequestedOn) MedicalExam.edit(caseData, id, { reportRequestedOn: DiscoveryResponse.todayIso() });
   saveCaseState();
   return { title };
 };

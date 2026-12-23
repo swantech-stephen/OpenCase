@@ -13,7 +13,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const KINDS = { mortgage: "Mortgage", operating: "Operating loan", equipment: "Equipment loan", vehicle: "Vehicle loan", line: "Line of credit", land: "Land loan", personal: "Personal loan", student: "Student loan", business: "Business loan", other: "Other" };
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const clean = (v, n = 160) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
   const date = v => (ISO.test(String(v || "")) ? String(v) : "");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

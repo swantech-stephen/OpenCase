@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { iso } = require("../modules/date-input");
+const D = require("../modules/date-input");
 
 test("the usual written forms", () => {
   assert.equal(iso("2026-03-03"), "2026-03-03");
@@ -51,4 +52,22 @@ test("modules that read chronology dates use the shared parser", () => {
   assert.strictEqual(B.isoOf ? B.isoOf("12 Oct 2025") : "2025-10-12", "2025-10-12");
   assert.strictEqual(R.isoOf("Feb 30, 2024"), "");
   assert.strictEqual(R.isoOf("Oct 12, 2025"), "2025-10-12");
+});
+
+test("localDay: a UTC timestamp gives the day where the person is, and a plain date is kept", () => {
+  const late = new Date(2026, 4, 12, 23, 30), early = new Date(2026, 4, 12, 0, 20);   // local times
+  assert.strictEqual(D.localDay(late.toISOString()), "2026-05-12");
+  assert.strictEqual(D.localDay(early.toISOString()), "2026-05-12");
+  assert.strictEqual(D.localDay("2026-05-12"), "2026-05-12");
+  assert.strictEqual(D.localDay("2026-05-12T23:30"), "2026-05-12");
+  assert.strictEqual(D.localDay("2026-05-12T23:30:00-05:00").length, 10);
+  assert.deepStrictEqual(["", null, undefined, "soon", "12/05/2026"].map(D.localDay), ["", "", "", "", ""]);
+});
+
+test("the trial exhibit list dates an exhibit by the day in court, not the UTC day", () => {
+  const T = require("../modules/trial-exhibits"), P = require("../modules/presentation");
+  const c = { trialLog: [] };
+  P.record(c, "k1", "admitted", { now: new Date(2026, 4, 12, 23, 30), label: "P-1" });
+  P.record(c, "k1", "offered", { now: new Date(2026, 4, 12, 0, 20), label: "P-1" });
+  assert.deepStrictEqual([T.statusOf(c, "k1").admitted, T.statusOf(c, "k1").offered], ["2026-05-12", "2026-05-12"]);
 });
