@@ -117,7 +117,9 @@ test("a records matter's menus, search box, filters and chat chips use records w
   const chips = () => page.evaluate(() => [...document.querySelectorAll("#agentSkillChips .chat-chip")].filter(el => el.offsetParent).map(el => el.textContent.trim()));
   await expect.poll(chips).toContain("Records overview");
   expect(await chips()).not.toContain("Match evidence to their RFPs");
-  // The name can be changed, and undone
+  // The name can be changed, and undone. History keeps one step per save, so the sample's own save comes first;
+  // a rename before it would share its step, and Undo would take both back.
+  await expect(page.locator("#undoBtn")).toHaveAttribute("title", /loading the sample/);
   await page.evaluate(() => { setMatterName("Green Acres"); });
   await expect(page.locator("#matterTitle")).toContainText("Green Acres");
   await expect(page).toHaveTitle("Green Acres – SuperSuit");
