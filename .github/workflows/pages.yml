@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 22
       # The build bundles the modules with acorn; no install scripts are needed for that (sqlite3's native build is skipped)
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/configure-pages@v5
         id: pages
       # One script and one stylesheet instead of about 2,400 files, so the demo opens quickly for a first-time
