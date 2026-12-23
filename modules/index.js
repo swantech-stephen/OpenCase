@@ -4,6 +4,7 @@ import "./action-due-text.js";
 import "./apply-theme.js";
 import "./i18n.js";
 import "./strings-es.js";
+import "./records-wording.js";
 import "./apply-language.js";
 import "./page-translate.js";
 import "./open-page-translation.js";
