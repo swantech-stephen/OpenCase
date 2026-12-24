@@ -432,7 +432,7 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
         result = found.length
           ? { added: found.map(f => ({ name: f.name, about: f.about })), note: "These tools are now available. Call the one you need." }
           : { error: `No tool matches "${need}". Describe what you want to do in other words, or tell the user it can't be done from the chat.` };
-      } else if (!allNames.includes(toolName)) {
+      } else if (!allNames.includes(toolName) && !(AgentTools.has(toolName) && Packs.offTools(caseData).has(toolName)) /* named outright though its pack is off: it still runs */) {
         result = { error: `There is no tool named ${toolName}. Closest: ${ToolRouter.nearest(toolName, allNames).join(", ")}.${tools.some(t => t.function.name === ToolRouter.FIND) ? " Or call find_tools with what you need." : ""}` };
       } else if (ToolRouter.sameCall(seenCalls, call)) {
         result = { error: "You already made this exact call and have its result above. Don't repeat it: use that result, try something different, or give your answer." };
@@ -523,7 +523,7 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     const label = `Subagent ${i + 1}/${tasks.length} · ${task.title}`;
     const only = (task.tools || []).filter(n => known.has(n));
     const unknown = (task.tools || []).filter(n => !known.has(n));
-    const pool = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length || task.exact ? only : null, exact: !!task.exact });
+    const pool = Packs.filterTools(caseData, ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length || task.exact ? only : null, exact: !!task.exact }));
     // Each subagent is offered the tools that fit its own task; it can load others with find_tools
     let subTokens = 0;
     try { subTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
@@ -594,7 +594,7 @@ async function planRunPrompt(run, text) {
   try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
   const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET), query: text });
   const registered = AgentTools.schemas("agent");
-  const poolNames = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions }).map(t => t.function.name);
+  const poolNames = Packs.filterTools(caseData, ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions })).map(t => t.function.name);
   run.promptFor = chatPromptFor(run, caseContext, poolNames);
   return run.promptFor(poolNames);
 }
@@ -652,7 +652,8 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET), query: text });
     // The tools for this request: all of them when AI settings says so, else the ones that fit what was asked
     const registered = AgentTools.schemas(run.mode);
-    const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
+    // The tools of packs that are off for this matter aren't offered (packs.js)
+    const pool = Packs.filterTools(caseData, ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions }));
     const poolNames = pool.map(t => t.function.name);
     // Plan first (#575): a big job gets a plan to edit and run instead of starting at once
     if (isAgent && typeof planFirstFor === "function" && planFirstFor(text, { quick })) {

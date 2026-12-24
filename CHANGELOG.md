@@ -6,6 +6,10 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ## Unreleased
 
+### New
+
+- **Packs.** Sets of tools stay out of the menus until a matter needs them: everyday disputes, trial, after judgment, business records and farm records. Turn them on under Case → More → Packs; Ctrl+K still finds a hidden tool and offers to turn its pack on. A pack that is off isn't offered to the AI either, which helps a small model pick the right tool.
+
 ### Changed
 
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
