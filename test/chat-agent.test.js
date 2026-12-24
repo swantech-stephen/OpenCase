@@ -194,3 +194,27 @@ test("registered tools join the agent's tools, and a subagent task can be narrow
   assert.match(A.subagentAddendum(tasks[0], 0, 2), /action tools for it: find_responses/);
   assert.match(A.systemAddendum(A.DEFAULT_LIMITS, ["- find_responses: Use it."]), /More tools:\n- find_responses: Use it\./);
 });
+
+test("replies are told to stay short, and next steps are buttons", () => {
+  const style = ChatAgent.REPLY_STYLE.join(" ");
+  assert.match(style, /one or two short paragraphs/);
+  assert.match(style, /suggest_next/);
+  assert.match(ChatAgent.SYSTEM_ADDENDUM, /Finish in a sentence or two/);
+  assert.doesNotMatch(ChatAgent.SYSTEM_ADDENDUM, /short summary of what you did and what the user should do next/);
+
+  assert.deepEqual(ChatAgent.cleanSuggestions([
+    { label: " Draft the  response ", prompt: "Draft a response to RFP 3." },
+    { label: "draft the response", prompt: "again" },
+    { label: "", prompt: "" },
+    "Check the dates",
+    { title: "Add it", message: "Add the payment to Money." },
+    { label: "Five", prompt: "5" }, { label: "Six", prompt: "6" }
+  ]), [
+    { label: "Draft the response", prompt: "Draft a response to RFP 3." },
+    { label: "Check the dates", prompt: "Check the dates" },
+    { label: "Add it", prompt: "Add the payment to Money." },
+    { label: "Five", prompt: "5" }
+  ]);
+  assert.deepEqual(ChatAgent.cleanSuggestions(null), []);
+  assert.equal(ChatAgent.cleanSuggestions([{ label: "x".repeat(80), prompt: "p" }])[0].label.length, 48);
+});

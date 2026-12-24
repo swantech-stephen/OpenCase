@@ -27,7 +27,8 @@ window.renderCaseChat = function renderCaseChat() {
     return;
   }
 
-  container.innerHTML = caseData.chatMessages.map(msg => {
+  const lastAt = caseData.chatMessages.length - 1;
+  container.innerHTML = caseData.chatMessages.map((msg, at) => {
     // A step the agent took (issue #80): one line, linking to the exhibit it changed
     if (msg.kind === "step") {
       const ref = msg.ref
@@ -67,6 +68,7 @@ window.renderCaseChat = function renderCaseChat() {
           <div class="chat-msg-content${isUser ? "" : " md"}">${textHtml}</div>
           ${isUser ? "" : `<button type="button" class="chat-read-aloud btn-link" onclick="readChatMessage(this)" aria-label="${esc(tr("Read aloud"))}" title="${esc(tr("Read aloud"))}">🔊</button>`}
         </div>
+        ${!isUser && at === lastAt && Array.isArray(msg.suggestions) && msg.suggestions.length ? `<div class="chat-suggestions" role="group" aria-label="${esc(tr("Next steps"))}">${msg.suggestions.map(s => `<button type="button" class="chat-chip" data-prompt="${esc(s.prompt)}" title="${esc(s.prompt)}" onclick="sendQuickChatMessage(this.dataset.prompt)">${esc(s.label)}</button>`).join("")}</div>` : ""}
       </div>
     `;
   }).join("");
@@ -581,8 +583,8 @@ Instructions:
 1. Provide accurate, clear, and actionable legal and litigation assistance.
 2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
 3. Use your read-only tools (${readTools.join(", ") || "the ones you are given"}) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
-4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
+4. ${ChatAgent.REPLY_STYLE.join("\n   ")}
+5. Markdown is shown: **bold** for the one thing that matters most, a table only for figures.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
   };
 }
 
@@ -660,7 +662,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
       return;
     }
     const earlier = caseData.chatMessages.slice(0, -1).filter(m => m.role === "user" && !m.kind).slice(-3).map(m => m.text);
-    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, skills: AgentSkills.list(), max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(contextTokens)) });
+    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, must: ["suggest_next"] /* next steps are buttons, not prose */, skills: AgentSkills.list(), max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(contextTokens)) });
     const promptFor = chatPromptFor(run, caseContext, poolNames);
     run.promptFor = promptFor;
     const systemPrompt = promptFor(picked.names);
@@ -695,6 +697,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     caseData.chatMessages.push({
       role: "assistant",
       text: reply,
+      ...(run.suggestions && run.suggestions.length && !run.stopped ? { suggestions: run.suggestions } : {}),
       timestamp: new Date().toISOString()
     });
     saveCaseState();

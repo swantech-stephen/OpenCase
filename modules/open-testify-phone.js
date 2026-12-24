@@ -23,7 +23,7 @@ window.collectTestifyPhone = function collectTestifyPhone() {
     let added = 0;
     for (const n of box.notes || []) {
       const files = (n.files || []).map(id => { used.add(id); return uidOf[id]; }).filter(Boolean);
-      const out = await addTestifyNote({ text: n.text, files, at: n.at, createdAt: n.receivedAt }, { source: "phone" });
+      const out = await addTestifyNote({ text: n.text, files, at: n.at, where: n.where, who: n.who, createdAt: n.receivedAt }, { source: "phone" });
       if (out.note) added++;
     }
     const loose = (box.files || []).filter(f => !used.has(f.id) && uidOf[f.id]).map(f => uidOf[f.id]);

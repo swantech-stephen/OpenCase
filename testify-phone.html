@@ -27,6 +27,13 @@
         <label class="phone-upload-button">Files<input type="file" id="tfPick" accept="image/*,video/*,audio/*,application/pdf" multiple hidden></label>
       </div>
       <ul id="tfAttached" class="phone-upload-list"></ul>
+      <details id="tfMore" class="tf-phone-more">
+        <summary>When, where, who was there</summary>
+        <label>When it happened <input type="datetime-local" id="tfAt"></label>
+        <label>Where <input type="text" id="tfWhere" maxlength="300" autocomplete="off"></label>
+        <button type="button" id="tfHere" class="phone-upload-button">Use where I am now</button>
+        <label>Who was there <input type="text" id="tfWho" maxlength="600" placeholder="Names, separated by commas" autocomplete="off"></label>
+      </details>
       <button type="submit" class="phone-upload-button phone-upload-primary">Save note</button>
     </form>
     <p id="tfStatus" class="tf-phone-status" aria-live="polite"></p>
