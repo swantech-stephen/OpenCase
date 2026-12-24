@@ -22,10 +22,24 @@
   };
   const matter = c => (MatterType ? MatterType.of(c || {}) : "lawsuit");
 
+  // Windows every kind of matter uses, whatever heading their button is under: letters and calls, asking for records,
+  // the court's rules and orders. They are the core's and never go off with a pack.
+  const CORE_OPENS = ["openCorrespondence", "openOutgoingCheck", "openRecordsRequests", "openDataRequests", "openPoliceReport", "openPreservationLetters",
+    "openContactChange", "openServiceLog", "openCourtAccess", "openFeeWaiver", "openDocketWatch", "openPrecedentSearch", "openCourtRules", "openFilingsLibrary", "openHearingPrep"];
+
   const PACKS = [
     { id: "disputes", label: "Everyday disputes", detail: "Step-by-step tools for one kind of problem: a deposit, unpaid wages, a debt collector, a ticket, an insurance claim and about 140 more (the Situations button).",
       where: [{ menu: "Situations" }],
       auto: c => !!(c && c.caseInfo && c.caseInfo.caseKind) || (CaseKinds ? CaseKinds.KINDS.some(k => k.data && has(c && c[k.data])) : false) || matter(c) === "personal" },
+    { id: "discovery", label: "Discovery", detail: "The discovery plan, gaps and deficiencies, depositions, subpoenas and inspections, and letters to keep or get evidence.",
+      where: [{ menu: "Discovery & court", heading: "Discovery" }, { menu: "Discovery & court", heading: "Depositions, subpoenas and inspections" }, { menu: "Discovery & court", heading: "Evidence to keep or get" }],
+      auto: c => matter(c) === "lawsuit" },
+    { id: "procedure", label: "Court procedure", detail: "Starting a case and defaults, parties and pleadings, where the case is heard, service and getting to court.",
+      where: [{ menu: "Discovery & court", heading: "Starting out and defaults" }, { menu: "Discovery & court", heading: "Parties, pleadings and where the case is" }, { menu: "Discovery & court", heading: "Service and getting to court" }],
+      auto: c => matter(c) === "lawsuit" },
+    { id: "motions", label: "Motions", detail: "Building and answering motions, hearings, the other side's pleading, and summary judgment.",
+      where: [{ menu: "Motions & trial", heading: "Motions" }, { menu: "Motions & trial", heading: "Their pleading" }, { menu: "Motions & trial", heading: "Summary judgment" }],
+      auto: c => matter(c) === "lawsuit" },
     { id: "trial", label: "Trial", detail: "Getting ready for trial, exhibits, and what happens at trial: mock trial, jury selection, outlines, the trial notebook, live trial.",
       where: [{ menu: "Motions & trial", heading: "Getting ready for trial" }, { menu: "Motions & trial", heading: "Exhibits" }, { menu: "Motions & trial", heading: "At trial" }],
       auto: c => matter(c) === "lawsuit" },
@@ -91,5 +105,5 @@
     return off.size ? (tools || []).filter(t => !off.has(t && t.function ? t.function.name : t && t.name)) : tools || [];
   }
 
-  return { PACKS, find, isOn, set, list, packsOfTool, packsOfOpen, offPackOfOpen, offTools, filterTools };
+  return { CORE_OPENS, PACKS, find, isOn, set, list, packsOfTool, packsOfOpen, offPackOfOpen, offTools, filterTools };
 });

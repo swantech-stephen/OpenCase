@@ -8,7 +8,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
-- **Packs.** Sets of tools stay out of the menus until a matter needs them: everyday disputes, trial, after judgment, business records and farm records. Turn them on under Case → More → Packs; Ctrl+K still finds a hidden tool and offers to turn its pack on. A pack that is off isn't offered to the AI either, which helps a small model pick the right tool.
+- **Packs.** Sets of tools stay out of the menus until a matter needs them: everyday disputes, discovery, court procedure, motions, trial, after judgment, business records and farm records. Turn them on under Case → More → Packs; Ctrl+K still finds a hidden tool and offers to turn its pack on. A pack that is off isn't offered to the AI either, which helps a small model pick the right tool.
 
 ### Changed
 

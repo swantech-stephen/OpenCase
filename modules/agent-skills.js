@@ -196,7 +196,7 @@
       description: "Hold off collection of a money judgment while an appeal is pending: when the automatic pause ends, a bond estimate, and the motion to stay or to require a bond.",
       prompt: "Use stay_pending_appeal. Ask which side I'm on, the judgment date and amount, costs and interest rate, one at a time. Tell me plainly when the automatic pause on collection ends and the bond estimate. If I owe it, ask whether I'll offer a bond, other security, or ask for none, and why; then offer to draft the motion. This is information, not legal advice." },
     { id: "packs", group: "Review the case", label: "Turn a pack of tools on or off", tools: ["manage_packs"],
-      description: "Sets of tools that stay hidden until this matter needs them: everyday disputes, trial, after judgment, business and farm records.",
+      description: "Sets of tools that stay hidden until this matter needs them: everyday disputes, discovery, court procedure, motions, trial, after judgment, business and farm records.",
       prompt: "Use manage_packs to show me which packs of tools are on for this matter, and what each one adds." },
     { id: "questions-for-me", group: "Review the case", label: "Questions only I can answer", tools: ["ask_user", "read_my_statements", "suggest_next"],
       description: "The AI asks you what the record doesn't say instead of guessing; the questions wait on Questions for you and your answers are used from then on.",

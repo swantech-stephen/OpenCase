@@ -6,7 +6,7 @@ test("an off pack is out of the menus; the Packs window and the palette turn it 
   await page.evaluate(() => startEmptyCase());
   // A new lawsuit: the everyday-dispute tools and farm records are off, trial is on
   await expect(page.locator("#situationsBtn")).toBeHidden();
-  expect(await page.evaluate(() => Packs.list(caseData).filter(p => p.on).map(p => p.id))).toEqual(["trial", "judgment"]);
+  expect(await page.evaluate(() => Packs.list(caseData).filter(p => p.on).map(p => p.id))).toEqual(["discovery", "procedure", "motions", "trial", "judgment"]);
   expect(await page.evaluate(() => document.querySelectorAll("#situationLibrary .slib-item.pack-off").length)).toBeGreaterThan(100);
 
   // Ctrl+K still finds a tool in an off pack, and offers to turn the pack on
@@ -24,7 +24,7 @@ test("an off pack is out of the menus; the Packs window and the palette turn it 
   // The Packs window: trial off takes its headings out of Motions & trial
   await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openPacks(); });
   const dlg = page.locator("dialog.app-dialog").filter({ has: page.locator(".packs") });
-  await expect(dlg.locator(".packs-item")).toHaveCount(5);
+  await expect(dlg.locator(".packs-item")).toHaveCount(8);
   await expect(dlg.locator('[data-pack="disputes"]')).toBeChecked();
   if (process.env.PACKS_SHOT) await page.screenshot({ path: process.env.PACKS_SHOT });
   await dlg.locator('[data-pack="trial"]').uncheck();

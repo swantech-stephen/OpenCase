@@ -3,7 +3,7 @@
 (function () {
   AgentTools.register({
     name: "manage_packs",
-    description: "Packs are sets of tools that are off until a matter needs them (everyday disputes such as a security deposit or a debt collector, trial, after judgment, business records, farm records). With no arguments, lists the packs and which are on. turn_on or turn_off switches one for this matter, when the user asks or a tool they need is in a pack that is off.",
+    description: "Packs are sets of tools that are off until a matter needs them (everyday disputes such as a security deposit or a debt collector, discovery, court procedure, motions, trial, after judgment, business records, farm records). With no arguments, lists the packs and which are on. turn_on or turn_off switches one for this matter, when the user asks or a tool they need is in a pack that is off.",
     parameters: { type: "object", properties: {
       turn_on: { type: "string", enum: Packs.PACKS.map(p => p.id) },
       turn_off: { type: "string", enum: Packs.PACKS.map(p => p.id) } } },

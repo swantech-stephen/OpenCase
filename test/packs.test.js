@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const Packs = require("../modules/packs");
+const MatterType = require("../modules/matter-type");
 const PackMap = require("../modules/pack-map");
 const Gen = require("../dev tools/pack-map");
 
@@ -52,4 +53,15 @@ test("an off pack's agent tools aren't offered; a tool in two packs is off only 
   assert.equal(Packs.offPackOfOpen(c, "openBillOfCosts"), "judgment");
   assert.equal(Packs.offPackOfOpen(c, "openOrderReader"), "");
   assert.equal(Packs.offPackOfOpen(c, "openTestify"), "");
+});
+
+test("discovery, court procedure and motions are packs a lawsuit has on; letters, records requests and the court's rules stay core", () => {
+  const lawsuit = { caseInfo: {} };
+  const personal = { caseInfo: { matterType: "personal" } };
+  for (const id of ["discovery", "procedure", "motions"]) {
+    assert.equal(Packs.isOn(lawsuit, id), true, id);
+    assert.equal(Packs.isOn(personal, id), MatterType.isCourt(personal), id);
+  }
+  assert.equal(Packs.offPackOfOpen(personal, "openSubpoenas"), MatterType.isCourt(personal) ? "" : "discovery");
+  for (const fn of Packs.CORE_OPENS) assert.deepEqual(Packs.packsOfOpen(fn), [], fn);
 });

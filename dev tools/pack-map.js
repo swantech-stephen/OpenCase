@@ -57,7 +57,7 @@ function build() {
   const map = {};
   const inPack = (pack, b) => pack.where.some(w => w.menu === b.menu && (!w.heading || w.heading === b.heading));
   // A window that also has a button outside every pack belongs to the core, wherever else it is listed
-  const core = new Set(all.filter(b => !Packs.PACKS.some(p => inPack(p, b))).map(b => b.fn));
+  const core = new Set([...all.filter(b => !Packs.PACKS.some(p => inPack(p, b))).map(b => b.fn), ...(Packs.CORE_OPENS || [])]);
   for (const pack of Packs.PACKS) {
     const mine = all.filter(b => inPack(pack, b) && !core.has(b.fn));
     const opens = [...new Set(mine.map(b => b.fn))].sort();

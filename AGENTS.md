@@ -104,10 +104,10 @@ AgentTools.register({
 
 ## Packs: tools that are off until a matter turns them on
 
-The core is what every matter uses (documents and ingest, the phone apps home, saving and backups, the chat and agent, the chronology, people, deadlines, export). Other tools belong to a **pack** (`modules/packs.js`): everyday disputes, trial, after judgment, business records, farm records. A pack that is off for a matter has its buttons hidden (`apply-packs.js`), is offered by Ctrl+K with a button to turn it on, and its agent tools aren't offered to the model (`Packs.filterTools`).
+The core is what every matter uses (documents and ingest, the phone apps home, saving and backups, the chat and agent, the chronology, people, deadlines, export). Other tools belong to a **pack** (`modules/packs.js`): everyday disputes, discovery, court procedure, motions, trial, after judgment, business records, farm records. A pack that is off for a matter has its buttons hidden (`apply-packs.js`), is offered by Ctrl+K with a button to turn it on, and its agent tools aren't offered to the model (`Packs.filterTools`).
 
 - A pack says where its buttons are in `opencase.html` (`where`: the Situations launcher or menu headings). `npm run packs` writes `modules/pack-map.js` from that: each button's function, and the tools `agent-tool-<feature>.js` registers for the module that defines it. Run it after adding a window or tool under a pack's heading; `test/packs.test.js` fails when the map is stale.
-- A window that also has a button outside every pack is the core's. A new pack is an entry in `PACKS` with `where` and `auto(caseData)` (on with no choice made: the kind of matter, or data the pack's tools saved).
+- A window that also has a button outside every pack is the core's. So is one named in `Packs.CORE_OPENS` (letters and calls, records requests, the court's rules), whatever heading its button is under. A new pack is an entry in `PACKS` with `where` and `auto(caseData)` (on with no choice made: the kind of matter, or data the pack's tools saved).
 - Nothing a pack's tools saved is hidden or removed when it is off, and a tool named outright still runs.
 
 ---
