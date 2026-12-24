@@ -627,7 +627,8 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   caseChatRun = run;
   // What the person tells the chat about what happened goes on My statements, word for word (#451). Saved
   // before the agent's History step, so undoing the agent's changes doesn't take back what the person said.
-  const said = window.Testimony && !quick ? Testimony.record(caseData, text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
+  const said = window.keepStatement && !quick ? keepStatement(text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
+  if (said) await window.keepStatementDone;   // its fingerprint is on before the agent's step starts, so it isn't one of the agent's changes
   if (said && isAgent && caseHistory) { clearTimeout(saveCaseTimer); try { await writeCaseToBrowser(); } catch {} }
   // Everything the agent changes in this run is one step in History, so it can be undone at once
   if (isAgent) holdCaseHistory("the agent's changes");
