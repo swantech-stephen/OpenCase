@@ -49,3 +49,47 @@ document.addEventListener("change", e => {
     if (kept && kept.added && window.notify) notify(`${tr("Kept in Testify too")} (${kept.note.id})`);
   }, 0);
 }, true);
+
+/** The one-line What happened box a button adds a row from: the box beside it (within a few levels up), or null */
+window.testifyRowBox = function testifyRowBox(button) {
+  if (!button || !button.closest || !button.closest("dialog") || button.closest("dialog").querySelector(".tf, .ts")) return null;
+  let at = button.parentElement;
+  for (let up = 0; at && up < 3 && at.tagName !== "DIALOG"; up++, at = at.parentElement) {
+    const boxes = [...at.querySelectorAll('input:not([type]), input[type="text"]')].filter(el => el.dataset.testify !== "off" && /^what happened/i.test(testifyFieldLabel(el)));
+    if (boxes.length === 1) return { box: boxes[0], row: at };
+    if (boxes.length > 1) return null;   // not clear which row the button adds
+  }
+  return null;
+};
+
+/** Keeps one dated row ("add an incident") as its own Testify note; the same words on the same day are kept once */
+window.keepRowInTestify = async function keepRowInTestify(ref, text, day) {
+  const words = String(text || "").trim();
+  if (!ref || words.length < 12 || !window.Testify || window.IS_DEMO) return null;
+  const on = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : "";
+  if ((caseData.testify || []).some(n => n && n.ref === ref && n.text === words && String(n.at || "").slice(0, 10) === on)) return null;
+  const out = await addTestifyNote({ text: words, ...(on ? { at: on } : {}) }, { ref });
+  if (!out.note) return null;
+  out.note.from = "window-row";
+  saveCaseState();
+  return out.note;
+};
+
+// A row added from a one-line What happened box (an entry, an incident, an event) is a note of its own, dated the
+// row's day. Read before the window's own handler runs; kept only if the window took the row (the box was emptied
+// or the window redrew).
+document.addEventListener("click", e => {
+  const button = e.target.closest && e.target.closest("button");
+  const found = button && testifyRowBox(button);
+  if (!found || !found.box.value.trim()) return;
+  const { box, row } = found;
+  const text = box.value;
+  const day = (row.querySelector('input[type="date"]') || {}).value || "";
+  const dialog = box.closest("dialog");
+  const title = String((dialog.querySelector(".app-dialog-title") || {}).textContent || "").replace(/\s+/g, " ").trim();
+  setTimeout(async () => {
+    if (box.isConnected && box.value.trim() === text.trim()) return;   // the window didn't take it
+    const note = await keepRowInTestify(`${title ? `${title}: ` : ""}What happened`, text, day);
+    if (note && window.notify) notify(`${tr("Kept in Testify too")} (${note.id})`);
+  }, 60);
+}, true);
