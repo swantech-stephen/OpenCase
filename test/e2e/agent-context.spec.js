@@ -4,6 +4,8 @@ const { test, expect, openApp, fakeModel, sse } = require("./helpers");
 
 const setUp = () => {
   startEmptyCase();
+  // Every pack on: these tests are sized for the instructions with all the tools' lines in them
+  caseData.packs = { disputes: true, trial: true, judgment: true, business: true, farm: true };
   caseData.documents = [{ id: "Long Letter", tags: ["evidence"], pages: Array.from({ length: 6 }, (_, i) => ({ rawText: `PAGE ${i + 1} MARK. ` + "The roof leaked again and nobody came. ".repeat(160) })) }];
   normalizeCaseData(); saveCaseState(); renderAll();
 };
@@ -75,6 +77,7 @@ test("a long run in a small context folds its oldest steps into a note and still
   await openApp(page);
   await page.evaluate(() => {
     startEmptyCase();
+    caseData.packs = { disputes: true, trial: true, judgment: true, business: true, farm: true };   // sized for every tool's lines
     caseData.documents = [{ id: "Long Letter", tags: ["evidence"], pages: Array.from({ length: 24 }, (_, i) => ({ rawText: `PAGE ${i + 1} MARK. ` + "The roof leaked again and nobody came. ".repeat(60) })) }];
     normalizeCaseData(); saveCaseState(); renderAll();
   });

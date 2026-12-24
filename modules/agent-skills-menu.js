@@ -31,12 +31,19 @@ window.runAgentSkill = function runAgentSkill(id) {
   notify("Fill in the highlighted part, then send.", "info");
 };
 
+// A skill whose tools are all in packs that are off for this matter isn't listed (Case → More → Packs)
+window.skillShowing = function skillShowing(skill) {
+  const off = window.Packs ? Packs.offTools(window.caseData) : new Set();
+  const tools = skill.tools || [];
+  return !off.size || !tools.length || tools.some(t => !off.has(t));
+};
+
 window.openAgentSkills = async function openAgentSkills() {
   const form = document.createElement("div");
   form.className = "agent-skills";
   form.innerHTML = `
     <p class="field-hint">The agent works on the case for you, one step at a time in the chat, and anything it changes can be undone. Run a skill as is, or pick one marked <em>fill in</em> to add a detail first. You can also just ask in your own words.</p>
-    ${AgentSkills.groups().map(g => `
+    ${AgentSkills.groups().map(g => ({ ...g, skills: g.skills.filter(skillShowing) })).filter(g => g.skills.length).map(g => `
       <section class="agent-skills-group">
         <h3>${esc(g.name)}</h3>
         ${g.skills.map(s => `

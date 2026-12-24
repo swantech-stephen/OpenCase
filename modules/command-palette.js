@@ -16,7 +16,10 @@ window.commandPaletteCommands = function commandPaletteCommands() {
       let at = btn.parentElement?.id === "demoCasesMenu" ? btn.parentElement : btn;
       while (at && !at.classList?.contains("menu-heading") && !at.classList?.contains("menu-divider")) at = at.previousElementSibling;
       const group = at?.classList.contains("menu-heading") ? at.textContent.trim() : menuName;
-      if (label && !btn.disabled && !btn.closest(".hidden")) out.push({ kind: "command", label, group, detail, run: () => btn.click() });
+      if (!label || btn.disabled || btn.closest(".hidden")) return;
+      // A tool in a pack that is off is still found here: running it offers to turn the pack on
+      if (btn.dataset.packOff) out.push({ kind: "command", label, group: `${Packs.find(btn.dataset.packOff)?.label || "Pack"} pack (off)`, detail, run: () => openFromOffPack(btn) });
+      else out.push({ kind: "command", label, group, detail, run: () => btn.click() });
     });
   });
   // The Situations launcher's tools (a deposit, unpaid wages, a ticket...), grouped by their topic
@@ -24,12 +27,15 @@ window.commandPaletteCommands = function commandPaletteCommands() {
     const label = (btn.querySelector(".menu-item-title") || btn).textContent.replace(/\s+/g, " ").trim();
     const detail = btn.querySelector(".menu-item-desc")?.textContent.replace(/\s+/g, " ").trim() || "";
     const group = btn.closest(".slib-topic")?.querySelector(".slib-topic-title")?.textContent.trim() || "Situations";
-    if (label && !btn.disabled) out.push({ kind: "command", label, group, detail, run: () => btn.click() });
+    if (!label || btn.disabled) return;
+    if (btn.dataset.packOff) out.push({ kind: "command", label, group: `${Packs.find(btn.dataset.packOff)?.label || "Pack"} pack (off)`, detail, run: () => openFromOffPack(btn) });
+    else out.push({ kind: "command", label, group, detail, run: () => btn.click() });
   });
   workspaceTabList()
     .forEach(t => out.push({ kind: "command", label: `Go to ${t.label}`, group: "Tabs", run: () => setWorkspaceTab(t.id) }));
   [
-    ["Situations: tools for your kind of problem", () => openSituationLibrary()],
+    ...(Packs.isOn(window.caseData, "disputes") ? [["Situations: tools for your kind of problem", () => openSituationLibrary()]] : []),
+    ["Packs: turn sets of tools on or off", () => openPacks()],
     ["Open case board", () => openCaseBoard()],
     ["Open proof chart", () => openCaseBoard("chart")],
     ["People", () => openPeople()],

@@ -1,0 +1,9 @@
+/* Packs: a pack that is off takes its buttons (and an emptied heading) out of the menus */
+.pack-off { display: none !important; }
+
+.packs-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.packs-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.packs-item.is-on { border-color: var(--accent-border); }
+.packs-switch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.packs-detail { margin: 4px 0 2px 26px; }
+.packs-meta { margin: 0 0 0 26px; font-size: 0.85rem; color: var(--text-muted, var(--text)); opacity: 0.8; }

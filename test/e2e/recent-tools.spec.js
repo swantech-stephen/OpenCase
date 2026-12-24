@@ -5,6 +5,7 @@ test("a tool opened from Situations or a menu is listed first next time", async 
   await openApp(page);
   await page.evaluate(() => { localStorage.removeItem(RECENT_TOOLS_KEY); startEmptyCase(); renderAll(); });
 
+  await page.evaluate(() => setPack("disputes", true));   // off on a new lawsuit until turned on (packs.spec.js)
   await page.locator("#situationsBtn").click();
   await page.locator("#situationSearch").fill("towed");
   await page.locator("#situationLibrary .slib-item:visible").first().click();
@@ -25,6 +26,7 @@ test("a tool opened from Situations or a menu is listed first next time", async 
   await page.keyboard.press("Escape");
 
   // Situations offers the situation tools opened lately; one click opens it again
+  await page.evaluate(() => setPack("disputes", true));   // off on a new lawsuit until turned on (packs.spec.js)
   await page.locator("#situationsBtn").click();
   const again = page.locator("#situationLibrary .slib-recent");
   await expect(again).toHaveText(["Towed car"]);

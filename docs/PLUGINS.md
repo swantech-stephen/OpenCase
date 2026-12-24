@@ -2,6 +2,8 @@
 
 A plugin is a folder in `plugins/` (or the folder in `OPENCASE_PLUGINS_DIR`) named after its id, holding a `plugin.json` and the scripts and styles it lists. `plugins/example-word-count` is a working example: copy it to start.
 
+Plugins are add-ons made outside SuperSuit. Tools that ship with SuperSuit but stay hidden until a matter turns them on are **packs** (Case → More → Packs; see "Packs" in AGENTS.md), not plugins.
+
 ## plugin.json
 
 ```json
