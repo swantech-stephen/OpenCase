@@ -14,6 +14,7 @@ test("Situations lists the problem tools by topic, searches them and opens one",
     expect(await menu.locator(".menu-item").count()).toBeLessThan(70);
   }
 
+  await page.evaluate(() => setPack("disputes", true));   // off on a new lawsuit until turned on (packs.spec.js)
   await page.locator("#situationsBtn").click();
   const dlg = page.locator("#situationLibrary");
   await expect(dlg).toBeVisible();
@@ -42,6 +43,7 @@ test("Situations lists the problem tools by topic, searches them and opens one",
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
 
   // The pinned kind opens its own tool
+  await page.evaluate(() => setPack("disputes", true));   // off on a new lawsuit until turned on (packs.spec.js)
   await page.locator("#situationsBtn").click();
   await dlg.locator(".slib-pinned button", { hasText: "Your case" }).click();
   await expect(dlg).toBeHidden();

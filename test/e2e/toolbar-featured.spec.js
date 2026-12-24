@@ -5,6 +5,9 @@ test("case board, mock trial and phone upload are toolbar buttons of their own",
   await openApp(page);
   await page.evaluate(() => startEmptyCase());
   const group = page.locator(".toolbar-featured");
+  // Situations is the Everyday disputes pack's button: off on a new lawsuit until the pack is on
+  await expect(group.getByRole("button", { name: /Situations/ })).toBeHidden();
+  await page.evaluate(() => setPack("disputes", true));
   await expect(group.getByRole("button")).toHaveText(["Situations", "Testify", "Case board", "Mock trial", "Phone upload", "Phone apps"].map(t => new RegExp(t)));
   await expect(page.locator(".menu-list .menu-item", { hasText: /Case board|Mock trial|Add photos from phone/ })).toHaveCount(0);
 

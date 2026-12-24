@@ -5,6 +5,7 @@
 window.renderAllNow = function renderAllNow() {
   syncRoleUI();
   applyMatterType();
+  applyPacks();
   renderMatterHeader();
   window.applySmallClaimsMode?.();
   renderDocumentList(); // exhibits, the answer and discovery documents (issue #82)

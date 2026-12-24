@@ -1,4 +1,6 @@
 [
+  {"text": "which packs of tools are turned on for this matter", "tools": ["manage_packs"]},
+  {"text": "turn on the farm records pack", "tools": ["manage_packs"]},
   {"text": "what happened this month on the farm, money in and out and what is due next month", "tools": ["month_review"]},
   {"text": "give me a month-end look back for july", "tools": ["month_review"]},
   {"text": "how did the year go on the farm, what did we spend month by month", "tools": ["year_review"]},
